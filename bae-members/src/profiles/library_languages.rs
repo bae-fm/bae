@@ -42,16 +42,10 @@ pub enum LibraryLanguageError {
 
 impl From<DbError> for LibraryLanguageError {
     fn from(error: DbError) -> Self {
-        match &error {
-            DbError::Coven(coven)
-                if matches!(
-                    **coven,
-                    coven::CovenError::Database(coven::DbError::NotAdmin { .. })
-                ) =>
-            {
-                Self::NotAdmin
-            }
-            _ => Self::Database(error),
+        if admin_write_refused(&error) {
+            Self::NotAdmin
+        } else {
+            Self::Database(error)
         }
     }
 }

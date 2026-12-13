@@ -201,6 +201,15 @@ impl ProfileError {
     }
 }
 
+/// Whether coven refused a write to an admin-only table.
+fn admin_write_refused(error: &DbError) -> bool {
+    matches!(
+        error,
+        DbError::Coven(error)
+            if matches!(**error, coven::CovenError::Database(coven::DbError::NotAdmin { .. }))
+    )
+}
+
 /// The library's first write: its rating systems and its language.
 pub(crate) fn write_first_settings(sql: &bae_store::MemberContext<'_>) -> rusqlite::Result<()> {
     rating_systems::write_first_rating_systems(sql)?;

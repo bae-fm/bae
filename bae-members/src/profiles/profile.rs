@@ -137,7 +137,7 @@ impl Profiles {
     pub async fn rename_profile(&self, name: &str) -> Result<(), ProfileError> {
         let name = bae_store::EnteredName::parse(name)?.into_string();
         self.write_as_self(move |sql, profile| {
-            one_profile(sql.run(&RenameProfileParams { name: &name, profile: profile.id })?)?;
+            sql.run(&RenameProfileParams { name: &name, profile: profile.id })?;
             Ok(Ok(()))
         })
         .await
@@ -163,10 +163,10 @@ impl Profiles {
 
     pub async fn set_history_sharing(&self, sharing: HistorySharing) -> Result<(), ProfileError> {
         self.write_as_self(move |sql, profile| {
-            one_profile(sql.run(&SetProfileHistorySharingParams {
+            sql.run(&SetProfileHistorySharingParams {
                 sharing: sharing.as_str(),
                 profile: profile.id,
-            })?)?;
+            })?;
             Ok(Ok(()))
         })
         .await
