@@ -23,27 +23,29 @@ struct MacSearchSourceLine: View {
             switch status {
             case .searching:
                 HStack(spacing: ThemeSpace.compact) {
-                    MacSpinner.sized(ThemeIcon.small.size)
+                    MacSpinner.glyph
                     Text(
                         "Searching \(catalog)…",
                         comment:
                             "Find online, under a typed search's results: a catalog still searching; the argument is the catalog's name."
                     )
+                    .themeText(.detail)
                     .foregroundStyle(Theme.textTertiary)
                 }
             case .failed(let reason):
                 HStack(spacing: ThemeSpace.compact) {
                     StatusGlyph(.warning, name: Text("Failed"))
                     Text(catalog)
+                        .themeText(.detail)
                         .foregroundStyle(Theme.textTertiary)
                         .help(reason)
-                    MacButton("Retry", kind: .plain, action: onRetry)
-                        .accent()
+                    MacButton(kind: .plain, action: onRetry) {
+                        Text("Retry").themeText(.detail)
+                    }
+                    .accent()
                 }
             }
         }
-        .themeText(.detail)
-        .foregroundStyle(Theme.textSecondary)
         .padding(.leading, ThemeSpace.group)
         .countsLayout(countsBody)
     }

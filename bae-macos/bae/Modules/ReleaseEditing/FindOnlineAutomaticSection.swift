@@ -91,7 +91,7 @@ struct FindOnlineAutomaticSection: View {
                             kind: .primary,
                             action: onOpenSettings
                         )
-                        .controlSize(.small)
+                        .small()
                     }
                 }
             case .queued:
@@ -100,7 +100,7 @@ struct FindOnlineAutomaticSection: View {
                         .foregroundStyle(Theme.textSecondary)
                     if let onCancelIdentification {
                         MacButton("Cancel", action: onCancelIdentification)
-                            .controlSize(.small)
+                            .small()
                     }
                 }
             case .noSignals:

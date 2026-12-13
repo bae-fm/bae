@@ -24,6 +24,8 @@ public struct MacMoreMenu: View {
     let isOpen: Binding<Bool>?
     let items: () -> [MacMenuEntry]
 
+    @Environment(\.accentChoice)
+    private var accent
     @State
     private var isHovered = false
 
@@ -79,9 +81,11 @@ public struct MacMoreMenu: View {
     private var overlayDots: some View {
         Image(systemName: "ellipsis")
             .themeIcon(.medium)
-            .foregroundStyle(Theme.onFill)
+            .foregroundStyle(
+                isHovered ? accent.onAccentFillColor : Theme.onFill
+            )
             .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
-            .background(isHovered ? Theme.accent : Theme.scrim)
+            .background(isHovered ? accent.fillColor : Theme.scrim)
             .clipShape(Circle())
     }
 }

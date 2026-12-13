@@ -88,8 +88,6 @@ struct FindOnlineSectionHeader: View {
                     MacEyebrow(section == .automatic ? "Automatic" : "Search")
                     Spacer(minLength: ThemeSpace.related)
                 }
-                // The header dims whole, its chevron with its name.
-                .opacity(dimmed ? 0.55 : 1)
                 .padding(.horizontal, ThemeSpace.group)
                 .frame(height: 32)
                 .background(
@@ -110,6 +108,7 @@ struct FindOnlineSectionHeader: View {
                 .padding(.trailing, ThemeSpace.group)
                 .allowsHitTesting(false)
         }
+        .opacity(dimmed ? 0.55 : 1)
         // The sort priority orders the header and its glyph among
         // themselves only.
         .accessibilityElement(children: .contain)
