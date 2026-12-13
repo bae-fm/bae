@@ -50,7 +50,8 @@ async fn coordinator_removal_waits_for_the_active_scan_to_finish() {
 async fn a_removal_announces_the_folders_its_write_left_watched() {
     let harness = CoordinatorHarness::with_roots(&["/music", "/other"]).await;
     *harness.removal_backend.leaves_watched.lock().unwrap() = vec![root_path("/music")];
-    *harness.removal_backend.unreadable_after_remove.lock().unwrap() = Some(harness.db.clone());
+    *harness.removal_backend.unreadable_after_remove.lock().unwrap() =
+        Some(harness.library.path().to_path_buf());
     let (completion, result) = tokio::sync::oneshot::channel();
     harness
         .commands

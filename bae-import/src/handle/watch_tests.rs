@@ -188,17 +188,13 @@ async fn removing_a_root_queued_behind_a_decision_does_not_deadlock() {
     bae_util::test_spawn::on_blocking_pool(move || handle.stop_and_join()).await;
 }
 
-/// An add that fails leaves nothing watched: the folders it announces are
-/// the ones its own write left, read inside that write, and a write whose
-/// folders cannot be read is refused whole.
+/// An add whose write fails fails to its caller and leaves nothing watched.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_add_that_fails_leaves_nothing_watched() {
     let (parts, _, tmp) = setup_test_import().await;
     let root = tmp.path().join("watch-root");
     tmp.create_folder(&root);
-    // A second spelling of each added folder, which every read of the
-    // watched folders refuses as not canonical.
-    crate::tables::ImportTables::plant_uncanonical_spelling_in_every_add_for_test(tmp.path()).await;
+    crate::tables::ImportTables::fail_every_watched_folder_add_for_test(tmp.path()).await;
     let import_handle = parts.start().await.unwrap();
 
     import_handle.add_watched_folder(root).await.unwrap_err();

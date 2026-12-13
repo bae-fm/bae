@@ -196,9 +196,10 @@ pub(crate) struct FakeRemovalBackend {
     pub(crate) reinstall_started: tokio::sync::Notify,
     pub(crate) release_reinstall: tokio::sync::Notify,
     pub(crate) calls: Mutex<Vec<&'static str>>,
-    /// A store the removal leaves unreadable as a list of watched folders,
-    /// as a read that fails after the removal's write would find it.
-    pub(crate) unreadable_after_remove: Mutex<Option<Store>>,
+    /// The directory of a library the removal leaves with no readable list
+    /// of watched folders, as a read that fails after the removal's write
+    /// would find it.
+    pub(crate) unreadable_after_remove: Mutex<Option<PathBuf>>,
     /// The folders the removal's write leaves watched.
     pub(crate) leaves_watched: Mutex<Vec<PathBuf>>,
 }
@@ -232,8 +233,8 @@ impl RootRemovalBackend for FakeRemovalBackend {
     ) -> Result<crate::tables::WatchedFoldersRemoved, String> {
         self.calls.lock().unwrap().push("remove");
         let unreadable = self.unreadable_after_remove.lock().unwrap().take();
-        if let Some(db) = unreadable {
-            make_watched_folders_unreadable(&db).await;
+        if let Some(library) = unreadable {
+            crate::tables::ImportTables::lose_watched_folders_for_test(&library).await;
         }
         match self.remove_error.lock().unwrap().clone() {
             Some(error) => Err(error),
@@ -250,15 +251,6 @@ impl RootRemovalBackend for FakeRemovalBackend {
             }),
         }
     }
-}
-
-/// Plant a watched folder in a spelling that is not its canonical one, which
-/// every read of the watched folders refuses.
-async fn make_watched_folders_unreadable(db: &Store) {
-    crate::tables::ImportTables::new(db.clone())
-        .plant_uncanonical_watched_folder_for_test(&root_path("/music/inner"))
-        .await
-        .unwrap();
 }
 
 pub(crate) struct CoordinatorHarness {
@@ -362,14 +354,10 @@ impl CoordinatorHarness {
         }
     }
 
-    /// Plant a watched folder in a spelling that is not its canonical one,
-    /// which the store's own add never stores, so that reading the watched
-    /// folders fails from here on.
+    /// Lose the library's table of watched folders, so that reading the
+    /// watched folders fails from here on.
     pub(crate) async fn corrupt_watched_folders(&self) {
-        crate::tables::ImportTables::new(self.db.clone())
-            .plant_uncanonical_watched_folder_for_test(&root_path("/music").join("artist"))
-            .await
-            .unwrap();
+        crate::tables::ImportTables::lose_watched_folders_for_test(self.library.path()).await;
     }
 
     /// Hand the coordinator `report` as its watch would, and wait until it

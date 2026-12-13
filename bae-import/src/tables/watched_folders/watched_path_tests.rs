@@ -116,8 +116,8 @@ fn unc_and_verbatim_roots_keep_their_prefix() {
     }
 }
 
-/// Canonicalizing is stable, so [`validate_absolute_root`] accepts every
-/// root this stores.
+/// Canonicalizing is stable: the canonical spelling of a root this stores is
+/// the root itself.
 #[test]
 fn canonicalizing_a_canonical_root_changes_nothing() {
     // A bare share root's canonical form keeps a trailing separator
@@ -143,7 +143,6 @@ fn canonicalizing_a_canonical_root_changes_nothing() {
             "{}",
             written.display()
         );
-        validate_absolute_root(&stored).unwrap_or_else(|e| panic!("{}: {e}", written.display()));
     }
 }
 
@@ -155,11 +154,11 @@ fn a_root_climbing_out_of_itself_is_refused() {
     assert!(error.to_string().contains(".."), "{error}");
 }
 
-/// A stored root spelled with a trailing separator names the same
+/// A stored folder spelled with a trailing separator names the same
 /// components as its canonical spelling, but not the same bytes, so the
 /// rows keyed by it would miss: it is refused.
 #[test]
-fn a_stored_root_with_a_trailing_separator_is_refused() {
-    let error = validate_absolute_root(&host_root("/music/rips/")).unwrap_err();
+fn a_stored_folder_with_a_trailing_separator_is_refused() {
+    let error = validate_stored_folder(&host_root("/music/rips/")).unwrap_err();
     assert!(error.to_string().contains("canonical"), "{error}");
 }

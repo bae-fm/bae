@@ -210,14 +210,3 @@ async fn a_folder_whose_name_begins_with_a_watched_ones_does_not_overlap_it() {
         );
     }
 }
-
-/// A stored watched folder not in its canonical spelling is damage no write
-/// stores, and fails the read.
-#[tokio::test]
-async fn a_stored_root_not_in_its_canonical_spelling_fails_to_load() {
-    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    tables.plant_uncanonical_watched_folder_for_test(&host_root("/music")).await.unwrap();
-    let error = tables.load_watched_import_folders().await.unwrap_err();
-    assert!(matches!(error, bae_store::DbError::Unreadable { .. }), "{error}");
-}

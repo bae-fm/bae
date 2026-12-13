@@ -150,19 +150,12 @@ pub(super) fn watched_roots_on(
         .collect()
 }
 
-/// Every watched folder, in the order they were added. A stored root that
-/// is not canonical fails the read.
+/// Every watched folder, in the order they were added. The add stores each
+/// in its canonical spelling, so the read takes them as stored.
 pub(super) fn watched_folders_on(
     sql: &impl bae_store::ReadStatements,
 ) -> Result<Vec<crate::WatchedFolder>, DbError> {
-    watched_roots_on(sql)?
-        .into_iter()
-        .map(|root| {
-            crate::tables::watched_path::validate_absolute_root(&root)
-                .map_err(|_refused| DbError::unreadable("a stored watched folder", &root))?;
-            Ok(crate::WatchedFolder::from_path(root))
-        })
-        .collect()
+    Ok(watched_roots_on(sql)?.into_iter().map(crate::WatchedFolder::from_path).collect())
 }
 
 /// Whether `folder`, spelled as the store keys it, is a watched folder, read
@@ -229,8 +222,7 @@ pub(super) fn watch_folder_on(sql: &WriteContext<'_>, folder: &Path) -> Result<(
 }
 
 impl ImportTables {
-    /// Every watched folder, in the order they were added. A stored root that
-    /// is not canonical fails the read.
+    /// Every watched folder, in the order they were added.
     pub async fn load_watched_import_folders(&self) -> Result<Vec<crate::WatchedFolder>, DbError> {
         self.store.read(move |sql| watched_folders_on(&sql)).await
     }
@@ -275,51 +267,34 @@ impl ImportTables {
     }
 }
 
-impl ImportTables {
-    /// Plant damage for a test: `folder` stored as watched in a spelling
-    /// that is not its canonical one, with a separator after its last name.
-    /// The add stores only canonical spellings, so no write stores one; a
-    /// damaged store holds one, and every read of the watched folders
-    /// refuses it.
-    #[cfg(test)]
-    pub(crate) async fn plant_uncanonical_watched_folder_for_test(
-        &self,
-        folder: &Path,
-    ) -> Result<(), DbError> {
-        let mut spelling = coven::path_bytes(folder);
-        spelling.push(b'/');
-        self.store
-            .call(move |sql| {
-                sql.run(&PlantWatchedFolderParams { path: spelling })?;
-                Ok(())
-            })
-            .await
-    }
-}
-
-#[cfg(test)]
-coven::write!(
-    PlantWatchedFolder(path: Vec<u8>),
-    r#"INSERT INTO watched_import_folders (path, position) VALUES (:path, 99)"#
-);
-
 #[cfg(test)]
 impl ImportTables {
-    /// Plant damage for a test: inside the write of every folder added to
-    /// the library under `directory`, the folder's spelling with a separator
-    /// after its last name is stored as watched too, which every read of the
-    /// watched folders refuses.
-    pub(crate) async fn plant_uncanonical_spelling_in_every_add_for_test(directory: &Path) {
+    /// Plant damage for a test: the table of the watched folders is gone
+    /// from the library under `directory`, so every read of the watched
+    /// folders fails.
+    pub(crate) async fn lose_watched_folders_for_test(directory: &Path) {
         let directory = directory.to_path_buf();
         bae_util::test_spawn::on_blocking_pool(move || {
             bae_store::test_fixtures::planted_damage::plant_in_library_file(
                 &directory,
                 "watched_import_folders",
-                "CREATE TRIGGER uncanonical_spelling_of_each_added_folder \
-                 AFTER INSERT ON watched_import_folders \
-                 WHEN NEW.position <> 99 BEGIN \
-                 INSERT INTO watched_import_folders (path, position) \
-                 VALUES (CAST(CAST(NEW.path AS TEXT) || '/' AS BLOB), 99); END;",
+                "PRAGMA foreign_keys = OFF; DROP TABLE watched_import_folders;",
+            )
+        })
+        .await;
+    }
+
+    /// Plant damage for a test: every write that watches a folder in the
+    /// library under `directory` fails, as on a full disk.
+    pub(crate) async fn fail_every_watched_folder_add_for_test(directory: &Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "watched_import_folders",
+                "CREATE TRIGGER fail_each_added_watched_folder \
+                 BEFORE INSERT ON watched_import_folders \
+                 BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;",
             )
         })
         .await;

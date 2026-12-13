@@ -218,27 +218,6 @@ pub fn canonical_absolute_root(path: &Path) -> Result<PathBuf, WatchedPathError>
     Ok(canonical)
 }
 
-/// Refuse a stored path that is not in canonical form: rows are keyed by its
-/// bytes, so it is corrupt, and rewriting it would orphan them. Compares the
-/// spellings, not the components, which `Path`'s equality compares: it calls
-/// `/a/b/` and `/a/b` equal.
-fn validate_canonical(path: &Path, what: &str) -> Result<(), WatchedPathError> {
-    let canonical = canonical_absolute_root(path)?;
-    if canonical.as_os_str() != path.as_os_str() {
-        return Err(WatchedPathError(format!(
-            "stored {what} is not its canonical spelling {}: {}",
-            coven::path_text(&canonical),
-            coven::path_text(path)
-        )));
-    }
-    Ok(())
-}
-
-/// Refuse a stored root that is not in canonical form.
-pub fn validate_absolute_root(path: &Path) -> Result<(), WatchedPathError> {
-    validate_canonical(path, "watched folder")
-}
-
 /// The folder `candidate_path` is below the watched folder at
 /// `watched_folder_path`.
 pub fn candidate_relative_path(
@@ -256,9 +235,19 @@ pub fn candidate_relative_path(
 }
 
 /// Refuse a stored folder path that is not in canonical form: folder
-/// decisions are keyed by the canonical path, so it is corrupt.
+/// decisions are keyed by its bytes, so it is corrupt, and rewriting it would
+/// orphan them. Compares the spellings, not the components, which `Path`'s
+/// equality compares: it calls `/a/b/` and `/a/b` equal.
 pub fn validate_stored_folder(path: &Path) -> Result<(), WatchedPathError> {
-    validate_canonical(path, "folder")
+    let canonical = canonical_absolute_root(path)?;
+    if canonical.as_os_str() != path.as_os_str() {
+        return Err(WatchedPathError(format!(
+            "stored folder is not its canonical spelling {}: {}",
+            coven::path_text(&canonical),
+            coven::path_text(path)
+        )));
+    }
+    Ok(())
 }
 
 /// `posix` as an absolute path on the running host (a `C:` prefix and `\` on
