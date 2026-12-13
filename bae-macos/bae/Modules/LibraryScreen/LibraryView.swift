@@ -201,7 +201,10 @@ extension LibraryView {
                 LibraryEmptyState(title: "No albums")
                     // The last album left the list with no grid to see it
                     // go, so no album stays open.
-                    .onAppear { uiStore.closeAlbumDetail() }
+                    .onAppear {
+                        uiStore.closeAlbumDetail()
+                        session.albumGrid.closeDetail()
+                    }
             case .grid(let albums):
                 MacAlbumGrid(
                     source: albums,
@@ -224,11 +227,16 @@ extension LibraryView {
                         albumIdPendingDelete = albumId
                     },
                     state: session.albumGrid,
-                    heading: headingContent
-                ) { albumId in
-                    AlbumDetailView(albumId: albumId, library: library)
+                    heading: headingContent,
+                    expansionContent: .albumPage { albumId, reader in
+                        AlbumDetailView(
+                            albumId: albumId,
+                            library: library,
+                            pageReader: reader
+                        )
                         .equatable()
-                }
+                    }
+                )
                 .deleteAlbumConfirmation(
                     albumId: $albumIdPendingDelete,
                     onDelete: deleteAlbum

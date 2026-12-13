@@ -152,13 +152,12 @@ struct AlbumGridResizeTests {
                     onPlay: { _ in },
                     onAddToQueue: { _ in },
                     onAddNext: { _ in },
-                    onDeleteAlbum: { _ in }
-                ) { albumId in
-                    Text(verbatim: "Detail \(albumId)")
-                        .frame(maxWidth: .infinity, minHeight: 240)
-                        .albumExpansionReading(false)
-                        .albumExpansionShowing(albumId)
-                }
+                    onDeleteAlbum: { _ in },
+                    expansionContent: .immediate { albumId in
+                        Text(verbatim: "Detail \(albumId)")
+                            .frame(maxWidth: .infinity, minHeight: 240)
+                    }
+                )
                 .hostedAsMainContent()
                 .frame(maxWidth: .infinity)
                 // The detail of the album open at host time opens at once,

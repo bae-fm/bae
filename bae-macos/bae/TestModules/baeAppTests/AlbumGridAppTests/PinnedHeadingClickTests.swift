@@ -31,7 +31,7 @@ struct PinnedHeadingClickTests {
                 onAddNext: { _ in },
                 onDeleteAlbum: { _ in },
                 state: nil,
-                expansionContent: { _ in EmptyView() }
+                expansionContent: .immediate { _ in EmptyView() }
             )
             .transaction { $0.disablesAnimations = true }
             .hostedAsMainContent()

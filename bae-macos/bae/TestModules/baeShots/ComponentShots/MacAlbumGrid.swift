@@ -40,10 +40,9 @@ extension ShotScene {
                     onPlay: { _ in },
                     onAddToQueue: { _ in },
                     onAddNext: { _ in },
-                    onDeleteAlbum: { _ in }
-                ) { _ in
-                    EmptyView()
-                }
+                    onDeleteAlbum: { _ in },
+                    expansionContent: .immediate { _ in EmptyView() }
+                )
                 .hostedAsMainContent()
                 // The shot's art store goes in under the preview
                 // environment, which sets a stub one that would hide it. The

@@ -43,7 +43,7 @@ struct AlbumGridCellsTests {
                 onAddToQueue: { _ in },
                 onAddNext: { _ in },
                 onDeleteAlbum: { _ in },
-                expansionContent: { _ in EmptyView() }
+                expansionContent: .immediate { _ in EmptyView() }
             )
             .transaction { $0.disablesAnimations = true }
             .hostedAsMainContent()

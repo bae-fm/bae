@@ -2,13 +2,11 @@ import BaeKitViews
 
 /// The exceptions to the default budgets as an album's detail opens.
 extension WorkBudgets {
-    /// The detail's opening lays the window out in more turns than the
-    /// default.
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
-        turns: 6,
+        turns: 3,
         reason:
-            "the click, core's answer of where the open card stands, the read of the album's page and the detail's height each lay the window out in a turn of their own, and AppKit lays it out in one or two more turns in which no view runs its body"
+            "the pilot records one turn for the click, one for the first layout of the full detail and one for the decoded cover"
     )
 
     /// Each view type over its default as the detail opens, by why.
@@ -16,17 +14,16 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the detail runs its body before its read answers and again with the answer",
+                "the grid draws when the click selects the card and again when it places the detail at its measured height",
                 [
-                    "AlbumDetailView": [.body: 2]
+                    "MacAlbumGrid": [.body: 2]
                 ]
             ),
             (
-                "the slot's frames and the detail's alerts ask the detail its size and its alignment several times in each layout",
+                "the pilot records four placements each for the hosted detail and its slot, and eight alignment questions for the slot, across the opening and cover update",
                 [
-                    "AlbumDetailView": [
-                        .size: 14, .placement: 7, .alignment: 28,
-                    ]
+                    "AlbumDetailView": [.placement: 4],
+                    "AlbumExpansionSlot": [.placement: 4, .alignment: 8],
                 ]
             ),
             (
@@ -36,28 +33,22 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the window's hosting view asks its root its size and places it two times in each turn, and the alerts and backgrounds between them ask for alignment guides",
+                "the pilot records repeated size, placement and alignment requests in the SwiftUI hosting transactions that lay out the window and the library",
                 [
-                    "LibraryView": [.size: 13, .placement: 13, .alignment: 26],
+                    "LibraryView": [.size: 8, .placement: 8, .alignment: 16],
                     "MacAlbumGrid": [
-                        .size: 13, .placement: 13, .alignment: 26,
+                        .size: 8, .placement: 8, .alignment: 16,
                     ],
                     "MacMainWindow": [
-                        .size: 26, .placement: 13, .alignment: 39,
+                        .size: 18, .placement: 9, .alignment: 27,
                     ],
                     "MacMainWindowContainer": [
-                        .size: 13, .placement: 13, .alignment: 26,
+                        .size: 9, .placement: 9, .alignment: 18,
                     ],
                     "MainWindowChrome": [
-                        .size: 13, .placement: 13, .alignment: 26,
+                        .size: 9, .placement: 9, .alignment: 18,
                     ],
-                    "MainWindowRoot": [.size: 13, .placement: 13],
-                ]
-            ),
-            (
-                "the grid draws again for the click, for core's place of the card and for the detail's height",
-                [
-                    "MacAlbumGrid": [.body: 3]
+                    "MainWindowRoot": [.size: 9, .placement: 9],
                 ]
             ),
         ]

@@ -131,10 +131,8 @@ struct AlbumGridRevealTests {
                 onAddNext: { _ in },
                 onDeleteAlbum: { _ in },
                 state: state,
-                expansionContent: { albumId in
+                expansionContent: .immediate { albumId in
                     TrackRows(albumId: albumId, stage: stage)
-                        .albumExpansionReading(false)
-                        .albumExpansionShowing(albumId)
                 }
             )
             .transaction { $0.disablesAnimations = true }

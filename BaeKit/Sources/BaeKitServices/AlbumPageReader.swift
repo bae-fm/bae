@@ -22,6 +22,8 @@ public final class AlbumPageReader {
     private let library: Library
     @ObservationIgnored
     private var request: BridgeAlbumDetailRequest?
+    @ObservationIgnored
+    private var onFirstPage: ((AlbumPageReader) -> Void)?
     /// Each read's last answer, with the item it answered.
     @ObservationIgnored
     private var head: DetailDelivery<BridgeAlbumHead>?
@@ -51,13 +53,19 @@ public final class AlbumPageReader {
     private var trackListReader:
         KeyedDetailReader<BridgeAlbumTrackList, BridgeAlbumDetailRequest>?
 
-    public init(library: Library) {
+    /// `onFirstPage` runs once, when the reader has a page or an error to show.
+    public init(
+        library: Library,
+        onFirstPage: ((AlbumPageReader) -> Void)? = nil
+    ) {
         self.library = library
+        self.onFirstPage = onFirstPage
     }
 
     /// Show the album and release `request` names, opening the reads on first
     /// use. Another album or release moves each read in place.
     public func show(_ request: BridgeAlbumDetailRequest) {
+        guard self.request != request else { return }
         // An assignment tells the page's view to draw again, so an empty
         // state, such as the one before the first show, stays.
         if self.request?.albumId != request.albumId,
@@ -65,9 +73,7 @@ public final class AlbumPageReader {
         {
             state = LibraryProjectionState()
         }
-        if self.request != request {
-            failure = nil
-        }
+        failure = nil
         self.request = request
         headReader =
             headReader
@@ -165,6 +171,10 @@ public final class AlbumPageReader {
         if let next = state.settled(failure: failure, answered: answeredPage())
         {
             state = next
+            if let onFirstPage, next.value != nil || next.error != nil {
+                self.onFirstPage = nil
+                onFirstPage(self)
+            }
         }
     }
 

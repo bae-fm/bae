@@ -64,24 +64,18 @@ public struct AlbumDetailView: View, Equatable {
     private var exportError: DisplayError?
     @State
     private var exportTask: Task<Void, Never>?
-    /// The view keeps one reader of the album page's four reads and asks it
-    /// to show `albumId` and the release chosen on its page whenever either
-    /// changes.
-    @State
-    private var pageReader: AlbumPageReader
+    /// The live reads the grid opened when the person chose this album.
+    private let pageReader: AlbumPageReader
 
-    public init(albumId: String, library: Library) {
+    public init(albumId: String, library: Library, pageReader: AlbumPageReader)
+    {
         self.albumId = albumId
         self.library = library
-        _pageReader = State(initialValue: AlbumPageReader(library: library))
+        self.pageReader = pageReader
     }
 
-    /// The detail of the same album in the same library: SwiftUI then keeps
-    /// the view it has and runs no body. Without this, the reader that each
-    /// new value makes for the state's start, which SwiftUI drops, makes
-    /// every new value look new.
     public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.albumId == rhs.albumId && lhs.library === rhs.library
+        lhs.pageReader === rhs.pageReader
     }
 
     /// What the reads last returned for the album shown, or why one failed.
@@ -193,12 +187,6 @@ public struct AlbumDetailView: View, Equatable {
                 detailPlaceholder
             }
         }
-        .albumExpansionReading(
-            albumRead.value == nil && albumRead.error == nil
-        )
-        .albumExpansionShowing(albumRead.value?.album.id)
-        .readOnAppear { showAlbum() }
-        .readOnChange(of: albumRequest) { showAlbum() }
         // The picks are tracks of the release the page shows, so the page
         // clears them when it shows another release or closes.
         .onChange(of: albumRead.value?.shownRelease.id) {
@@ -206,7 +194,6 @@ public struct AlbumDetailView: View, Equatable {
         }
         .onDisappear {
             uiStore.pickedTracks.clear()
-            pageReader.close()
             uiStore.dismissAllSheets()
             exportTask?.cancel()
             storageTask?.cancel()
@@ -250,27 +237,7 @@ public struct AlbumDetailView: View, Equatable {
 
     // MARK: - Data helpers
 
-    /// What the view reads: the album, and the release chosen on its page.
-    private var albumRequest: BridgeAlbumDetailRequest {
-        BridgeAlbumDetailRequest(
-            albumId: albumId,
-            chosenReleaseId: uiStore.selectedReleaseIdByAlbum[albumId],
-            trackId: nil
-        )
-    }
-
-    /// Point the view's reads at `albumRequest`. When the request names
-    /// another album or another release of the same album, the view keeps
-    /// drawing the last value until the new one arrives, so that the page
-    /// changes what it shows in place. A read of another album that fails
-    /// shows its failure in place of the last album.
-    private func showAlbum() {
-        pageReader.show(albumRequest)
-    }
-
-    /// What shows before the album page's reads deliver their first
-    /// value: nothing, since a local read lands at once, or why it failed,
-    /// with Retry.
+    /// The error and Retry when the page has no value to show.
     @ViewBuilder
     private var detailPlaceholder: some View {
         if let error = albumRead.error {

@@ -539,9 +539,12 @@ group starts and which rows show an artist line.
 
 When the person opens or closes an album's detail, the grid keeps that album's
 card where it stands on screen, and the rows below the card move with the
-detail. The detail opens once it has read what it shows, and shows as much of
-itself as its row has opened on the detail's spring. Every way of opening or
-closing a detail, such as a click on the card, the detail's close button, a menu
+detail. The grid starts the album page's live queries when the person asks to
+open the detail. Once the queries answer, the grid measures the detail at its
+row's width and uses that height to place the rows on the detail's spring.
+The detail follows the same live queries while it is open and shows as much
+of itself as its row has opened. Every way of opening or closing a detail,
+such as a click on the card, the detail's close button, a menu
 command, the side pane, or the open album leaving the list, runs on the same
 spring. When the open album leaves the list, for any reason (deleted on this
 Mac or another device, merged, or filtered out), the detail closes on that

@@ -30,13 +30,35 @@ final class AlbumGridSlotView: NSView {
         }
     }
 
-    private let hosting: Hosting
+    @MainActor
+    private enum Host {
+        case heading(Hosting)
+        case detail(NSHostingController<AnyView>)
+
+        var view: NSView {
+            switch self {
+            case .heading(let view): view
+            case .detail(let controller): controller.view
+            }
+        }
+    }
+
+    private let host: Host
 
     /// Whether a click that makes the window active also reaches the slot:
     /// the artist headings'.
     var takesFirstClick: Bool {
-        get { hosting.takesFirstClick }
-        set { hosting.takesFirstClick = newValue }
+        get {
+            if case .heading(let hosting) = host {
+                return hosting.takesFirstClick
+            }
+            return false
+        }
+        set {
+            if case .heading(let hosting) = host {
+                hosting.takesFirstClick = newValue
+            }
+        }
     }
 
     /// The width the slot's view lays out at, when it is not the slot's own:
@@ -61,7 +83,7 @@ final class AlbumGridSlotView: NSView {
     var pinsHeading = false
 
     /// The height the slot's view lays out at now.
-    var contentHeight: CGFloat { hosting.frame.height }
+    var contentHeight: CGFloat { host.view.frame.height }
 
     /// What `rootView` was last built to show, and the environment it was
     /// given; nil for a view whose root its grid sets on its own, as the
@@ -69,17 +91,45 @@ final class AlbumGridSlotView: NSView {
     var drawn: (shows: AlbumGridSlotContent.Shows, hosted: HostedEnvironment?)?
 
     var rootView: AnyView {
-        get { hosting.rootView }
-        set { hosting.rootView = newValue }
+        get {
+            switch host {
+            case .heading(let view): view.rootView
+            case .detail(let controller): controller.rootView
+            }
+        }
+        set {
+            switch host {
+            case .heading(let view): view.rootView = newValue
+            case .detail(let controller): controller.rootView = newValue
+            }
+        }
     }
 
-    init(root: AnyView) {
-        hosting = Hosting(rootView: root)
+    init(root: AnyView, isDetail: Bool = false) {
+        if isDetail {
+            let controller = NSHostingController(rootView: root)
+            controller.sizingOptions = []
+            controller.safeAreaRegions = []
+            host = .detail(controller)
+        }
+        else {
+            let view = Hosting(rootView: root)
+            view.sizingOptions = []
+            view.safeAreaRegions = []
+            host = .heading(view)
+        }
         super.init(frame: .zero)
-        hosting.sizingOptions = []
-        hosting.safeAreaRegions = []
         wantsLayer = true
-        addSubview(hosting)
+        addSubview(host.view)
+    }
+
+    /// Measures the detail at its row's width before the grid places it.
+    func detailHeight(at width: CGFloat) -> CGFloat {
+        guard case .detail(let controller) = host else {
+            preconditionFailure("Only a detail needs a measured height")
+        }
+        return controller.sizeThatFits(in: CGSize(width: width, height: 0))
+            .height
     }
 
     /// Gives the slot's layer the shape, fill and border of the panel's
@@ -127,7 +177,7 @@ final class AlbumGridSlotView: NSView {
     /// pass as the slot's frame: the slot's own height, unless the slot
     /// reveals a view that lays out at its full height.
     private func placeHosting() {
-        hosting.frame = CGRect(
+        host.view.frame = CGRect(
             x: 0,
             y: 0,
             width: contentWidth ?? bounds.width,
