@@ -492,13 +492,11 @@ extension PeopleAndDevicesPage {
         AdminChangesSection(place: .member(member: String(member.id)))
         MacSection {
             MacRow("Role", value: member.role.label) {
-                if let role = member.roleChangeTo {
-                    switch role {
-                    case .admin:
-                        MacButton("Make admin") { setRole(member, role) }
-                    case .member:
-                        MacButton("Make member") { setRole(member, role) }
+                if let change = member.roleChange {
+                    MacButton(verbatim: change.role.changeLabel) {
+                        setRole(member, change.role)
                     }
+                    .disabled(!change.enabled)
                 }
             }
             .disabled(task != nil)

@@ -3,7 +3,7 @@
 
 use crate::types::{
     BridgeActiveDevice, BridgeFormerDevice, BridgeHistorySharing, BridgeMemberAccess,
-    BridgeMemberRole, BridgeMembersView, BridgeMembership,
+    BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgeMembership,
 };
 use bae_bridge_shared::BridgeFormerDeviceState;
 use bae_members::profiles::HistorySharing;
@@ -20,7 +20,8 @@ coven::fragment!(
         role: coven::MemberRole,
         is_self: bool,
         can_remove: bool,
-        role_change_to: Option<coven::MemberRole>,
+        role_change_target: Option<coven::MemberRole>,
+        viewer_is_admin: bool,
         account: Option<String>,
         access_key_id: Option<String>,
         active_devices: json<Vec<ActiveDeviceShown>>,
@@ -35,8 +36,8 @@ coven::fragment!(
             crate::reads::members::member_access(account, access_key_id)?,
         is_self,
         can_remove,
-        role_change_to: Option<crate::types::BridgeMemberRole> =
-            crate::reads::members::shown_role_change(role_change_to),
+        role_change: Option<crate::types::BridgeMemberRoleChange> =
+            crate::reads::members::shown_role_change(role_change_target, viewer_is_admin),
         active_devices: Vec<crate::types::BridgeActiveDevice> =
             crate::reads::members::shown_active_devices(active_devices)?,
         former_devices: Vec<crate::types::BridgeFormerDevice> =
@@ -46,7 +47,7 @@ coven::fragment!(
     },
     r#"
     SELECT member.member_id, member.removed, member.role, member.is_self, member.can_remove,
-           member.role_change_to, member.account, member.access_key_id,
+           member.role_change_target, member.viewer_is_admin, member.account, member.access_key_id,
            member.active_devices, member.former_devices,
            member.active_device_count, member.former_device_count
     FROM @bae_members::membership::fragments::Member AS member
@@ -224,8 +225,11 @@ pub(crate) fn member_role(role: coven::MemberRole) -> BridgeMemberRole {
     BridgeMemberRole::from_core(role)
 }
 
-pub(crate) fn shown_role_change(role: Option<coven::MemberRole>) -> Option<BridgeMemberRole> {
-    role.map(member_role)
+pub(crate) fn shown_role_change(
+    role: Option<coven::MemberRole>,
+    enabled: bool,
+) -> Option<BridgeMemberRoleChange> {
+    role.map(|role| BridgeMemberRoleChange { role: member_role(role), enabled })
 }
 
 pub(crate) fn initials_of(name: String) -> String {

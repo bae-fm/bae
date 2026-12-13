@@ -87,7 +87,7 @@ extension PreviewData {
                 access: .providerAccount(email: "person-a@example.com"),
                 isSelf: true,
                 canRemove: false,
-                roleChangeTo: nil,
+                roleChange: nil,
                 activeDevices: [
                     BridgeActiveDevice(
                         id: 3,
@@ -136,7 +136,7 @@ extension PreviewData {
                 access: .providerAccount(email: "person-b@example.com"),
                 isSelf: false,
                 canRemove: true,
-                roleChangeTo: .admin,
+                roleChange: BridgeMemberRoleChange(role: .admin, enabled: true),
                 activeDevices: [
                     BridgeActiveDevice(
                         id: 2,

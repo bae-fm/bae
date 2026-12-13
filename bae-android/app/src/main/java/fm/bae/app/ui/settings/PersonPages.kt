@@ -30,6 +30,7 @@ import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMemberRole
+import uniffi.bae_bridge.BridgeMemberRoleChange
 
 /** A person's page with its bar, titled with their [name]. */
 @Composable
@@ -97,13 +98,13 @@ internal fun PersonPage(
         }
         item {
             AndroidCard {
-                val roleChange = member.roleChangeTo
+                val roleChange = member.roleChange
                 AndroidRow(
                     title = stringResource(R.string.people_role),
                     subtitle = stringResource(member.role.labelRes()),
                     trailing =
                         if (roleChange != null) {
-                            { RoleToggle(roleChange) { callbacks.onSetRole(member, roleChange) } }
+                            { RoleToggle(roleChange) { callbacks.onSetRole(member, roleChange.role) } }
                         } else {
                             null
                         },
@@ -132,11 +133,11 @@ internal fun PersonPage(
 /** Offers the role change the library allows for this person. */
 @Composable
 private fun RoleToggle(
-    role: BridgeMemberRole,
+    change: BridgeMemberRoleChange,
     onClick: () -> Unit,
 ) {
     val label =
-        when (role) {
+        when (change.role) {
             BridgeMemberRole.ADMIN -> R.string.members_make_admin
             BridgeMemberRole.MEMBER -> R.string.members_make_member
         }
@@ -144,6 +145,7 @@ private fun RoleToggle(
         kind = ButtonKind.TEXT,
         onClick = onClick,
         modifier = Modifier.countsLayout("RoleToggle"),
+        enabled = change.enabled,
     ) { Text(stringResource(label)) }
 }
 

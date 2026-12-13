@@ -14,8 +14,8 @@ coven::fragment!(
 );
 
 // A member of the library, current or removed, with their devices. An admin may
-// remove anyone but themself, and may offer the other role to a current
-// member other than themself. An admin may remove any member's device and a
+// remove anyone but themself. Another current member has a target role, which
+// only an admin may set. An admin may remove any member's device and a
 // member their own, and never this device, which leaves by removing the library
 // from it instead.
 coven::fragment!(
@@ -25,7 +25,8 @@ coven::fragment!(
         role: coven::MemberRole,
         is_self: bool,
         can_remove: bool,
-        role_change_to: Option<coven::MemberRole>,
+        role_change_target: Option<coven::MemberRole>,
+        viewer_is_admin: bool,
         account: Option<String>,
         access_key_id: Option<String>,
         struct ActiveDeviceDocument { id: hex, name: String, is_self: bool, can_remove: bool }
@@ -38,9 +39,10 @@ coven::fragment!(
     r#"
     SELECT m.member AS member_id, m.removed, m.role, m.is_self,
            viewer.self_is_admin AND NOT m.is_self AS can_remove,
-           CASE WHEN viewer.self_is_admin AND NOT m.is_self AND NOT m.removed
+           CASE WHEN NOT m.is_self AND NOT m.removed
                 THEN CASE m.role WHEN 'admin' THEN 'member' WHEN 'member' THEN 'admin' END
-           END AS role_change_to,
+           END AS role_change_target,
+           viewer.self_is_admin AS viewer_is_admin,
            m.account, m.access_key_id,
            (SELECT json_group_array(json_object(
                        'id', hex(d.device), 'name', d.name,

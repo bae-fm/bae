@@ -92,8 +92,8 @@ private struct PersonPage: View {
             IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
                 IosList {
                     IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {
-                        if let role = member.roleChangeTo {
-                            roleButton(role)
+                        if let change = member.roleChange {
+                            roleButton(change)
                         }
                     }
                     if member.canRemove {
@@ -116,13 +116,14 @@ private struct PersonPage: View {
     }
 
     /// Makes an admin a member, or a member an admin.
-    private func roleButton(_ role: BridgeMemberRole) -> some View {
+    private func roleButton(_ change: BridgeMemberRoleChange) -> some View {
         IosButton(
-            role == .admin ? Text("Make admin") : Text("Make member"),
-            kind: .plain
+            Text(verbatim: change.role.changeLabel),
+            kind: .plain,
+            off: !change.enabled
         ) {
             messages.perform("set member role") {
-                try await sync.setMemberRole(member.id, role)
+                try await sync.setMemberRole(member.id, change.role)
             }
         }
     }

@@ -4986,7 +4986,7 @@ can choose *Invite…* on a Mac or *Invite* on Android and iOS, where it comes l
 Choosing a person opens their page for an admin. The page shows their role
 and devices, offers *Make admin* or *Make member* and *Remove from library…*,
 and offers *Remove…* in each device's menu. If the viewer loses their admin
-role while the page is open, the app hides the role button. A member's person
+role while the page is open, the app disables the role button. A member's person
 rows open nothing: a member has nothing to do there. On Android
 the Name row opens the rename dialog and on iOS the Your name sheet, whose
 **Save** is off while the name is blank, and listening history is chosen from

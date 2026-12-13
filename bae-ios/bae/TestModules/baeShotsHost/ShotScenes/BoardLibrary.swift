@@ -103,7 +103,7 @@ enum BoardLibrary {
                 access: nil,
                 isSelf: true,
                 canRemove: false,
-                roleChangeTo: nil,
+                roleChange: nil,
                 activeDevices: [],
                 formerDevices: [],
                 activeDeviceCount: 1,

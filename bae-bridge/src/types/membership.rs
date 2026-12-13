@@ -9,6 +9,13 @@ pub enum BridgeMemberRole {
 mirror_enum! { BridgeMemberRole = coven::MemberRole,
     from_core: pub(crate) fn, into_core: pub(crate) fn, variants: { Admin, Member },
 }
+/// The role an action would set and whether the viewer can make the change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeMemberRoleChange {
+    pub role: BridgeMemberRole,
+    pub enabled: bool,
+}
+
 /// How long an invite stays open after it is made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeInviteLifetime {

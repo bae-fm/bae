@@ -31,7 +31,7 @@ enum BoardPeople {
                 access: nil,
                 isSelf: true,
                 canRemove: false,
-                roleChangeTo: nil,
+                roleChange: nil,
                 activeDevices: [
                     BridgeActiveDevice(id: 1, name: "iPhone", isSelf: true, canRemove: false),
                     BridgeActiveDevice(id: 2, name: "Laptop", isSelf: false, canRemove: true),
@@ -51,7 +51,7 @@ enum BoardPeople {
     /// picture, holding an S3 key when `keyId` names it.
     static func ben(
         role: BridgeMemberRole = .member,
-        roleChangeTo: BridgeMemberRole? = .admin,
+        roleChange: BridgeMemberRoleChange = BridgeMemberRoleChange(role: .admin, enabled: true),
         keyId: String? = nil
     ) -> BridgeLibraryMember {
         BridgeLibraryMember(
@@ -68,7 +68,7 @@ enum BoardPeople {
                 access: keyId.map { .s3AccessKey(accessKeyId: $0) },
                 isSelf: false,
                 canRemove: true,
-                roleChangeTo: roleChangeTo,
+                roleChange: roleChange,
                 activeDevices: [
                     BridgeActiveDevice(id: 5, name: "Tablet", isSelf: false, canRemove: true)
                 ],

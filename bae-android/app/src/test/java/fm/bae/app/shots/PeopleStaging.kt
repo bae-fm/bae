@@ -30,6 +30,7 @@ import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMemberRole
+import uniffi.bae_bridge.BridgeMemberRoleChange
 import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
@@ -78,10 +79,10 @@ private val avatarSeeds = mapOf(ANA_ID to "Ines Hart", BEN_ID to "Oren Lusk", "a
 @Composable
 internal fun PersonPageScene(
     person: BridgeLibraryMember,
-    roleChangeTo: BridgeMemberRole,
+    targetRole: BridgeMemberRole,
     adminChanges: List<BridgeAdminChange> = emptyList(),
 ) = AndroidSettingsPerson(
-    member = person.membership.copy(roleChangeTo = roleChangeTo),
+    member = person.membership.copy(roleChange = BridgeMemberRoleChange(targetRole, enabled = true)),
     name = checkNotNull(person.profile).name,
     // Core answers whether there is a change; this fixture states it.
     adminChanges = BridgeAdminChanges(adminChanges, any = adminChanges.isNotEmpty()),
