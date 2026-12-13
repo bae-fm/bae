@@ -5,6 +5,8 @@ import XCTest
 
 @testable import IosComponents
 @testable import IosServices
+@testable import IosSettings
+@testable import ShotsHarness
 
 /// Settings and its pages, opened on the fixture's library. The library has
 /// no cloud home, which every phone library has, so no test opens the
@@ -61,6 +63,33 @@ final class SettingsScreenTests: XCTestCase {
         let menu = try await screen.element(.button("More"))
         XCTAssertEqual(try XCTUnwrap(rowHeight), ThemeSize.hitTarget, accuracy: 1)
         XCTAssertEqual(menu.frame.height, ThemeSize.hitTarget, accuracy: 1)
+    }
+
+    @MainActor
+    func testARenameThatFailsAfterClosingShowsAnAlert() async throws {
+        let rename = DelayedRename()
+        let messages = SessionMessages()
+        let screen = try await HostedScreen.view(
+            DelayedRenameSheet(rename: rename, messages: messages),
+            for: self
+        )
+        defer { rename.fail() }
+        try await screen.tap(.button("Save"))
+        try await Wait.until { rename.isWaiting }
+        try await screen.tap(.button("Cancel"))
+        try await screen.gone(.button("Save"))
+        let dismissed = try await screen.settledBodies(of: "IosNameSheet")
+
+        rename.fail()
+        try await Wait.until { messages.shown != nil || rename.reportedInSheet }
+
+        guard case .failure(let error, _) = messages.shown else {
+            return XCTFail("The rename failure did not reach the session")
+        }
+        XCTAssertEqual(error.detail, DelayedRename.detail)
+        XCTAssertFalse(rename.reportedInSheet)
+        let after = try await screen.settledBodies(of: "IosNameSheet")
+        XCTAssertEqual(after, dismissed)
     }
 
     @MainActor
@@ -205,5 +234,52 @@ private final class PageScrollBugReporter: BridgeBugReporter {
 
     func report(operation _: String, detail _: String) {
         reported.withLock { $0 = true }
+    }
+}
+
+@MainActor
+@Observable
+private final class DelayedRename {
+    static let detail = "The test's rename failed"
+
+    private var pending: CheckedContinuation<Void, Never>?
+    var reportedInSheet = false
+
+    var isWaiting: Bool { pending != nil }
+
+    func save() async throws {
+        await withCheckedContinuation { pending = $0 }
+        throw BridgeError.Diagnostic(category: .internal, detail: Self.detail)
+    }
+
+    func fail() {
+        let waiting = pending
+        pending = nil
+        waiting?.resume()
+    }
+}
+
+private struct DelayedRenameSheet: View {
+    let rename: DelayedRename
+    let messages: SessionMessages
+
+    @State
+    private var isShown = true
+
+    var body: some View {
+        Text("Library")
+            .sheet(isPresented: $isShown) {
+                IosNameSheet(
+                    Text("Your name"),
+                    action: Text("Save"),
+                    current: "Test Name",
+                    placeholder: Text("Name"),
+                    onSave: { _ in try await rename.save() },
+                    onFailure: { _ in rename.reportedInSheet = true }
+                ) {
+                    EmptyView()
+                }
+                .environment(messages)
+            }
     }
 }

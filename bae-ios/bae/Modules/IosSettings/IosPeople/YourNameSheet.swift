@@ -4,9 +4,6 @@ import BaeKitViews
 import IosComponents
 import IosSettings
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("YourNameSheet")
 
 /// Your name: the person's name in a field with the keyboard up, which
 /// everyone in the library sees. Save stays off while the name is blank, and
@@ -51,10 +48,7 @@ struct YourNameSheet: View {
                 failure = nil
                 try await sync.renameProfile(name)
             },
-            onFailure: { error in
-                logger.error("Failed to rename the profile: \(String(reflecting: error))")
-                failure = DisplayError(error)
-            }
+            onFailure: { failure = $0 }
         ) {
             if let failure {
                 IosNotice(

@@ -4,9 +4,6 @@ import BaeKitViews
 import IosComponents
 import IosServices
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("LibrarySettings")
 
 /// The Library page: the library's name, which an admin renames, where its
 /// sync and its people and devices stand, how it rates albums and tracks,
@@ -245,10 +242,7 @@ private struct RenameLibrarySheet: View {
                 failure = nil
                 try await sync.renameLibrary(name)
             },
-            onFailure: { error in
-                logger.error("Failed to rename the library: \(String(reflecting: error))")
-                failure = DisplayError(error)
-            }
+            onFailure: { failure = $0 }
         ) {
             if let failure {
                 IosNotice(

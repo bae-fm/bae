@@ -1,7 +1,11 @@
 import BaeKit
 import BaeKitViews
 import IosComponents
+import IosServices
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("IosNameSheet")
 
 /// A name field with the keyboard up. The action stays off while the name is
 /// blank or a write is running. The sheet closes when the write succeeds.
@@ -14,13 +18,15 @@ public struct IosNameSheet<Failure: View>: View {
     private let placeholder: Text
     private let label: Text?
     private let onSave: @MainActor (String) async throws -> Void
-    private let onFailure: @MainActor (any Error) -> Void
+    private let onFailure: @MainActor (DisplayError) -> Void
     private let notice: Failure
 
     @State
     private var draft: String
     @State
     private var saving: Task<Void, Never>?
+    @Environment(SessionMessages.self)
+    private var messages
     @Environment(\.dismiss)
     private var dismiss
     @FocusState
@@ -33,7 +39,7 @@ public struct IosNameSheet<Failure: View>: View {
         placeholder: Text,
         label: Text? = nil,
         onSave: @escaping @MainActor (String) async throws -> Void,
-        onFailure: @escaping @MainActor (any Error) -> Void,
+        onFailure: @escaping @MainActor (DisplayError) -> Void,
         @ViewBuilder notice: () -> Failure
     ) {
         self.title = title
@@ -75,11 +81,15 @@ public struct IosNameSheet<Failure: View>: View {
                 guard !Task.isCancelled else { return }
                 dismiss()
             }
-            catch is CancellationError {
-                return
-            }
             catch {
-                onFailure(error)
+                guard let failure = DisplayError(error) else { return }
+                logger.error("Failed to save the name: \(String(reflecting: error))")
+                if Task.isCancelled {
+                    messages.show(failure)
+                }
+                else {
+                    onFailure(failure)
+                }
             }
         }
     }
