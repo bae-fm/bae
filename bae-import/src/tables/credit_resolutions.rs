@@ -19,7 +19,7 @@ use bae_store::{statement_rows, WriteStatements};
 pub(crate) mod row_fragments;
 
 coven::read!(
-    DueCredit { held: bool },
+    DueCredit { name_key: String, held: bool },
     r#"
     SELECT DISTINCT due.name_key, due.musicbrainz_artist_id, due.discogs_artist_id,
            (EXISTS (SELECT 1
@@ -37,9 +37,16 @@ coven::read!(
 );
 
 coven::read!(
-    ChangedCreditAnswer(credits: String),
+    ChangedCreditAnswer(credits: String) {
+        name_key: String,
+        musicbrainz_artist_id: Option<String>,
+        discogs_artist_id: Option<String>,
+        artist: Option<String>,
+        stored_id: Option<i64>,
+    },
     r#"
-    SELECT fresh.*
+    SELECT fresh.name_key, fresh.musicbrainz_artist_id, fresh.discogs_artist_id,
+           fresh.artist, r.id AS stored_id
     FROM @bae_records::records::credit_rule::CreditAnswers(credits: (
         SELECT j.value ->> 'name_key' AS name_key,
                j.value ->> 'musicbrainz_artist_id' AS musicbrainz_artist_id,
@@ -74,16 +81,6 @@ coven::write!(
     INSERT INTO import_credit_resolution (name_key, musicbrainz_artist_id, discogs_artist_id)
     VALUES (:name_key, :musicbrainz, :discogs)
     RETURNING id
-"#
-);
-
-coven::read!(
-    CreditAnswerId(name_key: Option<String>, musicbrainz: Option<String>, discogs: Option<String>),
-    r#"
-    SELECT r.id
-    FROM import_credit_resolution AS r
-    WHERE r.name_key = :name_key AND r.musicbrainz_artist_id IS :musicbrainz
-      AND r.discogs_artist_id IS :discogs
 "#
 );
 
@@ -132,35 +129,26 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
         }
     }
     let request = ChangedCreditAnswerParams { credits: serde_json::Value::Array(held).to_string() };
-    let changed: Vec<_> =
-        statement_rows(sql, &request)?.into_iter().map(|row| row.fresh.into_columns()).collect();
-    for (name_key, musicbrainz, discogs, artist) in &changed {
-        let stored = CreditAnswerIdParams {
-            name_key: name_key.clone(),
-            musicbrainz: musicbrainz.clone(),
-            discogs: discogs.clone(),
+    for answer in statement_rows(sql, &request)? {
+        let resolution = if let Some(stored_id) = answer.stored_id {
+            sql.run(&DeleteCreditAnswerPersonParams { resolution: stored_id })?;
+            stored_id
+        } else {
+            let inserted = sql.returning(&InsertCreditAnswerParams {
+                name_key: &answer.name_key,
+                musicbrainz: answer.musicbrainz_artist_id.as_deref(),
+                discogs: answer.discogs_artist_id.as_deref(),
+            })?;
+            let [inserted] = inserted.as_slice() else {
+                return Err(coven::task::Bug::new(
+                    "write a credit answer",
+                    format!("INSERT returned {} rows for {}", inserted.len(), answer.name_key),
+                )
+                .into());
+            };
+            inserted.id
         };
-        // The table's unique index keeps one answer per credit.
-        let resolution = match statement_rows(sql, &stored)?.into_iter().next() {
-            Some(stored) => {
-                sql.run(&DeleteCreditAnswerPersonParams { resolution: stored.id })?;
-                stored.id
-            }
-            None => {
-                sql.returning(&InsertCreditAnswerParams {
-                    name_key: name_key
-                        .as_deref()
-                        .expect("the rule answers a due credit, whose name key is never NULL"),
-                    musicbrainz: musicbrainz.as_deref(),
-                    discogs: discogs.as_deref(),
-                })?
-                .into_iter()
-                .next()
-                .expect("an INSERT of one row returns that row")
-                .id
-            }
-        };
-        if let Some(artist) = artist {
+        if let Some(artist) = &answer.artist {
             sql.run(&InsertCreditAnswerPersonParams { resolution, artist })?;
         }
     }

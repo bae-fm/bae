@@ -11,7 +11,7 @@ use crate::tables::ImportTables;
 use crate::{Credited, PersonAssignment, RawTrackEdit, TrackPersonAssignments};
 use bae_catalogs::credits::ArtistCredit;
 use bae_records::{DbPerson, ExistingPerson};
-use bae_store::test_fixtures::empty_db;
+use bae_store::test_fixtures::{empty_db, temp_db_hearing_bugs};
 use bae_store::{DbError, Store};
 
 fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbPerson {
@@ -211,6 +211,32 @@ async fn set_track_credits(db: &Store, hash: &str, credits: &[ArtistCredit]) {
         )
         .await
         .unwrap();
+}
+
+#[tokio::test]
+async fn a_missing_inserted_credit_answer_rolls_back_the_draft_write() {
+    let (db, tmp, bugs) = temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let directory = tmp.path().to_path_buf();
+    bae_util::test_spawn::on_blocking_pool(move || {
+        bae_store::test_fixtures::planted_damage::plant_in_library_file(
+            &directory,
+            "import_credit_resolution",
+            "CREATE TRIGGER ignore_new_credit_answer BEFORE INSERT ON import_credit_resolution
+             BEGIN SELECT RAISE(IGNORE); END;",
+        );
+    })
+    .await;
+    let before = stored_answers(&db).await;
+    let new_credit = credit("Unstored Artist", Some("unstored-artist"), None);
+    let failure = PaneControls::of_pane_candidate(&db)
+        .set_album_people(&hash, &credited(&[new_credit]))
+        .await
+        .expect_err("the draft write must fail");
+    assert!(failure.to_string().contains("credit answer"), "{failure:?}");
+    let reported = bugs.take();
+    assert!(matches!(&reported[..], [bug] if bug.kind == coven::task::BugKind::Found));
+    assert_eq!(stored_answers(&db).await.0, before.0);
 }
 
 /// A name names no library artist, however it is cased or accented and

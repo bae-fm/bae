@@ -123,15 +123,6 @@ coven::fragment!(
         ON r.name_key = c.name_key AND r.mb IS c.musicbrainz_artist_id AND r.dg IS c.discogs_artist_id
 "#);
 
-impl CreditAnswers {
-    /// The credit's folded name and catalog ids, and the JSON of the artist
-    /// the rule names for it: none for a credit no library artist holds an id
-    /// of.
-    pub fn into_columns(self) -> (Option<String>, Option<String>, Option<String>, Option<String>) {
-        (self.name_key, self.musicbrainz_artist_id, self.discogs_artist_id, self.artist)
-    }
-}
-
 // One row for each id of `ids` and artist that holds it. `catalog` is
 // `musicbrainz` or `discogs`. An artist holds an id when its column of that
 // catalog holds it, or when the id names its row (its column may have been
