@@ -1,7 +1,7 @@
 use super::*;
 use crate::airplay::ap2_pairing::{run_transient_pair_setup, PAIR_SETUP_M1};
 use crate::airplay::ap2_session::{Ap2Error, AP2_USER_AGENT};
-use crate::airplay::fake_receiver::{serve_transient_pair_setup, SrpServer};
+use crate::airplay::fake_receiver::{error_reply, serve_transient_pair_setup, SrpServer};
 use crate::airplay::rtsp::{RtspConnection, SenderIdentity};
 use std::net::TcpListener;
 
@@ -37,12 +37,8 @@ fn transient_handshake_agrees_on_shared_secret() {
 fn receiver_error_in_m2_is_surfaced() {
     let mut pairing = TransientPairing::new();
     pairing.start().unwrap();
-    let err_body = Tlv8::new()
-        .push_u8(tlv_type::STATE, state::M2)
-        .push_u8(tlv_type::ERROR, 0x02) // authentication
-        .encode();
     assert!(matches!(
-        pairing.handle_m2(&err_body),
+        pairing.handle_m2(&error_reply(state::M2, 0x02)),
         Err(PairingError::Receiver(HomeKitError::Authentication))
     ));
 }
@@ -115,10 +111,6 @@ fn an_os_27_receiver_pairs_only_with_an_airplay_senders_user_agent() {
 
     let (sender, receiver) = pair_with_user_agent(AP2_USER_AGENT);
     assert_eq!(sender.expect("the receiver accepts bae's User-Agent"), receiver.unwrap());
-}
-
-fn error_reply(state: u8, code: u8) -> Vec<u8> {
-    Tlv8::new().push_u8(tlv_type::STATE, state).push_u8(tlv_type::ERROR, code).encode()
 }
 
 /// Every HomeKit error code the receiver can answer M2 with reaches the caller
