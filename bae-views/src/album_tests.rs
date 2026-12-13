@@ -1,8 +1,7 @@
-//! The album views' live queries: the grid, its selection, an album's detail
-//! and library search, each taking new requests on the same live query and
-//! woken by the writes that change what it shows, its own or another device's.
+//! The live queries of an album's detail and library search, each woken by
+//! the writes that change what it shows, its own or another device's.
 
-use super::*;
+use crate::*;
 use bae_records::test_fixtures::composed_work::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::*;

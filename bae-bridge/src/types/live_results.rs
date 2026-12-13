@@ -97,7 +97,7 @@ pub enum BridgeListRows {
         rows: Vec<crate::types::BridgeStorageRow>,
     },
     AlbumTracks {
-        rows: Vec<crate::types::BridgeBrowseTrack>,
+        rows: Vec<crate::types::BridgeListedTrack>,
     },
     WorkChildren {
         rows: Vec<crate::types::BridgeWorkChild>,

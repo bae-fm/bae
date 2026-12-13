@@ -3,8 +3,8 @@
 //! [`FoundAlbums`], and a media browser reads the first
 //! [`crate::SEARCH_RESULT_LIMIT`] of them a page at a time.
 
-use super::*;
 use crate::album_detail::AlbumSearchResult;
+use crate::*;
 use bae_records::records::fragments::AlbumSummary;
 
 // The albums that hold the search pattern `pattern`, each with its title's

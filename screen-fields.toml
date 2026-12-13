@@ -99,12 +99,6 @@ unread = [
 
 android = [
     "BridgeAlbumTrackList.revealed_track",
-    "BridgeBrowseTrack.artist_line",
-    "BridgeBrowseTrack.cover",
-    "BridgeBrowseTrack.duration_ms",
-    "BridgeBrowseTrack.id",
-    "BridgeBrowseTrack.release_id",
-    "BridgeBrowseTrack.title",
     "BridgeComposerDetailItem::ReleaseCredit.credit",
     "BridgeComposerDetailItem::TrackCredit.credit",
     "BridgeComposerDetailItem::Work.work",

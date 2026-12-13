@@ -418,6 +418,16 @@ impl AppServices {
     ) -> Result<Option<crate::types::BridgeAlbum>, bae_store::DbError> {
         crate::reads::album_grid::find_album_item(self.library.store(), album_id).await
     }
+    /// The track `track_id` of the release `release_id` as a media browser's
+    /// item shows it; `None` when the release has no such track.
+    pub async fn find_release_track(
+        &self,
+        release_id: &str,
+        track_id: &str,
+    ) -> Result<Option<crate::types::BridgeListedTrack>, bae_store::DbError> {
+        crate::reads::browse_tracks::find_release_track(self.library.store(), release_id, track_id)
+            .await
+    }
     /// The composer `person_id` as a media browser's item shows it; `None`
     /// when the composer list doesn't show it.
     pub async fn find_composer_item(
@@ -644,7 +654,6 @@ impl AppServices {
     delegate_async!(#[cfg(desktop)] transfers, save_track_suggested_name => save_track_suggested_name(track_id: &str) -> Result<String, bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] release_editor, apply_release_metadata_user_edit => apply_release_metadata_user_edit(release_id: &str, edit: &bae_import::ReleaseMetadataEdit) -> Result<(), bae_import::ReleaseEditError>);
     delegate_async!(#[cfg(desktop)] release_editor, change_release_pressing_fact => change_release_pressing_fact(release_id: &str, edit: bae_import::PressingFactEdit) -> Result<(), bae_import::ReleaseEditError>);
-    delegate_view!(find_release_track => find_release_track(release_id: &str, track_id: &str) -> Option<bae_views::album_detail::ListedTrack>);
     delegate_view!(search_library => search_library(query: &bae_views::LibrarySearchQuery) -> bae_views::album_detail::SearchResults);
     delegate_view!(search_top_playable => search_top_playable(query: &bae_views::LibrarySearchQuery) -> Option<bae_views::DbTopPlayable>);
     delegate_async!(#[cfg(desktop)] transfers, set_outputs_paused => set_outputs_paused(paused: bool) -> Result<(), bae_transfers::TransferError>);

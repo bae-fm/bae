@@ -10,7 +10,6 @@ import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeArtistSummary
-import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeCacheLimit
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeCastReceiver
@@ -267,15 +266,10 @@ object BridgeFixtures {
         id: String = "trk-1",
         releaseId: String = "rel-1",
         title: String = "Track Title",
-    ): BridgeBrowseTrack =
-        BridgeBrowseTrack(
-            id = id,
-            title = title,
-            durationMs = 180_000uL,
-            releaseId = releaseId,
-            artistLine = BridgeCreditLine(names = emptyList()),
-            cover = null,
-        )
+    ): BridgeListedTrack {
+        val track = trackSearchResult(id = id, releaseId = releaseId)
+        return track.copy(display = track.display.copy(title = title))
+    }
 
     fun workRelease(
         releaseId: String = "rel-1",

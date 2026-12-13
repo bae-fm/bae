@@ -143,9 +143,7 @@ impl BridgeListRows {
             crate::lists::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge { rows },
             crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases { rows },
             crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage { rows },
-            crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks {
-                rows: rows.into_iter().map(crate::types::BridgeBrowseTrack::from_core).collect(),
-            },
+            crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks { rows },
             crate::lists::ListRows::WorkChildren(rows) => BridgeListRows::WorkChildren { rows },
             crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
                 rows: rows

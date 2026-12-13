@@ -22,7 +22,6 @@ import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumSearchResult
-import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeComposerDetailRow
@@ -42,6 +41,7 @@ import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLocalTimeZone
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMemberRole
@@ -136,7 +136,7 @@ internal open class FakeAppHandle(
     private val albumDetails: Map<String, AlbumPage> = emptyMap(),
     private val composerDetailRows: Map<String, List<BridgeComposerDetailRow>> = emptyMap(),
     private val workChildren: Map<String, List<BridgeWorkChild>> = emptyMap(),
-    private val albumTracks: Map<String, List<BridgeBrowseTrack>> = emptyMap(),
+    private val albumTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
     private val releaseDetails: Map<String, BridgeRelease> = emptyMap(),
     private val releaseTracks: Map<String, List<BridgeTrack>> = emptyMap(),
     private val searchResults: (query: String) -> BridgeSearchResults = { BridgeFixtures.searchResults() },
@@ -285,7 +285,7 @@ internal open class FakeAppHandle(
         }
 
     private val composerPageLists = mutableMapOf<String, FakeComposerPage>()
-    private val albumTrackLists = mutableMapOf<String, FakeList<BridgeBrowseTrack>>()
+    private val albumTrackLists = mutableMapOf<String, FakeList<BridgeListedTrack>>()
     private val workChildLists = mutableMapOf<String, FakeList<BridgeWorkChild>>()
     private val searchAlbumLists = mutableMapOf<String, FakeList<BridgeAlbumSearchResult>>()
 
@@ -372,9 +372,9 @@ internal open class FakeAppHandle(
         }
 
     /** The album [albumId]'s tracks as the bridge lists them, which a test changes and delivers. */
-    fun albumTrackList(albumId: String): FakeList<BridgeBrowseTrack> =
+    fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> =
         albumTrackLists.getOrPut(albumId) {
-            FakeList(albumTracks[albumId].orEmpty(), { it.id }, { BridgeListRows.AlbumTracks(it) })
+            FakeList(albumTracks[albumId].orEmpty(), { it.trackId }, { BridgeListRows.AlbumTracks(it) })
         }
 
     /** A work's child as the fake work child list orders it: by the part's work id or the release's id. */
@@ -399,14 +399,15 @@ internal open class FakeAppHandle(
             )
         }
 
-    /** Returns the release's track with that id as a BridgeBrowseTrack, as the database would. */
+    /** Returns the release's track with that id as a BridgeListedTrack, as the database would. */
     override suspend fun readReleaseTrack(
         releaseId: String,
         trackId: String,
-    ): BridgeBrowseTrack? =
+    ): BridgeListedTrack? =
         releaseDetails[releaseId]?.let { release ->
             releaseTracks[releaseId]?.singleOrNull { it.id == trackId }?.let {
-                BridgeBrowseTrack(it.id, it.title, 214_000uL, release.id, creditLineNamed("Artist Name"), release.cover)
+                val track = BridgeFixtures.browseTrack(id = it.id, releaseId = release.id, title = it.title)
+                track.copy(display = track.display.copy(coverImage = release.cover))
             }
         }
 

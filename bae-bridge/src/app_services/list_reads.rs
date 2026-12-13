@@ -389,10 +389,12 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
         manager.values_until_closed(
-            self.library
-                .views()
-                .subscribe_album_track_page(album_id, page)
-                .process(|rows| Ok(crate::lists::ListRows::AlbumTracks(rows))),
+            crate::reads::browse_tracks::subscribe_album_track_page(
+                self.library.store(),
+                album_id,
+                page,
+            )
+            .process(|rows| Ok(crate::lists::ListRows::AlbumTracks(rows))),
         )
     }
 
@@ -889,7 +891,10 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
         list_rows(
             self.library.manager(),
-            self.library.views().subscribe_album_track_count(album_id),
+            crate::reads::browse_tracks::subscribe_album_track_count(
+                self.library.store(),
+                album_id,
+            ),
         )
     }
 

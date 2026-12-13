@@ -5,11 +5,11 @@ import fm.bae.screensubscription.pulled
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeAlbumSearchResult
-import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeWorkChild
@@ -57,7 +57,7 @@ class PagedLists(
         }
 
     /** The album [albumId]'s tracks as a media browser lists them: its main release's, in playing order. */
-    fun albumTrackPages(albumId: String): PageReads<BridgeBrowseTrack> =
+    fun albumTrackPages(albumId: String): PageReads<BridgeListedTrack> =
         pageReads(BridgePagedList.AlbumTracks(albumId)) { rows ->
             (rows as? BridgeListRows.AlbumTracks)?.rows ?: error("an album's tracks delivered rows of another list")
         }

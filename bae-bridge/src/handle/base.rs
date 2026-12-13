@@ -83,13 +83,11 @@ forward! { AppHandle: async this => {
     fn read_release_track(
         release_id: String,
         track_id: String,
-    ) -> Option<crate::types::BridgeBrowseTrack> {
-        Ok(this
-            .services
+    ) -> Option<crate::types::BridgeListedTrack> {
+        this.services
             .find_release_track(&release_id, &track_id)
             .await
-            .map_err(BridgeError::from)?
-            .map(crate::types::BridgeBrowseTrack::from_core))
+            .map_err(BridgeError::from)
     }
 
     /// The track a spoken "play" of the search plays, read once, or `None`

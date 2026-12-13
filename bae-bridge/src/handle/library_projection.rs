@@ -49,19 +49,6 @@ mirror_struct! {
     },
 }
 
-impl crate::types::BridgeBrowseTrack {
-    pub(crate) fn from_core(t: bae_members::profiles::ListedTrack) -> Self {
-        Self {
-            id: t.track_id,
-            title: t.display.title,
-            duration_ms: t.duration_ms,
-            release_id: t.display.release_id,
-            artist_line: t.display.artist_line,
-            cover: t.display.cover_image,
-        }
-    }
-}
-
 impl BridgeSearchResults {
     pub(crate) fn from_core(results: bae_views::album_detail::SearchResults) -> Self {
         let bae_views::album_detail::SearchResults {

@@ -44,7 +44,7 @@ pub enum ListRows {
     /// The phones' Releases page's rows.
     PhoneReleases(Vec<crate::types::BridgePhoneReleaseRow>),
     /// An album's tracks as a media browser lists them: its main release's.
-    AlbumTracks(Vec<bae_members::profiles::ListedTrack>),
+    AlbumTracks(Vec<crate::types::BridgeListedTrack>),
     /// A work's children as a media browser lists them: its parts, then the
     /// releases that perform it.
     WorkChildren(Vec<crate::types::BridgeWorkChild>),
