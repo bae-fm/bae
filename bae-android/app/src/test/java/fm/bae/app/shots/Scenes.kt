@@ -119,7 +119,7 @@ private fun SheetWithHandle(
     heading: AndroidSheetHeading,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column {
         AndroidSheetDragHandle(closeSheet = {})
         Column(modifier = Modifier.fillMaxWidth()) { AndroidSheetBody(heading, content) }
     }

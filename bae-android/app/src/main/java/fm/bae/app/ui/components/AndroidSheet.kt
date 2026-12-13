@@ -101,7 +101,7 @@ fun AndroidSheet(
 
 /** The visible bar has the accessibility actions. The margin also accepts taps to close the sheet. */
 @Composable
-fun AndroidSheetDragHandle(closeSheet: () -> Unit) {
+fun ColumnScope.AndroidSheetDragHandle(closeSheet: () -> Unit) {
     val label = stringResource(MaterialR.string.m3c_bottom_sheet_drag_handle_description)
     val dismissLabel = stringResource(MaterialR.string.m3c_bottom_sheet_dismiss_description)
     val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -116,9 +116,11 @@ fun AndroidSheetDragHandle(closeSheet: () -> Unit) {
     Box(
         modifier =
             Modifier
+                .align(Alignment.CenterHorizontally)
                 .widthIn(min = configuration.minimumTouchTargetSize.width)
                 .pointerInput(Unit) { detectTapGestures { close() } }
-                .padding(vertical = ThemeSpace.edge + ThemeSpace.compact),
+                .padding(vertical = ThemeSpace.edge + ThemeSpace.compact)
+                .countsLayout("AndroidSheetDragHandle"),
         contentAlignment = Alignment.Center,
     ) {
         // Compose normally includes the minimum touch area in the bounds it gives TalkBack.
@@ -134,8 +136,7 @@ fun AndroidSheetDragHandle(closeSheet: () -> Unit) {
                                 true
                             }
                         }.size(width = 32.dp, height = 4.dp)
-                        .background(color, MaterialTheme.shapes.extraLarge)
-                        .countsLayout("AndroidSheetDragHandle"),
+                        .background(color, MaterialTheme.shapes.extraLarge),
             )
         }
     }
