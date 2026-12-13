@@ -3,10 +3,10 @@ load("//bazel/macos:swift.bzl", "bae_swift_library")
 bae_swift_library(
     name = "AlbumPage",
     srcs = [
+        "AlbumDetailView.swift",
         "AlbumDetailView+Picking.swift",
         "AlbumDetailView+Playlists.swift",
         "AlbumDetailView+Rating.swift",
-        "AlbumDetailView.swift",
         "AlbumMenu.swift",
         "LeadingColumn.swift",
         "LeadingRow.swift",

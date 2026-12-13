@@ -62,7 +62,7 @@ struct LeadingRow: MeasuringLayout {
                     ? .zero
                     : cache.size(of: view, at: index, width: nil)
             }
-        if let fill, subviews.indices.contains(fill) {
+        if let fill {
             let others =
                 sizes.map(\.width).reduce(0, +)
                 + spacing * CGFloat(subviews.count - 1)
