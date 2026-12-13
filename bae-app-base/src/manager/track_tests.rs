@@ -265,87 +265,6 @@ async fn a_reordered_queue_shows_each_entry_in_its_new_place() {
     );
 }
 
-/// Queueing an album expands to its PRIMARY release's tracks, not the
-/// earliest-imported one. When the user picks a non-default primary (e.g. a
-/// later remaster over the original vinyl rip), enqueueing the album must
-/// play the chosen release.
-#[tokio::test]
-async fn track_ids_of_albums_and_tracks_expands_album_to_primary_release() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    // release1 is the album's first release; release2 is then made primary.
-    let mut release1 = create_test_release(&album.id);
-    release1.created_at = UtcDateTime::now() - time::Duration::days(1);
-    let release2 = create_test_release(&album.id);
-
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release1).await;
-    insert_release(manager, &release2).await;
-
-    let old = bae_records::DbTrack::new_test(
-        &release1.id,
-        "48ae00a1-d7a5-443c-8240-f999fc4ddfcc",
-        "Old A",
-        1,
-    );
-    let p1 = bae_records::DbTrack::new_test(
-        &release2.id,
-        "cc4180bc-58f5-456f-8116-f9b2099f5b7f",
-        "New A",
-        1,
-    );
-    let p2 = bae_records::DbTrack::new_test(
-        &release2.id,
-        "cc4181bc-58f5-4722-8116-fab2099f5d32",
-        "New B",
-        2,
-    );
-    manager.records.insert_track(&old).await.unwrap();
-    manager.records.insert_track(&p1).await.unwrap();
-    manager.records.insert_track(&p2).await.unwrap();
-
-    manager.records.set_album_primary_release(&album.id, &release2.id).await.unwrap();
-
-    let resolved = resolved(manager, std::slice::from_ref(&album.id)).await;
-    assert!(resolved.contains(&"cc4180bc-58f5-456f-8116-f9b2099f5b7f".to_string()));
-    assert!(resolved.contains(&"cc4181bc-58f5-4722-8116-fab2099f5d32".to_string()));
-    assert!(
-        !resolved.contains(&"48ae00a1-d7a5-443c-8240-f999fc4ddfcc".to_string()),
-        "must not expand to the non-primary release's tracks"
-    );
-    assert_eq!(resolved.len(), 2);
-}
-
-/// Ids resolve in their own order, a track as itself and an album as its
-/// release's tracks in playing order, an album with no track as none, and a
-/// repeated id each time it is asked.
-#[tokio::test]
-async fn track_ids_of_albums_and_tracks_keeps_the_ids_order() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let tracks = seed_release_tracks(manager, 3).await;
-    let album_id = manager.records.find_track_by_id(&tracks[0]).await.unwrap().unwrap().release_id;
-    let album_id = manager.records.find_album_id_for_release(&album_id).await.unwrap().unwrap();
-    let empty = create_test_album();
-    manager.records.insert_album(&empty).await.unwrap();
-
-    let resolved =
-        resolved(manager, &[tracks[2].clone(), empty.id.clone(), album_id, tracks[2].clone()])
-            .await;
-
-    assert_eq!(
-        resolved,
-        [
-            tracks[2].clone(),
-            tracks[0].clone(),
-            tracks[1].clone(),
-            tracks[2].clone(),
-            tracks[2].clone(),
-        ]
-    );
-}
-
 /// Scrub points sync with their segment: another device playing the track
 /// from storage resolves the same points, so its scrubs jump the same way.
 #[test]
@@ -394,13 +313,3 @@ async fn check_scrub_points_sync(devices: &mut crate::test_libraries::TwoDevices
 }
 
 const REL_2: &str = "dcdebf05-2d41-4dfc-8823-024993c9d00f"; // was "e6cdc0f3-3a7b-458b-86aa-fd093cc5e79b"
-
-/// The tracks a mix of album and track ids names, all of them known.
-async fn resolved(manager: &LibraryManager, ids: &[String]) -> Vec<String> {
-    manager
-        .records
-        .track_ids_of_albums_and_tracks(ids)
-        .await
-        .unwrap()
-        .expect("every id names an album or a track")
-}

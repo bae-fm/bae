@@ -21,8 +21,8 @@ mod position_reads;
 mod top_reads;
 mod window_reads;
 use list::{
-    album_key_at_on, album_page_read, album_window_of, album_window_read, albums_before_read,
-    albums_in_order_on, subscribe_album_counts, subscribe_sections, unshown_albums_read,
+    album_key_at_on, album_page_read, album_tracks_in_order_on, album_window_of, album_window_read,
+    albums_before_read, subscribe_album_counts, subscribe_sections, unshown_albums_read,
 };
 use order::AlbumOrder;
 pub use place::{album_ids_between, subscribe_album_place, AlbumCard};
@@ -160,17 +160,17 @@ pub fn subscribe_album_selection(
         .process(|_, rows| Ok(rows.into_iter().map(|row| row.album_id).collect()))
 }
 
-/// The albums of `album_ids` the grid lists, each once at its first
-/// appearance in the grid's order under `sort` and `group_by_artist`: the
-/// grid's selection as the grid lists it, whatever order it was picked in.
-pub async fn albums_in_browse_order(
+/// The tracks of the albums of `album_ids` the grid under `sort` lists, each
+/// album once at its first card, in the grid's order, grouped by artist when
+/// `group_by_artist`.
+pub(crate) async fn album_tracks_in_browse_order(
     store: &Store,
     sort: &[BridgeSortCriterion],
     album_ids: Vec<String>,
     group_by_artist: bool,
-) -> Result<Vec<BridgeAlbum>, DbError> {
+) -> Result<Vec<list::AlbumTrackRow>, DbError> {
     let order = AlbumOrder::new(sort, group_by_artist);
-    store.read(move |sql| albums_in_order_on(&sql, &order, &album_ids)).await
+    store.read(move |sql| album_tracks_in_order_on(&sql, &order, &album_ids)).await
 }
 
 /// The album `album_id` as a media browser's item shows it, read once; `None`

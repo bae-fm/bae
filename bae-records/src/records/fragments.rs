@@ -370,6 +370,16 @@ coven::fragment!(
 "#
 );
 
+// Each track by the release it is on, with its place there.
+coven::fragment!(
+    ReleaseTrackPlaces complete,
+    r#"
+    SELECT track.id AS track_id, track.release_id AS place_release_id,
+           track.position AS place_position
+    FROM tracks AS track
+"#
+);
+
 // The album the release `release` is in (`current_album_id`) and the library
 // album a save files it under once its records are `records`
 // (`target_album_id`, NULL for a new album), each record as

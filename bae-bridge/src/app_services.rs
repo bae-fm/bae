@@ -338,21 +338,24 @@ impl AppServices {
         )
         .await
     }
-    /// The albums of `album_ids` the grid lists, each once, in the grid's
-    /// order under `sort` and `group_by_artist`.
-    pub async fn albums_in_browse_order(
+    /// The primary release of each album of `album_ids` the grid lists, each
+    /// album once, in the grid's order under `sort` and `group_by_artist`.
+    pub async fn release_ids_in_browse_order(
         &self,
         sort: &[crate::types::BridgeSortCriterion],
         album_ids: Vec<String>,
         group_by_artist: bool,
-    ) -> Result<Vec<crate::types::BridgeAlbum>, bae_store::DbError> {
-        crate::reads::album_grid::albums_in_browse_order(
+    ) -> Result<Vec<String>, bae_store::DbError> {
+        let rows = crate::reads::album_grid::album_tracks_in_browse_order(
             self.library.store(),
             sort,
             album_ids,
             group_by_artist,
         )
-        .await
+        .await?;
+        let mut releases: Vec<String> = rows.into_iter().map(|row| row.release_id).collect();
+        releases.dedup();
+        Ok(releases)
     }
     /// The album `album_id` as a media browser's item shows it; `None` when
     /// the album grid doesn't list it.
@@ -393,20 +396,6 @@ impl AppServices {
     delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_app_base::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, read_release_document => read_release_document(release_id: &str, file_id: &str) -> Result<String, bae_app_base::LibraryError>);
 
-    /// Resolve a mix of album and track IDs into track IDs. An album expands to the
-    /// tracks of its primary release, its lowest-ordered one.
-    pub async fn resolve_to_track_ids(
-        &self,
-        ids: &[String],
-    ) -> Result<Vec<String>, bae_app_base::LibraryError> {
-        self.library.records().track_ids_of_albums_and_tracks(ids).await?.map_err(
-            |bae_records::UnknownTrackSource(id)| {
-                bae_app_base::LibraryError::TrackMapping(format!(
-                    "ID not found as album or track: {id}"
-                ))
-            },
-        )
-    }
     delegate_async!(#[cfg(desktop)] manager, change_cover => change_cover(release_id: &str, selection: bae_app_base::CoverSelection) -> Result<(), bae_app_base::LibraryError>);
     delegate_lib!(records, set_album_primary_release => set_album_primary_release(album_id: &str, primary_release_id: &str) -> ());
     delegate_async!(transfers, unpin_releases => unpin_releases(release_ids: &[String]) -> Result<(), bae_transfers::TransferError>);
@@ -878,8 +867,8 @@ pub use picture_tiles::OutsidePicture;
 pub use picture_tiles::TiledPicture;
 mod playback_reads;
 mod track_lists;
-pub(crate) use track_lists::pick_list;
-pub use track_lists::{PickList, PickedTracksError};
+pub(crate) use track_lists::{pick_list, track_choice};
+pub use track_lists::{PickList, PickedTracksError, TrackChoice};
 mod queue_reads;
 #[cfg(desktop)]
 mod release_edit_reads;

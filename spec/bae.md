@@ -4831,6 +4831,9 @@ or at the start of an empty playlist. bae indicates the destination during the
 drag and keeps it visible until the write returns. bae adds the tracks in one
 write in release order. If the library lacks any track or the playlist no
 longer holds the track that defines the destination, bae adds none and says why.
+A drag, or an add from the album grid, that names no track the library holds,
+such as albums deleted since the drag began, adds nothing to Up Next or a
+playlist and says why.
 On Android and iOS the Playlists screen, opened from the person's menu, lists
 the playlists and then *New playlist*, or shows *No playlists yet* and then
 *New playlist* when there are none. The button opens a dialog, on iOS a sheet,

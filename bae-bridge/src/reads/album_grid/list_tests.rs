@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::reads::album_grid::order::{GroupedSort, SortCode};
-use crate::reads::album_grid::tests::{page_of, place_of};
+use crate::reads::album_grid::tests::{listed_in_order, page_of, place_of};
 use crate::reads::tests::library;
 use crate::types::BridgeSortField;
 use bae_bridge_shared::BridgeSortDirection;
@@ -681,15 +681,13 @@ async fn a_selection_is_read_in_the_grids_order() {
     let (db, _dir) = grouped_library().await;
     let album = grouped_album;
     let picked = vec![album(3), album(0), "no-such-album".to_string(), album(4), album(1)];
-    let titles =
-        |albums: Vec<BridgeAlbum>| albums.into_iter().map(|album| album.title).collect::<Vec<_>>();
     let by_title = [BridgeSortCriterion {
         field: BridgeSortField::Title,
         direction: BridgeSortDirection::Descending,
     }];
     assert_eq!(
-        titles(albums_in_browse_order(&db, &by_title, picked.clone(), false).await.unwrap()),
-        ["Album E", "Album D", "Album B", "Album A"]
+        listed_in_order(&db, &by_title, picked.clone(), false).await,
+        [album(4), album(3), album(1), album(0)]
     );
     let by_artist = [
         BridgeSortCriterion {
@@ -701,15 +699,15 @@ async fn a_selection_is_read_in_the_grids_order() {
             direction: BridgeSortDirection::Ascending,
         },
     ];
-    let grouped = albums_in_browse_order(&db, &by_artist, picked, true).await.unwrap();
+    let grouped = listed_in_order(&db, &by_artist, picked, true).await;
     let page = page_of(&db, &by_artist, 10).await;
     let expected: Vec<String> = page
         .into_iter()
         .map(|row| row.album)
-        .filter(|album| grouped.iter().any(|picked| picked.id == album.id))
-        .map(|album| album.title)
+        .map(|album| album.id)
+        .filter(|id| grouped.contains(id))
         .collect();
-    assert_eq!(titles(grouped), expected);
+    assert_eq!(grouped, expected);
 }
 
 /// Grouped by artist, a row names the album's other credits beside the

@@ -68,10 +68,16 @@ coven::read!(
 "#
 );
 
-// The albums of `albums`, a JSON array of ids, that the flat grid lists,
-// each once at its first card, in the grid's order.
+// The primary release of each album of `albums`, a JSON array of ids, that the
+// flat grid lists, and its tracks: each album once at its first card, in the
+// grid's order, its tracks in playing order. An album whose release has no
+// track is one row with no track.
 coven::read!(
-    FlatAlbumsInOrder(first: String, second: String, third: String, fourth: String, albums: String),
+    FlatAlbumTracksInOrder(first: String, second: String, third: String, fourth: String, albums: String) {
+        album_id: String,
+        release_id: String,
+        track_id: Option<String>,
+    },
     r#"
     WITH listed AS (
              SELECT numbered.album_id, min(numbered.position) AS position
@@ -79,11 +85,14 @@ coven::read!(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
              WHERE numbered.album_id IN (SELECT picked.value FROM json_each(:albums) AS picked)
              GROUP BY numbered.album_id)
-    SELECT summary.*
+    SELECT listed.album_id AS album_id, chosen.primary_release_id AS release_id,
+           place.track_id AS track_id
     FROM listed
-    CROSS JOIN @bae_records::records::fragments::AlbumSummary AS summary
-            ON summary.summary_album_id = listed.album_id
-    ORDER BY listed.position
+    CROSS JOIN @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
+            ON chosen.primary_of_album_id = listed.album_id
+    LEFT JOIN @bae_records::records::fragments::ReleaseTrackPlaces AS place
+           ON place.place_release_id = chosen.primary_release_id
+    ORDER BY listed.position, place.place_position, place.track_id
 "#
 );
 
@@ -152,16 +161,19 @@ coven::read!(
 "#
 );
 
-// The albums of `albums`, a JSON array of ids, that the grid grouped by artist lists,
-// each once at its first card, in the grid's order.
+// As `FlatAlbumTracksInOrder`, for the grid grouped by artist.
 coven::read!(
-    GroupedAlbumsInOrder(
+    GroupedAlbumTracksInOrder(
         first: String,
         second: String,
         third: String,
         fourth: String,
         albums: String,
-    ),
+    ) {
+        album_id: String,
+        release_id: String,
+        track_id: Option<String>,
+    },
     r#"
     WITH listed AS (
              SELECT numbered.album_id, min(numbered.position) AS position
@@ -169,10 +181,13 @@ coven::read!(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
              WHERE numbered.album_id IN (SELECT picked.value FROM json_each(:albums) AS picked)
              GROUP BY numbered.album_id)
-    SELECT summary.*
+    SELECT listed.album_id AS album_id, chosen.primary_release_id AS release_id,
+           place.track_id AS track_id
     FROM listed
-    CROSS JOIN @bae_records::records::fragments::AlbumSummary AS summary
-            ON summary.summary_album_id = listed.album_id
-    ORDER BY listed.position
+    CROSS JOIN @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
+            ON chosen.primary_of_album_id = listed.album_id
+    LEFT JOIN @bae_records::records::fragments::ReleaseTrackPlaces AS place
+           ON place.place_release_id = chosen.primary_release_id
+    ORDER BY listed.position, place.place_position, place.track_id
 "#
 );

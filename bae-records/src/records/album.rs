@@ -71,6 +71,17 @@ coven::read!(
 "#
 );
 
+// The album `album`'s primary release.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    PrimaryReleaseId(album: String),
+    r#"
+    SELECT chosen.primary_release_id
+    FROM @crate::records::fragments::PrimaryReleaseOfAlbum AS chosen
+    WHERE chosen.primary_of_album_id = :album
+"#
+);
+
 impl Records {
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn insert_album(&self, album: &DbAlbum) -> Result<(), DbError> {
@@ -82,6 +93,15 @@ impl Records {
     pub async fn find_album_by_id(&self, album_id: &str) -> Result<Option<DbAlbum>, DbError> {
         let album_id = album_id.to_string();
         self.store.read(move |sql| find_album_by_id_on(&sql, &album_id)).await
+    }
+
+    /// The album's primary release; `None` for an album with no release.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn primary_release_of(&self, album_id: &str) -> Result<Option<String>, DbError> {
+        let statement = PrimaryReleaseIdParams { album: album_id.to_string() };
+        let row =
+            self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
+        Ok(row.map(|row| row.primary_release_id))
     }
 
     /// Follow `DbRelease.album_id` → `DbAlbum`. FK navigation — the row must

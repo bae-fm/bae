@@ -35,15 +35,14 @@ public final class Library: Sendable, Observable {
             _ fromAlbumId: String, _ fromSectionId: String?,
             _ toAlbumId: String, _ toSectionId: String?
         ) async throws -> [String]
-    /// The albums of `albumIds` the album list holds, each once, in its order
-    /// under one sort and grouping: what an action on the grid's selection
-    /// acts on, in that order.
-    public let albumsInBrowseOrder:
+    /// The primary release of each album of `albumIds` the album list holds,
+    /// in its order under one sort and grouping: what playing the grid's
+    /// selection plays.
+    public let releaseIdsInBrowseOrder:
         @Sendable (
             _ sortCriteria: [BridgeSortCriterion], _ albumIds: [String],
             _ groupByArtist: Bool
-        )
-            async throws -> [BridgeAlbum]
+        ) async throws -> [String]
     /// The composer list under one sort.
     public let composerList:
         @Sendable (_ sortCriteria: [BridgeComposerSortCriterion])
@@ -71,8 +70,14 @@ public final class Library: Sendable, Observable {
     /// with the member id given.
     public let historyList:
         @Sendable (_ person: String?) -> BridgeListQueries<BridgeHistoryPlay>
-    public let resolveToTrackIds:
-        @Sendable (_ ids: [String]) async throws -> [String]
+    /// The tracks `choices` name, in their order: what an add to Up Next or
+    /// to a playlist puts there. The albums go in the album list's order
+    /// under one sort and grouping.
+    public let trackIdsOfChoices:
+        @Sendable (
+            _ choices: [BridgeTrackChoice],
+            _ sortCriteria: [BridgeSortCriterion], _ groupByArtist: Bool
+        ) async throws -> [String]
     /// Whether the library page spans the window's full width instead of
     /// centering its content in a width-capped column. The write's config
     /// config subscription re-renders the page through `ConfigStore`.
@@ -118,10 +123,11 @@ public final class Library: Sendable, Observable {
             ) async throws -> [String] = { _, _, _, _, _, _ in
                 throw StubError.notImplemented
             },
-        albumsInBrowseOrder:
+        releaseIdsInBrowseOrder:
             @escaping @Sendable ([BridgeSortCriterion], [String], Bool)
-            async throws
-            -> [BridgeAlbum] = { _, _, _ in throw StubError.notImplemented },
+            async throws -> [String] = { _, _, _ in
+                throw StubError.notImplemented
+            },
         composerList:
             @escaping @Sendable ([BridgeComposerSortCriterion])
             -> BridgeListQueries<BridgeComposerSummary> = { _ in
@@ -152,9 +158,11 @@ public final class Library: Sendable, Observable {
             @escaping @Sendable (String?) -> BridgeListQueries<
                 BridgeHistoryPlay
             > = { _ in fatalError("Library history list is not installed") },
-        resolveToTrackIds:
-            @escaping @Sendable ([String]) async throws -> [String] = {
-                _ in throw StubError.notImplemented
+        trackIdsOfChoices:
+            @escaping @Sendable (
+                [BridgeTrackChoice], [BridgeSortCriterion], Bool
+            ) async throws -> [String] = { _, _, _ in
+                throw StubError.notImplemented
             },
         setLibraryFullWidth: @escaping @Sendable (Bool) async throws -> Void = {
             _ in throw StubError.notImplemented
@@ -174,7 +182,7 @@ public final class Library: Sendable, Observable {
         self.albumList = albumList
         self.albumPlaceReads = albumPlaceReads
         self.albumIdsBetween = albumIdsBetween
-        self.albumsInBrowseOrder = albumsInBrowseOrder
+        self.releaseIdsInBrowseOrder = releaseIdsInBrowseOrder
         self.composerList = composerList
         self.artistList = artistList
         self.librarySearch = librarySearch
@@ -183,7 +191,7 @@ public final class Library: Sendable, Observable {
         self.albumSelection = albumSelection
         self.artistSearch = artistSearch
         self.historyList = historyList
-        self.resolveToTrackIds = resolveToTrackIds
+        self.trackIdsOfChoices = trackIdsOfChoices
         self.setLibraryFullWidth = setLibraryFullWidth
         self.setAlbumHeadDetail = setAlbumHeadDetail
         self.playlistWrites = playlistWrites
@@ -229,7 +237,7 @@ extension Library {
             albumList: Self.albumList(handle),
             albumPlaceReads: Self.albumPlaceReads(handle),
             albumIdsBetween: Self.albumIdsBetween(handle),
-            albumsInBrowseOrder: Self.albumsInBrowseOrder(handle),
+            releaseIdsInBrowseOrder: Self.releaseIdsInBrowseOrder(handle),
             composerList: Self.composerList(handle),
             artistList: Self.artistList(handle),
             librarySearch: {
@@ -244,7 +252,7 @@ extension Library {
             },
             artistSearch: Self.artistSearch(handle),
             historyList: Self.historyList(handle),
-            resolveToTrackIds: Self.resolveToTrackIds(handle),
+            trackIdsOfChoices: Self.trackIdsOfChoices(handle),
             setLibraryFullWidth: {
                 try await handle.setLibraryFullWidth(enabled: $0)
             },
@@ -261,12 +269,20 @@ extension Library {
         )
     }
 
-    /// The track ids of albums, releases and tracks, resolved through
-    /// `handle`.
-    private static func resolveToTrackIds(
+    /// The track ids of what an add names, read through `handle`.
+    private static func trackIdsOfChoices(
         _ handle: any AppHandleProtocol
-    ) -> @Sendable ([String]) async throws -> [String] {
-        { try await handle.resolveToTrackIds(ids: $0) }
+    )
+        -> @Sendable ([BridgeTrackChoice], [BridgeSortCriterion], Bool)
+        async throws -> [String]
+    {
+        {
+            try await handle.trackIdsOfChoices(
+                choices: $0,
+                sortCriteria: $1,
+                groupByArtist: $2
+            )
+        }
     }
 
     /// Where an album's card is in the album list, read live through
@@ -310,16 +326,16 @@ extension Library {
         }
     }
 
-    /// The album list's albums of a selection in its order, read through
-    /// `handle`.
-    private static func albumsInBrowseOrder(
+    /// The primary releases of the album list's albums of a selection, in its
+    /// order, read through `handle`.
+    private static func releaseIdsInBrowseOrder(
         _ handle: any AppHandleProtocol
     )
         -> @Sendable ([BridgeSortCriterion], [String], Bool) async throws
-        -> [BridgeAlbum]
+        -> [String]
     {
         {
-            try await handle.albumsInBrowseOrder(
+            try await handle.releaseIdsInBrowseOrder(
                 sortCriteria: $0,
                 albumIds: $1,
                 groupByArtist: $2

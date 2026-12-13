@@ -131,16 +131,16 @@ forward! { AppHandle: async this => {
             .map_err(BridgeError::from)
     }
 
-    /// The albums of `album_ids` the grid lists, each once, in the grid's
-    /// order under `sort_criteria` and `group_by_artist`: what an action on
-    /// the grid's selection acts on, in that order.
-    fn albums_in_browse_order(
+    /// The primary release of each album of `album_ids` the grid lists, each
+    /// album once, in the grid's order under `sort_criteria` and
+    /// `group_by_artist`: what playing the grid's selection plays.
+    fn release_ids_in_browse_order(
         sort_criteria: Vec<BridgeSortCriterion>,
         album_ids: Vec<String>,
         group_by_artist: bool,
-    ) -> Vec<BridgeAlbum> {
+    ) -> Vec<String> {
         this.services
-            .albums_in_browse_order(&sort_criteria, album_ids, group_by_artist)
+            .release_ids_in_browse_order(&sort_criteria, album_ids, group_by_artist)
             .await
             .map_err(BridgeError::from)
     }
@@ -161,11 +161,20 @@ forward! { AppHandle: async this => {
         this.services.picked_tracks_in_order(crate::pick_list(list)?, track_ids).await.map_err(BridgeError::from)
     }
 
-    /// Resolve a list of IDs (album or track) to track IDs.
-    /// Album IDs are expanded to the primary release's tracks.
-    fn resolve_to_track_ids(ids: Vec<String>) -> Vec<String> {
+    /// The tracks `choices` name, in their order: what a drop or an add from
+    /// the album grid puts in Up Next or a playlist. The albums go in the
+    /// order the grid lists them under `sort_criteria` and `group_by_artist`.
+    fn track_ids_of_choices(
+        choices: Vec<crate::types::BridgeTrackChoice>,
+        sort_criteria: Vec<BridgeSortCriterion>,
+        group_by_artist: bool,
+    ) -> Vec<String> {
+        let choices = choices
+            .into_iter()
+            .map(crate::track_choice)
+            .collect::<Result<Vec<_>, _>>()?;
         this.services
-            .resolve_to_track_ids(&ids)
+            .track_ids_of_choices(choices, &sort_criteria, group_by_artist)
             .await
             .map_err(BridgeError::from)
     }

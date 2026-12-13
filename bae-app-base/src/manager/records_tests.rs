@@ -354,8 +354,6 @@ async fn set_records_to_a_fresh_album_preserves_album_artists() {
 async fn set_records_clears_primary_when_it_pointed_at_the_moved_release() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let now = UtcDateTime::now();
-    let beta_track_id = TRACK_BETA.to_string();
 
     // album_a carries two releases on g1, release_alpha made primary. Move
     // release_alpha out: the release left, release_beta, is the primary.
@@ -364,26 +362,6 @@ async fn set_records_clears_primary_when_it_pointed_at_the_moved_release() {
         seed_grouped_releases(manager, &album_a, &[("g1", "g1-rel"), ("g1", "g1-rel")]).await;
     let release_alpha = &releases[0];
     let release_beta = &releases[1];
-
-    // A track on release_beta so the primary resolved below has an
-    // identifiable target.
-    manager
-        .records
-        .insert_release_medium(&bae_records::DbReleaseMedium::new_test(&release_beta.id))
-        .await
-        .unwrap();
-    let beta_track = bae_records::DbTrack {
-        id: beta_track_id.clone(),
-        release_id: release_beta.id.clone(),
-        title: "Track Title".to_string(),
-        medium_id: bae_records::first_medium_id(&release_beta.id),
-        side: std::num::NonZeroU8::MIN,
-        track_number: std::num::NonZeroU32::MIN,
-        duration_ms: 180_000,
-        stated_length_ms: None,
-        created_at: now,
-    };
-    manager.records.insert_track(&beta_track).await.unwrap();
 
     // Make release_alpha — the release about to move out — primary.
     manager.records.set_album_primary_release(&album_a.id, &release_alpha.id).await.unwrap();
@@ -403,15 +381,10 @@ async fn set_records_clears_primary_when_it_pointed_at_the_moved_release() {
         .expect("album should still exist with release_beta");
 
     // The primary release is the lowest-ordered one left: release_beta.
-    let resolved_track_ids = manager
-        .records
-        .track_ids_of_albums_and_tracks(std::slice::from_ref(&album_a.id))
-        .await
-        .unwrap()
-        .unwrap();
+    let primary = manager.records.primary_release_of(&album_a.id).await.unwrap();
     assert_eq!(
-        resolved_track_ids,
-        vec![beta_track_id.clone()],
+        primary.as_ref(),
+        Some(&release_beta.id),
         "the release left in the album is its primary",
     );
 }
@@ -561,8 +534,6 @@ async fn ungrouped_pressings_do_not_invent_album_matches() {
         None
     );
 }
-
-const TRACK_BETA: &str = "094f4448-f13c-4284-83ea-e362fb2f38aa"; // was "track-beta"
 
 /// Where `records_change` files a release: a library album, a new album
 /// under the group's id, or a new album under a fresh id.

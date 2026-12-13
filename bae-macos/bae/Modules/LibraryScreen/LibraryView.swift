@@ -100,8 +100,9 @@ extension LibraryView {
         let uiStore = uiStore
         Task {
             do {
-                let albums = try await order.albums(albumIds, in: library)
-                playback.playReleases(albums.map(\.primaryReleaseId))
+                playback.playReleases(
+                    try await order.releaseIds(albumIds, in: library)
+                )
             }
             catch {
                 uiStore.showError(error)

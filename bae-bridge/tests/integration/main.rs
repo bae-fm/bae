@@ -15,10 +15,10 @@ mod test_import_live_query_reruns;
 mod test_import_pane;
 mod test_import_selection;
 mod test_live_reads;
-mod test_resolve_track_ids;
 mod test_scan_cost;
 mod test_storage_inspector;
 mod test_storage_state_machine;
+mod test_track_choices;
 mod test_transfer;
 
 /// Where this release's files are, and whether this device pins them.

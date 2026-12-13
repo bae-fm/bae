@@ -46,7 +46,7 @@ pub use records::AlbumFields;
 #[cfg(desktop)]
 pub use records::RecordsChange;
 pub use records::ReleaseMetadataRows;
-pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, UnknownTrackSource};
+pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, UnknownTrack};
 pub use records::{
     Deleted, DeletionError, DeletionRefusal, EmbeddedPictureFileRefs, IdentityRefusal,
     IdentityWriteError, ImageReadError, ImageWriteError, ImageWriteRefusal, KeptImageError,

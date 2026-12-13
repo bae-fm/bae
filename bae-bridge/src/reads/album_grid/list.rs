@@ -461,23 +461,34 @@ pub(crate) fn album_ids_between_on(
     ))
 }
 
-/// The albums of `album_ids` the grid under `order` lists, each once at its
-/// first card, in the grid's order.
-pub(crate) fn albums_in_order_on(
+/// A track of the primary release of an album the grid lists, or, with no
+/// track, a release that has none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AlbumTrackRow {
+    pub(crate) album_id: String,
+    pub(crate) release_id: String,
+    pub(crate) track_id: Option<String>,
+}
+
+/// The tracks of the albums of `album_ids` the grid under `order` lists, each
+/// album once at its first card, in the grid's order.
+pub(crate) fn album_tracks_in_order_on(
     sql: &ReadContext<'_>,
     order: &AlbumOrder,
     album_ids: &[String],
-) -> Result<Vec<BridgeAlbum>, DbError> {
+) -> Result<Vec<AlbumTrackRow>, DbError> {
     let albums = serde_json::to_string(album_ids).expect("album ids serialize as JSON");
-    numbered!(
+    Ok(numbered!(
         sql,
         order,
-        FlatAlbumsInOrderParams,
-        GroupedAlbumsInOrderParams { albums: albums },
-        |row| album_of(row.summary)
-    )
-    .into_iter()
-    .collect()
+        FlatAlbumTracksInOrderParams,
+        GroupedAlbumTracksInOrderParams { albums: albums },
+        |row| AlbumTrackRow {
+            album_id: row.album_id,
+            release_id: row.release_id,
+            track_id: row.track_id
+        }
+    ))
 }
 
 #[cfg(test)]

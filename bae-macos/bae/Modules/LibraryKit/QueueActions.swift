@@ -2,16 +2,11 @@ import BaeKit
 import BaeKitServices
 import Foundation
 import MacServices
-import OSLog
 
-private let logger = Logger.bae("DroppedTracks")
-
-/// Resolves album/track ids to flat track ids and applies a queue mutation,
-/// surfacing resolve failures through the shared error path. Shared by the
+/// Reads the tracks a choice of albums or tracks names and applies a queue
+/// mutation, surfacing failures through the shared error path. Shared by the
 /// queue's drops (`MacMainWindowContainer`) and the album grid's bulk menu
-/// (`LibraryView`) so both take the same resolve-then-apply route: album ids
-/// expand to the primary release's tracks, track ids pass through, and the
-/// grid's albums go in the grid's order, which core reads.
+/// (`LibraryView`), so both take the same read-then-apply route.
 @MainActor
 public final class QueueActions {
     private let library: Library
@@ -27,57 +22,44 @@ public final class QueueActions {
     /// Append the grid's albums `albumIds` to the end of the manual lane, in
     /// the grid's order under `order`.
     public func addAlbumsToQueue(_ albumIds: [String], order: AlbumGridOrder) {
-        resolve(albums: albumIds, order: order) { [queue] trackIds in
-            queue.addToQueue(trackIds)
+        run(queue.addToQueue) { library in
+            try await order.trackIds(
+                of: [.albums(albumIds: albumIds)],
+                in: library
+            )
         }
     }
 
     /// Insert the grid's albums `albumIds` at the front of the manual lane, in
     /// the grid's order under `order`.
     public func addAlbumsNext(_ albumIds: [String], order: AlbumGridOrder) {
-        resolve(albums: albumIds, order: order) { [queue] trackIds in
-            queue.addNext(trackIds)
+        run(queue.addNext) { library in
+            try await order.trackIds(
+                of: [.albums(albumIds: albumIds)],
+                in: library
+            )
         }
     }
 
-    /// Insert what was dropped at `index` in the manual lane: each string an
-    /// album drag's payload, whose albums go in the grid's order under
-    /// `order`, or a track's id.
+    /// Insert what was dropped at `index` in the manual lane, as
+    /// `DroppedTracks` reads it.
     public func insertDropped(
         _ dropped: [String],
         at index: Int,
         order: AlbumGridOrder
     ) {
-        resolveDropped(dropped, order: order) { [queue] trackIds in
+        let insert = { [queue] (trackIds: [String]) in
             queue.insertInQueue(trackIds, UInt32(index))
+        }
+        run(insert) { library in
+            try await DroppedTracks.trackIds(dropped, order: order, in: library)
         }
     }
 
     /// Append what was dropped to the end of the manual lane, as
     /// `insertDropped` reads it.
     public func addDropped(_ dropped: [String], order: AlbumGridOrder) {
-        resolveDropped(dropped, order: order) { [queue] trackIds in
-            queue.addToQueue(trackIds)
-        }
-    }
-
-    private func resolve(
-        albums albumIds: [String],
-        order: AlbumGridOrder,
-        then apply: @escaping ([String]) -> Void
-    ) {
-        run(apply) { library in
-            let albums = try await order.albums(albumIds, in: library)
-            return try await library.resolveToTrackIds(albums.map(\.id))
-        }
-    }
-
-    private func resolveDropped(
-        _ dropped: [String],
-        order: AlbumGridOrder,
-        then apply: @escaping ([String]) -> Void
-    ) {
-        run(apply) { library in
+        run(queue.addToQueue) { library in
             try await DroppedTracks.trackIds(dropped, order: order, in: library)
         }
     }
@@ -91,11 +73,7 @@ public final class QueueActions {
         let uiStore = uiStore
         Task {
             do {
-                let trackIds = try await read(library)
-                guard !trackIds.isEmpty else {
-                    return
-                }
-                apply(trackIds)
+                apply(try await read(library))
             }
             catch {
                 uiStore.showError(error)
@@ -106,32 +84,30 @@ public final class QueueActions {
 
 /// What a drop of tracks or albums carries, read as tracks.
 public enum DroppedTracks {
-    /// The tracks `dropped` names: each string an album drag's payload,
-    /// whose albums' tracks go in the grid's order under `order`, a drag of
-    /// several picked tracks, whose tracks core puts in the order of the list
-    /// they were picked in, or a track's id.
+    /// What each string of a drop names: an album drag's payload, a drag of
+    /// several picked tracks, or else a dragged track's id.
+    static func choices(_ dropped: [String]) throws -> [BridgeTrackChoice] {
+        try dropped.map { payload in
+            if let albumIds = AlbumDragPayload.albums(in: payload) {
+                return .albums(albumIds: albumIds)
+            }
+            if let picked = try TrackDragPayload.tracks(in: payload) {
+                return .picked(list: picked.list, trackIds: picked.trackIds)
+            }
+            return .track(trackId: payload)
+        }
+    }
+
+    /// The tracks `dropped` names, the albums' in the grid's order under
+    /// `order` and picked tracks in the order of the list they were picked
+    /// in.
     @MainActor
     static func trackIds(
         _ dropped: [String],
         order: AlbumGridOrder,
         in library: Library
     ) async throws -> [String] {
-        var ids: [String] = []
-        for payload in dropped {
-            if let albumIds = AlbumDragPayload.albums(in: payload) {
-                ids += try await order.albums(albumIds, in: library).map(\.id)
-            }
-            else if let picked = try TrackDragPayload.tracks(in: payload) {
-                ids += try await library.trackListReads.pickedInOrder(
-                    picked.list,
-                    picked.trackIds
-                )
-            }
-            else {
-                ids.append(payload)
-            }
-        }
-        return try await library.resolveToTrackIds(ids)
+        try await order.trackIds(of: choices(dropped), in: library)
     }
 
     /// Write the tracks `dropped` names, read as `trackIds` reads them, into
@@ -146,14 +122,9 @@ public enum DroppedTracks {
         through write: (_ trackIds: [String]) async throws -> Void
     ) async {
         do {
-            let ids = try await trackIds(dropped, order: order, in: library)
-            guard !ids.isEmpty else {
-                logger.warning(
-                    "a drop on a playlist held no tracks: \(dropped.joined(separator: ", "))"
-                )
-                return
-            }
-            try await write(ids)
+            try await write(
+                try await trackIds(dropped, order: order, in: library)
+            )
         }
         catch {
             uiStore.showError(error)
@@ -162,7 +133,7 @@ public enum DroppedTracks {
 }
 
 /// The album grid's order: its sort, and whether it lists albums under each
-/// of their artists. Core orders a selection of the grid's albums by it.
+/// of their artists. Core orders the albums picked in the grid by it.
 public struct AlbumGridOrder: Sendable {
     let sort: [BridgeSortCriterion]
     let byArtist: Bool
@@ -173,10 +144,18 @@ public struct AlbumGridOrder: Sendable {
         byArtist = session.albumGrouping.byArtist
     }
 
-    /// The albums of `albumIds` the grid lists, in its order, read from core.
-    public func albums(_ albumIds: [String], in library: Library) async throws
-        -> [BridgeAlbum]
+    /// The primary releases of the albums of `albumIds` the grid lists, in
+    /// its order, read from core.
+    public func releaseIds(_ albumIds: [String], in library: Library)
+        async throws -> [String]
     {
-        try await library.albumsInBrowseOrder(sort, albumIds, byArtist)
+        try await library.releaseIdsInBrowseOrder(sort, albumIds, byArtist)
+    }
+
+    /// The tracks `choices` name, the albums' in this order, read from core.
+    func trackIds(of choices: [BridgeTrackChoice], in library: Library)
+        async throws -> [String]
+    {
+        try await library.trackIdsOfChoices(choices, sort, byArtist)
     }
 }

@@ -17,6 +17,20 @@ use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::BTreeSet;
 
+/// The albums of `picked` the grid under `sort` lists, in its order, as the
+/// read of their tracks names them.
+pub(super) async fn listed_in_order(
+    db: &Store,
+    sort: &[BridgeSortCriterion],
+    picked: Vec<String>,
+    group_by_artist: bool,
+) -> Vec<String> {
+    let rows = album_tracks_in_browse_order(db, sort, picked, group_by_artist).await.unwrap();
+    let mut albums: Vec<String> = rows.into_iter().map(|row| row.album_id).collect();
+    albums.dedup();
+    albums
+}
+
 /// The first `limit` rows of the flat grid under `sort`, as its page reads
 /// them.
 pub(super) async fn page_of(

@@ -1,7 +1,7 @@
 //! A stacked sort of the album grid: every window, page, position, key, place
 //! and selection of it follows each sort in turn, ties going by album id.
 
-use crate::reads::album_grid::tests::{page_of, place_of};
+use crate::reads::album_grid::tests::{listed_in_order, page_of, place_of};
 use crate::reads::album_grid::*;
 use crate::types::BridgeSortField;
 use bae_bridge_shared::BridgeSortDirection;
@@ -264,13 +264,7 @@ async fn every_read_agrees_with_its_window_from_the_top(
 
         // Chosen albums come back in the grid's order.
         let chosen = vec![last_id.to_string(), first_id.to_string()];
-        let listed: Vec<String> =
-            albums_in_browse_order(&db, &sort, chosen.clone(), group_by_artist)
-                .await
-                .unwrap()
-                .into_iter()
-                .map(|album| album.id)
-                .collect();
+        let listed = listed_in_order(&db, &sort, chosen.clone(), group_by_artist).await;
         let mut in_order = chosen;
         in_order.sort_by_key(|id| ids.iter().position(|listed| listed == id));
         in_order.dedup();

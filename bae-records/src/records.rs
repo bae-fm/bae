@@ -120,7 +120,7 @@ pub use seeded_albums::{SeededAlbum, SeededAudio, SeededWorks};
 pub(crate) mod test_capabilities;
 mod track;
 mod track_list;
-pub use track::UnknownTrackSource;
+pub use track::UnknownTrack;
 pub use track_list::{TrackList, TrackReading};
 pub mod track_audio;
 pub mod track_fragments;

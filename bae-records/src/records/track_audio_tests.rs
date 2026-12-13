@@ -91,7 +91,7 @@ async fn a_save_reads_a_track_beside_the_next_and_a_release_in_order() {
     records.track_tags(TRACK_B).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 1);
     let ids = [TRACK_B.to_string(), TRACK_A.to_string()];
-    records.track_ids_of_albums_and_tracks(&ids).await.unwrap().unwrap();
+    records.held_tracks(ids.to_vec()).await.unwrap().unwrap();
     assert_eq!(counter.take().app_read_statements, 1);
     records.filter_existing_track_ids(&ids).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 1);

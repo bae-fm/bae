@@ -63,6 +63,7 @@ import uniffi.bae_bridge.BridgeStorageSort
 import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTrack
+import uniffi.bae_bridge.BridgeTrackChoice
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.ConfigSubscription
@@ -485,11 +486,11 @@ internal open class FakeAppHandle(
         toSectionId: String?,
     ): List<String> = unfaked("albumIdsBetween")
 
-    override suspend fun albumsInBrowseOrder(
+    override suspend fun releaseIdsInBrowseOrder(
         sortCriteria: List<BridgeSortCriterion>,
         albumIds: List<String>,
         groupByArtist: Boolean,
-    ): List<BridgeAlbum> = unfaked("albumsInBrowseOrder")
+    ): List<String> = unfaked("releaseIdsInBrowseOrder")
 
     override suspend fun insertInQueue(
         trackIds: List<String>,
@@ -560,7 +561,11 @@ internal open class FakeAppHandle(
         trackIds: List<String>,
     ): List<String> = unfaked("pickedTracksInOrder")
 
-    override suspend fun resolveToTrackIds(ids: List<String>): List<String> = unfaked("resolveToTrackIds")
+    override suspend fun trackIdsOfChoices(
+        choices: List<BridgeTrackChoice>,
+        sortCriteria: List<BridgeSortCriterion>,
+        groupByArtist: Boolean,
+    ): List<String> = unfaked("trackIdsOfChoices")
 
     override suspend fun retryDownload(releaseId: String) {
         unfaked("retryDownload")
