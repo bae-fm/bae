@@ -47,7 +47,7 @@ if [ "$(cat "$out/key" 2>/dev/null)" != "$key" ]; then
     git -C "$source" checkout --quiet FETCH_HEAD
     cp rust-toolchain.toml "$source/"
     # A plain compile, never under the driver, into the sources' own target
-    # folder whatever the caller's (CI's iOS clippy sets CARGO_TARGET_DIR).
+    # folder whatever CARGO_TARGET_DIR the caller set.
     (
         cd "$source"
         tools/typed-lints/prepare-build.sh

@@ -2,10 +2,11 @@
 gen.py's Settings lists), which //tools/bazel-gen:gen runs. gen.py defines
 Config, Variant, HOST and ROOT.
 
-Each configuration is one cargo command: `dev` and `app_lint` are
-scripts/clippy-crates.sh's two runs over the workspace on the Mac, and each
-bridge configuration is the `cargo rustc -p bae-bridge` command of one bridge
-script (bazel/bridge sets //bazel/config:bridge to it).
+Each configuration is one cargo selection: `dev` is every target of the
+workspace on the Mac, `app_lint` its libraries and binaries as the apps'
+releases build them, and each bridge configuration is the
+`cargo rustc -p bae-bridge` command of one bridge script (bazel/bridge sets
+//bazel/config:bridge to it).
 
 Third-party crates come from two crate_universe repositories. `crates`, for
 `dev` and `app_lint`, reads the workspace itself. `crates_bridge`, for the
@@ -68,7 +69,7 @@ CONFIGS = [
             or (name == "bae-bridge" and feature != "default")
         ),
         edges="normal,build,dev",
-        what="scripts/clippy-crates.sh --workspace's run over every target on this Mac",
+        what="every target of the workspace on this Mac",
     ),
     # `dev` for Linux, where a build under --config=box runs, its tests among
     # them: cargo builds some members differently there (the Mac's frameworks
@@ -83,7 +84,7 @@ CONFIGS = [
         ),
         edges="normal,build,dev",
         tests=True,
-        what="scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers",
+        what="every target of the workspace, for the Linux workers",
     ),
     # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes
     # them (`--release`), without the in-memory keychain that only a debug
@@ -129,7 +130,7 @@ CONFIGS = [
         _workspace(
             lambda name, feature: name == "bae-bridge" and feature not in ("default", "test-keyring", "dev-reset")
         ),
-        what="scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them",
+        what="the workspace's libraries and binaries as the apps' releases build them",
     ),
 ]
 

@@ -24,13 +24,13 @@ string_flag(
     ],
 )
 
-# scripts/clippy-crates.sh --workspace's run over every target on this Mac
+# every target of the workspace on this Mac
 config_setting(
     name = "dev",
     flag_values = {":bridge": "dev"},
 )
 
-# scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers
+# every target of the workspace, for the Linux workers
 config_setting(
     name = "dev_linux",
     flag_values = {":bridge": "dev_linux"},
@@ -78,7 +78,7 @@ config_setting(
     flag_values = {":bridge": "phone_host_linux"},
 )
 
-# scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them
+# the workspace's libraries and binaries as the apps' releases build them
 config_setting(
     name = "app_lint",
     flag_values = {":bridge": "app_lint"},

@@ -9,14 +9,9 @@
 # metadata holds the bodies of its functions, which the typed lints read in
 # the crates after it. A mark for a typed lint, such as
 # `#[expect(clippy::reqwest_error_display, reason = "...")]`, is a lint clippy's
-# own driver does not know and warns about. CI's clippy runs on every platform
-# (scripts/clippy-crates.sh) go through here; elsewhere Bazel runs the typed
-# lints (`--config=check`).
-#
-# scripts/cargo.sh runs the program BUILDS_CARGO_BEFORE names before cargo,
-# which must point tools/typed-lints/built at the driver. It is driver.sh
-# unless the caller names a program that runs driver.sh itself
-# (scripts/clippy-crates.sh).
+# own driver does not know and warns about. The clippy runs of GitHub's release
+# workflows go through here; elsewhere Bazel runs the typed lints
+# (`--config=check`).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 top=$PWD
@@ -50,7 +45,7 @@ done
 # so a later crate's compile finds no record. The run goes without sccache.
 export RUSTC_WRAPPER=
 
-BUILDS_CARGO_BEFORE="${BUILDS_CARGO_BEFORE:-tools/typed-lints/driver.sh}" \
-    RUSTC_WORKSPACE_WRAPPER="$top/tools/typed-lints/built/typed-lints-rustc$exe" \
+tools/typed-lints/driver.sh
+RUSTC_WORKSPACE_WRAPPER="$top/tools/typed-lints/built/typed-lints-rustc$exe" \
     CLIPPY_ARGS="$clippy_args" \
     exec scripts/cargo.sh check "${cargo_args[@]}"

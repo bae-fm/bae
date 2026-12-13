@@ -2,11 +2,11 @@
 
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
-# The third-party crates of scripts/clippy-crates.sh --workspace's run over every target on this Mac;
-# and of scripts/clippy-crates.sh --workspace's run over every target, for the Linux workers;
+# The third-party crates of every target of the workspace on this Mac;
+# and of every target of the workspace, for the Linux workers;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
-# and of scripts/clippy-crates.sh --workspace's run over the libraries and binaries as the apps' releases build them.
+# and of the workspace's libraries and binaries as the apps' releases build them.
 crate.from_cargo(
     name = "crates",
     cargo_lockfile = "//:Cargo.lock",
