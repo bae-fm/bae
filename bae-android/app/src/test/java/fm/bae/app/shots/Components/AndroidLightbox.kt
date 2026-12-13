@@ -17,7 +17,10 @@ class AndroidLightboxShots : BaeBoardShot() {
     fun androidComponentLightboxSpreadShown() = shot("android.component.lightbox.spread-shown") { Opened(OPENS_SPREAD) }
 
     @Test
-    fun androidComponentLightboxEmbeddedCover() = shot("android.component.lightbox.embedded-cover") { Opened(EMBEDDED_COVER) }
+    fun androidComponentLightboxEmbeddedCover() =
+        shot("android.component.lightbox.embedded-cover") {
+            Opened(EMBEDDED_COVER, cover = EMBEDDED_COVER)
+        }
 
     @Test
     fun androidComponentLightboxLoading() = shot("android.component.lightbox.loading") { Opened(FRONT, never = setOf(FRONT)) }
@@ -39,11 +42,12 @@ class AndroidLightboxShots : BaeBoardShot() {
 internal fun Opened(
     opens: String,
     groups: String = GALLERY_SAMPLE,
+    cover: String = FRONT,
     downloading: Set<String> = emptySet(),
     never: Set<String> = emptySet(),
     failing: Set<String> = emptySet(),
     unreadable: Set<String> = emptySet(),
 ) = GalleryScene(
     store = galleryStore(opens, downloading, never, failing, unreadable),
-    read = LiveValue.Current(boardGallery(groups, cover = opens)),
+    read = LiveValue.Current(boardGallery(groups, cover = cover, selected = opens)),
 )

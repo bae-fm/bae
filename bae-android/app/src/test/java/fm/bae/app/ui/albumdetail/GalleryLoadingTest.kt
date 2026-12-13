@@ -47,7 +47,7 @@ class GalleryLoadingTest {
                     LocalBugReports provides BugReports(),
                     LocalErrorDisplays provides NoErrorDisplays,
                 ) {
-                    AndroidLightbox(
+                    AndroidLightboxDialog(
                         releaseId = "rel-1",
                         cover = PreviewData.imageRef(),
                         gallery = GalleryAccess(read = { LiveValue.Current(boardGallery("Your files:front.jpg")) }, focus = {}),

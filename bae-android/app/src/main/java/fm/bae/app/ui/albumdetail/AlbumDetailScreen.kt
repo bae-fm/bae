@@ -364,7 +364,7 @@ fun AlbumDetailPage(
 
     var showGallery by remember { mutableStateOf(false) }
     if (showGallery && shown.galleryItemCount > 0u) {
-        AndroidLightbox(
+        AndroidLightboxDialog(
             releaseId = shown.id,
             cover = cover,
             gallery = gallery(shown.id),

@@ -13,8 +13,7 @@ import fm.bae.app.data.LocalPictureTileStore
 import fm.bae.app.data.PictureTileStore
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.GalleryAccess
-import fm.bae.app.ui.albumdetail.GalleryViewer
+import fm.bae.app.ui.albumdetail.AndroidLightbox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
@@ -47,6 +46,7 @@ internal const val GALLERY_SAMPLE = "Your files:front.jpg,back.jpg,booklet.jpg,d
 internal fun boardGallery(
     groups: String = GALLERY_SAMPLE,
     cover: String? = null,
+    selected: String? = cover,
 ): BridgeReleaseGallery {
     val parsed =
         groups.split(';').map { group ->
@@ -58,7 +58,8 @@ internal fun boardGallery(
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
         }
-    val opens = cover ?: parsed.first().let { (source, names) -> "$source:${names.first()}" }
+    val coverName = cover ?: parsed.first().let { (source, names) -> "$source:${names.first()}" }
+    val opens = selected ?: coverName
 
     fun picture(
         source: String,
@@ -72,7 +73,7 @@ internal fun boardGallery(
             image = BridgeCoverImageSource.ReleaseImage(GALLERY_RELEASE, BridgeGallerySource.ReleaseFile(fileId)),
             name = label,
             selection = null,
-            isCover = fileId == opens,
+            isCover = fileId == coverName,
         )
     }
 
@@ -100,11 +101,16 @@ internal fun boardGallery(
         drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), pictures)
     }
     val flat = drawn.flatMap { group -> group.pictures.map { group.kind to it } }
-    val at = flat.indexOfFirst { it.second.isCover }.coerceAtLeast(0)
+    val coverKey = flat.first { it.second.isCover }.second.key
+    val at =
+        flat.indexOfFirst { (_, picture) ->
+            (picture.image as BridgeCoverImageSource.ReleaseImage).source ==
+                BridgeGallerySource.ReleaseFile(opens)
+        }
     val (group, picture) = flat[at]
     return BridgeReleaseGallery(
         groups = drawn,
-        cover = picture.key,
+        cover = coverKey,
         showsStrip = flat.size > 1,
         shown =
             BridgeReleaseShown(
@@ -165,10 +171,11 @@ internal fun GalleryScene(
         LocalPictureTileStore provides tiles,
         LocalBugReports provides BugReports(),
     ) {
-        GalleryViewer(
+        AndroidLightbox(
             releaseId = GALLERY_RELEASE,
             cover = PreviewData.imageRef(GALLERY_ALBUM),
-            gallery = GalleryAccess(read = { read }, focus = onFocus),
+            read = { read },
+            onFocus = onFocus,
             onDismiss = onDismiss,
             typeKey = ::lowercaseTypeKey,
         )

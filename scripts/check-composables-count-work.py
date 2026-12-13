@@ -72,6 +72,7 @@ COMPOSITION_ONLY = {
     "ui/components/AndroidSwitch.kt:AndroidSwitch": CONTENT,
     "ui/components/AndroidTextField.kt:RaisedLabelOnItsLinesTop": CONTENT,
     "ui/library/DetailAnswer.kt:DetailAnswer": CONTENT,
+    "ui/albumdetail/AndroidLightbox.kt:AndroidLightboxDialog": DIALOGS,
     "ui/library/PersonScreen.kt:PersonTaskDialogs": DIALOGS,
     "ui/onboarding/AndroidWelcomeLibraries.kt:LibraryRemovalDialogs": DIALOGS,
     "ui/settings/InviteShownDialog.kt:InviteShownDialog": DIALOGS,
