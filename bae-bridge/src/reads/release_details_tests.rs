@@ -5,9 +5,10 @@
 use super::{subscribe_release_details, subscribe_track_credits};
 use crate::types::{
     BridgeCoveredTracks, BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork,
-    BridgeNameLink, BridgePersonLink, BridgeReleaseDetails, BridgeReleaseFact,
-    BridgeReleaseSection, BridgeTrackCredits, BridgeWorksHeading,
+    BridgeNameLink, BridgeReleaseDetails, BridgeReleaseFact, BridgeReleaseSection,
+    BridgeTrackCredits, BridgeWorksHeading,
 };
+use bae_bridge_shared::BridgePersonLink;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::long_release::{write_long_release, MANY_CREDITS_RELEASE};
@@ -450,8 +451,8 @@ fn line_texts(fact: &BridgeReleaseFact) -> Vec<String> {
     line.terms
         .iter()
         .map(|term| match term {
-            crate::types::BridgeFactTerm::Worded {
-                label: crate::types::BridgeTermLabel::Verbatim { text },
+            bae_bridge_shared::BridgeFactTerm::Worded {
+                label: bae_bridge_shared::BridgeTermLabel::Verbatim { text },
             } => text.clone(),
             other => panic!("{other:?} is no name"),
         })

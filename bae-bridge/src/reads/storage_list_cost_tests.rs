@@ -10,7 +10,8 @@
 
 use super::order::{StorageList, StorageScope};
 use super::*;
-use crate::types::{BridgeSortDirection, BridgeStorageSortField};
+use crate::types::BridgeStorageSortField;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::bulk_library;
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_store::test_fixtures::window_cost::{measure_reads, median, report, SIZES};

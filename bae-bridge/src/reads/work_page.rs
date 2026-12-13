@@ -39,8 +39,8 @@ coven::fragment!(
             crate::reads::work_page::release_name(
                 release_id, release_name, year, media, release_number
             )?,
-        media: Vec<crate::types::BridgeFactTerm> = crate::reads::work_page::media(media),
-        cover: Option<crate::types::BridgeImageRef> =
+        media: Vec<bae_bridge_shared::BridgeFactTerm> = crate::reads::work_page::media(media),
+        cover: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::work_page::cover(release_id, cover_version),
     },
     r#"
@@ -146,7 +146,7 @@ pub(crate) fn release_name(
 /// What the release is made of, worded.
 pub(crate) fn media(
     media: Vec<bae_types::pressing::MediaCount>,
-) -> Vec<crate::types::BridgeFactTerm> {
+) -> Vec<bae_bridge_shared::BridgeFactTerm> {
     bae_types::pressing::media_terms(&media)
 }
 
@@ -154,7 +154,7 @@ pub(crate) fn media(
 pub(crate) fn cover(
     release_id: String,
     version: Option<String>,
-) -> Option<crate::types::BridgeImageRef> {
+) -> Option<bae_bridge_shared::BridgeImageRef> {
     bae_records::cover_ref(&release_id, version)
 }
 

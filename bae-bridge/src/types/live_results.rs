@@ -11,7 +11,7 @@ pub enum BridgeList {
     /// The rows of a composer's page.
     ComposerPage { person_id: String },
     /// The tiles or rows of one section of a person's page.
-    PersonSection { person_id: String, section: crate::types::BridgePersonSectionKind },
+    PersonSection { person_id: String, section: bae_bridge_shared::BridgePersonSectionKind },
     /// The download queue, in the order queued.
     Downloads,
     /// The context's tracks after the playing one, in the context lane's
@@ -147,7 +147,7 @@ pub enum BridgeListCountExtra {
     /// they narrow it, and every tab's count, which the tab bar shows.
     #[cfg(desktop)]
     Import {
-        narrowed: Option<crate::types::BridgeNarrowedCount>,
+        narrowed: Option<bae_bridge_shared::BridgeNarrowedCount>,
         tabs: crate::types::BridgeTriageTabCounts,
     },
 }

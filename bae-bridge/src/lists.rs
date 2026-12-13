@@ -2,10 +2,7 @@
 //! page, by the list they belong to, the list's count, the position of a key,
 //! and [`view`], which keeps a list's window around the rows on screen.
 
-pub mod values;
-pub mod view;
-pub use values::{ListPosition, LiveListPosition};
-
+use bae_bridge_shared::lists::{values, view};
 use bae_store::WindowRead;
 
 /// The reads, window, count and view handle of a list of these rows.
@@ -152,3 +149,7 @@ pub fn resolve_history_count(count: bae_views::history::HistoryCount) -> ListCou
         extra: ListCountExtra::History { members: count.members, shown: count.shown },
     }
 }
+
+#[cfg(test)]
+#[path = "lists/view_tests.rs"]
+mod view_tests;

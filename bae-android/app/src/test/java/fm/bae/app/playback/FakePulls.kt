@@ -5,7 +5,6 @@ import uniffi.bae_bridge.AddDeviceStatusSubscription
 import uniffi.bae_bridge.BridgeAddDeviceStatus
 import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeDownloadCounts
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMediaControlPlayback
@@ -44,6 +43,7 @@ import uniffi.bae_bridge.SourcePictureKeptSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
 import uniffi.bae_bridge.UpNextSubscription
 import uniffi.bae_bridge.UploadsPausedSubscription
+import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * What a test hands a pulled subscription in place of core: each value or

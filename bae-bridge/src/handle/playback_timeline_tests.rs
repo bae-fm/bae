@@ -21,6 +21,6 @@ fn the_timeline_starts_with_no_line_until_cancelled() {
     handle.handle().runtime.block_on(timeline.clone().cancel()).unwrap();
     assert!(matches!(
         handle.handle().runtime.block_on(timeline.clone().next()),
-        Err(crate::types::BridgeError::Cancelled)
+        Err(bae_bridge_shared::BridgeError::Cancelled)
     ));
 }

@@ -18,14 +18,7 @@ pub enum BridgeInviteLifetime {
 mirror_enum! { BridgeInviteLifetime = coven::InviteLifetime,
     into_core: pub(crate) fn, variants: { SevenDays, ThirtyDays },
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeFormerDeviceState {
-    Removed,
-    Replaced,
-}
-mirror_enum! { BridgeFormerDeviceState = bae_store::FormerDeviceState,
-    from_core: pub(crate) fn, variants: { Removed, Replaced },
-}
+
 /// A device that can still sync.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeActiveDevice {
@@ -64,17 +57,7 @@ pub struct BridgeMembership {
     pub members: Vec<crate::types::BridgeMember>,
     pub self_is_admin: bool,
 }
-/// The person using this device, the other people, and how many people and
-/// devices the library has.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeMembersView {
-    pub own: Option<crate::types::BridgeLibraryMember>,
-    pub others: Vec<crate::types::BridgeLibraryMember>,
-    /// Everyone in the library, this device's person included.
-    pub members: u64,
-    /// The active devices of everyone in the library.
-    pub devices: u64,
-}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeProviderSignOut {
     RemoveAppAccess { provider: BridgeCloudProvider },
@@ -229,3 +212,15 @@ pub fn bridge_provider_sign_out_key(instruction: BridgeProviderSignOut) -> Strin
 #[cfg(test)]
 #[path = "membership_tests.rs"]
 mod tests;
+
+/// The person using this device, the other people, and how many people and
+/// devices the library has.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeMembersView {
+    pub own: Option<crate::types::BridgeLibraryMember>,
+    pub others: Vec<crate::types::BridgeLibraryMember>,
+    /// Everyone in the library, this device's person included.
+    pub members: u64,
+    /// The active devices of everyone in the library.
+    pub devices: u64,
+}

@@ -4,8 +4,9 @@
 use bae_app_base::test_libraries::storage_library;
 use bae_bridge::{
     BridgeAlbumHead, BridgeAlbumRating, BridgeAlbumTrackList, BridgeHearter, BridgeRater,
-    BridgeStars, BridgeTrackRating,
+    BridgeTrackRating,
 };
+use bae_bridge_shared::BridgeStars;
 use bae_members::collections::{RatingTarget, Stars};
 use bae_util::test_ids::test_uuid;
 

@@ -22,8 +22,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeLibraryImageType
 
 /** The album page's cover button is named by the album's title, once, whether or not the cover's image shows. */
 @RunWith(BaeRobolectricTestRunner::class)

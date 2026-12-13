@@ -14,8 +14,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 /** When a track's menu offers Add to playlist…: unless the can-create read says the person can make no playlist. */
 @RunWith(BaeRobolectricTestRunner::class)

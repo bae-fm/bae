@@ -10,9 +10,9 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeListCountExtra
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.ListBrowserPageStore")
 

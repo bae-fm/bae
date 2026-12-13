@@ -18,7 +18,7 @@ import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.Stars
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeStars
+import uniffi.bae_bridge_shared.BridgeStars
 
 private val STAR_ROW_SIZE = 18.dp
 

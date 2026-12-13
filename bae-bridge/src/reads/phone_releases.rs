@@ -7,7 +7,7 @@
 //! lists in one pass.
 
 use crate::screens::{BridgePhoneReleaseFilter, BridgePhoneReleasePlace};
-use crate::types::{BridgeCreditLine, BridgeImageRef};
+use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef};
 use bae_records::records::fragments::AlbumSummary;
 use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, SortValue, WindowRead};
 use bae_store::{DbError, Store};
@@ -56,12 +56,12 @@ coven::fragment!(
     record BridgePhoneReleaseRow {
         release_id,
         title: String = crate::reads::phone_releases::title(album)?,
-        artist_line: crate::types::BridgeCreditLine =
+        artist_line: bae_bridge_shared::BridgeCreditLine =
             crate::reads::phone_releases::artist_line(album)?,
         total_size: u64 = checked total_size,
         place: crate::screens::BridgePhoneReleasePlace =
             crate::reads::phone_releases::place_of(place)?,
-        cover: Option<crate::types::BridgeImageRef> = crate::reads::phone_releases::cover(album)?,
+        cover: Option<bae_bridge_shared::BridgeImageRef> = crate::reads::phone_releases::cover(album)?,
     },
     r#"
     SELECT listed.phone_release_id AS release_id, listed.phone_total_size AS total_size,

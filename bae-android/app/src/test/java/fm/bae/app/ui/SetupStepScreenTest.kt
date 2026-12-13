@@ -15,8 +15,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSetupProgress
-import uniffi.bae_bridge.BridgeSetupStep
+import uniffi.bae_bridge_shared.BridgeSetupProgress
+import uniffi.bae_bridge_shared.BridgeSetupStep
 
 /**
  * A setup call's screen names what it waits on while the call runs no step, and each step the call writes, which a

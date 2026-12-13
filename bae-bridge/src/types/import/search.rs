@@ -160,7 +160,7 @@ pub struct BridgePressing {
     /// Why a record's full document could not be read when identification
     /// offered the row, which then shows what its search result said.
     pub document_failure: Option<BridgeLookupFailure>,
-    pub pick: crate::types::BridgePressingLink,
+    pub pick: bae_bridge_shared::BridgePressingLink,
     /// Where the pressing was released, as the records state it, listed as
     /// `years` are. Each record keeps its own facts, in `releases`.
     pub areas: Vec<BridgeTermsStatement>,
@@ -169,7 +169,7 @@ pub struct BridgePressing {
     pub media: Vec<BridgeTermsStatement>,
     /// What sets it apart beyond that, as its lead record states it, worded as
     /// `bridge_pressing_details` words it.
-    pub details: Vec<crate::types::BridgeFactTerm>,
+    pub details: Vec<bae_bridge_shared::BridgeFactTerm>,
     /// Whether the row holds the release bae linked the candidate to. Before
     /// bae links the candidate to a pressing, `chosen` is also true of the row
     /// that holds the release that identification picked on its own, while
@@ -211,7 +211,7 @@ pub struct BridgeTextStatement {
 /// country, a format. `catalogs` is as for `BridgeYearStatement`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeTermsStatement {
-    pub terms: Vec<crate::types::BridgeFactTerm>,
+    pub terms: Vec<bae_bridge_shared::BridgeFactTerm>,
     pub catalogs: Vec<BridgeLookupCatalog>,
 }
 

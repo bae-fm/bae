@@ -6,7 +6,8 @@ use super::*;
 use crate::reads::album_grid::order::{GroupedSort, SortCode};
 use crate::reads::album_grid::tests::{page_of, place_of};
 use crate::reads::tests::library;
-use crate::types::{BridgeSortDirection, BridgeSortField};
+use crate::types::BridgeSortField;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::album_listing::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::people_apart::{

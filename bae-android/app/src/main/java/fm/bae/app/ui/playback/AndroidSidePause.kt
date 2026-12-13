@@ -28,7 +28,7 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.rememberCountdownLine
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCountdown
+import uniffi.bae_bridge_shared.BridgeCountdown
 
 /**
  * The prompt core raises when playback pauses at the end of a side or disc; its

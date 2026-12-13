@@ -19,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeCoverKey
 
 /** A tap that falls off the pictures closes the gallery; a tap on a thumbnail or on the picture does not. */
 @RunWith(BaeRobolectricTestRunner::class)

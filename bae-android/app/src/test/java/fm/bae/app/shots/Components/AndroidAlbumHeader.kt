@@ -14,18 +14,18 @@ import fm.bae.app.ui.albumdetail.AndroidAlbumHeader
 import fm.bae.app.ui.components.AndroidButton
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeDurationUnits
-import uniffi.bae_bridge.BridgeEditionLabel
-import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeHearter
-import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
-import uniffi.bae_bridge.BridgeStars
-import uniffi.bae_bridge.BridgeTermLabel
+import uniffi.bae_bridge_shared.BridgeDurationUnits
+import uniffi.bae_bridge_shared.BridgeEditionLabel
+import uniffi.bae_bridge_shared.BridgeFactTerm
+import uniffi.bae_bridge_shared.BridgeOtherDevice
+import uniffi.bae_bridge_shared.BridgeStars
+import uniffi.bae_bridge_shared.BridgeTermLabel
 
 /** The component shots of `AndroidAlbumHeader`, one for each row of its preview. */
 class AndroidAlbumHeaderShots : BaeBoardShot() {

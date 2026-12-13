@@ -174,14 +174,6 @@ pub struct BridgeImportQueueSummary {
     pub has_groups: bool,
 }
 
-/// How many of a tab's entries a narrowed list shows, of how many it has.
-/// Mirrors `bae_import::NarrowedCount`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeNarrowedCount {
-    pub shown: u32,
-    pub total: u32,
-}
-
 /// How many entries each import tab holds. Mirrors
 /// `bae_import::TriageTabCounts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -320,7 +312,7 @@ pub struct BridgeCandidateDraftSummary {
     /// The candidate's one editable metadata draft.
     pub metadata_draft: BridgeRawReleaseEdit,
     /// The media and Discogs details the draft's pressing Add menus offer.
-    pub pressing_offers: crate::types::BridgePressingOffers,
+    pub pressing_offers: bae_bridge_shared::BridgePressingOffers,
     /// What the pane's summary states of the draft's release; `None` for a
     /// draft read from the files' own tags.
     pub release_lines: Option<BridgeDraftReleaseLines>,
@@ -336,7 +328,7 @@ pub struct BridgeCandidateDraftSummary {
     /// Whether the folder has an image the cover picker offers.
     pub has_cover_files: bool,
     /// What the folder's audio is, summarized over its audio files.
-    pub source_audio: Option<crate::types::BridgeSourceAudioSummary>,
+    pub source_audio: Option<bae_bridge_shared::BridgeSourceAudioSummary>,
     /// How many tracks the draft holds.
     pub track_count: u32,
     /// How many of them nobody has named yet. Committing anyway titles each
@@ -345,7 +337,7 @@ pub struct BridgeCandidateDraftSummary {
     /// Every catalog the linked release is described in, in the order
     /// surfaces list catalogs; `None` for a candidate linked to no release or
     /// one nothing can act on.
-    pub records: Option<Vec<crate::types::BridgeReleaseRecord>>,
+    pub records: Option<Vec<bae_bridge_shared::BridgeReleaseRecord>>,
 }
 
 /// The draft's tracks on the track table's sides, as the pane's track table
@@ -376,14 +368,14 @@ pub struct BridgeDraftReleaseLines {
     /// The draft's edition line as the parts a surface joins with
     /// `core.audio.list_separator`: the year its pressing states, as typed,
     /// each label with its catalog numbers, then where it was released.
-    pub edition_terms: Vec<crate::types::BridgeFactTerm>,
+    pub edition_terms: Vec<bae_bridge_shared::BridgeFactTerm>,
     /// The pressing's media, worded.
-    pub media_terms: Vec<crate::types::BridgeFactTerm>,
-    /// The pressing's details, as [`crate::types::bridge_pressing_details`]
+    pub media_terms: Vec<bae_bridge_shared::BridgeFactTerm>,
+    /// The pressing's details, as [`bae_bridge_shared::bridge_pressing_details`]
     /// words them.
-    pub pressing_details: Vec<crate::types::BridgeFactTerm>,
+    pub pressing_details: Vec<bae_bridge_shared::BridgeFactTerm>,
     /// How long the draft's tracks play together; `None` when it has none.
-    pub total_duration: Option<crate::types::BridgeDurationUnits>,
+    pub total_duration: Option<bae_bridge_shared::BridgeDurationUnits>,
 }
 
 /// Where the queue places the candidate a pane shows, with what the pane

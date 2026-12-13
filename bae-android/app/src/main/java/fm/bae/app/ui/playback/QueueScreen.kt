@@ -52,7 +52,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueLane
-import uniffi.bae_bridge.bridgeClock
+import uniffi.bae_bridge_shared.bridgeClock
 
 private const val TAG = "bae.QueueScreen"
 private val logger = BaeLogger(TAG)

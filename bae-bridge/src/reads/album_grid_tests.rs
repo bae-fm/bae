@@ -3,7 +3,8 @@
 //! change what it shows, its own or another device's.
 
 use super::*;
-use crate::types::{BridgeSortDirection, BridgeSortField};
+use crate::types::BridgeSortField;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::album_listing::*;
 use bae_records::test_fixtures::library::RecordsFixture;

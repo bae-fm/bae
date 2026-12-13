@@ -36,6 +36,8 @@ bae-pictures = { workspace = true }
 # the interfaces over.
 bae-app-base = { workspace = true }
 bae-app-dir = { workspace = true }
+# What every area of the bridge uses.
+bae-bridge-shared = { workspace = true }
 # The library's records and the store the bridge mirrors.
 bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
@@ -158,11 +160,11 @@ default = []
 # Enables the OAuth cloud-provider surface (sign-in + the desktop/host OAuth
 # flows) via bae-app-base/coven. Off by default → the baeium build; the bae
 # build turns it on.
-oauth-providers = ["bae-app-base/oauth-providers"]
+oauth-providers = ["bae-app-base/oauth-providers", "bae-bridge-shared/oauth-providers"]
 cloudkit = []
 # The exports for casting to network receivers: the device picker and the
 # session. Off by default; every shipping platform turns it on.
-cast = []
+cast = ["bae-bridge-shared/cast"]
 # On iOS, finds Cast and AirPlay receivers with bae's own multicast browse and
 # finds UPnP ones too, instead of through the system's Bonjour service. The iOS
 # build turns it on with the multicast entitlement (see bae-cast).
@@ -177,7 +179,12 @@ test-keyring = ["coven/in-memory-keychain", "bae-app-dir/test-utils"]
 dev-reset = ["bae-app-base/dev-reset"]
 # A library's services started over a device a test supplies, the test
 # library they start over, and the views' reads a test checks it with.
-test-utils = ["bae-app-base/test-utils", "bae-playback/test-utils", "bae-views/test-utils"]
+test-utils = [
+    "bae-app-base/test-utils",
+    "bae-bridge-shared/test-utils",
+    "bae-playback/test-utils",
+    "bae-views/test-utils",
+]
 
 # The apps' library service's integration tests, one binary of modules
 # (tests/integration/).

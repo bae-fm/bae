@@ -3,7 +3,8 @@
 
 use crate::reads::album_grid::tests::{page_of, place_of};
 use crate::reads::album_grid::*;
-use crate::types::{BridgeSortDirection, BridgeSortField};
+use crate::types::BridgeSortField;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;

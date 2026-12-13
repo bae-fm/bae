@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import fm.bae.app.ui.settings.AndroidInviteFields
 import fm.bae.app.ui.settings.InviteAccessInput
 import org.junit.Test
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The component shots of `AndroidInviteFields`, one for each row of its preview. */
 class AndroidInviteFieldsShots : BaeBoardShot() {

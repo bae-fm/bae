@@ -24,13 +24,13 @@ import fm.bae.app.ui.components.SiteLinkRow
 import fm.bae.app.ui.credits.DetailsOpens
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseHead
 import uniffi.bae_bridge.bridgeAudioChannelsKey
-import uniffi.bae_bridge.bridgeCatalogName
 import uniffi.bae_bridge.bridgeCatalogSite
+import uniffi.bae_bridge_shared.BridgeCatalog
+import uniffi.bae_bridge_shared.bridgeCatalogName
 
 /**
  * What the bridge names for Details: a catalog's name and mark and an audio channel count's words. A test, which has

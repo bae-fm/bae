@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import fm.bae.app.data.PersonSectionRequest
-import uniffi.bae_bridge.BridgePersonLink
+import uniffi.bae_bridge_shared.BridgePersonLink
 
 /** The library list a person's page was opened from, which its Back names. */
 enum class PersonOrigin {

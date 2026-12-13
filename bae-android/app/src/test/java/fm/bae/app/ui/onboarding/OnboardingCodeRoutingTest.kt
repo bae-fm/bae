@@ -2,11 +2,11 @@ package fm.bae.app.ui.onboarding
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
 import uniffi.bae_bridge.BridgeInviteInfo
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 class OnboardingCodeRoutingTest {
     private val metadata =

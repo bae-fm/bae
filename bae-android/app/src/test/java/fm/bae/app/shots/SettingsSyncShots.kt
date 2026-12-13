@@ -7,16 +7,16 @@ import fm.bae.app.ui.settings.RestoreCodeState
 import fm.bae.app.ui.settings.S3KeyReplacement
 import fm.bae.app.ui.settings.s3KeyDialogParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCloudProvider
-import uniffi.bae_bridge.BridgeDropboxLocation
-import uniffi.bae_bridge.BridgeFolderLabel
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeRestoreCodeShare
-import uniffi.bae_bridge.BridgeStorageLocation
-import uniffi.bae_bridge.BridgeSyncCause
-import uniffi.bae_bridge.BridgeSyncFix
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeDropboxLocation
+import uniffi.bae_bridge_shared.BridgeFolderLabel
+import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeSyncCause
+import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The shots of the ready android.settings.sync.* boards: the Sync page over each storage and some states. */
 class SettingsSyncShots : BaeBoardShot() {

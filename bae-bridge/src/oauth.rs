@@ -1,27 +1,3 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeDropboxAccess {
-    AppFolder,
-    FullDropbox,
-}
-mirror_enum! {
-    BridgeDropboxAccess = coven::DropboxAccess,
-    from_core: fn,
-    into_core: fn,
-    variants: { AppFolder, FullDropbox },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeOAuthAccess {
-    Dropbox { access: BridgeDropboxAccess },
-    OneDrive,
-}
-mirror_enum! {
-    BridgeOAuthAccess = coven::OAuthAccess,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    variants: { Dropbox(access: (BridgeDropboxAccess)), OneDrive },
-}
-
 /// Native sign-in returns the complete redirect, never provider tokens.
 /// Cancelling the foreign future must dismiss the native sign-in sheet.
 #[uniffi::export(callback_interface)]
@@ -83,7 +59,7 @@ impl coven::OAuthPresenter for NativeOAuthPresenter {
         &self,
         authorization_url: &str,
     ) -> Result<coven::SecretText, coven::OAuthError> {
-        crate::host_calls::host_call_async(
+        bae_bridge_shared::host_calls::host_call_async(
             |bug| self.diagnostics.panicked(bug),
             "present a native sign-in",
             self.callback.present(authorization_url.to_owned()),

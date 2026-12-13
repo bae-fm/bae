@@ -97,7 +97,10 @@ targets:
             ./bae-bridge/build-ios.sh $BUILD_FLAGS
           fi
           # A fresh worktree can have the xcframework cached but no bindings file.
-          if [ ! -f "$BINDINGS" ] || [ "$BINDINGS_SOURCE" -nt "$BINDINGS" ]; then
+          SHARED_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_shared.swift"
+          SHARED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_shared_ios.swift"
+          if [ ! -f "$BINDINGS" ] || [ "$BINDINGS_SOURCE" -nt "$BINDINGS" ] ||
+            [ ! -f "$SHARED_BINDINGS" ] || [ "$SHARED_BINDINGS_SOURCE" -nt "$SHARED_BINDINGS" ]; then
             ./bae-bridge/install-swift-bindings.sh ios
           fi
           # The generator runs from build-ios.sh's own target dir: `cargo run`

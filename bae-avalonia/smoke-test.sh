@@ -58,7 +58,7 @@ cp target/debug/libbae_bridge.dylib "$BRIDGE"
 
 BINDINGS="bae-bridge/csharp-bindings-full"
 rm -rf "$BINDINGS"
-"$BINDGEN" --library "$BRIDGE" --crate bae_bridge --out-dir "$BINDINGS" --no-format
+"$BINDGEN" --library "$BRIDGE" --out-dir "$BINDINGS" --no-format
 dotnet build bae-avalonia/bae-avalonia.csproj -c Debug -p:EnforceCodeStyleInBuild=true
 # A `dotnet` on PATH can be a /bin/bash wrapper (Homebrew's is), and macOS
 # strips DYLD_* from what a protected shell launches, so the test host would

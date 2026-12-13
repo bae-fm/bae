@@ -11,8 +11,8 @@ import fm.bae.app.ui.components.AndroidMatchCode
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidStep
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeBootstrapStatus
 import uniffi.bae_bridge.BridgeInviteInfo
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 
 /**
  * A join: "Tell <inviter> this code" over the confirmation number with the

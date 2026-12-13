@@ -52,8 +52,8 @@ async fn a_works_release_rows_carry_the_album_and_release_display_fields() {
     assert_eq!(release.album_id, ALBUM_A);
     assert_eq!(release.album_title, "Album Title A");
     // One CD, worded by the medium's printed name alone.
-    let one_cd = vec![crate::types::BridgeFactTerm::Worded {
-        label: crate::types::BridgeTermLabel::Verbatim { text: "CD".to_string() },
+    let one_cd = vec![bae_bridge_shared::BridgeFactTerm::Worded {
+        label: bae_bridge_shared::BridgeTermLabel::Verbatim { text: "CD".to_string() },
     }];
     assert_eq!(
         release.name,

@@ -21,23 +21,23 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeBootstrapState
-import uniffi.bae_bridge.BridgeBootstrapStatus
-import uniffi.bae_bridge.BridgeCancellation
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeReplacedBy
 import uniffi.bae_bridge.BridgeS3Credentials
-import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeBootstrapState
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** A scanned code goes straight into adding this device; a typed one shows what it read first. */
 @RunWith(BaeRobolectricTestRunner::class)

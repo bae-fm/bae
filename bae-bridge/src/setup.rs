@@ -1,7 +1,7 @@
 //! Onboarding records and opaque ownership of a store returned by coven.
-use crate::{
-    BridgeCloudProvider, BridgeError, BridgeHost, BridgeLibrary, BridgeOAuthAccess,
-    BridgeStorageLocation,
+use crate::{BridgeHost, BridgeLibrary};
+use bae_bridge_shared::{
+    BridgeCloudProvider, BridgeError, BridgeOAuthAccess, BridgeStorageLocation,
 };
 use std::sync::Arc;
 
@@ -62,18 +62,18 @@ impl BridgeLibrary {
                     crate::types::BridgeLibraryState::NameUnreadable
                 }
                 bae_app_dir::LibraryState::ReplacementUnfinished(by) => {
-                    let by = crate::types::BridgeReplacedBy::from_core(by);
+                    let by = bae_bridge_shared::BridgeReplacedBy::from_core(by);
                     crate::types::BridgeLibraryState::ReplacementUnfinished {
-                        line_key: crate::types::bridge_error_category_key(
-                            crate::types::BridgeErrorCategory::ReplacementUnfinished { by },
+                        line_key: bae_bridge_shared::bridge_error_category_key(
+                            bae_bridge_shared::BridgeErrorCategory::ReplacementUnfinished { by },
                         ),
                         by,
                     }
                 }
                 bae_app_dir::LibraryState::DeletionUnfinished => {
                     crate::types::BridgeLibraryState::DeletionUnfinished {
-                        line_key: crate::types::bridge_error_category_key(
-                            crate::types::BridgeErrorCategory::DeletionUnfinished,
+                        line_key: bae_bridge_shared::bridge_error_category_key(
+                            bae_bridge_shared::BridgeErrorCategory::DeletionUnfinished,
                         ),
                     }
                 }
@@ -197,9 +197,9 @@ impl OpenedLibrary {
     pub fn open(
         &self,
         restore_playback: bool,
-    ) -> Result<Arc<crate::AppHandle>, crate::BridgeOpenError> {
+    ) -> Result<Arc<crate::AppHandle>, bae_bridge_shared::BridgeOpenError> {
         let mut held = self.handle.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let handle = held.as_ref().ok_or_else(|| crate::BridgeOpenError::Failed {
+        let handle = held.as_ref().ok_or_else(|| bae_bridge_shared::BridgeOpenError::Failed {
             error: BridgeError::from(bae_app_base::LibraryError::Internal(
                 "this library was already opened".to_string(),
             )),

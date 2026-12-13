@@ -19,14 +19,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryRemoval
-import uniffi.bae_bridge.BridgeLibraryStanding
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeOpenException
-import uniffi.bae_bridge.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeLibraryStanding
+import uniffi.bae_bridge_shared.BridgeOpenException
+import uniffi.bae_bridge_shared.BridgeOpenProgress
 
 private val logger = BaeLogger("bae.LibraryRemovals")
 

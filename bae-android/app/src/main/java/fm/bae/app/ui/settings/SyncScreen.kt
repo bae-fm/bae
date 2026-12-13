@@ -53,14 +53,14 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeCloudProvider
-import uniffi.bae_bridge.BridgeCountdown
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeStorageSetup
-import uniffi.bae_bridge.BridgeSyncCause
-import uniffi.bae_bridge.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeCountdown
+import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeSyncCause
+import uniffi.bae_bridge_shared.BridgeSyncFix
 import java.time.Instant
 
 private val logger = BaeLogger("bae.SyncScreen")

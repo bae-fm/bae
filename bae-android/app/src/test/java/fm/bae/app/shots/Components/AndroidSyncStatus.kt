@@ -5,10 +5,10 @@ import fm.bae.app.data.SyncLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.settings.AndroidSyncStatus
 import org.junit.Test
-import uniffi.bae_bridge.BridgeSyncCause
-import uniffi.bae_bridge.BridgeSyncFix
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
+import uniffi.bae_bridge_shared.BridgeSyncCause
+import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The component shots of `AndroidSyncStatus`, one for each row of its preview. */
 class AndroidSyncStatusShots : BaeBoardShot() {

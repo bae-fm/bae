@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeQueueEntry
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.QueueUpcoming")
 

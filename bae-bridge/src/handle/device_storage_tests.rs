@@ -43,6 +43,6 @@ fn the_storage_follows_keep_up_to_and_its_commands_answer() {
     runtime.block_on(values.clone().cancel()).unwrap();
     assert!(matches!(
         runtime.block_on(values.clone().next()),
-        Err(crate::types::BridgeError::Cancelled)
+        Err(bae_bridge_shared::BridgeError::Cancelled)
     ));
 }

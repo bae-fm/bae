@@ -54,7 +54,8 @@ async fn every_composer_window_from_the_top_reads_the_index_leading_with_its_fir
 /// A window from the top holds the list's first rows under every sort.
 #[tokio::test]
 async fn every_composer_sorts_window_from_the_top_holds_its_first_rows() {
-    use crate::types::{BridgeComposerSortCriterion, BridgeComposerSortField, BridgeSortDirection};
+    use crate::types::{BridgeComposerSortCriterion, BridgeComposerSortField};
+    use bae_bridge_shared::BridgeSortDirection;
     let (db, _tmp) = crate::reads::tests::library().await;
     db.read(|sql| {
         for sort in bae_store::test_fixtures::list_checks::sorts_of(&[

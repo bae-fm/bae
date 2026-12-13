@@ -17,19 +17,19 @@ import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.GalleryViewer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
-import uniffi.bae_bridge.BridgeCoverImageSource
-import uniffi.bae_bridge.BridgeCoverImageType
-import uniffi.bae_bridge.BridgeCoverKey
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgeGalleryGroupKind
-import uniffi.bae_bridge.BridgeGalleryNeighbours
-import uniffi.bae_bridge.BridgeGallerySource
-import uniffi.bae_bridge.BridgePictureName
-import uniffi.bae_bridge.BridgeReleaseGallery
-import uniffi.bae_bridge.BridgeReleasePicture
-import uniffi.bae_bridge.BridgeReleasePictureGroup
-import uniffi.bae_bridge.BridgeReleaseShown
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeCoverImageType
+import uniffi.bae_bridge_shared.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
+import uniffi.bae_bridge_shared.BridgeGalleryNeighbours
+import uniffi.bae_bridge_shared.BridgeGallerySource
+import uniffi.bae_bridge_shared.BridgePictureName
+import uniffi.bae_bridge_shared.BridgeReleaseGallery
+import uniffi.bae_bridge_shared.BridgeReleasePicture
+import uniffi.bae_bridge_shared.BridgeReleasePictureGroup
+import uniffi.bae_bridge_shared.BridgeReleaseShown
 
 /** The release the gallery boards draw, and whose art their pictures show. */
 private const val GALLERY_ALBUM = "Low Tide Hours"

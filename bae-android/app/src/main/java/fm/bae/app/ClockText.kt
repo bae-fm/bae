@@ -1,6 +1,6 @@
 package fm.bae.app
 
-import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeDurationClock
 import java.util.Locale
 
 /**

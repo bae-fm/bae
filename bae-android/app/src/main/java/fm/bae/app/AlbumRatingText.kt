@@ -4,7 +4,7 @@ import android.content.Context
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeHearter
 import uniffi.bae_bridge.BridgeRater
-import uniffi.bae_bridge.BridgeStars
+import uniffi.bae_bridge_shared.BridgeStars
 
 /**
  * Who rated the album: "You" for this person, then "Ana rated it 5" for each other, in the order core

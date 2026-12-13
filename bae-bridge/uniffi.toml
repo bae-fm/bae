@@ -1,6 +1,10 @@
 # Read by uniffi-bindgen from this crate's root when it generates the bindings.
 
 [bindings.swift]
+# The one Swift module of the bridge's components imports one C module, whose
+# module map lists each component's header.
+ffi_module_name = "bae_bridgeFFI"
+ffi_module_filename = "bae_bridgeFFI"
 # uniffi's own `LocalizedError` conformance gives every error an
 # `errorDescription` of `String(reflecting: self)`, a dump of the Rust value, so
 # a bridge error's `localizedDescription` would read as the enum, untranslated.

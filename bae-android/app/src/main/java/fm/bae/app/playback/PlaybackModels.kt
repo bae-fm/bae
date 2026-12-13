@@ -9,8 +9,8 @@ import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge.BridgeTrackDisplay
-import uniffi.bae_bridge.bridgeSidePauseKeepPausingKey
-import uniffi.bae_bridge.bridgeSidePauseTitleKey
+import uniffi.bae_bridge_shared.bridgeSidePauseKeepPausingKey
+import uniffi.bae_bridge_shared.bridgeSidePauseTitleKey
 
 /** The track the in-app player shows: its id, what the library shows of it or that the library no longer holds it,
  *  its length and the prompt of a pause between sides. */

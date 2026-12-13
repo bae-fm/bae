@@ -2,10 +2,10 @@ package fm.bae.app
 
 import android.content.Context
 import android.icu.text.ListFormatter
-import uniffi.bae_bridge.BridgeCreditJoin
-import uniffi.bae_bridge.BridgeCreditLine
-import uniffi.bae_bridge.BridgeCreditedName
-import uniffi.bae_bridge.bridgeCreditJoinKey
+import uniffi.bae_bridge_shared.BridgeCreditJoin
+import uniffi.bae_bridge_shared.BridgeCreditLine
+import uniffi.bae_bridge_shared.BridgeCreditedName
+import uniffi.bae_bridge_shared.bridgeCreditJoinKey
 
 // A credit line in the person's language. Mirrors macOS's `BridgeCreditLine+Text`.
 

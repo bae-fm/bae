@@ -3,7 +3,7 @@
 //! folds the app shows in its request, and the bulk actions over the rows the
 //! app keeps selected.
 
-use crate::types::BridgeError;
+use bae_bridge_shared::BridgeError;
 
 /// The import tab's list. Its view and count are the same live reads every
 /// list has (`subscribe_list_view` and `subscribe_list_count`), here taking
@@ -16,19 +16,22 @@ use crate::types::BridgeError;
 #[derive(uniffi::Object)]
 pub struct ImportList {
     services: crate::AppServices,
-    runtime: crate::operation_runtime::OperationRuntime,
+    runtime: bae_bridge_shared::OperationRuntime,
     /// Where the next bulk action reports how far it has got: the stream
     /// [`Self::selection_action_progress`] last handed out.
-    selection_progress: crate::fast_value_stream::ProgressStream<crate::types::BridgeFastValue>,
+    selection_progress:
+        bae_bridge_shared::fast_value_stream::ProgressStream<crate::types::BridgeFastValue>,
 }
 
 pub(crate) fn import_list(
     services: crate::AppServices,
-    runtime: crate::operation_runtime::OperationRuntime,
+    runtime: bae_bridge_shared::OperationRuntime,
 ) -> std::sync::Arc<ImportList> {
     std::sync::Arc::new(ImportList {
         services,
-        selection_progress: crate::fast_value_stream::ProgressStream::new(runtime.clone()),
+        selection_progress: bae_bridge_shared::fast_value_stream::ProgressStream::new(
+            runtime.clone(),
+        ),
         runtime,
     })
 }
@@ -56,7 +59,7 @@ impl ImportList {
         Ok(crate::screens::list_view(
             self.services.open_list_view(
                 self.services.import_list_reads(request.into_core()?),
-                crate::lists::view::Visible::new(first, last),
+                bae_bridge_shared::lists::view::Visible::new(first, last),
             ),
             self.runtime.clone(),
         ))

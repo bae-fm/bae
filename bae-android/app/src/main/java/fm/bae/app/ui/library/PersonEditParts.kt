@@ -42,11 +42,11 @@ import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.ImageSlot
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkedRecord
-import uniffi.bae_bridge.BridgeLookupCatalog
-import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonPicture
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeOtherName
 
 /** The side of a kept picture's round tile in the editor. */
 private val KEPT_TILE = 64.dp

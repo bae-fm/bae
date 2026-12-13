@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use crate::operation_runtime::OperationRuntime;
+use bae_bridge_shared::OperationRuntime;
 
 /// The app asks the library's handle for one for each apply it shows,
 /// subscribes to its step with [`Self::subscribe_step`], then hands it to the

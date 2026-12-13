@@ -1,6 +1,6 @@
 //! bae's own directory, as the host names it.
 
-use crate::BridgeError;
+use bae_bridge_shared::BridgeError;
 use std::sync::Arc;
 
 /// bae's own directory, built from the home directory the host passes in. The

@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCountdown
+import uniffi.bae_bridge_shared.BridgeCountdown
 import java.time.Instant
 
 @RunWith(BaeRobolectricTestRunner::class)

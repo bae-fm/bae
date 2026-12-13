@@ -3,7 +3,8 @@
 
 use super::order::{StorageList, StorageScope};
 use super::*;
-use crate::types::{BridgeSortDirection, BridgeStorageSortField};
+use crate::types::BridgeStorageSortField;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::bulk_library;
 use bae_records::test_fixtures::credited_albums::{

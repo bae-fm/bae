@@ -4,7 +4,7 @@
 #[cfg(desktop)]
 #[uniffi::export]
 pub fn shape_release_edit(
-    raw: crate::types::BridgeRawReleaseEdit,
+    raw: bae_bridge_shared::BridgeRawReleaseEdit,
 ) -> crate::types::BridgeShapeResult {
     let core_raw = raw.into_core();
     match core_raw.shape() {
@@ -12,7 +12,7 @@ pub fn shape_release_edit(
             edit: crate::types::BridgeReleaseUserEdit::from_core(edit),
         },
         Err(e) => crate::types::BridgeShapeResult::Invalid {
-            reason: crate::types::BridgeValidationReason::from_core(e),
+            reason: bae_bridge_shared::BridgeValidationReason::from_core(e),
         },
     }
 }
@@ -22,6 +22,6 @@ pub fn shape_release_edit(
 /// keys identical.
 #[cfg(desktop)]
 #[uniffi::export]
-pub fn bridge_validation_reason_key(reason: crate::types::BridgeValidationReason) -> String {
+pub fn bridge_validation_reason_key(reason: bae_bridge_shared::BridgeValidationReason) -> String {
     reason.loc_key().to_string()
 }

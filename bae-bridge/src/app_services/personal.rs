@@ -167,7 +167,7 @@ impl AppServices {
         &self,
         filter: bae_views::history::HistoryFilter,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             self.library.views().subscribe_history_position(filter, key),

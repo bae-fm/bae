@@ -230,6 +230,16 @@ class KotlinReadTests(unittest.TestCase):
             read, {"Row.title", "Row.count", "Row.isCover", "Place::OneDrive.label"}
         )
 
+    def test_the_reads_of_a_type_of_the_shared_crate(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "Screen.class").write_bytes(
+                class_file([("uniffi/bae_bridge_shared/Row", "getTitle")])
+            )
+            read = CHECK.kotlin_reads(
+                [field("Row", "title", position=0)], [Path(directory)]
+            )
+        self.assertEqual(read, {"Row.title"})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,8 @@
 //! This device's preferences for the library, as the settings screens and the
 //! controls that follow a preference show them.
 
-use crate::types::{
-    BridgeDiscogsTokenStatus, BridgeLookupCatalogSetting, BridgeSidePauseCountdown,
-    BridgeSubsonicNetwork,
-};
+use crate::types::{BridgeDiscogsTokenStatus, BridgeLookupCatalogSetting, BridgeSubsonicNetwork};
+use bae_bridge_shared::BridgeSidePauseCountdown;
 use bae_preferences::{DiscogsTokenStatus, DiscogsValidation, LookupCatalogPreferences};
 use bae_store::{DbError, Store};
 
@@ -78,15 +76,15 @@ coven::read!(
         pause_between_sides,
         loudness: crate::types::BridgeLoudness =
             crate::types::BridgeLoudness::from_core(replay_gain_mode),
-        side_pause_countdown: crate::types::BridgeSidePauseCountdown =
+        side_pause_countdown: bae_bridge_shared::BridgeSidePauseCountdown =
             crate::reads::preferences::side_pause_countdown(side_pause_countdown_seconds),
         max_concurrent_uploads,
         max_concurrent_downloads,
         max_concurrent_transfers,
         identify_automatically,
         import_when_identified,
-        import_destination: crate::types::BridgeImportDestination =
-            crate::types::BridgeImportDestination::from_core(import_destination),
+        import_destination: bae_bridge_shared::BridgeImportDestination =
+            bae_bridge_shared::BridgeImportDestination::from_core(import_destination),
         lookup_catalogs: Vec<crate::types::BridgeLookupCatalogSetting> =
             crate::reads::preferences::lookup_catalogs(ask_musicbrainz, ask_discogs, discogs_key),
         has_source_to_search: bool =
@@ -100,8 +98,8 @@ coven::read!(
         ask_before_unpinning,
         save_extras,
         cast_enabled,
-        cast_transcode_format: crate::types::BridgeCastTranscodeFormat =
-            crate::types::BridgeCastTranscodeFormat::from_core(cast_transcode_format),
+        cast_transcode_format: bae_bridge_shared::BridgeCastTranscodeFormat =
+            bae_bridge_shared::BridgeCastTranscodeFormat::from_core(cast_transcode_format),
         mcp,
         subsonic,
         discogs_token_status: crate::types::BridgeDiscogsTokenStatus =

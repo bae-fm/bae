@@ -1,6 +1,6 @@
 package fm.bae.app
 
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * The step of bringing a library up that failed. A failure screen titles the

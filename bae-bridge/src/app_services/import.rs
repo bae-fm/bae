@@ -233,7 +233,10 @@ impl AppServices {
             bae_store::live_query::LiveRead::new(
                 self.library.manager().until_closed(query),
                 |read, value| {
-                    Some(crate::live_reads::DetailSnapshot { id: read.request.clone(), value })
+                    Some(bae_bridge_shared::live_reads::DetailSnapshot {
+                        id: read.request.clone(),
+                        value,
+                    })
                 },
             ),
             self.library.identification().shown_candidate(),
@@ -256,7 +259,10 @@ impl AppServices {
         bae_store::live_query::LiveRead::new(
             self.library.manager().until_closed(query),
             |read, value| {
-                Some(crate::live_reads::DetailSnapshot { id: read.request.clone(), value })
+                Some(bae_bridge_shared::live_reads::DetailSnapshot {
+                    id: read.request.clone(),
+                    value,
+                })
             },
         )
     }
@@ -350,7 +356,7 @@ impl AppServices {
     /// folder this subscription names shows, updated as they change. To show
     /// another image, set a new request on the same read.
     pub fn subscribe_folder_images(&self) -> crate::live_reads::LiveFolderImages {
-        crate::live_reads::follow_request(
+        bae_bridge_shared::live_reads::follow_request(
             self.library.manager(),
             self.library.import().subscribe_folder_images(None),
             |request, images| bae_import::FolderImagesSnapshot { request: request.clone(), images },

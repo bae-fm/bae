@@ -17,25 +17,25 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeBootstrapState
-import uniffi.bae_bridge.BridgeBootstrapStep
-import uniffi.bae_bridge.BridgeCancellation
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeCodeInfo
 import uniffi.bae_bridge.BridgeCodeMetadata
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeInviteInfo
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeOAuthAccess
-import uniffi.bae_bridge.BridgeOpenProgress
-import uniffi.bae_bridge.BridgeReplacedBy
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.decodeCodeInfo
+import uniffi.bae_bridge_shared.BridgeBootstrapState
+import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOAuthAccess
+import uniffi.bae_bridge_shared.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeReplacedBy
 
 private const val TAG = "bae.OnboardingFlow"
 private val logger = BaeLogger(TAG)

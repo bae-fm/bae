@@ -43,25 +43,25 @@ import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.credits.DetailsOpens
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeCatalog
-import uniffi.bae_bridge.BridgeDurationClock
-import uniffi.bae_bridge.BridgeFile
-import uniffi.bae_bridge.BridgeFileKind
 import uniffi.bae_bridge.BridgeHearter
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeMessage
-import uniffi.bae_bridge.BridgeMessageArg
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageBand
-import uniffi.bae_bridge.BridgeStars
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge_shared.BridgeCatalog
+import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeFile
+import uniffi.bae_bridge_shared.BridgeFileKind
+import uniffi.bae_bridge_shared.BridgeMessage
+import uniffi.bae_bridge_shared.BridgeMessageArg
+import uniffi.bae_bridge_shared.BridgeOtherDevice
+import uniffi.bae_bridge_shared.BridgeStars
 
 /** The shots of the album page's boards: the page with its rating and its Play and Details buttons. */
 class AlbumBoardShots : BaeBoardShot() {

@@ -32,12 +32,26 @@ genrule(
 
 # The generated uniffi bindings, gated to macOS and with the handle check that
 # install-swift-bindings.sh adds.
-genrule(
+[
+    genrule(
+        name = "%s_bindings" % component,
+        srcs = ["//bazel/bridge:%s.swift" % component],
+        outs = ["%s_macos.swift" % component],
+        cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) macos $< $@",
+        tools = ["//bae-bridge:install-swift-bindings.sh"],
+    )
+    for component in [
+        "bae_bridge",
+        "bae_bridge_shared",
+    ]
+]
+
+filegroup(
     name = "bindings",
-    srcs = ["//bazel/bridge:bae_bridge.swift"],
-    outs = ["bae_bridge_macos.swift"],
-    cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) macos $< $@",
-    tools = ["//bae-bridge:install-swift-bindings.sh"],
+    srcs = [
+        ":bae_bridge_bindings",
+        ":bae_bridge_shared_bindings",
+    ],
     visibility = ["//BaeKit:__pkg__"],
 )
 
@@ -52,7 +66,10 @@ swift_interop_hint(
 # library links.
 cc_library(
     name = "BaeBridgeFFI",
-    hdrs = ["//bazel/bridge:bae_bridgeFFI.h"],
+    hdrs = [
+        "//bazel/bridge:bae_bridgeFFI.h",
+        "//bazel/bridge:bae_bridge_sharedFFI.h",
+    ],
     aspect_hints = [":ffi_module"],
     visibility = ["//BaeKit:__pkg__"],
     deps = [

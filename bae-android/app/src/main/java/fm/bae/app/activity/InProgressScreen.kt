@@ -21,8 +21,8 @@ import fm.bae.app.ui.onboarding.ResettingScreen
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeClosingProgress
-import uniffi.bae_bridge.BridgeOpenProgress
-import uniffi.bae_bridge.BridgeSetupProgress
+import uniffi.bae_bridge_shared.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeSetupProgress
 
 /** The screen of a call in flight, showing how far it has come. */
 @Composable

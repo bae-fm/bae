@@ -60,7 +60,7 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.ui.work.countsOnGloballyPositioned
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeCoverKey
 
 private val THUMBNAIL_HEIGHT = 44.dp
 private val RING_WIDTH = 2.dp

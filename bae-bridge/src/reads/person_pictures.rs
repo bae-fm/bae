@@ -32,7 +32,7 @@ coven::read!(
     record Option<BridgePersonPictures> {
         pictures: Vec<BridgePersonPicture> {
             picture_id = listed.picture_id,
-            image: Option<crate::types::BridgeImageRef> =
+            image: Option<bae_bridge_shared::BridgeImageRef> =
                 crate::reads::person_pictures::image(listed.picture_id, listed.picture_version),
             is_main = listed.picture_is_main,
             origin_url = listed.picture_origin_url,
@@ -58,7 +58,7 @@ coven::read!(
     PersonPictureOf(artist: String, picture: String)
     record Option<BridgePersonPicture> {
         picture_id = listed.picture_id,
-        image: Option<crate::types::BridgeImageRef> =
+        image: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_pictures::image(listed.picture_id, listed.picture_version),
         is_main = listed.picture_is_main,
         origin_url = listed.picture_origin_url,
@@ -95,7 +95,7 @@ coven::read!(
 pub(crate) fn image(
     picture_id: String,
     version: Option<String>,
-) -> Option<crate::types::BridgeImageRef> {
+) -> Option<bae_bridge_shared::BridgeImageRef> {
     bae_records::person_picture_ref(&picture_id, version)
 }
 

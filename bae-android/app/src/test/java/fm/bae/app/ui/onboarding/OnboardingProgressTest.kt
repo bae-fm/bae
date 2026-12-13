@@ -20,15 +20,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeBootstrapState
-import uniffi.bae_bridge.BridgeBootstrapStatus
-import uniffi.bae_bridge.BridgeBootstrapStep
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeCodeMetadata
 import uniffi.bae_bridge.BridgeInviteInfo
-import uniffi.bae_bridge.BridgeLoadProgress
-import uniffi.bae_bridge.BridgeLoadStep
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeBootstrapState
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
+import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeLoadProgress
+import uniffi.bae_bridge_shared.BridgeLoadStep
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)

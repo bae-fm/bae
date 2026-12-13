@@ -10,8 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCoverImageSource
-import uniffi.bae_bridge.BridgeRemoteImageSet
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeRemoteImageSet
 
 /** The gallery draws the groups core hands over, in core's order, and names each picture for what it shows. */
 @RunWith(BaeRobolectricTestRunner::class)

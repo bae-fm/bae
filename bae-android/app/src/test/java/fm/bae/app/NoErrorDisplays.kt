@@ -1,9 +1,9 @@
 package fm.bae.app
 
-import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgePlayOutcome
 
 /** Error lines for tests without the native catalog: each names the failure it shows. */
 internal object NoErrorDisplays : ErrorDisplays {

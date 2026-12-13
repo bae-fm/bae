@@ -10,7 +10,7 @@ import fm.bae.app.data.ImageContent
 import fm.bae.app.playback.coverImageOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
-import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeImageRef
 import kotlin.concurrent.thread
 
 private const val TAG = "bae.ArtworkContentProvider"

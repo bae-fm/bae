@@ -10,9 +10,9 @@ import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeRelease
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 /** The album page draws once its four reads answer what it shows now, and says why when one fails. */
 class AlbumPageStateTest {

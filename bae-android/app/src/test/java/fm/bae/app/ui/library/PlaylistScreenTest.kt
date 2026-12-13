@@ -29,7 +29,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
 import uniffi.bae_bridge.BridgePlaylistHead
@@ -37,6 +36,7 @@ import uniffi.bae_bridge.BridgePlaylistHeadSnapshot
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PlaylistEntriesSubscription
 import uniffi.bae_bridge.PlaylistHeadSubscription
+import uniffi.bae_bridge_shared.BridgePlayOutcome
 
 /**
  * A playlist's page plays the playlist, or one of its entries, through the session. The page has a phone's size,

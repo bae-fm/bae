@@ -1,6 +1,6 @@
 //! This module reads the album grid's selection live.
 
-use crate::types::BridgeError;
+use bae_bridge_shared::BridgeError;
 
 /// One value an album selection delivered: the ids it read, and those of them
 /// the library no longer shows, by id.

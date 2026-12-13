@@ -50,7 +50,7 @@ impl AppServices {
     pub fn subscribe_download_position(
         &self,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             crate::reads::download_queue::subscribe_download_position(self.library.store(), key),

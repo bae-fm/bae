@@ -194,6 +194,8 @@ BINDGEN_SLICE="aarch64-apple-ios"
     --config "$CANCELLABLE_CONFIG" \
     --out-dir "$SWIFT_BINDINGS_DIR/" \
     --no-format
+# The module map that lists every component's header.
+cp bae-bridge/bae_bridgeFFI.modulemap "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap"
 # The fields screen reads answer, from the library the bindings come from, which
 # scripts/check-screen-fields.sh reads.
 "$IOS_TARGET_DIR/debug/screen-fields" "$IOS_TARGET_DIR/$BINDGEN_SLICE/$CARGO_PROFILE/libbae_bridge.a" \
@@ -251,8 +253,10 @@ SLICE_ARGUMENTS+=(-library "$SIM_MERGED" -headers "$SWIFT_BINDINGS_DIR/headers")
 # The headers are copied only when their content changed, so the xcframework's
 # own freshness check below sees an unchanged build as unchanged.
 mkdir -p "$SWIFT_BINDINGS_DIR/headers"
-cmp -s "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" "$SWIFT_BINDINGS_DIR/headers/bae_bridgeFFI.h" ||
-    cp "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" "$SWIFT_BINDINGS_DIR/headers/"
+for header in bae_bridgeFFI.h bae_bridge_sharedFFI.h; do
+    cmp -s "$SWIFT_BINDINGS_DIR/$header" "$SWIFT_BINDINGS_DIR/headers/$header" ||
+        cp "$SWIFT_BINDINGS_DIR/$header" "$SWIFT_BINDINGS_DIR/headers/"
+done
 cmp -s "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" "$SWIFT_BINDINGS_DIR/headers/module.modulemap" ||
     cp "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" "$SWIFT_BINDINGS_DIR/headers/module.modulemap"
 

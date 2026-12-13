@@ -1,10 +1,8 @@
 //! This device's preferences, as the settings screens read them.
 
 use super::*;
-use crate::types::{
-    BridgeAlbumHeadDetail, BridgeCastTranscodeFormat, BridgeImportDestination, BridgeLookupCatalog,
-    BridgeLoudness, BridgeSourceAvailability,
-};
+use crate::types::{BridgeAlbumHeadDetail, BridgeLoudness, BridgeSourceAvailability};
+use bae_bridge_shared::{BridgeCastTranscodeFormat, BridgeImportDestination, BridgeLookupCatalog};
 use bae_preferences::{Preferences, PreferencesRow};
 use bae_store::test_fixtures::temp_db;
 

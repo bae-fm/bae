@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::reads::person_members::{subscribe_person_member_window, MembershipSide};
-use crate::types::{
-    BridgeCreditRole, BridgeLookupCatalog, BridgeMergeSection, BridgePersonHead,
-    BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind,
+use crate::types::{BridgeMergeSection, BridgePersonHead, BridgePersonSection};
+use bae_bridge_shared::{
+    BridgeCreditRole, BridgeLookupCatalog, BridgePersonRoleKey, BridgePersonSectionKind,
 };
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::person_fill::{FilledMemberships, PersonFill};

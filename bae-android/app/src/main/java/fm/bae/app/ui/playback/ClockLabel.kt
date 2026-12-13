@@ -10,7 +10,7 @@ import fm.bae.app.clockText
 import fm.bae.app.currentLocale
 import fm.bae.app.ui.work.countsViewLayout
 import fm.bae.app.ui.work.countsViewMeasure
-import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeDurationClock
 import java.util.Locale
 import kotlin.math.ceil
 

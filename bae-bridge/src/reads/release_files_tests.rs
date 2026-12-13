@@ -1,7 +1,7 @@
 //! A release's files in each order the Storage sheet sorts them by.
 
 use super::*;
-use crate::types::BridgeReleaseFileOrder;
+use bae_bridge_shared::BridgeReleaseFileOrder;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::*;
 use bae_records::NewReleaseFile;

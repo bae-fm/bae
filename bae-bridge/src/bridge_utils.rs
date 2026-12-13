@@ -1,16 +1,9 @@
 use crate::types::{
-    BridgeImportDestination, BridgeLookupCatalog, BridgeLookupCatalogSetting,
-    BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePiece,
-    BridgeSaveFilenameValue, BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSavePreset,
-    BridgeSourceAvailability,
+    BridgeLookupCatalogSetting, BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec,
+    BridgeSaveFilenamePiece, BridgeSaveFilenameValue, BridgeSaveFolderPiece, BridgeSaveFolderValue,
+    BridgeSavePreset, BridgeSourceAvailability,
 };
-
-mirror_enum! {
-    BridgeImportDestination = bae_preferences::ImportDestination,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    variants: { ThisDevice, Cloud },
-}
+use bae_bridge_shared::BridgeLookupCatalog;
 
 mirror_enum! {
     BridgeSourceAvailability = bae_preferences::SourceAvailability,

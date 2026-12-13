@@ -21,7 +21,6 @@ import uniffi.bae_bridge.BridgeAdminChangeKind
 import uniffi.bae_bridge.BridgeAdminChangeState
 import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeFormerDevice
-import uniffi.bae_bridge.BridgeFormerDeviceState
 import uniffi.bae_bridge.BridgeHistorySharing
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
@@ -33,6 +32,7 @@ import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeRefusedInvite
+import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 
 // The people the People and devices boards show: Ana reads the page, Ben is the other person, Dan is invited.
 

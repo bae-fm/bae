@@ -3,7 +3,8 @@
 //! sorts after it, which the read takes as parameters; and the keys that say
 //! where a row is in it.
 
-use crate::types::{BridgeSortCriterion, BridgeSortDirection, BridgeSortField};
+use crate::types::{BridgeSortCriterion, BridgeSortField};
+use bae_bridge_shared::BridgeSortDirection;
 use bae_store::list_windows::{OrderKey, SortValue};
 use bae_store::DbError;
 

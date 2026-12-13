@@ -22,12 +22,26 @@ config_setting(
 # The iOS bridge that BaeKit's BaeBridge selects for iOS: its Swift bindings,
 # installed as bae-bridge/install-swift-bindings.sh installs them, and its C
 # module over the simulator's or the device's library.
-genrule(
+[
+    genrule(
+        name = "%s_bindings" % component,
+        srcs = ["//bazel/bridge:ios/%s.swift" % component],
+        outs = ["%s_ios.swift" % component],
+        cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) ios $< $@",
+        tools = ["//bae-bridge:install-swift-bindings.sh"],
+    )
+    for component in [
+        "bae_bridge",
+        "bae_bridge_shared",
+    ]
+]
+
+filegroup(
     name = "bindings",
-    srcs = ["//bazel/bridge:ios/bae_bridge.swift"],
-    outs = ["bae_bridge_ios.swift"],
-    cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) ios $< $@",
-    tools = ["//bae-bridge:install-swift-bindings.sh"],
+    srcs = [
+        ":bae_bridge_bindings",
+        ":bae_bridge_shared_bindings",
+    ],
     visibility = ["//BaeKit:__pkg__"],
 )
 
@@ -58,7 +72,10 @@ swift_interop_hint(
 
 cc_library(
     name = "BaeBridgeFFI",
-    hdrs = ["//bazel/bridge:ios/bae_bridgeFFI.h"],
+    hdrs = [
+        "//bazel/bridge:ios/bae_bridgeFFI.h",
+        "//bazel/bridge:ios/bae_bridge_sharedFFI.h",
+    ],
     aspect_hints = [":ffi_module"],
     visibility = ["//BaeKit:__pkg__"],
     deps = select({

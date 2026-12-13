@@ -84,6 +84,8 @@ TEST_WRITER_NAMES = ("LatestTestWriter",)
 TEST_WRITER_MEMBERS = ("written",)
 
 BRIDGE_ROOT = "bae-bridge/src"
+# The crates whose signatures and types say which calls open a stream.
+BRIDGE_ROOTS = (BRIDGE_ROOT, "bae-bridge-shared/src")
 
 
 def camel_case(name: str) -> str:
@@ -114,7 +116,8 @@ def bridge_stream_calls(root: Path) -> tuple[set[str], list[str]]:
     signatures: list[tuple[str, set[str]]] = []
     declared: set[str] = set()
     stream_types = {"FastValueStream"}
-    for path in sorted((root / BRIDGE_ROOT).rglob("*.rs")):
+    paths = [path for bridge in BRIDGE_ROOTS for path in (root / bridge).rglob("*.rs")]
+    for path in sorted(paths):
         if path.name.endswith("_tests.rs"):
             continue
         tokens = tokenize(path.read_text(), "rust")

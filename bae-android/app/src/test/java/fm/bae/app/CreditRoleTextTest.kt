@@ -6,8 +6,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCreditRole
-import uniffi.bae_bridge.BridgeTermLabel
+import uniffi.bae_bridge_shared.BridgeCreditRole
+import uniffi.bae_bridge_shared.BridgeTermLabel
 
 /**
  * A credit's role in the person's language: a role bae names is worded from the catalog, the catalog's own

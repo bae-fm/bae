@@ -2,9 +2,8 @@
 //! statement or is its parameter, and what the list keeps; and the keys that
 //! say where a row is in it.
 
-use crate::types::{
-    BridgeSortDirection, BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField,
-};
+use crate::types::{BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField};
+use bae_bridge_shared::BridgeSortDirection;
 use bae_store::list_windows::{OrderKey, SortValue};
 use bae_store::DbError;
 use bae_util::search_text::search_pattern;

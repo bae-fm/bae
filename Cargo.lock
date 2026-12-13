@@ -915,6 +915,7 @@ dependencies = [
  "bae-app-base",
  "bae-app-desktop",
  "bae-app-dir",
+ "bae-bridge-shared",
  "bae-cast",
  "bae-catalogs",
  "bae-desktop-cfg",
@@ -957,6 +958,37 @@ dependencies = [
  "uniffi",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "bae-bridge-shared"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-app-dir",
+ "bae-catalogs",
+ "bae-desktop-cfg",
+ "bae-diagnostics",
+ "bae-identify",
+ "bae-import",
+ "bae-members",
+ "bae-mirror",
+ "bae-playback",
+ "bae-preferences",
+ "bae-records",
+ "bae-store",
+ "bae-sync-status",
+ "bae-track-audio",
+ "bae-transfers",
+ "bae-types",
+ "bae-util",
+ "bae-views",
+ "coven",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "uniffi",
+ "url",
 ]
 
 [[package]]

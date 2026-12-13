@@ -45,8 +45,8 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.whileAnswering
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeBootstrapStatus
-import uniffi.bae_bridge.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
+import uniffi.bae_bridge_shared.BridgeCancellation
 
 internal val actionWidth = 220.dp
 

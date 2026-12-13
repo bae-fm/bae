@@ -11,15 +11,15 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.settings.AndroidSyncStatus
 import fm.bae.app.ui.settings.StorageSection
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCountdown
-import uniffi.bae_bridge.BridgeDropboxLocation
-import uniffi.bae_bridge.BridgeFolderLabel
-import uniffi.bae_bridge.BridgeMessage
-import uniffi.bae_bridge.BridgeMessageArg
-import uniffi.bae_bridge.BridgeStorageLocation
-import uniffi.bae_bridge.BridgeSyncCause
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
+import uniffi.bae_bridge_shared.BridgeCountdown
+import uniffi.bae_bridge_shared.BridgeDropboxLocation
+import uniffi.bae_bridge_shared.BridgeFolderLabel
+import uniffi.bae_bridge_shared.BridgeMessage
+import uniffi.bae_bridge_shared.BridgeMessageArg
+import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeSyncCause
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The shots of the android.settings.sync.* boards. */
 class SyncShots : BaeBoardShot() {

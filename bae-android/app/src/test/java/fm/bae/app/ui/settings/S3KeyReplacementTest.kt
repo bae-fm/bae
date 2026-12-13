@@ -11,10 +11,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
-import uniffi.bae_bridge.BridgeCancellation
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.NoHandle
 
 /**
  * Replacing the S3 key from the Sync page: the dialog shows each way the call ends, Cancel stops the check, and a

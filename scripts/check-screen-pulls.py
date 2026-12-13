@@ -46,9 +46,14 @@ from source_tokens import (
 )
 
 BRIDGE_ROOT = "bae-bridge/src"
-SCREENS_FILE = "bae-bridge/src/screens.rs"
+SHARED_ROOT = "bae-bridge-shared/src"
+# The crates whose types the apps pull from.
+BRIDGE_ROOTS = (BRIDGE_ROOT, SHARED_ROOT)
+# The screens modules: the bridge's, and the shared crate's, whose macros
+# declare the pull objects.
+SCREENS_FILES = ("bae-bridge/src/screens.rs", "bae-bridge-shared/src/screens.rs")
 SCREENS_DIR = "bae-bridge/src/screens/"
-STREAM_FILE = "bae-bridge/src/fast_value_stream.rs"
+STREAM_FILE = "bae-bridge-shared/src/fast_value_stream.rs"
 # The apps' library service, its live reads and its lists: Rust values the
 # screens' pull objects wrap, which no app pulls from, so a `next` method
 # defined here is no pull object.
@@ -56,12 +61,16 @@ LIBRARY_SERVICE_FILES = (
     "bae-bridge/src/app_services.rs",
     "bae-bridge/src/live_reads.rs",
     "bae-bridge/src/lists.rs",
-    "bae-bridge/src/watched_values.rs",
+    "bae-bridge-shared/src/live_reads.rs",
+    "bae-bridge-shared/src/lists.rs",
+    "bae-bridge-shared/src/watched_values.rs",
 )
 LIBRARY_SERVICE_DIRS = (
     "bae-bridge/src/app_services/",
     "bae-bridge/src/live_reads/",
     "bae-bridge/src/lists/",
+    "bae-bridge-shared/src/live_reads/",
+    "bae-bridge-shared/src/lists/",
 )
 
 # The callback interfaces the bridge may declare: platform services core
@@ -174,12 +183,13 @@ def in_library_service(relative: str) -> bool:
 
 
 def in_screens(relative: str) -> bool:
-    return relative == SCREENS_FILE or relative.startswith(SCREENS_DIR)
+    return relative in SCREENS_FILES or relative.startswith(SCREENS_DIR)
 
 
 def bridge_files(root: Path) -> list[tuple[str, list[Token]]]:
     files = []
-    for path in sorted((root / BRIDGE_ROOT).rglob("*.rs")):
+    paths = [path for bridge in BRIDGE_ROOTS for path in (root / bridge).rglob("*.rs")]
+    for path in sorted(paths):
         if path.name.endswith("_tests.rs"):
             continue
         relative = path.relative_to(root).as_posix()

@@ -1,11 +1,11 @@
 package fm.bae.app.playback
 
 import fm.bae.app.OpenLibraryHandle
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeStorageFolder
-import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeStorageSetup
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The calls only the full edition's bridge has (its cloud provider sign-in), which no test fakes. */
 internal abstract class EditionFakeAppHandle : OpenLibraryHandle {

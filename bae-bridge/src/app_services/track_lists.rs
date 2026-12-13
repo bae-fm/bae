@@ -3,6 +3,7 @@
 //! from the list, in the order the list shows its rows.
 
 use super::*;
+use bae_bridge_shared::{BridgeError, BridgeTrackList};
 use bae_views::track_lists::TrackListScope;
 
 /// The list a person picks tracks in.
@@ -134,5 +135,40 @@ impl AppServices {
     ) -> Result<(), PickedTracksError<bae_members::collections::CollectionError>> {
         let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
         self.append_playlist_entries(playlist, tracks).await.map_err(PickedTracksError::Action)
+    }
+}
+
+/// The list core reads the picked tracks in, as the app names it.
+pub(crate) fn pick_list(list: BridgeTrackList) -> Result<PickList, BridgeError> {
+    use bae_views::track_lists::TrackListScope;
+    let scope = match list {
+        BridgeTrackList::Release => return Ok(PickList::Release),
+        BridgeTrackList::Playlist { playlist_id } => TrackListScope::Playlist { playlist_id },
+        BridgeTrackList::UpNext => TrackListScope::UpNext,
+        BridgeTrackList::Upcoming => TrackListScope::Upcoming,
+        BridgeTrackList::History { member } => {
+            TrackListScope::History(crate::BridgeList::history_filter(member)?)
+        }
+        BridgeTrackList::Search { query } => TrackListScope::Search(
+            crate::BridgeList::search_query(&query)
+                .ok_or_else(|| BridgeError::config("a blank search lists no tracks"))?,
+        ),
+        BridgeTrackList::Work { work_id } => TrackListScope::Work { work_id },
+        BridgeTrackList::ComposerCredits { person_id } => {
+            TrackListScope::ComposerCredits { person_id }
+        }
+    };
+    Ok(PickList::Scope(scope))
+}
+
+impl<E> From<crate::PickedTracksError<E>> for BridgeError
+where
+    BridgeError: From<E>,
+{
+    fn from(error: crate::PickedTracksError<E>) -> Self {
+        match error {
+            crate::PickedTracksError::Order(error) => error.into(),
+            crate::PickedTracksError::Action(error) => error.into(),
+        }
     }
 }

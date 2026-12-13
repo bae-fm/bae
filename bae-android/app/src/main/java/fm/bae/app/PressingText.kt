@@ -2,10 +2,10 @@ package fm.bae.app
 
 import android.content.Context
 import uniffi.bae_bridge.BridgeFactLine
-import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeReleaseName
-import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_shared.BridgeFactTerm
+import uniffi.bae_bridge_shared.BridgeTermLabel
 import java.util.Locale
 
 // What a pressing is, worded for the current locale. Core decides which parts

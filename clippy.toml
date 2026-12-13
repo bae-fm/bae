@@ -84,8 +84,8 @@ disallowed-methods = [
     # A screen's fast values travel on a stream the app pulls, and only
     # fast_value_stream.rs builds one, beside the writer of its feed. Code
     # anywhere else gets a stream from its functions.
-    { path = "bae_bridge::fast_value_stream::StreamPulls::new", reason = "get a stream from fast_value_stream.rs, which builds it beside its writer" },
-    { path = "bae_bridge::fast_value_stream::StreamValues::new", reason = "get a stream from fast_value_stream.rs, which builds its values beside its writer" },
+    { path = "bae_bridge_shared::fast_value_stream::StreamPulls::new", reason = "get a stream from fast_value_stream.rs, which builds it beside its writer" },
+    { path = "bae_bridge_shared::fast_value_stream::StreamValues::new", reason = "get a stream from fast_value_stream.rs, which builds its values beside its writer" },
     # A Mac asks its owner whether to accept an AirPlay connection whenever
     # something connects to its AirPlay receiver, and the mDNS browse is what
     # leads a test to one. Only bae-cast's Cast and AirPlay discoveries make

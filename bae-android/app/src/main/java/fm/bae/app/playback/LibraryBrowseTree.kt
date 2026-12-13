@@ -15,10 +15,10 @@ import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSortField
 import uniffi.bae_bridge.BridgeComposerSummary
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeSortCriterion
-import uniffi.bae_bridge.BridgeSortDirection
 import uniffi.bae_bridge.BridgeSortField
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeSortDirection
 import java.util.LinkedHashMap
 
 private const val TAG = "bae.LibraryBrowseTree"

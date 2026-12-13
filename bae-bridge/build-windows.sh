@@ -91,7 +91,6 @@ rm -rf "$BAE_BRIDGE_CSHARP_BINDINGS_DIR"
 mkdir -p "$BAE_BRIDGE_CSHARP_BINDINGS_DIR"
 "$BINDGEN" \
     --library "$BRIDGE_DLL" \
-    --crate bae_bridge \
     --out-dir "$BAE_BRIDGE_CSHARP_BINDINGS_DIR/" \
     --no-format
 

@@ -8,9 +8,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeBootstrapState
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeBootstrapState
 
 /** A setup with no Rust object behind it, for a flow whose host is a fake, which writes nothing into it. */
 internal class FakeLibrarySetup : BridgeLibrarySetup(NoHandle) {

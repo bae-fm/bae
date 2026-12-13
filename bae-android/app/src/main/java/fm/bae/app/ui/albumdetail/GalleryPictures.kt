@@ -5,13 +5,13 @@ import fm.bae.app.BugReports
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.ImageContent
-import uniffi.bae_bridge.BridgeCoverImageSource
-import uniffi.bae_bridge.BridgeCoverImageType
-import uniffi.bae_bridge.BridgeCoverKey
-import uniffi.bae_bridge.BridgeGalleryGroupKind
-import uniffi.bae_bridge.BridgePictureName
-import uniffi.bae_bridge.BridgeReleaseGallery
-import uniffi.bae_bridge.BridgeReleasePicture
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeCoverImageType
+import uniffi.bae_bridge_shared.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
+import uniffi.bae_bridge_shared.BridgePictureName
+import uniffi.bae_bridge_shared.BridgeReleaseGallery
+import uniffi.bae_bridge_shared.BridgeReleasePicture
 
 /** One picture the gallery draws: [key] identifies it among the gallery's pictures, [name] says what it shows, and
  *  [content] says where its bytes come from, none when it has none to draw. */

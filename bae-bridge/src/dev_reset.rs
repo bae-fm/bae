@@ -1,7 +1,8 @@
 //! The profile a debug app's dev reset recreates its library from. Only debug
 //! macOS builds carry it.
 
-use crate::{BridgeError, BridgeS3Profile, BridgeSaveSyncConfig};
+use crate::BridgeSaveSyncConfig;
+use bae_bridge_shared::{BridgeError, BridgeS3Profile};
 
 /// A dev library's profile. Mirrors `bae_app_base::dev_reset::DevResetProfile`.
 #[derive(uniffi::Record)]

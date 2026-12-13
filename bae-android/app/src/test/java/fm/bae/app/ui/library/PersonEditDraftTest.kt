@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.bae_bridge.BridgeNameChange
-import uniffi.bae_bridge.BridgeOtherName
+import uniffi.bae_bridge_shared.BridgeOtherName
 
 class PersonEditDraftTest {
     private val original = listOf(BridgeOtherName("a", "J. Vale"), BridgeOtherName("b", "Juno V."))

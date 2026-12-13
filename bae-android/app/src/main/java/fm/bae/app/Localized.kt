@@ -8,10 +8,10 @@ import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import uniffi.bae_bridge.BridgeCountLabel
-import uniffi.bae_bridge.BridgeDurationClock
-import uniffi.bae_bridge.BridgeDurationUnits
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge_shared.BridgeCountLabel
+import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeDurationUnits
 import java.util.Locale
 
 private const val HOURS_KEY = "core.duration.hours"

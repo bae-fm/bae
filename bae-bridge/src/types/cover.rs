@@ -41,18 +41,6 @@ pub enum BridgeCoverItemLabel {
     },
 }
 
-impl BridgeCoverKey {
-    /// The key of a cover of a candidate's picker or of a release editor's
-    /// image.
-    pub(crate) fn from_core(key: bae_import::CoverKey) -> Self {
-        match key {
-            bae_import::CoverKey::Remote(url) => Self::Remote { url },
-            bae_import::CoverKey::File(file_id) => Self::File { file_id },
-            bae_import::CoverKey::Embedded(hash) => Self::Embedded { hash },
-        }
-    }
-}
-
 /// One cover the picker shows: its key, where its image comes from, and its
 /// label, which holds what saving it selects.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -95,19 +83,6 @@ pub struct BridgeCoverGallery {
     /// Whether the lightbox shows its strip.
     pub shows_strip: bool,
     pub shown: Option<BridgeCoverShown>,
-}
-
-impl BridgeCoverKey {
-    /// The key of a cover of a candidate's picker that this key names, which
-    /// the saved cover does not name.
-    pub(crate) fn into_import(self) -> Option<bae_import::CoverKey> {
-        match self {
-            Self::Saved => None,
-            Self::Remote { url } => Some(bae_import::CoverKey::Remote(url)),
-            Self::File { file_id } => Some(bae_import::CoverKey::File(file_id)),
-            Self::Embedded { hash } => Some(bae_import::CoverKey::Embedded(hash)),
-        }
-    }
 }
 
 impl BridgeCoverGallery {

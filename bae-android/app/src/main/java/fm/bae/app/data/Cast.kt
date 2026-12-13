@@ -5,7 +5,7 @@ import android.net.wifi.WifiManager
 import uniffi.bae_bridge.AirPlayCodePromptCallback
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeBrowsingFor
-import uniffi.bae_bridge.BridgeCastTranscodeFormat
+import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 
 /**
  * Cast transport: browse for devices, and move playback to or from one. Reads

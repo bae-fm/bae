@@ -14,22 +14,16 @@ import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeCacheLimit
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastTranscodeFormat
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeConfig
-import uniffi.bae_bridge.BridgeCountLabel
-import uniffi.bae_bridge.BridgeCreditLine
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeDiscogsTokenStatus
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeDownloadProgress
-import uniffi.bae_bridge.BridgeDurationClock
-import uniffi.bae_bridge.BridgeImportDestination
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeLookupCatalogSetting
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMcpConfig
@@ -55,10 +49,8 @@ import uniffi.bae_bridge.BridgeSaveExtras
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeSearchSectionCounts
 import uniffi.bae_bridge.BridgeSharing
-import uniffi.bae_bridge.BridgeSidePauseCountdown
 import uniffi.bae_bridge.BridgeSourceAvailability
 import uniffi.bae_bridge.BridgeStorageKind
-import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeStoragePart
 import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
@@ -67,6 +59,14 @@ import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
 import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
+import uniffi.bae_bridge_shared.BridgeCountLabel
+import uniffi.bae_bridge_shared.BridgeCreditLine
+import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeImportDestination
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /**
  * Plain `Bridge*` data-class constructors for the JVM unit tests. These build

@@ -5,7 +5,7 @@ forward! { AppHandle: async this => {
     /// has a browse copy and a large copy: `pixels`, the longer edge of the
     /// slot that draws it, picks one, and with none the call returns the
     /// large copy. An artist's image has one copy.
-    fn fetch_library_image_bytes(image: crate::types::BridgeImageRef, pixels: Option<u32>) -> Option<Vec<u8>> {
+    fn fetch_library_image_bytes(image: bae_bridge_shared::BridgeImageRef, pixels: Option<u32>) -> Option<Vec<u8>> {
         this.services
             .read_image_bytes(&image, pixels)
             .await
@@ -28,17 +28,17 @@ forward! { AppHandle: async this => {
     /// picture into tiles once, reading it in chunks, and keeps them in this
     /// device's tile cache, so a later call answers from the kept tiles.
     /// Dropping the call stops the cut when no other call wants the picture.
-    fn picture_tiles(source: crate::types::BridgeCoverImageSource) -> crate::types::BridgePictureTiles {
+    fn picture_tiles(source: bae_bridge_shared::BridgeCoverImageSource) -> crate::types::BridgePictureTiles {
         Ok(crate::types::BridgePictureTiles::from_core(
-            this.services.picture_tiles(source.into_tiled()?).await?,
+            this.services.picture_tiles(crate::tiled_picture(source)?).await?,
         ))
     }
 
     /// The bytes of one tile of `source`, a JPEG or, for a picture with
     /// transparency, a PNG: column `x` and row `y` of level `level`, 0 being
     /// the picture's own size, as `picture_tiles` lists the levels.
-    fn picture_tile(source: crate::types::BridgeCoverImageSource, level: u32, x: u32, y: u32) -> Vec<u8> {
-        Ok(this.services.picture_tile(source.into_tiled()?, level, x, y).await?)
+    fn picture_tile(source: bae_bridge_shared::BridgeCoverImageSource, level: u32, x: u32, y: u32) -> Vec<u8> {
+        Ok(this.services.picture_tile(crate::tiled_picture(source)?, level, x, y).await?)
     }
 } }
 
@@ -54,24 +54,24 @@ forward! {
 forward! {
     #[cfg(feature = "oauth-providers")]
     AppHandle: async this => {
-        fn sign_in(provider: crate::types::BridgeCloudProvider) -> () {
+        fn sign_in(provider: bae_bridge_shared::BridgeCloudProvider) -> () {
             Ok(this.services.sign_in(provider.into_core()).await?)
         }
         fn sign_in_again(setup: Option<std::sync::Arc<crate::BridgeLibrarySetup>>) -> crate::types::BridgeStorageSetup {
             let steps = crate::screens::SetupFeed::new(setup).steps();
             Ok(crate::types::BridgeStorageSetup::from_core(this.services.sign_in_again(&|progress| steps.storage(progress)).await?))
         }
-        fn setup_oauth_storage(location: crate::types::BridgeStorageLocation, setup: Option<std::sync::Arc<crate::BridgeLibrarySetup>>) -> crate::types::BridgeStorageSetup {
+        fn setup_oauth_storage(location: bae_bridge_shared::BridgeStorageLocation, setup: Option<std::sync::Arc<crate::BridgeLibrarySetup>>) -> crate::types::BridgeStorageSetup {
             let steps = crate::screens::SetupFeed::new(setup).steps();
             Ok(crate::types::BridgeStorageSetup::from_core(this.services.setup_oauth_storage(location.into_core()?, &|progress| steps.storage(progress)).await?))
         }
         fn onedrive_root() -> crate::types::BridgeStorageFolder {
             Ok(crate::types::BridgeStorageFolder::from_core(this.services.onedrive_root().await?))
         }
-        fn onedrive_folders(parent: crate::types::BridgeStorageLocation) -> Vec<crate::types::BridgeStorageFolder> {
+        fn onedrive_folders(parent: bae_bridge_shared::BridgeStorageLocation) -> Vec<crate::types::BridgeStorageFolder> {
             Ok(this.services.onedrive_folders(&parent.into_core()?).await?.into_iter().map(crate::types::BridgeStorageFolder::from_core).collect())
         }
-        fn create_onedrive_folder(parent: crate::types::BridgeStorageLocation, name: String) -> crate::types::BridgeStorageFolder {
+        fn create_onedrive_folder(parent: bae_bridge_shared::BridgeStorageLocation, name: String) -> crate::types::BridgeStorageFolder {
             Ok(crate::types::BridgeStorageFolder::from_core(this.services.create_onedrive_folder(&parent.into_core()?, &name).await?))
         }
         fn dropbox_shared_folders() -> Vec<crate::types::BridgeStorageFolder> {

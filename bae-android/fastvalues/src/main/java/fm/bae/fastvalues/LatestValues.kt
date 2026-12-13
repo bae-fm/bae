@@ -10,20 +10,20 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeBootstrapStep
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeOpenProgress
-import uniffi.bae_bridge.BridgeSetupProgress
-import uniffi.bae_bridge.BridgeStorageSetupProgress
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.FastValueStream
+import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeSetupProgress
+import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
 import java.util.concurrent.ConcurrentHashMap
 
 // The one place the app touches the bridge's FastValueStream: values core

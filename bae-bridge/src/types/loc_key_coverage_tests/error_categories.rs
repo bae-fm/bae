@@ -90,8 +90,12 @@ pub(super) fn keys() -> Vec<String> {
 
     for failure in [
         BridgeStorageFailure::ProviderUnavailable,
-        BridgeStorageFailure::AccessNotRegistered { required: crate::BridgeOAuthAccess::OneDrive },
-        BridgeStorageFailure::AccessNotGranted { required: crate::BridgeOAuthAccess::OneDrive },
+        BridgeStorageFailure::AccessNotRegistered {
+            required: bae_bridge_shared::BridgeOAuthAccess::OneDrive,
+        },
+        BridgeStorageFailure::AccessNotGranted {
+            required: bae_bridge_shared::BridgeOAuthAccess::OneDrive,
+        },
         BridgeStorageFailure::DropboxAppFolderNotShareable,
         BridgeStorageFailure::Network,
         BridgeStorageFailure::Corrupted,

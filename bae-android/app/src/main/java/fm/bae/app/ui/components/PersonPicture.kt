@@ -12,7 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 /** A person's round picture, or an empty round tile for a person with none. */
 @Composable

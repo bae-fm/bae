@@ -1,0 +1,13 @@
+// The one C module of the Swift bindings. The generator writes a module map for
+// each component of the bridge's library, listing that component's header
+// alone, and the Swift module that compiles every component's file imports one
+// C module, so each build of the bindings puts this map in the place of the
+// generator's.
+module bae_bridgeFFI {
+    header "bae_bridgeFFI.h"
+    header "bae_bridge_sharedFFI.h"
+    export *
+    use "Darwin"
+    use "_Builtin_stdbool"
+    use "_Builtin_stdint"
+}

@@ -2,7 +2,7 @@
 //! table by, read through one live subscription whose release and order
 //! change in place.
 
-use crate::types::{BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFilesRequest};
+use bae_bridge_shared::{BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFilesRequest};
 use bae_records::records::file_fragments::ReleaseFileRecord;
 use bae_store::{DbError, Store};
 use bae_views::album_detail::FileDetail;

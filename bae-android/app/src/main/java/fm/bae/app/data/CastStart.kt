@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.AirPlayCodePromptCallback
 import uniffi.bae_bridge.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.CastStart")
 

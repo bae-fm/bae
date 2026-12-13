@@ -2,9 +2,10 @@
 //! each person's profile.
 
 use crate::types::{
-    BridgeActiveDevice, BridgeFormerDevice, BridgeFormerDeviceState, BridgeHistorySharing,
-    BridgeMemberAccess, BridgeMemberRole, BridgeMembersView, BridgeMembership,
+    BridgeActiveDevice, BridgeFormerDevice, BridgeHistorySharing, BridgeMemberAccess,
+    BridgeMemberRole, BridgeMembersView, BridgeMembership,
 };
+use bae_bridge_shared::BridgeFormerDeviceState;
 use bae_members::profiles::HistorySharing;
 use bae_store::{exactly_one, DbError, Store};
 

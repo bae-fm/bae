@@ -75,7 +75,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     let count = handle.handle().runtime.block_on(counts.clone().next()).expect("album count");
     assert_eq!(count.rows, 1);
     let again = handle.handle().runtime.block_on(Arc::clone(handle.handle()).delete_album(deleted));
-    assert!(matches!(again, Err(crate::types::BridgeError::Diagnostic { .. })), "{again:?}");
+    assert!(matches!(again, Err(bae_bridge_shared::BridgeError::Diagnostic { .. })), "{again:?}");
 }
 
 /// The queue's upcoming tracks are a list of the bridge like any other: with
@@ -151,7 +151,7 @@ fn setting_up_s3_storage_writes_its_steps() {
                 endpoint: endpoint.map(|url| url.to_string()),
                 access_key: "test-access".into(),
                 secret_key: "test-secret".into(),
-                profile: profile.map(crate::types::BridgeS3Profile::from_core),
+                profile: profile.map(bae_bridge_shared::BridgeS3Profile::from_core),
             },
             Some(setup.clone()),
         ))
@@ -162,7 +162,7 @@ fn setting_up_s3_storage_writes_its_steps() {
     assert_eq!(
         written.iter().rev().nth(1),
         Some(&Some(crate::types::BridgeFastValue::StorageSetupProgress {
-            progress: crate::types::BridgeStorageSetupProgress::from_core(coven::Progress {
+            progress: bae_bridge_shared::BridgeStorageSetupProgress::from_core(coven::Progress {
                 step: coven::StorageSetupStep::CreatingStore,
                 done: 1,
                 total: 1,
@@ -223,7 +223,7 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     };
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].found.artist.person_id, second);
-    assert!(matches!(rows[0].sections[..], [crate::types::BridgePersonSectionKind::Albums]));
+    assert!(matches!(rows[0].sections[..], [bae_bridge_shared::BridgePersonSectionKind::Albums]));
 
     runtime
         .block_on(Arc::clone(handle.handle()).merge_people(
@@ -262,13 +262,13 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     runtime
         .block_on(Arc::clone(handle.handle()).link_person_catalog_record(
             survivor.clone(),
-            crate::types::BridgeLookupCatalog::MusicBrainz,
+            bae_bridge_shared::BridgeLookupCatalog::MusicBrainz,
             "mb-record".to_string(),
         ))
         .expect("link the person's record");
     let again = runtime.block_on(Arc::clone(handle.handle()).link_person_catalog_record(
         survivor.clone(),
-        crate::types::BridgeLookupCatalog::MusicBrainz,
+        bae_bridge_shared::BridgeLookupCatalog::MusicBrainz,
         "another-record".to_string(),
     ));
     assert!(again.is_err(), "a second record in a catalog is refused");

@@ -85,7 +85,7 @@ impl AppServices {
         &self,
         shuffled: bool,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             bae_playback::tables::subscribe_upcoming_position(self.library.store(), shuffled, key),

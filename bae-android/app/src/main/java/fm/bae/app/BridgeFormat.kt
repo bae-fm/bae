@@ -1,8 +1,8 @@
 package fm.bae.app
 
 import android.content.Context
-import uniffi.bae_bridge.BridgeSideHeading
 import uniffi.bae_bridge.BridgeTrackSide
+import uniffi.bae_bridge_shared.BridgeSideHeading
 
 // Locale rendering of the structured `Bridge*` shapes the core emits. The core
 // owns the structure (the side discriminant); these compose and format them for

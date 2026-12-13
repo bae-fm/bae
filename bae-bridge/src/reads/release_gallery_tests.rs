@@ -3,7 +3,7 @@
 //! device has no stored list.
 
 use super::*;
-use crate::types::BridgeCoverImageType;
+use bae_bridge_shared::BridgeCoverImageType;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
 use bae_catalogs::remote_image::{CoverLabel, CoverStanding, RemoteImageSet};
 use bae_records::test_fixtures::live_query::{live_db, RELEASE_ID};

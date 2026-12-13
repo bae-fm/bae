@@ -21,14 +21,11 @@ import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgePersonEditText
-import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonPictures
-import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSourceMenus
@@ -47,6 +44,9 @@ import uniffi.bae_bridge.BridgeWorkReleaseSummary
 import uniffi.bae_bridge.BridgeWorkSections
 import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge.LibrarySearchSubscription
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgePersonEditTextRequest
+import uniffi.bae_bridge_shared.BridgePersonSectionKind
 
 /**
  * One value a detail read delivered: the id it was read for, and that item's detail, or none once

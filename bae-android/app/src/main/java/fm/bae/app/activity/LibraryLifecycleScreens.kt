@@ -44,8 +44,8 @@ import fm.bae.app.ui.settings.DeviceResetDialog
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeDeviceReset
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeRecoveryLines
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.LibraryLifecycleScreens")
 

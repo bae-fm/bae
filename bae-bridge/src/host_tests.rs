@@ -88,9 +88,9 @@ fn a_missing_keychain_entitlement_crosses_as_its_own_category() {
     let BridgeError::Diagnostic { category, .. } = &error else {
         panic!("a missing entitlement is a diagnostic: {error:?}");
     };
-    assert_eq!(*category, crate::BridgeErrorCategory::KeychainEntitlementMissing);
+    assert_eq!(*category, bae_bridge_shared::BridgeErrorCategory::KeychainEntitlementMissing);
     assert_eq!(
-        crate::bridge_error_category_key(category.clone()),
+        bae_bridge_shared::bridge_error_category_key(category.clone()),
         "core.error.keyring.entitlement_missing"
     );
 }
@@ -102,12 +102,12 @@ fn an_unfinished_replacement_crosses_as_the_call_that_finishes_it() {
     for (core, bridge, key) in [
         (
             coven::ReplacedBy::Restore,
-            crate::BridgeReplacedBy::Restore,
+            bae_bridge_shared::BridgeReplacedBy::Restore,
             "core.error.replacement_unfinished.restore",
         ),
         (
             coven::ReplacedBy::Reset,
-            crate::BridgeReplacedBy::Reset,
+            bae_bridge_shared::BridgeReplacedBy::Reset,
             "core.error.replacement_unfinished.reset",
         ),
     ] {
@@ -115,8 +115,11 @@ fn an_unfinished_replacement_crosses_as_the_call_that_finishes_it() {
         let BridgeError::Diagnostic { category, .. } = &error else {
             panic!("an unfinished replacement is a diagnostic: {error:?}");
         };
-        assert_eq!(*category, crate::BridgeErrorCategory::ReplacementUnfinished { by: bridge });
-        assert_eq!(crate::types::bridge_error_line_key(&error).as_deref(), Some(key));
+        assert_eq!(
+            *category,
+            bae_bridge_shared::BridgeErrorCategory::ReplacementUnfinished { by: bridge }
+        );
+        assert_eq!(bae_bridge_shared::bridge_error_line_key(&error).as_deref(), Some(key));
     }
 }
 
@@ -128,9 +131,9 @@ fn an_unfinished_deletion_crosses_as_its_own_category() {
     let BridgeError::Diagnostic { category, .. } = &error else {
         panic!("an unfinished deletion is a diagnostic: {error:?}");
     };
-    assert_eq!(*category, crate::BridgeErrorCategory::DeletionUnfinished);
+    assert_eq!(*category, bae_bridge_shared::BridgeErrorCategory::DeletionUnfinished);
     assert_eq!(
-        crate::types::bridge_error_line_key(&error).as_deref(),
+        bae_bridge_shared::bridge_error_line_key(&error).as_deref(),
         Some("core.error.deletion_unfinished")
     );
 }
@@ -197,8 +200,8 @@ fn an_open_library_stands_by_its_open_session() {
     assert!(
         matches!(
             &open.state,
-            crate::BridgeStandingState::Sync { shown }
-                if shown.status == crate::BridgeSyncStatusWord::NotSynced
+            bae_bridge_shared::BridgeStandingState::Sync { shown }
+                if shown.status == bae_bridge_shared::BridgeSyncStatusWord::NotSynced
         ),
         "{open:?}"
     );
@@ -225,7 +228,7 @@ fn a_closed_library_whose_handle_is_still_held_is_read_closed() {
     let opened = crate::handle::tests::create_opened_library(&host, &caller, "Closed Library");
     let app = opened.open(false).unwrap();
     let id = opened.library_id();
-    let store = crate::from_app::store(&id).unwrap();
+    let store = bae_bridge_shared::from_app::store(&id).unwrap();
     drop(opened);
 
     app.close_library(None).unwrap();
@@ -234,7 +237,7 @@ fn a_closed_library_whose_handle_is_still_held_is_read_closed() {
     let closed = caller
         .block_on(bae_app_base::closed_library_standing(&host.coven, store, &host.diagnostics))
         .unwrap();
-    assert_eq!(standing, crate::BridgeLibraryStanding::from_core(closed));
+    assert_eq!(standing, bae_bridge_shared::BridgeLibraryStanding::from_core(closed));
     drop(app);
 }
 
@@ -253,7 +256,7 @@ fn a_standing_asked_during_a_close_waits_for_it_then_reads_the_closed_store() {
     let opened = crate::handle::tests::create_opened_library(&host, &caller, "Closing Library");
     let app = opened.open(false).unwrap();
     let id = opened.library_id();
-    let store = crate::from_app::store(&id).unwrap();
+    let store = bae_bridge_shared::from_app::store(&id).unwrap();
     drop(opened);
     let closing = crate::BridgeLibraryClosing::new(host.clone());
     let (reached, release) = closing.hold_at(crate::types::BridgeClosingStep::StoppingPlayback);
@@ -273,7 +276,7 @@ fn a_standing_asked_during_a_close_waits_for_it_then_reads_the_closed_store() {
     let closed = caller
         .block_on(bae_app_base::closed_library_standing(&host.coven, store, &host.diagnostics))
         .unwrap();
-    assert_eq!(standing, crate::BridgeLibraryStanding::from_core(closed));
+    assert_eq!(standing, bae_bridge_shared::BridgeLibraryStanding::from_core(closed));
     drop(app);
 }
 
@@ -289,7 +292,7 @@ fn a_standing_running_as_its_library_closes_answers_before_the_close_runs() {
     /// What the test hears first once the close has begun.
     enum Heard {
         CloseWaits,
-        CloseEnded(Result<(), crate::BridgeError>),
+        CloseEnded(Result<(), bae_bridge_shared::BridgeError>),
     }
     let root = bae_util::test_files::TestFolder::new();
     let host = crate::handle::tests::test_host(root.path());
@@ -325,8 +328,8 @@ fn a_standing_running_as_its_library_closes_answers_before_the_close_runs() {
     assert!(
         matches!(
             &standing.state,
-            crate::BridgeStandingState::Sync { shown }
-                if shown.status == crate::BridgeSyncStatusWord::NotSynced
+            bae_bridge_shared::BridgeStandingState::Sync { shown }
+                if shown.status == bae_bridge_shared::BridgeSyncStatusWord::NotSynced
         ),
         "{standing:?}"
     );
@@ -359,11 +362,11 @@ fn discarding_an_installation_that_is_not_there_is_refused() {
         let BridgeError::Diagnostic { category, .. } = &error else {
             panic!("a refusal is a diagnostic: {error:?}");
         };
-        assert_eq!(*category, crate::BridgeErrorCategory::Config, "{error:?}");
+        assert_eq!(*category, bae_bridge_shared::BridgeErrorCategory::Config, "{error:?}");
     }
 }
 
-fn diagnostic(category: crate::types::BridgeErrorCategory) -> BridgeError {
+fn diagnostic(category: bae_bridge_shared::BridgeErrorCategory) -> BridgeError {
     BridgeError::Diagnostic { category, detail: "x".into() }
 }
 
@@ -371,7 +374,7 @@ fn diagnostic(category: crate::types::BridgeErrorCategory) -> BridgeError {
 /// app offers next, and carries the error it shows.
 #[test]
 fn a_failed_open_names_what_the_app_offers_next() {
-    use crate::types::{BridgeErrorCategory as C, BridgeReplacedBy};
+    use bae_bridge_shared::{BridgeErrorCategory as C, BridgeReplacedBy};
     let crossed = |failure| match open_failure_to_bridge(failure) {
         BridgeOpenError::ResetFromCloud { error } => ("reset", None, error),
         BridgeOpenError::ReplacementUnfinished { by, error } => ("replacement", Some(by), error),

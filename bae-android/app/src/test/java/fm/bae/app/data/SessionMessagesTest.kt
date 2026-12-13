@@ -16,10 +16,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgePlayOutcome
 
 /**
  * What the person did shows its failure as a snackbar whose Retry runs it

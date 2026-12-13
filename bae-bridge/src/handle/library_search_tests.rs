@@ -33,6 +33,6 @@ fn library_search_answers_each_query_on_one_subscription() {
     handle.handle().runtime.block_on(subscription.clone().cancel()).expect("cancel the search");
     assert!(matches!(
         subscription.set_query(Some("Other Query".to_string())),
-        Err(crate::types::BridgeError::Cancelled)
+        Err(bae_bridge_shared::BridgeError::Cancelled)
     ));
 }

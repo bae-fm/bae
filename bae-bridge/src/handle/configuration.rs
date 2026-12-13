@@ -92,7 +92,7 @@ forward! { AppHandle: async this => {
     }
 
     fn rename_library(name: String) -> () {
-        let name = crate::from_app::name(&name)?;
+        let name = bae_bridge_shared::from_app::name(&name)?;
         this.services.rename_library(&name).await?;
         Ok(())
     }
@@ -107,7 +107,7 @@ forward! { AppHandle: async this => {
         Ok(this.services.set_replay_gain_mode(loudness.into_core()).await?)
     }
 
-    fn set_side_pause_countdown(countdown: crate::types::BridgeSidePauseCountdown) -> () {
+    fn set_side_pause_countdown(countdown: bae_bridge_shared::BridgeSidePauseCountdown) -> () {
         Ok(this
             .services
             .set_side_pause_countdown(countdown.into_core())
@@ -136,13 +136,13 @@ forward! { AppHandle: async this => {
 
     /// Where an import goes: this device or the cloud. One choice, shared by
     /// every place that offers it.
-    fn set_import_destination(destination: crate::types::BridgeImportDestination) -> () {
+    fn set_import_destination(destination: bae_bridge_shared::BridgeImportDestination) -> () {
         Ok(this.services.set_import_destination(destination.into_core()).await?)
     }
 
     /// Ask, or stop asking, one metadata source. Refused when it would leave
     /// nothing to ask — the error carries the sentence to show.
-    fn set_metadata_source_enabled(source: crate::types::BridgeLookupCatalog, enabled: bool) -> () {
+    fn set_metadata_source_enabled(source: bae_bridge_shared::BridgeLookupCatalog, enabled: bool) -> () {
         Ok(this
             .services
             .set_metadata_source_enabled(source.into_core(), enabled)

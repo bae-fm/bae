@@ -1,6 +1,7 @@
 //! A candidate's folder images as the Mac's lightbox pulls them.
 
-use crate::types::{BridgeError, BridgeFolderImagesRequest};
+use crate::types::BridgeFolderImagesRequest;
+use bae_bridge_shared::BridgeError;
 
 pulled_read! {
     /// The images of a candidate's folder, the image the lightbox shows and

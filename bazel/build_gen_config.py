@@ -225,11 +225,16 @@ TEST_DATA = {
 
 # Targets of a crate's BUILD file that no manifest names.
 EXTRA = {
+    # What bazel/bridge generates the shared crate's bindings with.
+    "bae-bridge-shared": """
+exports_files(["uniffi.toml"])
+""",
     "bae-bridge": """
 # What bazel/bridge generates the bindings with, what bazel/ios installs the
 # iOS bindings with, and the strings catalog that BaeKit's core strings and the
 # Android app's come from.
 exports_files([
+    "bae_bridgeFFI.modulemap",
     "install-swift-bindings.sh",
     "loc/catalog.toml",
     "swift-cancellable.py",

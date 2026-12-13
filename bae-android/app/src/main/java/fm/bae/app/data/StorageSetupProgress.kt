@@ -8,7 +8,7 @@ import fm.bae.fastvalues.only
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeStorageSetupProgress
+import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
 
 /**
  * One storage setup as the app follows it: the bridge's [setup], which the

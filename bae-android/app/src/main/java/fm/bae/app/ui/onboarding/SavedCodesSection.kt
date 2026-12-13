@@ -30,14 +30,14 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.settings.storageLocationLabel
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeDropboxAccess
-import uniffi.bae_bridge.BridgeDropboxLocation
-import uniffi.bae_bridge.BridgeOAuthAccess
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
-import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeDropboxAccess
+import uniffi.bae_bridge_shared.BridgeDropboxLocation
+import uniffi.bae_bridge_shared.BridgeOAuthAccess
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The widest the saved-code list grows, on a tablet or a phone held sideways. */
 private val savedCodesWidth = 400.dp

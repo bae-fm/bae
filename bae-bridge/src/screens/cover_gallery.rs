@@ -1,13 +1,14 @@
 //! An import candidate's cover picker as the Mac pulls it.
 
-use crate::types::{BridgeCoverGallery, BridgeError};
+use crate::types::BridgeCoverGallery;
+use bae_bridge_shared::BridgeError;
 
 impl crate::types::BridgeCoverGallerySnapshot {
     fn from_core(snapshot: bae_import::CoverGallerySnapshot) -> Self {
         Self {
             request: crate::types::BridgeCoverGalleryRequest {
                 candidate_key: snapshot.request.candidate.into(),
-                focus: snapshot.request.focus.map(crate::types::BridgeCoverKey::from_core),
+                focus: snapshot.request.focus.map(bae_bridge_shared::BridgeCoverKey::from_core),
             },
             gallery: BridgeCoverGallery::from_core(snapshot.gallery),
         }
@@ -34,12 +35,12 @@ impl CoverGallerySubscription {
     pub fn set_candidate(
         &self,
         candidate_key: Option<Vec<u8>>,
-        focus: Option<crate::types::BridgeCoverKey>,
+        focus: Option<bae_bridge_shared::BridgeCoverKey>,
     ) -> Result<(), BridgeError> {
         let focus = focus
             .map(|key| {
                 key.into_import().ok_or_else(|| BridgeError::Diagnostic {
-                    category: crate::types::BridgeErrorCategory::Internal,
+                    category: bae_bridge_shared::BridgeErrorCategory::Internal,
                     detail: "a candidate's picker has no saved cover to focus".to_string(),
                 })
             })

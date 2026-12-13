@@ -1,7 +1,7 @@
 package fm.bae.app.playback
 
 import androidx.media3.common.MediaItem
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeException
 
 /** Reads the database once for a request, and reports a failure to [onError] before it throws the failure again. */
 internal suspend fun <Value> reportingFailure(

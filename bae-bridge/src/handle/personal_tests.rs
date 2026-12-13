@@ -1,4 +1,5 @@
 use super::*;
+use bae_bridge_shared::BridgeCloudProvider;
 
 /// The playlists as the listing shows them now: a new subscription's first
 /// value is what is stored.

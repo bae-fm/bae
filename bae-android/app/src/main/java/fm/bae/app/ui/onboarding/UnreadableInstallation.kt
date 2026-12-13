@@ -7,8 +7,8 @@ import fm.bae.app.BaeLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHostInterface
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.UnreadableInstallation")
 

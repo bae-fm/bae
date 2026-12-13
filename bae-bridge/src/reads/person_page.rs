@@ -35,15 +35,15 @@ coven::read!(
     record Option<BridgePersonHead> {
         person_id = head.person_id,
         name = head.name,
-        picture: Option<crate::types::BridgeImageRef> =
+        picture: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(head.person_id, head.version),
-        also_known_as: Option<Vec<crate::types::BridgeOtherName>> =
+        also_known_as: Option<Vec<bae_bridge_shared::BridgeOtherName>> =
             crate::reads::person_page::also_known_as(head.other_names),
         linked: Vec<crate::types::BridgeLinkedRecord> =
             crate::reads::person_page::linked(
                 head.musicbrainz_artist_id, head.discogs_artist_id
             ),
-        unlinked: Vec<crate::types::BridgeLookupCatalog> =
+        unlinked: Vec<bae_bridge_shared::BridgeLookupCatalog> =
             crate::reads::person_page::unlinked(
                 head.musicbrainz_artist_id, head.discogs_artist_id
             ),
@@ -91,7 +91,7 @@ coven::read!(
         shows_see_all: bool,
     }
     record Vec<BridgePersonSection> {
-        kind: crate::types::BridgePersonSectionKind =
+        kind: bae_bridge_shared::BridgePersonSectionKind =
             crate::reads::person_page::section_kind(
                 section_kind, section_role, section_role_words
             )?,
@@ -124,15 +124,15 @@ coven::read!(
     record Vec<BridgePersonHead> {
         person_id = head.person_id,
         name = head.name,
-        picture: Option<crate::types::BridgeImageRef> =
+        picture: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(head.person_id, head.version),
-        also_known_as: Option<Vec<crate::types::BridgeOtherName>> =
+        also_known_as: Option<Vec<bae_bridge_shared::BridgeOtherName>> =
             crate::reads::person_page::also_known_as(head.other_names),
         linked: Vec<crate::types::BridgeLinkedRecord> =
             crate::reads::person_page::linked(
                 head.musicbrainz_artist_id, head.discogs_artist_id
             ),
-        unlinked: Vec<crate::types::BridgeLookupCatalog> =
+        unlinked: Vec<bae_bridge_shared::BridgeLookupCatalog> =
             crate::reads::person_page::unlinked(
                 head.musicbrainz_artist_id, head.discogs_artist_id
             ),
@@ -178,9 +178,9 @@ coven::read!(
 /// no other name.
 pub(crate) fn also_known_as(
     names: Vec<bae_records::credits::OtherName>,
-) -> Option<Vec<crate::types::BridgeOtherName>> {
+) -> Option<Vec<bae_bridge_shared::BridgeOtherName>> {
     (!names.is_empty())
-        .then(|| names.into_iter().map(crate::types::BridgeOtherName::from_core).collect())
+        .then(|| names.into_iter().map(bae_bridge_shared::BridgeOtherName::from_core).collect())
 }
 
 /// The catalog records a person links, one in each catalog.
@@ -191,7 +191,7 @@ pub(crate) fn linked(
     bae_records::linked_records(musicbrainz.as_deref(), discogs.as_deref())
         .into_iter()
         .map(|record| crate::types::BridgeLinkedRecord {
-            catalog: crate::types::BridgeLookupCatalog::from_core(record.catalog),
+            catalog: bae_bridge_shared::BridgeLookupCatalog::from_core(record.catalog),
             record_id: record.record_id,
             url: record.url,
         })
@@ -202,11 +202,11 @@ pub(crate) fn linked(
 pub(crate) fn unlinked(
     musicbrainz: Option<String>,
     discogs: Option<String>,
-) -> Vec<crate::types::BridgeLookupCatalog> {
+) -> Vec<bae_bridge_shared::BridgeLookupCatalog> {
     let linked = linked(musicbrainz, discogs);
     bae_catalogs::catalog::LookupCatalog::ALL
         .into_iter()
-        .map(crate::types::BridgeLookupCatalog::from_core)
+        .map(bae_bridge_shared::BridgeLookupCatalog::from_core)
         .filter(|catalog| linked.iter().all(|record| record.catalog != *catalog))
         .collect()
 }
@@ -216,10 +216,10 @@ pub(crate) fn section_kind(
     kind: String,
     role: Option<String>,
     role_words: Option<String>,
-) -> Result<crate::types::BridgePersonSectionKind, DbError> {
+) -> Result<bae_bridge_shared::BridgePersonSectionKind, DbError> {
     let kind =
         bae_views::person_page::section_kind_from(&kind, role.as_deref(), role_words.as_deref())?;
-    Ok(crate::types::BridgePersonSectionKind::from_core(kind))
+    Ok(bae_bridge_shared::BridgePersonSectionKind::from_core(kind))
 }
 
 /// Follow the header of the page of the artist the request names, from none;

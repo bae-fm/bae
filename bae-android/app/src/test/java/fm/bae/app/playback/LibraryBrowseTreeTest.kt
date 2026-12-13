@@ -22,12 +22,12 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeComposerDetailItem
 import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerHeading
-import uniffi.bae_bridge.BridgeCreditRole
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeReleaseRoleSummary
-import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeWorkChild
+import uniffi.bae_bridge_shared.BridgeCreditRole
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeTermLabel
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 

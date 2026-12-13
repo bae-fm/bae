@@ -33,10 +33,10 @@ import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.ValueFollowing
 import uniffi.bae_bridge.BridgeClockFaces
-import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.bridgeNextClockChange
 import uniffi.bae_bridge.bridgeSeekBar
+import uniffi.bae_bridge_shared.BridgeDurationClock
 
 /** The space between a time label and the bar. */
 private const val TIME_LABEL_GAP_DP = 8

@@ -1,7 +1,8 @@
 //! The storage the library records, as the Storage and Sync settings and the
 //! invitations show it.
 
-use crate::types::{BridgeMemberAccess, BridgeStorageLocation};
+use crate::types::BridgeMemberAccess;
+use bae_bridge_shared::BridgeStorageLocation;
 use bae_store::{DbError, Store};
 
 // This person's access as the library records it: their member row's
@@ -23,7 +24,7 @@ coven::read!(
         access_key_id: Option<String>,
     }
     record Option<BridgeRecordedStorage> {
-        location: Option<crate::types::BridgeStorageLocation> =
+        location: Option<bae_bridge_shared::BridgeStorageLocation> =
             crate::reads::recorded_storage::location(location),
         access: Option<crate::types::BridgeMemberAccess> =
             crate::reads::recorded_storage::access(account, access_key_id)?,

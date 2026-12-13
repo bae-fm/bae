@@ -26,13 +26,6 @@ pub enum BridgeArtworkUnreadable {
     Unreadable { detail: String },
 }
 
-/// The activity exposed by coven's committed upload queue.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeUploadActivity {
-    Uploading,
-    Queued,
-}
-
 /// The releases one upload command queued.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeUploadReceipt {
@@ -91,15 +84,6 @@ pub struct BridgeUploadBar {
 pub enum BridgeUploadFileState {
     Waiting,
     Uploading,
-}
-
-/// How many files wait and how many are being sent, and the phase that
-/// makes. How far they have gone is in the upload `FastValueStream`s.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeUploadProgress {
-    pub queued: u32,
-    pub uploading: u32,
-    pub activity: BridgeUploadActivity,
 }
 
 /// How far the files being sent have gone together and how fast they go.
@@ -388,48 +372,6 @@ pub struct BridgeDownloadProgress {
     pub failed: u32,
 }
 
-/// A catalog key whose message takes `count`, and the count: a part of a
-/// queue summary line, or a browse summary's count line. Declares
-/// `bae_types::count_label::CountLabel`.
-pub type BridgeCountLabel = bae_types::count_label::CountLabel;
-
-#[uniffi::remote(Record)]
-pub struct BridgeCountLabel {
-    pub key: String,
-    pub count: u64,
-}
-
-/// One count of a release transfer's summary line, and where the files it
-/// counts stand. Mirrors `TransferCount`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeTransferCount {
-    pub label: BridgeCountLabel,
-    pub stage: BridgeTransferStage,
-}
-
-/// Mirrors `TransferStage`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeTransferStage {
-    Moving,
-    Waiting,
-    Done,
-}
-
-mirror_enum! {
-    BridgeTransferStage = bae_transfers::TransferStage,
-    from_core: fn,
-    variants: { Moving, Waiting, Done },
-}
-
-mirror_struct! {
-    BridgeTransferCount = bae_transfers::TransferCount,
-    from_core: pub(crate) fn,
-    fields: {
-        label,
-        stage: (BridgeTransferStage),
-    },
-}
-
 /// A queued export's phase. Mirrors `OutputPhase`; how far an active one
 /// has got is its value in the export `FastValueStream`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -445,15 +387,4 @@ pub enum BridgeOutputState {
 pub enum BridgeOutputKind {
     Export,
     Save { preset_name: String },
-}
-
-/// Localization key for one release's upload phase alone, the word beside
-/// its progress bar. The UI resolves it against the `Core` table.
-#[uniffi::export]
-pub fn bridge_upload_activity_key(activity: BridgeUploadActivity) -> String {
-    match activity {
-        BridgeUploadActivity::Uploading => "core.outbox.phase.uploading",
-        BridgeUploadActivity::Queued => "core.outbox.phase.queued",
-    }
-    .to_string()
 }

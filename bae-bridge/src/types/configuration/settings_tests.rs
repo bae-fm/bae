@@ -83,7 +83,7 @@ fn an_import_refusal_inside_a_library_error_crosses_as_itself() {
                 sides: vec![bae_types::mediums::SideHeading::Disc { disc: 1 }],
             },
             BridgeErrorCategory::TiedMediums {
-                sides: vec![crate::types::BridgeSideHeading::Disc { disc: 1 }],
+                sides: vec![bae_bridge_shared::BridgeSideHeading::Disc { disc: 1 }],
             },
         ),
     ];

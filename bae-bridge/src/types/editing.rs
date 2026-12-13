@@ -1,9 +1,9 @@
 #[cfg(desktop)]
 use super::*;
-use super::{
-    BridgeCreditLine, BridgeDiscogsDetail, BridgeImageRef, BridgeMediaCount, BridgeMedium,
-    BridgePackaging, BridgePressingFacts, BridgeReleaseArea, BridgeReleaseLabel,
-    BridgeReleaseStatus,
+use super::{BridgeCreditLine, BridgeImageRef, BridgePressingFacts, BridgeReleaseLabel};
+use bae_bridge_shared::{
+    BridgeAudioFile, BridgeCredited, BridgeExistingPerson, BridgeTrackPersonAssignments,
+    BridgeValidationReason,
 };
 
 /// Mirror of `bae_import::ReleaseUserEdit` — a normalized, validated
@@ -44,95 +44,6 @@ pub struct BridgeTrackUserEdit {
     /// become a track. The library's metadata editor never re-binds files, so
     /// its rows carry `None`.
     pub file: Option<BridgeAudioFile>,
-}
-
-/// One artist credited on an album or track. Mirror of
-/// `bae_import::PersonAssignment`: a library artist the person picked,
-/// or a credit — what a source or the person's typing said, which claims
-/// nothing about the library. How a credit stands to the library comes with
-/// the credit in the field that holds it ([`BridgeArtistField`]).
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgePersonAssignment {
-    /// A library artist, printed by `credit_name` (one of its other printed
-    /// names) where the person picked one, else by its own name.
-    Picked {
-        artist: BridgeExistingPerson,
-        credit_name: Option<BridgeOtherName>,
-    },
-    Credit {
-        credit: BridgeArtistCredit,
-    },
-}
-
-/// One place in an album's or track's credit list. Mirror of
-/// `bae_import::Credited`: who is credited, and what is printed after
-/// it when another credit follows (`None`: ", ").
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeCredited {
-    pub artist: BridgePersonAssignment,
-    pub join: Option<String>,
-}
-
-/// One of an artist's other names. Mirror of
-/// `bae_records::credits::OtherName`: its folded key and the name as printed.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
-pub struct BridgeOtherName {
-    pub key: String,
-    pub name: String,
-}
-
-/// One selected artist already in the library. The assignment carries the
-/// fields the editor renders; candidate storage keeps only `person_id` and
-/// resolves these fields again when it is read.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeExistingPerson {
-    pub person_id: String,
-    pub name: String,
-    pub sort_name: Option<String>,
-    pub musicbrainz_artist_id: Option<String>,
-    pub discogs_artist_id: Option<String>,
-}
-
-mirror_struct! {
-    BridgeOtherName = bae_records::credits::OtherName,
-    from_core: pub(crate) fn,
-    #[cfg(desktop)]
-    into_core: pub(crate) fn,
-    fields: { key, name },
-}
-
-mirror_struct! {
-    BridgeExistingPerson = bae_records::ExistingPerson,
-    from_core: pub(crate) fn,
-    #[cfg(desktop)]
-    into_core: pub(crate) fn,
-    fields: {
-        person_id,
-        name,
-        sort_name,
-        musicbrainz_artist_id,
-        discogs_artist_id,
-    },
-}
-
-/// What a source or a person said about an artist. Mirror of
-/// `bae_catalogs::credits::ArtistCredit`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
-pub struct BridgeArtistCredit {
-    pub name: String,
-    pub sort_name: Option<String>,
-    pub musicbrainz_artist_id: Option<String>,
-    pub discogs_artist_id: Option<String>,
-    /// The name the source printed for the artist, where it is another.
-    pub credited_as: Option<String>,
-}
-
-mirror_struct! {
-    BridgeArtistCredit = bae_catalogs::credits::ArtistCredit,
-    from_core: pub(crate) fn,
-    #[cfg(desktop)]
-    into_core: pub(crate) fn,
-    fields: { name, sort_name, musicbrainz_artist_id, discogs_artist_id, credited_as },
 }
 
 /// How one assigned artist stands to the library: what its badge says.
@@ -178,58 +89,6 @@ pub struct BridgeArtistField {
 pub struct BridgeStandingCredit {
     pub credited: BridgeCredited,
     pub standing: BridgePersonStanding,
-}
-
-/// The line a credit list prints: each credit's printed name, with its join,
-/// the last credit's join never kept.
-#[cfg(desktop)]
-#[uniffi::export]
-pub fn bridge_credit_line(credits: Vec<BridgeCredited>) -> BridgeCreditLine {
-    let credits: Vec<_> = credits.into_iter().map(BridgeCredited::into_core).collect();
-    bae_import::credited_line(&credits)
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeTrackPersonAssignments {
-    AlbumPeople,
-    Explicit { assignments: Vec<BridgeCredited> },
-}
-
-/// The audio a track's samples come from. Mirrors
-/// `bae_import::AudioFile`. `file_id` is the file's identity within the
-/// release (its relative path), the same id the sheet bindings use.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeAudioFile {
-    /// The whole file holds this one track.
-    Standalone { file_id: String },
-    /// One of several tracks the track sheet `sheet_id` carves out of
-    /// `file_id`. `index` counts that sheet's playable tracks from zero.
-    SheetSlice { file_id: String, sheet_id: String, index: u32 },
-}
-
-/// Which side or disc of the release one track sheet's entries become.
-/// Mirror of bae-import's `SheetPlace`.
-///
-/// Cue filenames are arbitrary — `CD1.cue` may hold disc two — so this is a
-/// decision, set through `AppHandle::set_sheet_place`, and never something a
-/// UI reads off a name.
-#[cfg(desktop)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSheetPlace {
-    /// The sheet's entries are on this side of one of the release's mediums.
-    On { side: BridgeMediumSide },
-    /// The sheet contributes nothing to the tracklist. Its container is loose
-    /// audio again.
-    Ignored,
-}
-
-/// One side of one of a release's mediums, each counted from one. Mirror of
-/// bae-types' `MediumSide`.
-#[cfg(desktop)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeMediumSide {
-    pub medium: u32,
-    pub side: u32,
 }
 
 /// One side or disc a CUE sheet can be put on, and the heading the release's
@@ -496,124 +355,6 @@ pub enum BridgeMappingFileRow {
     },
 }
 
-/// One album-level text field of the import pane's metadata form.
-///
-/// Each is written on its own as the user leaves it, so the pane holds no copy
-/// of the form: the field commits, the per-candidate query redraws. What the
-/// pressing is is chosen rather than typed: [`BridgePressingFactEdit`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeCandidateEditField {
-    AlbumTitle,
-    AlbumYear,
-    PressingYear,
-}
-
-#[cfg(desktop)]
-mirror_enum! {
-    BridgeCandidateEditField = bae_import::CandidateEditField,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    variants: {
-        AlbumTitle,
-        AlbumYear,
-        PressingYear,
-    },
-}
-
-/// One choice of what the pressing is, made with a picker that offers only
-/// the vocabulary's values. Mirrors `bae_import::PressingFactEdit`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgePressingFactEdit {
-    Area {
-        area: Option<BridgeReleaseArea>,
-    },
-    /// How many of one carrier the pressing holds: zero removes it, and a
-    /// carrier the pressing lacks is added.
-    MediumCount {
-        media_count: BridgeMediaCount,
-    },
-    Status {
-        status: Option<BridgeReleaseStatus>,
-    },
-    Packaging {
-        packaging: Option<BridgePackaging>,
-    },
-    /// Add one Discogs detail; one the pressing holds stays where it is.
-    AddDiscogsDetail {
-        detail: BridgeDiscogsDetail,
-    },
-    /// Remove one Discogs detail.
-    RemoveDiscogsDetail {
-        detail: BridgeDiscogsDetail,
-    },
-}
-
-#[cfg(desktop)]
-impl BridgePressingFactEdit {
-    pub(crate) fn into_core(self) -> bae_import::PressingFactEdit {
-        use bae_import::PressingFactEdit;
-        match self {
-            Self::Area { area } => PressingFactEdit::Area(area.map(BridgeReleaseArea::into_core)),
-            Self::MediumCount { media_count } => {
-                PressingFactEdit::MediumCount(media_count.into_core())
-            }
-            Self::Status { status } => {
-                PressingFactEdit::Status(status.map(BridgeReleaseStatus::into_core))
-            }
-            Self::Packaging { packaging } => {
-                PressingFactEdit::Packaging(packaging.map(BridgePackaging::into_core))
-            }
-            Self::AddDiscogsDetail { detail } => {
-                PressingFactEdit::AddDiscogsDetail(detail.into_core())
-            }
-            Self::RemoveDiscogsDetail { detail } => {
-                PressingFactEdit::RemoveDiscogsDetail(detail.into_core())
-            }
-        }
-    }
-
-    /// This choice, applied to the pressing a form holds — what a form bound
-    /// to a value rather than a candidate does with it.
-    pub(crate) fn applied_to(self, pressing: BridgeRawPressingEdit) -> BridgeRawPressingEdit {
-        let mut pressing = pressing.into_core();
-        self.into_core().apply(&mut pressing.facts);
-        BridgeRawPressingEdit::from_core(pressing)
-    }
-}
-
-/// `pressing` with `edit` applied to its facts, the way the draft applies it:
-/// a medium with a count of zero is left out, a detail is kept once, and the
-/// flags of its empty lists follow. A form bound to a value rather than to a
-/// draft in core, as a preview's is, applies each choice through this.
-#[cfg(desktop)]
-#[uniffi::export]
-pub fn bridge_apply_pressing_fact(
-    pressing: BridgeRawPressingEdit,
-    edit: BridgePressingFactEdit,
-) -> BridgeRawPressingEdit {
-    edit.applied_to(pressing)
-}
-
-/// Raw edit-metadata form values, exactly as the editor shows them — text
-/// as typed, not yet normalized. Mirrors `bae_import::RawReleaseEdit`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeRawReleaseEdit {
-    pub album_title: String,
-    pub album_person_assignments: Vec<BridgeCredited>,
-    pub album_year: String,
-    pub pressing: BridgeRawPressingEdit,
-    pub tracks: Vec<BridgeRawTrackEdit>,
-}
-
-/// What a pressing's Add menus offer: the media and Discogs details its facts
-/// do not hold yet. Mirrors `bae_import::PressingOffers`; the draft's read
-/// hands it beside the edit, and the menus draw it as given.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePressingOffers {
-    pub media: Vec<BridgeMedium>,
-    pub discogs_details: Vec<BridgeDiscogsDetail>,
-}
-
 /// The library album a draft files under when it is written: an import's, or
 /// a library release's editor's. Mirrors `bae_import::DraftAlbum`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -670,30 +411,6 @@ mirror_enum! {
     },
 }
 
-/// What the person chose for the album a draft files under. Mirrors
-/// `bae_import::AlbumPick`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeAlbumPick {
-    /// Nothing: the album the draft's records name, else the album the
-    /// release is in, else a new album.
-    Records,
-    /// A new album, even where the records name one the library holds.
-    New,
-    /// This library album, over what the records name.
-    Album { album_id: String },
-}
-
-mirror_enum! {
-    #[cfg(desktop)]
-    BridgeAlbumPick = bae_import::AlbumPick,
-    into_core: pub(crate) fn,
-    variants: {
-        Records,
-        New,
-        Album { album_id },
-    },
-}
-
 /// What a release editor's save returns: the album the release is on after
 /// the save, and the form opened on what the save wrote, which the editor
 /// holds from then on.
@@ -717,102 +434,6 @@ pub struct BridgeReleaseEditHead {
     /// The catalogs that describe the release the form holds, the applied
     /// one first; `None` when none does.
     pub records: Option<Vec<BridgeReleaseRecord>>,
-}
-
-/// Raw pressing fields as the editor draws them. Mirrors
-/// `bae_import::RawPressingEdit`: each text field is the text the user
-/// typed, empty meaning "not set"; `year` is text (parsed at shape time).
-/// `labels` and `barcodes` are the rows the editor draws: one per label or
-/// barcode, none when there is none. `facts` is what the person
-/// chose with the form's pickers.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeRawPressingEdit {
-    pub year: String,
-    pub labels: Vec<BridgeLabelRow>,
-    pub barcodes: Vec<BridgeBarcodeRow>,
-    pub facts: BridgePressingFacts,
-    /// `facts` names no medium.
-    pub media_is_empty: bool,
-    /// `facts` holds no Discogs detail.
-    pub discogs_details_are_empty: bool,
-}
-
-/// What a row of a list the editor draws carries: the list's heading on the
-/// first row and the control that adds a row on the last. Mirrors the flags
-/// of `bae_import::ListRow`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeListPlace {
-    pub labelled: bool,
-    pub adds_row: bool,
-}
-
-/// One label row the editor draws.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeLabelRow {
-    pub label: BridgeRawLabelEdit,
-    pub place: BridgeListPlace,
-}
-
-/// One barcode row the editor draws.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeBarcodeRow {
-    pub barcode: String,
-    pub place: BridgeListPlace,
-}
-
-/// One label row of the editor, as the editor writes it. Mirrors
-/// `bae_import::RawLabelEdit`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeRawLabelEdit {
-    pub name: String,
-    pub catalog_number: String,
-}
-
-/// One raw track row from the editor. Mirrors
-/// `bae_import::RawTrackEdit`: `id` is the stable `ForEach` row
-/// identity and its explicit artist assignment mode.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeRawTrackEdit {
-    pub id: String,
-    pub title: String,
-    pub person_assignments: BridgeTrackPersonAssignments,
-    /// The audio bound to this row. An editor must carry it through untouched:
-    /// dropping it when rebuilding a row from its text fields is what unpairs a
-    /// track the user had already paired.
-    pub file: Option<BridgeAudioFile>,
-}
-
-/// Why an edit can't be saved. An FFI mirror of bae-types'
-/// `EditValidationError`; the UI renders each variant by resolving its
-/// localization key — see `bridge_validation_reason_key`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeValidationReason {
-    EmptyAlbumTitle,
-    NoAlbumPerson,
-    EmptyPersonName,
-    InvalidYear,
-}
-
-impl BridgeValidationReason {
-    /// The catalog key the UI resolves against the generated `Core` string
-    /// table — the single source of the variant→key mapping for every platform.
-    pub(crate) fn loc_key(self) -> &'static str {
-        match self {
-            Self::EmptyAlbumTitle => "core.import.validation.empty_album_title",
-            Self::NoAlbumPerson => "core.import.validation.no_album_person",
-            Self::EmptyPersonName => "core.import.validation.empty_person_name",
-            Self::InvalidYear => "core.import.validation.invalid_year",
-        }
-    }
-}
-
-mirror_enum! {
-    /// Kept here, not as a `From` in bae-types, so bae-types stays unaware of
-    /// bridge types.
-    BridgeValidationReason = bae_types::edit_validation::EditValidationError,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    variants: { EmptyAlbumTitle, NoAlbumPerson, EmptyPersonName, InvalidYear },
 }
 
 /// Outcome of shaping a raw edit form (`shape_release_edit`). `Valid` carries

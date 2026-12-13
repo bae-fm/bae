@@ -46,12 +46,12 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.flow.distinctUntilChanged
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgeMergeSection
 import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge_shared.BridgeException
 
 /** The width the board gives the merge dialog, which holds the preview. */
 private val MERGE_DIALOG_WIDTH = 360.dp

@@ -22,8 +22,6 @@ import uniffi.bae_bridge.BridgeAdminChangePlace.Library
 import uniffi.bae_bridge.BridgeAdminChangePlace.Members
 import uniffi.bae_bridge.BridgeAdminChangeState
 import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeInviteProgress
@@ -31,11 +29,13 @@ import uniffi.bae_bridge.BridgeInviteShown
 import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMembersView
-import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeRefusedInvite
-import uniffi.bae_bridge.BridgeSharingRefusal
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeSharingRefusal
 
 /**
  * A failed read of the library's people ends the spinner with the failure, and

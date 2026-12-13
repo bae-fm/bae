@@ -36,8 +36,8 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeS3Credentials
+import uniffi.bae_bridge_shared.BridgeCloudProvider
 
 /**
  * What a restore says on its form and while it runs: a code entered on a new

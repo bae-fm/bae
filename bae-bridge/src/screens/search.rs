@@ -3,7 +3,7 @@
 //! Each is one live query while its screen is open, and the screen changes
 //! its text on that query as the person types.
 
-use crate::types::BridgeError;
+use bae_bridge_shared::BridgeError;
 
 /// One value a live library search delivered.
 #[derive(Debug, Clone, uniffi::Record)]

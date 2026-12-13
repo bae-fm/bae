@@ -7,23 +7,13 @@
 
 use super::{BridgeCreditRole, BridgeImageRef, BridgeReleaseRecord};
 use crate::reads::release_details::StatedRelease;
+use bae_bridge_shared::BridgePersonLink;
 use bae_records::records::details_rows::{
     DbDetailsCredit, DbDetailsWork, DbNamedPerson, DbPersonPage, DbTrackRun, DbTrackWork,
 };
 use bae_store::DbError;
 use bae_types::credit_role::CreditSection;
 use bae_types::pressing::{localized, verbatim, PressingFacts, ReleaseArea, ReleaseLabel};
-
-/// The page a name opens. Declares `bae_types::credits::PersonPageLink`.
-pub type BridgePersonLink = bae_types::credits::PersonPageLink;
-
-#[uniffi::remote(Enum)]
-pub enum BridgePersonLink {
-    /// The page of the artist with this id.
-    Artist { id: String },
-    /// The page of the composer with this id.
-    Composer { id: String },
-}
 
 /// A name a list shows. It opens the page of the person it names: every
 /// credited person has one, the artist's unless only the composer list shows
@@ -293,8 +283,8 @@ pub(crate) fn track_credit_sections(
 /// Parts a surface joins with `separator`, in order, to draw one line.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeFactLine {
-    pub separator: crate::types::BridgeTermLabel,
-    pub terms: Vec<crate::types::BridgeFactTerm>,
+    pub separator: bae_bridge_shared::BridgeTermLabel,
+    pub terms: Vec<bae_bridge_shared::BridgeFactTerm>,
 }
 
 /// The catalog's separator for a list of names.
@@ -351,10 +341,10 @@ pub enum BridgeReleaseFact {
         line: BridgeFactLine,
     },
     Length {
-        duration: crate::types::BridgeDurationUnits,
+        duration: bae_bridge_shared::BridgeDurationUnits,
     },
     Audio {
-        audio: crate::types::BridgeSourceAudioSummary,
+        audio: bae_bridge_shared::BridgeSourceAudioSummary,
     },
 }
 
@@ -385,7 +375,7 @@ pub struct BridgeEditionLine {
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeCopyLine {
     pub medium: Option<BridgeFactLine>,
-    pub length: Option<crate::types::BridgeDurationUnits>,
+    pub length: Option<bae_bridge_shared::BridgeDurationUnits>,
 }
 
 /// What the Mac sheet's head and left column say of the release: the year,
@@ -399,7 +389,7 @@ pub struct BridgeReleaseHead {
     pub edition_year: Option<i32>,
     pub edition: Option<BridgeEditionLine>,
     pub copy: Option<BridgeCopyLine>,
-    pub audio: Option<crate::types::BridgeSourceAudioSummary>,
+    pub audio: Option<bae_bridge_shared::BridgeSourceAudioSummary>,
     pub catalogs: Vec<BridgeReleaseRecord>,
 }
 

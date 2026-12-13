@@ -3,8 +3,9 @@
 
 use crate::types::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
-    BridgeDeviceStop, BridgeError, BridgeMemberRole, BridgeOperationRejection,
+    BridgeDeviceStop, BridgeMemberRole, BridgeOperationRejection,
 };
+use bae_bridge_shared::BridgeError;
 use bae_store::{DbError, Store};
 use coven::types::{FromSql, ValueRef};
 
@@ -74,7 +75,7 @@ impl PlaceAdminChangesParams {
         let (place, member) = match place {
             BridgeAdminChangePlace::Library => ("library", None),
             BridgeAdminChangePlace::Member { member } => {
-                ("member", Some(crate::from_app::member(member)?))
+                ("member", Some(bae_bridge_shared::from_app::member(member)?))
             }
             BridgeAdminChangePlace::Members => ("members", None),
         };

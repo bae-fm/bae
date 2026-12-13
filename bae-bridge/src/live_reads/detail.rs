@@ -3,13 +3,14 @@
 //! release, artist, composer, work, or folder that failed import validation.
 
 use super::*;
+use bae_bridge_shared::live_reads::detail_read;
 
 /// The head of the album page as it changes, read for the album the
 /// subscription is set to; another album is a new id on the same read.
 pub fn subscribe_album_head(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeAlbumHead> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeAlbumHead> {
     let query = crate::reads::album_head::subscribe_album_head(store);
     detail_read(library, query, |head| head)
 }
@@ -20,7 +21,7 @@ pub fn subscribe_album_head(
 pub fn subscribe_album_release_choices(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<
+) -> bae_bridge_shared::live_reads::LiveDetail<
     crate::types::BridgeAlbumReleaseChoices,
     crate::types::BridgeAlbumDetailRequest,
 > {
@@ -33,7 +34,7 @@ pub fn subscribe_album_release_choices(
 pub fn subscribe_album_release(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<
+) -> bae_bridge_shared::live_reads::LiveDetail<
     crate::types::BridgeRelease,
     crate::types::BridgeAlbumDetailRequest,
 > {
@@ -46,7 +47,7 @@ pub fn subscribe_album_release(
 pub fn subscribe_album_track_list(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<
+) -> bae_bridge_shared::live_reads::LiveDetail<
     crate::types::BridgeAlbumTrackList,
     crate::types::BridgeAlbumDetailRequest,
 > {
@@ -59,7 +60,7 @@ pub fn subscribe_album_track_list(
 pub fn subscribe_release_storage_band(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeReleaseStorageBand> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeReleaseStorageBand> {
     let query = crate::reads::release_storage::subscribe_release_storage_band(store);
     detail_read(library, query, |band| band)
 }
@@ -70,7 +71,7 @@ pub fn subscribe_release_storage_band(
 pub fn subscribe_release_details(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeReleaseDetails> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeReleaseDetails> {
     let query = crate::reads::release_details::subscribe_release_details(store);
     detail_read(library, query, |details| details)
 }
@@ -80,7 +81,7 @@ pub fn subscribe_release_details(
 pub fn subscribe_track_credits(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeTrackCredits> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeTrackCredits> {
     let query = crate::reads::release_details::subscribe_track_credits(store);
     detail_read(library, query, |credits| credits)
 }
@@ -91,7 +92,7 @@ pub fn subscribe_track_credits(
 pub fn subscribe_person_head(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgePersonHead> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgePersonHead> {
     let query = crate::reads::person_page::subscribe_person_head(store);
     detail_read(library, query, |head| head)
 }
@@ -101,9 +102,9 @@ pub fn subscribe_person_head(
 pub fn subscribe_person_edit_text(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<
+) -> bae_bridge_shared::live_reads::LiveDetail<
     crate::types::BridgePersonEditText,
-    crate::types::BridgePersonEditTextRequest,
+    bae_bridge_shared::BridgePersonEditTextRequest,
 > {
     let query = crate::reads::person_text::subscribe_person_edit_text(store);
     detail_read(library, query, |text| text)
@@ -114,7 +115,7 @@ pub fn subscribe_person_edit_text(
 pub fn subscribe_playlist_head(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::playlists::PlaylistHead> {
+) -> bae_bridge_shared::live_reads::LiveDetail<bae_views::playlists::PlaylistHead> {
     detail_read(library, library_views.subscribe_playlist_head(None), |head| head)
 }
 
@@ -123,7 +124,7 @@ pub fn subscribe_playlist_head(
 pub fn subscribe_playlist_entries(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> crate::live_reads::LiveDetail<bae_views::playlists::PlaylistEntries> {
+) -> bae_bridge_shared::live_reads::LiveDetail<bae_views::playlists::PlaylistEntries> {
     detail_read(library, library_views.subscribe_playlist_entries(None), |entries| entries)
 }
 
@@ -132,7 +133,7 @@ pub fn subscribe_playlist_entries(
 pub fn subscribe_work_head(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeWorkSummary> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeWorkSummary> {
     let query = crate::reads::work_page::subscribe_work_head(store);
     detail_read(library, query, |value| value)
 }
@@ -142,7 +143,7 @@ pub fn subscribe_work_head(
 pub fn subscribe_work_parts(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<Vec<crate::types::BridgeWorkSummary>> {
+) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeWorkSummary>> {
     let query = crate::reads::work_page::subscribe_work_parts(store);
     detail_read(library, query, |value| value)
 }
@@ -152,7 +153,7 @@ pub fn subscribe_work_parts(
 pub fn subscribe_work_releases(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<Vec<crate::types::BridgeWorkReleaseSummary>> {
+) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeWorkReleaseSummary>> {
     let query = crate::reads::work_page::subscribe_work_releases(store);
     detail_read(library, query, |value| value)
 }
@@ -162,7 +163,7 @@ pub fn subscribe_work_releases(
 pub fn subscribe_work_tracks(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<Vec<crate::types::BridgeListedTrack>> {
+) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeListedTrack>> {
     let query = crate::reads::work_page::subscribe_work_tracks(store);
     detail_read(library, query, |value| value)
 }
@@ -172,25 +173,7 @@ pub fn subscribe_work_tracks(
 pub fn subscribe_work_sections(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeWorkSections> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeWorkSections> {
     let query = crate::reads::work_page::subscribe_work_sections(store);
     detail_read(library, query, |value| value)
-}
-
-/// A detail read through `query`, which starts with no id: each value
-/// resolved for the id it was read for. A new id points the same query at it.
-pub fn detail_read<Projection, Value, Id>(
-    library: &LibraryManager,
-    query: coven::ReconfigurableLiveQuery<Option<Id>, Projection, bae_store::DbError>,
-    resolve: impl Fn(Projection) -> Option<Value> + Send + 'static,
-) -> crate::live_reads::LiveDetail<Value, Id>
-where
-    Projection: Clone + PartialEq + Send + 'static,
-    Value: Send + 'static,
-    Id: Clone + PartialEq + Send + Sync + 'static,
-{
-    follow_request(library, query, move |id, projection| crate::live_reads::DetailSnapshot {
-        id: id.clone(),
-        value: resolve(projection),
-    })
 }

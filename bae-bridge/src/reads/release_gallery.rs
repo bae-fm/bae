@@ -6,10 +6,10 @@
 //! gallery draws it.
 
 #[cfg(desktop)]
-use crate::types::{
+use bae_bridge_shared::{
     BridgeCatalog, BridgeCoverLabel, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
 };
-use crate::types::{
+use bae_bridge_shared::{
     BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeCoverSelection,
     BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource, BridgePictureName,
     BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleaseGallerySnapshot,

@@ -29,6 +29,10 @@ RUST_TARGETS = {
         "bae-bridge/src/lib.rs": False,
         "bae-bridge/tests/integration/main.rs": True,
     },
+    "bae-bridge-shared": {
+        "bae-bridge-shared/build.rs": False,
+        "bae-bridge-shared/src/lib.rs": False,
+    },
     "bae-cast": {
         "bae-cast/build.rs": False,
         "bae-cast/src/lib.rs": False,

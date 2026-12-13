@@ -7,9 +7,9 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
-use crate::fast_value_stream::{ProgressStream, ProgressWriter};
-use crate::operation_runtime::OperationRuntime;
 use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue, FastValueStream};
+use bae_bridge_shared::fast_value_stream::{ProgressStream, ProgressWriter};
+use bae_bridge_shared::OperationRuntime;
 
 /// The app makes one for each close or removal it shows, starts reading its
 /// steps with [`Self::feed_closing_steps`], then hands it to the call.

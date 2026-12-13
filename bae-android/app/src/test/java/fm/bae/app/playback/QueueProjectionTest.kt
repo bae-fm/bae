@@ -16,14 +16,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeDurationClock
-import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
+import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 /**
  * The two-lane queue projection ([BaeCorePlayer.onQueueValue] → [BaeCorePlayer.queue]).

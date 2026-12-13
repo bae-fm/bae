@@ -3,7 +3,8 @@
 //! panel's Syncing changes line, and the Uploading, Pinning and Moving to this
 //! device lines.
 
-use crate::types::{BridgeError, BridgeQueueWait, BridgeUploadQueueWait};
+use crate::types::{BridgeQueueWait, BridgeUploadQueueWait};
+use bae_bridge_shared::BridgeError;
 use bae_records::records::queued_uploads::UploadQueueHeld;
 use bae_store::{DbError, Store};
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
@@ -46,7 +47,7 @@ coven::read!(
     record Option<BridgeSyncIndicator> {
         moving = movement.moving,
         held = movement.held,
-        failure: Option<crate::types::BridgeError> =
+        failure: Option<bae_bridge_shared::BridgeError> =
             crate::reads::sync_activity::failure(current)?,
     },
     r#"

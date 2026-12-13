@@ -19,9 +19,9 @@ import fm.bae.app.ui.settings.AndroidSettingsTransfers
 import fm.bae.app.ui.settings.LoudnessChoices
 import fm.bae.app.ui.settings.SettingsSummaries
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCastTranscodeFormat
 import uniffi.bae_bridge.BridgeLoudness
-import uniffi.bae_bridge.BridgeSidePauseCountdown
+import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
+import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 
 /** The shots of the ready android.settings.* boards for the Settings list and the pages it opens. */
 class SettingsPageShots : BaeBoardShot() {

@@ -37,7 +37,7 @@ import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.ValueFollowing
-import uniffi.bae_bridge.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeOpenProgress
 
 /** The maximum width of a standalone progress step on a page. */
 val STEP_LINE_MAX_WIDTH = 340.dp

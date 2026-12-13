@@ -5,9 +5,9 @@
 
 use crate::types::{
     BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgePendingWait,
-    BridgeReleaseUpload, BridgeStorageInspector, BridgeStorageInspectorTransfer,
-    BridgeTransferCount, BridgeUploadFileState,
+    BridgeStorageInspector, BridgeStorageInspectorTransfer, BridgeUploadFileState,
 };
+use bae_bridge_shared::{BridgeReleaseUpload, BridgeTransferCount};
 use bae_records::release_storage::ReleaseStorage;
 use bae_store::{at_most_one, DbError, Store};
 use bae_transfers::file_downloads::FileDownloadStage;
@@ -295,7 +295,8 @@ coven::read!(
 pub(crate) fn subscribe_storage_file(
     store: &Store,
     initial: Option<String>,
-) -> coven::ReconfigurableLiveQuery<Option<String>, Option<crate::types::BridgeFile>, DbError> {
+) -> coven::ReconfigurableLiveQuery<Option<String>, Option<bae_bridge_shared::BridgeFile>, DbError>
+{
     store
         .subscribe_reconfigurable(initial, |file_id| {
             Ok(coven::Maybe::new(file_id.clone(), |file| StorageFileOfParams {
@@ -311,7 +312,7 @@ pub(crate) fn subscribe_storage_file(
                 return Ok(None);
             };
             let file = bae_views::album_detail::FileDetail::from_raw(row.record.into_file()?);
-            Ok(Some(crate::types::BridgeFile::from_core(file)))
+            Ok(Some(bae_bridge_shared::BridgeFile::from_core(file)))
         })
 }
 

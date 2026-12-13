@@ -199,7 +199,8 @@ def async_exports(root: Path) -> set[str]:
     `async_export_off_runtime`, which the landing's clippy runs."""
     return {
         lower_camel(name)
-        for path in sorted((root / "bae-bridge" / "src").rglob("*.rs"))
+        for crate in ("bae-bridge", "bae-bridge-shared")
+        for path in sorted((root / crate).rglob("*.rs"))
         for name, is_async in exported_methods(path)
         if is_async
     }

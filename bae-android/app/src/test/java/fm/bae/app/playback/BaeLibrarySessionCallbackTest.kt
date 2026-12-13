@@ -215,8 +215,8 @@ class BaeLibrarySessionCallbackTest {
     private fun albums(count: Int) = List(count) { BridgeFixtures.album(id = "album-%04d".format(it)) }
 
     private fun queryFailure() =
-        uniffi.bae_bridge.BridgeException.Diagnostic(
-            uniffi.bae_bridge.BridgeErrorCategory.Database,
+        uniffi.bae_bridge_shared.BridgeException.Diagnostic(
+            uniffi.bae_bridge_shared.BridgeErrorCategory.Database,
             "query failed",
         )
 }

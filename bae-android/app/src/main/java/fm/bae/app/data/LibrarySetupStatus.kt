@@ -13,11 +13,11 @@ import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeBootstrapState
-import uniffi.bae_bridge.BridgeBootstrapStep
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge_shared.BridgeBootstrapState
+import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * One restore, join or reset as the app follows it: the bridge's [setup],

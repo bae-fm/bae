@@ -2,7 +2,7 @@ package fm.bae.app.data
 
 import fm.bae.screensubscription.PulledSubscription
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeException
 
 /** A read whose values and failures the test sends, and which records whether its reader cancelled it. */
 internal class RecordingPlaylistRead<Value> : PulledSubscription<Value> {

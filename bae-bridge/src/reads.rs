@@ -50,7 +50,7 @@ pub mod work_rows;
 fn person_image(
     person_id: String,
     version: Option<String>,
-) -> Option<crate::types::BridgeImageRef> {
+) -> Option<bae_bridge_shared::BridgeImageRef> {
     bae_records::person_image_ref(&person_id, version)
 }
 

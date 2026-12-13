@@ -42,30 +42,30 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeBootstrapStatus
-import uniffi.bae_bridge.BridgeBootstrapStep
-import uniffi.bae_bridge.BridgeCancellation
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeCopyReset
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeDiagnostics
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeOpenException
-import uniffi.bae_bridge.BridgeOpenProgress
-import uniffi.bae_bridge.BridgeReplacedBy
 import uniffi.bae_bridge.BridgeScreen
-import uniffi.bae_bridge.BridgeSetupProgress
 import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeTelemetryEvent
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge.initApp
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
+import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOpenException
+import uniffi.bae_bridge_shared.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeSetupProgress
 
 private const val TAG = "bae.AppSessionHolder"
 private val logger = BaeLogger(TAG)

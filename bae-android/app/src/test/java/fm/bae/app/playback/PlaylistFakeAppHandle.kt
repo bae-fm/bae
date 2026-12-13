@@ -2,14 +2,14 @@ package fm.bae.app.playback
 
 import uniffi.bae_bridge.BridgeEntryPlace
 import uniffi.bae_bridge.BridgeInsertPlace
-import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgeSharing
-import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.PlaylistAddTargetsSubscription
 import uniffi.bae_bridge.PlaylistEntriesSubscription
 import uniffi.bae_bridge.PlaylistHeadSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
+import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeTrackList
 
 /** The bridge handle's playlist calls: the list of playlists sends nothing, and no test fakes the rest. */
 internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {

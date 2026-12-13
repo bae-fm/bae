@@ -4,70 +4,17 @@
 //! device keeps), or from a `FastValueStream`, and reaches the app by pull: the app awaits each
 //! value's `next()`. Nothing here takes a channel or a closure loop.
 //!
-//! This file holds the pull every screen read answers through ([`PulledRead`]
-//! and `pulled_read!`) and the live queries a screen follows whole; the
-//! submodules hold the reads whose request a screen changes on the same live
+//! This file holds the pulls of the bridge's own watches and the live queries a
+//! screen follows whole, each a
+//! [`pulled_read!`](bae_bridge_shared::pulled_read) object; the submodules hold the reads whose request a screen changes on the same live
 //! query (lists, searches, details, the Storage Manager, the queue's tail, the
 //! import list) and the streams (fast values, and the steps of an open, a setup
 //! call or a close). `AppHandle`'s `subscribe_*` and `feed_*` calls hand out
 //! the pull objects this file and its submodules build, and no other code
 //! builds one.
 
-use std::future::Future;
-
+use bae_bridge_shared::{BridgeError, PulledRead};
 use bae_store::live_query::LiveValues;
-
-use crate::types::BridgeError;
-
-/// A core read a screen pulls from, as the bridge answers the pulls: its
-/// next value, or its failure as the bridge reports it, and its end.
-pub(crate) trait PulledRead: Send + Sync + 'static {
-    type Value: Send + 'static;
-
-    /// The read's next value; waits until there is one.
-    fn next(&self) -> impl Future<Output = Result<Self::Value, BridgeError>> + Send;
-
-    /// End the read.
-    fn cancel(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
-}
-
-/// A read over one coven live query: its errors are the query's, and its end
-/// can't fail.
-macro_rules! live_query_read {
-    ($read:ty => $value:ty $(, over [$($generics:tt)*])?) => {
-        impl$(<$($generics)*>)? PulledRead for $read {
-            type Value = $value;
-
-            async fn next(&self) -> Result<$value, BridgeError> {
-                <$read>::next(self).await.map_err(BridgeError::from)
-            }
-
-            async fn cancel(&self) -> Result<(), BridgeError> {
-                <$read>::cancel(self).await;
-                Ok(())
-            }
-        }
-    };
-}
-
-live_query_read!(LiveValues<T> => T, over [T: Clone + PartialEq + Send + Sync + 'static]);
-
-impl<W, V> PulledRead for crate::WatchedValues<W, V>
-where
-    W: Send + Sync + 'static,
-    V: Send + 'static,
-{
-    type Value = V;
-
-    async fn next(&self) -> Result<V, BridgeError> {
-        crate::WatchedValues::next(self).await.map_err(|_ended| BridgeError::Cancelled)
-    }
-
-    async fn cancel(&self) -> Result<(), BridgeError> {
-        crate::WatchedValues::cancel(self);
-        Ok(())
-    }
-}
 
 impl<S, L, V> PulledRead for crate::AnswerWatch<S, L, V>
 where
@@ -87,245 +34,23 @@ where
     }
 }
 
-live_query_read!(
-    bae_store::live_query::LiveRead<Request, Value> => Value,
-    over [Request: Send + Sync + 'static, Value: Send + 'static]
-);
-
 #[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidate
-        => crate::live_reads::DetailSnapshot<bae_import::ImportCandidateHead, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidateSummary
-        => crate::live_reads::DetailSnapshot<bae_import::CandidateDraftSummary, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidateAlbumArtists
-        => crate::live_reads::DetailSnapshot<bae_import::ArtistField, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidateTracks
-        => crate::live_reads::DetailSnapshot<Vec<bae_import::TrackTableSide>, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidateFiles
-        => crate::live_reads::DetailSnapshot<Vec<bae_import::MappingFileRow>, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidateImages
-        => crate::live_reads::DetailSnapshot<Vec<bae_import::MappingImage>, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveInvalidCandidateHead
-        => crate::live_reads::DetailSnapshot<bae_import::triage::InvalidRow, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveInvalidCandidateFiles
-        => crate::live_reads::DetailSnapshot<Vec<bae_import::MappingFile>, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidateFiledAlbum
-        => crate::live_reads::DetailSnapshot<bae_import::DraftAlbum, bae_import::CandidateKey>
-);
-
-#[cfg(desktop)]
-live_query_read!(
-    crate::live_reads::LiveImportCandidateLeftOut
-        => crate::live_reads::DetailSnapshot<bae_import::LeftOutAudio, bae_import::CandidateKey>
-);
-
-/// A screen's read as the app pulls it: `$object` holds `$inner`, a
-/// [`PulledRead`], each pulled value converted to `$bridge` by `$convert`,
-/// and `$make` builds it. Every value the read answers reaches the app. A
-/// screen that moves its read in place adds its own exported calls on
-/// `$object`.
-///
-/// A read that only some builds have takes its `#[cfg]` inside the braces,
-/// before its doc comment, and the macro puts it on each item it makes. A
-/// `#[cfg]` on the invocation would leave out the whole invocation, so the
-/// typed lints, which find what a `cfg` left out by its name, would not see
-/// that the build leaves out `$object` and would take a policy row naming it
-/// for a row that names nothing.
-macro_rules! pulled_read {
-    (
-        $(#[cfg($cfg:meta)])?
-        $(#[doc = $doc:literal])*
-        $object:ident: $inner:ty => $bridge:ty, converted by $convert:expr, built by $make:ident
-    ) => {
-        $(#[cfg($cfg)])?
-        $(#[doc = $doc])*
-        #[derive(uniffi::Object)]
-        pub struct $object {
-            inner: $inner,
-            runtime: crate::operation_runtime::OperationRuntime,
-        }
-
-        $(#[cfg($cfg)])?
-        pub(crate) fn $make(
-            inner: $inner,
-            runtime: crate::operation_runtime::OperationRuntime,
-        ) -> std::sync::Arc<$object> {
-            std::sync::Arc::new($object { inner, runtime })
-        }
-
-        $(#[cfg($cfg)])?
-        pulled_read_calls! { $object => $bridge, converted by $convert }
-    };
-}
-
-/// `next` and `cancel` on `$object`, whose `inner` is its [`PulledRead`],
-/// for an object that holds more than its read; [`pulled_read!`] makes them
-/// for every other.
-macro_rules! pulled_read_calls {
-    ($object:ident => $bridge:ty, converted by $convert:expr) => {
-        #[uniffi::export(async_runtime = "tokio")]
-        impl $object {
-            /// The read's next value, the first at once. A failed read is
-            /// answered as its error.
-            pub async fn next(
-                self: std::sync::Arc<Self>,
-            ) -> Result<$bridge, crate::types::BridgeError> {
-                let runtime = self.runtime.clone();
-                runtime
-                    .run(concat!(stringify!($object), ".next"), move || async move {
-                        let value = crate::screens::PulledRead::next(&self.inner).await?;
-                        Ok(($convert)(value))
-                    })
-                    .await
-            }
-
-            /// End the read.
-            pub async fn cancel(
-                self: std::sync::Arc<Self>,
-            ) -> Result<(), crate::types::BridgeError> {
-                let runtime = self.runtime.clone();
-                runtime
-                    .run(concat!(stringify!($object), ".cancel"), move || async move {
-                        crate::screens::PulledRead::cancel(&self.inner).await
-                    })
-                    .await
-            }
-        }
-    };
-}
-
-/// Declares the subscriptions of the lists a list kind covers: a list's view
-/// and its pages, with rows of `$rows`, and its count, carrying `$extra`,
-/// each with the record one pull answers. `$bridge_rows::from_core` and
-/// `$bridge_extra::from_core` convert what core reads.
-macro_rules! list_subscriptions {
-    (
-        rows: $rows:ty => $bridge_rows:ident,
-        count: $extra:ty => $bridge_extra:ident,
-    ) => {
-        /// One delivery of a list's view: the rows of the window core keeps
-        /// around the rows on screen, the first at position `start`, each next
-        /// one at the position after.
-        #[derive(Debug, Clone, uniffi::Record)]
-        pub struct BridgeListView {
-            pub start: u64,
-            pub rows: $bridge_rows,
-        }
-
-        impl BridgeListView {
-            pub(crate) fn from_core(value: $crate::lists::view::ListViewValue<$rows>) -> Self {
-                Self { start: value.start, rows: <$bridge_rows>::from_core(value.rows) }
-            }
-        }
-
-        /// One delivery of a list's count.
-        #[derive(Debug, Clone, uniffi::Record)]
-        pub struct BridgeListCount {
-            /// How many rows the list has, which sizes its scroll view.
-            pub rows: u64,
-            /// How many distinct items the rows show: the album grid's albums,
-            /// which grouped by artist show once under each of their artists,
-            /// and the row count for every other list.
-            pub items: u64,
-            pub extra: $bridge_extra,
-        }
-
-        impl BridgeListCount {
-            pub(crate) fn from_core(count: $crate::lists::values::ListCount<$extra>) -> Self {
-                let $crate::lists::ListCount { rows, items, extra } = count;
-                Self { rows, items, extra: <$bridge_extra>::from_core(extra) }
-            }
-        }
-
-        pulled_read! {
-            /// One list's view, read live: the window core keeps around the
-            /// rows on screen, with the position of its first row.
-            /// `set_visible` tells core which rows the screen shows, and core
-            /// moves and sizes the window.
-            ListViewSubscription: $crate::lists::view::ListViewHandle<$rows> => BridgeListView,
-            converted by BridgeListView::from_core,
-            built by list_view
-        }
-
-        #[uniffi::export]
-        impl ListViewSubscription {
-            /// The screen shows the rows from position `first` to position
-            /// `last`.
-            pub fn set_visible(&self, first: u64, last: u64) {
-                self.inner.set_visible($crate::lists::view::Visible::new(first, last));
-            }
-        }
-
-        pulled_read! {
-            /// One page of a list, read live: the rows at the page's places as
-            /// each write leaves them, none past the list's end, as a media
-            /// browser shows them.
-            ListPageSubscription: bae_store::live_query::LiveValues<$rows> => $bridge_rows,
-            converted by <$bridge_rows>::from_core,
-            built by list_page
-        }
-
-        pulled_read! {
-            /// Read live how many rows a list has, with the values its count
-            /// carries.
-            ListCountSubscription:
-                bae_store::live_query::LiveValues<$crate::lists::values::ListCount<$extra>>
-                    => BridgeListCount,
-            converted by BridgeListCount::from_core,
-            built by list_count
-        }
-    };
-}
-
-impl<R: Clone + PartialEq + Send + Sync + 'static> PulledRead
-    for crate::lists::view::ListViewHandle<R>
-{
-    type Value = crate::lists::view::ListViewValue<R>;
+impl PulledRead for crate::live_reads::LiveImportCandidate {
+    type Value = bae_bridge_shared::live_reads::DetailSnapshot<
+        bae_import::ImportCandidateHead,
+        bae_import::CandidateKey,
+    >;
 
     async fn next(&self) -> Result<Self::Value, BridgeError> {
-        crate::lists::view::ListViewHandle::next(self).await.map_err(BridgeError::from)
+        crate::live_reads::LiveImportCandidate::next(self).await.map_err(BridgeError::from)
     }
 
     async fn cancel(&self) -> Result<(), BridgeError> {
-        crate::lists::view::ListViewHandle::cancel(self);
+        crate::live_reads::LiveImportCandidate::cancel(self).await;
         Ok(())
     }
 }
 
-// The submodules come after the macros above, which they use.
 #[cfg(desktop)]
 mod applying;
 mod browse;
@@ -824,12 +549,12 @@ impl FolderScansSubscription {
     pub fn set_raised(
         &self,
         raised: Vec<crate::types::BridgeFolderScanAlert>,
-    ) -> Result<(), crate::types::BridgeError> {
+    ) -> Result<(), bae_bridge_shared::BridgeError> {
         let raised = raised
             .into_iter()
             .map(crate::types::BridgeFolderScanAlert::into_core)
             .collect::<Result<bae_import::RaisedScanAlerts, _>>()?;
-        self.inner.set(raised).map(|_revision| ()).map_err(crate::types::BridgeError::from)
+        self.inner.set(raised).map(|_revision| ()).map_err(bae_bridge_shared::BridgeError::from)
     }
 }
 

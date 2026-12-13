@@ -30,6 +30,6 @@ fn artist_search_answers_its_view_and_count_and_blank_finds_nothing() {
     runtime.block_on(window.clone().cancel()).expect("cancel the search view");
     assert!(matches!(
         runtime.block_on(window.clone().next()),
-        Err(crate::types::BridgeError::Cancelled)
+        Err(bae_bridge_shared::BridgeError::Cancelled)
     ));
 }

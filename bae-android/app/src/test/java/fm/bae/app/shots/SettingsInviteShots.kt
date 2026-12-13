@@ -12,7 +12,7 @@ import org.junit.Test
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteProgress
 import uniffi.bae_bridge.BridgeInviteShown
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The shots of the ready android.settings.invite.* boards: inviting a person, from the People and devices page. */
 class SettingsInviteShots : BaeBoardShot() {

@@ -46,7 +46,8 @@ impl AppHandle {
             }
         };
         Ok(crate::screens::list_view(
-            services.open_list_view(reads, crate::lists::view::Visible::new(first, last)),
+            services
+                .open_list_view(reads, bae_bridge_shared::lists::view::Visible::new(first, last)),
             self.runtime.clone(),
         ))
     }
@@ -155,7 +156,9 @@ impl AppHandle {
     ) -> Result<Arc<crate::PersonShownTextSubscription>, BridgeError> {
         Ok(crate::screens::person_shown_text(
             self.services.subscribe_person_shown_text(&person_id, &device_language).map_err(
-                |error| BridgeError::diagnostic(crate::types::BridgeErrorCategory::Config, error),
+                |error| {
+                    BridgeError::diagnostic(bae_bridge_shared::BridgeErrorCategory::Config, error)
+                },
             )?,
             self.runtime.clone(),
         ))

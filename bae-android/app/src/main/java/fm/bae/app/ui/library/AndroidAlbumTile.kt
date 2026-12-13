@@ -24,7 +24,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 /** An album's tile opens its page and dims its cover and words when [unplayable]. */
 @Composable

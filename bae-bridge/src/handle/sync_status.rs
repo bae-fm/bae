@@ -111,7 +111,7 @@ forward! { AppHandle: async this => {
     fn use_access_key(
         access_key_id: String,
         secret_access_key: String,
-        cancellation: std::sync::Arc<crate::BridgeCancellation>,
+        cancellation: std::sync::Arc<bae_bridge_shared::BridgeCancellation>,
     ) -> crate::types::BridgeAccessKeyOutcome {
         let (cancel, _cancel_on_drop) = cancellation.watched();
         Ok(crate::types::BridgeAccessKeyOutcome::from_core(

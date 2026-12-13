@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeDiagnosticsInterface
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgePlaybackErrorReason
-import uniffi.bae_bridge.bridgeErrorRefusingReceiver
+import uniffi.bae_bridge_shared.bridgeErrorRefusingReceiver
 
 private val logger = BaeLogger("bae.OpenLibrary")
 
@@ -339,7 +339,7 @@ class OpenLibrary(
      */
     private fun subscriptionFailed(
         subscription: String,
-        error: uniffi.bae_bridge.BridgeException,
+        error: uniffi.bae_bridge_shared.BridgeException,
     ): DisplayError? {
         logger.error("the $subscription subscription failed", error)
         val shown = runtime.errors.display(error)
@@ -351,7 +351,7 @@ class OpenLibrary(
     private fun failedActivityRead(
         name: String,
         read: SyncActivityStore.Read,
-        error: uniffi.bae_bridge.BridgeException,
+        error: uniffi.bae_bridge_shared.BridgeException,
     ) {
         subscriptionFailed(name, error)?.let { stores.syncActivity.fail(read, it) }
     }

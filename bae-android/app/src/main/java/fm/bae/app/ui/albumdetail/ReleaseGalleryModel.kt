@@ -15,10 +15,10 @@ import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeCoverKey
-import uniffi.bae_bridge.BridgeReleaseGallery
-import uniffi.bae_bridge.BridgeReleaseGallerySnapshot
 import uniffi.bae_bridge.ReleaseGallerySubscription
+import uniffi.bae_bridge_shared.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeReleaseGallery
+import uniffi.bae_bridge_shared.BridgeReleaseGallerySnapshot
 
 private val logger = BaeLogger("bae.ReleaseGalleryModel")
 

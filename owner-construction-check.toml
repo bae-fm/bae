@@ -58,6 +58,7 @@ crate_order = [
     "bae-subsonic",
     "bae-mcp",
     "bae-app-desktop",
+    "bae-bridge-shared",
     "bae-bridge",
 ]
 
@@ -283,17 +284,17 @@ task_types = [
     "bae_catalogs::discogs::client::DiscogsClient",
     # The guard that cancels one call the app may stop when the call's future
     # drops.
-    "bae_bridge::cancellation::CancelOnDrop",
+    "bae_bridge_shared::cancellation::CancelOnDrop",
     # A screen's live read of the library, for as long as the screen shows it,
     # and the bridge's subscription the app holds over each one.
-    "bae_bridge::lists::view::ListView",
-    "bae_bridge::lists::values::LiveListPosition",
-    "bae_bridge::lists::values::LiveListWindow",
+    "bae_bridge_shared::lists::view::ListView",
+    "bae_bridge_shared::lists::values::LiveListPosition",
+    "bae_bridge_shared::lists::values::LiveListWindow",
     "bae_bridge::live_reads::album_selection::LiveAlbumSelection",
     "bae_views::search::LiveLibrarySearch",
     "bae_bridge::live_reads::LiveReleaseFiles",
     "bae_bridge::live_reads::LiveStorageSelection",
-    "bae_bridge::live_reads::detail_snapshot::LiveDetail",
+    "bae_bridge_shared::live_reads::detail_snapshot::LiveDetail",
     "bae_bridge::live_reads::import_candidate::LiveImportCandidate",
     "bae_store::live_query::values::LiveValues",
     "bae_store::live_query::CancellableLiveQuery",
@@ -559,14 +560,14 @@ task_types = [
     # values and writer, the state it says, and the call objects the app makes for
     # each setup, open, close or apply, plus a task the runtime aborts when it is
     # dropped.
-    "bae_bridge::fast_value_stream::StreamPulls",
-    "bae_bridge::fast_value_stream::ProgressStream",
-    "bae_bridge::fast_value_stream::StreamValues",
-    "bae_bridge::fast_value_stream::StreamWriter",
+    "bae_bridge_shared::fast_value_stream::StreamPulls",
+    "bae_bridge_shared::fast_value_stream::ProgressStream",
+    "bae_bridge_shared::fast_value_stream::StreamValues",
+    "bae_bridge_shared::fast_value_stream::StreamWriter",
     "bae_bridge::screens::setup::SetupStateWatch",
     "bae_bridge::screens::setup::SetupStateWriter",
     # One subscriber's pulls of what a watch channel holds.
-    "bae_bridge::watched_values::WatchedValues",
+    "bae_bridge_shared::watched_values::WatchedValues",
     # An outside answer's pulls, with a live read of the library to answer with.
     "bae_bridge::app_services::answer_watch::AnswerWatch",
     # The live read of the library that an answer watch moves to what the
@@ -576,7 +577,7 @@ task_types = [
     "bae_bridge::screens::setup::BridgeLibraryOpening",
     "bae_bridge::screens::closing::BridgeLibraryClosing",
     "bae_bridge::screens::applying::BridgeCatalogApply",
-    "bae_bridge::operation_runtime::AbortOnDrop",
+    "bae_bridge_shared::operation_runtime::AbortOnDrop",
     # A guard that stops one save or one setup call's work when its call is
     # dropped, and one pin's transfer.
     "bae_transfers::transfers::save_encoder::CancelSaveOnDrop",
@@ -599,7 +600,7 @@ task_types = [
 "bae_bridge::screens::setup::SetupSteps" = "bae_bridge::screens::setup::SetupFeed"
 # Where one call writes how far it has got: the send end of the progress
 # stream the app last took.
-"bae_bridge::fast_value_stream::ProgressWriter" = "bae_bridge::fast_value_stream::ProgressStream"
+"bae_bridge_shared::fast_value_stream::ProgressWriter" = "bae_bridge_shared::fast_value_stream::ProgressStream"
 # A watch on every release's progress.
 "bae_transfers::release_transfers::ReleaseTransfersWatch" = "bae_transfers::release_transfers::ReleaseTransfers"
 # One read's fetch from storage, counted in the storage fetches while it
@@ -631,7 +632,7 @@ task_types = [
 "bae_import::identification::handle::ShownCandidate" = "bae_import::identification::handle::IdentificationHandle"
 # The screen's handle on one list's view: the rows on screen it sends the
 # view's task, and the window's rows the task sends back.
-"bae_bridge::lists::view::ListViewHandle" = "bae_bridge::lists::view::ListView"
+"bae_bridge_shared::lists::view::ListViewHandle" = "bae_bridge_shared::lists::view::ListView"
 # One request a rate limiter let through, settled against the limiter.
 "bae_catalogs::rate_limiter::Admitted" = "bae_catalogs::rate_limiter::RateLimiter"
 # One reader of a sparse buffer, with its own slot in the buffer's demands.
@@ -718,7 +719,7 @@ task_types = [
 # The app makes a cancel for each call it may stop while the call runs, and
 # the call takes the cancel's signal with the guard that sends it when the
 # call's future drops.
-"bae-bridge/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
+"bae-bridge-shared/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
 # The app makes a turn for each picture it asks for and changes it while
 # the call runs.
 "bae-bridge/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
@@ -921,7 +922,7 @@ task_types = [
     "BridgeLibraryOpening::new",
     "BridgeLibrarySetup::new",
 ]
-"bae-bridge/src/fast_value_stream.rs" = [
+"bae-bridge-shared/src/fast_value_stream.rs" = [
     "ProgressStream::new",
     "StreamPulls::new",
     "StreamValues::new",
@@ -929,7 +930,7 @@ task_types = [
 ]
 "bae-bridge/src/local_time_zone.rs" = ["HostZone::new"]
 "bae-bridge/src/oauth.rs" = ["NativeOAuthPresenter::new"]
-"bae-bridge/src/operation_runtime.rs" = ["OperationRuntime::new"]
+"bae-bridge-shared/src/operation_runtime.rs" = ["OperationRuntime::new"]
 "bae-bridge/src/screens/setup.rs" = ["SetupStateWatch::new"]
 "bae-bridge/src/signals.rs" = ["ArtworkAnalyzerAdapter::new"]
 "bae-cast/src/airplay/ap2_session.rs" = ["Ap2Session::start"]
@@ -1402,9 +1403,9 @@ reason = "sends an HTTP request through the client's `execute`"
 # here to call one of these runs, which the typed lint checks in the types.
 [async_exports]
 runs = [
-    "bae_bridge::operation_runtime::OperationRuntime::run",
-    "bae_bridge::operation_runtime::OperationRuntime::run_to_completion",
-    "bae_bridge::fast_value_stream::StreamPulls::next",
+    "bae_bridge_shared::operation_runtime::OperationRuntime::run",
+    "bae_bridge_shared::operation_runtime::OperationRuntime::run_to_completion",
+    "bae_bridge_shared::fast_value_stream::StreamPulls::pull",
     "bae_bridge::handle::AppHandle::run_exported",
 ]
 

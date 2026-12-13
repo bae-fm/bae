@@ -52,19 +52,19 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.androidMenuColor
 import fm.bae.app.ui.components.dialogPane
 import kotlinx.coroutines.Dispatchers
-import uniffi.bae_bridge.BridgeDropboxLocation
-import uniffi.bae_bridge.BridgeFolderLabel
 import uniffi.bae_bridge.BridgeHistoryMember
 import uniffi.bae_bridge.BridgeHistoryShown
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeListCountExtra
-import uniffi.bae_bridge.BridgeStorageLocation
-import uniffi.bae_bridge.BridgeSyncCause
-import uniffi.bae_bridge.BridgeSyncFix
-import uniffi.bae_bridge.BridgeSyncShown
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
+import uniffi.bae_bridge_shared.BridgeDropboxLocation
+import uniffi.bae_bridge_shared.BridgeFolderLabel
+import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeSyncCause
+import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeSyncShown
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 import java.time.Duration
 
 // What the shots share: the surfaces a screen, a sheet and a dialog are drawn on, and the data

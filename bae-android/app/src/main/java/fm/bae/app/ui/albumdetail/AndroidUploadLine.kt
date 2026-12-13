@@ -18,8 +18,8 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeReleaseStorageBand
-import uniffi.bae_bridge.BridgeUploadProgress
-import uniffi.bae_bridge.bridgeUploadActivityKey
+import uniffi.bae_bridge_shared.BridgeUploadProgress
+import uniffi.bae_bridge_shared.bridgeUploadActivityKey
 
 /** The release's upload line over its download control. */
 @Composable

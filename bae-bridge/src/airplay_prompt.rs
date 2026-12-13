@@ -39,7 +39,7 @@ impl NativeCodePrompt {
 #[async_trait::async_trait]
 impl bae_cast::CodePrompt for NativeCodePrompt {
     async fn code(&self, request: bae_cast::CodeRequest) -> Result<String, Bug> {
-        crate::host_calls::host_call_async(
+        bae_bridge_shared::host_calls::host_call_async(
             |bug| self.diagnostics.panicked(bug),
             "ask for an AirPlay receiver's code",
             self.callback.code(BridgeAirPlayCodeRequest::from_core(request)),
@@ -48,7 +48,7 @@ impl bae_cast::CodePrompt for NativeCodePrompt {
     }
 
     async fn owner_deciding(&self, deciding: bool) -> Result<(), Bug> {
-        crate::host_calls::host_call_async(
+        bae_bridge_shared::host_calls::host_call_async(
             |bug| self.diagnostics.panicked(bug),
             "tell that an AirPlay receiver's owner is deciding",
             self.callback.owner_deciding(deciding),

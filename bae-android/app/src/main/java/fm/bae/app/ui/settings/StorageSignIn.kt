@@ -26,8 +26,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
-import uniffi.bae_bridge.BridgeCancellation
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.StorageSignIn")
 

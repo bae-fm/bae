@@ -10,8 +10,8 @@ import fm.bae.app.data.LiveQueryState
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeReleaseStorageBand
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 /** How many list items stand above the track list: the header and the transfer lines' place. */
 internal const val LEADING_ITEMS = 2

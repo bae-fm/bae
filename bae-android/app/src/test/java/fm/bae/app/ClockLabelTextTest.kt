@@ -5,7 +5,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeDurationClock
 import java.util.Locale
 
 /** A label's [ClockText] renders a clock again only when the clock or the locale changes. */

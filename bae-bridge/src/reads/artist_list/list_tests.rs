@@ -2,7 +2,7 @@
 //! statement for each term a sort can lead with.
 
 use super::*;
-use crate::types::BridgeSortDirection;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_store::test_fixtures::query_plan::PlanOf;
 
 /// Each window statement, the index leading with its first term, and that

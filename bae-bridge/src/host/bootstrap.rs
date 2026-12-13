@@ -1,6 +1,7 @@
 use super::*;
 use crate::types::*;
-use crate::BridgeCancellation;
+use bae_bridge_shared::BridgeCancellation;
+use bae_bridge_shared::BridgeReplacedBy;
 
 /// The app's hold on a running join: cancel it before its request is sent,
 /// or ask it to check for approval often while its waiting screen shows.
@@ -72,7 +73,7 @@ impl BridgeHost {
         self: Arc<Self>,
         library_id: String,
     ) -> Result<(), BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         self.operations
             .clone()
             .run("BridgeHost.forget_saved_restore_code", move || async move {
@@ -128,7 +129,7 @@ impl BridgeHost {
         opening: Arc<crate::BridgeLibraryOpening>,
         cancellation: Arc<BridgeCancellation>,
     ) -> Result<BridgeBootstrapResult, BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let report = opening.report();
         let (cancel, _cancel_on_drop) = cancellation.watched();
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
@@ -175,7 +176,7 @@ impl BridgeHost {
         setup: Arc<crate::BridgeLibrarySetup>,
         cancellation: Arc<BridgeCancellation>,
     ) -> Result<BridgeBootstrapResult, BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let cancellable = bae_app_base::replacement_cancellable(by.into_core());
         let (cancel, _cancel_on_drop) = cancellation.watched();
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
@@ -213,7 +214,7 @@ impl BridgeHost {
         setup: Arc<crate::BridgeLibrarySetup>,
         cancellation: Arc<BridgeCancellation>,
     ) -> Result<BridgeBootstrapResult, BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let (cancel, _cancel_on_drop) = cancellation.watched();
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
         self.operations
@@ -288,7 +289,7 @@ impl BridgeHost {
         setup: Arc<crate::BridgeLibrarySetup>,
         control: Arc<BridgeJoinControl>,
     ) -> Result<BridgeBootstrapResult, BridgeError> {
-        let joiner = crate::from_app::name(&name)?;
+        let joiner = bae_bridge_shared::from_app::name(&name)?;
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
         self.operations
             .clone()
@@ -402,7 +403,7 @@ impl BridgeHost {
         self: Arc<Self>,
         library_id: String,
     ) -> Result<(), BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         self.operations
             .clone()
             .run("BridgeHost.discard_unfinished_installation", move || async move {
@@ -509,7 +510,7 @@ impl BridgeHost {
     ) -> Result<Arc<BridgeDeviceReset>, BridgeError> {
         Ok(Arc::new(BridgeDeviceReset {
             host: self,
-            store: crate::from_app::store(&library_id)?,
+            store: bae_bridge_shared::from_app::store(&library_id)?,
             device_name,
         }))
     }

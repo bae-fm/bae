@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeException
 
 /** The welcome's saved codes are read from coven, and a delete removes one from this phone and reads them again. */
 @RunWith(BaeRobolectricTestRunner::class)

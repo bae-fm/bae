@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeInviteAccess
 import uniffi.bae_bridge.BridgeInviteLifetime
 import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 private val logger = BaeLogger("bae.InviteDialog")
 

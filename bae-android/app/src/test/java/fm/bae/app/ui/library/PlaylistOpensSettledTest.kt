@@ -32,7 +32,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
 import uniffi.bae_bridge.BridgePlaylistHead
@@ -43,6 +42,7 @@ import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PlaylistEntriesSubscription
 import uniffi.bae_bridge.PlaylistHeadSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
+import uniffi.bae_bridge_shared.BridgeException
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 

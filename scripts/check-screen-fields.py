@@ -289,19 +289,22 @@ def in_pattern(tokens, dot: int) -> bool:
 
 # Kotlin
 
-BINDINGS_PACKAGE = "uniffi/bae_bridge/"
+# The package of each component of the bridge's library, one of which declares
+# a field's type.
+BINDINGS_PACKAGES = ("uniffi/bae_bridge/", "uniffi/bae_bridge_shared/")
 
 
 def kotlin_reads(fields: list[dict], classes: list[Path]) -> set[str]:
     by_member = {}
     for field in fields:
-        owner = BINDINGS_PACKAGE + field["type"]
+        declared = field["type"]
         if field["variant"] is not None:
-            owner += "$" + field["variant"]
+            declared += "$" + field["variant"]
         name = field["property"]
         getter = name if name[:2] == "is" and name[2:3].isupper() else "get" + upper_first(name)
-        by_member[(owner, getter)] = field["id"]
-        by_member[(owner, f"component{field['position'] + 1}")] = field["id"]
+        for package in BINDINGS_PACKAGES:
+            by_member[(package + declared, getter)] = field["id"]
+            by_member[(package + declared, f"component{field['position'] + 1}")] = field["id"]
 
     read = set()
     for path in classes:

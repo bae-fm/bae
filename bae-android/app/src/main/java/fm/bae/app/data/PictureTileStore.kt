@@ -5,7 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
 
 /**
  * The tiles of the pictures a viewer zooms: their levels, and each tile decoded at its own size on a bounded

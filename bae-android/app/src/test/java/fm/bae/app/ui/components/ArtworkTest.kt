@@ -25,8 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeLibraryImageType
 import java.io.IOException
 
 /**

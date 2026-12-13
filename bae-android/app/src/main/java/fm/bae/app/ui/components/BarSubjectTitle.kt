@@ -23,9 +23,9 @@ import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistSummary
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 /** The tag the bar's title carries, which tests find it by. */
 const val BAR_SUBJECT_TAG = "BarSubjectTitle"

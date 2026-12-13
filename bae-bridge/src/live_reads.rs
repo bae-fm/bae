@@ -5,7 +5,6 @@
 
 mod album_selection;
 mod detail;
-mod detail_snapshot;
 #[cfg(desktop)]
 mod import_candidate;
 #[cfg(desktop)]
@@ -16,15 +15,17 @@ mod storage_inspector;
 
 pub use album_selection::{AlbumSelectionSnapshot, LiveAlbumSelection};
 pub use detail::*;
-pub use detail_snapshot::{DetailSnapshot, LiveDetail};
 #[cfg(desktop)]
 pub use import_candidate::LiveImportCandidate;
 
 /// One of the import pane's reads of a candidate's draft, read live by key.
 /// The pane's head of the same candidate is [`LiveImportCandidate`].
 #[cfg(desktop)]
-pub type LiveImportCandidatePart<Value> =
-    crate::live_reads::LiveDetail<Value, bae_import::CandidateKey, bae_import::ImportError>;
+pub type LiveImportCandidatePart<Value> = bae_bridge_shared::live_reads::LiveDetail<
+    Value,
+    bae_import::CandidateKey,
+    bae_import::ImportError,
+>;
 /// The head of a folder that failed validation, read live by key.
 #[cfg(desktop)]
 pub type LiveInvalidCandidateHead = LiveImportCandidatePart<bae_import::triage::InvalidRow>;
@@ -62,24 +63,6 @@ pub use storage_inspector::*;
 use bae_app_base::LibraryManager;
 use bae_store::live_query::LiveRead;
 use bae_views::LibraryViews;
-
-/// A live read that follows the request set on it: `query` starts with no
-/// request, a new request points it at that, and each value it reads becomes
-/// a snapshot of the request it was read for.
-pub(crate) fn follow_request<Request, Projection, Snapshot>(
-    library: &LibraryManager,
-    query: coven::ReconfigurableLiveQuery<Option<Request>, Projection, bae_store::DbError>,
-    snapshot: impl Fn(&Option<Request>, Projection) -> Snapshot + Send + 'static,
-) -> LiveRead<Option<Request>, Snapshot>
-where
-    Projection: Clone + PartialEq + Send + 'static,
-    Snapshot: Send + 'static,
-    Request: Clone + PartialEq + Send + Sync + 'static,
-{
-    LiveRead::new(library.until_closed(query), move |read, projection| {
-        Some(snapshot(read.request, projection))
-    })
-}
 
 /// A live read of the rows of the selected releases the Storage Manager list
 /// holds. The selection changes in place through [`LiveRead::set`].
@@ -121,14 +104,14 @@ pub type LiveFolderImages =
 /// nothing.
 #[cfg(desktop)]
 pub type LiveReleaseFiles = LiveRead<
-    Option<crate::types::BridgeReleaseFilesRequest>,
-    crate::types::BridgeReleaseFilesSnapshot,
+    Option<bae_bridge_shared::BridgeReleaseFilesRequest>,
+    bae_bridge_shared::BridgeReleaseFilesSnapshot,
 >;
 
 /// A live read of a release's gallery: the pictures of its files, its embedded
 /// pictures and its catalogs, each with the request it answers. The request
 /// changes in place through [`LiveRead::set`]; `None` reads nothing.
 pub type LiveReleaseGallery = LiveRead<
-    Option<crate::types::BridgeReleaseGalleryRequest>,
-    crate::types::BridgeReleaseGallerySnapshot,
+    Option<bae_bridge_shared::BridgeReleaseGalleryRequest>,
+    bae_bridge_shared::BridgeReleaseGallerySnapshot,
 >;

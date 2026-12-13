@@ -27,7 +27,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.PersonPicture
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 /** The side of the picture on a person's card in the merge preview. */
 private val CARD_PICTURE = 28.dp

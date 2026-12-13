@@ -2,7 +2,7 @@ package fm.bae.app
 
 import android.content.Context
 import android.icu.text.ListFormatter
-import uniffi.bae_bridge.BridgeCreditRole
+import uniffi.bae_bridge_shared.BridgeCreditRole
 
 // A credit's role in the person's language. Mirrors macOS's `BridgeCreditRole+Text`.
 

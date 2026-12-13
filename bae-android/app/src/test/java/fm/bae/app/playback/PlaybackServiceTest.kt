@@ -43,12 +43,9 @@ import uniffi.bae_bridge.BridgeAlbumReleaseChoicesSnapshot
 import uniffi.bae_bridge.BridgeAlbumReleaseSnapshot
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeAlbumTrackListSnapshot
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePersonEditText
-import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonEditTextSnapshot
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonHeadSnapshot
@@ -80,6 +77,9 @@ import uniffi.bae_bridge.WorkPartsSubscription
 import uniffi.bae_bridge.WorkReleasesSubscription
 import uniffi.bae_bridge.WorkSectionsSubscription
 import uniffi.bae_bridge.WorkTracksSubscription
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgePersonEditTextRequest
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])

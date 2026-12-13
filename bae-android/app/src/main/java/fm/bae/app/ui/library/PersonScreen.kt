@@ -40,8 +40,8 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.PulledSubscription
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
-import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgeWebLink
+import uniffi.bae_bridge_shared.BridgePersonSectionKind
 
 /**
  * A person's page: an artist's, a composer's or any credited person's. The bar shows the person's small picture and

@@ -28,8 +28,8 @@ import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.STEP_LINE_MAX_WIDTH
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
-import uniffi.bae_bridge.BridgeBootstrapStatus
-import uniffi.bae_bridge.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
+import uniffi.bae_bridge_shared.BridgeBootstrapStep
 
 /**
  * The counted step a restore, join or reset runs, opening or loading, over a

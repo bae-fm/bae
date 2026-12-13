@@ -11,8 +11,8 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeListCount
+import uniffi.bae_bridge_shared.BridgeException
 
 private const val MAXIMUM_LIST_PAGES = 12
 

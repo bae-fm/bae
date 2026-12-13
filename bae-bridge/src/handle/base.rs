@@ -172,15 +172,15 @@ forward! { AppHandle: async this => {
     /// a pick of `anchor_id`. A track that two rows show comes at its first
     /// row. When the list lacks the anchor, the method returns only the
     /// target.
-    fn track_ids_between(list: crate::types::BridgeTrackList, anchor_id: String, target_id: String) -> Vec<String> {
-        this.services.track_ids_between(list.into_core()?, anchor_id, target_id).await.map_err(BridgeError::from)
+    fn track_ids_between(list: bae_bridge_shared::BridgeTrackList, anchor_id: String, target_id: String) -> Vec<String> {
+        this.services.track_ids_between(crate::pick_list(list)?, anchor_id, target_id).await.map_err(BridgeError::from)
     }
 
     /// The tracks a person picked in `list`, each once, in the order the
     /// list shows them, the picks it no longer shows after them in their
     /// release's order: what a drop of picked tracks puts where they land.
-    fn picked_tracks_in_order(list: crate::types::BridgeTrackList, track_ids: Vec<String>) -> Vec<String> {
-        this.services.picked_tracks_in_order(list.into_core()?, track_ids).await.map_err(BridgeError::from)
+    fn picked_tracks_in_order(list: bae_bridge_shared::BridgeTrackList, track_ids: Vec<String>) -> Vec<String> {
+        this.services.picked_tracks_in_order(crate::pick_list(list)?, track_ids).await.map_err(BridgeError::from)
     }
 
     /// Resolve a list of IDs (album or track) to track IDs.
@@ -302,36 +302,36 @@ forward! { AppHandle: async this => {
         release_id: String,
         start_track_id: Option<String>,
         shuffle: bool,
-    ) -> crate::types::BridgePlayOutcome {
+    ) -> bae_bridge_shared::BridgePlayOutcome {
         let played =
             this.services.playback_play_release(release_id, start_track_id, shuffle).await?;
-        Ok(crate::types::BridgePlayOutcome::from_core(played))
+        Ok(bae_bridge_shared::BridgePlayOutcome::from_core(played))
     }
 
     /// Play several releases one after another, in the order given.
-    fn play_releases(release_ids: Vec<String>) -> crate::types::BridgePlayOutcome {
+    fn play_releases(release_ids: Vec<String>) -> bae_bridge_shared::BridgePlayOutcome {
         let played = this.services.playback_play_releases(release_ids).await?;
-        Ok(crate::types::BridgePlayOutcome::from_core(played))
+        Ok(bae_bridge_shared::BridgePlayOutcome::from_core(played))
     }
 
     /// Play `track_ids` in that order, from the one at `start_index`.
-    fn play_tracks(track_ids: Vec<String>, start_index: u32) -> crate::types::BridgePlayOutcome {
+    fn play_tracks(track_ids: Vec<String>, start_index: u32) -> bae_bridge_shared::BridgePlayOutcome {
         let played = this.services.playback_play_tracks(track_ids.into(), bae_playback::tables::TracksStart::Index(start_index as usize)).await?;
-        Ok(crate::types::BridgePlayOutcome::from_core(played))
+        Ok(bae_bridge_shared::BridgePlayOutcome::from_core(played))
     }
 
     /// Play the tracks a person picked in `list`, in the order the list shows
     /// them, from the first the library holds. The answer says nothing of
     /// picks the library lacks.
-    fn play_picked_tracks(list: crate::types::BridgeTrackList, track_ids: Vec<String>) -> crate::types::BridgePlayOutcome {
-        let played = this.services.play_picked_tracks(list.into_core()?, track_ids).await?;
-        Ok(crate::types::BridgePlayOutcome::from_core(played))
+    fn play_picked_tracks(list: bae_bridge_shared::BridgeTrackList, track_ids: Vec<String>) -> bae_bridge_shared::BridgePlayOutcome {
+        let played = this.services.play_picked_tracks(crate::pick_list(list)?, track_ids).await?;
+        Ok(bae_bridge_shared::BridgePlayOutcome::from_core(played))
     }
 
     /// Play the whole library in a new shuffle.
-    fn play_library_shuffled() -> crate::types::BridgePlayOutcome {
+    fn play_library_shuffled() -> bae_bridge_shared::BridgePlayOutcome {
         let played = this.services.playback_play_library_shuffled().await?;
-        Ok(crate::types::BridgePlayOutcome::from_core(played))
+        Ok(bae_bridge_shared::BridgePlayOutcome::from_core(played))
     }
 
     /// The person dismissed the failure notice: clear the failure that the
@@ -462,12 +462,12 @@ impl AppHandle {
     /// order the list shows them, and return how many tracks it added.
     pub async fn add_picked_to_queue(
         self: std::sync::Arc<Self>,
-        list: crate::types::BridgeTrackList,
+        list: bae_bridge_shared::BridgeTrackList,
         track_ids: Vec<String>,
     ) -> Result<u32, BridgeError> {
         let services = self.services.clone();
         self.run_exported("AppHandle.add_picked_to_queue", move |_| async move {
-            Ok(services.add_picked_to_queue(list.into_core()?, track_ids).await? as u32)
+            Ok(services.add_picked_to_queue(crate::pick_list(list)?, track_ids).await? as u32)
         })
         .await
     }
@@ -487,12 +487,12 @@ impl AppHandle {
     /// the order the list shows them, and return how many tracks it added.
     pub async fn add_picked_next(
         self: std::sync::Arc<Self>,
-        list: crate::types::BridgeTrackList,
+        list: bae_bridge_shared::BridgeTrackList,
         track_ids: Vec<String>,
     ) -> Result<u32, BridgeError> {
         let services = self.services.clone();
         self.run_exported("AppHandle.add_picked_next", move |_| async move {
-            Ok(services.add_picked_next(list.into_core()?, track_ids).await? as u32)
+            Ok(services.add_picked_next(crate::pick_list(list)?, track_ids).await? as u32)
         })
         .await
     }
@@ -610,7 +610,7 @@ impl AppHandle {
 fn parsed_queue_entry_id(entry_id: &str) -> Result<QueueEntryId, BridgeError> {
     entry_id.parse().map_err(|e| {
         BridgeError::diagnostic(
-            crate::types::BridgeErrorCategory::Internal,
+            bae_bridge_shared::BridgeErrorCategory::Internal,
             format!("queue entry id {entry_id:?} is not one the queue hands out: {e}"),
         )
     })

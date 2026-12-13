@@ -7,7 +7,6 @@ import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
@@ -39,6 +38,7 @@ import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.SyncingSubscription
 import uniffi.bae_bridge.UploadingLineSubscription
+import uniffi.bae_bridge_shared.BridgeException
 
 /** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
 internal class FakeFastValueStream : FastValueStream(NoHandle) {

@@ -18,9 +18,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleasePlayability
+import uniffi.bae_bridge_shared.BridgeOtherDevice
 
 /**
  * The album page draws its transfer row when core says the release's storage has transfer lines, and plays

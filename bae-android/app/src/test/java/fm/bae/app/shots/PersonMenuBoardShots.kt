@@ -32,12 +32,12 @@ import fm.bae.app.ui.library.PlaylistRows
 import fm.bae.app.ui.library.WhoseMenu
 import fm.bae.app.ui.library.historyEmptyText
 import org.junit.Test
-import uniffi.bae_bridge.BridgeDropboxLocation
 import uniffi.bae_bridge.BridgeHistoryShown
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeDropboxLocation
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /**
  * The shots of the person's menu and the ⋮ menu over the library, and of the Libraries, Playlists and History screens,

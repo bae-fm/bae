@@ -16,12 +16,12 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeSyncIndicator
-import uniffi.bae_bridge.BridgeSyncShown
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
 import uniffi.bae_bridge.BridgeTransferBatch
 import uniffi.bae_bridge.BridgeUploadQueueActivity
+import uniffi.bae_bridge_shared.BridgeSyncShown
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** An open library pulls its sync status and activity into the stores its screens read, each value as it comes. */
 @RunWith(BaeRobolectricTestRunner::class)

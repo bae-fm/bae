@@ -26,10 +26,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import uniffi.bae_bridge.BridgeCoverImageSource
-import uniffi.bae_bridge.BridgeGallerySource
 import uniffi.bae_bridge.BridgePictureTiles
 import uniffi.bae_bridge.BridgeTileLevel
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeGallerySource
 import java.util.Collections
 
 /** What the gallery's zoom promises: it draws the level the screen's pixels need, keeps the picture over the page, and

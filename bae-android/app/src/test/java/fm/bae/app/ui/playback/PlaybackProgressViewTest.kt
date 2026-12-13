@@ -20,9 +20,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge_shared.BridgeDurationClock
 import java.time.Duration
 
 @RunWith(BaeRobolectricTestRunner::class)

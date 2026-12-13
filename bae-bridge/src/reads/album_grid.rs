@@ -2,9 +2,9 @@
 //! and selection, and an album as a media browser's item shows it.
 
 use crate::types::{
-    BridgeAlbum, BridgeAlbumPlace, BridgeCreditLine, BridgeLibraryBrowseSection,
-    BridgeSortCriterion,
+    BridgeAlbum, BridgeAlbumPlace, BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
+use bae_bridge_shared::BridgeCreditLine;
 use bae_records::records::fragments::AlbumSummary;
 use bae_store::list_windows::OrderKey;
 use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
@@ -34,7 +34,7 @@ coven::fragment!(
     record BridgeAlbumAppearance {
         album: crate::types::BridgeAlbum = crate::reads::album_grid::album_of(summary)?,
         primary_release_unplayable,
-        display_artist_line: Option<crate::types::BridgeCreditLine> =
+        display_artist_line: Option<bae_bridge_shared::BridgeCreditLine> =
             crate::reads::album_grid::own_artist_line(summary)?,
     },
     r#"

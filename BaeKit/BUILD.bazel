@@ -36,7 +36,7 @@ parallel_swift_library(
     name = "BaeBridge",
     target_compatible_with = APPLE_ONLY,
     srcs = ["Sources/BaeBridge/BaeBridgeBootstrap.swift"] + select({
-        "@platforms//os:ios": ["//bazel/ios:bae_bridge_ios.swift"],
+        "@platforms//os:ios": ["//bazel/ios:bindings"],
         "//conditions:default": ["//bazel/macos:bindings"],
     }),
     copts = [
@@ -45,8 +45,9 @@ parallel_swift_library(
         "-DSWIFT_PACKAGE",
     ],
     module_name = "BaeBridge",
-    # The bootstrap file and the platform's bindings.
-    source_count = 2,
+    # The bootstrap file and the platform's bindings, one file for each of the
+    # bridge's components.
+    source_count = 3,
     visibility = ["//BaeKit:__subpackages__"],
     deps = select({
         "@platforms//os:ios": [

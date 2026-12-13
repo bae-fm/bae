@@ -1,7 +1,7 @@
 //! The import pane's live read of where one candidate stands, which tells the
 //! identification queue which candidate the pane shows.
 
-use crate::live_reads::LiveDetail;
+use bae_bridge_shared::live_reads::LiveDetail;
 use bae_import::identification::ShownCandidate;
 use bae_import::{CandidateKey, ImportCandidateHead, ImportError};
 use bae_store::live_query::LiveQueryError;
@@ -42,7 +42,7 @@ impl LiveImportCandidate {
     pub async fn next(
         &self,
     ) -> Result<
-        crate::live_reads::DetailSnapshot<ImportCandidateHead, CandidateKey>,
+        bae_bridge_shared::live_reads::DetailSnapshot<ImportCandidateHead, CandidateKey>,
         LiveQueryError<ImportError>,
     > {
         self.read.next().await

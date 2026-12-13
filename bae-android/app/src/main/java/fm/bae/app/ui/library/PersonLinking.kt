@@ -35,8 +35,8 @@ import kotlinx.coroutines.delay
 import uniffi.bae_bridge.BridgeCatalogArtistMatch
 import uniffi.bae_bridge.BridgeCatalogSays
 import uniffi.bae_bridge.BridgeCatalogSearchState
-import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
 /**
  * The screen that links [head]'s person to a record of [catalog]: its field, with the person's name typed in, finds

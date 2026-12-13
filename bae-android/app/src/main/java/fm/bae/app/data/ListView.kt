@@ -6,9 +6,9 @@ import androidx.compose.runtime.setValue
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeListCount
+import uniffi.bae_bridge_shared.BridgeException
 
 /** One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start]. */
 data class ListViewDelivery<Row>(

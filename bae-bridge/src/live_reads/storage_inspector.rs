@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::reads::storage_inspector;
+use bae_bridge_shared::live_reads::detail_read;
 use bae_store::Store;
 
 /// The Storage Manager inspector's release as it changes, read for the id the
@@ -13,7 +14,7 @@ use bae_store::Store;
 pub fn subscribe_storage_inspector(
     library: &LibraryManager,
     store: &Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeStorageInspector> {
+) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeStorageInspector> {
     detail_read(library, storage_inspector::subscribe_storage_inspector(store, None), |inspector| {
         inspector
     })
@@ -27,6 +28,6 @@ pub fn subscribe_storage_inspector(
 pub fn subscribe_storage_file(
     library: &LibraryManager,
     store: &Store,
-) -> crate::live_reads::LiveDetail<crate::types::BridgeFile> {
+) -> bae_bridge_shared::live_reads::LiveDetail<bae_bridge_shared::BridgeFile> {
     detail_read(library, storage_inspector::subscribe_storage_file(store, None), |file| file)
 }

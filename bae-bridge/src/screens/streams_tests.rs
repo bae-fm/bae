@@ -1,5 +1,5 @@
 use super::*;
-use crate::fast_value_stream::StreamValues;
+use bae_bridge_shared::fast_value_stream::StreamValues;
 
 /// The files being sent together are in their stream only while any is
 /// being sent: a total with no bar holds nothing.

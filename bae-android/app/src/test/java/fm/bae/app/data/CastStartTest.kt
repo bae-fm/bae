@@ -20,9 +20,9 @@ import uniffi.bae_bridge.BridgeAirPlayCodeAsked
 import uniffi.bae_bridge.BridgeAirPlayCodeRefused
 import uniffi.bae_bridge.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(BaeRobolectricTestRunner::class)

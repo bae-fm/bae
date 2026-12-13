@@ -40,8 +40,6 @@ import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLinksMenu
-import uniffi.bae_bridge.BridgeLookupCatalog
-import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonHead
@@ -57,6 +55,8 @@ import uniffi.bae_bridge.BridgeTextMenu
 import uniffi.bae_bridge.BridgeTextMenuRow
 import uniffi.bae_bridge.BridgeTextRowState
 import uniffi.bae_bridge.BridgeWebLink
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeOtherName
 
 /** The shots of a person's editor and pictures screen, drawn as their boards draw them. */
 class PersonEditBoardShots : BaeBoardShot() {

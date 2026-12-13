@@ -10,10 +10,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import uniffi.bae_bridge.AppHandle
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgePlayOutcome
 import kotlin.coroutines.Continuation
 
 /** The counted handle counts each call from its start until it returns to its caller, however it returns. */

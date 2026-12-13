@@ -15,10 +15,10 @@ import fm.bae.app.uitest.UiTestLaunch
 import io.crates.keyring.Keyring
 import uniffi.bae_bridge.BridgeAppDir
 import uniffi.bae_bridge.BridgeDiagnostics
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.setTemporaryDirectory
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import java.io.File
 
 private const val TAG = "bae.BaeApp"

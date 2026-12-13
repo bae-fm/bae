@@ -6,9 +6,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCreditJoin
-import uniffi.bae_bridge.BridgeCreditLine
-import uniffi.bae_bridge.BridgeCreditedName
+import uniffi.bae_bridge_shared.BridgeCreditJoin
+import uniffi.bae_bridge_shared.BridgeCreditLine
+import uniffi.bae_bridge_shared.BridgeCreditedName
 
 /**
  * A credit line in the person's language: a recognized join is worded from the catalog, a join bae

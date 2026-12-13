@@ -89,8 +89,8 @@ pub(crate) const SHEET_REFUSED_UNREADABLE_KEY: &str = "core.import.sheet.refused
 /// A surface that names the catalogs describing something reads them in this
 /// order, so the order is core's and no surface states it again.
 #[cfg_attr(desktop, uniffi::export)]
-pub fn bridge_catalogs() -> Vec<crate::types::BridgeCatalog> {
-    bae_catalogs::catalog::Catalog::ALL.map(crate::types::BridgeCatalog::from_core).to_vec()
+pub fn bridge_catalogs() -> Vec<bae_bridge_shared::BridgeCatalog> {
+    bae_catalogs::catalog::Catalog::ALL.map(bae_bridge_shared::BridgeCatalog::from_core).to_vec()
 }
 
 /// Phase-0 preparation step, mirroring bae-import's `PrepareStep`. The UI

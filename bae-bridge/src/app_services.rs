@@ -950,11 +950,13 @@ pub use person_source_menus::{
     SourcePictureSections,
 };
 mod picture_tiles;
+pub(crate) use picture_tiles::tiled_picture;
 #[cfg(desktop)]
 pub use picture_tiles::OutsidePicture;
 pub use picture_tiles::TiledPicture;
 mod playback_reads;
 mod track_lists;
+pub(crate) use track_lists::pick_list;
 pub use track_lists::{PickList, PickedTracksError};
 mod queue_reads;
 #[cfg(desktop)]

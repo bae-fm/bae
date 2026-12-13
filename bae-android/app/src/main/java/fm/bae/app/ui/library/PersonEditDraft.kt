@@ -5,9 +5,9 @@ import uniffi.bae_bridge.BridgeLanguageTextEdit
 import uniffi.bae_bridge.BridgeLinksEdit
 import uniffi.bae_bridge.BridgeNameChange
 import uniffi.bae_bridge.BridgeNameEdit
-import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.BridgePersonSource
+import uniffi.bae_bridge_shared.BridgeOtherName
 
 /** The key of the first name the person added in this editor; the key of the next ends in its position. */
 private const val ADDED_KEY = "added:"

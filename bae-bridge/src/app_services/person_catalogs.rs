@@ -53,7 +53,8 @@ pub type PersonSourcePicturesWatch = SourcesWatch<KeptFlags, SourcePictureSectio
 pub(super) type KeptFlags = Vec<(String, bool)>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
-pub type CatalogSearchWatch = crate::WatchedValues<CatalogSearchState, CatalogSearchState>;
+pub type CatalogSearchWatch =
+    bae_bridge_shared::WatchedValues<CatalogSearchState, CatalogSearchState>;
 
 impl PersonCatalogError {
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
@@ -167,7 +168,7 @@ impl AppServices {
             linked
                 .iter()
                 .find(|record| {
-                    record.catalog == crate::types::BridgeLookupCatalog::from_core(catalog)
+                    record.catalog == bae_bridge_shared::BridgeLookupCatalog::from_core(catalog)
                 })
                 .map(|record| record.record_id.clone())
         };
@@ -209,7 +210,7 @@ impl AppServices {
             },
             |_| {},
         )?;
-        Ok(crate::WatchedValues::new(states, stop, |state| Some(state.clone())))
+        Ok(bae_bridge_shared::WatchedValues::new(states, stop, |state| Some(state.clone())))
     }
 
     /// Link the person `person_id` to the record `record_id` in `catalog`. A

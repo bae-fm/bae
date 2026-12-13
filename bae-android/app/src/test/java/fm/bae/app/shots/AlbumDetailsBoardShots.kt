@@ -9,31 +9,31 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.credits.AndroidTrackCredits
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAudioFormat
-import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeCopyLine
 import uniffi.bae_bridge.BridgeCoveredTracks
-import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit
 import uniffi.bae_bridge.BridgeDetailsWork
-import uniffi.bae_bridge.BridgeDurationUnits
 import uniffi.bae_bridge.BridgeEditionLine
 import uniffi.bae_bridge.BridgeFactLine
-import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeNameLink
 import uniffi.bae_bridge.BridgePeopleLine
-import uniffi.bae_bridge.BridgePersonLink
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseHead
-import uniffi.bae_bridge.BridgeReleaseRecord
-import uniffi.bae_bridge.BridgeSourceAudioDescriptor
-import uniffi.bae_bridge.BridgeSourceAudioLayout
-import uniffi.bae_bridge.BridgeSourceAudioSummary
-import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeTrackRun
 import uniffi.bae_bridge.BridgeWorksHeading
+import uniffi.bae_bridge_shared.BridgeAudioFormat
+import uniffi.bae_bridge_shared.BridgeCatalog
+import uniffi.bae_bridge_shared.BridgeCreditRole
+import uniffi.bae_bridge_shared.BridgeDurationUnits
+import uniffi.bae_bridge_shared.BridgeFactTerm
+import uniffi.bae_bridge_shared.BridgePersonLink
+import uniffi.bae_bridge_shared.BridgeReleaseRecord
+import uniffi.bae_bridge_shared.BridgeSourceAudioDescriptor
+import uniffi.bae_bridge_shared.BridgeSourceAudioLayout
+import uniffi.bae_bridge_shared.BridgeSourceAudioSummary
+import uniffi.bae_bridge_shared.BridgeTermLabel
 
 /** The shots of the album page scrolled to its details and of a track's Credits, which draw what core gives, as the boards do. */
 class AlbumDetailsBoardShots : BaeBoardShot() {

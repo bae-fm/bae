@@ -4,10 +4,10 @@ use crate::test_live_reads::inspector_until as shown_until;
 use bae_app_base::test_libraries::{
     all_files_kept, connect_storage, insert_local_release_with_files, storage_library, TestLibrary,
 };
-use bae_bridge::live_reads::LiveDetail;
 use bae_bridge::{
     BridgeDownloadKind, BridgeFileDownload, BridgeStorageInspector, BridgeStorageInspectorTransfer,
 };
+use bae_bridge_shared::live_reads::LiveDetail;
 use bae_transfers::tables::worker_moves;
 use bae_transfers::DownloadRequest;
 use bae_util::test_files::TestFolder;

@@ -366,7 +366,7 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     assert_eq!(titles(&scrolled), vec!["Album 1", "Album 2"]);
 
     let descending = bae_bridge::BridgeStorageSort {
-        direction: bae_bridge::BridgeSortDirection::Descending,
+        direction: bae_bridge_shared::BridgeSortDirection::Descending,
         ..ascending
     };
     let resorted = crate::storage_list::storage_top(&services, &descending, all, 2);
@@ -414,7 +414,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     );
     let waiting = Some(bae_bridge::BridgeMoveToThisDeviceStatus::Queued);
     let release_shows = |status: Option<bae_bridge::BridgeMoveToThisDeviceStatus>| {
-        move |snapshot: &bae_bridge::live_reads::DetailSnapshot<
+        move |snapshot: &bae_bridge_shared::live_reads::DetailSnapshot<
             bae_bridge::BridgeReleaseStorageBand,
         >| {
             snapshot.value.as_ref().is_some_and(|band| {
@@ -463,7 +463,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
 
 /// Follow the inspector until it shows a value `accept` takes.
 pub(crate) async fn inspector_until(
-    inspector: &bae_bridge::live_reads::LiveDetail<bae_bridge::BridgeStorageInspector>,
+    inspector: &bae_bridge_shared::live_reads::LiveDetail<bae_bridge::BridgeStorageInspector>,
     accept: impl Fn(&bae_bridge::BridgeStorageInspector) -> bool,
 ) -> bae_bridge::BridgeStorageInspector {
     tokio::time::timeout(HANG_GUARD, async {

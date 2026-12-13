@@ -2,7 +2,7 @@
 //! subscription for each thing the editor shows, each set to the form the
 //! editor holds.
 
-use crate::types::BridgeError;
+use bae_bridge_shared::BridgeError;
 
 /// One part of a release editor as a pulled read, with the call that sets the
 /// form it reads.

@@ -10,7 +10,7 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeHearter
 import uniffi.bae_bridge.BridgeRater
-import uniffi.bae_bridge.BridgeStars
+import uniffi.bae_bridge_shared.BridgeStars
 
 /** These tests check how the album page names who rated or hearted an album and which rating a tap on a star sets. */
 @RunWith(BaeRobolectricTestRunner::class)

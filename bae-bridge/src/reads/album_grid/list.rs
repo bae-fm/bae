@@ -125,7 +125,7 @@ coven::read!(
     record Vec<BridgeLibraryBrowseSection> {
         id = person_id,
         title = name,
-        image: Option<crate::types::BridgeImageRef> =
+        image: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(person_id, image_version),
         first_position,
         album_count: u64 = checked album_count,
@@ -164,7 +164,7 @@ coven::read!(
     record Vec<BridgeLibraryBrowseSection> {
         id = person_id,
         title = name,
-        image: Option<crate::types::BridgeImageRef> =
+        image: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(person_id, image_version),
         first_position,
         album_count: u64 = checked album_count,

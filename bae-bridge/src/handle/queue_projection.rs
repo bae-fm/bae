@@ -16,19 +16,6 @@ mirror_struct! {
     fields: { bar: (crate::types::BridgeUploadBar), throughput_bps },
 }
 
-impl crate::types::BridgeUploadProgress {
-    pub(super) fn from_core(progress: bae_records::UploadProgress) -> Self {
-        let activity = crate::types::BridgeUploadActivity::from_core(progress.activity());
-        let bae_records::UploadProgress { queued, uploading } = progress;
-        Self { queued, uploading, activity }
-    }
-}
-mirror_enum! {
-    crate::types::BridgeUploadActivity = bae_records::UploadActivity,
-    from_core: pub(super) fn,
-    variants: { Uploading, Queued },
-}
-
 mirror_struct! {
     crate::types::BridgeDownloadTransferProgress = bae_transfers::DownloadTransferProgress,
     from_core: pub(crate) fn,

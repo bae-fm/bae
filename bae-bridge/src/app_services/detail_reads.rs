@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::live_reads;
-use crate::live_reads::LiveDetail;
 use crate::types::BridgeAlbumDetailRequest;
+use bae_bridge_shared::live_reads::LiveDetail;
 
 impl AppServices {
     /// The album page's head as it changes; see
@@ -68,8 +68,10 @@ impl AppServices {
     /// person or language is a new request on the same read.
     pub fn subscribe_person_edit_text(
         &self,
-    ) -> LiveDetail<crate::types::BridgePersonEditText, crate::types::BridgePersonEditTextRequest>
-    {
+    ) -> LiveDetail<
+        crate::types::BridgePersonEditText,
+        bae_bridge_shared::BridgePersonEditTextRequest,
+    > {
         live_reads::subscribe_person_edit_text(self.library.manager(), self.library.store())
     }
 

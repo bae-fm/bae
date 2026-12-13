@@ -4,16 +4,18 @@ use std::sync::PoisonError;
 use tracing::info;
 
 #[cfg(desktop)]
+use crate::types::BridgeDiscogsSaveOutcome;
+#[cfg(desktop)]
 use crate::types::BridgeServerStatus;
 use crate::types::{
-    BridgeAlbum, BridgeAlbumSearchResult, BridgeArtistSummary, BridgeComposerSummary, BridgeError,
-    BridgeGallerySource, BridgeList, BridgePagedList, BridgePreviewTarget, BridgeReleaseSummary,
-    BridgeRepeatMode, BridgeSaveSyncConfig, BridgeSearchResults, BridgeSortCriterion,
-    BridgeStorageFilter, BridgeStoreKeyState, BridgeTrack, BridgeTrackGroup,
-    BridgeUploadReleasesOutcome, BridgeWorkSummary,
+    BridgeAlbum, BridgeAlbumSearchResult, BridgeArtistSummary, BridgeComposerSummary, BridgeList,
+    BridgePagedList, BridgeReleaseSummary, BridgeRepeatMode, BridgeSaveSyncConfig,
+    BridgeSearchResults, BridgeSortCriterion, BridgeStorageFilter, BridgeStoreKeyState,
+    BridgeTrack, BridgeTrackGroup, BridgeUploadReleasesOutcome, BridgeWorkSummary,
 };
 #[cfg(desktop)]
-use crate::types::{BridgeCoverSelection, BridgeDiscogsSaveOutcome, BridgeFile};
+use bae_bridge_shared::BridgeCoverSelection;
+use bae_bridge_shared::{BridgeError, BridgeGallerySource, BridgePreviewTarget};
 
 #[derive(uniffi::Object)]
 pub struct AppHandle {
@@ -24,78 +26,13 @@ pub struct AppHandle {
     /// removes.
     root: root::RootLibrary,
     /// Where the handle's calls run, on the library's runtime.
-    runtime: crate::operation_runtime::OperationRuntime,
+    runtime: bae_bridge_shared::OperationRuntime,
     /// Where a bug in the handle's work with no caller to fail is reported.
     diagnostics: bae_diagnostics::Diagnostics,
     /// The host that opened the library: it retains the runtime that
     /// prepared coven and its session custody, and removes the library.
     host: std::sync::Arc<crate::BridgeHost>,
     session: Session,
-}
-
-/// The exported methods of `$object` that are one call into the services
-/// behind it.
-///
-/// Two shapes. An `async` method runs its body on the library's runtime,
-/// through the object's `runtime`, an
-/// [`OperationRuntime`](crate::operation_runtime::OperationRuntime), and
-/// reports a [`BridgeError`]; a `sync` one is a plain forward. Each block
-/// names the object itself — a macro's own `self` is not the caller's, so the
-/// bodies say `this`.
-///
-/// Both arms write the `#[uniffi::export]` block, because the export is a proc
-/// macro and would otherwise see the macro call rather than the methods.
-macro_rules! forward {
-    (
-        $(#[$block:meta])*
-        $object:ident: async $this:ident => {
-            $(
-                $(#[$method:meta])*
-                fn $name:ident($($arg:ident: $arg_type:ty),* $(,)?) -> $ret:ty $body:block
-            )*
-        }
-    ) => {
-        $(#[$block])*
-        #[uniffi::export(async_runtime = "tokio")]
-        impl $object {
-            $(
-                $(#[$method])*
-                pub async fn $name(
-                    self: std::sync::Arc<Self>,
-                    $($arg: $arg_type),*
-                ) -> Result<$ret, BridgeError> {
-                    let runtime = self.runtime.clone();
-                    runtime
-                        .run(concat!(stringify!($object), ".", stringify!($name)), move || {
-                            let $this = self;
-                            async move $body
-                        })
-                        .await
-                }
-            )*
-        }
-    };
-    (
-        $(#[$block:meta])*
-        $object:ident: sync $this:ident => {
-            $(
-                $(#[$method:meta])*
-                fn $name:ident($($arg:ident: $arg_type:ty),* $(,)?) $(-> $ret:ty)? $body:block
-            )*
-        }
-    ) => {
-        $(#[$block])*
-        #[uniffi::export]
-        impl $object {
-            $(
-                $(#[$method])*
-                pub fn $name(&self, $($arg: $arg_type),*) $(-> $ret)? {
-                    let $this = self;
-                    $body
-                }
-            )*
-        }
-    };
 }
 
 mod base;
@@ -340,7 +277,7 @@ impl AppHandle {
             services: AppServices::new(library.clone()),
             library,
             root,
-            runtime: crate::operation_runtime::OperationRuntime::new(
+            runtime: bae_bridge_shared::OperationRuntime::new(
                 runtime.handle().clone(),
                 diagnostics.clone(),
             ),

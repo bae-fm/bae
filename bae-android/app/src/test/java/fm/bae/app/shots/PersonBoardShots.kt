@@ -30,34 +30,34 @@ import fm.bae.app.ui.library.personMergeParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeArtistSearchResult
-import uniffi.bae_bridge.BridgeCreditRole
-import uniffi.bae_bridge.BridgeDurationClock
-import uniffi.bae_bridge.BridgeExistingPerson
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeListedTrack
-import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePerson
 import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgeMergeSection
 import uniffi.bae_bridge.BridgeMergedPage
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeOtherName
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonMember
-import uniffi.bae_bridge.BridgePersonRoleKey
 import uniffi.bae_bridge.BridgePersonSection
-import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgePersonWork
-import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge.BridgeWebLink
+import uniffi.bae_bridge_shared.BridgeCreditRole
+import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeExistingPerson
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeOtherName
+import uniffi.bae_bridge_shared.BridgePersonRoleKey
+import uniffi.bae_bridge_shared.BridgePersonSectionKind
+import uniffi.bae_bridge_shared.BridgeTermLabel
 
 /** The shots of a person's page, drawn as its boards draw it. */
 class PersonBoardShots : BaeBoardShot() {

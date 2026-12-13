@@ -2,11 +2,11 @@ package fm.bae.app
 
 import android.content.Context
 import android.icu.text.ListFormatter
-import uniffi.bae_bridge.BridgeAudioFormat
-import uniffi.bae_bridge.BridgeSourceAudioDescriptor
-import uniffi.bae_bridge.BridgeSourceAudioDifference
-import uniffi.bae_bridge.BridgeSourceAudioLayout
-import uniffi.bae_bridge.BridgeSourceAudioSummary
+import uniffi.bae_bridge_shared.BridgeAudioFormat
+import uniffi.bae_bridge_shared.BridgeSourceAudioDescriptor
+import uniffi.bae_bridge_shared.BridgeSourceAudioDifference
+import uniffi.bae_bridge_shared.BridgeSourceAudioLayout
+import uniffi.bae_bridge_shared.BridgeSourceAudioSummary
 import java.text.NumberFormat
 
 private const val HZ_PER_KHZ = 1000.0

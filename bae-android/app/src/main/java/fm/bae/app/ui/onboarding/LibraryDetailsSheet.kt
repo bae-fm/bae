@@ -25,8 +25,8 @@ import fm.bae.app.ui.settings.syncLastSyncedText
 import fm.bae.app.ui.settings.syncStatusText
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeStandingState
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeStandingState
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 import java.time.Instant
 
 /**

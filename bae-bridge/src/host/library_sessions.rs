@@ -15,7 +15,10 @@ pub(crate) trait OpenStanding: Send + Sync {
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<
-                    Output = Result<crate::BridgeLibraryStanding, crate::BridgeError>,
+                    Output = Result<
+                        bae_bridge_shared::BridgeLibraryStanding,
+                        bae_bridge_shared::BridgeError,
+                    >,
                 > + Send,
         >,
     >;
@@ -25,13 +28,13 @@ pub(crate) trait OpenStanding: Send + Sync {
 /// standing: its services, and the runtime its calls run on.
 pub(crate) struct OpenLibrary {
     services: crate::AppServices,
-    runtime: crate::operation_runtime::OperationRuntime,
+    runtime: bae_bridge_shared::OperationRuntime,
 }
 
 impl OpenLibrary {
     pub(crate) fn new(
         services: crate::AppServices,
-        runtime: crate::operation_runtime::OperationRuntime,
+        runtime: bae_bridge_shared::OperationRuntime,
     ) -> Self {
         Self { services, runtime }
     }
@@ -43,7 +46,10 @@ impl OpenStanding for OpenLibrary {
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<
-                    Output = Result<crate::BridgeLibraryStanding, crate::BridgeError>,
+                    Output = Result<
+                        bae_bridge_shared::BridgeLibraryStanding,
+                        bae_bridge_shared::BridgeError,
+                    >,
                 > + Send,
         >,
     > {
@@ -51,7 +57,9 @@ impl OpenStanding for OpenLibrary {
         Box::pin(async move {
             runtime
                 .run("AppHandle.standing", move || async move {
-                    Ok(crate::BridgeLibraryStanding::from_core(self.services.standing().await?))
+                    Ok(bae_bridge_shared::BridgeLibraryStanding::from_core(
+                        self.services.standing().await?,
+                    ))
                 })
                 .await
         })
@@ -166,7 +174,8 @@ impl LibrarySessions {
     pub(crate) async fn open_standing(
         &self,
         store: coven::StoreId,
-    ) -> Option<Result<crate::BridgeLibraryStanding, crate::BridgeError>> {
+    ) -> Option<Result<bae_bridge_shared::BridgeLibraryStanding, bae_bridge_shared::BridgeError>>
+    {
         let (library, _call) = {
             let mut sessions = self.lock();
             let (id, library) = sessions

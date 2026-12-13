@@ -101,7 +101,7 @@ elif [[ ! -f "$BRIDGE" ]]; then
 fi
 
 BINDINGS="bae-bridge/csharp-bindings-$BINDINGS_EDITION"
-"$BINDGEN" --library "$BRIDGE" --crate bae_bridge --out-dir "$BINDINGS" --no-format
+"$BINDGEN" --library "$BRIDGE" --out-dir "$BINDINGS" --no-format
 rm -rf "$RUN_DIR/publish"
 dotnet publish bae-avalonia/bae-avalonia.csproj \
     --framework net8.0 --configuration "$CONFIG" --runtime "$RID" --self-contained true \

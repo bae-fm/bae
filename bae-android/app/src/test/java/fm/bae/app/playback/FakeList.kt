@@ -6,7 +6,6 @@ import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSummary
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
@@ -15,6 +14,7 @@ import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * A list as the bridge lists it, over [rows] in the order of their ids. Its view answers the way core's does: it

@@ -184,7 +184,7 @@ impl AppHandle {
         member: String,
     ) -> Result<Arc<crate::MemberSubscription>, BridgeError> {
         Ok(crate::screens::person(
-            self.services.subscribe_member(crate::from_app::member(&member)?),
+            self.services.subscribe_member(bae_bridge_shared::from_app::member(&member)?),
             self.runtime.clone(),
         ))
     }
@@ -213,7 +213,7 @@ impl AppHandle {
         invite: String,
     ) -> Result<Arc<crate::OpenInviteSubscription>, BridgeError> {
         Ok(crate::screens::open_invite(
-            self.services.subscribe_invite(crate::from_app::invite(&invite)?),
+            self.services.subscribe_invite(bae_bridge_shared::from_app::invite(&invite)?),
             self.runtime.clone(),
         ))
     }
@@ -226,7 +226,7 @@ impl AppHandle {
     ) -> Result<Arc<crate::OpenInviteSubscription>, BridgeError> {
         let closed = closed
             .iter()
-            .map(|invite| crate::from_app::invite(invite))
+            .map(|invite| bae_bridge_shared::from_app::invite(invite))
             .collect::<Result<_, _>>()?;
         Ok(crate::screens::open_invite(
             self.services.subscribe_waiting_join_request(closed),
@@ -236,11 +236,11 @@ impl AppHandle {
 }
 forward! { AppHandle: async this => {
     fn add_device()->BridgeAddDevice {Ok(BridgeAddDevice::from_core(this.services.add_device().await?))}
-    fn remove_member(member:String)->() {Ok(this.services.remove_member(&crate::from_app::member(&member)?).await?)}
+    fn remove_member(member:String)->() {Ok(this.services.remove_member(&bae_bridge_shared::from_app::member(&member)?).await?)}
     fn remove_device(device:u64)->BridgeDeviceRemoval {Ok(BridgeDeviceRemoval::from_core(this.services.remove_device(coven::DeviceId(device)).await?))}
     fn confirm_device_cut_off(device:u64)->BridgeDeviceCutOff {Ok(BridgeDeviceCutOff::from_core(this.services.confirm_device_cut_off(coven::DeviceId(device)).await?))}
     fn acknowledge_admin_change(operation:i64)->() {Ok(this.services.acknowledge_admin_change(coven::OperationId(operation)).await?)}
-    fn set_member_role(member:String,role:BridgeMemberRole)->() {Ok(this.services.set_member_role(&crate::from_app::member(&member)?,role.into_core()).await?)}
+    fn set_member_role(member:String,role:BridgeMemberRole)->() {Ok(this.services.set_member_role(&bae_bridge_shared::from_app::member(&member)?,role.into_core()).await?)}
     fn invite_member(role:BridgeMemberRole,access:BridgeInviteAccess,lifetime:BridgeInviteLifetime)->String {Ok(this.services.invite_member(role.into_core(),access.into_core(),lifetime.into_core()).await?.0.to_string())}
     fn dismiss_refused_invite(operation:i64)->() {Ok(this.services.dismiss_refused_invite(coven::OperationId(operation)).await?)}
     fn approve_join_request(request:Arc<BridgeJoinRequest>)->() {Ok(this.services.approve_join_request(&request.request).await?)}
@@ -248,5 +248,5 @@ forward! { AppHandle: async this => {
     fn approve_add_device(request:Arc<BridgeAddDeviceRequest>)->() {Ok(this.services.approve_add_device(&request.request).await?)}
     fn decline_add_device(request:Arc<BridgeAddDeviceRequest>)->() {Ok(this.services.decline_add_device(&request.request).await?)}
     fn end_add_device(pairing:String)->() {Ok(this.services.end_add_device(coven::AddDeviceId(pairing.parse().map_err(BridgeError::config)?)).await?)}
-    fn cancel_invite(invite:String)->() {Ok(this.services.cancel_invite(&crate::from_app::invite(&invite)?).await?)}
+    fn cancel_invite(invite:String)->() {Ok(this.services.cancel_invite(&bae_bridge_shared::from_app::invite(&invite)?).await?)}
 } }

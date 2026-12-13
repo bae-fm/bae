@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.coreString
 import kotlinx.coroutines.delay
-import uniffi.bae_bridge.BridgeCountdown
+import uniffi.bae_bridge_shared.BridgeCountdown
 
 private const val MILLIS_PER_SECOND = 1_000L
 

@@ -1,6 +1,6 @@
 //! What the Storage Manager pulls beside its list's view and count: its selection, and each transfer queue holding work.
 
-use crate::types::BridgeError;
+use bae_bridge_shared::BridgeError;
 
 /// The Storage Manager's answer for a selection of releases.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

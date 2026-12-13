@@ -99,12 +99,15 @@ deny = [
     # starts MCP and Subsonic, bae-app-base starts bae-cast, whose receivers
     # bae-app-desktop's open passes to it, and bae-bridge opens libraries
     # through bae-app-desktop and passes the apps' casting calls to bae-cast.
+    # bae-bridge-shared is part of the apps' interface, which only bae-bridge
+    # uses.
     # A crate that starts calling another interface fails this check at its
     # commit.
     { crate = "bae-mcp", wrappers = ["bae-app-desktop"], reason = "MCP is an interface; only the composition root's bae-app-desktop starts it" },
     { crate = "bae-subsonic", wrappers = ["bae-app-desktop"], reason = "Subsonic is an interface; only the composition root's bae-app-desktop starts it" },
     { crate = "bae-app-desktop", wrappers = ["bae-bridge"], reason = "bae-app-desktop runs the servers; only bae-bridge opens libraries through it" },
     { crate = "bae-cast", wrappers = ["bae-app-base", "bae-app-desktop", "bae-bridge"], reason = "bae-cast's session server is an interface; only bae-app-base starts it, bae-app-desktop passes its receivers to the base's open, and bae-bridge passes the apps' calls to it" },
+    { crate = "bae-bridge-shared", wrappers = ["bae-bridge"], reason = "bae-bridge-shared is the apps' interface's own code; only the bridge's crates use it" },
 ]
 
 [sources]

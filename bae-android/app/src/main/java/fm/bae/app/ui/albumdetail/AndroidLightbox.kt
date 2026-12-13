@@ -75,14 +75,14 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeCoverImageType
-import uniffi.bae_bridge.BridgeCoverKey
-import uniffi.bae_bridge.BridgeGallerySource
-import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgePictureName
 import uniffi.bae_bridge.BridgePictureTurn
-import uniffi.bae_bridge.BridgeReleaseShown
-import uniffi.bae_bridge.bridgeCoverImageTypeKey
+import uniffi.bae_bridge_shared.BridgeCoverImageType
+import uniffi.bae_bridge_shared.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeGallerySource
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgePictureName
+import uniffi.bae_bridge_shared.BridgeReleaseShown
+import uniffi.bae_bridge_shared.bridgeCoverImageTypeKey
 
 private const val DISMISS_THRESHOLD_DP = 150f
 private const val DRAG_FADE_DISTANCE_MULTIPLIER = 2f

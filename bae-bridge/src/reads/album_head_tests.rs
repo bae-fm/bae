@@ -2,7 +2,8 @@
 //! ratings and its cover.
 
 use super::*;
-use crate::types::{BridgeHearter, BridgeRater, BridgeStars};
+use crate::types::{BridgeHearter, BridgeRater};
+use bae_bridge_shared::BridgeStars;
 use bae_members::collections::{AlbumRatings, OtherRating, Stars};
 use bae_members::profiles::{RatedItems, RatingSystem};
 use bae_records::test_fixtures::aggregate_ordering::aggregate_db;

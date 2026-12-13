@@ -9,9 +9,9 @@ import fm.bae.app.coreString
 import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeMessage
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.bridgeReleasePlayabilityLine
+import uniffi.bae_bridge_shared.BridgeMessage
 
 @Composable
 internal fun UnplayableSheet(

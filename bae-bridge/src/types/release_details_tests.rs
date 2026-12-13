@@ -1,5 +1,5 @@
 use super::*;
-use crate::types::{BridgeFactTerm, BridgeTermLabel};
+use bae_bridge_shared::{BridgeFactTerm, BridgeTermLabel};
 use bae_types::pressing::{MediaCount, Medium, PressingFacts, ReleaseStatus};
 
 fn verbatim_term(text: &str) -> BridgeFactTerm {

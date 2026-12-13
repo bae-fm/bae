@@ -71,11 +71,14 @@ impl AppServices {
         &self,
         request: ImportListRequest,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
-        crate::lists::LiveListPosition::new(
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
+        bae_bridge_shared::lists::values::LiveListPosition::new(
             self.library.import().subscribe_list_position(request, key),
             |read, rows_before| {
-                Some(crate::lists::ListPosition { key: read.request.clone(), rows_before })
+                Some(bae_bridge_shared::lists::values::ListPosition {
+                    key: read.request.clone(),
+                    rows_before,
+                })
             },
         )
     }

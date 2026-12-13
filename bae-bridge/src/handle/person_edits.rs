@@ -11,7 +11,7 @@ forward! { AppHandle: async this => {
     /// one; another person already linking the record is merged with them.
     fn link_person_catalog_record(
         person_id: String,
-        catalog: crate::types::BridgeLookupCatalog,
+        catalog: bae_bridge_shared::BridgeLookupCatalog,
         record_id: String,
     ) -> () {
         Ok(this.services.link_person_catalog_record(&person_id, catalog.into_core(), &record_id).await?)
@@ -70,7 +70,7 @@ forward! { AppHandle: async this => {
     /// artists, best match first, the missing Discogs key or a catalog out of
     /// reach.
     fn subscribe_catalog_artist_search(
-        catalog: crate::types::BridgeLookupCatalog,
+        catalog: bae_bridge_shared::BridgeLookupCatalog,
         name: String,
     ) -> std::sync::Arc<crate::CatalogArtistSearchSubscription> {
         let watch = this.services.subscribe_catalog_artist_search(catalog.into_core(), &name).await?;

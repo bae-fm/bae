@@ -3,20 +3,20 @@ package fm.bae.app.ui.onboarding
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeCancellation
-import uniffi.bae_bridge.BridgeDropboxAccess
-import uniffi.bae_bridge.BridgeDropboxLocation
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeOAuthAccess
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge.BridgeSavedRestoreEntry
-import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeDropboxAccess
+import uniffi.bae_bridge_shared.BridgeDropboxLocation
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOAuthAccess
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** A saved code with no Rust object behind it: it answers [info] itself. */
 internal class FakeSavedRestoreCode(

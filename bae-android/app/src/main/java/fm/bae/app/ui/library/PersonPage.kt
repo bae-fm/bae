@@ -46,10 +46,10 @@ import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
-import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgeWebLink
+import uniffi.bae_bridge_shared.BridgePersonSectionKind
 
 /** What a tap on a row of a person's page opens: an album, a work or another person's page. */
 class PersonOpens(

@@ -4,17 +4,17 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgePlaybackErrorReason
-import uniffi.bae_bridge.BridgeSyncFix
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
-import uniffi.bae_bridge.BridgeSyncShown
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
 import uniffi.bae_bridge.BridgeUndoneStorageSetup
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeSyncShown
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 
 class SyncStatusStoreTest {
     private val errors =
@@ -41,7 +41,7 @@ class SyncStatusStoreTest {
                 shortStatusKey = "core.sync.status.signed_out",
                 tone = BridgeSyncTone.WARNING,
                 cause = null,
-                fix = BridgeSyncFix.SignIn(uniffi.bae_bridge.BridgeCloudProvider.DROPBOX),
+                fix = BridgeSyncFix.SignIn(uniffi.bae_bridge_shared.BridgeCloudProvider.DROPBOX),
                 lastSynced = java.time.Instant.EPOCH,
             )
         assertEquals(SyncLine.Checking, sync.line.value)

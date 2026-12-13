@@ -9,13 +9,13 @@ import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeList
-import uniffi.bae_bridge.BridgePreviewTarget
 import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
+import uniffi.bae_bridge_shared.BridgePreviewTarget
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
@@ -173,7 +173,7 @@ class BridgeCallsInFlight {
         )
 
     /**
-     * The proxy's calls, and the calls that throw a [uniffi.bae_bridge.BridgeException] before they return, which
+     * The proxy's calls, and the calls that throw a [uniffi.bae_bridge_shared.BridgeException] before they return, which
      * run here: a proxy rethrows only what its interface declares, and the bindings' interface declares nothing.
      */
     private inner class CountedHandle(

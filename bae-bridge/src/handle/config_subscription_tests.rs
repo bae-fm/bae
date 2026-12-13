@@ -49,7 +49,7 @@ fn the_preferences_follow_each_write_until_cancelled() {
     handle.handle().runtime.block_on(values.clone().cancel()).unwrap();
     assert!(matches!(
         handle.handle().runtime.block_on(values.clone().next()),
-        Err(crate::types::BridgeError::Cancelled)
+        Err(bae_bridge_shared::BridgeError::Cancelled)
     ));
 }
 

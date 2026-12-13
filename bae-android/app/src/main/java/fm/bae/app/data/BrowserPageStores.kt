@@ -12,13 +12,13 @@ import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeMergeCandidate
-import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge.BridgeSortCriterion
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgePersonSectionKind
 
 class PageError(
     val error: DisplayError,

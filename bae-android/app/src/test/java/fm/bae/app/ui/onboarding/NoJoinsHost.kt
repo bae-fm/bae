@@ -2,7 +2,6 @@ package fm.bae.app.ui.onboarding
 
 import fm.bae.app.playback.unfaked
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge.BridgeCancellation
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
@@ -10,8 +9,6 @@ import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeLibraryStanding
-import uniffi.bae_bridge.BridgeReplacedBy
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavePreset
 import uniffi.bae_bridge.BridgeSavedRestoreCode
@@ -20,6 +17,9 @@ import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.OpenedLibrary
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeLibraryStanding
+import uniffi.bae_bridge_shared.BridgeReplacedBy
 
 /**
  * A device with no join or restore under way and no restore codes saved on

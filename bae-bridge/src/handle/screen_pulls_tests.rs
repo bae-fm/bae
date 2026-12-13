@@ -61,8 +61,8 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     assert!(alone.others.is_empty() && alone.members == 1, "{alone:?}");
     assert!(matches!(
         handle.subscribe_member("not a member id".to_string()),
-        Err(crate::types::BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::Config,
+        Err(bae_bridge_shared::BridgeError::Diagnostic {
+            category: bae_bridge_shared::BridgeErrorCategory::Config,
             ..
         })
     ));
@@ -73,8 +73,8 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     assert!(pull_until(&handle, || Box::pin(unknown.clone().next()), |_| true).is_none());
     assert!(matches!(
         handle.subscribe_invite("not an invite id".to_string()),
-        Err(crate::types::BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::Config,
+        Err(bae_bridge_shared::BridgeError::Diagnostic {
+            category: bae_bridge_shared::BridgeErrorCategory::Config,
             ..
         })
     ));
@@ -130,8 +130,8 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
             "00000000-0000-4000-8000-000000000098".to_string(),
             "not a tag!".to_string()
         ),
-        Err(crate::types::BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::Config,
+        Err(bae_bridge_shared::BridgeError::Diagnostic {
+            category: bae_bridge_shared::BridgeErrorCategory::Config,
             ..
         })
     ));
@@ -142,8 +142,8 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
             "00000000-0000-4000-8000-000000000098".to_string(),
             Some("en".to_string())
         )),
-        Err(crate::types::BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::ChangedMeanwhile,
+        Err(bae_bridge_shared::BridgeError::Diagnostic {
+            category: bae_bridge_shared::BridgeErrorCategory::ChangedMeanwhile,
             ..
         })
     ));
@@ -152,8 +152,8 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
             "00000000-0000-4000-8000-000000000098".to_string(),
             Some("not a tag!".to_string())
         )),
-        Err(crate::types::BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::Config,
+        Err(bae_bridge_shared::BridgeError::Diagnostic {
+            category: bae_bridge_shared::BridgeErrorCategory::Config,
             ..
         })
     ));
@@ -161,7 +161,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     let search = handle
         .runtime
         .block_on(handle.clone().subscribe_catalog_artist_search(
-            crate::types::BridgeLookupCatalog::Discogs,
+            bae_bridge_shared::BridgeLookupCatalog::Discogs,
             "Anyone".to_string(),
         ))
         .unwrap();
@@ -191,7 +191,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     handle.runtime.block_on(name.clone().cancel()).unwrap();
     assert!(matches!(
         handle.runtime.block_on(name.clone().next()),
-        Err(crate::types::BridgeError::Cancelled)
+        Err(bae_bridge_shared::BridgeError::Cancelled)
     ));
 }
 
@@ -218,7 +218,7 @@ fn the_sync_status_follows_storage_being_set_up() {
 
     let status = handle.subscribe_sync_status();
     let unset = handle.runtime.block_on(status.clone().next()).unwrap();
-    assert_eq!(unset.shown.status, crate::types::BridgeSyncStatusWord::NotSynced, "{unset:?}");
+    assert_eq!(unset.shown.status, bae_bridge_shared::BridgeSyncStatusWord::NotSynced, "{unset:?}");
 
     handle.runtime.block_on(bae_app_base::test_libraries::connect_storage(
         &setup,
@@ -229,7 +229,7 @@ fn the_sync_status_follows_storage_being_set_up() {
         &handle,
         || Box::pin(status.clone().next()),
         |status: &crate::types::BridgeSyncStatusSnapshot| {
-            status.shown.status != crate::types::BridgeSyncStatusWord::NotSynced
+            status.shown.status != bae_bridge_shared::BridgeSyncStatusWord::NotSynced
         },
     );
 }

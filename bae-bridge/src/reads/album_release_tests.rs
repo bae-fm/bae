@@ -4,7 +4,8 @@
 
 use super::find_album_release;
 use crate::types::BridgeAlbumDetailRequest;
-use crate::types::{BridgeFactTerm, BridgeReleasePlayability};
+use crate::types::BridgeReleasePlayability;
+use bae_bridge_shared::BridgeFactTerm;
 use bae_records::test_fixtures::aggregate_ordering::{aggregate_db, insert_file};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::{test_records, ALBUM_A, RELEASE_B, RELEASE_Z};

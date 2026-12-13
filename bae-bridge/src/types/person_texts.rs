@@ -1,7 +1,7 @@
 //! A person's bio and links in each library language, and the edit that
 //! changes them with the person's names.
 
-use crate::BridgeError;
+use bae_bridge_shared::BridgeError;
 use std::collections::HashMap;
 
 /// A source a bio comes from.
@@ -83,14 +83,6 @@ impl BridgePersonBio {
     pub(crate) fn from_core(bio: bae_records::PersonBio) -> Self {
         Self { text: bio.text, source: BridgePersonSource::from_core(bio.source) }
     }
-}
-
-/// What the person editor's text read is asked: the person, and the library
-/// language its fields show, or none for the library's first.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
-pub struct BridgePersonEditTextRequest {
-    pub person_id: String,
-    pub language: Option<String>,
 }
 
 /// A library language the editor's language control offers.

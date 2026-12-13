@@ -46,7 +46,7 @@ import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAddDevice
 import uniffi.bae_bridge.BridgeAddDeviceEnd
 import uniffi.bae_bridge.BridgeAddDeviceStatus
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.AddDeviceDialog")
 

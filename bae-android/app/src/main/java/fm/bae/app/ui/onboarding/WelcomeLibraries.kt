@@ -11,10 +11,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.ReceiveChannel
 import uniffi.bae_bridge.BridgeClosingProgress
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrary
-import uniffi.bae_bridge.BridgeLibraryStanding
-import uniffi.bae_bridge.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeLibraryStanding
+import uniffi.bae_bridge_shared.BridgeOpenProgress
 
 private val logger = BaeLogger("bae.WelcomeLibraries")
 

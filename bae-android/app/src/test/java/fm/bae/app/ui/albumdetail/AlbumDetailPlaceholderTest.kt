@@ -4,8 +4,8 @@ import fm.bae.app.DisplayError
 import fm.bae.app.data.LiveQueryState
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * An album the read answers with nothing was deleted, so the page says it is

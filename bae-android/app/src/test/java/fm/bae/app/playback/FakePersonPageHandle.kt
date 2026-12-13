@@ -1,6 +1,5 @@
 package fm.bae.app.playback
 
-import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
 import uniffi.bae_bridge.CatalogPeopleSubscription
@@ -14,6 +13,7 @@ import uniffi.bae_bridge.PersonShownTextSubscription
 import uniffi.bae_bridge.PersonSourceMenusSubscription
 import uniffi.bae_bridge.PersonSourcePicturesSubscription
 import uniffi.bae_bridge.SourcePictureKeptSubscription
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
 /**
  * The person page's calls of the bridge handle the Android tests run against:

@@ -29,7 +29,7 @@ import fm.bae.app.ui.settings.SyncScreen
 import fm.bae.app.ui.settings.TransfersScreen
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
-import uniffi.bae_bridge.BridgePersonLink
+import uniffi.bae_bridge_shared.BridgePersonLink
 
 /**
  * One pushed level of the library navigation stack. [key] is unique per push

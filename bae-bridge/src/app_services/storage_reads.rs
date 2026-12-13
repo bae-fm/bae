@@ -86,7 +86,7 @@ impl AppServices {
         filter: crate::types::BridgeStorageFilter,
         search: &str,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             crate::reads::storage_list::subscribe_storage_position(
@@ -211,7 +211,7 @@ impl AppServices {
         &self,
         filter: crate::screens::BridgePhoneReleaseFilter,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
             crate::reads::phone_releases::subscribe_phone_release_position(

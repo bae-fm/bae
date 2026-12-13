@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-# Install one platform's generated uniffi bindings into the BaeBridge target.
+# Install one platform's generated uniffi bindings into the BaeBridge target,
+# one file for each component of the bridge's library.
 #
 # The bindings are per-platform flavors: the macOS build exports the desktop
 # bridge functions the iOS build omits. Each flavor is written to its own
@@ -13,8 +14,8 @@ set -euo pipefail
 #
 # Usage: install-swift-bindings.sh <macos|ios> [<bindings> <installed>]
 # With no paths, the script installs the checkout's generated bindings
-# (bae-bridge/swift-bindings-<flavor>/bae_bridge.swift) into BaeKit. Bazel's
-# build (bazel/ios) names both paths.
+# (bae-bridge/swift-bindings-<flavor>/<component>.swift) into BaeKit. Bazel's
+# build (bazel/macos, bazel/ios) names both paths of one component's file.
 
 FLAVOR="${1:-}"
 case "$FLAVOR" in
@@ -26,13 +27,17 @@ case "$FLAVOR" in
         ;;
 esac
 
-if [ $# -eq 3 ]; then
+if [ $# -eq 1 ]; then
+    cd "$(dirname "$0")/.."
+    for component in bae_bridge bae_bridge_shared; do
+        "bae-bridge/install-swift-bindings.sh" "$FLAVOR" \
+            "bae-bridge/swift-bindings-$FLAVOR/$component.swift" \
+            "BaeKit/Sources/BaeBridge/${component}_$FLAVOR.swift"
+    done
+    exit 0
+elif [ $# -eq 3 ]; then
     SRC="$2"
     DEST="$3"
-elif [ $# -eq 1 ]; then
-    cd "$(dirname "$0")/.."
-    SRC="bae-bridge/swift-bindings-$FLAVOR/bae_bridge.swift"
-    DEST="BaeKit/Sources/BaeBridge/bae_bridge_$FLAVOR.swift"
 else
     echo "Usage: $0 <macos|ios> [<bindings> <installed>]" >&2
     exit 1

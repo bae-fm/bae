@@ -3,7 +3,7 @@ package fm.bae.app.shots
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.components.Stars
 import org.junit.Test
-import uniffi.bae_bridge.BridgeStars
+import uniffi.bae_bridge_shared.BridgeStars
 
 /** The component shots of `Stars`, one for each row of its preview. */
 class StarsShots : BaeBoardShot() {

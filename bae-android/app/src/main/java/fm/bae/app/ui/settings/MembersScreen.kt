@@ -45,7 +45,6 @@ import uniffi.bae_bridge.BridgeActiveDevice
 import uniffi.bae_bridge.BridgeAdminChange
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeInviteProgress
@@ -55,6 +54,7 @@ import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeRefusedInvite
+import uniffi.bae_bridge_shared.BridgeException
 
 private const val TAG = "bae.MembersScreen"
 private val logger = BaeLogger(TAG)

@@ -46,7 +46,10 @@ impl BridgeUnfinishedRemoval {
         files_remain: bool,
     ) -> Self {
         Self {
-            error: BridgeError::diagnostic(crate::BridgeErrorCategory::from_core(category), why),
+            error: BridgeError::diagnostic(
+                bae_bridge_shared::BridgeErrorCategory::from_core(category),
+                why,
+            ),
             files_remain,
         }
     }

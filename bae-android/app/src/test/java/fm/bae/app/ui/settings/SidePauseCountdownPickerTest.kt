@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSidePauseCountdown
+import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 
 /**
  * Resume automatically under the pause-between-sides switch: dimmed and inert while

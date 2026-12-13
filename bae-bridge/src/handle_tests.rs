@@ -42,7 +42,7 @@ fn track_group_carries_its_side_and_time() {
         assert_eq!(group.side, crate::types::BridgeTrackSide::from_core(side));
         assert_eq!(
             group.total_duration,
-            Some(crate::types::BridgeDurationUnits::MinutesOnly { minutes: 3 })
+            Some(bae_bridge_shared::BridgeDurationUnits::MinutesOnly { minutes: 3 })
         );
     }
 }
@@ -92,7 +92,7 @@ pub(super) fn pull_until<T, F>(
     wanted: impl Fn(&T) -> bool,
 ) -> T
 where
-    F: std::future::Future<Output = Result<T, crate::types::BridgeError>>,
+    F: std::future::Future<Output = Result<T, bae_bridge_shared::BridgeError>>,
 {
     handle.runtime.block_on(async {
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
@@ -283,7 +283,7 @@ fn cancelling_an_album_view_finishes_pending_next() {
         pending.await.expect("next task joins")
     });
 
-    assert!(matches!(result, Err(crate::types::BridgeError::Cancelled)));
+    assert!(matches!(result, Err(bae_bridge_shared::BridgeError::Cancelled)));
 }
 
 #[test]
@@ -359,8 +359,8 @@ fn enqueue_export_missing_release_does_not_panic() {
 
     assert!(matches!(
         result,
-        Err(crate::types::BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::Export,
+        Err(bae_bridge_shared::BridgeError::Diagnostic {
+            category: bae_bridge_shared::BridgeErrorCategory::Export,
             ..
         })
     ));
@@ -390,13 +390,13 @@ fn a_search_head_s_signals_cross_with_it() {
 
 #[test]
 fn upload_progress_keeps_the_counts_and_their_phase() {
-    let value = crate::types::BridgeUploadProgress::from_core(bae_records::UploadProgress {
+    let value = bae_bridge_shared::BridgeUploadProgress::from_core(bae_records::UploadProgress {
         queued: 1,
         uploading: 2,
     });
     assert_eq!(value.queued, 1);
     assert_eq!(value.uploading, 2);
-    assert_eq!(value.activity, crate::types::BridgeUploadActivity::Uploading);
+    assert_eq!(value.activity, bae_bridge_shared::BridgeUploadActivity::Uploading);
 }
 
 /// A start that failed crosses as sync failed, its cause the category line
@@ -414,18 +414,18 @@ fn a_failed_start_crosses_as_sync_failed_with_its_category_line() {
         location: Some(s3_location()),
     };
 
-    let shown = crate::types::BridgeSyncShown::from_core(snapshot.shown());
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status, crate::types::BridgeSyncStatusWord::SyncFailed);
-    assert_eq!(shown.tone, crate::types::BridgeSyncTone::Danger);
+    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::SyncFailed);
+    assert_eq!(shown.tone, bae_bridge_shared::BridgeSyncTone::Danger);
     assert_eq!(
         shown.cause.map(|cause| match cause {
-            crate::types::BridgeSyncCause::Message { message, .. } => message.key,
+            bae_bridge_shared::BridgeSyncCause::Message { message, .. } => message.key,
             other => panic!("expected a catalog message, got {other:?}"),
         }),
         Some("core.error.category.internal".to_string())
     );
-    assert_eq!(shown.fix, Some(crate::types::BridgeSyncFix::RetryNow));
+    assert_eq!(shown.fix, Some(bae_bridge_shared::BridgeSyncFix::RetryNow));
 }
 
 /// A healthy cycle crosses as Synced, green, with nothing to say or do and no
@@ -443,10 +443,10 @@ fn a_healthy_sync_status_crosses_as_synced() {
         location: Some(dropbox_location()),
     };
 
-    let shown = crate::types::BridgeSyncShown::from_core(snapshot.shown());
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status, crate::types::BridgeSyncStatusWord::Synced);
-    assert_eq!(shown.tone, crate::types::BridgeSyncTone::Success);
+    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::Synced);
+    assert_eq!(shown.tone, bae_bridge_shared::BridgeSyncTone::Success);
     assert_eq!(shown.cause, None);
     assert_eq!(shown.fix, None);
     assert_eq!(shown.last_synced, None);
@@ -472,25 +472,25 @@ fn a_storage_setup_crosses_undone_or_running() {
     };
 
     let ended = snapshot(undone);
-    let shown = crate::types::BridgeSyncShown::from_core(ended.shown());
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(ended.shown());
     assert!(!ended.has_cloud_home(), "an undone setup leaves the library with no cloud home");
     assert!(!crate::reads::sync_status::setup_runs(&ended.storage_setup));
     let Some(crate::types::BridgeUndoneStorageSetup {
         operation: 7,
-        error: crate::types::BridgeError::Diagnostic { category, .. },
+        error: bae_bridge_shared::BridgeError::Diagnostic { category, .. },
     }) = crate::reads::sync_status::undone(ended.storage_setup)
     else {
         panic!("the undone setup crosses with its operation and why");
     };
-    assert_eq!(category, crate::types::BridgeErrorCategory::StorageSetupUndone);
-    assert_eq!(shown.status, crate::types::BridgeSyncStatusWord::NotSynced);
+    assert_eq!(category, bae_bridge_shared::BridgeErrorCategory::StorageSetupUndone);
+    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::NotSynced);
 
     let running = snapshot(bae_sync_status::StorageSetupState::Running);
-    let shown = crate::types::BridgeSyncShown::from_core(running.shown());
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(running.shown());
     assert!(running.has_cloud_home(), "a running setup counts as a cloud home");
     assert!(crate::reads::sync_status::setup_runs(&running.storage_setup));
     assert!(crate::reads::sync_status::undone(running.storage_setup).is_none());
-    assert_eq!(shown.status, crate::types::BridgeSyncStatusWord::SettingUpStorage);
+    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::SettingUpStorage);
 }
 
 /// A start that failed with sync not running crosses with Reconnect offered
@@ -508,10 +508,10 @@ fn a_failed_start_crosses_offering_reconnect() {
         location: Some(s3_location()),
     };
 
-    let shown = crate::types::BridgeSyncShown::from_core(snapshot.shown());
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status, crate::types::BridgeSyncStatusWord::SyncFailed);
-    assert_eq!(shown.fix, Some(crate::types::BridgeSyncFix::Reconnect));
+    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::SyncFailed);
+    assert_eq!(shown.fix, Some(bae_bridge_shared::BridgeSyncFix::Reconnect));
 }
 
 /// A pass the provider failed crosses as sync failed with the provider's
@@ -533,17 +533,17 @@ fn a_provider_failure_crosses_as_sync_failed_with_the_providers_words() {
         location: Some(s3_location()),
     };
 
-    let shown = crate::types::BridgeSyncShown::from_core(snapshot.shown());
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    let Some(crate::types::BridgeSyncCause::Message { message, .. }) = shown.cause else {
+    let Some(bae_bridge_shared::BridgeSyncCause::Message { message, .. }) = shown.cause else {
         panic!("a failure says why in a catalog message");
     };
     assert_eq!(message.key, "core.sync.cause.provider_error");
     assert_eq!(
         message.args,
         vec![
-            crate::types::BridgeMessageArg { name: "provider".into(), value: "S3".into() },
-            crate::types::BridgeMessageArg {
+            bae_bridge_shared::BridgeMessageArg { name: "provider".into(), value: "S3".into() },
+            bae_bridge_shared::BridgeMessageArg {
                 name: "detail".into(),
                 value: "storage refused the pass".into()
             },
@@ -568,19 +568,19 @@ fn a_providers_wait_crosses_with_a_countdown_to_when_sync_resumes() {
         location: Some(dropbox_location()),
     };
 
-    let shown = crate::types::BridgeSyncShown::from_core(snapshot.shown());
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
     assert_eq!(
         shown.cause,
-        Some(crate::types::BridgeSyncCause::Message {
-            message: crate::types::BridgeMessage {
+        Some(bae_bridge_shared::BridgeSyncCause::Message {
+            message: bae_bridge_shared::BridgeMessage {
                 key: "core.sync.cause.provider_wait".into(),
-                args: vec![crate::types::BridgeMessageArg {
+                args: vec![bae_bridge_shared::BridgeMessageArg {
                     name: "provider".into(),
                     value: "Dropbox".into()
                 }],
             },
-            countdown: Some(crate::types::BridgeCountdown {
+            countdown: Some(bae_bridge_shared::BridgeCountdown {
                 key: "core.sync.cause.provider_wait.countdown".into(),
                 until,
             }),
@@ -612,7 +612,7 @@ mod candidate_runtime {
         handle.handle().runtime.block_on(watching.clone().cancel()).unwrap();
         assert!(matches!(
             handle.handle().runtime.block_on(watching.clone().next()),
-            Err(crate::types::BridgeError::Cancelled)
+            Err(bae_bridge_shared::BridgeError::Cancelled)
         ));
     }
 }
@@ -728,7 +728,7 @@ fn dropbox_location() -> coven::StorageConfig {
 /// full words name the provider; every other state says the same either way.
 #[test]
 fn a_sign_out_says_only_signed_out_where_room_is_short() {
-    use crate::types::BridgeSyncStatusWord as Word;
+    use bae_bridge_shared::BridgeSyncStatusWord as Word;
     for word in [
         Word::SignedOutOfDropbox,
         Word::SignedOutOfOneDrive,

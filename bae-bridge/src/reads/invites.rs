@@ -3,8 +3,9 @@
 
 use crate::types::{
     BridgeInvite, BridgeInviteEntry, BridgeInviteProgress, BridgeInviteShown, BridgeMemberAccess,
-    BridgeRefusedInvite, BridgeSharingRefusal,
+    BridgeRefusedInvite,
 };
+use bae_bridge_shared::BridgeSharingRefusal;
 use bae_members::membership::{InviteProgress, InviteShown};
 use bae_store::{DbError, Store};
 use coven::types::{FromSql, ValueRef};

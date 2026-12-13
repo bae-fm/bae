@@ -1,8 +1,7 @@
 //! The artist list: its rows, count, positions and jumps.
 
-use crate::types::{
-    BridgeArtistSortCriterion, BridgeArtistSortField, BridgeCountLabel, BridgeSortDirection,
-};
+use crate::types::{BridgeArtistSortCriterion, BridgeArtistSortField};
+use bae_bridge_shared::{BridgeCountLabel, BridgeSortDirection};
 use bae_store::list_windows::OrderKey;
 use bae_store::query::to_u64;
 use bae_store::{exactly_one, DbError, ListWindow, ReadContext, Store, WindowRead};
@@ -22,9 +21,9 @@ coven::fragment!(
     record BridgeArtistSummary {
         person_id,
         name,
-        count_line: crate::types::BridgeCountLabel =
+        count_line: bae_bridge_shared::BridgeCountLabel =
             crate::reads::artist_list::count_line(album_count)?,
-        image: Option<crate::types::BridgeImageRef> =
+        image: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(person_id, version),
     },
     r#"

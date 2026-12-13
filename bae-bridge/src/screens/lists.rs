@@ -3,7 +3,8 @@
 //! the same objects for every list.
 
 use crate::lists::ListCountExtra;
-use crate::types::{BridgeError, BridgeList, BridgeListCountExtra, BridgeListRows};
+use crate::types::{BridgeList, BridgeListCountExtra, BridgeListRows};
+use bae_bridge_shared::BridgeError;
 
 list_subscriptions! {
     rows: crate::lists::ListRows => BridgeListRows,
@@ -121,7 +122,7 @@ impl BridgeList {
     pub(crate) fn history_filter(
         member: Option<String>,
     ) -> Result<bae_views::history::HistoryFilter, BridgeError> {
-        member.as_deref().map(crate::from_app::member).transpose()
+        member.as_deref().map(bae_bridge_shared::from_app::member).transpose()
     }
 }
 
@@ -191,7 +192,7 @@ impl BridgeListCountExtra {
             ListCountExtra::Import { narrowed, tabs } => {
                 let bae_import::TriageTabCounts { pending, done, skipped } = tabs;
                 BridgeListCountExtra::Import {
-                    narrowed: narrowed.map(crate::types::BridgeNarrowedCount::from_core),
+                    narrowed: narrowed.map(bae_bridge_shared::BridgeNarrowedCount::from_core),
                     tabs: crate::types::BridgeTriageTabCounts { pending, done, skipped },
                 }
             }

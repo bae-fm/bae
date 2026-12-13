@@ -1,7 +1,5 @@
 //! The tiles the viewer zooms a picture from, on every platform.
 
-use super::*;
-
 /// A picture's tiles, which the viewer zooms it from: its levels, the
 /// picture's own size first and each one half the one before it, down to the
 /// first that fits one tile. Each tile is `tile_edge` pixels square, except
@@ -36,45 +34,6 @@ impl BridgePictureTiles {
                     rows: level.rows,
                 })
                 .collect(),
-        }
-    }
-}
-
-impl BridgeCoverImageSource {
-    /// The picture this source names, as the viewer zooms it: a library
-    /// release's cover or image file, or on a desktop a catalog's image or a
-    /// picture of the import list.
-    pub(crate) fn into_tiled(self) -> Result<crate::TiledPicture, BridgeError> {
-        match self {
-            Self::Library { image } => {
-                if !matches!(image.image_type, BridgeLibraryImageType::Cover) {
-                    return Err(BridgeError::internal(format!(
-                        "the viewer zooms covers, and {} is an artist's image",
-                        image.id
-                    )));
-                }
-                Ok(crate::TiledPicture::Gallery {
-                    release_id: image.id.clone(),
-                    source: bae_records::GallerySource::Cover(image),
-                })
-            }
-            Self::ReleaseImage { release_id, source } => {
-                Ok(crate::TiledPicture::Gallery { release_id, source: source.into_core() })
-            }
-            #[cfg(desktop)]
-            Self::Remote { image } => {
-                Ok(crate::TiledPicture::Outside(crate::OutsidePicture::Catalog(image.into_core())))
-            }
-            #[cfg(desktop)]
-            import @ (Self::Local { .. } | Self::Embedded { .. }) => Ok(
-                crate::TiledPicture::Outside(crate::OutsidePicture::Import(import.into_picture()?)),
-            ),
-            #[cfg(not(desktop))]
-            Self::Remote { .. } | Self::Local { .. } | Self::Embedded { .. } => {
-                Err(BridgeError::internal(
-                    "only a desktop shows catalog and import pictures".to_string(),
-                ))
-            }
         }
     }
 }

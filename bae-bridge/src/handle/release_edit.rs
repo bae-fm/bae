@@ -46,26 +46,26 @@ impl BridgeReleaseEditForm {
     }
 
     /// Why the form can't be saved, when it can't.
-    pub fn invalid(&self) -> Option<crate::types::BridgeValidationReason> {
-        self.inner.edit.shape().err().map(crate::types::BridgeValidationReason::from_core)
+    pub fn invalid(&self) -> Option<bae_bridge_shared::BridgeValidationReason> {
+        self.inner.edit.shape().err().map(bae_bridge_shared::BridgeValidationReason::from_core)
     }
 
     /// The media and Discogs details the form's pressing Add menus offer.
-    pub fn pressing_offers(&self) -> crate::types::BridgePressingOffers {
-        crate::types::BridgePressingOffers::from_core(self.inner.edit.pressing.offers())
+    pub fn pressing_offers(&self) -> bae_bridge_shared::BridgePressingOffers {
+        bae_bridge_shared::BridgePressingOffers::from_core(self.inner.edit.pressing.offers())
     }
 
     /// The form's values as the editor draws them: each field, label,
     /// barcode, pressing fact, album artist and track row as the form holds
     /// it now.
-    pub fn edit(&self) -> crate::types::BridgeRawReleaseEdit {
-        crate::types::BridgeRawReleaseEdit::from_core(self.inner.edit.clone())
+    pub fn edit(&self) -> bae_bridge_shared::BridgeRawReleaseEdit {
+        bae_bridge_shared::BridgeRawReleaseEdit::from_core(self.inner.edit.clone())
     }
 
     /// The form with one album-level text field as the person left it.
     pub fn with_field(
         &self,
-        field: crate::types::BridgeCandidateEditField,
+        field: bae_bridge_shared::BridgeCandidateEditField,
         value: String,
     ) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::Text { field: field.into_core(), value };
@@ -76,10 +76,10 @@ impl BridgeReleaseEditForm {
     /// keeps the name it had keeps its catalog ids.
     pub fn with_labels(
         &self,
-        labels: Vec<crate::types::BridgeRawLabelEdit>,
+        labels: Vec<bae_bridge_shared::BridgeRawLabelEdit>,
     ) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::Labels(
-            labels.into_iter().map(crate::types::BridgeRawLabelEdit::into_core).collect(),
+            labels.into_iter().map(bae_bridge_shared::BridgeRawLabelEdit::into_core).collect(),
         );
         self.changing(|form| form.edit.set_field(edit))
     }
@@ -93,7 +93,7 @@ impl BridgeReleaseEditForm {
     /// The form with one choice of what the pressing is.
     pub fn with_pressing_fact(
         &self,
-        fact: crate::types::BridgePressingFactEdit,
+        fact: bae_bridge_shared::BridgePressingFactEdit,
     ) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::PressingFact(fact.into_core());
         self.changing(|form| form.edit.set_field(edit))
@@ -102,10 +102,10 @@ impl BridgeReleaseEditForm {
     /// The form with `assignments` as its ordered album credits.
     pub fn with_album_people(
         &self,
-        assignments: Vec<crate::types::BridgeCredited>,
+        assignments: Vec<bae_bridge_shared::BridgeCredited>,
     ) -> std::sync::Arc<Self> {
         let assignments: Vec<_> =
-            assignments.into_iter().map(crate::types::BridgeCredited::into_core).collect();
+            assignments.into_iter().map(bae_bridge_shared::BridgeCredited::into_core).collect();
         self.changing(|form| form.edit.set_album_people(assignments))
     }
 
@@ -115,7 +115,7 @@ impl BridgeReleaseEditForm {
     /// form does not hold.
     pub fn with_track(
         &self,
-        track: crate::types::BridgeRawTrackEdit,
+        track: bae_bridge_shared::BridgeRawTrackEdit,
     ) -> Result<std::sync::Arc<Self>, BridgeError> {
         let track = track.into_core();
         if !self.inner.holds_row(&track.id) {
@@ -130,7 +130,7 @@ impl BridgeReleaseEditForm {
     pub fn with_sheet_place(
         &self,
         sheet_file_id: String,
-        place: crate::types::BridgeSheetPlace,
+        place: bae_bridge_shared::BridgeSheetPlace,
     ) -> Result<std::sync::Arc<Self>, BridgeError> {
         let form = self
             .inner
@@ -166,7 +166,7 @@ impl BridgeReleaseEditForm {
 
     /// The form with `pick` as the album a save files the release under: a
     /// library album, a new one, or the album its records name.
-    pub fn with_album(&self, pick: crate::types::BridgeAlbumPick) -> std::sync::Arc<Self> {
+    pub fn with_album(&self, pick: bae_bridge_shared::BridgeAlbumPick) -> std::sync::Arc<Self> {
         let pick = pick.into_core();
         self.changing(|form| form.album_pick = pick)
     }
@@ -188,7 +188,7 @@ forward! {
         /// waits on to `apply`'s row while the read runs.
         fn apply_release_edit_catalog(
             form: std::sync::Arc<BridgeReleaseEditForm>,
-            link: crate::types::BridgePressingLink,
+            link: bae_bridge_shared::BridgePressingLink,
             apply: Option<std::sync::Arc<crate::BridgeCatalogApply>>,
         ) -> std::sync::Arc<BridgeReleaseEditForm> {
             let steps = crate::screens::catalog_apply_steps(apply.as_deref());

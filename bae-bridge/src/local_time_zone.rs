@@ -40,7 +40,7 @@ impl bae_playback::LocalZone for HostZone {
         at: time::UtcDateTime,
     ) -> Result<time::UtcOffset, bae_playback::LocalZoneError> {
         use bae_util::timestamp::StoredTimestamp as _;
-        let seconds: Result<i32, Bug> = crate::host_calls::host_call(
+        let seconds: Result<i32, Bug> = bae_bridge_shared::host_calls::host_call(
             |bug| self.diagnostics.panicked(bug),
             "read the device's time zone",
             || self.zone.utc_offset_seconds(at.unix_timestamp_millis()),

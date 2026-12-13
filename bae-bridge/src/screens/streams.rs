@@ -9,16 +9,20 @@ use std::sync::Arc;
 use crate::AppServices;
 use bae_store::live_results::{Counted, Unreturned};
 
-use crate::fast_value_stream::{feed, feed_pair, StreamWriter};
-use crate::operation_runtime::OperationRuntime;
 use crate::types::{
-    BridgeError, BridgeFastValue, BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds, FastValueStream,
+    BridgeFastValue, BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds, FastValueStream,
 };
+use bae_bridge_shared::fast_value_stream::{feed, feed_pair, StreamWriter};
+use bae_bridge_shared::BridgeError;
+use bae_bridge_shared::OperationRuntime;
 
 /// What runs a stream's writes over the library's services.
-pub(crate) trait RunFeed: crate::fast_value_stream::RunFeed<AppServices> {}
+pub(crate) trait RunFeed:
+    bae_bridge_shared::fast_value_stream::RunFeed<AppServices>
+{
+}
 
-impl<F: crate::fast_value_stream::RunFeed<AppServices>> RunFeed for F {}
+impl<F: bae_bridge_shared::fast_value_stream::RunFeed<AppServices>> RunFeed for F {}
 
 /// Every release's progress in one read of a release transfer watch as its
 /// stream holds it: under each release's id, the value `value` gives, and

@@ -12,8 +12,9 @@ use crate::reads::composer_list::list::{
 };
 use crate::types::{
     BridgeArtistSortCriterion, BridgeArtistSortField, BridgeComposerSortCriterion,
-    BridgeComposerSortField, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
+    BridgeComposerSortField, BridgeSortCriterion, BridgeSortField,
 };
+use bae_bridge_shared::BridgeSortDirection;
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_store::test_fixtures::window_cost::*;
 use bae_store::Store;

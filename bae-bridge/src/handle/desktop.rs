@@ -31,7 +31,7 @@ forward! {
 
         /// What a track a Cast or UPnP device can't be served as stored is
         /// converted to. Applies from the next track loaded onto the device.
-        fn set_cast_transcode_format(format: crate::types::BridgeCastTranscodeFormat) -> () {
+        fn set_cast_transcode_format(format: bae_bridge_shared::BridgeCastTranscodeFormat) -> () {
             Ok(this
                 .services
                 .set_cast_transcode_format(format.into_core())
@@ -196,7 +196,7 @@ forward! {
         /// release at a time, then one write switches the release to this
         /// device only.
         fn move_releases_to_this_device(release_ids: Vec<String>, folder: Vec<u8>) -> () {
-            let folder = crate::from_app::path(folder)?;
+            let folder = bae_bridge_shared::from_app::path(folder)?;
             Ok(this.services.move_releases_to_this_device(release_ids, &folder).await?)
         }
 
@@ -282,7 +282,7 @@ forward! {
         /// the pick waits on to `apply`'s row while the read runs.
         fn select_candidate_release(
             candidate_key: Vec<u8>,
-            link: crate::types::BridgePressingLink,
+            link: bae_bridge_shared::BridgePressingLink,
             apply: Option<std::sync::Arc<crate::BridgeCatalogApply>>,
         ) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
@@ -326,7 +326,7 @@ forward! {
         /// appear in the import list as its read finds them.
         fn add_watched_folder(path: Vec<u8>) -> () {
             this.services
-                .import_add_watched_folder(crate::from_app::path(path)?)
+                .import_add_watched_folder(bae_bridge_shared::from_app::path(path)?)
                 .await
                 .map_err(BridgeError::from)
         }
@@ -351,14 +351,14 @@ forward! {
 
         fn remove_watched_folder(path: Vec<u8>) -> () {
             this.services
-                .import_remove_watched_folder(crate::from_app::path(path)?)
+                .import_remove_watched_folder(bae_bridge_shared::from_app::path(path)?)
                 .await
                 .map_err(BridgeError::from)
         }
 
         fn refresh_watched_folder(path: Vec<u8>) -> () {
             this.services
-                .import_refresh_watched_folder(crate::from_app::path(path)?)
+                .import_refresh_watched_folder(bae_bridge_shared::from_app::path(path)?)
                 .await
                 .map_err(BridgeError::from)
         }
@@ -400,7 +400,7 @@ forward! {
         fn set_sheet_place(
             candidate_key: Vec<u8>,
             sheet_file_id: String,
-            place: crate::types::BridgeSheetPlace,
+            place: bae_bridge_shared::BridgeSheetPlace,
         ) -> () {
             Ok(this
                 .services
@@ -433,7 +433,7 @@ forward! {
         /// call wants the picture, and the app may change it while the call
         /// runs.
         fn picture(
-            source: crate::types::BridgeCoverImageSource,
+            source: bae_bridge_shared::BridgeCoverImageSource,
             pixels: u32,
             turn: std::sync::Arc<crate::types::BridgePictureTurnSignal>,
         ) -> Vec<u8> {
@@ -462,7 +462,7 @@ forward! {
 
         /// Record what the person picked for the album a candidate files
         /// under: a library album, a new one, or the album its records name.
-        fn set_candidate_album(candidate_key: Vec<u8>, pick: crate::types::BridgeAlbumPick) -> () {
+        fn set_candidate_album(candidate_key: Vec<u8>, pick: bae_bridge_shared::BridgeAlbumPick) -> () {
             Ok(this
                 .services
                 .import_set_candidate_album(&candidate_key.into(), pick.into_core())
@@ -507,7 +507,7 @@ forward! {
         /// user left it.
         fn set_candidate_edit_field(
             candidate_key: Vec<u8>,
-            field: crate::types::BridgeCandidateEditField,
+            field: bae_bridge_shared::BridgeCandidateEditField,
             value: String,
         ) -> () {
             Ok(this
@@ -525,7 +525,7 @@ forward! {
         /// Record the candidate's label rows as the user left them.
         fn set_candidate_labels(
             candidate_key: Vec<u8>,
-            labels: Vec<crate::types::BridgeRawLabelEdit>,
+            labels: Vec<bae_bridge_shared::BridgeRawLabelEdit>,
         ) -> () {
             Ok(this
                 .services
@@ -534,7 +534,7 @@ forward! {
                     bae_import::DraftFieldEdit::Labels(
                         labels
                             .into_iter()
-                            .map(crate::types::BridgeRawLabelEdit::into_core)
+                            .map(bae_bridge_shared::BridgeRawLabelEdit::into_core)
                             .collect(),
                     ),
                 )
@@ -555,7 +555,7 @@ forward! {
         /// Record one choice of what the candidate's pressing is.
         fn set_candidate_pressing_fact(
             candidate_key: Vec<u8>,
-            fact: crate::types::BridgePressingFactEdit,
+            fact: bae_bridge_shared::BridgePressingFactEdit,
         ) -> () {
             Ok(this
                 .services
@@ -570,7 +570,7 @@ forward! {
         /// them.
         fn set_candidate_track_edit(
             candidate_key: Vec<u8>,
-            track: crate::types::BridgeRawTrackEdit,
+            track: bae_bridge_shared::BridgeRawTrackEdit,
         ) -> () {
             Ok(this
                 .services
@@ -582,7 +582,7 @@ forward! {
         fn set_candidate_track_people(
             candidate_key: Vec<u8>,
             track_ids: Vec<String>,
-            assignments: crate::types::BridgeTrackPersonAssignments,
+            assignments: bae_bridge_shared::BridgeTrackPersonAssignments,
         ) -> () {
             Ok(this
                 .services
@@ -598,7 +598,7 @@ forward! {
         /// are carried by library ID; new artists carry their explicit metadata.
         fn set_candidate_album_people(
             candidate_key: Vec<u8>,
-            assignments: Vec<crate::types::BridgeCredited>,
+            assignments: Vec<bae_bridge_shared::BridgeCredited>,
         ) -> () {
             Ok(this
                 .services
@@ -606,7 +606,7 @@ forward! {
                     &candidate_key.into(),
                     assignments
                         .into_iter()
-                        .map(crate::types::BridgeCredited::into_core)
+                        .map(bae_bridge_shared::BridgeCredited::into_core)
                         .collect(),
                 )
                 .await?)
@@ -642,7 +642,7 @@ forward! {
         /// are derived from a release's ids, so an offered one can turn out to hold
         /// nothing. That is the slot having no image, not a failed load.
         fn fetch_remote_image_bytes(
-            image: crate::types::BridgeRemoteImageSet,
+            image: bae_bridge_shared::BridgeRemoteImageSet,
             pixels: u32,
         ) -> Option<Vec<u8>> {
             this.services
@@ -679,7 +679,7 @@ forward! {
         /// the deep cloud read + copy runs on the queue worker.
         fn enqueue_export(release_id: String, target_dir: Vec<u8>) -> () {
             this.services
-                .enqueue_export(&release_id, crate::from_app::path(target_dir)?)
+                .enqueue_export(&release_id, bae_bridge_shared::from_app::path(target_dir)?)
                 .await
                 .map_err(BridgeError::from)
         }
@@ -695,7 +695,7 @@ forward! {
             this.services
                 .enqueue_release_save(
                     &release_id,
-                    crate::from_app::path(target_dir)?,
+                    bae_bridge_shared::from_app::path(target_dir)?,
                     &preset_id,
                 )
                 .await
@@ -706,7 +706,7 @@ forward! {
         /// (must apply to track saves). Always a constructed file — decoded, encoded
         /// to the preset codec, tagged, cover embedded — never a verbatim copy.
         fn save_track(track_id: String, output_path: Vec<u8>, preset_id: String) -> () {
-            let output_path = crate::from_app::path(output_path)?;
+            let output_path = bae_bridge_shared::from_app::path(output_path)?;
             this.services
                 .save_track(&track_id, &output_path, &preset_id)
                 .await

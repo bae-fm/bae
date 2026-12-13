@@ -73,49 +73,6 @@ impl BridgeCoverChoice {
     }
 }
 
-impl BridgeCoverSelection {
-    pub(crate) fn from_core(selection: bae_import::CoverSelection) -> Self {
-        match selection {
-            bae_import::CoverSelection::Local(file_id) => Self::ReleaseImage { file_id },
-            bae_import::CoverSelection::Remote(image, source) => Self::RemoteCover {
-                selection: BridgeRemoteCoverSelection {
-                    image: BridgeRemoteImageSet::from_core(image),
-                    source: BridgeCatalog::from_core(source),
-                },
-            },
-            bae_import::CoverSelection::Embedded(hash) => Self::EmbeddedCover { hash },
-        }
-    }
-}
-
-impl BridgeCoverImageSource {
-    pub(crate) fn from_core(source: bae_import::CoverImageSource) -> Self {
-        match source {
-            bae_import::CoverImageSource::Library { image } => Self::Library { image },
-            bae_import::CoverImageSource::ReleaseImage { release_id, source } => {
-                Self::ReleaseImage { release_id, source: BridgeGallerySource::from_core(source) }
-            }
-            bae_import::CoverImageSource::Remote { image } => {
-                Self::Remote { image: BridgeRemoteImageSet::from_core(image) }
-            }
-            bae_import::CoverImageSource::Import(bae_import::ImportPicture::Folder { file }) => {
-                Self::Local { file: BridgeFileVersion::from_core(file) }
-            }
-            bae_import::CoverImageSource::Import(bae_import::ImportPicture::Embedded {
-                candidate,
-                hash,
-            }) => Self::Embedded { candidate_key: candidate.into(), hash },
-        }
-    }
-}
-
-impl BridgeFileVersion {
-    pub(crate) fn from_core(file: bae_import::folder_scanner::FileVersion) -> Self {
-        let bae_import::folder_scanner::FileVersion { path, size, modified_at_ns } = file;
-        Self { path: coven::path_bytes(&path), size, modified_at_ns }
-    }
-}
-
 mirror_enum! {
     BridgeNotAskedReason = bae_identify::NotAskedReason,
     from_core: fn,
@@ -365,8 +322,8 @@ impl BridgePressing {
             years: years.into_iter().map(BridgeYearStatement::from_core).collect(),
             areas: areas.into_iter().map(BridgeTermsStatement::from_area).collect(),
             media: media.into_iter().map(BridgeTermsStatement::from_media).collect(),
-            pick: crate::types::BridgePressingLink::from_core(pressing.pick()),
-            details: crate::types::bridge_pressing_details(facts),
+            pick: bae_bridge_shared::BridgePressingLink::from_core(pressing.pick()),
+            details: bae_bridge_shared::bridge_pressing_details(facts),
             in_library: pressing.in_library(),
             releases: pressing.releases.into_iter().map(BridgeMetadataResult::from_core).collect(),
             chosen: choice.chosen,
@@ -411,7 +368,7 @@ impl BridgeTermsStatement {
         statement: bae_identify::release_group::Statement<bae_types::pressing::ReleaseArea>,
     ) -> Self {
         Self {
-            terms: vec![crate::types::bridge_area_term(BridgeReleaseArea::from_core(
+            terms: vec![bae_bridge_shared::bridge_area_term(BridgeReleaseArea::from_core(
                 statement.value,
             ))],
             catalogs: bridge_catalogs(statement.catalogs),

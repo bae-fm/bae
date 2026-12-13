@@ -38,7 +38,7 @@ import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
-import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 private const val TAG = "bae.Artwork"
 private val logger = BaeLogger(TAG)

@@ -24,9 +24,9 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeFolderLabel
 import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeFolderLabel
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 private val logger = BaeLogger("bae.SyncStorageRows")
 

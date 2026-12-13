@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using uniffi.bae_bridge;
+using uniffi.bae_bridge_shared;
 
 namespace Bae.Desktop;
 

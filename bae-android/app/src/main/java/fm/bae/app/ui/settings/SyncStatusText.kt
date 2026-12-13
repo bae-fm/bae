@@ -6,12 +6,12 @@ import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.SyncLine
 import fm.bae.app.ui.components.StatusTone
-import uniffi.bae_bridge.BridgeCloudProvider
-import uniffi.bae_bridge.BridgeStorageLocation
-import uniffi.bae_bridge.BridgeSyncCause
-import uniffi.bae_bridge.BridgeSyncShown
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeSyncCause
+import uniffi.bae_bridge_shared.BridgeSyncShown
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The state in the person's language: core's words for it. */
 fun syncStatusText(

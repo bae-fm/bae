@@ -62,9 +62,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeCoverImageSource
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgePictureTiles
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeException
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max

@@ -1,4 +1,5 @@
 use super::*;
+use bae_bridge_shared::BridgeMessageArg;
 use bae_store::FormerDeviceState;
 use bae_store::OtherDevice;
 

@@ -14,7 +14,7 @@ import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeStorageSetup
-import uniffi.bae_bridge.BridgeStorageSetupProgress
+import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
 
 private val logger = BaeLogger("bae.StorageSetupRunner")
 

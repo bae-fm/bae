@@ -6,11 +6,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeAudioFormat
-import uniffi.bae_bridge.BridgeSourceAudioDescriptor
-import uniffi.bae_bridge.BridgeSourceAudioDifference
-import uniffi.bae_bridge.BridgeSourceAudioLayout
-import uniffi.bae_bridge.BridgeSourceAudioSummary
+import uniffi.bae_bridge_shared.BridgeAudioFormat
+import uniffi.bae_bridge_shared.BridgeSourceAudioDescriptor
+import uniffi.bae_bridge_shared.BridgeSourceAudioDifference
+import uniffi.bae_bridge_shared.BridgeSourceAudioLayout
+import uniffi.bae_bridge_shared.BridgeSourceAudioSummary
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])

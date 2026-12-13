@@ -11,15 +11,16 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
-use crate::WatchedValues;
 use bae_app_base::CancellationToken;
+use bae_bridge_shared::WatchedValues;
 use tokio::sync::watch;
 
-use crate::fast_value_stream::{ProgressStream, ProgressWriter};
-use crate::operation_runtime::OperationRuntime;
-use crate::types::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeFastValue, BridgeOpenProgress,
-    BridgeSetupProgress, BridgeSetupStep, FastValueStream,
+use crate::types::{BridgeFastValue, FastValueStream};
+use bae_bridge_shared::fast_value_stream::{ProgressStream, ProgressWriter};
+use bae_bridge_shared::OperationRuntime;
+use bae_bridge_shared::{
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeOpenProgress, BridgeSetupProgress,
+    BridgeSetupStep,
 };
 
 /// The app makes one for each call that opens a library, starts reading its
@@ -257,7 +258,7 @@ impl SetupSteps {
             finishing.say(bae_sync_status::storage_setup_finishing(&progress.step));
         }
         self.set(BridgeFastValue::StorageSetupProgress {
-            progress: crate::types::BridgeStorageSetupProgress::from_core(progress),
+            progress: bae_bridge_shared::BridgeStorageSetupProgress::from_core(progress),
         });
     }
 

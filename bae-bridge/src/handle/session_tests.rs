@@ -13,7 +13,10 @@ impl crate::OpenStanding for Unasked {
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<
-                    Output = Result<crate::BridgeLibraryStanding, crate::BridgeError>,
+                    Output = Result<
+                        bae_bridge_shared::BridgeLibraryStanding,
+                        bae_bridge_shared::BridgeError,
+                    >,
                 > + Send,
         >,
     > {

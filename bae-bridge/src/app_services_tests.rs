@@ -169,7 +169,7 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
 /// entry as `matches` looks for.
 #[cfg(desktop)]
 async fn inspected_export_until(
-    inspector: &crate::live_reads::LiveDetail<crate::types::BridgeStorageInspector>,
+    inspector: &bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeStorageInspector>,
     matches: impl Fn(&crate::types::BridgeOutputOp) -> bool,
 ) -> crate::types::BridgeOutputOp {
     use crate::types::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
@@ -350,7 +350,7 @@ async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
 #[cfg(desktop)]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_release_files_read_answers_the_request_it_is_set_to() {
-    use crate::types::{
+    use bae_bridge_shared::{
         BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
     };
     let (services, _track_ids, _temp_dir) = playing_app_services(1).await;

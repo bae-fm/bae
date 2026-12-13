@@ -5,8 +5,8 @@ use super::*;
 #[test]
 fn a_library_waiting_on_a_replacement_crosses_with_the_call_that_finishes_it() {
     for (core, bridge) in [
-        (coven::ReplacedBy::Restore, crate::BridgeReplacedBy::Restore),
-        (coven::ReplacedBy::Reset, crate::BridgeReplacedBy::Reset),
+        (coven::ReplacedBy::Restore, bae_bridge_shared::BridgeReplacedBy::Restore),
+        (coven::ReplacedBy::Reset, bae_bridge_shared::BridgeReplacedBy::Reset),
     ] {
         let library = BridgeLibrary::from_core_info(bae_app_dir::LibraryInfo {
             id: "library".into(),

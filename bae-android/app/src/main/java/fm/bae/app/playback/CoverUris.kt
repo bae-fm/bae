@@ -2,8 +2,8 @@ package fm.bae.app.playback
 
 import android.content.Context
 import android.net.Uri
-import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeLibraryImageType
 
 private const val AUTHORITY_SUFFIX = ".artwork"
 private const val COVER_PATH = "cover"

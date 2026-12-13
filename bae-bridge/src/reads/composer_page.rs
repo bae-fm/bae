@@ -376,7 +376,7 @@ fn release_credit_row(
         release_id: credit.release_id,
         album_id: album.id,
         album_title: album.title,
-        role: crate::types::BridgeCreditRole::from_core(credit.role),
+        role: bae_bridge_shared::BridgeCreditRole::from_core(credit.role),
     })
 }
 
@@ -391,7 +391,7 @@ fn track_credit_row(
         track: track.record()?,
         person_id: credit.person_id,
         person_name: composer.into_person()?.name,
-        role: crate::types::BridgeCreditRole::from_core(credit.role),
+        role: bae_bridge_shared::BridgeCreditRole::from_core(credit.role),
     })
 }
 

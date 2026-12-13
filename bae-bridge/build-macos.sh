@@ -154,12 +154,16 @@ SWIFT_BINDINGS_DIR="bae-bridge/swift-bindings-macos"
 STATIC_LIB="$CARGO_ARTIFACT_DIR/libbae_bridge.a"
 BINDGEN="$MACOS_TARGET_DIR/$CARGO_PROFILE/uniffi-bindgen"
 INSTALLED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_macos.swift"
+INSTALLED_SHARED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_shared_macos.swift"
+# The module map that lists every component's header.
+MODULE_MAP="bae-bridge/bae_bridgeFFI.modulemap"
 XCFRAMEWORK="BaeKit/Frameworks/BaeBridgeFFI.xcframework"
 COMPLETION_STAMP="$SWIFT_BINDINGS_DIR/.generation-complete"
 # The generator's settings, and the install step that rewrites what it
 # generates: a change to either changes the bindings without changing the
 # libraries.
 UNIFFI_CONFIG="bae-bridge/uniffi.toml"
+SHARED_UNIFFI_CONFIG="bae-bridge-shared/uniffi.toml"
 CANCELLABLE_GROUPS="bae-bridge/swift-cancellable.toml"
 CANCELLABLE_TOOL="bae-bridge/swift-cancellable.py"
 INSTALL_BINDINGS="bae-bridge/install-swift-bindings.sh"
@@ -178,15 +182,20 @@ else
     if [[ "$STAMP_CONTENT" != "$EXPECTED_STAMP" ]] ||
        [[ "$STATIC_LIB" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
+       [[ "$SHARED_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
+       [[ "$MODULE_MAP" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$CANCELLABLE_GROUPS" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$CANCELLABLE_TOOL" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$INSTALL_BINDINGS" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$XCFRAMEWORK_TOOL" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$FIND_PYTHON" -nt "$COMPLETION_STAMP" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge.swift" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_shared.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_sharedFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" ]] ||
        [[ ! -f "$INSTALLED_BINDINGS" ]] ||
+       [[ ! -f "$INSTALLED_SHARED_BINDINGS" ]] ||
        ! "$PYTHON" "$XCFRAMEWORK_TOOL" has macos "$XCFRAMEWORK"; then
         NEEDS_GENERATION=1
     fi
@@ -214,10 +223,11 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
         --out-dir "$GENERATED_BINDINGS/" \
         --no-format
 
+    cp "$MODULE_MAP" "$GENERATED_BINDINGS/bae_bridgeFFI.modulemap"
     mkdir -p "$GENERATED_BINDINGS/headers"
-    cp "$GENERATED_BINDINGS/bae_bridgeFFI.h" "$GENERATED_BINDINGS/headers/"
-    cp "$GENERATED_BINDINGS/bae_bridgeFFI.modulemap" \
-        "$GENERATED_BINDINGS/headers/module.modulemap"
+    cp "$GENERATED_BINDINGS/bae_bridgeFFI.h" "$GENERATED_BINDINGS/bae_bridge_sharedFFI.h" \
+        "$GENERATED_BINDINGS/headers/"
+    cp "$MODULE_MAP" "$GENERATED_BINDINGS/headers/module.modulemap"
 
     # Each generated file replaces its installed copy only when its bytes
     # differ, so a Rust change that keeps the bridge's exports leaves the

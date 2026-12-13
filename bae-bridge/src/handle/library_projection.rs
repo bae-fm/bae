@@ -1,51 +1,5 @@
 use super::*;
 
-mirror_enum! {
-    crate::types::BridgeFileKind = bae_views::album_detail::FileKind,
-    from_core: fn,
-    variants: {
-        Audio { format },
-        Image { format },
-        DamagedImage,
-        CueSheet,
-        RipLog,
-        AccurateRipReport,
-        Playlist,
-        Text,
-        Pdf,
-        Other,
-    },
-}
-
-// Gated on the target: only the desktop's file reads answer files.
-#[cfg(desktop)]
-impl BridgeFile {
-    pub(crate) fn from_core(f: bae_views::album_detail::FileDetail) -> Self {
-        let bae_views::album_detail::FileDetail {
-            id,
-            original_filename,
-            place,
-            kind,
-            file_size,
-            is_image,
-            content_type,
-            source_audio,
-        } = f;
-        BridgeFile {
-            id,
-            original_filename,
-            name: place.name,
-            folder: place.folder,
-            kind: crate::types::BridgeFileKind::from_core(kind),
-            file_size,
-            is_image,
-            content_type,
-            audio_format: source_audio
-                .map(|audio| crate::types::BridgeAudioFormat::from_core(audio.format)),
-        }
-    }
-}
-
 impl BridgeTrack {
     /// The track `raw` as its page's row shows it. On a compilation each row
     /// carries its own artist, because the album header names no single one;
@@ -55,7 +9,7 @@ impl BridgeTrack {
         BridgeTrack {
             display_artist: is_compilation
                 .then(|| bae_records::credits::library_line(&raw.shown_people)),
-            duration_clock: crate::types::BridgeDurationClock::of_length(raw.duration_ms),
+            duration_clock: bae_bridge_shared::BridgeDurationClock::of_length(raw.duration_ms),
             position_text: raw.position.text(),
             rating: crate::types::BridgeTrackRating::from_core(raw.rating),
             id: raw.id,
@@ -76,7 +30,7 @@ impl BridgeTrackGroup {
                 .map(|track| BridgeTrack::from_raw(track, is_compilation))
                 .collect(),
             total_duration: bae_util::duration::DurationUnits::from_millis(raw.total_duration_ms)
-                .map(crate::types::BridgeDurationUnits::from_core),
+                .map(bae_bridge_shared::BridgeDurationUnits::from_core),
             shows_time: raw.shows_time,
             second_column_start: raw.second_column_start,
         }
@@ -155,18 +109,18 @@ impl BridgeReleaseSummary {
             total_size,
             cover,
         } = summary;
-        let media: Vec<crate::types::BridgeMediaCount> =
-            media.into_iter().map(crate::types::BridgeMediaCount::from_core).collect();
+        let media: Vec<bae_bridge_shared::BridgeMediaCount> =
+            media.into_iter().map(bae_bridge_shared::BridgeMediaCount::from_core).collect();
         BridgeReleaseSummary {
             id,
             album_id,
-            media_terms: crate::types::bridge_media_terms(media.clone()),
+            media_terms: bae_bridge_shared::bridge_media_terms(media.clone()),
             media,
             storage_actions: storage_actions
                 .into_iter()
                 .map(crate::types::BridgeReleaseStorageAction::from_core)
                 .collect(),
-            upload: upload.map(crate::types::BridgeReleaseUpload::from_core),
+            upload: upload.map(bae_bridge_shared::BridgeReleaseUpload::from_core),
             file_count,
             total_size,
             cover,
@@ -245,20 +199,6 @@ impl BridgeWorkSummary {
             created_at: _,
         } = work;
         BridgeWorkSummary { work_id, title, composer_names, representative_cover }
-    }
-}
-
-impl crate::types::BridgeReleaseUpload {
-    pub(crate) fn from_core(upload: bae_views::album_detail::ReleaseUpload) -> Self {
-        Self {
-            progress: crate::types::BridgeUploadProgress::from_core(upload.progress),
-            summary: upload
-                .summary
-                .into_iter()
-                .map(crate::types::BridgeTransferCount::from_core)
-                .collect(),
-            missing: upload.missing,
-        }
     }
 }
 

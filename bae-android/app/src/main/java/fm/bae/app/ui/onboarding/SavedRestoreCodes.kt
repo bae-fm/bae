@@ -10,13 +10,13 @@ import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge.BridgeSavedRestoreEntry
-import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 private val logger = BaeLogger("bae.SavedRestoreCodes")
 

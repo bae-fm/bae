@@ -2,10 +2,8 @@
 //! names, else the one it chose, else the primary release.
 
 use crate::types::BridgeAlbumDetailRequest;
-use crate::types::{
-    BridgeDurationUnits, BridgeFactTerm, BridgeImageRef, BridgePressingFacts, BridgeReleaseName,
-    BridgeReleasePlayability,
-};
+use crate::types::{BridgeReleaseName, BridgeReleasePlayability};
+use bae_bridge_shared::{BridgeDurationUnits, BridgeFactTerm, BridgeImageRef, BridgePressingFacts};
 use bae_records::records::release_detail::{
     AlbumPageRelease, DbAlbumPageRelease, ReleaseAlbumFacts,
 };
@@ -26,18 +24,18 @@ coven::read!(
         id: String = crate::reads::album_release::id(release)?,
         album_id: String = crate::reads::album_release::album_id(release)?,
         name: crate::types::BridgeReleaseName = crate::reads::album_release::name(release)?,
-        edition_terms: Vec<crate::types::BridgeFactTerm> =
+        edition_terms: Vec<bae_bridge_shared::BridgeFactTerm> =
             crate::reads::album_release::edition_terms(release, facts)?,
-        media_terms: Vec<crate::types::BridgeFactTerm> = crate::reads::album_release::media_terms(release)?,
-        pressing_details: Vec<crate::types::BridgeFactTerm> =
+        media_terms: Vec<bae_bridge_shared::BridgeFactTerm> = crate::reads::album_release::media_terms(release)?,
+        pressing_details: Vec<bae_bridge_shared::BridgeFactTerm> =
             crate::reads::album_release::pressing_details(release)?,
         gallery_item_count: u32 = crate::reads::album_release::gallery_item_count(release)?,
         playability: crate::types::BridgeReleasePlayability =
             crate::reads::album_release::playability(storage)?,
         offers_playback: bool = crate::reads::album_release::offers_playback(storage)?,
-        total_duration: Option<crate::types::BridgeDurationUnits> =
+        total_duration: Option<bae_bridge_shared::BridgeDurationUnits> =
             crate::reads::album_release::total_duration(release)?,
-        cover: Option<crate::types::BridgeImageRef> = crate::reads::album_release::cover(release)?,
+        cover: Option<bae_bridge_shared::BridgeImageRef> = crate::reads::album_release::cover(release)?,
     },
     r#"
     SELECT release.*, facts.*, storage.*
@@ -85,12 +83,12 @@ pub(crate) fn name(release: AlbumPageRelease) -> Result<BridgeReleaseName, DbErr
 pub(crate) fn edition_terms(
     release: AlbumPageRelease,
     facts: ReleaseAlbumFacts,
-) -> Result<Vec<crate::types::BridgeFactTerm>, DbError> {
+) -> Result<Vec<bae_bridge_shared::BridgeFactTerm>, DbError> {
     let pressing = decoded(release)?.release.pressing;
     let album_year = facts.year()?;
     let own_year = pressing.typed.year.filter(|year| Some(*year) != album_year);
     let area = BridgePressingFacts::from_core(pressing.facts).area;
-    Ok(crate::types::bridge_edition_terms(
+    Ok(bae_bridge_shared::bridge_edition_terms(
         own_year.map(|year| BridgeFactTerm::Year { year }),
         bae_types::pressing::edition_labels(&pressing.typed.labels),
         area,
@@ -100,17 +98,17 @@ pub(crate) fn edition_terms(
 /// The release's media, worded.
 pub(crate) fn media_terms(
     release: AlbumPageRelease,
-) -> Result<Vec<crate::types::BridgeFactTerm>, DbError> {
+) -> Result<Vec<bae_bridge_shared::BridgeFactTerm>, DbError> {
     let facts = BridgePressingFacts::from_core(decoded(release)?.release.pressing.facts);
-    Ok(crate::types::bridge_media_terms(facts.media))
+    Ok(bae_bridge_shared::bridge_media_terms(facts.media))
 }
 
 /// The pressing's details line.
 pub(crate) fn pressing_details(
     release: AlbumPageRelease,
-) -> Result<Vec<crate::types::BridgeFactTerm>, DbError> {
+) -> Result<Vec<bae_bridge_shared::BridgeFactTerm>, DbError> {
     let facts = BridgePressingFacts::from_core(decoded(release)?.release.pressing.facts);
-    Ok(crate::types::bridge_pressing_details(facts))
+    Ok(bae_bridge_shared::bridge_pressing_details(facts))
 }
 
 /// How many pictures the release's gallery opens on: its image files, and its
@@ -139,7 +137,7 @@ pub(crate) fn offers_playback(storage: ReleaseBandStorage) -> Result<bool, DbErr
 /// no track reports a length.
 pub(crate) fn total_duration(
     release: AlbumPageRelease,
-) -> Result<Option<crate::types::BridgeDurationUnits>, DbError> {
+) -> Result<Option<bae_bridge_shared::BridgeDurationUnits>, DbError> {
     Ok(bae_util::duration::DurationUnits::from_millis(decoded(release)?.total_duration_ms)
         .map(BridgeDurationUnits::from_core))
 }

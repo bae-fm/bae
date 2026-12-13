@@ -17,12 +17,12 @@ import org.junit.Before
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LatestFeedTest {

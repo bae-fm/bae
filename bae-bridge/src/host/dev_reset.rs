@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use crate::{BridgeError, BridgeHost};
+use crate::BridgeHost;
+use bae_bridge_shared::BridgeError;
 
 #[uniffi::export(async_runtime = "tokio")]
 impl BridgeHost {
@@ -42,7 +43,7 @@ impl BridgeHost {
         device_name: &str,
         steps: &crate::screens::SetupSteps,
     ) -> Result<String, BridgeError> {
-        use crate::types::BridgeSetupStep as Step;
+        use bae_bridge_shared::BridgeSetupStep as Step;
 
         steps.uncounted(Step::FinishingRemovals);
         tracing::info!("dev reset: finishing earlier unfinished removals");
@@ -55,7 +56,7 @@ impl BridgeHost {
         for (done, library) in libraries.iter().enumerate() {
             steps.step(Step::RemovingLibraries, done as u64, total);
             tracing::info!(library = %library.id, "dev reset: removing a library");
-            let store = crate::from_app::store(&library.id)?;
+            let store = bae_bridge_shared::from_app::store(&library.id)?;
             self.closed(store).await?;
             self.remove_unopenable_library_now(
                 store,
@@ -96,8 +97,8 @@ impl BridgeHost {
         self.app_dir.clear().map_err(BridgeError::internal)?;
 
         steps.uncounted(Step::CreatingLibrary);
-        let name = crate::from_app::name(&profile.library_name)?;
-        let creator = crate::from_app::name(&profile.creator_name)?;
+        let name = bae_bridge_shared::from_app::name(&profile.library_name)?;
+        let creator = bae_bridge_shared::from_app::name(&profile.creator_name)?;
         tracing::info!(name = %profile.library_name, "dev reset: creating the library");
         let created = Arc::new(crate::OpenedLibrary::new(
             bae_app_base::create_library(
@@ -120,11 +121,11 @@ impl BridgeHost {
             .map_err(BridgeError::unfinished)?
             .map_err(|failed| match failed {
                 // The dev reset only reports why the new library didn't start.
-                crate::BridgeOpenError::ResetFromCloud { error }
-                | crate::BridgeOpenError::ReplacementUnfinished { error, .. }
-                | crate::BridgeOpenError::DeletionUnfinished { error }
-                | crate::BridgeOpenError::KeychainLocked { error }
-                | crate::BridgeOpenError::Failed { error } => error,
+                bae_bridge_shared::BridgeOpenError::ResetFromCloud { error }
+                | bae_bridge_shared::BridgeOpenError::ReplacementUnfinished { error, .. }
+                | bae_bridge_shared::BridgeOpenError::DeletionUnfinished { error }
+                | bae_bridge_shared::BridgeOpenError::KeychainLocked { error }
+                | bae_bridge_shared::BridgeOpenError::Failed { error } => error,
             })?;
         let set_up = self.set_up_dev_library(&app, profile, steps).await;
         let closing = app.clone();
@@ -154,7 +155,7 @@ impl BridgeHost {
         app.clone().set_identify_automatically(profile.identify_automatically).await?;
         app.clone().set_import_when_identified(profile.import_when_identified).await?;
 
-        steps.uncounted(crate::types::BridgeSetupStep::ConnectingStorage);
+        steps.uncounted(bae_bridge_shared::BridgeSetupStep::ConnectingStorage);
         tracing::info!("dev reset: connecting S3 storage");
         // Coven's steps go to the reset's own stream; the first line stays
         // Connecting storage until coven reports its first.

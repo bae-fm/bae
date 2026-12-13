@@ -2,7 +2,7 @@
 //! library's tasks, so closing the library ends it before the store closes.
 
 use super::*;
-use crate::fast_value_stream::deliver_until;
+use bae_bridge_shared::fast_value_stream::deliver_until;
 
 impl AppHandle {
     /// Run `body`, a feed writing a stream, lent the handle's services, as

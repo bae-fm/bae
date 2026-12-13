@@ -1,0 +1,32 @@
+//! What every area of the apps' interface uses: the error the calls fail with,
+//! the runtime they run on, the pulls a screen's reads answer through (reads,
+//! detail reads, list views and fast value streams), and the records that
+//! several areas hand the apps.
+
+uniffi::setup_scaffolding!();
+
+#[macro_use]
+extern crate bae_mirror;
+
+mod cancellation;
+mod detail;
+#[macro_use]
+pub mod fast_value_stream;
+mod forward;
+pub mod from_app;
+pub mod host_calls;
+pub mod lists;
+pub mod live_reads;
+mod oauth;
+mod operation_runtime;
+mod screens;
+mod types;
+mod watched_values;
+
+pub use cancellation::{BridgeCancellation, CancelOnDrop};
+pub use detail::DetailValue;
+pub use oauth::{BridgeDropboxAccess, BridgeOAuthAccess};
+pub use operation_runtime::OperationRuntime;
+pub use screens::PulledRead;
+pub use types::*;
+pub use watched_values::{WatchEnded, WatchedValues};

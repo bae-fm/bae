@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeDurationClock
 import java.util.Locale
 
 /**

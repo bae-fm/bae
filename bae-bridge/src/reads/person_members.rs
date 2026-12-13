@@ -36,7 +36,7 @@ coven::fragment!(
     record BridgePersonMember {
         person_id,
         name,
-        picture: Option<crate::types::BridgeImageRef> =
+        picture: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(person_id, version),
         instruments: Vec<String> = crate::reads::person_members::instruments(entry)?,
     },

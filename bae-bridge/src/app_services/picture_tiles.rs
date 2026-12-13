@@ -3,6 +3,7 @@
 //! catalog's image or a picture of the import list. The library's tile cache
 //! keeps them all; each kind opens its own original for a cut.
 
+use bae_bridge_shared::{BridgeCoverImageSource, BridgeError, BridgeLibraryImageType};
 #[cfg(desktop)]
 use bae_diagnostics::CategorizedError;
 use bae_pictures::tiles::Pyramid;
@@ -125,5 +126,45 @@ impl AppServices {
                 }),
             ),
         }
+    }
+}
+
+/// The picture this source names, as the viewer zooms it: a library
+/// release's cover or image file, or on a desktop a catalog's image or a
+/// picture of the import list.
+pub(crate) fn tiled_picture(
+    source: BridgeCoverImageSource,
+) -> Result<crate::TiledPicture, BridgeError> {
+    match source {
+        BridgeCoverImageSource::Library { image } => {
+            if !matches!(image.image_type, BridgeLibraryImageType::Cover) {
+                return Err(BridgeError::internal(format!(
+                    "the viewer zooms covers, and {} is an artist's image",
+                    image.id
+                )));
+            }
+            Ok(crate::TiledPicture::Gallery {
+                release_id: image.id.clone(),
+                source: bae_records::GallerySource::Cover(image),
+            })
+        }
+        BridgeCoverImageSource::ReleaseImage { release_id, source } => {
+            Ok(crate::TiledPicture::Gallery { release_id, source: source.into_core() })
+        }
+        #[cfg(desktop)]
+        BridgeCoverImageSource::Remote { image } => {
+            Ok(crate::TiledPicture::Outside(crate::OutsidePicture::Catalog(image.into_core())))
+        }
+        #[cfg(desktop)]
+        import @ (BridgeCoverImageSource::Local { .. }
+        | BridgeCoverImageSource::Embedded { .. }) => {
+            Ok(crate::TiledPicture::Outside(crate::OutsidePicture::Import(import.into_picture()?)))
+        }
+        #[cfg(not(desktop))]
+        BridgeCoverImageSource::Remote { .. }
+        | BridgeCoverImageSource::Local { .. }
+        | BridgeCoverImageSource::Embedded { .. } => Err(BridgeError::internal(
+            "only a desktop shows catalog and import pictures".to_string(),
+        )),
     }
 }

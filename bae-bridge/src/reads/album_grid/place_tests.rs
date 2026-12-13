@@ -3,7 +3,8 @@
 //! writes its library through the records domain's own writes.
 
 use super::*;
-use crate::types::{BridgeSortDirection, BridgeSortField};
+use crate::types::BridgeSortField;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;

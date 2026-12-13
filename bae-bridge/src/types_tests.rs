@@ -521,7 +521,7 @@ fn a_candidate_key_whose_name_is_not_utf8_shows_as_its_escape() {
 /// snapshot's step naming whom it holds data for.
 #[test]
 fn a_bootstrap_open_and_each_load_step_cross_with_their_progress() {
-    use crate::types::{
+    use bae_bridge_shared::{
         BridgeBootstrapStatus, BridgeBootstrapStep, BridgeLoadStep, BridgeOpenStep,
     };
     let (opening, step) =

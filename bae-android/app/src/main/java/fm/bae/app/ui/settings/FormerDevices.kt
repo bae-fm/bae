@@ -13,7 +13,7 @@ import fm.bae.app.ui.components.AndroidDisclosure
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeFormerDevice
-import uniffi.bae_bridge.BridgeFormerDeviceState
+import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 
 /**
  * A person's removed and replaced devices behind a card row that expands them

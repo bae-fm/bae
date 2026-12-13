@@ -3,8 +3,8 @@ package fm.bae.app.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
-import uniffi.bae_bridge.BridgeCloudProvider
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The provider's name as the person knows it. */
 @Composable

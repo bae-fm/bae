@@ -1,7 +1,8 @@
 //! Process registrations and the runtime used before a library is open.
 use crate::handle::{root, AppHandle};
-use crate::{BridgeAppDir, BridgeDiagnostics, BridgeError, BridgeOpenError};
+use crate::{BridgeAppDir, BridgeDiagnostics};
 use bae_app_base::{BootstrapError, LibrarySource, OpenFailure, RegisteredLibrary};
+use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_diagnostics::{AppStartFailureKind, Diagnostics, DiagnosticsError, TelemetryEvent};
 use std::sync::{Arc, Mutex};
 
@@ -29,7 +30,7 @@ pub struct BridgeHost {
     files: coven::FileBudget,
     runtime: Option<tokio::runtime::Runtime>,
     /// Where the host's own calls run, on `runtime`.
-    operations: crate::operation_runtime::OperationRuntime,
+    operations: bae_bridge_shared::OperationRuntime,
     oauth_clients: Mutex<coven::OAuthClients>,
     #[cfg(not(desktop))]
     presenter: Mutex<Option<Arc<dyn coven::OAuthPresenter>>>,
@@ -223,7 +224,7 @@ impl BridgeHost {
             &self.coven,
             &self.diagnostics,
             &|done, total| {
-                steps.step(crate::types::BridgeSetupStep::FinishingRemovals, done, total)
+                steps.step(bae_bridge_shared::BridgeSetupStep::FinishingRemovals, done, total)
             },
         )
         .await?)
@@ -334,10 +335,8 @@ impl BridgeHost {
             .enable_all()
             .build()
             .map_err(BridgeError::internal)?;
-        let operations = crate::operation_runtime::OperationRuntime::new(
-            runtime.handle().clone(),
-            diagnostics.clone(),
-        );
+        let operations =
+            bae_bridge_shared::OperationRuntime::new(runtime.handle().clone(), diagnostics.clone());
         Ok(Arc::new(Self {
             diagnostics,
             operations,
@@ -570,7 +569,7 @@ impl BridgeHost {
         library_id: String,
         opening: Arc<crate::BridgeLibraryOpening>,
     ) -> Result<bool, BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let builder = self.library_builder();
         let report = opening.report();
         let clock = self.clock.clone();
@@ -599,8 +598,8 @@ impl BridgeHost {
     pub async fn library_standing(
         self: Arc<Self>,
         library_id: String,
-    ) -> Result<crate::BridgeLibraryStanding, BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+    ) -> Result<bae_bridge_shared::BridgeLibraryStanding, BridgeError> {
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         if let Some(standing) = self.library_sessions.open_standing(store).await {
             return standing;
         }
@@ -608,7 +607,7 @@ impl BridgeHost {
             .clone()
             .run("BridgeHost.library_standing", move || async move {
                 self.closed(store).await?;
-                Ok(crate::BridgeLibraryStanding::from_core(
+                Ok(bae_bridge_shared::BridgeLibraryStanding::from_core(
                     bae_app_base::closed_library_standing(&self.coven, store, &self.diagnostics)
                         .await?,
                 ))
@@ -624,7 +623,7 @@ impl BridgeHost {
         library_id: String,
         closing: Option<Arc<crate::BridgeLibraryClosing>>,
     ) -> Result<crate::BridgeLibraryRemoval, BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let steps = crate::screens::ClosingFeed::new(closing).steps();
         self.operations
             .clone()
@@ -650,7 +649,7 @@ impl BridgeHost {
         library_id: String,
         closing: Option<Arc<crate::BridgeLibraryClosing>>,
     ) -> Result<crate::BridgeLibraryRemoval, BridgeError> {
-        let store = crate::from_app::store(&library_id)?;
+        let store = bae_bridge_shared::from_app::store(&library_id)?;
         let steps = crate::screens::ClosingFeed::new(closing).steps();
         self.operations
             .clone()
@@ -674,7 +673,7 @@ impl BridgeHost {
             .run_to_completion(self.clone(), "finish library removals", move || async move {
                 let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
                 // Uncounted until the removal records are read.
-                steps.uncounted(crate::types::BridgeSetupStep::FinishingRemovals);
+                steps.uncounted(bae_bridge_shared::BridgeSetupStep::FinishingRemovals);
                 self.finish_removals_now(&steps).await
             })
             .await
@@ -692,16 +691,16 @@ impl BridgeHost {
         setup: Arc<crate::BridgeLibrarySetup>,
     ) -> Result<Arc<crate::OpenedLibrary>, BridgeError> {
         let builder = self.library_builder();
-        let creator = crate::from_app::name(&creator_name)?;
+        let creator = bae_bridge_shared::from_app::name(&creator_name)?;
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
         let name = match name {
-            Some(name) => crate::from_app::name(&name)?,
+            Some(name) => bae_bridge_shared::from_app::name(&name)?,
             None => bae_app_base::library_name::generate_library_name(),
         };
         self.operations
             .clone()
             .run_to_completion(self.clone(), "create library", move || async move {
-                steps.uncounted(crate::types::BridgeSetupStep::CreatingLibrary);
+                steps.uncounted(bae_bridge_shared::BridgeSetupStep::CreatingLibrary);
                 let handle = bae_app_base::create_library(
                     builder,
                     name,
@@ -783,7 +782,8 @@ pub fn init_app_on_fixture(
 /// `registered_store` returns `BridgeOpenError::Failed`, which offers the app
 /// no recovery.
 fn registered_store(library_id: &str) -> Result<coven::StoreId, BridgeOpenError> {
-    crate::from_app::store(library_id).map_err(|error| BridgeOpenError::Failed { error })
+    bae_bridge_shared::from_app::store(library_id)
+        .map_err(|error| BridgeOpenError::Failed { error })
 }
 
 /// This device's libraries as coven keeps them under `app_dir`, their
@@ -798,7 +798,7 @@ fn installation(
     app_dir.coven(diagnostics.bug_sink(), files).map_err(|error| {
         diagnostics.event(TelemetryEvent::KeyringInitFailed {});
         BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::Keyring,
+            category: bae_bridge_shared::BridgeErrorCategory::Keyring,
             detail: error.to_string(),
         }
     })
@@ -829,7 +829,7 @@ fn bootstrap_error_to_bridge(e: BootstrapError) -> BridgeError {
     match e.ui_error() {
         Ok(error) => BridgeError::from_core(error),
         Err(id) => BridgeError::NotFound {
-            entity: crate::types::BridgeEntityKind::Library,
+            entity: bae_bridge_shared::BridgeEntityKind::Library,
             id: id.to_string(),
         },
     }
@@ -846,7 +846,7 @@ fn open_failure_to_bridge(failure: OpenFailure) -> BridgeOpenError {
         }
         OpenFailure::Failed(error @ BootstrapError::ReplacementUnfinished(by)) => {
             BridgeOpenError::ReplacementUnfinished {
-                by: crate::types::BridgeReplacedBy::from_core(by),
+                by: bae_bridge_shared::BridgeReplacedBy::from_core(by),
                 error: bootstrap_error_to_bridge(error),
             }
         }
@@ -895,7 +895,7 @@ pub(crate) fn start_handle(
             library.store().store_id(),
             Arc::new(library_sessions::OpenLibrary::new(
                 crate::AppServices::new(library.clone()),
-                crate::operation_runtime::OperationRuntime::new(
+                bae_bridge_shared::OperationRuntime::new(
                     runtime.handle().clone(),
                     diagnostics.clone(),
                 ),

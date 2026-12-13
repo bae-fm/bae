@@ -15,7 +15,7 @@ coven::fragment!(
         work_id,
         title,
         composer_names = composers,
-        representative_cover: Option<crate::types::BridgeImageRef> =
+        representative_cover: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::work_rows::cover(representative_release_id, cover_version),
     },
     r#"
@@ -34,7 +34,7 @@ coven::fragment!(
     record BridgeListedTrack {
         track_id = listed_track_id,
         display: crate::types::BridgeTrackDisplay = crate::reads::work_rows::display(listed),
-        duration_clock: crate::types::BridgeDurationClock =
+        duration_clock: bae_bridge_shared::BridgeDurationClock =
             crate::reads::work_rows::duration_clock(listed),
         rating: crate::types::BridgeTrackRating = crate::reads::work_rows::rating(listed),
     },
@@ -55,8 +55,8 @@ pub(crate) fn display(
 /// The track's length as a clock label's fields.
 pub(crate) fn duration_clock(
     listed: bae_records::records::track_display::ListedTrackDocument,
-) -> crate::types::BridgeDurationClock {
-    crate::types::BridgeDurationClock::of_length(listed.duration_ms)
+) -> bae_bridge_shared::BridgeDurationClock {
+    bae_bridge_shared::BridgeDurationClock::of_length(listed.duration_ms)
 }
 
 /// How the row shows the person's rating of the track.
@@ -82,7 +82,7 @@ coven::read!(
 pub(crate) fn cover(
     release: Option<String>,
     version: Option<String>,
-) -> Option<crate::types::BridgeImageRef> {
+) -> Option<bae_bridge_shared::BridgeImageRef> {
     bae_records::cover_ref(&release?, version)
 }
 

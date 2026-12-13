@@ -2,7 +2,8 @@
 
 use super::LiveReleaseFiles;
 use super::*;
-use crate::types::BridgeReleaseFilesSnapshot;
+use bae_bridge_shared::live_reads::follow_request;
+use bae_bridge_shared::BridgeReleaseFilesSnapshot;
 
 /// The files of the release the subscription is set to, in the order it
 /// asks for, as they change: each value answers the request set last.

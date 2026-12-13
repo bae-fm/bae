@@ -1,7 +1,7 @@
 //! A list's sort as its compiled statements bind it: the person's criteria in
 //! the order they stack, at most one for each field the list sorts by.
 
-use crate::types::BridgeSortDirection;
+use bae_bridge_shared::BridgeSortDirection;
 
 /// A field a list sorts by, as the list's statements name it.
 pub(crate) trait ListSortField: Copy + PartialEq {

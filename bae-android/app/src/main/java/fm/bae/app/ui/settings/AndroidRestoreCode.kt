@@ -45,8 +45,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeRestoreCodeShare
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.RestoreCodeSection")
 

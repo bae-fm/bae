@@ -43,20 +43,20 @@ import fm.bae.app.ui.testRecoveryLines
 import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.only
 import org.junit.Test
-import uniffi.bae_bridge.BridgeBootstrapState
-import uniffi.bae_bridge.BridgeBootstrapStatus
-import uniffi.bae_bridge.BridgeBootstrapStep
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeCodeMetadata
 import uniffi.bae_bridge.BridgeInviteInfo
-import uniffi.bae_bridge.BridgeLibraryStanding
-import uniffi.bae_bridge.BridgeLoadProgress
-import uniffi.bae_bridge.BridgeLoadStep
-import uniffi.bae_bridge.BridgeOpenProgress
-import uniffi.bae_bridge.BridgeOpenStep
-import uniffi.bae_bridge.BridgeStandingState
-import uniffi.bae_bridge.BridgeSyncStatusWord
-import uniffi.bae_bridge.BridgeSyncTone
+import uniffi.bae_bridge_shared.BridgeBootstrapState
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
+import uniffi.bae_bridge_shared.BridgeBootstrapStep
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeLibraryStanding
+import uniffi.bae_bridge_shared.BridgeLoadProgress
+import uniffi.bae_bridge_shared.BridgeLoadStep
+import uniffi.bae_bridge_shared.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeOpenStep
+import uniffi.bae_bridge_shared.BridgeStandingState
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The shots of the ready android.welcome.* boards. */
 @OptIn(ExperimentalMaterial3Api::class)

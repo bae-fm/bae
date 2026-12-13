@@ -3,7 +3,8 @@
 
 use super::tests::{by_title, listed_rows, sort};
 use super::*;
-use crate::types::{BridgeSortDirection, BridgeStorageSortField};
+use crate::types::BridgeStorageSortField;
+use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::storage_listing::insert_file;
 use bae_records::test_fixtures::test_records;

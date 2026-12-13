@@ -1,8 +1,7 @@
 //! The composer list: its rows, pages, count, positions and jumps.
 
-use crate::types::{
-    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeCountLabel, BridgeSortDirection,
-};
+use crate::types::{BridgeComposerSortCriterion, BridgeComposerSortField};
+use bae_bridge_shared::{BridgeCountLabel, BridgeSortDirection};
 use bae_store::list_windows::OrderKey;
 use bae_store::query::to_u64;
 use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
@@ -24,9 +23,9 @@ coven::fragment!(
     record BridgeComposerSummary {
         person_id,
         name,
-        count_line: crate::types::BridgeCountLabel =
+        count_line: bae_bridge_shared::BridgeCountLabel =
             crate::reads::composer_list::count_line(work_count)?,
-        image: Option<crate::types::BridgeImageRef> =
+        image: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(person_id, version),
     },
     r#"

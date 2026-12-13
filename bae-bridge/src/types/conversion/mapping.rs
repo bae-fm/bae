@@ -35,33 +35,6 @@ impl BridgePressingEdit {
     }
 }
 
-mirror_enum! {
-    BridgeAudioFile = bae_import::AudioFile,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    variants: {
-        Standalone { file_id },
-        SheetSlice { file_id, sheet_id, index },
-    },
-}
-
-mirror_struct! {
-    BridgeMediumSide = bae_types::mediums::MediumSide,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    fields: { medium, side },
-}
-
-impl BridgeSheetPlace {
-    pub(crate) fn into_core(self) -> bae_import::folder_scanner::SheetPlace {
-        use bae_import::folder_scanner::SheetPlace;
-        match self {
-            Self::On { side } => SheetPlace::On(side.into_core()),
-            Self::Ignored => SheetPlace::Ignored,
-        }
-    }
-}
-
 mirror_struct! {
     BridgeSheetSideChoice = bae_records::DbSheetSideChoice,
     from_core: pub(crate) fn,

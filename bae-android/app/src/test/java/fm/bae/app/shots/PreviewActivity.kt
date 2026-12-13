@@ -2,13 +2,13 @@ package fm.bae.app.shots
 
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.sync.TransferLines
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeTransferBatch
 import uniffi.bae_bridge.BridgeUploadQueueActivity
+import uniffi.bae_bridge_shared.BridgeCloudProvider
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 /** What a shot of the Activity button and sheet shows: the indicator's read and the transfer lines' reads. */
 internal data class PreviewActivity(

@@ -48,7 +48,8 @@ fn the_profile_crosses_with_its_bucket() {
     reason = "test code: the runtime it builds ends with the test"
 )]
 fn a_dev_reset_reports_each_step_until_one_fails() {
-    use crate::types::{BridgeFastValue, BridgeSetupProgress, BridgeSetupStep as Step};
+    use crate::types::BridgeFastValue;
+    use bae_bridge_shared::{BridgeSetupProgress, BridgeSetupStep as Step};
 
     let root = bae_util::test_files::TestFolder::new();
     let host = crate::handle::tests::test_host(root.path());
@@ -108,11 +109,13 @@ fn a_dev_reset_reports_each_step_until_one_fails() {
             step(Step::ConnectingStorage, 0, 0),
             // Coven's own steps follow, on the same stream, until it fails.
             Some(BridgeFastValue::StorageSetupProgress {
-                progress: crate::types::BridgeStorageSetupProgress::from_core(coven::Progress {
-                    step: coven::StorageSetupStep::CheckingLocation,
-                    done: 0,
-                    total: 1,
-                })
+                progress: bae_bridge_shared::BridgeStorageSetupProgress::from_core(
+                    coven::Progress {
+                        step: coven::StorageSetupStep::CheckingLocation,
+                        done: 0,
+                        total: 1,
+                    }
+                )
             }),
             None,
         ]

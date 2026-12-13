@@ -5,6 +5,7 @@ members = [
     "bae-audio",
     "bae-audio-http",
     "bae-bridge",
+    "bae-bridge-shared",
     "bae-catalogs",
     "bae-cast",
     "bae-local-cache",
@@ -111,6 +112,7 @@ bae-sync-status = { path = "bae-sync-status" }
 bae-records = { path = "bae-records" }
 bae-store = { path = "bae-store" }
 bae-app-desktop = { path = "bae-app-desktop" }
+bae-bridge-shared = { path = "bae-bridge-shared" }
 bae-desktop-cfg = { path = "bae-desktop-cfg" }
 bae-fragments-build = { path = "bae-fragments-build" }
 bae-schema-manifest = { path = "bae-schema-manifest" }

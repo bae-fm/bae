@@ -527,7 +527,7 @@ pub fn bridge_folder_check_key(folder_check: &BridgeFolderCheck) -> String {
 pub enum BridgeMetadataProvenance {
     ExternalRelease {
         /// The catalog's release the draft is read from.
-        record: crate::types::BridgeLookupRef,
+        record: bae_bridge_shared::BridgeLookupRef,
     },
     FileMetadata,
 }
@@ -562,48 +562,13 @@ impl BridgeReleaseLink {
     }
 }
 
-/// The pressing a pick links a candidate to. Mirrors
-/// `bae_identify::PressingLink`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePressingLink {
-    /// The catalog's release the pick names first.
-    pub record: crate::types::BridgeLookupRef,
-    /// The same pressing in the other catalogs, which the pick also claims.
-    pub partners: Vec<crate::types::BridgeLookupRef>,
-}
-
-#[cfg(desktop)]
-impl BridgePressingLink {
-    pub(crate) fn from_core(link: bae_identify::PressingLink) -> Self {
-        Self {
-            record: crate::types::BridgeLookupRef::from_core(link.record),
-            partners: link
-                .partners
-                .into_iter()
-                .map(crate::types::BridgeLookupRef::from_core)
-                .collect(),
-        }
-    }
-
-    pub(crate) fn into_core(self) -> bae_identify::PressingLink {
-        bae_identify::PressingLink {
-            record: self.record.into_core(),
-            partners: self
-                .partners
-                .into_iter()
-                .map(crate::types::BridgeLookupRef::into_core)
-                .collect(),
-        }
-    }
-}
-
 mirror_enum! {
     #[cfg(desktop)]
     BridgeMetadataProvenance = bae_import::MetadataProvenance,
     from_core: pub(crate) fn,
     variants: {
         ExternalRelease {
-            record: (crate::types::BridgeLookupRef),
+            record: (bae_bridge_shared::BridgeLookupRef),
         },
         FileMetadata,
     },
@@ -618,10 +583,10 @@ pub enum BridgeTriageReading {
     Prefilled { album: BridgeAlbumLine },
     /// A draft of a candidate linked to a catalog pressing, with every
     /// catalog that describes that pressing.
-    Identified { album: BridgeAlbumLine, records: Vec<crate::types::BridgeReleaseRecord> },
+    Identified { album: BridgeAlbumLine, records: Vec<bae_bridge_shared::BridgeReleaseRecord> },
     /// A draft of a candidate linked to an album, its pressing unknown, with
     /// every catalog's record of the album.
-    IdentifiedAlbum { album: BridgeAlbumLine, records: Vec<crate::types::BridgeReleaseRecord> },
+    IdentifiedAlbum { album: BridgeAlbumLine, records: Vec<bae_bridge_shared::BridgeReleaseRecord> },
 }
 
 mirror_enum! {
@@ -631,10 +596,10 @@ mirror_enum! {
     variants: {
         Unidentified,
         Prefilled { album: (BridgeAlbumLine) },
-        Identified { album: (BridgeAlbumLine), records: (each crate::types::BridgeReleaseRecord) },
+        Identified { album: (BridgeAlbumLine), records: (each bae_bridge_shared::BridgeReleaseRecord) },
         IdentifiedAlbum {
             album: (BridgeAlbumLine),
-            records: (each crate::types::BridgeReleaseRecord),
+            records: (each bae_bridge_shared::BridgeReleaseRecord),
         },
     },
 }

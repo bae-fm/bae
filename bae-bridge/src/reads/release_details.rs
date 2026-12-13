@@ -40,9 +40,9 @@ coven::read!(
         release_id = stated.pressing_release_id,
         album_id = stated.album_id,
         title,
-        artist_line: crate::types::BridgeCreditLine =
+        artist_line: bae_bridge_shared::BridgeCreditLine =
             crate::reads::release_details::artist_line(release_album_id, album_credits)?,
-        cover: Option<crate::types::BridgeImageRef> =
+        cover: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::release_details::cover(stated),
         head: crate::types::BridgeReleaseHead =
             crate::types::release_head(stated, album_year)?,
@@ -101,7 +101,7 @@ coven::read!(
 pub(crate) fn artist_line(
     album: String,
     credits: Option<String>,
-) -> Result<crate::types::BridgeCreditLine, DbError> {
+) -> Result<bae_bridge_shared::BridgeCreditLine, DbError> {
     let credits = credits.ok_or_else(|| {
         DbError::unreadable(format!("the credits of album {album}"), None::<String>)
     })?;
@@ -111,7 +111,7 @@ pub(crate) fn artist_line(
 }
 
 /// The release's own cover; `None` when it has none.
-pub(crate) fn cover(stated: StatedRelease) -> Option<crate::types::BridgeImageRef> {
+pub(crate) fn cover(stated: StatedRelease) -> Option<bae_bridge_shared::BridgeImageRef> {
     bae_records::cover_ref(&stated.pressing_release_id, stated.cover_version)
 }
 

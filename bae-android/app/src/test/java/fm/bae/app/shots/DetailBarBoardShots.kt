@@ -26,7 +26,6 @@ import fm.bae.app.ui.library.PlaylistOwnerActions
 import fm.bae.app.ui.library.WorkDetailContent
 import fm.bae.app.ui.library.WorkPage
 import org.junit.Test
-import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeMemberRef
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
@@ -38,6 +37,7 @@ import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge.BridgeWorkSections
+import uniffi.bae_bridge_shared.BridgeDurationClock
 
 /**
  * The shots of the album, work and playlist pages with their header scrolled under the bar, which then shows the

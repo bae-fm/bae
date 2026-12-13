@@ -8,10 +8,10 @@ import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.only
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeClosingStep
-import uniffi.bae_bridge.BridgeDropboxLocation
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeDropboxLocation
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /**
  * The welcome on a phone that holds a synced library and one that was never

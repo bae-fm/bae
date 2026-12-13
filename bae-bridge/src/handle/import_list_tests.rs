@@ -193,7 +193,7 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
         .unwrap();
     assert_eq!(
         handle.handle().runtime.block_on(progress.clone().next()),
-        Err(crate::types::BridgeError::Cancelled),
+        Err(bae_bridge_shared::BridgeError::Cancelled),
         "a cancelled stream hears no later action"
     );
     assert_eq!(progress.written(), written, "a cancelled stream takes no write");
@@ -212,8 +212,8 @@ fn a_grouping_refusal_crosses_in_the_class_core_gave_it() {
     assert!(
         matches!(
             error,
-            crate::BridgeError::Diagnostic {
-                category: crate::types::BridgeErrorCategory::Internal,
+            bae_bridge_shared::BridgeError::Diagnostic {
+                category: bae_bridge_shared::BridgeErrorCategory::Internal,
                 ..
             }
         ),

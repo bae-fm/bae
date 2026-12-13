@@ -7,10 +7,10 @@ import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeComposerDetailItem
 import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSummary
-import uniffi.bae_bridge.BridgeCreditLine
-import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge_shared.BridgeCreditLine
+import uniffi.bae_bridge_shared.BridgeImageRef
 
 /**
  * Builds the [MediaItem] browse nodes the [LibraryBrowseTree] serves, from the

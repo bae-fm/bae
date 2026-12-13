@@ -8,7 +8,7 @@ impl AppServices {
     /// [`crate::live_reads::subscribe_storage_inspector`].
     pub fn subscribe_storage_inspector(
         &self,
-    ) -> crate::live_reads::LiveDetail<crate::types::BridgeStorageInspector> {
+    ) -> bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeStorageInspector> {
         crate::live_reads::subscribe_storage_inspector(self.library.manager(), self.library.store())
     }
 
@@ -16,7 +16,7 @@ impl AppServices {
     /// details show it; see [`crate::live_reads::subscribe_storage_file`].
     pub fn subscribe_storage_file(
         &self,
-    ) -> crate::live_reads::LiveDetail<crate::types::BridgeFile> {
+    ) -> bae_bridge_shared::live_reads::LiveDetail<bae_bridge_shared::BridgeFile> {
         crate::live_reads::subscribe_storage_file(self.library.manager(), self.library.store())
     }
 }

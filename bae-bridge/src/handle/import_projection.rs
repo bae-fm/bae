@@ -11,13 +11,15 @@ impl crate::types::BridgeFolderReleaseDecisionKey {
     /// never gave the app, fail.
     pub(crate) fn into_core(
         self,
-    ) -> Result<bae_import::FolderReleaseDecisionKey, crate::types::BridgeError> {
+    ) -> Result<bae_import::FolderReleaseDecisionKey, bae_bridge_shared::BridgeError> {
         let Self { watched_folder_path, relative_folder } = self;
         Ok(bae_import::FolderReleaseDecisionKey {
-            watched_folder_path: crate::from_app::path(watched_folder_path)?,
+            watched_folder_path: bae_bridge_shared::from_app::path(watched_folder_path)?,
             relative_folder: bae_import::RelativeFolder::from_bytes(relative_folder).map_err(
                 |error| {
-                    crate::types::BridgeError::internal(format!("a folder from the app: {error}"))
+                    bae_bridge_shared::BridgeError::internal(format!(
+                        "a folder from the app: {error}"
+                    ))
                 },
             )?,
         })
@@ -44,10 +46,10 @@ impl crate::types::BridgeUnwatchedReason {
 
     /// The reason as core names it; a path that is no path is the app's
     /// mistake.
-    fn into_core(self) -> Result<bae_import::UnwatchedReason, crate::types::BridgeError> {
+    fn into_core(self) -> Result<bae_import::UnwatchedReason, bae_bridge_shared::BridgeError> {
         let Self { directory, shown_directory: _, cause, message } = self;
         Ok(bae_import::UnwatchedReason {
-            directory: crate::from_app::path(directory)?,
+            directory: bae_bridge_shared::from_app::path(directory)?,
             cause: cause.into_core(),
             message,
         })
@@ -123,7 +125,7 @@ impl crate::types::BridgeInvalidCandidate {
             separable,
             reason: crate::types::BridgeInvalidReason::from_core(reason),
             tags: tags.map(crate::types::BridgeSkippedTags::from_core),
-            cover: cover.map(crate::types::BridgeCoverImageSource::from_core),
+            cover: cover.map(bae_bridge_shared::BridgeCoverImageSource::from_core),
         }
     }
 }
@@ -166,10 +168,10 @@ impl crate::types::BridgeTriageImportStatus {
                 Self::Complete { release: crate::types::BridgeImportedRelease::from_core(release) }
             }
             bae_import::triage::TriageImportStatus::Error { failure } => {
-                Self::Error { error: crate::types::BridgeError::from_core(failure.ui_error()) }
+                Self::Error { error: bae_bridge_shared::BridgeError::from_core(failure.ui_error()) }
             }
             bae_import::triage::TriageImportStatus::Blocked { reason } => {
-                Self::Error { error: crate::types::BridgeError::from(&reason) }
+                Self::Error { error: bae_bridge_shared::BridgeError::from(&reason) }
             }
         }
     }
@@ -185,10 +187,10 @@ impl crate::types::BridgeCandidateImportStatus {
                 Self::Complete { release: crate::types::BridgeImportedRelease::from_core(release) }
             }
             bae_import::CandidateImportStatus::Error { failure } => {
-                Self::Error { error: crate::types::BridgeError::from_core(failure.ui_error()) }
+                Self::Error { error: bae_bridge_shared::BridgeError::from_core(failure.ui_error()) }
             }
             bae_import::CandidateImportStatus::Blocked { reason } => {
-                Self::Error { error: crate::types::BridgeError::from(&reason) }
+                Self::Error { error: bae_bridge_shared::BridgeError::from(&reason) }
             }
         }
     }
@@ -222,7 +224,7 @@ impl crate::types::BridgeTriageRow {
             actionable,
             placement: crate::types::BridgeTriagePlacement::from_core(placement),
             live: crate::types::BridgeTriageListLiveState::from_core(live),
-            cover: cover.map(crate::types::BridgeCoverImageSource::from_core),
+            cover: cover.map(bae_bridge_shared::BridgeCoverImageSource::from_core),
             import_status: import_status.map(crate::types::BridgeTriageImportStatus::from_core),
             metadata_provenance: metadata_provenance
                 .map(crate::types::BridgeMetadataProvenance::from_core),
@@ -458,7 +460,7 @@ impl crate::types::BridgeImportListRequest {
     /// has, which core never gave the app, fail.
     pub(crate) fn into_core(
         self,
-    ) -> Result<bae_import::ImportListRequest, crate::types::BridgeError> {
+    ) -> Result<bae_import::ImportListRequest, bae_bridge_shared::BridgeError> {
         let Self { view, folds } = self;
         Ok(bae_import::ImportListRequest { view: view.into_core(), folds: folds.into_core()? })
     }
@@ -480,7 +482,7 @@ impl crate::types::BridgeImportListFolds {
 
     /// The folds the app names. Only a group's bytes no folder here has,
     /// which core never gave the app, fail.
-    fn into_core(self) -> Result<bae_import::ImportListFolds, crate::types::BridgeError> {
+    fn into_core(self) -> Result<bae_import::ImportListFolds, bae_bridge_shared::BridgeError> {
         let groups = |groups: Vec<crate::types::BridgeFolderReleaseDecisionKey>| {
             groups
                 .into_iter()
@@ -548,12 +550,6 @@ impl crate::types::BridgeScanningFolder {
 }
 
 mirror_struct! {
-    crate::types::BridgeNarrowedCount = bae_import::NarrowedCount,
-    from_core: pub(crate) fn,
-    fields: { shown, total },
-}
-
-mirror_struct! {
     crate::types::BridgeImportCounts = bae_import::ImportCounts,
     from_core: pub(crate) fn,
     fields: { identified, admitted, imports_in_flight },
@@ -587,7 +583,7 @@ impl crate::types::BridgeFolderScanAlert {
     /// mistake.
     pub(crate) fn into_core(
         self,
-    ) -> Result<bae_import::FolderScanAlert, crate::types::BridgeError> {
+    ) -> Result<bae_import::FolderScanAlert, bae_bridge_shared::BridgeError> {
         use crate::types::BridgeFolderScanProblem as Bridge;
         let Self { folder, problem } = self;
         let problem = match problem {
@@ -598,7 +594,7 @@ impl crate::types::BridgeFolderScanAlert {
         };
         Ok(bae_import::FolderScanAlert {
             folder: bae_import::WatchedFolder {
-                path: crate::from_app::path(folder.path)?,
+                path: bae_bridge_shared::from_app::path(folder.path)?,
                 name: folder.name,
             },
             problem,
@@ -705,7 +701,7 @@ impl crate::types::BridgeCandidateStage {
             bae_import::CandidateStage::Drafting { failure, pane_failure, opens_on } => {
                 Self::Drafting {
                     failure: failure.map(|failure| {
-                        crate::types::BridgeError::from_core(failure.reason.ui_error())
+                        bae_bridge_shared::BridgeError::from_core(failure.reason.ui_error())
                     }),
                     pane_failure: pane_failure.map(crate::types::BridgePaneFailure::from_core),
                     opens_on: crate::types::BridgeMetadataPresentation::from_core(opens_on),
@@ -738,8 +734,8 @@ impl crate::types::BridgeCandidateDraftSummary {
         Self {
             picked_library_status: picked_library_status
                 .map(crate::types::BridgeLibraryStatus::from_core),
-            metadata_draft: crate::types::BridgeRawReleaseEdit::from_core(metadata_draft),
-            pressing_offers: crate::types::BridgePressingOffers::from_core(pressing_offers),
+            metadata_draft: bae_bridge_shared::BridgeRawReleaseEdit::from_core(metadata_draft),
+            pressing_offers: bae_bridge_shared::BridgePressingOffers::from_core(pressing_offers),
             release_lines: release_lines.map(crate::types::BridgeDraftReleaseLines::from_core),
             metadata_draft_is_blank,
             metadata_provenance: metadata_provenance
@@ -747,10 +743,10 @@ impl crate::types::BridgeCandidateDraftSummary {
             release_link: release_link.map(crate::types::BridgeReleaseLink::from_core),
             cover: cover.map(crate::types::BridgeCoverChoice::from_core),
             has_cover_files,
-            source_audio: source_audio.map(crate::types::BridgeSourceAudioSummary::from_core),
+            source_audio: source_audio.map(bae_bridge_shared::BridgeSourceAudioSummary::from_core),
             track_count,
             untitled_track_count,
-            records: mirror_from!(records, (opt each crate::types::BridgeReleaseRecord)),
+            records: mirror_from!(records, (opt each bae_bridge_shared::BridgeReleaseRecord)),
         }
     }
 }
@@ -786,18 +782,18 @@ impl crate::types::BridgeLeftOutAudio {
 impl crate::types::BridgeDraftReleaseLines {
     fn from_core(lines: bae_import::DraftReleaseLines) -> Self {
         let bae_import::DraftReleaseLines { year, labels, facts, length } = lines;
-        let facts = crate::types::BridgePressingFacts::from_core(facts);
+        let facts = bae_bridge_shared::BridgePressingFacts::from_core(facts);
         Self {
-            edition_terms: crate::types::bridge_edition_terms(
-                year.map(|text| crate::types::BridgeFactTerm::Worded {
-                    label: crate::types::BridgeTermLabel::Verbatim { text },
+            edition_terms: bae_bridge_shared::bridge_edition_terms(
+                year.map(|text| bae_bridge_shared::BridgeFactTerm::Worded {
+                    label: bae_bridge_shared::BridgeTermLabel::Verbatim { text },
                 }),
                 labels,
                 facts.area.clone(),
             ),
-            media_terms: crate::types::bridge_media_terms(facts.media.clone()),
-            pressing_details: crate::types::bridge_pressing_details(facts),
-            total_duration: length.map(crate::types::BridgeDurationUnits::from_core),
+            media_terms: bae_bridge_shared::bridge_media_terms(facts.media.clone()),
+            pressing_details: bae_bridge_shared::bridge_pressing_details(facts),
+            total_duration: length.map(bae_bridge_shared::BridgeDurationUnits::from_core),
         }
     }
 }

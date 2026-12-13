@@ -24,7 +24,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
-import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.QueueFailures")
 

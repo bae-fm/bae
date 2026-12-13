@@ -41,9 +41,9 @@ import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit
 import uniffi.bae_bridge.BridgeDetailsWork
 import uniffi.bae_bridge.BridgeNameLink
-import uniffi.bae_bridge.BridgePersonLink
-import uniffi.bae_bridge.BridgeReleaseRecord
 import uniffi.bae_bridge.BridgeWorksHeading
+import uniffi.bae_bridge_shared.BridgePersonLink
+import uniffi.bae_bridge_shared.BridgeReleaseRecord
 
 // The rows of Details and of a track's Credits, which core grouped and ordered: these draw them, a row for each of
 // core's, and add no grouping or filtering.

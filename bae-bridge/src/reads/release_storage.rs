@@ -4,9 +4,10 @@
 //! Unpin. One live read, whose release changes in place.
 
 use crate::types::{
-    BridgeMessage, BridgeMoveToThisDeviceStatus, BridgeOtherDevice, BridgeReleaseDownloadStatus,
-    BridgeReleaseStorageAction, BridgeReleaseStorageState, BridgeReleaseUpload,
+    BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
+    BridgeReleaseStorageState,
 };
+use bae_bridge_shared::{BridgeMessage, BridgeOtherDevice, BridgeReleaseUpload};
 use bae_records::release_storage::ReleaseBandStorage;
 use bae_store::{DbError, Store};
 use bae_transfers::download_entry::QueuedDownloadEntry;
@@ -24,10 +25,10 @@ coven::read!(
             crate::reads::release_storage::storage_state(storage)?,
         storage_actions: Vec<crate::types::BridgeReleaseStorageAction> =
             crate::reads::release_storage::storage_actions(actions),
-        upload: Option<crate::types::BridgeReleaseUpload> =
+        upload: Option<bae_bridge_shared::BridgeReleaseUpload> =
             crate::reads::release_storage::upload(storage)?,
         transitioning: bool = crate::reads::release_storage::transitioning(actions),
-        unplayable_line: Option<crate::types::BridgeMessage> =
+        unplayable_line: Option<bae_bridge_shared::BridgeMessage> =
             crate::reads::release_storage::unplayable_line(storage)?,
         shows_transfer_lines: bool =
             crate::reads::release_storage::shows_transfer_lines(storage, actions, download)?,

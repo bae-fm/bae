@@ -268,7 +268,7 @@ pub struct BridgeCatalogPerson {
     pub found: BridgeCatalogArtistMatch,
     /// The credit picking the person makes: a new person by the catalog's
     /// name for them, linked to their record.
-    pub credit: crate::types::BridgeArtistCredit,
+    pub credit: bae_bridge_shared::BridgeArtistCredit,
 }
 
 /// Where the catalogs' search for the name typed into an artist picker
@@ -280,7 +280,7 @@ pub enum BridgeCatalogPeopleState {
     /// hold, MusicBrainz's first, and the catalogs bae could not reach.
     Answered {
         people: Vec<BridgeCatalogPerson>,
-        unreachable: Vec<crate::types::BridgeLookupCatalog>,
+        unreachable: Vec<bae_bridge_shared::BridgeLookupCatalog>,
     },
 }
 
@@ -293,22 +293,22 @@ impl BridgeCatalogPeopleState {
                 people: people
                     .into_iter()
                     .map(|person| BridgeCatalogPerson {
-                        credit: crate::types::BridgeArtistCredit::from_core(person.credit()),
+                        credit: bae_bridge_shared::BridgeArtistCredit::from_core(person.credit()),
                         found: BridgeCatalogArtistMatch::from_core(person.found),
                     })
                     .collect(),
                 unreachable: unreachable
                     .into_iter()
-                    .map(crate::types::BridgeLookupCatalog::from_core)
+                    .map(bae_bridge_shared::BridgeLookupCatalog::from_core)
                     .collect(),
             },
         }
     }
 }
 
-impl From<crate::PersonCatalogError> for crate::types::BridgeError {
+impl From<crate::PersonCatalogError> for bae_bridge_shared::BridgeError {
     fn from(error: crate::PersonCatalogError) -> Self {
-        crate::types::BridgeError::categorized(error.category(), error)
+        bae_bridge_shared::BridgeError::categorized(error.category(), error)
     }
 }
 

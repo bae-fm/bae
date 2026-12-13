@@ -1,4 +1,4 @@
-use crate::types::{BridgeCatalog, BridgeMessage, BridgeMessageArg};
+use bae_bridge_shared::{BridgeCatalog, BridgeMessage, BridgeMessageArg};
 
 /// A network read an apply of a catalog release waits on: an import pick or
 /// the release editor's. Mirrors `bae_import::CatalogApplyStep`.

@@ -4,9 +4,8 @@
 //! new queries for each new text. The finder's rows show the sections a
 //! person's page has, in page order, and never a count.
 
-use crate::types::{
-    BridgeCatalogSays, BridgeExistingPerson, BridgeMergeCandidate, BridgePersonSectionKind,
-};
+use crate::types::{BridgeCatalogSays, BridgeMergeCandidate};
+use bae_bridge_shared::{BridgeExistingPerson, BridgePersonSectionKind};
 use bae_records::records::browse_fragments::PersonDescriptionRecord;
 use bae_store::list_windows::{key, key_values, sql_bound, OrderKey, SortValue};
 use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
@@ -46,10 +45,10 @@ coven::fragment!(
         matched_other_name: Option<String>,
     }
     record BridgeArtistSearchResult {
-        artist: crate::types::BridgeExistingPerson = crate::reads::artist_search::identity(
+        artist: bae_bridge_shared::BridgeExistingPerson = crate::reads::artist_search::identity(
             person_id, name, sort_name, discogs_artist_id, musicbrainz_artist_id
         ),
-        image: Option<crate::types::BridgeImageRef> =
+        image: Option<bae_bridge_shared::BridgeImageRef> =
             crate::reads::person_image(person_id, version),
         matched_other_name,
         says: Option<crate::types::BridgeCatalogSays> =

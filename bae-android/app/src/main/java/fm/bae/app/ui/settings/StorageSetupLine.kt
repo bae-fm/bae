@@ -7,7 +7,7 @@ import fm.bae.app.coreString
 import fm.bae.app.ui.components.AndroidProgress
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
-import uniffi.bae_bridge.BridgeStorageSetupProgress
+import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
 
 /**
  * The step a storage setup runs over its bar, drawn from [steps] each display

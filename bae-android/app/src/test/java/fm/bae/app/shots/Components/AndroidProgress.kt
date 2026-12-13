@@ -8,8 +8,8 @@ import fm.bae.app.ui.components.AndroidProgress
 import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.only
 import org.junit.Test
-import uniffi.bae_bridge.BridgeOpenProgress
-import uniffi.bae_bridge.BridgeOpenStep
+import uniffi.bae_bridge_shared.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeOpenStep
 
 /** The component shots of `AndroidProgress`, one for each row of its preview. */
 class AndroidProgressShots : BaeBoardShot() {

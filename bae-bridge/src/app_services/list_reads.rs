@@ -434,10 +434,11 @@ impl AppServices {
     pub fn open_list_view(
         &self,
         reads: ListReads,
-        visible: crate::lists::view::Visible,
+        visible: bae_bridge_shared::lists::view::Visible,
     ) -> crate::lists::ListViewHandle {
         let stop = bae_app_base::CancellationToken::new();
-        let (handle, run) = crate::lists::view::ListView::open(reads, visible, stop.clone());
+        let (handle, run) =
+            bae_bridge_shared::lists::view::ListView::open(reads, visible, stop.clone());
         let on_panic = {
             let stop = stop.clone();
             move |_reported: bae_util::task_failure::Bug| stop.cancel()
@@ -457,7 +458,10 @@ impl AppServices {
 pub(super) fn list_reads<KeyAt>(
     services: &AppServices,
     window: impl Fn(&AppServices, ListWindow) -> crate::lists::LiveListWindow + Send + Sync + 'static,
-    position: impl Fn(&AppServices, OrderKey) -> crate::lists::LiveListPosition + Send + Sync + 'static,
+    position: impl Fn(&AppServices, OrderKey) -> bae_bridge_shared::lists::values::LiveListPosition
+        + Send
+        + Sync
+        + 'static,
     key_at: impl Fn(AppServices, u64) -> KeyAt + Send + Sync + 'static,
 ) -> ListReads
 where
@@ -525,7 +529,7 @@ impl AppServices {
         sort: &[crate::types::BridgeSortCriterion],
         group_by_artist: bool,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         list_position(
             self.library.manager(),
             crate::reads::album_grid::subscribe_album_position(
@@ -565,7 +569,7 @@ impl AppServices {
         &self,
         sort: &[crate::types::BridgeArtistSortCriterion],
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         list_position(
             self.library.manager(),
             crate::reads::artist_list::subscribe_artist_position(self.library.store(), sort, key),
@@ -604,7 +608,7 @@ impl AppServices {
         &self,
         sort: &[crate::types::BridgeComposerSortCriterion],
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         list_position(
             self.library.manager(),
             crate::reads::composer_list::subscribe_composer_position(
@@ -656,7 +660,7 @@ impl AppServices {
         person_id: &str,
         parts: crate::reads::composer_page::PageParts,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         list_position(
             self.library.manager(),
             crate::reads::composer_page::subscribe_composer_page_position(
@@ -730,7 +734,7 @@ impl AppServices {
         person_id: &str,
         side: crate::reads::person_members::MembershipSide,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         list_position(
             self.library.manager(),
             crate::reads::person_members::subscribe_person_member_position(
@@ -749,7 +753,7 @@ impl AppServices {
         person_id: &str,
         kind: &bae_views::person_page::PersonSectionKind,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         list_position(
             self.library.manager(),
             crate::reads::person_albums::subscribe_person_album_position(
@@ -858,7 +862,7 @@ impl AppServices {
         &self,
         query: Option<crate::reads::artist_search::ArtistSearchRequest>,
         key: bae_store::list_windows::OrderKey,
-    ) -> crate::lists::LiveListPosition {
+    ) -> bae_bridge_shared::lists::values::LiveListPosition {
         list_position(
             self.library.manager(),
             crate::reads::artist_search::subscribe_artist_search_position(
@@ -938,10 +942,16 @@ pub(super) fn list_position(
         u64,
         bae_store::DbError,
     >,
-) -> crate::lists::LiveListPosition {
-    crate::lists::LiveListPosition::new(manager.until_closed(query), |read, rows_before| {
-        Some(crate::lists::ListPosition { key: read.request.clone(), rows_before })
-    })
+) -> bae_bridge_shared::lists::values::LiveListPosition {
+    bae_bridge_shared::lists::values::LiveListPosition::new(
+        manager.until_closed(query),
+        |read, rows_before| {
+            Some(bae_bridge_shared::lists::values::ListPosition {
+                key: read.request.clone(),
+                rows_before,
+            })
+        },
+    )
 }
 
 /// The side of a person's page a membership section lists.

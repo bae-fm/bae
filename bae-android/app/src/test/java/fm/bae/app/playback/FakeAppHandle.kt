@@ -25,20 +25,13 @@ import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge.BridgeCancellation
-import uniffi.bae_bridge.BridgeCastTranscodeFormat
 import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeCopyReset
-import uniffi.bae_bridge.BridgeCoverImageSource
 import uniffi.bae_bridge.BridgeDeviceCutOff
 import uniffi.bae_bridge.BridgeDeviceRemoval
-import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgeGallerySource
 import uniffi.bae_bridge.BridgeHistorySharing
-import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeImportDestination
 import uniffi.bae_bridge.BridgeInviteAccess
 import uniffi.bae_bridge.BridgeInviteLifetime
 import uniffi.bae_bridge.BridgeInviteScreenHold
@@ -50,15 +43,12 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeLocalTimeZone
-import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.BridgeMoveToThisDeviceFeeds
 import uniffi.bae_bridge.BridgeOutboxFeeds
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgePictureTiles
-import uniffi.bae_bridge.BridgePlayOutcome
-import uniffi.bae_bridge.BridgePreviewTarget
 import uniffi.bae_bridge.BridgeQueueLane
 import uniffi.bae_bridge.BridgeRatedItems
 import uniffi.bae_bridge.BridgeRatingSystem
@@ -73,9 +63,7 @@ import uniffi.bae_bridge.BridgeSavePresetWrite
 import uniffi.bae_bridge.BridgeSaveSyncConfig
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeSetupCancellation
-import uniffi.bae_bridge.BridgeSidePauseCountdown
 import uniffi.bae_bridge.BridgeSortCriterion
-import uniffi.bae_bridge.BridgeStars
 import uniffi.bae_bridge.BridgeStorageFilter
 import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge.BridgeStorageSort
@@ -83,7 +71,6 @@ import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTopPlayable
 import uniffi.bae_bridge.BridgeTrack
-import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
@@ -121,6 +108,19 @@ import uniffi.bae_bridge.WorkPartsSubscription
 import uniffi.bae_bridge.WorkReleasesSubscription
 import uniffi.bae_bridge.WorkSectionsSubscription
 import uniffi.bae_bridge.WorkTracksSubscription
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
+import uniffi.bae_bridge_shared.BridgeCoverImageSource
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeGallerySource
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeImportDestination
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgePreviewTarget
+import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
+import uniffi.bae_bridge_shared.BridgeStars
+import uniffi.bae_bridge_shared.BridgeTrackList
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
@@ -141,7 +141,7 @@ internal open class FakeAppHandle(
     private val releaseTracks: Map<String, List<BridgeTrack>> = emptyMap(),
     private val searchResults: (query: String) -> BridgeSearchResults = { BridgeFixtures.searchResults() },
     private val searchTopPlayable: (query: String) -> BridgeTopPlayable? = { null },
-    private val initialSearchError: (query: String) -> uniffi.bae_bridge.BridgeException? = { null },
+    private val initialSearchError: (query: String) -> uniffi.bae_bridge_shared.BridgeException? = { null },
     var deliverSearchResultsImmediately: Boolean = true,
 ) : FakePersonPageHandle() {
     private val composerList = FakeComposerList()

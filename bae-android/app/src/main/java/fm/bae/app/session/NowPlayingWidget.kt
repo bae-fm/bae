@@ -52,7 +52,7 @@ import fm.bae.app.ui.appearance.appearanceFile
 import fm.bae.app.ui.appearance.readAppearancePreferences
 import fm.bae.app.ui.appearance.surfaces
 import kotlinx.coroutines.CancellationException
-import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeImageRef
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight as ComposeFontWeight
 import androidx.glance.color.ColorProvider as DayNightColorProvider

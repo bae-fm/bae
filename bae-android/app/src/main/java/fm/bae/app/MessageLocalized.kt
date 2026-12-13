@@ -1,8 +1,8 @@
 package fm.bae.app
 
 import android.content.Context
-import uniffi.bae_bridge.BridgeCountLabel
-import uniffi.bae_bridge.BridgeMessage
+import uniffi.bae_bridge_shared.BridgeCountLabel
+import uniffi.bae_bridge_shared.BridgeMessage
 
 // Renders a catalog message core composed for the current locale. Mirrors
 // macOS's and iOS's `BridgeMessage+Localized`.

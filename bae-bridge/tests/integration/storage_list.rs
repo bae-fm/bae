@@ -3,9 +3,9 @@
 
 use bae_bridge::lists::{ListCount, ListRows, ListWindowValue, LiveListWindow};
 use bae_bridge::{
-    AppServices, BridgeSortDirection, BridgeStorageFilter, BridgeStorageRow, BridgeStorageSort,
-    BridgeStorageSortField,
+    AppServices, BridgeStorageFilter, BridgeStorageRow, BridgeStorageSort, BridgeStorageSortField,
 };
+use bae_bridge_shared::BridgeSortDirection;
 use bae_store::live_query::LiveValues;
 use bae_store::ListWindow;
 

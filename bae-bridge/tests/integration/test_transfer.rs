@@ -652,7 +652,8 @@ async fn the_uploaded_filter_lists_counts_and_sizes_the_uploaded_releases() {
 /// among the releases it shows.
 #[tokio::test]
 async fn sorting_by_storage_orders_the_rows_by_where_their_files_are() {
-    use bae_bridge::{BridgeDownloadEntryStep, BridgeSortDirection, BridgeStorageRowStatus};
+    use bae_bridge::{BridgeDownloadEntryStep, BridgeStorageRowStatus};
+    use bae_bridge_shared::BridgeSortDirection;
     bae_util::test_logs::install();
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;

@@ -8,7 +8,7 @@ import fm.bae.fastvalues.only
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibraryOpening
-import uniffi.bae_bridge.BridgeOpenProgress
+import uniffi.bae_bridge_shared.BridgeOpenProgress
 
 /**
  * One open of a library as the app follows it: the bridge's [opening], which

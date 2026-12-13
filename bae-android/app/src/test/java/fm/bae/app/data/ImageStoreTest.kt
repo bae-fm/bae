@@ -25,9 +25,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import uniffi.bae_bridge.BridgeGallerySource
-import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgeGallerySource
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeLibraryImageType
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger

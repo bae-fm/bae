@@ -39,7 +39,7 @@ impl PlatformAudioFocus {
 
 impl bae_playback::AudioFocusSystem for PlatformAudioFocus {
     fn request(&self) -> Result<(), bae_playback::AudioFocusRefused> {
-        match crate::host_calls::host_call(
+        match bae_bridge_shared::host_calls::host_call(
             |bug| self.diagnostics.panicked(bug),
             "request audio focus",
             || self.focus.request(),
@@ -53,7 +53,7 @@ impl bae_playback::AudioFocusSystem for PlatformAudioFocus {
     }
 
     fn release(&self) {
-        if let Err(failed) = crate::host_calls::host_call(
+        if let Err(failed) = bae_bridge_shared::host_calls::host_call(
             |bug| self.diagnostics.panicked(bug),
             "release audio focus",
             || self.focus.release(),

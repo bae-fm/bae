@@ -1,9 +1,10 @@
 //! A setup call's steps, as the app reads them off the call's stream.
 
 use super::*;
-use crate::types::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeFastValueChange,
-    BridgeLoadProgress, BridgeLoadStep, BridgeSetupProgress, BridgeSetupStep,
+use crate::types::BridgeFastValueChange;
+use bae_bridge_shared::{
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeLoadProgress,
+    BridgeLoadStep, BridgeSetupProgress, BridgeSetupStep,
 };
 use bae_util::test_channels::HANG_GUARD;
 
@@ -101,7 +102,7 @@ fn a_blank_creator_name_creates_nothing() {
         ))
         .err()
         .expect("a blank name is refused");
-    assert!(matches!(error, crate::BridgeError::Diagnostic { .. }), "{error:?}");
+    assert!(matches!(error, bae_bridge_shared::BridgeError::Diagnostic { .. }), "{error:?}");
     assert!(caller.block_on(host.list_libraries()).unwrap().libraries.is_empty());
     assert!(setup.written().is_empty());
 }
