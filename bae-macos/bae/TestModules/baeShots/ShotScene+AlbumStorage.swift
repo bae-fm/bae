@@ -58,7 +58,7 @@ extension ShotScene {
             releaseFiles: albumStorageFiles
         )
         let title = detail.album.title
-        uiStore.presentModal {
+        uiStore.presentSheet { _ in
             let sheet = ReleaseStorageSheet(
                 releaseId: release.id,
                 albumTitle: title,
@@ -72,22 +72,26 @@ extension ShotScene {
             )
             .frame(width: 640, height: 600)
             .background(Theme.surfaceElevated)
-            // The sheet raises the alert that asks before Unpin over itself.
-            if stage == .askingToUnpin {
-                OverWindow.alert(
-                    UnpinConfirmation.alert(
-                        for: PendingUnpin(
-                            releaseIds: [release.id],
-                            title: title
-                        ),
-                        dontShowAgain: .constant(false)
-                    ) { _ in },
-                    over: sheet
-                )
+            Group {
+                // The sheet raises the alert that asks before Unpin over
+                // itself.
+                if stage == .askingToUnpin {
+                    OverWindow.alert(
+                        UnpinConfirmation.alert(
+                            for: PendingUnpin(
+                                releaseIds: [release.id],
+                                title: title
+                            ),
+                            dontShowAgain: .constant(false)
+                        ) { _ in },
+                        over: sheet
+                    )
+                }
+                else {
+                    sheet
+                }
             }
-            else {
-                sheet
-            }
+            .background { DisableSheetAnimation() }
         }
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(
@@ -102,6 +106,7 @@ extension ShotScene {
         return ShotStage(window, images: images) {
             backing.session.albums.list?.delivered != nil
         }
+        .awaitingSheet()
     }
 
     private static func albumStorage(_ stage: AlbumStorageStage)

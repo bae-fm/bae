@@ -371,27 +371,29 @@ extension AlbumDetailView {
         _ releaseId: String,
         albumTitle: String
     ) {
-        uiStore.presentModal {
-            ReleaseStorageSheet(
-                releaseId: releaseId,
-                albumTitle: albumTitle,
-                asksBeforeUnpinning: configStore.config.askBeforeUnpinning,
-                onAction: { action in
-                    performStorageAction(action, releaseId: releaseId)
-                },
-                onUnpinConfirmed: { dontShowAgain in
-                    unpinRelease(
-                        releaseId: releaseId,
-                        steps: UnpinAsk.steps(
-                            after: .unpin(dontShowAgain: dontShowAgain)
+        uiStore.presentSheet { close in
+            AskingStorageSheet { asksBeforeUnpinning in
+                ReleaseStorageSheet(
+                    releaseId: releaseId,
+                    albumTitle: albumTitle,
+                    asksBeforeUnpinning: asksBeforeUnpinning,
+                    onAction: { action in
+                        performStorageAction(action, releaseId: releaseId)
+                    },
+                    onUnpinConfirmed: { dontShowAgain in
+                        unpinRelease(
+                            releaseId: releaseId,
+                            steps: UnpinAsk.steps(
+                                after: .unpin(dontShowAgain: dontShowAgain)
+                            )
                         )
-                    )
-                },
-                onCancelPin: { cancelPin(releaseId: releaseId) },
-                onExport: { exportRelease(releaseId: releaseId) },
-                onSaveAs: { saveReleaseAs(releaseId: releaseId) },
-                onDone: { uiStore.dismissModal() },
-            )
+                    },
+                    onCancelPin: { cancelPin(releaseId: releaseId) },
+                    onExport: { exportRelease(releaseId: releaseId) },
+                    onSaveAs: { saveReleaseAs(releaseId: releaseId) },
+                    onDone: close,
+                )
+            }
             .frame(width: 640, height: 600)
             .background(Theme.surfaceElevated)
         }
@@ -464,10 +466,13 @@ extension AlbumDetailView {
     }
 
     private func presentMoveToCloudConfirmSheet(releaseId: String) {
-        uiStore.presentModal {
+        uiStore.presentSheet { close in
             MoveToCloudConfirmSheet(
-                onConfirm: { moveReleaseToCloud(releaseId: releaseId) },
-                onCancel: { uiStore.dismissModal() },
+                onConfirm: {
+                    close()
+                    moveReleaseToCloud(releaseId: releaseId)
+                },
+                onCancel: close,
             )
             .frame(width: 420)
         }
@@ -530,7 +535,6 @@ extension AlbumDetailView {
     }
 
     private func moveReleaseToCloud(releaseId: String) {
-        uiStore.dismissModal()
         let releaseEditor = releaseEditor
         runStorageTransition {
             try await releaseEditor.moveReleaseToCloud(releaseId)
@@ -596,5 +600,21 @@ extension AlbumDetailView {
                 exportError = DisplayError(error)
             }
         }
+    }
+}
+
+/// The Storage sheet that `sheet` makes, with Unpin asking first as the
+/// person's "Ask before unpinning" says now.
+private struct AskingStorageSheet: View {
+    @CountsBody(AskingStorageSheet.self)
+    private var countsBody
+
+    @Environment(ConfigStore.self)
+    private var configStore
+    let sheet: (_ asksBeforeUnpinning: Bool) -> ReleaseStorageSheet
+
+    var body: some View {
+        sheet(configStore.config.askBeforeUnpinning)
+            .countsLayout(countsBody)
     }
 }
