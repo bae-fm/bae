@@ -38,7 +38,8 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
             detail: detail,
             to: bugReports
         )
-        uiStore.showError(error, in: .settings)
+        // The view can move during a SwiftUI update.
+        DispatchQueue.main.async { uiStore.showError(error, in: .settings) }
     }
 
     final class PlacerView: NSView {
@@ -104,7 +105,7 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
             let buttons = found.compactMap(\.1)
             guard buttons.count == kinds.count, let first = buttons.first,
                 let bar = first.superview,
-                buttons.allSatisfy({ $0.superview === bar })
+                buttons.dropFirst().allSatisfy({ $0.superview === bar })
             else {
                 // Window updates can repeat a broken configuration.
                 if !reportedMissing {
@@ -115,14 +116,7 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
                         missing.isEmpty
                         ? "AppKit provided no shared view for the window buttons."
                         : "AppKit omitted the Settings window buttons for \(missing.joined(separator: ", "))."
-                    // The view can move during a SwiftUI update.
-                    DispatchQueue.main.async { [weak self, weak window] in
-                        guard let self, let window, self.window === window
-                        else {
-                            return
-                        }
-                        self.onFailure(detail)
-                    }
+                    onFailure(detail)
                 }
                 return
             }

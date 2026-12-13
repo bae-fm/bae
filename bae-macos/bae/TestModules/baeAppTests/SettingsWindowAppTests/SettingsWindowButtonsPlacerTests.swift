@@ -23,17 +23,16 @@ struct SettingsWindowButtonsPlacerTests {
                 .environment(BugReports(reporter))
                 .environment(uiStore),
             size: NSSize(width: 300, height: 100)
-        ) { window, host in
+        ) { window, _ in
             try #require(window.standardWindowButton(.closeButton) == nil)
-            try await SnapshotTestSupport.settle(host)
+            try await Wait.until("Settings to show the window button error") {
+                uiStore.error(in: .settings) != nil
+            }
             NotificationCenter.default.post(
                 name: NSWindow.didUpdateNotification,
                 object: window
             )
-            try await SnapshotTestSupport.settle(host)
-
             #expect(reporter.operations == ["Place Settings window buttons"])
-            #expect(uiStore.error(in: .settings) != nil)
         }
     }
 }
