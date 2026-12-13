@@ -1,3 +1,5 @@
+use crate::lists::ListCount;
+
 /// Which list a view or a count is of. A list is a value, not a type of its
 /// own, because the bridge exports no generics.
 #[derive(Debug, Clone, uniffi::Enum)]
@@ -41,6 +43,27 @@ pub enum BridgePagedList {
     /// to library search's result limit (`SEARCH_RESULT_LIMIT`), in title
     /// order. A blank query lists none.
     SearchAlbums { query: String },
+}
+
+/// The list's counts and the values the screen shows beside them.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeListCount {
+    /// The row count sizes the scroll view.
+    pub rows: u64,
+    /// The number of distinct items. The album grid can list an album
+    /// under several artists.
+    pub items: u64,
+    pub extra: BridgeListCountExtra,
+}
+
+impl From<ListCount> for BridgeListCount {
+    fn from(count: ListCount) -> Self {
+        Self {
+            rows: count.rows,
+            items: count.items,
+            extra: BridgeListCountExtra::from_core(count.extra),
+        }
+    }
 }
 
 /// The rows of a window or a page, by the list they belong to.

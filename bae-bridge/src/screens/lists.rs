@@ -2,13 +2,29 @@
 //! core keeps around the rows on screen, and of each list's row count, with
 //! the same objects for every list.
 
-use crate::lists::ListCountExtra;
-use crate::types::{BridgeList, BridgeListCountExtra, BridgeListRows};
+use crate::lists::{ListCount, ListCountExtra, ListRows};
+use crate::types::{BridgeList, BridgeListCount, BridgeListCountExtra, BridgeListRows};
 use bae_bridge_shared::BridgeError;
+use bae_store::live_query::LiveValues;
 
-list_subscriptions! {
-    rows: crate::lists::ListRows => BridgeListRows,
-    count: ListCountExtra => BridgeListCountExtra,
+list_view_subscription! {
+    ListViewSubscription => BridgeListView,
+    rows: ListRows => BridgeListRows,
+    converted by BridgeListRows::from_core
+}
+
+pulled_read! {
+    /// The rows of one page, read live for a media browser.
+    ListPageSubscription: LiveValues<ListRows> => BridgeListRows,
+    converted by BridgeListRows::from_core,
+    built by list_page
+}
+
+pulled_read! {
+    /// The list's counts, read live.
+    ListCountSubscription: LiveValues<ListCount> => BridgeListCount,
+    converted by BridgeListCount::from,
+    built by list_count
 }
 
 impl BridgeList {
