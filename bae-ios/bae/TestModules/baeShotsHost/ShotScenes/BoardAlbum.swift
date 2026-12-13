@@ -21,7 +21,7 @@ enum BoardAlbum {
     /// tracks under no heading.
     static let lowTideHours = albumDetail(
         media: .worded(label: .verbatim(text: "CD")),
-        groups: [trackGroup(.flat, numbers: 1...10, positions: 1...10)]
+        groups: [trackGroup(nil, numbers: 1...10, positions: 1...10)]
     )
 
     /// The album the long-name boards draw: Low Tide Hours' tracks under a
@@ -29,7 +29,7 @@ enum BoardAlbum {
     static let longName = albumDetail(
         title: "Songs for the Long Way Round the Harbor",
         media: .worded(label: .verbatim(text: "CD")),
-        groups: [trackGroup(.flat, numbers: 1...10, positions: 1...10)]
+        groups: [trackGroup(nil, numbers: 1...10, positions: 1...10)]
     )
 
     /// Low Tide Hours on vinyl: its tracks under Side A and Side B, five
@@ -132,7 +132,7 @@ enum BoardAlbum {
     /// The tracks numbered `numbers` of Low Tide Hours, each showing its
     /// place in `positions`, under `side`.
     private static func trackGroup(
-        _ side: BridgeTrackSide,
+        _ heading: BridgeSideHeading?,
         numbers: ClosedRange<Int>,
         positions: ClosedRange<Int>
     ) -> BridgeTrackGroup {
@@ -154,7 +154,7 @@ enum BoardAlbum {
                 )
             }
         return BridgeTrackGroup(
-            heading: side == .flat ? nil : side,
+            heading: heading,
             tracks: tracks,
             totalDuration: nil,
             secondColumnStart: nil

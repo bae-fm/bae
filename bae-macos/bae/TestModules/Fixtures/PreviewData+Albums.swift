@@ -64,7 +64,7 @@ extension PreviewData {
                 index in
                 isVinyl ? "\(letter)\(index + 1)" : "\(index + 1)"
             }
-            let groupSide: BridgeTrackSide =
+            let groupSide: BridgeSideHeading =
                 isVinyl
                 ? .sided(sideLetter: letter) : .disc(disc: sideNumber)
             return (

@@ -19,32 +19,34 @@ fn track_row(
 fn track_group_carries_its_side_and_time() {
     use bae_types::mediums::{TrackPosition, TrackSide};
 
+    use bae_bridge_shared::BridgeSideHeading;
+
     let cases = [
         (
             TrackSide::Sided { side_letter: "A".to_string() },
             TrackPosition::Sided { side_letter: "A".to_string(), number: 1 },
+            Some(BridgeSideHeading::Sided { side_letter: "A".to_string() }),
         ),
-        (TrackSide::Disc { disc: 2 }, TrackPosition::Disc { disc: 2, number: 1 }),
-        (TrackSide::Flat, TrackPosition::Flat { number: 1 }),
+        (
+            TrackSide::Disc { disc: 2 },
+            TrackPosition::Disc { disc: 2, number: 1 },
+            Some(BridgeSideHeading::Disc { disc: 2 }),
+        ),
+        (TrackSide::Flat, TrackPosition::Flat { number: 1 }, None),
     ];
 
-    for (side, position) in cases {
-        let has_heading = side != TrackSide::Flat;
+    for (side, position, heading) in cases {
         let group = crate::types::BridgeTrackGroup::from_raw(
             bae_records::DbTrackGroup {
-                side: side.clone(),
+                side,
                 tracks: vec![track_row(position, 187_000)],
                 total_duration_ms: 187_000,
-                has_heading,
                 displayed_duration_ms: Some(187_000),
                 second_column_start: None,
             },
             false,
         );
-        assert_eq!(
-            group.heading,
-            has_heading.then(|| crate::types::BridgeTrackSide::from_core(side))
-        );
+        assert_eq!(group.heading, heading);
         assert_eq!(
             group.total_duration,
             Some(bae_bridge_shared::BridgeDurationUnits::MinutesOnly { minutes: 3 })

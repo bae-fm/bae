@@ -2,7 +2,7 @@ import BaeKit
 
 public struct TrackGroup: Sendable {
     /// The side or disc that heads the group, when it has a heading.
-    public var heading: BridgeTrackSide?
+    public var heading: BridgeSideHeading?
     public var tracks: [Track]
     public var totalDuration: BridgeDurationUnits?
     /// The place among `tracks` of the first one the second column lists, or

@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.Dp
 import fm.bae.app.creditLineText
 import fm.bae.app.durationClockLabel
 import fm.bae.app.durationUnitsText
-import fm.bae.app.headingText
 import fm.bae.app.text
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -24,13 +23,13 @@ import fm.bae.app.ui.components.TrackRowData
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackGroup
-import uniffi.bae_bridge.BridgeTrackSide
 import uniffi.bae_bridge_shared.BridgeDurationUnits
+import uniffi.bae_bridge_shared.BridgeSideHeading
 
 /** One item of the one-column track list: a side's heading, a track, or a side's play time. */
 sealed interface TrackListItem {
     data class Side(
-        val side: BridgeTrackSide,
+        val side: BridgeSideHeading,
     ) : TrackListItem
 
     data class Track(
@@ -88,7 +87,7 @@ private fun TrackListItemRow(
 ) {
     when (item) {
         is TrackListItem.Side -> {
-            AndroidEyebrow(text = item.side.headingText(context), modifier = Modifier.countsLayout("TrackListItemRow"))
+            AndroidEyebrow(text = item.side.text(context), modifier = Modifier.countsLayout("TrackListItemRow"))
         }
 
         is TrackListItem.Track -> {

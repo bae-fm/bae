@@ -120,7 +120,7 @@ struct AlbumPage<Notice: View>: View {
                     bridgeGroup in
                     let group = TrackGroup(from: bridgeGroup)
                     if let heading = group.heading {
-                        IosListHeading(Text(verbatim: heading.headingText))
+                        IosListHeading(Text(verbatim: heading.text))
                     }
                     ForEach(group.tracks) { track in
                         AlbumTrackRow(

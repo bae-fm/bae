@@ -1,6 +1,7 @@
 use super::{BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeMediaCount};
 use bae_bridge_shared::{
     BridgeDurationClock, BridgeDurationUnits, BridgeImageRef, BridgeReleaseUpload, BridgeReplacedBy,
+    BridgeSideHeading,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -234,7 +235,7 @@ mirror_enum! {
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackGroup {
     /// The side or disc that heads the group, when it has a heading.
-    pub heading: Option<BridgeTrackSide>,
+    pub heading: Option<BridgeSideHeading>,
     pub tracks: Vec<BridgeTrack>,
     /// The group's playing time when the list shows it beside the release's.
     pub total_duration: Option<BridgeDurationUnits>,

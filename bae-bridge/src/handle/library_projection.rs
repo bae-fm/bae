@@ -23,7 +23,7 @@ impl BridgeTrackGroup {
     /// compilation.
     pub(crate) fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
         BridgeTrackGroup {
-            heading: raw.has_heading.then(|| crate::types::BridgeTrackSide::from_core(raw.side)),
+            heading: raw.side.heading().map(bae_bridge_shared::BridgeSideHeading::from_core),
             tracks: raw
                 .tracks
                 .into_iter()

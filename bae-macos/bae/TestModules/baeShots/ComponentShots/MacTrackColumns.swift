@@ -19,14 +19,14 @@ extension ShotScene {
             width: 580,
             height: 100
         ) {
-            columns(side: .flat)
+            columns(heading: nil)
         },
         component(
             "mac.component.track-columns.side-heading",
             width: 580,
             height: 100
         ) {
-            columns(side: .sided(sideLetter: "A"))
+            columns(heading: .sided(sideLetter: "A"))
         },
         component(
             "mac.component.track-columns.nine-tracks",
@@ -44,9 +44,9 @@ extension ShotScene {
         },
     ]
 
-    /// The two columns of `twoColumnGroups(side:)`.
-    private static func columns(side: BridgeTrackSide) -> some View {
-        columns(groups: twoColumnGroups(side: side))
+    /// The two columns of `twoColumnGroups(heading:)`.
+    private static func columns(heading: BridgeSideHeading?) -> some View {
+        columns(groups: twoColumnGroups(heading: heading))
     }
 
     private static func columns(groups: [TrackGroup]) -> some View {
@@ -68,9 +68,10 @@ extension ShotScene {
         .environment(AlbumDetailsReads())
     }
 
-    /// The tracks `MacTrackColumns` lists: two tracks on `side`, one in
-    /// each column.
-    private static func twoColumnGroups(side: BridgeTrackSide) -> [TrackGroup] {
+    /// The tracks `MacTrackColumns` lists, one in each column, under `heading`.
+    private static func twoColumnGroups(heading: BridgeSideHeading?)
+        -> [TrackGroup]
+    {
         let tracks = [
             browseTrack(
                 "t1",
@@ -90,7 +91,7 @@ extension ShotScene {
         return [
             TrackGroup(
                 from: BridgeTrackGroup(
-                    heading: side == .flat ? nil : side,
+                    heading: heading,
                     tracks: tracks,
                     totalDuration: nil,
                     secondColumnStart: 1

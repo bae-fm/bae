@@ -50,7 +50,7 @@ struct MacTrackColumns: View {
                 groupIndex,
                 group in
                 if let heading = group.heading {
-                    MacEyebrow(verbatim: heading.headingText)
+                    MacEyebrow(verbatim: heading.text)
                         .padding(.top, groupIndex == 0 ? 0 : ThemeSpace.edge)
                         .padding(.bottom, ThemeSpace.compact)
                 }

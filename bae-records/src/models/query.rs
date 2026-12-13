@@ -184,8 +184,6 @@ pub struct DbTrackGroup {
     pub tracks: Vec<DbTrackWithPeople>,
     /// How long this group's tracks play.
     pub total_duration_ms: u64,
-    /// Whether the side or disc heads the group.
-    pub has_heading: bool,
     /// The group's playing time when the list shows it beside the release's.
     pub displayed_duration_ms: Option<u64>,
     /// The place among the group's tracks of the first one its second column
