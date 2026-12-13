@@ -29,7 +29,9 @@ struct MacImportSheetCaption: View {
                 onAssign: { actions.place(sheet.sheetId, $0) }
             )
             // A format name, so it is not translated.
-            StatusChip(verbatim: "CUE", tone: .accent)
+            Text(verbatim: "CUE")
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
                 .fixedSize()
             nameButton
             // The arrow joins the sheet to its audio for the eye; what

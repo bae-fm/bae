@@ -346,7 +346,7 @@
   function MacImportSheetCaption(props) {
     return h('div', { className: 'bae-m-icue' },
       h('button', { type: 'button', role: 'combobox', 'aria-label': 'Side or disc', 'aria-expanded': false, className: 'bae-plainbtn bae-m-icue-disc' }, h('span', { className: 'bae-strong' }, props.disc), h(Glyph, { set: 'mac', name: 'down', size: 'badge' })),
-      h(StatusChip, { tone: 'accent' }, 'CUE'),
+      h('span', { className: 'bae-m-detail bae-muted', style: { flex: 'none' } }, 'CUE'),
       // A long sheet name is cut in the middle, and so is the audio pop-up's file name; the pop-up keeps Choose audio… whole, and a bound file's name at least 150 points.
       h('button', { type: 'button', className: 'bae-plainbtn bae-mono', style: { flex: '0 1 auto', minWidth: 0, overflow: 'hidden' } }, h(MidCut, { text: props.sheet })),
       h('span', { className: 'bae-m-tertiary', 'aria-hidden': true }, '→'),
