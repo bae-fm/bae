@@ -79,8 +79,12 @@ public struct LibraryView: View {
         }
         .readTask { libraryProjections.activatePlaylists() }
         .onDisappear { retryRead.cancel() }
+        // A work page with nothing to show says why in its own place; a
+        // failure over the page it shows takes the alert.
         .onChange(of: libraryProjections.work.error?.line) { _, line in
-            if let line { uiStore.showError(line) }
+            if let line, libraryProjections.work.value != nil {
+                uiStore.showError(line)
+            }
         }
         .countsLayout(countsBody)
     }

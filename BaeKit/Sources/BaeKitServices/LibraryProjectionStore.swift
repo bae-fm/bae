@@ -115,6 +115,11 @@ public final class LibraryProjectionStore {
         workPage.show(id)
     }
 
+    /// Read the work's page again on fresh reads, after one failed.
+    public func retryWork() {
+        workPage.retry()
+    }
+
     /// A detail pane's read, writing each value it delivers — and each
     /// failure, over the value already shown — into `state`.
     func detailReader<Value: Sendable>(

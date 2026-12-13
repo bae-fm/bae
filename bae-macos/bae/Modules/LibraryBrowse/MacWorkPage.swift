@@ -6,7 +6,7 @@ import PageHeading
 import SwiftUI
 
 /// A work's page as the Library shows it opened in place: the work's read
-/// while it shows, and its detail once the read arrives.
+/// while it shows, its detail once the read arrives, or why it failed.
 public struct MacWorkPage: View {
     @CountsBody(MacWorkPage.self)
     private var countsBody
@@ -38,13 +38,32 @@ public struct MacWorkPage: View {
                 .collapsesLibraryHeading()
             }
         }
+        .overlay { failure }
         .clearsPicksWhenShown()
         .detailRead(
             id: workId,
             activate: libraryProjections.activateWork,
             deactivate: libraryProjections.deactivateWork
         )
-
         .countsLayout(countsBody)
+    }
+
+    /// Why the read failed, over the whole page, while there is no work to
+    /// show.
+    @ViewBuilder
+    private var failure: some View {
+        if libraryProjections.work.value == nil,
+            let error = libraryProjections.work.error
+        {
+            MacNotice(
+                title: String(localized: "Could not load this work"),
+                advice: nil,
+                error: error,
+                look: .centered,
+                action: error.retryAction {
+                    libraryProjections.retryWork()
+                }
+            )
+        }
     }
 }

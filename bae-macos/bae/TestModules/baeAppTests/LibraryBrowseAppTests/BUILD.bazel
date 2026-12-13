@@ -6,6 +6,7 @@ bae_swift_test_library(
         "BrowseListKeptScrollTests.swift",
         "PersonPageResizeTests.swift",
         "PersonSeeAllVirtualizationTests.swift",
+        "WorkPageFailureTests.swift",
     ],
     module_name = "LibraryBrowseAppTests",
     deps = [
