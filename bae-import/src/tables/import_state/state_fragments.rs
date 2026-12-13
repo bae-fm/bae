@@ -207,20 +207,48 @@ coven::fragment!(
         AS signals ON signals.owner_row = statement.owner_row
 "#);
 
+// The text lines of each named signal set, in their stored order.
+coven::fragment!(
+    TextLinesForSignals with keys(signals_id INTEGER) { signal_id: i64, text_lines: String },
+    r#"
+    SELECT keys.signals_id AS signal_id, (
+        SELECT json_group_array(json_object('text', line.text, 'origin', line.origin)
+                                ORDER BY line.position)
+        FROM import_candidate_text_line AS line
+        WHERE line.signals_id = keys.signals_id
+    ) AS text_lines
+    FROM keys
+"#
+);
+
+// The barcode sightings of each named signal set, in their stored order.
+coven::fragment!(
+    BarcodesForSignals with keys(signals_id INTEGER) { signal_id: i64, barcodes: String },
+    r#"
+    SELECT keys.signals_id AS signal_id, (
+        SELECT json_group_array(json_object('value', listed.value, 'origin_path',
+            listed.origin_path) ORDER BY listed.position)
+        FROM import_candidate_signal_value AS listed
+        WHERE listed.signals_id = keys.signals_id AND listed.list = 'barcode'
+    ) AS barcodes
+    FROM keys
+"#
+);
+
 coven::fragment!(
     SignalTextPool with owner(content_hash TEXT, identify_run INTEGER) {
         owner_row: sql,
         signals_text_pool: String
     },
     r#"
-    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row, (
-            SELECT json_group_array(json_object('text', line.text, 'origin', line.origin) ORDER BY
-                line.position)
-            FROM import_candidate_signals AS signals
-            JOIN import_candidate_text_line AS line ON line.signals_id = signals.signals_id
-            WHERE signals.content_hash IS owner.content_hash AND signals.identify_run IS
-                owner.identify_run
-        ) AS signals_text_pool
+    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
+        COALESCE((
+            SELECT lines.text_lines
+            FROM @crate::tables::import_state::state_fragments::TextLinesForSignals(
+                keys: (SELECT signals.signals_id FROM import_candidate_signals AS signals
+                       WHERE signals.content_hash IS owner.content_hash
+                         AND signals.identify_run IS owner.identify_run)) AS lines
+        ), '[]') AS signals_text_pool
     FROM owner
 "#);
 
@@ -251,10 +279,9 @@ coven::fragment!(
             FROM import_candidate_signal_value AS listed
             WHERE listed.signals_id = signals.signals_id AND listed.list = 'disc_id'
             ) AS signals_discs,(
-            SELECT json_group_array(json_object('value', listed.value, 'origin_path',
-                listed.origin_path) ORDER BY listed.position)
-            FROM import_candidate_signal_value AS listed
-            WHERE listed.signals_id = signals.signals_id AND listed.list = 'barcode'
+            SELECT codes.barcodes
+            FROM @crate::tables::import_state::state_fragments::BarcodesForSignals(
+                keys: (SELECT signals.signals_id AS signals_id)) AS codes
             ) AS signals_barcodes,(
             SELECT json_group_array(listed.value ORDER BY listed.position)
             FROM import_candidate_signal_value AS listed

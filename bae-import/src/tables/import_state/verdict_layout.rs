@@ -9,10 +9,10 @@
 use super::layout::{store_list_text, ListLayout, ListOwner, OwnersList, Place};
 use super::match_record::match_rows_of;
 use super::match_rows::{ordinal_column, MatchOwner, Placed, StoredMatches};
+use super::signal_rows::{barcodes_of, text_pool_of};
 use super::verdict_rows::{outcome_of, verdict_row_of_state, Outcome, Owner, VerdictId};
 use super::*;
 use bae_catalogs::search::MetadataResult;
-use bae_identify::signals::{SourcedValue, TextLine};
 use bae_identify::{
     Agreements, CandidateText, CatalogStepView, Findings, IdentifyRunView, JudgedFindings,
 };
@@ -83,25 +83,16 @@ coven::read!(
     r#"SELECT signals_id FROM import_candidate_signals WHERE identify_run = :run"#
 );
 
-// The text lines of the stored signals, in reading order.
+// The text and barcode sightings of the stored signal set.
 coven::read!(
-    SignalTextLines(signals_id: i64),
+    VerdictSignalText(signals_id: i64) { text_lines: String, barcodes: String },
     r#"
-    SELECT line.text, line.origin
-    FROM import_candidate_text_line AS line
-    WHERE line.signals_id = :signals_id
-    ORDER BY line.position
-"#
-);
-
-// The barcodes of the stored signals, in reading order.
-coven::read!(
-    SignalBarcodes(signals_id: i64),
-    r#"
-    SELECT listed.value, listed.origin_path
-    FROM import_candidate_signal_value AS listed
-    WHERE listed.signals_id = :signals_id AND listed.list = 'barcode'
-    ORDER BY listed.position
+    SELECT lines.text_lines, codes.barcodes
+    FROM @crate::tables::import_state::state_fragments::TextLinesForSignals(
+        keys: (SELECT :signals_id AS signals_id)) AS lines
+    JOIN @crate::tables::import_state::state_fragments::BarcodesForSignals(
+        keys: (SELECT :signals_id AS signals_id)) AS codes
+      ON codes.signal_id = lines.signal_id
 "#
 );
 
@@ -134,27 +125,12 @@ pub(super) fn verdict_text_on(
         Owner::Run(run) => bae_store::statement_optional(sql, &RunSignalsIdParams { run })?
             .map(|row| row.signals_id),
     };
-    let (lines, barcodes) = if let Some(signals_id) = signals_id {
-        let lines = bae_store::statement_rows(sql, &SignalTextLinesParams { signals_id })?;
-        let barcodes = bae_store::statement_rows(sql, &SignalBarcodesParams { signals_id })?
-            .into_iter()
-            .map(|listed| SourcedValue { value: listed.value, origin_path: listed.origin_path })
-            .collect();
-        (lines, barcodes)
+    let (pool, barcodes) = if let Some(signals_id) = signals_id {
+        let text = bae_store::statement_row(sql, &VerdictSignalTextParams { signals_id })?;
+        (text_pool_of(&text.text_lines)?, barcodes_of(&text.barcodes)?)
     } else {
         (Vec::new(), Vec::new())
     };
-    let pool: Vec<TextLine> = lines
-        .into_iter()
-        .map(|line| {
-            Ok(TextLine {
-                origin: line.origin.parse().map_err(|_unknown| {
-                    DbError::unreadable("a stored text line's origin", &line.origin)
-                })?,
-                text: line.text,
-            })
-        })
-        .collect::<Result<_, DbError>>()?;
     let struck_out: Vec<String> = match owner {
         Owner::Candidate(content_hash) => bae_store::statement_rows(
             sql,

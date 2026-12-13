@@ -340,6 +340,27 @@ fn list_of<T: serde::de::DeserializeOwned>(json: &str, what: &str) -> Result<Vec
         .map_err(|error| DbError::unreadable_json(format!("stored signal {what}"), json, error))
 }
 
+pub(super) fn barcodes_of(json: &str) -> Result<Vec<SourcedValue>, DbError> {
+    Ok(list_of::<StoredSourcedValue>(json, "barcodes")?
+        .into_iter()
+        .map(|code| SourcedValue { value: code.value, origin_path: code.origin_path })
+        .collect())
+}
+
+pub(super) fn text_pool_of(json: &str) -> Result<Vec<TextLine>, DbError> {
+    list_of::<StoredTextLine>(json, "text lines")?
+        .into_iter()
+        .map(|line| {
+            Ok(TextLine {
+                origin: line.origin.parse().map_err(|_unknown| {
+                    DbError::unreadable("a stored text line's origin", &line.origin)
+                })?,
+                text: line.text,
+            })
+        })
+        .collect()
+}
+
 impl StoredPaneSignals {
     /// The signals a pane's read selects, as
     /// [`super::state_fragments::Signals`] names them; none for a candidate
@@ -445,10 +466,7 @@ impl StoredPaneSignals {
                 return Err(DbError::unreadable("import_candidate_signals.disc_id_state", other))
             }
         };
-        let codes: Vec<SourcedValue> = list_of::<StoredSourcedValue>(&barcodes, "barcodes")?
-            .into_iter()
-            .map(|code| SourcedValue { value: code.value, origin_path: code.origin_path })
-            .collect();
+        let codes = barcodes_of(&barcodes)?;
         let barcode = match barcode_state.as_str() {
             "scanning" => BarcodeSignal::Scanning { codes },
             "settled" => BarcodeSignal::Settled { codes },
@@ -485,17 +503,7 @@ impl StoredSignals {
 
     pub(super) fn signals(self) -> Result<Signals, DbError> {
         let Self { pane, text_pool } = self;
-        let text_pool = list_of::<StoredTextLine>(&text_pool, "text lines")?
-            .into_iter()
-            .map(|line| {
-                Ok(TextLine {
-                    origin: line.origin.parse().map_err(|_unknown| {
-                        DbError::unreadable("a stored text line's origin", &line.origin)
-                    })?,
-                    text: line.text,
-                })
-            })
-            .collect::<Result<_, DbError>>()?;
+        let text_pool = text_pool_of(&text_pool)?;
         Ok(Signals { pane: pane.signals()?, text_pool })
     }
 }
