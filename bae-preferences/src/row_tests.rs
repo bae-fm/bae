@@ -255,83 +255,86 @@ async fn concurrent_edits_keep_both_changes() {
     assert!(!prefs.pause_between_sides);
 }
 
-/// The schema refuses what the setters check before writing: a last-used format
-/// that names no preset, a preset its codec can't write, and a pattern piece
-/// of typed text with nothing in it.
-#[tokio::test]
-async fn the_schema_refuses_save_settings_no_setter_writes() {
+async fn assert_save_settings_refused(edit: impl FnOnce(&mut SaveSettings) + Send + 'static) {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    for (what, edit) in [
-        (
-            "a last-used format naming no preset",
-            Box::new(|saving: &mut SaveSettings| saving.last_save_preset.id = "gone".to_string())
-                as Box<dyn FnOnce(&mut SaveSettings) + Send>,
-        ),
-        (
-            "removing the preset the last-used format names",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.presets.retain(|preset| preset.id != "flac")
-            }),
-        ),
-        (
-            "two formats of one name",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.presets[1].name = saving.presets[0].name.clone();
-            }),
-        ),
-        (
-            "an MP3 bitrate past 320",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 384 };
-            }),
-        ),
-        (
-            "an MP3 bitrate between two the encoder writes",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 100 };
-            }),
-        ),
-        (
-            "an AAC bitrate below 96",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.presets[1].codec = SaveCodec::Aac { bitrate_kbps: 64 };
-            }),
-        ),
-        (
-            "typed text of nothing in the file name pattern",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.filename_pattern = NamePattern::new(vec![NamePiece::Text(String::new())]);
-            }),
-        ),
-        (
-            "typed text of nothing in the folder name pattern",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.folder_pattern = NamePattern::new(vec![
-                    NamePiece::Value(SaveFolderValue::Album),
-                    NamePiece::Text(String::new()),
-                ]);
-            }),
-        ),
-        (
-            "an Opus bitrate above 256",
-            Box::new(|saving: &mut SaveSettings| {
-                saving.presets[1].codec = SaveCodec::OpusOgg { bitrate_kbps: 320 };
-            }),
-        ),
-    ] {
-        let refused = PreferencesRow::new(db.clone())
-            .edit_save_settings(|saving| {
-                edit(saving);
-                Ok(())
-            })
-            .await;
-        assert!(matches!(refused, Err(PreferencesError::Database(_))), "{what}: {refused:?}");
-        assert_eq!(
-            save_settings(&db).await.unwrap(),
-            SaveSettings::default(),
-            "{what} wrote nothing"
-        );
-    }
+    let refused = PreferencesRow::new(db.clone())
+        .edit_save_settings(|saving| {
+            edit(saving);
+            Ok(())
+        })
+        .await;
+    assert!(matches!(refused, Err(PreferencesError::Database(_))), "{refused:?}");
+    assert_eq!(save_settings(&db).await.unwrap(), SaveSettings::default());
+}
+
+#[tokio::test]
+async fn save_settings_refuse_a_last_used_preset_that_does_not_exist() {
+    assert_save_settings_refused(|saving| saving.last_save_preset.id = "gone".to_string()).await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_removing_the_last_used_preset() {
+    assert_save_settings_refused(|saving| saving.presets.retain(|preset| preset.id != "flac"))
+        .await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_two_presets_with_the_same_name() {
+    assert_save_settings_refused(|saving| {
+        saving.presets[1].name = saving.presets[0].name.clone();
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_an_mp3_bitrate_above_the_maximum() {
+    assert_save_settings_refused(|saving| {
+        saving.presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 384 };
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_an_mp3_bitrate_between_supported_values() {
+    assert_save_settings_refused(|saving| {
+        saving.presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 100 };
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_an_aac_bitrate_below_the_minimum() {
+    assert_save_settings_refused(|saving| {
+        saving.presets[1].codec = SaveCodec::Aac { bitrate_kbps: 64 };
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_an_empty_filename_text_piece() {
+    assert_save_settings_refused(|saving| {
+        saving.filename_pattern = NamePattern::new(vec![NamePiece::Text(String::new())]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_an_empty_folder_text_piece() {
+    assert_save_settings_refused(|saving| {
+        saving.folder_pattern = NamePattern::new(vec![
+            NamePiece::Value(SaveFolderValue::Album),
+            NamePiece::Text(String::new()),
+        ]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn save_settings_refuse_an_opus_bitrate_above_the_maximum() {
+    assert_save_settings_refused(|saving| {
+        saving.presets[1].codec = SaveCodec::OpusOgg { bitrate_kbps: 320 };
+    })
+    .await;
 }
 
 /// The schema refuses a Subsonic network that is an interface named nothing.

@@ -182,17 +182,7 @@ impl PreferencesRow {
         &self,
         edit: impl FnOnce(&mut Preferences) -> Result<(), PreferencesError> + Send + 'static,
     ) -> Result<(), PreferencesError> {
-        self.store
-            .call(move |sql| {
-                let stored = preferences_on(sql)?;
-                let mut edited = stored.clone();
-                if let Err(refused) = edit(&mut edited) {
-                    return Ok(Err(refused));
-                }
-                write_preferences_on(sql, &stored, &edited)?;
-                Ok(Ok(()))
-            })
-            .await?
+        self.edit_settings(|sql| preferences_on(sql), edit, write_preferences_on).await
     }
 
     /// Record `preset`, one of the stored presets, as the format the last
@@ -213,14 +203,23 @@ impl PreferencesRow {
         &self,
         edit: impl FnOnce(&mut SaveSettings) -> Result<(), PreferencesError> + Send + 'static,
     ) -> Result<(), PreferencesError> {
+        self.edit_settings(|sql| save_settings_on(sql), edit, write_save_settings_on).await
+    }
+
+    async fn edit_settings<T: Clone>(
+        &self,
+        read: impl FnOnce(&WriteContext<'_>) -> Result<T, DbError> + Send + 'static,
+        edit: impl FnOnce(&mut T) -> Result<(), PreferencesError> + Send + 'static,
+        write: impl FnOnce(&WriteContext<'_>, &T, &T) -> rusqlite::Result<()> + Send + 'static,
+    ) -> Result<(), PreferencesError> {
         self.store
             .call(move |sql| {
-                let stored = save_settings_on(sql)?;
+                let stored = read(sql)?;
                 let mut edited = stored.clone();
                 if let Err(refused) = edit(&mut edited) {
                     return Ok(Err(refused));
                 }
-                write_save_settings_on(sql, &stored, &edited)?;
+                write(sql, &stored, &edited)?;
                 Ok(Ok(()))
             })
             .await?
