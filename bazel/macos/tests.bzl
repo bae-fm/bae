@@ -57,7 +57,9 @@ def bae_mac_test(
 
     `bazel test` runs the bundle's tests in the host through xcodebuild, with
     the scheme's environment and the host's command line arguments.
-    `--test_filter=<Type>[/<test>()]` runs one type or test.
+    `--test_filter=[<Module>.]<Type>[/<test>()]` runs one type or test, and a
+    comma list of them runs each. A name with no module runs the type of that
+    name in each of the bundle's modules.
 
     With `groups`, the bundle's tests run in several targets, each with one
     launch of the host: `name`_1, `name`_2 and so on run the classes of each
@@ -68,7 +70,8 @@ def bae_mac_test(
     Args:
         name: the bundle's name.
         test_host: the app the bundle runs in.
-        deps: the Swift modules of its tests, which the bundle links.
+        deps: the Swift modules of its tests, which the bundle links, each
+            label named for its module (bae_swift_test_library).
         timeout: Bazel's limit of a whole run.
         data: what the bundle carries in its resources.
         principal_class: the class XCTest makes before the first test.
@@ -80,8 +83,8 @@ def bae_mac_test(
         groups: lists of the bundle's test classes, one list for each target
             but the last.
         ci: whether a whole run of the bundle is for CI alone.
-        shots: the type of the bundle whose test takes the Mac shots
-            (bazel/shots.bzl), if it has one. The target `name` then runs that
+        shots: the Swift Testing type, as <Module>.<Type>, whose test takes the
+            bundle's Mac shots (bazel/shots.bzl), if it has one. The target `name` then runs that
             type alone, which Bazel's `timeout` alone limits, and the target
             `name`Tests runs the bundle's other tests.
     """
@@ -120,6 +123,7 @@ def bae_mac_test(
         pre_action = pre_action,
         post_action = name + "_results",
         post_action_determines_exit_code = True,
+        swift_test_modules = [Label(dep).name for dep in deps],
     )
 
     host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []

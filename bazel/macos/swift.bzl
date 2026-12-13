@@ -56,12 +56,15 @@ def bae_swift_test_library(name, srcs, module_name, deps = [], visibility = None
     Args:
         name: the target's name, the folder's.
         srcs: the folder's Swift files.
-        module_name: the module's name.
+        module_name: the module's name, which must be `name`: a bundle's test
+            filter names modules by their targets (bazel/macos/tests.bzl).
         deps: the modules it imports.
         visibility: who may import it; the Mac app's folder when none.
         **kwargs: swift_library's other attributes.
     """
     kwargs.pop("testonly", None)
+    if module_name != name:
+        fail("%s: module_name must be the target's name, not %s" % (name, module_name))
 
     # Gazelle writes a folder whose files it reads as tests with no
     # visibility; every test module is for the bundles and shots of the Mac

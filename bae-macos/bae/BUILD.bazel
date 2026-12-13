@@ -345,7 +345,7 @@ bae_mac_test(
     name = "baeShots",
     data = [":artwork"],
     opens_windows = True,
-    shots = "CaptureSceneTests",
+    shots = "baeShots.CaptureSceneTests",
     test_host = ":bae",
     # The capture takes every scene in one test.
     timeout = "long",

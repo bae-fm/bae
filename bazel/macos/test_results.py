@@ -13,6 +13,7 @@ Usage: test_results.py
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -41,9 +42,12 @@ def main():
         ).stdout
     )
     ran = list(test_cases(tests.get("testNodes", [])))
-    missed = [f for f in filters if not any(t == f or t.startswith(f + "/") for t in ran)]
+    # A filter's name may give the module (`Module.Type`), which the result
+    # bundle's identifiers leave out.
+    names = {f: re.sub(r"^\w+\.", "", f) for f in filters}
+    missed = [f for f, name in names.items() if not any(t == name or t.startswith(name + "/") for t in ran)]
     for name in missed:
-        print(f"test_results: the filter {name} ran no test: name a test type or Type/test()", file=sys.stderr)
+        print(f"test_results: the filter {name} ran no test: name a test type, Module.Type or Type/test()", file=sys.stderr)
     return 1 if missed else 0
 
 
