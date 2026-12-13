@@ -6,6 +6,7 @@ use crate::handle::tests::*;
 use crate::{PendingStanding, ReleaseLink};
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::records::LookupRef;
+use bae_util::test_channels::HANG_GUARD;
 
 async fn link(handle: &ImportServiceHandle, hash: &str) -> Option<ReleaseLink> {
     let tables = handle.services.tables.clone();
@@ -106,11 +107,21 @@ async fn a_pick_replaces_the_album_link() {
         pane_fixture_with(fakes.providers(), bae_util::http::Http::for_test()).await;
     store_two_pressings(&handle, &fakes, &hash).await;
     handle.link_candidate_shared_album(key.clone()).await.unwrap();
+    let mut summaries = handle.subscribe_candidate_summary(Some(key.clone()));
+    let linked = summaries.next_inline().await.unwrap().result.unwrap().unwrap();
+    assert_eq!(linked.release_link, Some(ReleaseLink::Album(album())));
 
     pick(&handle, &key, "mb-pressing-2").await;
 
+    let picked = tokio::time::timeout(HANG_GUARD, summaries.next_inline())
+        .await
+        .expect("the summary reads the picked pressing")
+        .unwrap()
+        .result
+        .unwrap()
+        .unwrap();
     assert_eq!(
-        link(&handle, &hash).await,
+        picked.release_link,
         Some(ReleaseLink::Pressing(bae_identify::PressingLink {
             record: LookupRef::new(
                 bae_catalogs::catalog::LookupCatalog::MusicBrainz,
@@ -119,6 +130,7 @@ async fn a_pick_replaces_the_album_link() {
             partners: Vec::new(),
         }))
     );
+    drop(summaries);
     shut_down(handle).await;
 }
 
