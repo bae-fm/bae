@@ -44,13 +44,17 @@ final class PreviewQueueList: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private var rows: [BridgeQueueEntry] = []
+    private var rows: [BridgeQueueEntry]?
     private var open: [View] = []
     private let counts = PreviewQueueFeed<BridgeListCount>()
     /// Why every read of the list fails, when it does.
     private let failure: (any Error)?
 
-    init(failure: (any Error)? = nil) { self.failure = failure }
+    /// Nil initial rows hold the first answers until the test calls show.
+    init(initialRows: [BridgeQueueEntry]? = [], failure: (any Error)? = nil) {
+        self.rows = initialRows
+        self.failure = failure
+    }
 
     /// Replace the lane's rows and deliver the change to the count and every
     /// view.
@@ -77,15 +81,16 @@ final class PreviewQueueList: @unchecked Sendable {
     }
 
     private func deliver(to view: View) {
-        let delivery = lock.withLock {
-            BridgeListQueries<BridgeQueueEntry>
+        let delivery: ListViewDelivery<BridgeQueueEntry>? = lock.withLock {
+            guard let rows else { return nil }
+            return BridgeListQueries<BridgeQueueEntry>
                 .fixedDelivery(
                     first: view.shown.lowerBound,
                     last: view.shown.upperBound,
                     rows: rows
                 )
         }
-        view.feed.emit(delivery)
+        if let delivery { view.feed.emit(delivery) }
     }
 
     var queries: BridgeListQueries<BridgeQueueEntry> {
@@ -114,8 +119,8 @@ final class PreviewQueueList: @unchecked Sendable {
                 if let failure {
                     counts.fail(failure)
                 }
-                else {
-                    let count = UInt64(lock.withLock { rows.count })
+                else if let rowCount = lock.withLock({ rows?.count }) {
+                    let count = UInt64(rowCount)
                     counts.emit(
                         BridgeListCount(rows: count, items: count, extra: .none)
                     )

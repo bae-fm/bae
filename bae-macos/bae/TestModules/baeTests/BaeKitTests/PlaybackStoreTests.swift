@@ -288,7 +288,7 @@ struct PlaybackStoreUpcomingFailureTests {
     @Test("a retry cannot replace the list after shuffle changes back")
     func retryKeepsTheCurrentOrder() async throws {
         let opened = OpenedLists()
-        let queue = opened.queue()
+        let queue = opened.queue { _ in PreviewQueueList(initialRows: nil) }
         let store = PlaybackStore()
         store.applyQueueStatus(contextStatus())
         let original = Task { await store.showUpcoming(queue: queue) }
