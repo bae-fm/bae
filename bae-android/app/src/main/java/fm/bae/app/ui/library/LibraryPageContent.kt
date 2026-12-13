@@ -36,6 +36,8 @@ import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.syncLineText
 import fm.bae.app.ui.work.countsLayout
+import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.launch
 
 /**
@@ -58,11 +60,13 @@ internal fun LibraryPageContent(
 ) {
     var refreshing by remember { mutableStateOf(false) }
     val refreshScope = rememberScreenScope()
+    // A debug build holds the retry's answer for an interaction test as it holds a read's (spec 11.5).
+    val answers = refreshScope.coroutineContext[UnansweredReads]
     val onRefresh: () -> Unit = {
         refreshing = true
         refreshScope.launch {
             try {
-                session.messages.retrySync(session.appHandle::retryNow)
+                session.messages.retrySync { answers.whileAnswering { session.appHandle.retryNow() } }
             } finally {
                 refreshing = false
             }

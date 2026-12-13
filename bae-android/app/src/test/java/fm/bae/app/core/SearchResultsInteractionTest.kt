@@ -79,7 +79,7 @@ class SearchResultsInteractionTest {
         openedFromSearch(
             Interaction.OPEN_SEARCH_ARTIST,
             { row(HARBOR_ARTIST, "3 albums").performClick() },
-            listOf("Night Ferry"),
+            listOf("Night Kettle Ferry"),
         )
     }
 
@@ -90,7 +90,7 @@ class SearchResultsInteractionTest {
         openedFromSearch(
             Interaction.OPEN_SEARCH_COMPOSER,
             { row(HARBOR_COMPOSER, "2 works").performClick() },
-            listOf("Tide Studies"),
+            listOf("Tide Ledger Studies"),
         )
     }
 

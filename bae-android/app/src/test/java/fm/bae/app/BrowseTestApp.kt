@@ -17,13 +17,13 @@ class BrowseTestApp : BaeTestApp() {
 }
 
 /** The artist of three of [BrowseTestApp]'s albums, first by name. */
-const val HARBOR_ARTIST = "Harbor Choir"
+const val HARBOR_ARTIST = "Harbor Kettle Choir"
 
 /** The artist of five of [BrowseTestApp]'s albums, second by name. */
 const val MARA_ARTIST = "Mara Quill"
 
 /** The artist of four of [BrowseTestApp]'s albums, last by name. */
-const val COLD_ARTIST = "The Cold Assassins"
+const val COLD_ARTIST = "The Cold Teaspoons"
 
 /** The composer of two of [BrowseTestApp]'s works, first by name. */
 const val HARBOR_COMPOSER = "Ada Harborne"
@@ -32,28 +32,28 @@ const val HARBOR_COMPOSER = "Ada Harborne"
 const val VALE_COMPOSER = "Bertram Vale"
 
 /** The album of [BrowseTestApp] that "harbor" finds. */
-const val HARBOR_ALBUM = "Harbor Lights"
+const val HARBOR_ALBUM = "Harbor Glassworks"
 
 /** The track of [HARBOR_ALBUM] that "harbor" finds. */
-const val HARBOR_TRACK = "Harbor Song"
+const val HARBOR_TRACK = "Harbor Thimble Song"
 
 /** The other track of [HARBOR_ALBUM]. */
-const val HARBOR_OTHER_TRACK = "Ferry Bell"
+const val HARBOR_OTHER_TRACK = "Ferry Kettle Bell"
 
 /** The work of [HARBOR_COMPOSER] that "harbor" finds, which [HARBOR_TRACK] performs. */
-const val HARBOR_WORK = "Harbor Suite"
+const val HARBOR_WORK = "Harbor Quilting Suite"
 
 /** The album added first, last in the newest-first grid. */
-const val OLDEST_ALBUM = "Winter Almanac"
+const val OLDEST_ALBUM = "Winter Teaspoon Almanac"
 
 /** The album added second. */
-const val SECOND_OLDEST_ALBUM = "Amber Field"
+const val SECOND_OLDEST_ALBUM = "Amber Thimble Field"
 
 /** The album added last, first in the newest-first grid. */
-const val NEWEST_ALBUM = "Glass Station"
+const val NEWEST_ALBUM = "Glass Bobbin Station"
 
 /** The album added before [NEWEST_ALBUM]. */
-const val SECOND_NEWEST_ALBUM = "Quiet Engines"
+const val SECOND_NEWEST_ALBUM = "Quiet Bobbin Engines"
 
 private class Album(
     val title: String,
@@ -73,13 +73,13 @@ private val ALBUMS =
         Album(OLDEST_ALBUM, MARA_ARTIST),
         Album(SECOND_OLDEST_ALBUM, MARA_ARTIST),
         Album(HARBOR_ALBUM, HARBOR_ARTIST, listOf(HARBOR_TRACK, HARBOR_OTHER_TRACK)),
-        Album("Copper Wire", MARA_ARTIST),
-        Album("Night Ferry", HARBOR_ARTIST),
-        Album("Low Tide Hours", MARA_ARTIST),
-        Album("Salt Meridian", COLD_ARTIST),
-        Album("Stone Garden", HARBOR_ARTIST),
-        Album("Orchard Radio", MARA_ARTIST),
-        Album("Paper Lanterns", COLD_ARTIST),
+        Album("Copper Thimble Ledger", MARA_ARTIST),
+        Album("Night Kettle Ferry", HARBOR_ARTIST),
+        Album("Low Tide Ledger", MARA_ARTIST),
+        Album("Salt Teacup Meridian", COLD_ARTIST),
+        Album("Stone Ladle Garden", HARBOR_ARTIST),
+        Album("Orchard Kettle Radio", MARA_ARTIST),
+        Album("Paper Spoon Lanterns", COLD_ARTIST),
         Album(SECOND_NEWEST_ALBUM, COLD_ARTIST),
         Album(NEWEST_ALBUM, COLD_ARTIST),
     )
@@ -100,6 +100,6 @@ private class Work(
 private val WORKS =
     listOf(
         Work(HARBOR_WORK, HARBOR_COMPOSER, HARBOR_ALBUM, HARBOR_TRACK),
-        Work("Tide Studies", HARBOR_COMPOSER, "Low Tide Hours", "Low Tide Hours Song 1"),
-        Work("Vale Nocturne", VALE_COMPOSER, "Salt Meridian", "Salt Meridian Song 1"),
+        Work("Tide Ledger Studies", HARBOR_COMPOSER, "Low Tide Ledger", "Low Tide Ledger Song 1"),
+        Work("Vale Thimble Nocturne", VALE_COMPOSER, "Salt Teacup Meridian", "Salt Teacup Meridian Song 1"),
     )

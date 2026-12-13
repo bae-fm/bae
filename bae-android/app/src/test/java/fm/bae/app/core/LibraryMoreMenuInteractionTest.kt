@@ -35,7 +35,7 @@ class LibraryMoreMenuInteractionTest {
 
         val counter = compose.counting { compose.chooseInMoreMenu("Title") }
 
-        compose.assertReadsBefore(OLDEST_ALBUM, "Stone Garden")
+        compose.assertReadsBefore(OLDEST_ALBUM, "Stone Ladle Garden")
         compose.onNodeWithText("Sort by").assertDoesNotExist()
         assertWithinBudget(Interaction.SORT_ALBUMS, counter)
     }

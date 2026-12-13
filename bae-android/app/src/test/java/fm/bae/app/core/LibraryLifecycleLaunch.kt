@@ -16,13 +16,19 @@ import fm.bae.app.ui.work.WorkCounter
 import org.junit.Assert.fail
 
 /**
- * Waits until the app has opened the run's library and shows the run's album, which the app does on its own threads before
- * the app counts any wait, then until the library has synced and the app settles.
+ * Waits until the app has opened the run's library and shows its [album], which the app does on its own threads before
+ * the app counts any wait, then until the library has synced and the app settles. Returns the wait for core it
+ * registers, which a test that looks at the screen while an answer is held takes off and puts back.
  */
-internal fun ComposeTestRule.launched(app: BaeTestApp) {
-    registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
-    waitUntilShown(TWELVE_DISC_ALBUM)
+internal fun ComposeTestRule.launched(
+    app: BaeTestApp,
+    album: String = TWELVE_DISC_ALBUM,
+): CoreAnswered {
+    val answered = CoreAnswered(checkNotNull(app.coreWaits))
+    registerIdlingResource(answered)
+    waitUntilShown(album)
     awaitSync()
+    return answered
 }
 
 /** Waits until a node shows [text] in its text. */

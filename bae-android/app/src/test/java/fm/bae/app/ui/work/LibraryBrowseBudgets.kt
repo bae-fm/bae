@@ -7,6 +7,9 @@ internal object LibraryBrowseBudgets {
 
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
+            WorkBudgets.NoRootNode("AndroidLibraryScreen", Interaction.SCROLL_ALBUMS, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.SCROLL_ALBUMS, 6, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.PULL_TO_RETRY_SYNC, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidLibraryScreen", Interaction.SHOW_ARTISTS, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidMenuItemStyle", Interaction.SHOW_ARTISTS, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("LibraryMoreMenu", Interaction.SHOW_ARTISTS, 2, EMITS_NO_NODE),
@@ -131,8 +134,6 @@ internal object LibraryBrowseBudgets {
             WorkBudgets.NoRootNode("androidMenuColor", Interaction.SHUFFLE_LIBRARY, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("color", Interaction.SHUFFLE_LIBRARY, 5, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("liftsSnackbar", Interaction.SHUFFLE_LIBRARY, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("AndroidLibraryScreen", Interaction.SCROLL_ALBUMS, 2, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.SCROLL_ALBUMS, 6, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidMenu", Interaction.OPEN_GROUP_ARTIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.OPEN_GROUP_ARTIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("BarSubjectSlot", Interaction.OPEN_GROUP_ARTIST, 2, EMITS_NO_NODE),
@@ -157,11 +158,12 @@ internal object LibraryBrowseBudgets {
             WorkBudgets.NoRootNode("rememberScreenScope", Interaction.OPEN_PINNED_ARTIST, 12, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberSectionShown", Interaction.OPEN_PINNED_ARTIST, 5, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberSectionsShown", Interaction.OPEN_PINNED_ARTIST, 6, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.PULL_TO_RETRY_SYNC, 2, EMITS_NO_NODE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
+            WorkBudgets.Exception("LibraryPageContent", Interaction.PULL_TO_RETRY_SYNC, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("RetryIndicator", Interaction.PULL_TO_RETRY_SYNC, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidLibraryRow", Interaction.SHOW_ARTISTS, Work.COMPOSITIONS, 6, MEASURED),
             WorkBudgets.Exception("AndroidMenu", Interaction.SHOW_ARTISTS, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidMenuEntry", Interaction.SHOW_ARTISTS, Work.COMPOSITIONS, 5, MEASURED),
@@ -246,12 +248,11 @@ internal object LibraryBrowseBudgets {
             WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_PINNED_ARTIST, Work.COMPOSITIONS, 6, MEASURED),
             WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_PINNED_ARTIST, Work.COMPOSITIONS, 6, MEASURED),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_PINNED_ARTIST, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("LibraryPageContent", Interaction.PULL_TO_RETRY_SYNC, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("RetryIndicator", Interaction.PULL_TO_RETRY_SYNC, Work.COMPOSITIONS, 2, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
+            WorkBudgets.FrameException(Interaction.SCROLL_ALBUMS, 18, MEASURED),
             WorkBudgets.FrameException(Interaction.SHOW_ARTISTS, 7, MEASURED),
             WorkBudgets.FrameException(Interaction.SHOW_COMPOSERS, 7, MEASURED),
             WorkBudgets.FrameException(Interaction.SHOW_ALBUMS, 6, MEASURED),
@@ -264,7 +265,6 @@ internal object LibraryBrowseBudgets {
             WorkBudgets.FrameException(Interaction.SORT_COMPOSERS, 8, MEASURED),
             WorkBudgets.FrameException(Interaction.REVERSE_COMPOSER_SORT, 8, MEASURED),
             WorkBudgets.FrameException(Interaction.SHUFFLE_LIBRARY, 7, MEASURED),
-            WorkBudgets.FrameException(Interaction.SCROLL_ALBUMS, 18, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_GROUP_ARTIST, 7, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_PINNED_ARTIST, 7, MEASURED),
         )

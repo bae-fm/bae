@@ -16,9 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import fm.bae.app.BaeTestApp
-import fm.bae.app.CoreAnswered
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.WorkBudgets
@@ -28,16 +26,9 @@ import org.junit.Assert.assertEquals
 /** The compose rule of a test that opens the app's own activity. */
 internal typealias InAppRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
 
-/**
- * Waits until the app has opened its library and shows its album, as the settings screens' interaction tests start:
- * the app opens its library on its own threads before it counts any wait, so the test waits for the card the library
- * shows, then for the library to sync and the app to settle.
- */
+/** Waits until the app has opened its library and shows the run's album, as the settings screens' tests start. */
 internal fun InAppRule.startOnTheLibrary() {
-    val app = activity.application as BaeTestApp
-    registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
-    waitUntil(HANG_GUARD_MS) { onAllNodesWithText(TWELVE_DISC_ALBUM).fetchSemanticsNodes().isNotEmpty() }
-    awaitSync()
+    launched(activity.application as BaeTestApp)
 }
 
 /** Opens Settings from the person's menu in the library's header, and waits for the app to settle. */
