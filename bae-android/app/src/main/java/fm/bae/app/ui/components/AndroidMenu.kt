@@ -78,7 +78,8 @@ fun AndroidMenuAction(
 /**
  * One row of a menu, as wide as its words need: a menu is as wide as its longest item, so unlike Material's
  * `DropdownMenuItem`, whose rows are at least 112 dp wide, a short menu has no empty space after its items. The
- * words are in the menu's item style, [trailingIcon] ends the row, and a disabled row is dimmed.
+ * words are in the menu's item style, [trailingIcon] ends the row, and a disabled row is dimmed unless [dimmed] says
+ * the row colours its own words.
  */
 @Composable
 fun AndroidMenuEntry(
@@ -86,6 +87,7 @@ fun AndroidMenuEntry(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    dimmed: Boolean = !enabled,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -95,7 +97,7 @@ fun AndroidMenuEntry(
                 .fillMaxWidth()
                 .heightIn(min = MENU_ITEM_MIN_HEIGHT)
                 .padding(horizontal = MENU_ITEM_EDGE)
-                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .alpha(if (dimmed) DISABLED_ALPHA else 1f)
                 .countsLayout("AndroidMenuEntry"),
         verticalAlignment = Alignment.CenterVertically,
     ) {

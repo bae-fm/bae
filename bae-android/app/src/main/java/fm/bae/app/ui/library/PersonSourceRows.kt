@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.LocalPrimaryFill
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -60,6 +61,7 @@ internal fun NothingRow(
         checked = false,
         enabled = false,
         onClick = {},
+        unavailable = true,
         modifier = Modifier.countsLayout("NothingRow"),
     ) {
         Text(text = field.noneText(), style = ThemeText.detail.style)
@@ -74,6 +76,7 @@ internal fun NeedsKeyRow(source: BridgePersonSource) {
         checked = false,
         enabled = false,
         onClick = {},
+        unavailable = true,
         modifier = Modifier.countsLayout("NeedsKeyRow"),
     ) {
         Text(stringResource(R.string.person_edit_source_needs_key), style = ThemeText.detail.style)
@@ -91,7 +94,10 @@ internal fun EditField.noneText(): String =
         },
     )
 
-/** One source's row: its name, with a ✓ and the selection fill when its value is the field's, over what it says. */
+/**
+ * One source's row: its name, with a ✓ and the selection fill when its value is the field's, over what it says. A
+ * source with nothing to give ([unavailable]) is in tertiary text; a row that waits for its source stays in full text.
+ */
 @Composable
 private fun SourceRow(
     title: String,
@@ -99,18 +105,22 @@ private fun SourceRow(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    unavailable: Boolean = false,
     says: @Composable () -> Unit,
 ) {
+    val tertiary = BaeTheme.colors.textTertiary
     AndroidMenuEntry(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
-                Text(text = if (checked) "✓ $title" else title, style = ThemeText.heading.style)
-                val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+                val titleColor = if (unavailable) tertiary else LocalContentColor.current
+                Text(text = if (checked) "✓ $title" else title, style = ThemeText.heading.style, color = titleColor)
+                val secondary = if (unavailable) tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                 CompositionLocalProvider(LocalContentColor provides secondary) { says() }
             }
         },
         onClick = onClick,
         enabled = enabled,
+        dimmed = false,
         modifier =
             modifier
                 .padding(vertical = ThemeSpace.compact)
