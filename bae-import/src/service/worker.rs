@@ -19,6 +19,7 @@ impl ImportService {
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
+        loudness_parallelism: std::num::NonZeroUsize,
         closing: tokio_util::sync::CancellationToken,
     ) -> Result<ImportServiceHandle, crate::ImportError> {
         Self::start_reading_tags_through(
@@ -34,6 +35,7 @@ impl ImportService {
             clock,
             ids,
             files,
+            loudness_parallelism,
             closing,
             Arc::new(crate::file_tag_reader::LoftyFileTagReader),
         )
@@ -56,6 +58,7 @@ impl ImportService {
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
+        loudness_parallelism: std::num::NonZeroUsize,
         closing: tokio_util::sync::CancellationToken,
         file_tags: Arc<dyn crate::file_tag_reader::FileTagReader>,
     ) -> Result<ImportServiceHandle, crate::ImportError> {
@@ -83,7 +86,7 @@ impl ImportService {
             diagnostics.clone(),
             closing,
         );
-        Ok(Self::start_with(runtime_handle, services, runtime, diagnostics))
+        Ok(Self::start_with(runtime_handle, services, runtime, diagnostics, loudness_parallelism))
     }
 
     fn start_with(
@@ -91,6 +94,7 @@ impl ImportService {
         services: crate::ImportServices,
         runtime: CandidateRuntime,
         diagnostics: bae_diagnostics::Diagnostics,
+        loudness_parallelism: std::num::NonZeroUsize,
     ) -> ImportServiceHandle {
         let (fs_tx, fs_rx) = mpsc::unbounded_channel::<WatchReport>();
         let event_tx_for_worker = services.event_tx.clone();
@@ -153,6 +157,7 @@ impl ImportService {
                     clock,
                     ids,
                     files,
+                    loudness_parallelism,
                     import_cancels,
                     diagnostics,
                     pictures: pictures_for_worker,

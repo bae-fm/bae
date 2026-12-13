@@ -45,6 +45,7 @@ pub async fn rebound_sheet_audio(
     inputs: &crate::tables::ReleaseSaveInputs,
     records: &bae_records::Records,
     budget: &coven::FileBudget,
+    loudness_parallelism: std::num::NonZeroUsize,
     diagnostics: &bae_diagnostics::Diagnostics,
     runtime: &tokio::runtime::Handle,
     clock: coven::ClockRef,
@@ -183,6 +184,7 @@ pub async fn rebound_sheet_audio(
     let loudness = crate::loudness::measure_library_tracks(
         records,
         budget,
+        loudness_parallelism,
         &mut formats,
         &segments,
         &measured,

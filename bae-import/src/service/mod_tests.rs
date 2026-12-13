@@ -146,6 +146,7 @@ pub(crate) async fn setup_import_service() -> TestService {
             clock: Arc::new(coven::SystemClock),
             ids: Arc::new(coven::UuidIds),
             files: db.test_sources().files().clone(),
+            loudness_parallelism: std::num::NonZeroUsize::MIN,
             import_cancels: crate::import_cancel::ImportCancels::new(),
             diagnostics: bae_diagnostics::Diagnostics::noop(),
             pictures: crate::pictures::ImportPictures::new(

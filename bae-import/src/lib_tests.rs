@@ -190,6 +190,7 @@ pub(crate) mod import {
                 self.clock.clone(),
                 self.ids.clone(),
                 self.db.test_sources().files().clone(),
+                std::num::NonZeroUsize::MIN,
                 self.closing.child_token(),
             )
             .await
@@ -217,6 +218,7 @@ pub(crate) mod import {
                 self.clock.clone(),
                 self.ids.clone(),
                 self.db.test_sources().files().clone(),
+                std::num::NonZeroUsize::MIN,
                 self.closing.child_token(),
                 file_tags,
             )

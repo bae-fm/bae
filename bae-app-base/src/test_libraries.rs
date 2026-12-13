@@ -299,6 +299,7 @@ impl TestLibrary {
             &self.catalogs,
             &self.remote_images,
             self.store.test_sources().files(),
+            std::num::NonZeroUsize::MIN,
             &self.diagnostics,
             tokio::runtime::Handle::current(),
             &self.clock,
@@ -369,6 +370,7 @@ impl TestLibrary {
             self.clock.clone(),
             self.ids.clone(),
             self.files().clone(),
+            std::num::NonZeroUsize::MIN,
             self.closing.child_token(),
         )
         .await

@@ -724,13 +724,14 @@ where
 
 /// Measure the loudness of a library release's tracks, whose formats are
 /// `audio_formats` and whose segments are among `audio_segments`, as
-/// [`measure_loudness`] measures an import's, with as many tracks at once as
-/// there are cores. coven reads each file the segments name among `release_files`
+/// [`measure_loudness`] measures an import's, up to `parallelism` tracks at once.
+/// coven reads each file the segments name among `release_files`
 /// from wherever it has it; a file `release_files` doesn't hold leaves its
 /// tracks unmeasured. No row shows the pass's percent.
 pub(crate) async fn measure_library_tracks(
     records: &bae_records::Records,
     files: &coven::FileBudget,
+    parallelism: NonZeroUsize,
     audio_formats: &mut [bae_records::DbAudioFormat],
     audio_segments: &[bae_records::DbAudioSegment],
     tracks: &[&bae_records::DbTrack],
@@ -739,10 +740,6 @@ pub(crate) async fn measure_library_tracks(
 ) -> Result<LoudnessResult, crate::ImportError> {
     let by_id: HashMap<&str, &bae_records::DbFile> =
         release_files.iter().map(|file| (file.id.as_str(), file)).collect();
-    let parallelism = std::thread::available_parallelism().unwrap_or_else(|error| {
-        warn!("could not read the available parallelism ({error}); measuring one track at a time");
-        NonZeroUsize::MIN
-    });
     measure_tracks(
         files,
         parallelism,

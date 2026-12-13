@@ -197,6 +197,10 @@ pub async fn start_library_services(
     // library manager and the in-core player.
     #[cfg(desktop)]
     {
+        let loudness_parallelism = std::thread::available_parallelism().unwrap_or_else(|error| {
+            tracing::warn!(%error, "bae could not read the available parallelism and will measure one track at a time");
+            std::num::NonZeroUsize::MIN
+        });
         let release_editor = release_editor(
             &store,
             &records,
@@ -205,6 +209,7 @@ pub async fn start_library_services(
             &catalogs,
             &remote_images,
             &files,
+            loudness_parallelism,
             &diagnostics,
             runtime_handle.clone(),
             &clock,
@@ -224,6 +229,7 @@ pub async fn start_library_services(
             clock,
             ids,
             files,
+            loudness_parallelism,
             closing.child_token(),
         )
         .await?;
@@ -291,6 +297,7 @@ pub(crate) fn release_editor(
     catalogs: &bae_import::CatalogSessions,
     remote_images: &bae_local_cache::images::RemoteImageCache,
     files: &coven::FileBudget,
+    loudness_parallelism: std::num::NonZeroUsize,
     diagnostics: &Diagnostics,
     runtime_handle: tokio::runtime::Handle,
     clock: &ClockRef,
@@ -306,6 +313,7 @@ pub(crate) fn release_editor(
         catalogs.clone(),
         remote_images.clone(),
         files.clone(),
+        loudness_parallelism,
         diagnostics.clone(),
         runtime_handle,
         clock.clone(),

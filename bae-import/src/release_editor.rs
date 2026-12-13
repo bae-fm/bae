@@ -63,6 +63,7 @@ pub struct ReleaseEditor {
     /// The installation's budget of open files, which a save's reads of the
     /// release's files take their places from.
     files: coven::FileBudget,
+    loudness_parallelism: std::num::NonZeroUsize,
     diagnostics: bae_diagnostics::Diagnostics,
     runtime_handle: tokio::runtime::Handle,
     clock: coven::ClockRef,
@@ -82,6 +83,7 @@ impl ReleaseEditor {
         catalogs: CatalogSessions,
         remote_images: bae_local_cache::images::RemoteImageCache,
         files: coven::FileBudget,
+        loudness_parallelism: std::num::NonZeroUsize,
         diagnostics: bae_diagnostics::Diagnostics,
         runtime_handle: tokio::runtime::Handle,
         clock: coven::ClockRef,
@@ -97,6 +99,7 @@ impl ReleaseEditor {
             catalogs,
             remote_images,
             files,
+            loudness_parallelism,
             diagnostics,
             runtime_handle,
             clock,
@@ -365,6 +368,7 @@ impl ReleaseEditor {
             &inputs,
             &self.records,
             &self.files,
+            self.loudness_parallelism,
             &self.diagnostics,
             &self.runtime_handle,
             self.clock.clone(),

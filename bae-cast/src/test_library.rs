@@ -207,6 +207,7 @@ impl CastLibrary {
             store.test_sources().clock().clone(),
             store.test_sources().ids().clone(),
             self.files.clone(),
+            std::num::NonZeroUsize::MIN,
             closing.child_token(),
         )
         .await
