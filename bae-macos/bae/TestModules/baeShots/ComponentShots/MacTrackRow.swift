@@ -204,6 +204,7 @@ extension ShotScene {
                         minutes: 5,
                         seconds: 3
                     ),
+                    durationMs: 303_000,
                     rating: .stars(mine: nil)
                 ),
                 lead: lead,

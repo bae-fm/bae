@@ -118,6 +118,7 @@ enum BoardAlbum {
                         minutes: 0,
                         seconds: 0
                     ),
+                    durationMs: 0,
                     rating: .hidden
                 )
             )

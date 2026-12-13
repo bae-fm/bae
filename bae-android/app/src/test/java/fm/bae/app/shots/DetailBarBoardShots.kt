@@ -128,6 +128,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                                     coverImage = PreviewData.imageRef(recording.album),
                                 ),
                             durationClock = PreviewData.durationClock(recording.seconds.toULong() * 1_000uL),
+                            durationMs = recording.seconds.toULong() * 1_000uL,
                             rating = BridgeTrackRating.Hidden,
                         )
                     },
@@ -321,6 +322,7 @@ private val playingWindowSeat =
                                     coverImage = null,
                                 ),
                             durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 0u, seconds = 0u),
+                            durationMs = 0uL,
                             rating = BridgeTrackRating.Hidden,
                         ),
                     ),

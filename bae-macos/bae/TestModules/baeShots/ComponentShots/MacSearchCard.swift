@@ -42,6 +42,7 @@ extension ShotScene {
                                 minutes: 4,
                                 seconds: 32
                             ),
+                            durationMs: 272_000,
                             rating: .hidden
                         )
                     ],

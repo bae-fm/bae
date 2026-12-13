@@ -248,6 +248,7 @@ impl BridgeListedTrack {
             track_id,
             display: BridgeTrackDisplay::from_core(display),
             duration_clock: BridgeDurationClock::of_length(duration_ms),
+            duration_ms,
             rating: BridgeTrackRating::from_core(rating),
         }
     }

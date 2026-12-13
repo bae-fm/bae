@@ -143,6 +143,7 @@ extension PreviewData {
                     coverImage: nil
                 ),
                 durationClock: BridgeDurationClock.length(ms: 210_000),
+                durationMs: 210_000,
                 rating: .hidden
             )
         ),
@@ -159,6 +160,7 @@ extension PreviewData {
                     coverImage: nil
                 ),
                 durationClock: BridgeDurationClock.length(ms: 240_000),
+                durationMs: 240_000,
                 rating: .hidden
             )
         ),
@@ -175,6 +177,7 @@ extension PreviewData {
                     coverImage: nil
                 ),
                 durationClock: BridgeDurationClock.length(ms: 198_000),
+                durationMs: 198_000,
                 rating: .hidden
             )
         ),
@@ -191,6 +194,7 @@ extension PreviewData {
                     coverImage: nil
                 ),
                 durationClock: BridgeDurationClock.length(ms: 225_000),
+                durationMs: 225_000,
                 rating: .hidden
             )
         ),
@@ -207,6 +211,7 @@ extension PreviewData {
                     coverImage: nil
                 ),
                 durationClock: BridgeDurationClock.length(ms: 187_000),
+                durationMs: 187_000,
                 rating: .hidden
             )
         ),

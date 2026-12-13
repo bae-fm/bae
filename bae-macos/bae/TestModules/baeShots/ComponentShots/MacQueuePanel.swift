@@ -102,6 +102,7 @@ extension ShotScene {
                     coverImage: covered ? cover(album) : nil
                 ),
                 durationClock: BridgeDurationClock.length(ms: duration),
+                durationMs: duration,
                 rating: .hidden
             )
         )

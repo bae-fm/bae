@@ -36,6 +36,7 @@ coven::fragment!(
         display: crate::types::BridgeTrackDisplay = crate::reads::work_rows::display(listed),
         duration_clock: bae_bridge_shared::BridgeDurationClock =
             crate::reads::work_rows::duration_clock(listed),
+        duration_ms: u64 = crate::reads::work_rows::duration_ms(listed),
         rating: crate::types::BridgeTrackRating = crate::reads::work_rows::rating(listed),
     },
     r#"
@@ -57,6 +58,11 @@ pub(crate) fn duration_clock(
     listed: bae_records::records::track_display::ListedTrackDocument,
 ) -> bae_bridge_shared::BridgeDurationClock {
     bae_bridge_shared::BridgeDurationClock::of_length(listed.duration_ms)
+}
+
+/// The track's length, which a media browser's item states.
+pub(crate) fn duration_ms(listed: bae_records::records::track_display::ListedTrackDocument) -> u64 {
+    listed.duration_ms
 }
 
 /// How the row shows the person's rating of the track.

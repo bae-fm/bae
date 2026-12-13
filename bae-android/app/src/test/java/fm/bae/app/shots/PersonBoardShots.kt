@@ -230,6 +230,7 @@ private val playingGlassWeather =
                                     coverImage = PreviewData.imageRef("Glass Weather"),
                                 ),
                             durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 0u, seconds = 0u),
+                            durationMs = 0uL,
                             rating = BridgeTrackRating.Hidden,
                         ),
                     ),

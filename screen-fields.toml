@@ -115,6 +115,7 @@ android = [
     "BridgeListRows::Downloads.rows",
     "BridgeListRows::PhoneReleases.rows",
     "BridgeListRows::WorkChildren.rows",
+    "BridgeListedTrack.duration_ms",
     "BridgeMessageArg.name",
     "BridgePhoneReleaseRow.artist_line",
     "BridgePhoneReleaseRow.cover",

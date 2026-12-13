@@ -109,6 +109,7 @@ struct QueueNowPlayingNavigationTests {
                                 coverImage: nil
                             ),
                             durationClock: .length(ms: 0),
+                            durationMs: 0,
                             rating: .hidden
                         )
                     )

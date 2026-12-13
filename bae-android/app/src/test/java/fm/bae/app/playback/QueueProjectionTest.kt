@@ -60,6 +60,7 @@ class QueueProjectionTest {
                         coverImage = coverImage,
                     ),
                 durationClock = sampleClock,
+                durationMs = 180_000uL,
                 rating = BridgeTrackRating.Hidden,
             ),
     )

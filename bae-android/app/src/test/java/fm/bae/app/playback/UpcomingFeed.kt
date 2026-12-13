@@ -152,6 +152,7 @@ internal fun upcomingEntry(entryId: String) =
                         coverImage = null,
                     ),
                 durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+                durationMs = 180_000uL,
                 rating = BridgeTrackRating.Hidden,
             ),
     )

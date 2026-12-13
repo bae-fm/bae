@@ -185,6 +185,7 @@ extension ShotScene {
                             )
                         ),
                         durationClock: BridgeDurationClock.length(ms: 180_000),
+                        durationMs: 180_000,
                         rating: .hidden
                     ),
                     startedAt: Int64(started.timeIntervalSince1970 * 1000),

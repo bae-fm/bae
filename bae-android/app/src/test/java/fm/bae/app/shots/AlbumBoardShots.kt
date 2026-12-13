@@ -258,6 +258,7 @@ internal fun playingOn(detail: AlbumPage): PlayerStaging =
                                         coverImage = release.cover,
                                     ),
                                 durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 0u, seconds = 0u),
+                                durationMs = 0uL,
                                 rating = BridgeTrackRating.Hidden,
                             ),
                         ),

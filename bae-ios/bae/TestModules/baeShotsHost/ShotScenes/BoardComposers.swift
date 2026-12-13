@@ -82,6 +82,7 @@ enum BoardComposers {
                             coverImage: BoardArtwork.ref("Blue Room Sessions")
                         ),
                         durationClock: BoardLibrary.clock(length.0, length.1),
+                        durationMs: (UInt64(length.0) * 60 + UInt64(length.1)) * 1_000,
                         rating: .hidden
                     )
                 },
@@ -167,6 +168,7 @@ enum BoardComposers {
                             coverImage: BoardArtwork.ref(album)
                         ),
                         durationClock: BoardLibrary.clock(3, 0),
+                        durationMs: 180_000,
                         rating: .hidden
                     ),
                     personId: BoardLibrary.id("Ada Lindqvist"),

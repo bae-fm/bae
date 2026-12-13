@@ -476,6 +476,7 @@ extension ShotScene {
                             coverImage: hasCover ? cover(playing.title) : nil
                         ),
                         durationClock: .length(ms: 0),
+                        durationMs: 0,
                         rating: .stars(mine: nil)
                     )
                 )

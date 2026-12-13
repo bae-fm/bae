@@ -198,6 +198,7 @@ extension ShotScene {
         let artists: String
         let album: String
         let clock: BridgeDurationClock
+        let durationMs: UInt64
 
         init(
             _ title: String,
@@ -215,6 +216,7 @@ extension ShotScene {
                 minutes: minutes,
                 seconds: seconds
             )
+            durationMs = (UInt64(minutes) * 60 + UInt64(seconds)) * 1_000
         }
     }
 
@@ -269,6 +271,7 @@ extension ShotScene {
                                 coverImage: cover(entry.album)
                             ),
                             durationClock: entry.clock,
+                            durationMs: entry.durationMs,
                             rating: .hidden
                         ),
                         number: UInt64(index + 1),

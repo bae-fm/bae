@@ -140,6 +140,7 @@ extension ShotScene {
                 minutes: seconds / 60,
                 seconds: seconds % 60
             ),
+            durationMs: UInt64(seconds) * 1_000,
             rating: .hidden
         )
     }

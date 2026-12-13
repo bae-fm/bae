@@ -32,6 +32,7 @@ struct PlaylistEntryListResizeTests {
                             coverImage: nil
                         ),
                         durationClock: .length(ms: 180_000),
+                        durationMs: 180_000,
                         rating: .hidden
                     ),
                     number: UInt64(index + 1),

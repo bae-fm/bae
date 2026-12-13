@@ -25,6 +25,7 @@ private func makeTrack(_ id: String) -> BridgeNowPlayingTrack {
                     coverImage: nil
                 ),
                 durationClock: .length(ms: 0),
+                durationMs: 0,
                 rating: .hidden
             )
         )
@@ -45,6 +46,7 @@ private func queueEntry(_ entryId: String) -> BridgeQueueEntry {
                 coverImage: nil
             ),
             durationClock: BridgeDurationClock.length(ms: 180_000),
+            durationMs: 180_000,
             rating: .hidden
         )
     )

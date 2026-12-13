@@ -485,6 +485,7 @@ private func nowPlayingTrack(
                     minutes: 0,
                     seconds: 0
                 ),
+                durationMs: 0,
                 rating: .hidden
             )
         )

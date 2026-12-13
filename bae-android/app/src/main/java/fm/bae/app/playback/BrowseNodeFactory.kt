@@ -10,7 +10,6 @@ import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge_shared.BridgeCreditLine
-import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeImageRef
 
 /**
@@ -107,7 +106,7 @@ class BrowseNodeFactory(
             BrowseId.Track(track.display.releaseId, track.trackId),
             track.display.title,
             track.display.artistLine,
-            track.durationClock.lengthMs(),
+            track.durationMs,
             track.display.coverImage,
         )
 
@@ -115,13 +114,13 @@ class BrowseNodeFactory(
         id: BrowseId.Track,
         title: String,
         artistLine: BridgeCreditLine,
-        durationMs: Long,
+        durationMs: ULong,
         cover: BridgeImageRef?,
     ): MediaItem {
         val metadata =
             baseMetadata(title, cover)
                 .setArtist(creditLineText(artistLine))
-                .setDurationMs(durationMs)
+                .setDurationMs(durationMs.toLong())
                 .setIsBrowsable(false)
                 .setIsPlayable(true)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -132,9 +131,6 @@ class BrowseNodeFactory(
             .setMediaMetadata(metadata)
             .build()
     }
-
-    /** The length a track's clock label counts, to the label's whole seconds. */
-    private fun BridgeDurationClock.lengthMs(): Long = (((hours?.toLong() ?: 0L) * 60 + minutes.toLong()) * 60 + seconds.toLong()) * 1_000
 
     private fun baseMetadata(
         title: String,

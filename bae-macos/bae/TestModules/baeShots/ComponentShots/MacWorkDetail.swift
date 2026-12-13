@@ -52,6 +52,7 @@ extension ShotScene {
                             durationClock: BridgeDurationClock.length(
                                 ms: 432_000
                             ),
+                            durationMs: 432_000,
                             rating: .hidden
                         )
                     ],

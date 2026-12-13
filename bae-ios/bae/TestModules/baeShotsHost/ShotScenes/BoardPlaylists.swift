@@ -123,6 +123,8 @@ enum BoardPlaylists {
                                 coverImage: BoardArtwork.ref(entry.album)
                             ),
                             durationClock: BoardLibrary.clock(entry.minutes, entry.seconds),
+                            durationMs: (UInt64(entry.minutes) * 60 + UInt64(entry.seconds))
+                                * 1_000,
                             rating: .hidden
                         ),
                         number: UInt64(index + 1),
@@ -198,6 +200,7 @@ enum BoardPlaylists {
                                 coverImage: nil
                             ),
                             durationClock: BoardLibrary.clock(UInt32(track.3), UInt32(track.4)),
+                            durationMs: (UInt64(track.3) * 60 + UInt64(track.4)) * 1_000,
                             rating: .hidden
                         ),
                         number: UInt64(index + 1),

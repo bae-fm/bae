@@ -406,8 +406,7 @@ internal open class FakeAppHandle(
     ): BridgeListedTrack? =
         releaseDetails[releaseId]?.let { release ->
             releaseTracks[releaseId]?.singleOrNull { it.id == trackId }?.let {
-                val track = BridgeFixtures.browseTrack(id = it.id, releaseId = release.id, title = it.title)
-                track.copy(display = track.display.copy(coverImage = release.cover))
+                BridgeFixtures.browseTrack(it.id, release.id, it.title, release.cover)
             }
         }
 

@@ -62,6 +62,7 @@ import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeCountLabel
 import uniffi.bae_bridge_shared.BridgeCreditLine
 import uniffi.bae_bridge_shared.BridgeDurationClock
+import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeImportDestination
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
@@ -168,6 +169,7 @@ object BridgeFixtures {
                     coverImage = null,
                 ),
             durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+            durationMs = 180_000uL,
             rating = BridgeTrackRating.Hidden,
         )
 
@@ -223,6 +225,7 @@ object BridgeFixtures {
                             coverImage = null,
                         ),
                     durationClock = PreviewData.durationClock(durationMs),
+                    durationMs = durationMs,
                     rating = BridgeTrackRating.Hidden,
                 ),
             number = 1uL,
@@ -266,9 +269,10 @@ object BridgeFixtures {
         id: String = "trk-1",
         releaseId: String = "rel-1",
         title: String = "Track Title",
+        cover: BridgeImageRef? = null,
     ): BridgeListedTrack {
         val track = trackSearchResult(id = id, releaseId = releaseId)
-        return track.copy(display = track.display.copy(title = title))
+        return track.copy(display = track.display.copy(title = title, coverImage = cover))
     }
 
     fun workRelease(

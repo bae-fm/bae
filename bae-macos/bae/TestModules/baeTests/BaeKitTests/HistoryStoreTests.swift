@@ -76,6 +76,7 @@ private func play(_ title: String, by person: String) -> BridgeHistoryPlay {
                 coverImage: nil
             ),
             durationClock: BridgeDurationClock.length(ms: 180_000),
+            durationMs: 180_000,
             rating: .hidden
         ),
         startedAt: 0,

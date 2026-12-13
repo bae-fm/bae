@@ -100,6 +100,7 @@ enum BoardPlayback {
                     coverImage: BoardArtwork.ref(album)
                 ),
                 durationClock: BoardLibrary.clock(minutes, seconds),
+                durationMs: (UInt64(minutes) * 60 + UInt64(seconds)) * 1_000,
                 rating: .hidden
             )
         )

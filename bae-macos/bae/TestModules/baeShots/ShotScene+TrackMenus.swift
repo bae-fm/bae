@@ -182,6 +182,7 @@ extension ShotScene {
                     coverImage: cover("Blue Room Sessions")
                 ),
                 durationClock: BridgeDurationClock.length(ms: UInt64(ms)),
+                durationMs: UInt64(ms),
                 // The board's library rates with stars, so each row keeps
                 // the empty slot for them after its length.
                 rating: .stars(mine: nil)

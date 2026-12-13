@@ -380,6 +380,7 @@ private let playingState = BridgePlaybackValueState.playing(
                     coverImage: nil
                 ),
                 durationClock: .length(ms: 0),
+                durationMs: 0,
                 rating: .hidden
             )
         )
@@ -479,6 +480,7 @@ private func playing(trackId: String) -> BridgePlaybackValueState {
                         coverImage: nil
                     ),
                     durationClock: .length(ms: 0),
+                    durationMs: 0,
                     rating: .hidden
                 )
             )
