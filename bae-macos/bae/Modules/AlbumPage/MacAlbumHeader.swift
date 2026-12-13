@@ -18,7 +18,7 @@ struct MacAlbumHeader: View {
     /// sheet has release lines and no actions.
     private enum Under {
         case page(MacAlbumActions, lines: [String])
-        case details(BridgeReleaseHead)
+        case details(BridgeReleaseHead, pointerOver: String?)
     }
 
     let title: String
@@ -28,7 +28,6 @@ struct MacAlbumHeader: View {
     /// Open the page of the artist the person chose.
     let onOpenArtist: (BridgePersonLink) -> Void
     private let under: Under
-    private let pointerOver: String?
 
     /// The Details sheet's header, with the release's lines and no actions.
     init(
@@ -43,8 +42,7 @@ struct MacAlbumHeader: View {
         self.artists = artists
         self.year = year
         self.onOpenArtist = onOpenArtist
-        self.pointerOver = pointerOver
-        self.under = .details(release)
+        self.under = .details(release, pointerOver: pointerOver)
     }
 
     /// A header with the album page's actions.
@@ -67,7 +65,6 @@ struct MacAlbumHeader: View {
         self.artists = artists
         self.year = year
         self.onOpenArtist = onOpenArtist
-        self.pointerOver = nil
         self.under = .page(
             MacAlbumActions(
                 detail: detail,
@@ -100,6 +97,11 @@ struct MacAlbumHeader: View {
         }
     }
 
+    private var pointerOver: String? {
+        guard case .details(_, let pointerOver) = under else { return nil }
+        return pointerOver
+    }
+
     var body: some View {
         LeadingColumn(spacing: ThemeSpace.inline) {
             Text(verbatim: title)
@@ -124,7 +126,7 @@ struct MacAlbumHeader: View {
             case .page(let actions, let lines):
                 MacHeadLines(lines: lines)
                 actions
-            case .details(let release):
+            case .details(let release, _):
                 MacReleaseLines(release: release)
             }
         }
