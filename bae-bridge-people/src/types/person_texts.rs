@@ -175,3 +175,35 @@ impl BridgePersonEdit {
         })
     }
 }
+
+/// Whether core takes every name `edit` saves: an edit with a blank name is
+/// refused whole, so an editor offers Save only when this holds.
+#[uniffi::export]
+pub fn bridge_person_edit_is_savable(edit: BridgePersonEdit) -> bool {
+    edit.into_core().is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An edit that renames one name to `renamed` and adds `added`.
+    fn edit(renamed: &str, added: &str) -> BridgePersonEdit {
+        BridgePersonEdit {
+            name: None,
+            name_changes: HashMap::from([(
+                "key".to_string(),
+                BridgeNameChange::Rename { name: renamed.to_string() },
+            )]),
+            added_names: vec![added.to_string()],
+            texts: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn an_edit_with_a_blank_name_is_not_savable() {
+        assert!(bridge_person_edit_is_savable(edit("Test Person", "Other Name")));
+        assert!(!bridge_person_edit_is_savable(edit(" \n ", "Other Name")));
+        assert!(!bridge_person_edit_is_savable(edit("Test Person", "")));
+    }
+}

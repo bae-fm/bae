@@ -105,14 +105,8 @@ public struct PersonEditDraft: Equatable {
         )
     }
 
-    /// Whether every name the person typed has words, which core needs to
-    /// save it: the renames of names they did not remove, and the names
-    /// they added.
+    /// Whether core takes the draft: it refuses a name with no words.
     public var isSavable: Bool {
-        (renamed.filter { !removed.contains($0.key) }.map(\.value)
-            + added.map(\.text))
-            .allSatisfy {
-                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            }
+        edit.map { bridgePersonEditIsSavable(edit: $0) } ?? true
     }
 }
