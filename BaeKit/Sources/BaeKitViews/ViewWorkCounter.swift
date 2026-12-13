@@ -25,13 +25,12 @@ import BaeKit
     @MainActor
     public final class ViewWorkCounter {
         private var counts: [String: ViewCounts] = [:]
-        /// The interaction the counts are of, a number that no interaction
+        /// The interaction the counts are of, an object that no interaction
         /// of any counter shares, so that a laid-out view's mark
         /// (`CountedNode`) from an earlier interaction never matches.
-        private var interaction = ViewWorkCounter.newInteraction()
+        private var interaction = Interaction()
         /// The view instances that have run their body in the interaction.
         private var ranBody: Set<Namespace.ID> = []
-        private static var interactions = 0
         private static var runLoopTurn = 0
         private var lastLayoutTurn: Int?
 
@@ -67,11 +66,6 @@ import BaeKit
             _ = Self.observeTurns
         }
 
-        private static func newInteraction() -> Int {
-            interactions += 1
-            return interactions
-        }
-
         /// Forgets every count, so that the counts from here on are those of
         /// the interaction the test performs next.
         public func startInteraction() {
@@ -79,7 +73,7 @@ import BaeKit
             ranBody = []
             layoutTurns = 0
             lastLayoutTurn = nil
-            interaction = Self.newInteraction()
+            interaction = Interaction()
         }
 
         /// Counts a run of the body of `instance`, a view named `view`
@@ -91,7 +85,7 @@ import BaeKit
         /// Counts a layout question, `work`, that SwiftUI asked `node`, a view
         /// of the body of a view named `view`.
         func countLayout(_ work: ViewWork, of view: String, node: CountedNode) {
-            let first = node.interaction != interaction
+            let first = node.interaction !== interaction
             node.interaction = interaction
             count(work, of: view, first: first)
         }
@@ -122,12 +116,16 @@ import BaeKit
         public var allWork: [String: ViewCounts] { counts }
     }
 
+    /// The identity of one interaction of one counter. A view's mark keeps
+    /// the object alive, so no later interaction can take its place in memory.
+    final class Interaction: Sendable {}
+
     /// One view of a body that SwiftUI lays out, as a counter counts it: the
     /// counter marks it with the interaction it last did work in, so it
     /// counts each such view once in an interaction.
     @MainActor
     final class CountedNode {
-        var interaction = 0
+        var interaction: Interaction?
 
         nonisolated init() {}
     }
