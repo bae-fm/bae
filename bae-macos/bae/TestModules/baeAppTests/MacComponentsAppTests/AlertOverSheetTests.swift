@@ -141,7 +141,11 @@ struct AlertOverSheetTests {
             )
 
             let alert = try #require(modals.panels.last)
-            let shield = try #require(modals.shields.last)
+            let shield = try #require(
+                autoreleasepool {
+                    sheet.childWindows?.first { $0 is ScrimWindow }
+                }
+            )
             #expect(alert.isVisible)
             #expect(alert.canBecomeKey)
             // The alert is the top of the chain: it sits over the sheet
@@ -170,7 +174,6 @@ struct AlertOverSheetTests {
                 await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
                 "the alert is withdrawn"
             )
-            #expect(modals.shields.isEmpty)
             #expect(autoreleasepool { sheet.childWindows?.isEmpty } ?? true)
             // The keyboard returns to the sheet the alert was over.
             #expect(

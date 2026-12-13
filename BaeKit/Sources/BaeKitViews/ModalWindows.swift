@@ -656,17 +656,6 @@ import BaeKitServices
             }
         }
 
-        /// The windows that take the pointer for the alerts showing now, in
-        /// the same order.
-        public var shields: [NSWindow] {
-            shown.compactMap { entry in
-                guard case .alert(let shield, _) = entry.kind else {
-                    return nil
-                }
-                return shield
-            }
-        }
-
         /// What the layer whose panel is `panel` covers: the whole window, or
         /// only the frame of the view that presents it, as the lightbox over
         /// the gallery of the Change cover sheet does.
