@@ -40,8 +40,6 @@ public struct DisplayError: Equatable, Sendable {
     /// Whether the failure is a bug of bae's own, which a surface asks the
     /// person to send in a bug report. Prose the UI wrote is never one.
     public let isBug: Bool
-    /// The receiver the cast alert names in the title of a refusal.
-    public let refusingReceiver: String?
 
     /// The opening portion the Details alert shows. Copy continues to use
     /// `detail`, which retains the complete diagnostic.
@@ -92,14 +90,12 @@ public struct DisplayError: Equatable, Sendable {
         line: String,
         detail: String?,
         offersRetry: Bool,
-        isBug: Bool,
-        refusingReceiver: String? = nil
+        isBug: Bool
     ) {
         self.line = line
         self.detail = detail
         self.offersRetry = offersRetry
         self.isBug = isBug
-        self.refusingReceiver = refusingReceiver
     }
 
     /// Put the operation or object that failed before the existing localized
@@ -109,8 +105,7 @@ public struct DisplayError: Equatable, Sendable {
             line: String(localized: "\(context): \(line)"),
             detail: detail,
             offersRetry: offersRetry,
-            isBug: isBug,
-            refusingReceiver: refusingReceiver
+            isBug: isBug
         )
     }
 
@@ -121,8 +116,7 @@ public struct DisplayError: Equatable, Sendable {
             line: reword(line),
             detail: detail,
             offersRetry: offersRetry,
-            isBug: isBug,
-            refusingReceiver: refusingReceiver
+            isBug: isBug
         )
     }
 
@@ -136,11 +130,7 @@ public struct DisplayError: Equatable, Sendable {
     /// Fails when core says the failure has no line to show.
     public init?(_ failure: BridgePlaybackErrorReason) {
         guard let line = failure.localizedLine else { return nil }
-        self.line = line
-        self.detail = failure.shownDetail
-        self.offersRetry = !failure.retryRuledOut
-        self.isBug = failure.isBug
-        self.refusingReceiver = nil
+        self.init(failure: failure, line: line)
     }
 
     /// Any error on its way to a human.
@@ -161,22 +151,25 @@ public struct DisplayError: Equatable, Sendable {
     /// wrote.
     public init?(_ error: any Error) {
         if error is CancellationError { return nil }
-        if let bridgeError = error as? BridgeError {
-            guard let localized = bridgeError.localized else { return nil }
-            self.init(
-                line: localized.line,
-                detail: bridgeError.shownDetail,
-                offersRetry: !bridgeError.retryRuledOut,
-                isBug: bridgeError.isBug,
-                refusingReceiver: localized.refusingReceiver
-            )
-            return
-        }
         guard let failure = error as? LocalizedFailure else {
             self.init(line: error.localizedDescription)
             return
         }
         guard let line = failure.localizedLine else { return nil }
+        self.init(failure: failure, line: line)
+    }
+
+    /// The receiver and failure line the cast alert shows for its refusal.
+    public static func castRefusal(for error: BridgeError) -> (
+        receiver: String, error: DisplayError
+    )? {
+        guard let refusal = error.localizedCastRefusal else { return nil }
+        return (
+            refusal.receiver, DisplayError(failure: error, line: refusal.line)
+        )
+    }
+
+    private init(failure: any LocalizedFailure, line: String) {
         self.init(
             line: line,
             detail: failure.shownDetail,

@@ -5,54 +5,43 @@ extension BridgeErrorCategory {
     /// `Core` string table via the key the core owns, with the counts and
     /// disc numbers a category carries formatted for the current locale. The underlying Rust error chain travels separately as
     /// opaque `detail` and is never translated.
-    public var localizedLine: String { localized.line }
-
-    fileprivate var localized: (line: String, refusingReceiver: String?) {
+    public var localizedLine: String {
+        if let refusal = bridgeErrorCategoryAirplayRefusal(category: self) {
+            return refusal.localizedLine
+        }
         let line = localizedCoreString(bridgeErrorCategoryKey(category: self))
         switch self {
         case .metadataTrackCount(let folderTracks, let releaseTracks):
-            return (
-                String(
-                    format: line,
-                    locale: Locale.current,
-                    Int(folderTracks),
-                    Int(releaseTracks)
-                ),
-                nil
+            return String(
+                format: line,
+                locale: Locale.current,
+                Int(folderTracks),
+                Int(releaseTracks)
             )
         case .tiedMediums(let sides):
             let headings = ListFormatter.localizedString(
                 byJoining: sides.map(\.text)
             )
-            return (String(format: line, locale: Locale.current, headings), nil)
-        case .airPlayBackOff(let receiver, let seconds):
-            // The wait the receiver asked for, as a length of time in the
-            // current locale ("30 seconds", "2 minutes").
-            let wait = Duration.seconds(Int64(clamping: seconds))
-                .formatted(
-                    .units(allowed: [.hours, .minutes, .seconds], width: .wide)
-                )
-            return (
-                String(format: line, locale: Locale.current, receiver, wait),
-                receiver
-            )
-        case .airPlayPairingFailed(let receiver),
-            .airPlayLockedOut(let receiver),
-            .airPlayBusy(let receiver),
-            .airPlayNotPairing(let receiver),
-            .airPlayFull(let receiver),
-            .airPlayUnreachable(let receiver),
-            .airPlayHomeOnly(let receiver),
-            .airPlayAdminsOnly(let receiver),
-            .airPlayOwnerOnly(let receiver):
-            return (
-                String(format: line, locale: Locale.current, receiver), receiver
-            )
+            return String(format: line, locale: Locale.current, headings)
         case .personLookupFailed(let person):
-            return (String(format: line, locale: Locale.current, person), nil)
+            return String(format: line, locale: Locale.current, person)
         default:
-            return (line, nil)
+            return line
         }
+    }
+}
+
+extension BridgeAirPlayRefusal {
+    fileprivate var localizedLine: String {
+        let line = localizedCoreString(lineKey)
+        guard let seconds = waitSeconds else {
+            return String(format: line, locale: Locale.current, receiver)
+        }
+        let wait = Duration.seconds(Int64(clamping: seconds))
+            .formatted(
+                .units(allowed: [.hours, .minutes, .seconds], width: .wide)
+            )
+        return String(format: line, locale: Locale.current, receiver, wait)
     }
 }
 
@@ -72,16 +61,19 @@ extension BridgeError {
     /// `nil`, never `""`: an empty string is not "nothing", it is a line that
     /// happens to be blank, and it used to open the error alert with an empty
     /// message.
-    public var localizedLine: String? { localized?.line }
-
-    var localized: (line: String, refusingReceiver: String?)? {
-        guard let key = bridgeErrorLineKey(error: self) else { return nil }
-        // A diagnostic's key is its category's, whose line also takes the
-        // counts the category carries.
+    public var localizedLine: String? {
         if case .Diagnostic(let category, _) = self {
-            return category.localized
+            return category.localizedLine
         }
-        return (localizedCoreString(key), nil)
+        guard let key = bridgeErrorLineKey(error: self) else { return nil }
+        return localizedCoreString(key)
+    }
+
+    var localizedCastRefusal: (receiver: String, line: String)? {
+        guard case .Diagnostic(let category, _) = self,
+            let refusal = bridgeErrorCategoryAirplayRefusal(category: category)
+        else { return nil }
+        return (refusal.receiver, refusal.localizedLine)
     }
 
     /// The opaque Rust error chain to show under the line and offer to copy,

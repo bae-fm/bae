@@ -95,7 +95,7 @@ class OpenLibrary(
             scope = runtime.scope,
             castTo = cast::castTo,
             failureOf = { e ->
-                runtime.errors.display(e)?.let { CastStart.Failure(it, refusedBy = it.refusingReceiver) }
+                runtime.errors.display(e)?.let { CastStart.Failure(it) }
             },
             pickerOpen = { cast.pickerOpen },
             tell = { messages.show(it) },

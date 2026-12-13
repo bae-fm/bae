@@ -55,7 +55,7 @@ class CastStartTest {
         CastStart(
             scope = scope,
             castTo = { _, _ -> throw BridgeException.Diagnostic(BridgeErrorCategory.Network, "unreachable") },
-            failureOf = { CastStart.Failure(DisplayError("Couldn't reach it", null), refusedBy = null) },
+            failureOf = { CastStart.Failure(DisplayError("Couldn't reach it", null)) },
             pickerOpen = { pickerOpen },
             tell = { told += it },
         )
@@ -68,7 +68,7 @@ class CastStartTest {
 
         val failure = start.attemptState.value as CastStart.Failure
         assertEquals("Couldn't reach it", failure.error.line)
-        assertNull(failure.refusedBy)
+        assertNull(failure.error.refusingReceiver)
         assertEquals(emptyList<DisplayError>(), told)
         assertNull(start.started.value)
     }
@@ -247,13 +247,22 @@ class CastStartTest {
                 castTo = { _, _ ->
                     throw BridgeException.Diagnostic(BridgeErrorCategory.AirPlayLockedOut("Kitchen"), "locked")
                 },
-                failureOf = { CastStart.Failure(DisplayError("Kitchen refuses more PIN attempts.", null), refusedBy = "Kitchen") },
+                failureOf = {
+                    CastStart.Failure(
+                        DisplayError(
+                            "Kitchen refuses more PIN attempts.",
+                            detail = null,
+                            offersRetry = false,
+                            refusingReceiver = "Kitchen",
+                        ),
+                    )
+                },
                 pickerOpen = { true },
                 tell = { told += it },
             )
 
         start.cast(kitchen)
 
-        assertEquals("Kitchen", (start.attemptState.value as CastStart.Failure).refusedBy)
+        assertEquals("Kitchen", (start.attemptState.value as CastStart.Failure).error.refusingReceiver)
     }
 }

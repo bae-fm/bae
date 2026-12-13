@@ -85,12 +85,10 @@ class CastStart(
     ) : AttemptState
 
     /**
-     * Why a start failed, and the receiver that refused it when core says a receiver refused: the picker
-     * titles its notice with that receiver's name.
+     * Why a start failed, as the picker shows it.
      */
     data class Failure(
         val error: DisplayError,
-        val refusedBy: String?,
     ) : AttemptState
 
     /**

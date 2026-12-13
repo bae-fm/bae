@@ -168,7 +168,7 @@ private fun PickerFailures(
         )
     }
     castFailure?.let { failure ->
-        val receiver = failure.refusedBy
+        val receiver = failure.error.refusingReceiver
         if (receiver != null) {
             AndroidNotice(
                 title = stringResource(R.string.cast_refused_title, receiver),

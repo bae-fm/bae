@@ -114,13 +114,7 @@ class CastPinBoardShots : BaeBoardShot() {
     @Test
     fun androidPlaybackCastPinRefused() =
         shot("android.playback.cast-pin.refused") {
-            Picker(
-                attemptState =
-                    CastStart.Failure(
-                        lockedOutError(),
-                        refusedBy = "Kitchen",
-                    ),
-            )
+            Picker(attemptState = CastStart.Failure(lockedOutError()))
         }
 
     @Test
@@ -172,6 +166,9 @@ class CastPinBoardShots : BaeBoardShot() {
     private fun lockedOutError() =
         DisplayError(
             LocalContext.current.coreString("core.error.category.airplay_locked_out", mapOf("receiver" to kitchen.name)),
+            detail = null,
+            offersRetry = false,
+            refusingReceiver = kitchen.name,
         )
 
     /**

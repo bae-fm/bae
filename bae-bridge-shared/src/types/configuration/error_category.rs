@@ -338,6 +338,40 @@ pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
     .to_string()
 }
 
+/// The line an AirPlay refusal shows and the values it names.
+#[derive(uniffi::Record)]
+pub struct BridgeAirPlayRefusal {
+    pub line_key: String,
+    pub receiver: String,
+    pub wait_seconds: Option<u64>,
+}
+
+/// The receiver a refusal names and the wait its line may give.
+#[uniffi::export]
+pub fn bridge_error_category_airplay_refusal(
+    category: &BridgeErrorCategory,
+) -> Option<BridgeAirPlayRefusal> {
+    use BridgeErrorCategory as C;
+    let (receiver, wait_seconds) = match category {
+        C::AirPlayPairingFailed { receiver }
+        | C::AirPlayLockedOut { receiver }
+        | C::AirPlayBusy { receiver }
+        | C::AirPlayNotPairing { receiver }
+        | C::AirPlayFull { receiver }
+        | C::AirPlayUnreachable { receiver }
+        | C::AirPlayHomeOnly { receiver }
+        | C::AirPlayAdminsOnly { receiver }
+        | C::AirPlayOwnerOnly { receiver } => (receiver, None),
+        C::AirPlayBackOff { receiver, seconds } => (receiver, Some(*seconds)),
+        _ => return None,
+    };
+    Some(BridgeAirPlayRefusal {
+        line_key: bridge_error_category_key(category.clone()),
+        receiver: receiver.clone(),
+        wait_seconds,
+    })
+}
+
 impl BridgeErrorCategory {
     /// Whether this category's detail says something its line doesn't: core's
     /// answer for the category's class.

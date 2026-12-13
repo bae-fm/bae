@@ -260,10 +260,13 @@ public final class CastStart {
         attempt: Attempt
     ) -> Refusal? {
         guard let bridgeError = error as? BridgeError,
-            let shown = DisplayError(bridgeError),
-            let receiver = shown.refusingReceiver
+            let refusal = DisplayError.castRefusal(for: bridgeError)
         else { return nil }
-        return Refusal(receiver: receiver, error: shown, attempt: attempt)
+        return Refusal(
+            receiver: refusal.receiver,
+            error: refusal.error,
+            attempt: attempt
+        )
     }
 
     #if DEBUG
