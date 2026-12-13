@@ -26,9 +26,9 @@
     var kept = sel[0] === 'Kept', copied = props.copied ? String(props.copied).split(':') : null;
     var already = !kept && copied && copied[0] === sel[0] && copied[1] === sel[1];
     var isMain = kept && Number(sel[1]) === Number(props.main || 1);
-    return h('div', { className: cx('bae-pp-viewer', 'bae-pp-' + p.platform) },
+    return h('div', { className: cx('bae-pp-viewer', 'bae-pp-' + p.platform, kept && 'bae-pp-viewer-kept') },
       h('div', { className: 'bae-pp-viewer-top' }, h(p.Close)),
       h(PictureTile, { title: props.title || 'Juno Vale', variant: kept && sel[1] === '1' ? null : '2', size: Number(p.width) }),
       h('div', { className: 'bae-pp-viewer-where' }, kept ? 'Kept in your library' : 'From ' + sel[0] + ', not kept'),
-      h('div', { className: 'bae-pp-viewer-acts' }, kept ? [h(p.Action, { key: 'r' }, 'Remove'), h(p.Action, { key: 'm', off: isMain }, 'Use as main')] : h(p.Action, { off: !!already }, already ? 'Kept' : 'Keep')));
+      h('div', { className: 'bae-pp-viewer-acts' }, kept ? [h(p.Action, { key: 'r', neutral: true }, 'Remove'), h(p.Action, { key: 'm', off: isMain }, 'Use as main')] : h(p.Action, { off: !!already }, already ? 'Kept' : 'Keep')));
   }

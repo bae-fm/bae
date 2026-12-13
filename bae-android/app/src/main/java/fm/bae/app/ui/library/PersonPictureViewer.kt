@@ -23,7 +23,9 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidIconButton
+import fm.bae.app.ui.components.ButtonAlign
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.components.ButtonTone
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
@@ -109,7 +111,7 @@ fun PersonPictureViewer(
                 }
 
                 is ViewedPicture.Source -> {
-                    PictureTile(content = ImageContent.SourcePicture(viewed.address), size = maxWidth, chip = null)
+                    PictureTile(content = ImageContent.SourcePicture(viewed.address), size = maxWidth)
                 }
             }
         }
@@ -142,7 +144,13 @@ private fun ViewerActions(
 ) {
     when (viewed) {
         is ViewedPicture.Kept -> {
-            AndroidButton(onClick = { onAct(PictureAct.REMOVE) }, kind = ButtonKind.TEXT, stage = true) {
+            AndroidButton(
+                onClick = { onAct(PictureAct.REMOVE) },
+                kind = ButtonKind.TEXT,
+                tone = ButtonTone.NEUTRAL,
+                alignTo = ButtonAlign.TEXT,
+                stage = true,
+            ) {
                 Text(stringResource(R.string.person_edit_remove))
             }
             AndroidButton(

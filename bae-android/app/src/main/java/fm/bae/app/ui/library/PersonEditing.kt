@@ -27,12 +27,13 @@ import fm.bae.app.namesLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
+import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
-import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.name
-import fm.bae.app.ui.settings.ReadFailure
+import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgePersonEditText
@@ -232,7 +233,7 @@ fun PersonEditPage(
         modifier = modifier.countsLayout("PersonEditPage"),
     ) {
         if (failure != null) {
-            ReadFailure(error = failure, onRetry = onRetry)
+            AndroidNotice(failure, look = NoticeLook.CENTERED, action = failure.retryAction(onClick = onRetry))
         } else {
             PersonEditBody(shown, draft, actions)
         }
@@ -258,19 +259,19 @@ private fun PersonEditBody(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         Section(stringResource(R.string.person_pictures)) {
-            KeptPictures(shown.pictures?.pictures.orEmpty(), actions.pictures.onBrowse, actions.pictures.onAdd)
+            AndroidKeptPictures(shown.pictures?.pictures.orEmpty(), actions.pictures.onBrowse, actions.pictures.onAdd)
         }
         NameField(shown, draft, actions)
         shown.text?.languages?.let { languages ->
-            AndroidSegmentedControl(
-                options = languages.map { it.name },
+            AndroidEditSection(
+                languages = languages.map { it.name },
                 selected = languages.indexOfFirst { it.selected },
                 onSelect = { actions.onLanguage(languages[it].tag) },
             )
         }
         TextFields(shown, draft, actions)
         Section(stringResource(R.string.person_edit_other_names)) {
-            OtherNames(
+            AndroidOtherNames(
                 names = draft.names(shown.head.alsoKnownAs.orEmpty()),
                 onRename = { key, text -> onDraft(draft.rename(key, text)) },
                 onRemove = { onDraft(draft.remove(it)) },
@@ -292,7 +293,7 @@ private fun Section(
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group), modifier = Modifier.countsLayout("Section")) {
-        EditSection(title)
+        AndroidEditSection(title)
         content()
     }
 }
@@ -305,7 +306,7 @@ private fun NameField(
     actions: PersonEditActions,
 ) {
     val source = draft.name?.source ?: shown.text?.nameSource
-    SourceField(
+    AndroidSourceField(
         label = stringResource(R.string.artist_name),
         value = draft.name?.text ?: shown.head.name,
         source = source?.siteName(),
@@ -343,7 +344,7 @@ private fun BioField(
     val language = shown.text?.language
     val bio = language?.let { draft.bios[it] }
     val bioSource = bio?.source ?: shown.text?.bio?.source
-    SourceField(
+    AndroidSourceField(
         label = stringResource(R.string.person_edit_bio),
         value =
             bio?.text ?: shown.text
@@ -379,7 +380,7 @@ private fun LinksField(
     val linksSource = links?.source ?: shown.text?.linksSource
     val storedLinks = shown.text?.links.orEmpty()
     val context = LocalContext.current
-    SourceField(
+    AndroidSourceField(
         label = stringResource(R.string.person_links),
         value = links?.urls?.let(context::namesLine) ?: context.namesLine(storedLinks.map { it.site.name() }),
         source = linksSource?.siteName(),

@@ -1120,6 +1120,8 @@ one. A new name that folds to the old one keeps the artist's sort name; any othe
 new name drops it, because a sort name sorts the name it was made for.
 Editing an artist deleted or merged away meanwhile is refused, and so is an
 edit that renames or removes another name that is no longer there.
+On Android, the editor centers a read failure in place of its fields and
+offers **Details** and **Retry** when available.
 **Merge…** opens a sheet on a Mac and on iOS and a screen on Android, whose
 field finds the other person among everyone bae knows, not only the artists on
 the list, but not the page's own person. On iOS the field has the focus as the sheet

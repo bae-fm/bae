@@ -37,9 +37,10 @@ internal fun stageTonalColors(): ButtonColors =
         disabledContentColor = disabledContent(),
     )
 
-/** A text button on the gallery's backdrop, which is dark in both modes: dark mode's accent. */
+/** A text button on the dark gallery backdrop, where neutral actions use the text colour for fills. */
 @Composable
-internal fun stageTextColors(): ButtonColors = textColors(stageScheme().primary)
+internal fun stageTextColors(tone: ButtonTone): ButtonColors =
+    textColors(if (tone == ButtonTone.NEUTRAL) BaeTheme.colors.onFill else stageScheme().primary)
 
 @Composable
 internal fun outlinedColors(tone: Color): ButtonColors =

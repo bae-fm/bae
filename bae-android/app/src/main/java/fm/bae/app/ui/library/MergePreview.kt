@@ -104,7 +104,7 @@ private fun MergeCard(
             PersonPicture(picture = card.picture, size = CARD_PICTURE)
             Text(
                 text = card.name,
-                style = ThemeText.strong.style,
+                style = ThemeText.detail.style.copy(fontWeight = ThemeText.strong.style.fontWeight),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

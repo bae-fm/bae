@@ -62,7 +62,7 @@ internal fun SourcePictures(
                     PictureTile(
                         content = ImageContent.SourcePicture(picture.url),
                         size = PICTURE_TILE,
-                        chip = stringResource(R.string.person_pictures_kept).takeIf { picture.kept },
+                        badge = PictureBadge.KEPT.takeIf { picture.kept },
                         modifier = Modifier.opens { onOpen(picture) },
                     )
                 }

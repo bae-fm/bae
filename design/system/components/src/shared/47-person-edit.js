@@ -38,7 +38,7 @@
   // The names a person's credits print other than their own, in a phone editor: each name in a field with Remove, then the field that adds one.
   function otherNamesPhone(p, props) {
     return h('div', { className: 'bae-pp-names' },
-      list(props.names).map(function (n) { return h('div', { key: n, className: 'bae-pp-names-row' }, h(p.TextField, { label: 'Other name', value: n }), h(p.Button, null, 'Remove')); }),
+      list(props.names).map(function (n) { return h('div', { key: n, className: 'bae-pp-names-row' }, h(p.TextField, { label: 'Other name', value: n }), h(p.Button, { destructive: p.platform === 'android' }, 'Remove')); }),
       h('div', { className: 'bae-pp-names-row' }, h(p.TextField, { label: 'Another name', value: props.value }), h(p.Button, { off: !props.value }, '+ Add')));
   }
 

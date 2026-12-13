@@ -53,7 +53,7 @@ enum class ButtonAlign { TEXT, FIELD }
  * button's own 12dp side padding. An outlined [small] button is 32dp tall with 12dp beside its words; a [menu]
  * button opens a menu, which its down arrow after the words says. A [stage] button sits on the gallery's backdrop,
  * which is dark in both modes: a tonal one draws dark mode's tile under white words, and a text one dark mode's
- * accent.
+ * accent or the stage's text colour for a neutral action.
  */
 @Composable
 fun AndroidButton(
@@ -117,7 +117,7 @@ fun AndroidButton(
                 onClick = onClick,
                 modifier = sized.countsLayout("AndroidButton"),
                 enabled = enabled,
-                colors = if (stage) stageTextColors() else textColors(toneColor),
+                colors = if (stage) stageTextColors(tone) else textColors(toneColor),
                 content = labelled,
             )
         }

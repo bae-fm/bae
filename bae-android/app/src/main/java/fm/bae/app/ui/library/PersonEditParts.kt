@@ -1,7 +1,6 @@
 package fm.bae.app.ui.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
-import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeRadius
@@ -38,95 +34,45 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidMenu
+import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.ButtonKind
-import fm.bae.app.ui.components.ImageSlot
+import fm.bae.app.ui.components.ButtonTone
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeLinkedRecord
 import uniffi.bae_bridge_people.BridgePersonPicture
-import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeOtherName
 
 /** The side of a kept picture's round tile in the editor. */
 private val KEPT_TILE = 64.dp
 
-/** The width of the accent ring around the main picture's tile. */
-private val RING = 3.dp
-
 /** The side of the chevron after a source's name. */
 private val SOURCE_CHEVRON = 16.dp
 
-/**
- * One picture of a person: a square or [round] tile of [picture] [size] across, with the chip of the main picture
- * when it is [main], and the accent ring when it is [selected].
- */
-@Composable
-internal fun PictureTile(
-    picture: BridgeImageRef?,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    round: Boolean = false,
-    main: Boolean = false,
-    selected: Boolean = false,
-) {
-    PictureTile(
-        content = picture?.let { ImageContent.LibraryImage(it) },
-        size = size,
-        modifier = modifier,
-        round = round,
-        chip = if (main) stringResource(R.string.person_edit_main) else null,
-        selected = selected,
-    )
-}
-
-/**
- * One picture of a person from any [content], a square or [round] tile [size] across, with a [chip] over its
- * bottom-left corner when it has one, and the accent ring when it is [selected].
- */
-@Composable
-internal fun PictureTile(
-    content: ImageContent?,
-    size: Dp,
-    chip: String?,
-    modifier: Modifier = Modifier,
-    round: Boolean = false,
-    selected: Boolean = false,
-) {
-    val radius = if (round) size / 2 else ThemeRadius.artwork
-    val ring = if (selected) Modifier.border(RING, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
-    Box(modifier = modifier.size(size).countsLayout("PictureTile")) {
-        ImageSlot(
-            content = content,
-            cornerRadius = radius,
-            iconPadding = size / 4,
-            modifier = Modifier.size(size).then(ring),
-        )
-        if (chip != null) {
-            Text(
-                text = chip,
-                style = ThemeText.chip.style,
-                color = MaterialTheme.colorScheme.onPrimary,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(ThemeSpace.compact)
-                        .clip(RoundedCornerShape(ThemeRadius.chip))
-                        .background(MaterialTheme.colorScheme.primary)
-                        .padding(horizontal = ThemeSpace.compact, vertical = ThemeSpace.line),
-            )
-        }
-    }
-}
-
 /** A label that opens a section of the editor, in tertiary text. */
 @Composable
-internal fun EditSection(title: String) {
+fun AndroidEditSection(title: String) {
     Text(
         text = title,
         style = ThemeText.detail.style,
         color = BaeTheme.colors.textTertiary,
-        modifier = Modifier.countsLayout("EditSection"),
+        modifier = Modifier.countsLayout("AndroidEditSection"),
+    )
+}
+
+/** The language section above the bio and links, with the selected language. */
+@Composable
+fun AndroidEditSection(
+    languages: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    AndroidSegmentedControl(
+        options = languages,
+        selected = selected,
+        onSelect = onSelect,
+        modifier = Modifier.padding(top = ThemeSpace.compact).countsLayout("AndroidEditSection"),
     )
 }
 
@@ -136,7 +82,7 @@ internal fun EditSection(title: String) {
  * source menu, which [menu] draws.
  */
 @Composable
-internal fun SourceField(
+fun AndroidSourceField(
     label: String,
     value: String,
     source: String?,
@@ -147,7 +93,7 @@ internal fun SourceField(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
-        modifier = modifier.countsLayout("SourceField"),
+        modifier = modifier.countsLayout("AndroidSourceField"),
     ) {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -194,23 +140,23 @@ internal fun SourceButton(
  * The person's kept pictures as round tiles, the main one ringed, with Browse sources… and Add picture… under them.
  */
 @Composable
-internal fun KeptPictures(
+fun AndroidKeptPictures(
     pictures: List<BridgePersonPicture>,
     onBrowse: () -> Unit,
     onAdd: () -> Unit,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        modifier = Modifier.countsLayout("KeptPictures"),
+        modifier = Modifier.countsLayout("AndroidKeptPictures"),
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
             pictures.forEach { PictureTile(it.image, KEPT_TILE, round = true, main = it.isMain, selected = it.isMain) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
-            AndroidButton(onClick = onBrowse, kind = ButtonKind.OUTLINED) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+            AndroidButton(onClick = onBrowse, kind = ButtonKind.TEXT) {
                 Text(stringResource(R.string.person_edit_browse_sources))
             }
-            AndroidButton(onClick = onAdd, kind = ButtonKind.OUTLINED) {
+            AndroidButton(onClick = onAdd, kind = ButtonKind.TEXT) {
                 Text(stringResource(R.string.person_edit_add_picture))
             }
         }
@@ -219,7 +165,7 @@ internal fun KeptPictures(
 
 /** The names the credits print besides the person's own, each in a field with Remove, then the field that adds one. */
 @Composable
-internal fun OtherNames(
+fun AndroidOtherNames(
     names: List<BridgeOtherName>,
     onRename: (String, String) -> Unit,
     onRemove: (String) -> Unit,
@@ -229,7 +175,7 @@ internal fun OtherNames(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
-        modifier = Modifier.countsLayout("OtherNames"),
+        modifier = Modifier.countsLayout("AndroidOtherNames"),
     ) {
         names.forEach { name ->
             NameRow {
@@ -240,7 +186,7 @@ internal fun OtherNames(
                         label = stringResource(R.string.person_edit_other_name),
                     )
                 }
-                AndroidButton(onClick = { onRemove(name.key) }, kind = ButtonKind.TEXT) {
+                AndroidButton(onClick = { onRemove(name.key) }, kind = ButtonKind.TEXT, tone = ButtonTone.DESTRUCTIVE) {
                     Text(stringResource(R.string.person_edit_remove))
                 }
             }
