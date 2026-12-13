@@ -24,6 +24,7 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
         Color.clear
             .overlay(alignment: .topLeading) {
                 expansionContent(albumId)
+                    .stoppingAlignmentQuestions()
                     .modifier(
                         AlbumExpansionArrival(
                             albumId: albumId,

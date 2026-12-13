@@ -83,6 +83,7 @@ baekit_swift_library(
         "View+ReadTask.swift",
         "View+SelectableCode.swift",
         "View+SheetFace.swift",
+        "View+StoppingAlignmentQuestions.swift",
         "ViewWorkCounter.swift",
     ],
     module_name = "BaeKitViews",

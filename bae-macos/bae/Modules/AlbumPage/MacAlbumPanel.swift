@@ -134,6 +134,7 @@ struct MacAlbumPanel: View {
                         playlists: playlists,
                         picking: picking
                     )
+                    .stoppingAlignmentQuestions()
                     .padding(.top, ThemeSpace.edge)
                 }
             }
