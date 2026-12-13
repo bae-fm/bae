@@ -12,7 +12,7 @@ import Testing
 @MainActor
 struct SettingsWindowButtonsPlacerTests {
     @Test(
-        "A Settings window without title bar buttons reports one bug and shows the error"
+        "Settings reports missing title bar buttons even if the view detaches"
     )
     func missingButtonsReportAndShowError() async throws {
         let reporter = RecordingBugReporter()
@@ -23,15 +23,17 @@ struct SettingsWindowButtonsPlacerTests {
                 .environment(BugReports(reporter))
                 .environment(uiStore),
             size: NSSize(width: 300, height: 100)
-        ) { window, _ in
+        ) { window, host in
             try #require(window.standardWindowButton(.closeButton) == nil)
-            try await Wait.until("Settings to show the window button error") {
-                uiStore.error(in: .settings) != nil
-            }
             NotificationCenter.default.post(
                 name: NSWindow.didUpdateNotification,
                 object: window
             )
+            window.contentView = nil
+            try #require(host.window == nil)
+            try await Wait.until("Settings to show the window button error") {
+                uiStore.error(in: .settings) != nil
+            }
             #expect(reporter.operations == ["Place Settings window buttons"])
         }
     }
