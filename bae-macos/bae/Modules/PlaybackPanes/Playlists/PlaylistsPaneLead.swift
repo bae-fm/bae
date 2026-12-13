@@ -28,13 +28,12 @@ public struct PlaylistsPaneLead: View {
         Group {
             switch shown {
             case .list(let canCreate, let onNew):
-                if canCreate {
-                    MacIconButton(
-                        symbol: "plus",
-                        label: "New playlist…",
-                        action: onNew
-                    )
-                }
+                MacIconButton(
+                    symbol: "plus",
+                    label: "New playlist…",
+                    action: onNew
+                )
+                .disabled(!canCreate)
             case .playlist(let onBack):
                 MacBackButton(
                     backTitle: String(localized: "Playlists"),
@@ -46,8 +45,8 @@ public struct PlaylistsPaneLead: View {
     }
 }
 
-/// Reads the stores for `PlaylistsPaneLead`. A person with no profile cannot
-/// make a playlist.
+/// Reads the stores for `PlaylistsPaneLead`. The + is off until core says the
+/// person can make a playlist, which one with no profile cannot.
 public struct PlaylistsPaneLeadContainer: View {
     @CountsBody(PlaylistsPaneLeadContainer.self)
     private var countsBody

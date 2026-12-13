@@ -4796,7 +4796,8 @@ A playlist is made with a name and who sees it, *Only me* or *Everyone*,
 starting on *Only me*; a blank name cannot be made, by the rule that refuses a
 blank library or profile name. On macOS the Playlists pane shows each
 playlist's picture, name, track count and who sees it. Its *New playlist…*
-control opens the sheet for a new one. The sheet asks for *Name* and *Who sees
+control opens the sheet for a new one, and is off while the person has no
+profile. The sheet asks for *Name* and *Who sees
 it*, and VoiceOver reads each control by its label. VoiceOver reads each
 playlist in the pane as one button, by its name, track count and who sees it.
 Choosing or creating a playlist opens
