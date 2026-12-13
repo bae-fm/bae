@@ -52,6 +52,7 @@ fn fixture(root: &std::path::Path) -> LibraryFixture {
         }],
         playing: None,
         playlists: Vec::new(),
+        works: Vec::new(),
     }
 }
 

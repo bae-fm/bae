@@ -29,6 +29,15 @@ pub struct SeededAudio {
     pub audio_segments: Vec<DbAudioSegment>,
 }
 
+/// The works a fixture's tracks perform: the works, their composers' credits,
+/// and the tracks that perform each.
+#[derive(Default)]
+pub struct SeededWorks {
+    pub works: Vec<DbWork>,
+    pub credits: Vec<DbWorkPerson>,
+    pub tracks: Vec<DbTrackWork>,
+}
+
 /// The rows of the seeded albums' files and layouts, in album order, and the
 /// user's own files they reference, in the same order.
 struct SeededFiles {
@@ -91,11 +100,13 @@ impl SeededFiles {
 
 impl Records {
     /// Insert `people`, then every album with its credits, release, mediums,
-    /// tracks and cover, in one transaction: the library holds all of them or none.
+    /// tracks and cover, then `works` over those tracks, in one transaction: the
+    /// library holds all of them or none.
     pub async fn insert_seeded_albums(
         &self,
         artists: Vec<DbPerson>,
         albums: Vec<SeededAlbum>,
+        works: SeededWorks,
     ) -> Result<(), IdentityWriteError> {
         // Each cover's copies, then each release file's original, are staged
         // as coven files in album order, which the rows then reference.
@@ -144,6 +155,15 @@ impl Records {
                                 .expect("every seeded cover has its files staged for it");
                             upsert_cover_row(tx, cover, &staged_cover)?;
                         }
+                    }
+                    for work in &works.works {
+                        insert_work_row(tx, work)?;
+                    }
+                    for credit in &works.credits {
+                        insert_work_person_row(tx, credit)?;
+                    }
+                    for link in &works.tracks {
+                        insert_track_work_row(tx, link)?;
                     }
                     // The files go in after every release.
                     seeded_files.insert(tx)?;

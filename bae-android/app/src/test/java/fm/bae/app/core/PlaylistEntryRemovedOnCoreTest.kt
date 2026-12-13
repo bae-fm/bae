@@ -127,7 +127,8 @@ class PlaylistEntryRemovedOnCoreTest {
                   {"album": "Paper Lanterns", "track": "$KEPT"},
                   {"album": "Paper Lanterns", "track": "$REMOVED"}
                 ]}
-              ]
+              ],
+              "works": []
             }
             """.trimIndent()
     }

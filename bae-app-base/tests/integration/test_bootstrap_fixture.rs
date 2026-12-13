@@ -91,6 +91,7 @@ fn a_library_opens_holding_its_fixtures_albums() {
             ],
             "watched_folders": [],
             "playlists": [],
+            "works": [],
         }));
 
     let app = open(&app_dir, &library_id, fixture, &installation);
@@ -118,6 +119,7 @@ fn a_library_opens_watching_its_fixtures_folders() {
                 ],
             }],
             "playlists": [],
+            "works": [],
         }),
     );
 

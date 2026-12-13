@@ -71,6 +71,7 @@ def main(folder: Path) -> None:
     fixture = {
         "albums": albums,
         "playlists": playlists,
+        "works": [],
         "playing": {
             "title": "Album Title",
             "artists": ["Playing Artist"],

@@ -115,7 +115,7 @@ pub use release_with_files::ReleaseWithFiles;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod seeded_albums;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
-pub use seeded_albums::{SeededAlbum, SeededAudio};
+pub use seeded_albums::{SeededAlbum, SeededAudio, SeededWorks};
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod test_capabilities;
 mod track;
@@ -157,7 +157,8 @@ pub mod pressing_columns;
 pub mod query;
 pub mod read;
 mod scrub_points_column;
-#[cfg(any(test, feature = "test-utils", desktop))]
+// A debug build's library fixture writes works on every device.
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 pub mod work_writes;
 pub mod write;
 
@@ -166,7 +167,7 @@ use bae_store::query::*;
 use file_writes::*;
 use image_writes::*;
 use read::*;
-#[cfg(any(test, feature = "test-utils", desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 use work_writes::*;
 use write::*;
 

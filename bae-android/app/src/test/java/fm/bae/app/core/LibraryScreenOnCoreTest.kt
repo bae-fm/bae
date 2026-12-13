@@ -95,7 +95,8 @@ class LibraryScreenOnCoreTest {
                 {"title": "$NEWEST_ALBUM", "artists": ["Mara Quill"], "tracks": ["Harbor Lights", "Second Floor"], "cover": null}
               ],
               "playing": null,
-              "playlists": []
+              "playlists": [],
+              "works": []
             }
             """.trimIndent()
     }

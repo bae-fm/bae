@@ -110,7 +110,7 @@ private fun runFixture(): JSONObject {
             .put("title", TWELVE_DISC_ALBUM)
             .put("artists", JSONArray(listOf("Artist")))
             .put("discs", JSONArray(tracks))
-    return JSONObject().put("albums", JSONArray(listOf(album))).put("playlists", JSONArray())
+    return JSONObject().put("albums", JSONArray(listOf(album))).put("playlists", JSONArray()).put("works", JSONArray())
 }
 
 /**

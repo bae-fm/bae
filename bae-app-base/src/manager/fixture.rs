@@ -8,6 +8,7 @@
 use super::*;
 use bae_records::{
     DbAlbum, DbAlbumPerson, DbPerson, DbRelease, DbTrack, NewCover, NewCoverPicture, SeededAlbum,
+    SeededWorks,
 };
 
 #[cfg(desktop)]
@@ -15,12 +16,14 @@ mod import_list;
 mod playing;
 mod silence;
 mod track_file;
+mod works;
 #[cfg(desktop)]
 pub use import_list::{
     FixtureCandidate, FixtureCandidateState, FixtureWatchedFolder, FIXTURE_IMPORT_FAILURE,
     FIXTURE_LOOKUP_FAILURE,
 };
 pub use playing::{FixturePlaying, FixturePlayingAudio, FixturePlayingTrack};
+pub use works::FixtureWork;
 
 /// What a UI test asks its library to hold, read from the JSON file it names.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -37,19 +40,21 @@ pub struct LibraryFixture {
     pub playing: Option<FixturePlaying>,
     /// The person's own private playlists, in the order they were made.
     pub playlists: Vec<FixturePlaylist>,
+    /// The works the albums' tracks perform.
+    pub works: Vec<FixtureWork>,
 }
 
 /// One playlist of a [`LibraryFixture`]: `name`, holding `tracks` in order.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct FixturePlaylist {
     pub name: String,
-    pub tracks: Vec<FixturePlaylistTrack>,
+    pub tracks: Vec<FixtureTrackName>,
 }
 
-/// One entry of a [`FixturePlaylist`]: the track titled `track` on the
+/// A track of a [`LibraryFixture`], by name: the track titled `track` on the
 /// fixture's album titled `album`.
 #[derive(Debug, Clone, serde::Deserialize)]
-pub struct FixturePlaylistTrack {
+pub struct FixtureTrackName {
     pub album: String,
     pub track: String,
 }
@@ -163,10 +168,11 @@ impl LibraryFixture {
 }
 
 impl LibraryManager {
-    /// Write `fixture` into the library: its albums and the album playing in
-    /// one transaction, the playing album added now, the last album a second
-    /// before it and each before that a second earlier, one artist row per
-    /// distinct name; then its playlists, each the write that makes one; then
+    /// Write `fixture` into the library: its albums, the album playing
+    /// and the works their tracks perform in one transaction, the playing album
+    /// added now, the last album a second before it and each before that a
+    /// second earlier, one artist row per distinct name; then its playlists,
+    /// each the write that makes one; then
     /// its watched folders, each write the one the scan or identification
     /// makes; then where playback resumes.
     pub async fn write_fixture(&self, fixture: &LibraryFixture) -> Result<(), LibraryFixtureError> {
@@ -206,10 +212,14 @@ impl LibraryManager {
             .iter()
             .map(|playlist| Ok((playlist, fixture_playlist_tracks(playlist, &albums)?)))
             .collect::<Result<Vec<_>, LibraryFixtureError>>()?;
+        let works = self.seeded_works(&fixture.works, &albums, now, &mut artists)?;
         // A write that changes nothing is refused, so a fixture of no albums
         // writes none.
         if !albums.is_empty() {
-            self.records.insert_seeded_albums(artists, albums).await.map_err(LibraryError::from)?;
+            self.records
+                .insert_seeded_albums(artists, albums, works)
+                .await
+                .map_err(LibraryError::from)?;
         }
         for (playlist, tracks) in playlists {
             let tracks: bae_records::TrackList = tracks.into();
@@ -391,24 +401,29 @@ fn fixture_playlist_tracks(
     playlist: &FixturePlaylist,
     albums: &[SeededAlbum],
 ) -> Result<Vec<String>, LibraryFixtureError> {
-    playlist
-        .tracks
+    let namer = format!("the playlist {}", playlist.name);
+    playlist.tracks.iter().map(|entry| fixture_track_id(&namer, entry, albums)).collect()
+}
+
+/// The id of the track `name` names among the fixture's `albums`; `namer` says
+/// which entry of the fixture names it.
+fn fixture_track_id(
+    namer: &str,
+    name: &FixtureTrackName,
+    albums: &[SeededAlbum],
+) -> Result<String, LibraryFixtureError> {
+    albums
         .iter()
-        .map(|entry| {
-            albums
-                .iter()
-                .filter(|album| album.album.title == entry.album)
-                .flat_map(|album| &album.tracks)
-                .find(|track| track.title == entry.track)
-                .map(|track| track.id.clone())
-                .ok_or_else(|| {
-                    LibraryFixtureError::Invalid(format!(
-                        "the playlist {} names the track {} of the album {}, which the fixture lacks",
-                        playlist.name, entry.track, entry.album
-                    ))
-                })
+        .filter(|album| album.album.title == name.album)
+        .flat_map(|album| &album.tracks)
+        .find(|track| track.title == name.track)
+        .map(|track| track.id.clone())
+        .ok_or_else(|| {
+            LibraryFixtureError::Invalid(format!(
+                "{namer} names the track {} of the album {}, which the fixture lacks",
+                name.track, name.album
+            ))
         })
-        .collect()
 }
 
 #[cfg(test)]

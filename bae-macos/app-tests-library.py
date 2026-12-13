@@ -116,7 +116,7 @@ if bundle == "baeAppLibraryChangeTests":
             ],
         },
     )
-fixture = {"albums": albums, "watched_folders": [], "playlists": []}
+fixture = {"albums": albums, "watched_folders": [], "playlists": [], "works": []}
 
 if bundle == "baeAppPlayingTests":
     # (title, seconds, pregap seconds) of each track of the playing album.

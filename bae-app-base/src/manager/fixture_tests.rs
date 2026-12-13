@@ -25,13 +25,14 @@ fn fixture_of_albums(albums: Vec<crate::FixtureAlbum>) -> crate::LibraryFixture 
         watched_folders: Vec::new(),
         playing: None,
         playlists: Vec::new(),
+        works: Vec::new(),
     }
 }
 
 /// The entry of a fixture playlist naming the track `track` of the album
 /// `album`.
-fn playlist_track(album: &str, track: &str) -> crate::FixturePlaylistTrack {
-    crate::FixturePlaylistTrack { album: album.to_string(), track: track.to_string() }
+fn playlist_track(album: &str, track: &str) -> crate::FixtureTrackName {
+    crate::FixtureTrackName { album: album.to_string(), track: track.to_string() }
 }
 
 /// A fixture's playlist lands as the person's own, holding the tracks it
@@ -70,6 +71,33 @@ async fn a_fixture_playlist_holds_its_tracks_in_order() {
         .map(|entry| entry.track_id)
         .collect();
     assert_eq!(entries, [tracks[1].id.clone(), tracks[0].id.clone()]);
+}
+
+/// A fixture's work lands with its composer, performed by the tracks it names.
+#[tokio::test]
+async fn a_fixture_work_is_composed_and_performed() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let mut fixture =
+        fixture_of_albums(vec![fixture_album("Album Title", &["Artist A"], &["One", "Two"])]);
+    fixture.works = vec![crate::FixtureWork {
+        title: "Work Title".to_string(),
+        composers: vec!["Composer C".to_string()],
+        tracks: vec![playlist_track("Album Title", "Two")],
+    }];
+
+    manager.write_fixture(&fixture).await.unwrap();
+
+    let works = views(manager).search_rows("Work Title", 10).await.unwrap().works;
+    let [work] = works.as_slice() else {
+        panic!("the fixture makes one work: {works:?}");
+    };
+    assert_eq!(work.composer_names.as_deref(), Some("Composer C"));
+    let composers = views(manager).search_rows("Composer C", 10).await.unwrap().composers;
+    let [composer] = composers.as_slice() else {
+        panic!("the fixture credits one composer: {composers:?}");
+    };
+    assert_eq!(composer.work_count, 1);
 }
 
 /// A fixture playlist that names a track the fixture lacks refuses the
@@ -307,7 +335,7 @@ fn a_fixture_album_reads_its_tracks_or_its_discs() {
     let read = |tracks: &str| {
         let json = format!(
             r#"{{"albums": [{{"title": "Album Title", "artists": ["Artist Name"], {tracks},
-            "cover": null}}], "watched_folders": [], "playing": null, "playlists": []}}"#
+            "cover": null}}], "watched_folders": [], "playing": null, "playlists": [], "works": []}}"#
         );
         serde_json::from_str::<crate::LibraryFixture>(&json).unwrap().albums.remove(0).tracks
     };
@@ -330,7 +358,7 @@ fn a_fixture_reads_its_relative_paths_in_its_own_folder() {
     let json = format!(
         r#"{{"albums": [{{"title": "Album Title", "artists": ["Artist Name"], "tracks": [],
         "cover": "front.jpg"}}, {{"title": "Other Title", "artists": ["Artist Name"],
-        "tracks": [], "cover": "{}"}}], "watched_folders": [], "playlists": [],
+        "tracks": [], "cover": "{}"}}], "watched_folders": [], "playlists": [], "works": [],
         "playing": {{"title": "Playing Title", "artists": ["Artist Name"], "track": 1,
         "position_ms": 0, "track_files": [{{"title": "One", "file": "audio/01.wav"}}]}}}}"#,
         elsewhere.display()
@@ -396,6 +424,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
         }],
         playing: None,
         playlists: Vec::new(),
+        works: Vec::new(),
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -468,6 +497,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
         }],
         playing: None,
         playlists: Vec::new(),
+        works: Vec::new(),
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -543,6 +573,7 @@ fn fixture_playing(playing: crate::FixturePlaying) -> crate::LibraryFixture {
         watched_folders: Vec::new(),
         playing: Some(playing),
         playlists: Vec::new(),
+        works: Vec::new(),
     }
 }
 
@@ -781,7 +812,7 @@ fn a_fixtures_playing_album_reads_its_sheet_or_its_track_files() {
     let read = |audio: &str| {
         let json = format!(
             r#"{{"albums": [], "watched_folders": [], "playing": {{"title": "Album Title",
-            "artists": ["Artist Name"], {audio}, "track": 1, "position_ms": 0}}, "playlists": []}}"#
+            "artists": ["Artist Name"], {audio}, "track": 1, "position_ms": 0}}, "playlists": [], "works": []}}"#
         );
         serde_json::from_str::<crate::LibraryFixture>(&json).unwrap().playing.unwrap().audio
     };
