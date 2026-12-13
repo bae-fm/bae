@@ -4781,23 +4781,23 @@ numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
 once they have a profile.
 
-Each playlist screen reads one live query for each concern it shows. The
-Playlists list reads every visible playlist, by name in the device's language
-then id, with its picture, name, track count and who sees it. On macOS the row also uses
-whether the person made the playlist to decide if they can drop tracks on it.
-The Add to playlist menu reads only the person's own playlists in the same
-order, with the facts its rows show. A separate query counts each list's rows
-when the screen needs its count. Both lists follow changes to the device's
-language. Another query checks whether the person has a profile and can make
-a playlist. A playlist page reads its head and entries separately. The head
-shows the playlist's name, picture, owner and
-track count. macOS and iOS also show its length. The head shows who sees the
-playlist on the person's own playlists. The head also says whether the
-playlist is empty, and the query returns no head after deletion. The entries
-query returns the playlist's entries in order, with the track rating the person sees
-under the library's rating setting. Renaming a playlist reruns the head query and leaves the
-entries query alone. Rating a track reruns the entries query and leaves the
-head query alone.
+The playlist screens read one live query for each thing they show, and no
+query returns what another shows. The Playlists list's query returns every
+playlist this device holds, by name in the device's language then id, each
+with its picture, name, track count and who sees it, and whether the person
+made it, which decides on macOS whether they can drop tracks on it. The Add to
+playlist menu's query returns only the person's own playlists, in the same
+order. Both lists run again when the device's language changes. A separate
+query counts a list's playlists for a screen that needs the count. The
+can-create query returns whether the person has a profile, and each screen
+with a *New playlist…* control reads it. A playlist page's head query returns
+the playlist's picture, name, owner, track count, length, whether it is empty
+and, on the person's own playlist, who sees it, or nothing once the library
+holds no such playlist; macOS and iOS show the length. The page's entries
+query returns one row for each entry in the
+playlist's order, with the track rating the person sees under the library's
+rating setting. Renaming a playlist reruns only the head query. Rating a
+track reruns only the entries query.
 
 A playlist is made with a name and who sees it, *Only me* or *Everyone*,
 starting on *Only me*; a blank name cannot be made, by the rule that refuses a
@@ -7936,7 +7936,7 @@ composition root work.
 | bae-local-cache | domain | the local cache: the viewer's tiles and the catalog images found while importing, which this device makes or downloads and never syncs, in one table, `cached_entry`, with a budget for each kind: the tile cache, which cuts a picture's tiles once with bae-pictures and keeps them, and the catalog image cache, which downloads an image once with bae-catalogs and keeps the answer |
 | bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle, the log subscriber every app installs |
 | bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is and the words the apps show its facts in, how two pieces of written text name one thing, how a barcode is read, what a track's stored audio resolves to (its segments, where each sits in its file, and the frames a scrub starts at), and a library image as a client takes it |
-| bae-bridge | interface: the apps | the host that opens the library, the handle that closes it and gives the apps access to the people and search areas, the remaining uniffi exports, and the remaining screen reads (`bae-bridge/src/reads/`), including the player, preview, timeline, cast picker, playback queue, playlist lists, profile check, playlist page head and entries, each over the domains' fragments through fragments of its own, with the records the build generates from them, which it declares for uniffi beside the types it writes by hand, including those of bae-views' reads that each crate's records macro passes it. The remaining exports call `AppServices` over the open library. The service passes each call to the part of the library that answers it and runs the live reads the screens pull. The apps pull list pages, list counts and keyed fast values through its concrete subscriptions |
+| bae-bridge | interface: the apps | the host that opens the library, the handle that closes it and gives the apps access to the people and search areas, the remaining uniffi exports, and the remaining screen reads (`bae-bridge/src/reads/`), including the player, preview, timeline, cast picker and playback queue, each over the domains' fragments through fragments of its own, with the records the build generates from them, which it declares for uniffi beside the types it writes by hand, including those of bae-views' reads that each crate's records macro passes it. The remaining exports call `AppServices` over the open library. The service passes each call to the part of the library that answers it and runs the live reads the screens pull. The apps pull list pages, list counts and keyed fast values through its concrete subscriptions. Those screen reads also include the playlist lists and their counts, the profile check, and a playlist page's head and entries |
 | bae-bridge-shared | interface: the apps | what the whole of the apps' interface uses, with its uniffi exports: the error the calls fail with and its categories, the runtime the calls run on, the code that delivers live reads, details and keyed fast values, and each long list's view, which keeps the window around the rows on screen, the cancellation an app sends a running call, the fragments several areas read, and the records and enums that several screens hand the apps, including the artist and composer rows. The bridge and its area crates use it |
 | bae-bridge-people | interface: the apps | the person, composer and work pages and artist pickers, with their live reads, records, catalog requests and edits. The open library's handle gives the apps the people object through `people()` |
 | bae-bridge-search | interface: the apps | library search (§2.3), including the live results subscription, the track lookup for spoken requests, and their UniFFI records. The open library's handle gives the apps the search object through `search()` |
