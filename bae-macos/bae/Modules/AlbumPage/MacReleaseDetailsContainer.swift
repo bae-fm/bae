@@ -39,12 +39,12 @@ struct MacReleaseDetailsContainer: View {
     }
 
     private func open(_ link: BridgePersonLink) {
-        uiStore.dismissAllModals()
+        uiStore.dismissAllSheets()
         uiStore.navigate(to: link)
     }
 
     private func openWork(_ workId: String) {
-        uiStore.dismissAllModals()
+        uiStore.dismissAllSheets()
         uiStore.openWork(workId)
     }
 

@@ -60,13 +60,14 @@ extension ShotScene {
                 return details
             }
         })
-        uiStore.presentModal {
+        uiStore.presentSheet { _ in
             MacReleaseDetailsContainer(
                 releaseId: details.releaseId,
                 onDone: {}
             )
             .frame(width: 1_100, height: 820)
             .background(Theme.surfaceElevated)
+            .background { DisableSheetAnimation() }
         }
         let images = coverGalleryImages()
         return ShotStage(
@@ -82,6 +83,7 @@ extension ShotScene {
             (backing.session.albums.list?.positionCount ?? 0) > 0
                 && detailAnswered.answered && answered.answered
         }
+        .awaitingSheet()
     }
 
     /// The page with the Credits popover of the fourth track open over it.

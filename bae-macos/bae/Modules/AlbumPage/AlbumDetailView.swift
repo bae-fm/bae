@@ -357,10 +357,10 @@ extension AlbumDetailView {
     /// The shown release's Details, in a sheet that follows its own read.
     private func presentDetails(_ detail: AlbumDetail) {
         let releaseId = detail.shownRelease.id
-        uiStore.presentModal {
+        uiStore.presentSheet { close in
             MacReleaseDetailsContainer(
                 releaseId: releaseId,
-                onDone: { uiStore.dismissModal() }
+                onDone: close
             )
             .frame(width: 1100, height: 820)
             .background(Theme.surfaceElevated)
