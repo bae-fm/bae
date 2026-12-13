@@ -1,14 +1,15 @@
 //! bae-app-base's integration tests, one module per area, built as one test
 //! binary: one link and one copy on disk instead of one per area.
 //!
-//! The modules share one process. A test that changes something process-wide
-//! or can take the process down runs its body in a process of its own
-//! (`own_process`). The playback CPU test is a binary of its own
-//! (`tests/test_playback_cpu.rs`): it reads the process's CPU time and runs in
-//! the release profile.
+//! Bazel runs the binary in shards (`bazel/rust_test.bzl`), each a process
+//! that runs its part of the tests. The tests of a shard share its process. A
+//! test that changes something process-wide or can take the process down runs
+//! its body in a process of its own (`own_process`). The playback CPU test is
+//! a binary of its own (`tests/test_playback_cpu.rs`): it reads the process's
+//! CPU time and runs in the release profile.
 //!
-//! Run one area with a filter on its module: `scripts/cargo.sh test -p
-//! bae-app-base --features test-utils --test integration -- test_members::`.
+//! Run one area with a filter on its module: `builds bazel test
+//! //bae-app-base:test_integration --test_arg=test_members::`.
 
 mod own_process;
 

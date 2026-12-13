@@ -1,6 +1,6 @@
 //! One test's body run in a process of its own: this test binary again,
-//! filtered to that one test. The integration tests share one process, so a
-//! test that changes something process-wide (a resource limit) or can take
+//! filtered to that one test. Integration tests share a process, so a test
+//! that changes something process-wide (a resource limit) or can take
 //! the process down (a stack overflow aborts it) runs this way.
 
 use std::process::Command;

@@ -147,6 +147,10 @@ CONFIGS = [
 # dependencies build for it too.
 EXEC_TRIPLES = ["x86_64-unknown-linux-gnu"]
 
+# rust_test as the BUILD files call it, which shards the test targets that take
+# longer than their time limit on one core.
+RUST_TEST_LOAD = "//bazel:rust_test.bzl"
+
 # The generator's doctests and binaries' tests: bae builds neither.
 DOC_TESTS = False
 BINARY_TESTS = False
