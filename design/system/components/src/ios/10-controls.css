@@ -68,8 +68,8 @@
 .bae-i-btn-plain { background: none; color: var(--accent); padding: 0; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-i-btn-large { display: flex; width: 100%; min-height: var(--size-field-ios); }
 .bae-i-btn-plain.bae-i-btn-large { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
-.bae-i-btn-destructive.bae-i-btn-filled { background: var(--danger); }
-.bae-i-btn-destructive:not(.bae-i-btn-filled) { color: var(--danger); }
+.bae-i-btn-destructive { color: var(--danger); }
+.bae-i-btn-destructive:not(.bae-i-btn-plain) { background: var(--danger-tint); }
 .bae-i-btn:disabled { opacity: var(--opacity-off); cursor: default; }
 
 /* The switch: 51 by 31 points, its knob 27 points across. */

@@ -120,7 +120,7 @@
     return h('div', Object.assign({ className: cls, role: tap ? 'button' : null }, state), inner, trail.length ? h('span', { className: 'bae-i-row-trail' }, trail) : null);
   }
 
-  // A button: `filled` (the default), a capsule in the accent for a screen's one primary action; `tinted`, the accent on its tint; `plain`, the accent's words alone. `destructive` draws it in red, `large` at a field's height across its space, `off` dimmed.
+  // A button: `filled` (the default), a capsule in the accent for a screen's one primary action; `tinted`, the accent on its tint; `plain`, the accent's words alone. `destructive` draws its words in red, on danger's tint unless plain, `large` at a field's height across its space, `off` dimmed.
   function IosButton(props) {
     var kind = props.kind || 'filled';
     return h('button', { type: 'button', disabled: !!props.off, 'aria-label': props.name,

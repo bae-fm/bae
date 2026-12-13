@@ -5,7 +5,8 @@ import SwiftUI
 /// A button, as the design system's `IosButton` draws one: `filled`, a
 /// capsule in the primary button pink for the screen's one primary action; `tinted`, the
 /// accent on its tint, for the others; `plain`, the accent's words alone.
-/// `icon`, an SF Symbol, leads the words. `destructive` draws it in red,
+/// `icon`, an SF Symbol, leads the words. `destructive` draws its words in
+/// red, on danger's tint unless it is plain,
 /// `large` at a field's height across its space, and `off` dims it while it
 /// can't run.
 public struct IosButton: View {
@@ -131,14 +132,15 @@ private struct IosButtonStyle: ButtonStyle {
     }
 
     private var words: AnyShapeStyle {
-        if kind == .filled { return AnyShapeStyle(Theme.onFill) }
         if isDestructive { return AnyShapeStyle(Theme.danger) }
+        if kind == .filled { return AnyShapeStyle(Theme.onFill) }
         return AnyShapeStyle(Theme.accent)
     }
 
     private var fill: AnyShapeStyle {
         switch kind {
-        case .filled where isDestructive: AnyShapeStyle(Theme.danger)
+        case .filled where isDestructive, .tinted where isDestructive:
+            AnyShapeStyle(StatusTone.danger.fill)
         case .filled: AnyShapeStyle(accent.buttonColor)
         case .tinted: AnyShapeStyle(Theme.accentSoft)
         case .plain: AnyShapeStyle(Color.clear)
