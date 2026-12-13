@@ -94,13 +94,6 @@ coven::fragment!(
 "#
 );
 
-impl MediaOfRelease {
-    /// The release's carriers and their counts.
-    pub fn counts(&self) -> Result<Vec<bae_types::pressing::MediaCount>, DbError> {
-        self.media.counts()
-    }
-}
-
 // What an album's page says above its releases of the records that hold them,
 // by the album: its credits ([`AlbumCredits`]).
 coven::fragment!(

@@ -4,7 +4,7 @@
 use crate::types::{
     BridgeAlbum, BridgeDownloadEntryStep, BridgeReleaseSummary, BridgeStorageRowStatus,
 };
-use bae_records::records::fragments::{AlbumSummary, MediaOfRelease};
+use bae_records::records::fragments::AlbumSummary;
 use bae_records::release_storage::ReleaseStorage;
 use bae_store::DbError;
 use bae_transfers::download_entry::QueuedDownloadEntry;
@@ -17,7 +17,11 @@ use bae_views::fragments::StoragePlace;
 // row, the storage actions it offers, its entry in the download queue and its
 // media; its own cover's version; and its album's summary.
 coven::fragment!(
-    StorageListRow { storage_order: i64, release_cover_version: Option<String> }
+    StorageListRow {
+        storage_order: i64,
+        release_cover_version: Option<String>,
+        release_media: json<Vec<bae_types::pressing::MediaCount>>,
+    }
     record BridgeStorageRow {
         release: crate::types::BridgeReleaseSummary =
             crate::reads::storage_row::release(
@@ -25,7 +29,7 @@ coven::fragment!(
                 storage,
                 actions,
                 download,
-                media,
+                release_media,
                 album,
                 release_cover_version,
             )?,
@@ -38,7 +42,8 @@ coven::fragment!(
     r#"
     SELECT kept.release_id AS row_release_id, kept.storage_order,
            kept.created_at AS date_added,
-           storage.*, actions.*, download.*, media.*,
+           storage.*, actions.*, download.*,
+           media.media AS release_media,
            (SELECT cover.version
             FROM @bae_records::records::files::CoverVersion AS cover
             WHERE cover.id = kept.release_id) AS release_cover_version,
@@ -64,7 +69,7 @@ pub(crate) fn release(
     storage: ReleaseStorage,
     actions: ReleaseStorageActions,
     download: Option<QueuedDownloadEntry>,
-    media: MediaOfRelease,
+    media: Vec<bae_types::pressing::MediaCount>,
     album: AlbumSummary,
     cover_version: Option<String>,
 ) -> Result<BridgeReleaseSummary, DbError> {
@@ -72,7 +77,7 @@ pub(crate) fn release(
     let raw = bae_views::DbReleaseSummary {
         album_id: album.album_id().to_string(),
         id,
-        media: media.counts()?,
+        media,
         remote: storage.stored()?,
         pinned: storage.pinned(),
         upload: storage.upload()?,
