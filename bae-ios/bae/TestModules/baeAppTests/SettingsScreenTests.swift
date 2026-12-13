@@ -1,10 +1,12 @@
 import BaeKit
+import BaeKitServices
 import SwiftUI
 import Synchronization
 import XCTest
 
 @testable import IosComponents
 @testable import IosServices
+@testable import IosSession
 @testable import IosSettings
 @testable import ShotsHarness
 
@@ -67,27 +69,28 @@ final class SettingsScreenTests: XCTestCase {
 
     @MainActor
     func testARenameThatFailsAfterClosingShowsAnAlert() async throws {
-        let rename = DelayedRename()
+        let library = try await HostedApp.library()
+        let write = RenameWrite()
         let messages = SessionMessages()
         let screen = try await HostedScreen.view(
-            DelayedRenameSheet(rename: rename, messages: messages),
+            library.installEnvironment(DelayedRenameSheet(write: write, messages: messages)),
             for: self
         )
-        defer { rename.fail() }
+        defer { write.release() }
         try await screen.tap(.button("Save"))
-        try await Wait.until { rename.isWaiting }
+        try await Wait.until { write.isWaiting }
         try await screen.tap(.button("Cancel"))
         try await screen.gone(.button("Save"))
         let dismissed = try await screen.settledBodies(of: "IosNameSheet")
 
-        rename.fail()
-        try await Wait.until { messages.shown != nil || rename.reportedInSheet }
+        write.release()
+        try await Wait.until { write.returned }
 
-        guard case .failure(let error, _) = messages.shown else {
-            return XCTFail("The rename failure did not reach the session")
+        guard let line = write.failureLine else {
+            return XCTFail("The profile write did not return a failure")
         }
-        XCTAssertEqual(error.detail, DelayedRename.detail)
-        XCTAssertFalse(rename.reportedInSheet)
+        _ = try await screen.element(.text(line))
+        _ = try await screen.element(.button("OK"))
         let after = try await screen.settledBodies(of: "IosNameSheet")
         XCTAssertEqual(after, dismissed)
     }
@@ -239,20 +242,18 @@ private final class PageScrollBugReporter: BridgeBugReporter {
 
 @MainActor
 @Observable
-private final class DelayedRename {
-    static let detail = "The test's rename failed"
-
+private final class RenameWrite {
     private var pending: CheckedContinuation<Void, Never>?
-    var reportedInSheet = false
+    var returned = false
+    var failureLine: String?
 
     var isWaiting: Bool { pending != nil }
 
-    func save() async throws {
+    func wait() async {
         await withCheckedContinuation { pending = $0 }
-        throw BridgeError.Diagnostic(category: .internal, detail: Self.detail)
     }
 
-    func fail() {
+    func release() {
         let waiting = pending
         pending = nil
         waiting?.resume()
@@ -260,26 +261,42 @@ private final class DelayedRename {
 }
 
 private struct DelayedRenameSheet: View {
-    let rename: DelayedRename
+    let write: RenameWrite
     let messages: SessionMessages
 
+    @Environment(Sync.self)
+    private var sync
     @State
     private var isShown = true
 
     var body: some View {
         Text("Library")
+            .overlay { SessionAlertContainer().environment(messages) }
             .sheet(isPresented: $isShown) {
                 IosNameSheet(
                     Text("Your name"),
                     action: Text("Save"),
-                    current: "Test Name",
+                    // The profile's SQL check rejects a name starting with NUL.
+                    current: "\0Name",
                     placeholder: Text("Name"),
-                    onSave: { _ in try await rename.save() },
-                    onFailure: { _ in rename.reportedInSheet = true }
+                    onSave: save,
+                    onFailure: { _ in }
                 ) {
                     EmptyView()
                 }
                 .environment(messages)
             }
+    }
+
+    private func save(_ name: String) async throws {
+        await write.wait()
+        defer { write.returned = true }
+        do {
+            try await sync.renameProfile(name)
+        }
+        catch {
+            write.failureLine = DisplayError(error)?.line
+            throw error
+        }
     }
 }

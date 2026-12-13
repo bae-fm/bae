@@ -4969,10 +4969,10 @@ Next, *Change…* lets the person
 rename themselves. The sheet says everyone in the library sees the name.
 When a rename fails, the sheet keeps the name as typed, says "Could not
 save the name." and offers *Details* for the cause. The person can try
-again with *Save*. If a rename of the person or the library fails after its
-sheet closes, iOS shows the failure in an alert. The page also shows their
-role, which only an admin can change from another person's page. The listening
-history setting offers
+again with *Save*. On iOS, a submitted rename of the person or library runs
+even if its sheet closes. If that write fails after closing, iOS shows the
+failure in an alert. The page also shows their role, which only an admin can
+change from another person's page. The listening history setting offers
 *Off*, *Only me* or *Everyone* (§5.3). On a Mac the note says "Who sees what
 you play, or Off to keep no record. Applies to new plays; earlier plays keep
 who could see them." On Android the dialog and on iOS the screen say "A change

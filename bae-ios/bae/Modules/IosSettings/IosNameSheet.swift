@@ -24,7 +24,9 @@ public struct IosNameSheet<Failure: View>: View {
     @State
     private var draft: String
     @State
-    private var saving: Task<Void, Never>?
+    private var isSaving = false
+    @State
+    private var isShowing = false
     @Environment(SessionMessages.self)
     private var messages
     @Environment(\.dismiss)
@@ -55,7 +57,7 @@ public struct IosNameSheet<Failure: View>: View {
     public var body: some View {
         IosSheet(
             title,
-            end: .action(action, off: saving != nil || enteredNameIsBlank(text: draft), run: save),
+            end: .action(action, off: isSaving || enteredNameIsBlank(text: draft), run: save),
             height: .ofContent(aboveKeyboard: true)
         ) {
             IosSection(note: Text("Everyone in the library sees this name.")) {
@@ -66,29 +68,33 @@ public struct IosNameSheet<Failure: View>: View {
             }
             notice
         }
-        .onAppear { isFocused = true }
-        .onDisappear { saving?.cancel() }
+        .onAppear {
+            isShowing = true
+            isFocused = true
+        }
+        .onDisappear { isShowing = false }
         .countsLayout(countsBody)
     }
 
     private func save() {
-        guard saving == nil else { return }
+        guard !isSaving else { return }
         let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        saving = Task {
-            defer { saving = nil }
+        isSaving = true
+        // Keep the result of the submitted write even if the sheet closes.
+        Task {
+            defer { isSaving = false }
             do {
                 try await onSave(name)
-                guard !Task.isCancelled else { return }
-                dismiss()
+                if isShowing { dismiss() }
             }
             catch {
                 guard let failure = DisplayError(error) else { return }
                 logger.error("Failed to save the name: \(String(reflecting: error))")
-                if Task.isCancelled {
-                    messages.show(failure)
+                if isShowing {
+                    onFailure(failure)
                 }
                 else {
-                    onFailure(failure)
+                    messages.show(failure)
                 }
             }
         }
