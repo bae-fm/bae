@@ -408,7 +408,7 @@ extension AlbumDetailView {
         case .unpin:
             unpinRelease(releaseId: releaseId, steps: UnpinAsk.withoutAsking)
         case .upload:
-            presentMoveToCloudConfirmSheet(releaseId: releaseId)
+            moveReleaseToCloud(releaseId: releaseId)
         case .moveToThisDevice:
             makeReleaseLocal(releaseId: releaseId)
         }
@@ -462,19 +462,6 @@ extension AlbumDetailView {
     /// Settings at the Save as pane, in front of whichever save panel asked.
     private func openSaveAsSettings() {
         settingsNavigation.open(.formats, present: { openSettings() })
-    }
-
-    private func presentMoveToCloudConfirmSheet(releaseId: String) {
-        uiStore.presentSheet { close in
-            MoveToCloudConfirmSheet(
-                onConfirm: {
-                    close()
-                    moveReleaseToCloud(releaseId: releaseId)
-                },
-                onCancel: close,
-            )
-            .frame(width: 420)
-        }
     }
 
     // MARK: - Actions

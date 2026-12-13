@@ -1,0 +1,42 @@
+import BaeKit
+import BaeKitViews
+import SwiftUI
+
+/// The alert that asks before releases move to the cloud.
+struct MoveToCloudConfirmation: ViewModifier {
+    @Binding
+    var isPresented: Bool
+    let onConfirm: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .macAlert(isPresented: $isPresented) {
+                (
+                    MacAlertWords(Text("Move to cloud")),
+                    [
+                        MacAlertButton(
+                            Text("Move to cloud"),
+                            action: onConfirm
+                        ),
+                        MacAlertButton(Text("Cancel"), role: .cancel),
+                    ]
+                )
+            }
+    }
+}
+
+extension View {
+    /// Asks before releases move to the cloud while `isPresented`; `onConfirm`
+    /// moves them.
+    public func moveToCloudConfirmation(
+        isPresented: Binding<Bool>,
+        onConfirm: @escaping () -> Void
+    ) -> some View {
+        modifier(
+            MoveToCloudConfirmation(
+                isPresented: isPresented,
+                onConfirm: onConfirm
+            )
+        )
+    }
+}

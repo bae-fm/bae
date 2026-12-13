@@ -63,6 +63,10 @@ struct ReleaseStorageSheet: View {
     /// The release Unpin's alert is asking about, while it shows.
     @State
     private var pendingUnpin: PendingUnpin?
+    /// Whether the alert that asks before the release moves to the cloud
+    /// shows.
+    @State
+    private var asksToMoveToCloud = false
 
     /// The sheet for the release `releaseId` names.
     init(
@@ -118,13 +122,19 @@ struct ReleaseStorageSheet: View {
                 onUnpinConfirmed(dontShowAgain)
             }
         }
+        .moveToCloudConfirmation(isPresented: $asksToMoveToCloud) {
+            onAction(.upload)
+        }
         .countsLayout(countsBody)
     }
 
-    /// A storage action from the band: Unpin asks first while the setting
-    /// says to, the rest go straight on.
+    /// A storage action from the band: Move to cloud asks first, Unpin asks
+    /// first while the setting says to, the rest go straight on.
     private func act(_ action: BridgeReleaseStorageAction) {
-        if action == .unpin,
+        if action == .upload {
+            asksToMoveToCloud = true
+        }
+        else if action == .unpin,
             UnpinAsk.asks(askBeforeUnpinning: asksBeforeUnpinning)
         {
             pendingUnpin = PendingUnpin(

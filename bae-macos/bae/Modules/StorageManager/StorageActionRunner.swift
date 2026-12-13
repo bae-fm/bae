@@ -19,7 +19,7 @@ import SwiftUI
 ///
 /// Moving to cloud storage is confirmed first, beside the stored pin choice,
 /// so it stashes the targets in `pendingMoveToCloud` and the view presents
-/// `MoveToCloudConfirmSheet`. Making
+/// `moveToCloudConfirmation`. Making
 /// a release local opens an `NSOpenPanel` for the destination folder. The other
 /// transitions run straight away. Unpin asks first while "Ask before
 /// unpinning" is on, so it stashes the targets in `pendingUnpin` and the view
@@ -181,7 +181,7 @@ public final class StorageActionRunner {
         }
     }
 
-    /// Confirm callback for `MoveToCloudConfirmSheet`: admit each pending
+    /// Confirm callback for `moveToCloudConfirmation`: admit each pending
     /// release independently.
     func confirmMoveToCloud() {
         guard let releaseIds = pendingMoveToCloud else {

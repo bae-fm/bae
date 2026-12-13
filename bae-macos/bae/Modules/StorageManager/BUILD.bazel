@@ -17,6 +17,7 @@ bae_swift_library(
         "MacTable+Selection.swift",
         "MacTransferReadout.swift",
         "MacTransferSummary.swift",
+        "MoveToCloudConfirmation.swift",
         "OutputRow.swift",
         "QueuePauseButton.swift",
         "QueueRow.swift",

@@ -121,19 +121,13 @@ public struct MacStorageWindow<Inspector: View>: View {
                 )
             }
         }
-        .sheet(
+        .moveToCloudConfirmation(
             isPresented: Binding(
                 get: { runner?.pendingMoveToCloud != nil },
-                set: { if !$0 { runner?.cancelMoveToCloud() } },
+                set: { if !$0 { runner?.cancelMoveToCloud() } }
             )
         ) {
-            if let runner {
-                MoveToCloudConfirmSheet(
-                    onConfirm: { runner.confirmMoveToCloud() },
-                    onCancel: { runner.cancelMoveToCloud() },
-                )
-                .frame(width: 420)
-            }
+            runner?.confirmMoveToCloud()
         }
         .unpinConfirmation(
             pending: Binding(

@@ -89,7 +89,6 @@ bae_swift_library(
         "MotionRecorder+Facts.swift",
         "MotionRecorder+Stream.swift",
         "MotionRecorderHandle.swift",
-        "MoveToCloudConfirmSheet.swift",
         "NSHostingView+Intrinsic.swift",
         "NSTableView+Presentation.swift",
         "OutputTarget.swift",
