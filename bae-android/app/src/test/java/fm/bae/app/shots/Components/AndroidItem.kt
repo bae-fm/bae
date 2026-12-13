@@ -2,6 +2,8 @@ package fm.bae.app.shots
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidItem
@@ -32,7 +34,7 @@ class AndroidItemShots : BaeBoardShot() {
             AndroidItem(
                 lead = { StatusGlyph(StatusTone.DANGER) },
                 trail = { AndroidButton(kind = ButtonKind.TEXT, onClick = {}) { Text("Retry") } },
-            ) { ItemText("Couldn’t pin") }
+            ) { ItemText(stringResource(R.string.pin_failed)) }
         }
 }
 
