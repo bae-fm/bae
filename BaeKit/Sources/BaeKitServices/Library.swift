@@ -83,6 +83,8 @@ public final class Library: Sendable, Observable {
     /// `ConfigStore`.
     public let setAlbumHeadDetail:
         @Sendable (_ detail: BridgeAlbumHeadDetail) async throws -> Void
+    @MainActor
+    private var albumHeadDetailWrite: (id: UUID, task: Task<Void, Never>)?
     /// The writes that make a playlist and change one.
     public let playlistWrites: PlaylistWrites
     /// The reads of the playlist screens.
@@ -200,6 +202,24 @@ public final class Library: Sendable, Observable {
 }
 
 extension Library {
+    /// Orders Detail writes across the windows and panes of this open library.
+    @MainActor
+    public func enqueueAlbumHeadDetailWrite(
+        _ write: @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never> {
+        let previous = albumHeadDetailWrite?.task
+        let id = UUID()
+        let task = Task { [weak self] in
+            await previous?.value
+            await write()
+            if self?.albumHeadDetailWrite?.id == id {
+                self?.albumHeadDetailWrite = nil
+            }
+        }
+        albumHeadDetailWrite = (id, task)
+        return task
+    }
+
     // The desktop import surfaces reach the import service through `Importer`,
     // not here; this `handle`-wiring convenience initializer covers the reads
     // every app's library makes. The desktop's reads of a release's files are

@@ -1,11 +1,13 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
-import BaeKitViews
 import SwiftUI
 import Testing
 
+@testable import BaeKitViews
+@testable import MacComponents
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
@@ -87,11 +89,9 @@ struct AppearanceSettingsTabTests {
             deviceName: "Test Device",
             setup: BridgeLibrarySetup(host: testHost)
         )
-        let handle =
-            try await Task.detached {
-                try opened.open(restorePlayback: false)
-            }
-            .value
+        let handle = try await DetachedWork.run {
+            try opened.open(restorePlayback: false)
+        }
         do {
             let configStore = ConfigStore(
                 config: Config(bridge: try await handle.getConfig()),
@@ -104,8 +104,8 @@ struct AppearanceSettingsTabTests {
                     library: Library(handle: handle),
                     configStore: configStore
                 )
-            case .unfinished:
-                Issue.record("The test library could not leave its store")
+            case .unfinished(let removal):
+                Issue.record(removal.error)
             }
         }
         catch {
@@ -115,10 +115,9 @@ struct AppearanceSettingsTabTests {
     }
 
     private func close(_ handle: AppHandle) async throws {
-        try await Task.detached {
+        try await DetachedWork.run {
             try handle.closeLibrary(closing: nil)
         }
-        .value
     }
 
     private func checkRefusedDetail(
@@ -133,15 +132,19 @@ struct AppearanceSettingsTabTests {
             }
         )
         let uiStore = UiStore()
+        let modals = ModalWindows()
         let counter = ViewWorkCounter()
         try await AppHostedView.open(
             AppearanceSettingsTab()
                 .environment(configStore)
                 .environment(waitingLibrary)
                 .environment(uiStore)
+                .errorAlert(uiStore, in: .settings)
+                .modalWindows(modals)
                 .environment(\.viewWorkCounter, counter),
             size: Self.size
         ) { window, host in
+            window.identifier = ErrorAlertWindow.settings.identifier
             try await putOnDisplay(window)
             let original = configStore.config.albumHeadDetail
             let next: BridgeAlbumHeadDetail = original == .less ? .more : .less
@@ -171,9 +174,14 @@ struct AppearanceSettingsTabTests {
             ) {
                 let selected = detailRadio(original, in: host)
                 return selected?.isAccessibilitySelected() == true
-                    && uiStore.error(in: .settings) != nil
+                    && modals.panels.contains {
+                        $0.isVisible && modals.parent(of: $0) === window
+                    }
             }
             expectWorkWithinBudget(counter)
+            if let shown = uiStore.error(in: .settings) {
+                uiStore.dismissError(shown.id)
+            }
         }
     }
 

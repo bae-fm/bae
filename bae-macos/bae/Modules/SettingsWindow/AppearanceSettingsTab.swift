@@ -57,8 +57,8 @@ private struct AlbumDetailChoice: View {
     }
 
     private func setDetail(_ detail: BridgeAlbumHeadDetail) {
-        write.select(detail, save: library.setAlbumHeadDetail) { error in
-            uiStore.showError(error, in: .settings)
+        write.select(detail, library: library) { error in
+            uiStore.showError(error)
         }
     }
 }
@@ -68,57 +68,40 @@ private struct AlbumDetailChoice: View {
 @MainActor
 @Observable
 final class AlbumDetailWrite {
-    private enum Write {
-        case pending(BridgeAlbumHeadDetail, Task<Void, Never>)
-        case cancelled(Task<Void, Never>)
-
-        var selection: BridgeAlbumHeadDetail? {
-            if case .pending(let selection, _) = self {
-                selection
-            }
-            else {
-                nil
-            }
-        }
-
-        var task: Task<Void, Never> {
-            switch self {
-            case .pending(_, let task), .cancelled(let task): task
-            }
-        }
+    private struct Pending {
+        let detail: BridgeAlbumHeadDetail
+        let task: Task<Void, Never>
     }
 
-    private var write: Write?
+    private var pending: Pending?
 
-    var selection: BridgeAlbumHeadDetail? { write?.selection }
+    var selection: BridgeAlbumHeadDetail? { pending?.detail }
 
     func cancel() {
-        if let task = write?.task {
-            task.cancel()
-            write = .cancelled(task)
-        }
+        pending?.task.cancel()
+        pending = nil
     }
 
     func select(
         _ detail: BridgeAlbumHeadDetail,
-        save: @escaping (BridgeAlbumHeadDetail) async throws -> Void,
+        library: Library,
         report: @escaping (any Error) -> Void
     ) {
-        let previous = write?.task
-        previous?.cancel()
+        pending?.task.cancel()
         #if DEBUG
             let unanswered = UnansweredCount()
             unanswered.change(by: 1)
         #endif
-        let task = Task { [weak self] in
+        let task = library.enqueueAlbumHeadDetailWrite { [weak self] in
             #if DEBUG
                 defer { unanswered.change(by: -1) }
             #endif
-            await previous?.value
             guard !Task.isCancelled else { return }
             // Once submitted, the write has to finish and deliver its
             // result even if the choice disappears or is replaced.
-            let submitted = Task { try await save(detail) }
+            let submitted = Task {
+                try await library.setAlbumHeadDetail(detail)
+            }
             do {
                 try await submitted.value
             }
@@ -129,9 +112,9 @@ final class AlbumDetailWrite {
                 report(error)
             }
             guard !Task.isCancelled else { return }
-            self?.write = nil
+            self?.pending = nil
         }
-        write = .pending(detail, task)
+        pending = Pending(detail: detail, task: task)
     }
 }
 

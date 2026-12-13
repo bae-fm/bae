@@ -15,6 +15,7 @@ bae_swift_test_library(
     module_name = "SettingsWindowAppTests",
     deps = [
         "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitConcurrency",
         "//BaeKit/Sources/BaeKitServices",
         "//BaeKit/Sources/BaeKitStore",
         "//BaeKit/Sources/BaeKitViews",
