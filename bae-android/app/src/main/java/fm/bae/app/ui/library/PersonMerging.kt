@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.data.ListPageState
+import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.PersonMergePageStore
 import fm.bae.app.data.PersonMergeSearch
 import fm.bae.app.displayError
@@ -41,10 +42,9 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.focusOnShow
+import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenRows
-import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
-import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge_people.BridgeKeptName
 import uniffi.bae_bridge_people.BridgeMergeCandidate
@@ -182,14 +182,19 @@ internal fun PersonMergeDialog(
     onMerge: (BridgeKeptName) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var kept by remember(person.personId, other.found.artist.personId) { mutableStateOf(BridgeKeptName.THIS) }
-    val read = rememberMergePreview(session, person.personId, other.found.artist.personId)
+    val otherId = other.found.artist.personId
+    var kept by remember(person.personId, otherId) { mutableStateOf(BridgeKeptName.THIS) }
+    val read =
+        rememberPersonRead(session, person.personId, "a merge preview", listOf(otherId)) {
+            it.mergePreview(person.personId, otherId)
+        }
     AndroidDialog(
         onDismissRequest = onDismiss,
         personMergeParts(
             personName = person.name,
             otherName = other.found.artist.name,
-            read = read,
+            read = read.queryState,
+            onRetry = read::watch,
             kept = kept,
             onKeep = { kept = it },
             onMerge = {
@@ -202,47 +207,13 @@ internal fun PersonMergeDialog(
     )
 }
 
-/** What the merge dialog's preview read has answered: nothing yet, the preview, or why it failed. */
-sealed interface MergePreviewRead {
-    data object Waiting : MergePreviewRead
-
-    data class Answered(
-        val preview: BridgeMergePreview?,
-    ) : MergePreviewRead
-
-    data class Failed(
-        val error: BridgeException,
-    ) : MergePreviewRead
-}
-
-/** The preview of merging the people [firstId] and [secondId], read while the dialog shows. */
-@Composable
-private fun rememberMergePreview(
-    session: OpenLibrary,
-    firstId: String,
-    secondId: String,
-): MergePreviewRead {
-    var read by remember(firstId, secondId) { mutableStateOf<MergePreviewRead>(MergePreviewRead.Waiting) }
-    val scope = rememberScreenScope()
-    DisposableEffect(session, firstId, secondId) {
-        val subscription =
-            ScreenSubscription(
-                session.library.mergePreview(firstId, secondId),
-                scope,
-                onValue = { read = MergePreviewRead.Answered(it) },
-                onError = { read = MergePreviewRead.Failed(it) },
-            )
-        onDispose { subscription.stop() }
-    }
-    return read
-}
-
 /** What the merge dialog says and offers; the shots draw it in place. */
 @Composable
 fun personMergeParts(
     personName: String,
     otherName: String,
-    read: MergePreviewRead,
+    read: LiveQueryState<BridgeMergePreview?>,
+    onRetry: () -> Unit,
     kept: BridgeKeptName,
     onKeep: (BridgeKeptName) -> Unit,
     onMerge: () -> Unit,
@@ -260,15 +231,15 @@ fun personMergeParts(
                 verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             ) {
                 when (read) {
-                    MergePreviewRead.Waiting -> {}
+                    LiveQueryState.Waiting -> {}
 
-                    is MergePreviewRead.Failed -> {
-                        MergePreviewFailure(read.error)
+                    is LiveQueryState.Failed -> {
+                        MergePreviewFailure(read.error, onRetry)
                     }
 
-                    is MergePreviewRead.Answered -> {
+                    is LiveQueryState.Answered -> {
                         val keptName = if (kept == BridgeKeptName.THIS) personName else otherName
-                        read.preview?.let { MergePreviewOf(it, keptName) }
+                        read.value?.let { MergePreviewOf(it, keptName) }
                     }
                 }
                 AndroidRadio(personName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })
@@ -297,8 +268,17 @@ private fun MergePreviewOf(
 
 /** Why the merge preview could not be read. */
 @Composable
-private fun MergePreviewFailure(error: BridgeException) {
-    LocalContext.current.displayError(error)?.let {
-        AndroidNotice(it, look = NoticeLook.QUIET, modifier = Modifier.countsLayout("MergePreviewFailure"))
+private fun MergePreviewFailure(
+    error: BridgeException,
+    onRetry: () -> Unit,
+) {
+    val context = LocalContext.current
+    remember(context, error) { context.displayError(error) }?.let {
+        AndroidNotice(
+            it,
+            look = NoticeLook.QUIET,
+            action = it.retryAction(onClick = onRetry),
+            modifier = Modifier.countsLayout("MergePreviewFailure"),
+        )
     }
 }

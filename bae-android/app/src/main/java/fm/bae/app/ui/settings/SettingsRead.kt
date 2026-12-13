@@ -6,34 +6,43 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
+import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
+import uniffi.bae_bridge_shared.BridgeException
 
 /** One live read while its Settings page shows, with Retry if it fails. */
 class SettingsRead<Value>(
     what: String,
-    errors: ErrorDisplays,
+    private val errors: ErrorDisplays,
     scope: CoroutineScope,
     subscribe: suspend () -> PulledSubscription<Value>,
 ) {
-    private var failure by mutableStateOf<DisplayError?>(null)
+    private var failure by mutableStateOf<BridgeException?>(null)
     private val read =
         KeyedRead<Unit, Value>(
             scope,
             what,
             subscribe = { subscribe() },
-            onError = { error -> errors.display(error)?.let { failure = it } },
+            onError = { error -> if (error !is BridgeException.Cancelled) failure = error },
             onValue = { failure = null },
         )
 
     val state: LiveValue<Value>?
-        get() = failure?.let { LiveValue.Failed(it) } ?: read.shown?.let { LiveValue.Current(it.value) }
+        get() {
+            val displayedFailure = failure?.let(errors::display)
+            return displayedFailure?.let { LiveValue.Failed(it) } ?: read.shown?.let { LiveValue.Current(it.value) }
+        }
+
+    val queryState: LiveQueryState<Value>
+        get() =
+            failure?.let { LiveQueryState.Failed(it) } ?: read.shown?.let { LiveQueryState.Answered(it.value) }
+                ?: LiveQueryState.Waiting
 
     val value: Value? get() = (state as? LiveValue.Current)?.value
 
