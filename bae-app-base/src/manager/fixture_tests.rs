@@ -436,7 +436,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
         .flat_map(|window| window.rows.iter().map(|(item, _key)| item))
         .filter_map(|item| match item {
             bae_import::ImportListItem::Candidate { row, live, .. } => {
-                Some((row.folder_name.clone(), live.standing.clone()))
+                Some((row.folder_name.clone(), live.row.standing.clone()))
             }
             _ => None,
         })
