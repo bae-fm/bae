@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Testing
 
 @testable import ShotsHarness
@@ -138,9 +139,77 @@ extension GridWindow {
             .filter { ($0 is NSPanel || $0.isSheet) && $0.isVisible }
     }
 
-    /// The elements of `window`'s tree.
+    /// The elements of `window`'s tree, in points from `window`'s top left.
+    /// The application lists no window for a sheet: a sheet's elements are
+    /// in the tree of the window it covers, under the element that carries the
+    /// sheet's identifier.
     func layerNodes(in window: NSWindow) throws -> [AccessibilityTree.Node] {
-        try AccessibilityTree.read(of: window, subject: "a layer").nodes
+        guard var root = window.sheetParent else {
+            return try AccessibilityTree.read(of: window, subject: "a layer")
+                .nodes
+        }
+        while let parent = root.sheetParent { root = parent }
+        let listed = try AccessibilityTree.listedWindow(
+            root,
+            subject: "a sheet's window"
+        )
+        let token = UUID().uuidString
+        let previous = window.accessibilityIdentifier()
+        window.setAccessibilityIdentifier(token)
+        defer { window.setAccessibilityIdentifier(previous) }
+        let sheet = try #require(
+            try sheetElement(identified: token, of: listed.element),
+            "the tree of \(root) lists no sheet \(window)"
+        )
+        var reader = AccessibilityTree.Reader(
+            origin: CGPoint(
+                x: listed.origin.x + window.frame.minX - root.frame.minX,
+                y: listed.origin.y + root.frame.maxY - window.frame.maxY
+            ),
+            subject: "a sheet"
+        )
+        try reader.add(
+            children: AccessibilityTree.Reader.children(
+                of: sheet,
+                subject: "a sheet"
+            ),
+            parent: nil
+        )
+        return reader.nodes
+    }
+
+    /// The sheet carrying `identifier` among the sheets of the window that
+    /// `element` is: a window's element holds its sheet's, and that sheet's
+    /// holds the sheet over it.
+    private func sheetElement(
+        identified identifier: String,
+        of element: AXUIElement
+    ) throws -> AXUIElement? {
+        for child in try AccessibilityTree.Reader.children(
+            of: element,
+            subject: "a sheet's window"
+        ) {
+            // The tree can name an element the API reads nothing of
+            // (`AccessibilityTree.Reader.add`), which is no sheet.
+            var names: CFArray?
+            if AXUIElementCopyAttributeNames(child, &names) == .apiDisabled {
+                continue
+            }
+            guard
+                try AccessibilityTree.Reader.string(child, kAXRoleAttribute)
+                    == kAXSheetRole
+            else { continue }
+            if try AccessibilityTree.Reader.string(
+                child,
+                kAXIdentifierAttribute
+            ) == identifier {
+                return child
+            }
+            if let found = try sheetElement(identified: identifier, of: child) {
+                return found
+            }
+        }
+        return nil
     }
 
     /// The words of `window`'s tree: its static texts and the names of its
@@ -159,12 +228,12 @@ extension GridWindow {
         where matches: (String) -> Bool
     ) throws -> LayerControl? {
         for window in layers() {
-            if let node = try enabledControl(
-                of: .button,
-                in: window,
-                subject: "a layer",
-                named: matches
-            ) {
+            let node = try layerNodes(in: window)
+                .first {
+                    $0.role == Role.button.rawValue && $0.enabled
+                        && names($0).contains(where: matches)
+                }
+            if let node {
                 return LayerControl(window: window, node: node)
             }
         }

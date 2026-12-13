@@ -10,8 +10,8 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// An alert is never behind a sheet: raised while one is open, it sits over
-/// that sheet, and nothing below it can be reached.
+/// An alert is never behind a sheet: raised while one is open, it shows over
+/// the sheet at the top of the window, and nothing below it can be reached.
 @MainActor
 @Suite("Alerts over sheets", .serialized)
 struct AlertOverSheetTests {
@@ -67,17 +67,18 @@ struct AlertOverSheetTests {
         catch { return false }
     }
 
-    /// What stops the sheet below the alert from being reached: by pointer,
-    /// keyboard and VoiceOver.
+    /// What stops the window and the sheet below the alert from being
+    /// reached: by pointer, keyboard and VoiceOver.
     private func blocksTheSheet(
         _ sheet: NSWindow,
+        over window: NSWindow,
         alert: NSPanel,
         shield: NSWindow
     ) async throws {
-        // The pointer: a window that takes clicks covers the sheet, above
-        // it and below the alert, so the covering window receives every click
-        // aimed at the sheet.
-        #expect(shield.frame == sheet.frame)
+        // The pointer: a window that takes clicks covers the whole window the
+        // sheet hangs from, above the sheet and below the alert, so the
+        // covering window receives every click aimed at either.
+        #expect(shield.frame == window.frame)
         #expect(!shield.ignoresMouseEvents)
         #expect(shield.level == sheet.level)
         let (below, above) = try autoreleasepool {
@@ -105,6 +106,16 @@ struct AlertOverSheetTests {
 
         // VoiceOver: the alert is the one modal element.
         #expect(autoreleasepool { alert.isAccessibilityModal() })
+    }
+
+    /// The alert is a panel sized to its words and buttons, at the top of
+    /// `window`.
+    private func sitsAtTheTop(of window: NSWindow, alert: NSPanel) {
+        #expect(alert.frame.width > 0 && alert.frame.height > 0)
+        // The panel's top is the window's top, at its centre; the panel
+        // draws the alert 36 points below its top.
+        #expect(alert.frame.maxY == window.frame.maxY)
+        #expect(abs(alert.frame.midX - window.frame.midX) < 1)
     }
 
     @Test(
@@ -157,15 +168,14 @@ struct AlertOverSheetTests {
                 autoreleasepool { sheet.childWindows?.contains(shield) } == true
             )
 
-            try await blocksTheSheet(sheet, alert: alert, shield: shield)
+            try await blocksTheSheet(
+                sheet,
+                over: window,
+                alert: alert,
+                shield: shield
+            )
 
-            // It is a key-capable panel of its own, the last of the alerts
-            // showing, and sized to its words and buttons.
-            #expect(alert.frame.width > 0 && alert.frame.height > 0)
-            // The panel's top is the sheet's top, at its centre; the panel
-            // draws the alert 36 points below its top.
-            #expect(alert.frame.maxY == sheet.frame.maxY)
-            #expect(abs(alert.frame.midX - sheet.frame.midX) < 1)
+            sitsAtTheTop(of: window, alert: alert)
 
             uiStore.clearError()
             #expect(
