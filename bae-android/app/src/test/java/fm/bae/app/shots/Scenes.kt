@@ -113,15 +113,14 @@ internal fun SheetOverScrim(
     }
 }
 
-/** The sheet's body under the drag handle Material's modal sheet draws above it. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The sheet's body beneath its drag handle. */
 @Composable
 private fun SheetWithHandle(
     heading: AndroidSheetHeading,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        AndroidSheetDragHandle()
+        AndroidSheetDragHandle(closeSheet = {})
         Column(modifier = Modifier.fillMaxWidth()) { AndroidSheetBody(heading, content) }
     }
 }

@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,7 +37,6 @@ import fm.bae.app.playback.artist
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -48,6 +44,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidMoreMenu
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.TrackMenuActions
@@ -62,10 +59,9 @@ import uniffi.bae_bridge.BridgeRepeatMode
 private val logger = BaeLogger("bae.AndroidFullPlayerContainer")
 
 /**
- * Full-screen player in a [ModalBottomSheet] opened from [AndroidNowPlayingBarContainer], with
+ * Full-screen player in a sheet opened from [AndroidNowPlayingBarContainer], with
  * the upcoming queue below it in the same scroll.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AndroidFullPlayerContainer(
     session: OpenLibrary,
@@ -76,25 +72,16 @@ fun AndroidFullPlayerContainer(
     val valuesFailure by player.readFailures.values.collectAsState()
     val track = nowPlaying ?: return
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val listState = rememberLazyListState()
     val queue = rememberReorderableQueue(session, listState)
     // A page a menu item opens is under this sheet, so the sheet closes as the page opens.
     val trackActions = rememberTrackActions(session, afterOpening = onDismiss)
     // Pad past the navigation bar so the last queue row clears it.
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // Lets the chevron animate the sheet out before dismissing.
-    val scope = rememberScreenScope()
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        scrimColor = BaeTheme.colors.scrim,
-        modifier = Modifier.countsLayout("AndroidFullPlayerContainer"),
-    ) {
+    AndroidSheet(onDismiss = onDismiss, paneTitle = null) { closeSheet ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().countsLayout("AndroidFullPlayerContainer"),
             // The sheet's own inset, as a sheet body gives it, so the player and the queue rows under
             // it start where the design draws them.
             contentPadding =
@@ -110,11 +97,7 @@ fun AndroidFullPlayerContainer(
                     track = track,
                     menu = trackActions.nowPlayingMenu(track),
                     failure = valuesFailure,
-                    onCollapse = {
-                        scope.launch { sheetState.hide() }.invokeOnCompletion {
-                            if (!sheetState.isVisible) onDismiss()
-                        }
-                    },
+                    onCollapse = closeSheet,
                 )
             }
             // The player shows the current track, so the queue lists only what
