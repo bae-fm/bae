@@ -6,7 +6,7 @@ import SwiftUI
 struct MoveToCloudConfirmation: ViewModifier {
     @Binding
     var isPresented: Bool
-    let onConfirm: () -> Void
+    let onConfirm: @MainActor () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -30,7 +30,7 @@ extension View {
     /// moves them.
     public func moveToCloudConfirmation(
         isPresented: Binding<Bool>,
-        onConfirm: @escaping () -> Void
+        onConfirm: @escaping @MainActor () -> Void
     ) -> some View {
         modifier(
             MoveToCloudConfirmation(
