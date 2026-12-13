@@ -32,6 +32,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.SyncLine
+import fm.bae.app.data.browserFolder
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.OpenLibrary
@@ -165,14 +166,10 @@ private class SyncFixRunner(
             }
 
             BridgeSyncFix.OpenInBrowser -> {
-                error = null
                 val folder =
-                    when (val location = session.configStore.recordedStorage.value.location) {
-                        is BridgeStorageLocation.Dropbox -> location.folderLabel
-                        is BridgeStorageLocation.OneDrive -> location.folderLabel
-                        else -> null
-                    }
-                folder?.let { error = openInBrowser(context, it.webUrl) }
+                    session.configStore.recordedStorage.value.location
+                        ?.browserFolder
+                error = folder?.let { openInBrowser(context, it.webUrl) }
             }
 
             else -> {

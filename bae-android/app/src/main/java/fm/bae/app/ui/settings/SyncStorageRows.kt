@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.R
+import fm.bae.app.data.browserFolder
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidNotice
@@ -57,7 +58,7 @@ fun StorageSection(
                 AndroidRow(title = stringResource(R.string.s3_access_key_id), subtitle = access.accessKeyId)
                 AndroidRow(title = stringResource(R.string.s3_replace_key), onClick = onReplaceKey)
             }
-            storageFolder(location)?.let { OpenFolderRow(it) }
+            location.browserFolder?.let { OpenFolderRow(it) }
         }
         keyLine()?.let { S3KeyLineNotice(it, onDismiss = onDismissKeyLine) }
     }
@@ -112,18 +113,17 @@ fun AndroidCloudHome(location: BridgeStorageLocation) {
 
         is BridgeStorageLocation.Dropbox -> {
             location.accountLabel?.let { AndroidRow(title = stringResource(R.string.settings_account), subtitle = it) }
-            location.folderLabel?.let { FolderRow(it) }
         }
 
         is BridgeStorageLocation.OneDrive -> {
             location.accountLabel?.let { AndroidRow(title = stringResource(R.string.settings_account), subtitle = it) }
-            location.folderLabel?.let { FolderRow(it) }
         }
 
         is BridgeStorageLocation.CloudKit -> {
             Unit
         }
     }
+    location.browserFolder?.let { FolderRow(it) }
 }
 
 @Composable
@@ -134,13 +134,6 @@ private fun FolderRow(folder: BridgeFolderLabel) {
         modifier = Modifier.countsLayout("FolderRow"),
     )
 }
-
-private fun storageFolder(location: BridgeStorageLocation): BridgeFolderLabel? =
-    when (location) {
-        is BridgeStorageLocation.Dropbox -> location.folderLabel
-        is BridgeStorageLocation.OneDrive -> location.folderLabel
-        is BridgeStorageLocation.S3, is BridgeStorageLocation.CloudKit -> null
-    }
 
 /** The row that opens a Dropbox shared folder's or a OneDrive folder's page at the provider. */
 @Composable

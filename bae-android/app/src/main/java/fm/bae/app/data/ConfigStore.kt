@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeRecordedStorage
+import uniffi.bae_bridge_shared.BridgeFolderLabel
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /**
  * Library configuration mirror, one flow for each live read the settings screens run: the preferences
@@ -28,3 +30,12 @@ class ConfigStore(
         _recordedStorage.value = recordedStorage
     }
 }
+
+/** The recorded name and address of the folder the library can open in a browser. */
+val BridgeStorageLocation.browserFolder: BridgeFolderLabel?
+    get() =
+        when (this) {
+            is BridgeStorageLocation.Dropbox -> folderLabel
+            is BridgeStorageLocation.OneDrive -> folderLabel
+            is BridgeStorageLocation.CloudKit, is BridgeStorageLocation.S3 -> null
+        }
