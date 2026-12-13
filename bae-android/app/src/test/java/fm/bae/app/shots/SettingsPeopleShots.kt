@@ -77,29 +77,36 @@ class SettingsPeopleShots : BaeBoardShot() {
 
     /** Ben's page as an admin sees it: his role with Make admin, Remove from library, his device. */
     @Test
-    fun androidSettingsPerson() = shot("android.settings.person") { ScreenScene { PersonPageScene(ben()) } }
+    fun androidSettingsPerson() = shot("android.settings.person") { ScreenScene { PersonPageScene(ben(), BridgeMemberRole.ADMIN) } }
 
     /** Ben's page on an S3 library: the access key he was given, under the card. */
     @Test
-    fun androidSettingsPersonS3() = shot("android.settings.person.s3") { ScreenScene { PersonPageScene(benOnS3()) } }
+    fun androidSettingsPersonS3() =
+        shot("android.settings.person.s3") { ScreenScene { PersonPageScene(benOnS3(), BridgeMemberRole.ADMIN) } }
 
     /** Ben's page when he is an admin: his role with Make member. */
     @Test
     fun androidSettingsPersonAdmin() =
-        shot("android.settings.person.admin") { ScreenScene { PersonPageScene(ben(BridgeMemberRole.ADMIN)) } }
+        shot("android.settings.person.admin") { ScreenScene { PersonPageScene(ben(BridgeMemberRole.ADMIN), BridgeMemberRole.MEMBER) } }
 
     /** Ben's page while his promotion waits for sync: the change's box above his role, still Member. */
     @Test
     fun androidSettingsPersonMakeAdminWaiting() =
         shot("android.settings.person.make-admin-waiting") {
-            ScreenScene { PersonPageScene(ben(), listOf(makeBenAdmin(BridgeAdminChangeState.Waiting))) }
+            ScreenScene { PersonPageScene(ben(), BridgeMemberRole.ADMIN, listOf(makeBenAdmin(BridgeAdminChangeState.Waiting))) }
         }
 
     /** Ben's page once the library has the promotion: the box says Done with Dismiss, and his role is Admin. */
     @Test
     fun androidSettingsPersonMakeAdminDone() =
         shot("android.settings.person.make-admin-done") {
-            ScreenScene { PersonPageScene(ben(BridgeMemberRole.ADMIN), listOf(makeBenAdmin(BridgeAdminChangeState.Done))) }
+            ScreenScene {
+                PersonPageScene(
+                    ben(BridgeMemberRole.ADMIN),
+                    BridgeMemberRole.MEMBER,
+                    listOf(makeBenAdmin(BridgeAdminChangeState.Done)),
+                )
+            }
         }
 
     /** Ana's own devices: this phone, her laptop, Add device, and her removed devices. */

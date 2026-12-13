@@ -78,10 +78,10 @@ private val avatarSeeds = mapOf(ANA_ID to "Ines Hart", BEN_ID to "Oren Lusk", "a
 @Composable
 internal fun PersonPageScene(
     person: BridgeLibraryMember,
+    roleChangeTo: BridgeMemberRole,
     adminChanges: List<BridgeAdminChange> = emptyList(),
 ) = AndroidSettingsPerson(
-    member = person.membership,
-    selfIsAdmin = true,
+    member = person.membership.copy(roleChangeTo = roleChangeTo),
     name = checkNotNull(person.profile).name,
     // Core answers whether there is a change; this fixture states it.
     adminChanges = BridgeAdminChanges(adminChanges, any = adminChanges.isNotEmpty()),

@@ -279,14 +279,14 @@ extension ShotScene {
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            makeAdmin(role: .member, state: .waiting)
+            makeAdmin(role: .member, roleChangeTo: .admin, state: .waiting)
         },
         ShotScene(
             id: "mac.settings.person.make-admin-done",
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            makeAdmin(role: .admin, state: .done)
+            makeAdmin(role: .admin, roleChangeTo: .member, state: .done)
         },
         ShotScene(
             id: "mac.settings.listening-history.choosing",
@@ -322,6 +322,7 @@ extension ShotScene {
     /// `ownTabletAdded` adds the tablet this person has just added.
     private static func peopleWithBen(
         role: BridgeMemberRole,
+        roleChangeTo: BridgeMemberRole?,
         ownPicture: Bool = false,
         ownRemovedDevices: Bool = false,
         ownTabletAdded: Bool = false
@@ -354,6 +355,7 @@ extension ShotScene {
             ben.profile?.name = "Ben"
             ben.profile?.avatarVersion = "1"
             ben.membership.role = role
+            ben.membership.roleChangeTo = roleChangeTo
             ben.membership.activeDevices = [
                 BridgeActiveDevice(
                     id: 5,
@@ -371,10 +373,11 @@ extension ShotScene {
 
     private static func makeAdmin(
         role: BridgeMemberRole,
+        roleChangeTo: BridgeMemberRole,
         state: BridgeAdminChangeState
     ) -> ShotStage {
         let membership = MembershipStore.stub(
-            people: peopleWithBen(role: role),
+            people: peopleWithBen(role: role, roleChangeTo: roleChangeTo),
             selfIsAdmin: true,
             adminChanges: [
                 .member(member: otherMemberId): [
@@ -486,6 +489,7 @@ extension ShotScene {
         // A member's board shows Ben as the library's admin.
         var people = peopleWithBen(
             role: asAdmin ? .member : .admin,
+            roleChangeTo: asAdmin ? .admin : nil,
             ownPicture: ownPicture,
             ownRemovedDevices: ownRemovedDevices,
             ownTabletAdded: ownTabletAdded

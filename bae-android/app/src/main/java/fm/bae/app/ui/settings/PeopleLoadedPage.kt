@@ -108,7 +108,6 @@ private fun MemberPage(
     } else {
         AndroidSettingsPerson(
             member = shown.membership,
-            selfIsAdmin = model.selfIsAdmin,
             name = shown.profile?.name ?: stringResource(R.string.members_unnamed),
             adminChanges = model.adminChangesAt(BridgeAdminChangePlace.Member(page.memberId)),
             callbacks = callbacks,

@@ -35,7 +35,7 @@ extension ShotScene {
         ShotScene(id: "ios.settings.people.member") {
             peoplePage(
                 ana: member(BoardPeople.ana()),
-                ben: BoardPeople.ben(role: .admin),
+                ben: BoardPeople.ben(role: .admin, roleChangeTo: nil),
                 admin: false
             )
         },
@@ -112,7 +112,7 @@ extension ShotScene {
             personPage(BoardPeople.ben())
         },
         ShotScene(id: "ios.settings.person.admin") {
-            personPage(BoardPeople.ben(role: .admin))
+            personPage(BoardPeople.ben(role: .admin, roleChangeTo: .member))
         },
         ShotScene(id: "ios.settings.person.s3") {
             personPage(BoardPeople.ben(keyId: "AKIA4EXAMPLEBEN"))
@@ -121,7 +121,10 @@ extension ShotScene {
             personPage(BoardPeople.ben(), changes: makeAdmin(.waiting))
         },
         ShotScene(id: "ios.settings.person.make-admin-done") {
-            personPage(BoardPeople.ben(role: .admin), changes: makeAdmin(.done))
+            personPage(
+                BoardPeople.ben(role: .admin, roleChangeTo: .member),
+                changes: makeAdmin(.done)
+            )
         },
         ShotScene(id: "ios.settings.devices") {
             devicesPage(ana: BoardPeople.ana(removedDevices: true))

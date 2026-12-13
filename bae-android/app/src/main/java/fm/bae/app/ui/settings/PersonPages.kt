@@ -35,7 +35,6 @@ import uniffi.bae_bridge.BridgeMemberRole
 @Composable
 fun AndroidSettingsPerson(
     member: BridgeMember,
-    selfIsAdmin: Boolean,
     name: String,
     adminChanges: BridgeAdminChanges?,
     callbacks: MemberCallbacks,
@@ -51,7 +50,6 @@ fun AndroidSettingsPerson(
     ) {
         PersonPage(
             member = member,
-            selfIsAdmin = selfIsAdmin,
             name = name,
             adminChanges = adminChanges,
             callbacks = callbacks,
@@ -85,7 +83,6 @@ fun AndroidSettingsDevices(
 @Composable
 internal fun PersonPage(
     member: BridgeMember,
-    selfIsAdmin: Boolean,
     name: String,
     adminChanges: BridgeAdminChanges?,
     callbacks: MemberCallbacks,
@@ -100,10 +97,16 @@ internal fun PersonPage(
         }
         item {
             AndroidCard {
+                val roleChange = member.roleChangeTo
                 AndroidRow(
                     title = stringResource(R.string.people_role),
                     subtitle = stringResource(member.role.labelRes()),
-                    trailing = if (selfIsAdmin && !member.isSelf) ({ RoleToggle(member, callbacks) }) else null,
+                    trailing =
+                        if (roleChange != null) {
+                            { RoleToggle(roleChange) { callbacks.onSetRole(member, roleChange) } }
+                        } else {
+                            null
+                        },
                 )
                 if (member.canRemove) {
                     AndroidRow(
@@ -126,20 +129,20 @@ internal fun PersonPage(
     }
 }
 
-/** Makes an admin a member, or a member an admin. */
+/** Offers the role change the library allows for this person. */
 @Composable
 private fun RoleToggle(
-    member: BridgeMember,
-    callbacks: MemberCallbacks,
+    role: BridgeMemberRole,
+    onClick: () -> Unit,
 ) {
-    val (nextRole, label) =
-        when (member.role) {
-            BridgeMemberRole.ADMIN -> BridgeMemberRole.MEMBER to R.string.members_make_member
-            BridgeMemberRole.MEMBER -> BridgeMemberRole.ADMIN to R.string.members_make_admin
+    val label =
+        when (role) {
+            BridgeMemberRole.ADMIN -> R.string.members_make_admin
+            BridgeMemberRole.MEMBER -> R.string.members_make_member
         }
     AndroidButton(
         kind = ButtonKind.TEXT,
-        onClick = { callbacks.onSetRole(member, nextRole) },
+        onClick = onClick,
         modifier = Modifier.countsLayout("RoleToggle"),
     ) { Text(stringResource(label)) }
 }
