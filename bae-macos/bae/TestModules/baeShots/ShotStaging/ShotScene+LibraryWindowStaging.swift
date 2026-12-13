@@ -365,36 +365,43 @@ extension ShotScene {
         )
     }
 
+    private nonisolated static func boardPlaylistCard(
+        _ playlist: BridgePlaylistSummary
+    ) -> BridgePlaylistCard {
+        BridgePlaylistCard(
+            id: playlist.id,
+            name: playlist.name,
+            sharing: playlist.sharing,
+            trackCount: playlist.trackCount,
+            cover: playlist.cover
+        )
+    }
+
     /// The playlist rows the board draws.
     nonisolated static func boardPlaylistList(
         _ playlists: [BridgePlaylistSummary]
-    ) -> [BridgePlaylistListRow] {
-        playlists.map { playlist in
+    ) -> BridgePlaylistList {
+        let rows = playlists.map {
             BridgePlaylistListRow(
-                id: playlist.id,
-                name: playlist.name,
-                sharing: playlist.sharing,
-                yours: playlist.yours,
-                trackCount: playlist.trackCount,
-                cover: playlist.cover
+                playlist: boardPlaylistCard($0),
+                yours: $0.yours
             )
         }
+        return BridgePlaylistList(playlists: rows, count: UInt64(rows.count))
     }
 
     /// The board's rows for Add to playlist.
     nonisolated static func boardAddTargets(
         _ playlists: [BridgePlaylistSummary]
-    ) -> [BridgePlaylistAddTarget] {
-        playlists.filter(\.yours)
-            .map { playlist in
-                BridgePlaylistAddTarget(
-                    id: playlist.id,
-                    name: playlist.name,
-                    sharing: playlist.sharing,
-                    trackCount: playlist.trackCount,
-                    cover: playlist.cover
-                )
+    ) -> BridgePlaylistAddTargets {
+        let targets = playlists.filter(\.yours)
+            .map {
+                BridgePlaylistAddTarget(playlist: boardPlaylistCard($0))
             }
+        return BridgePlaylistAddTargets(
+            playlists: targets,
+            count: UInt64(targets.count)
+        )
     }
 
     /// The read of the playlist page's head or entries, which answers each

@@ -12,16 +12,17 @@ import kotlinx.coroutines.CoroutineScope
  * sheet's playlists a track can go into. A failure replaces the list until the read answers again, or
  * the failure's retry opens another.
  */
-class PlaylistListingStore<Row>(
-    open: () -> PulledSubscription<List<Row>>,
+class PlaylistListingStore<Listing>(
+    open: () -> PulledSubscription<Listing>,
+    private val count: (Listing) -> ULong,
     private val appContext: Context,
     private val errors: ErrorDisplays,
     scope: CoroutineScope,
 ) : BrowserPageState {
     private val values = LiveValueStore(open, scope)
 
-    /** The playlists the read last delivered; null until the first and after a failure. */
-    val playlists: List<Row>? get() = values.value
+    /** The list and count the read delivered, or null while waiting or after a failure. */
+    val listing: Listing? get() = values.value
 
     override val state: ListPageState
         get() =
@@ -36,7 +37,7 @@ class PlaylistListingStore<Row>(
                 }
 
                 is LiveQueryState.Answered -> {
-                    ListPageState.Counted(answer.value.size)
+                    ListPageState.Counted(count(answer.value).toInt())
                 }
             }
 

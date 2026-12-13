@@ -251,8 +251,12 @@ extension LibraryProjectionStoreDetailTests {
         "the playlists are read once, whoever asks, and the page moves one read"
     )
     func playlistsAreReadOnceAndThePageMovesOneRead() async throws {
-        let listings = PlaylistListingFeed<BridgePlaylistListRow>()
-        let targets = PlaylistListingFeed<BridgePlaylistAddTarget>()
+        let listings = PlaylistListingFeed(
+            BridgePlaylistList(playlists: [], count: 0)
+        )
+        let targets = PlaylistListingFeed(
+            BridgePlaylistAddTargets(playlists: [], count: 0)
+        )
         let heads = DetailFeed<BridgePlaylistHead>()
         let entries = DetailFeed<[BridgePlaylistEntryRow]>()
         let store = LibraryProjectionStore(
@@ -299,17 +303,21 @@ extension LibraryProjectionStoreDetailTests {
 
 /// Stands in for a read of playlists: answers once with none, then waits, and
 /// counts the times it was opened.
-private final class PlaylistListingFeed<Row: Sendable>: Sendable {
+private final class PlaylistListingFeed<Value: Sendable>: Sendable {
     private let opens = Counter()
 
     var opened: Int { opens.count }
 
-    func open() -> PulledValues<[Row]> {
+    private let value: Value
+
+    init(_ value: Value) { self.value = value }
+
+    func open() -> PulledValues<Value> {
         opens.increment()
         let answered = AnsweredOnce()
-        return PulledValues(read: {
+        return PulledValues(read: { [value] in
             if answered.take() {
-                return []
+                return value
             }
             try await Task.sleep(for: .seconds(3600))
             throw CancellationError()

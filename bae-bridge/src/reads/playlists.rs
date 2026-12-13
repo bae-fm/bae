@@ -1,36 +1,29 @@
 //! The apps' playlist lists and page, and the order of tracks picked on the page.
 
-use crate::types::{BridgeMemberRef, BridgeSharing};
-use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits, BridgeImageRef};
+use crate::types::{
+    BridgeMemberRef, BridgePlaylistAddTargets, BridgePlaylistCover, BridgePlaylistList,
+    BridgeSharing,
+};
+use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits};
 use bae_members::profiles::Sharing;
-use bae_store::{DbError, Store};
+use bae_store::{exactly_one, DbError, Store};
 
-/// The picture of a playlist.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgePlaylistCover {
-    /// The first entry's cover, if it has one.
-    Single { cover: Option<BridgeImageRef> },
-    /// Four releases' covers in the order their tracks first appear.
-    Grid { covers: Vec<Option<BridgeImageRef>> },
-}
-
-// The language that orders playlist names.
+// The facts shared by Playlists and Add to playlist. Both queries use
+// `yours` to decide which tracks the person can add.
 coven::fragment!(
-    PlaylistNameOrder { language: sql },
-    r#"
-    SELECT sort.language
-    FROM @bae_records::records::name_sort::NameSortLanguage AS sort
-"#
-);
-
-// The facts a playlist's list row can show. The add-target read uses `yours`
-// to pick the device's own playlists.
-coven::fragment!(
-    PlaylistListItem {
+    PlaylistCard {
         audience: coven::Audience,
-        yours: bool,
+        yours: sql,
         track_count: u64,
         covers: json<Vec<bae_members::profiles::playlist_fragments::PlaylistCoverDocument>>,
+    }
+    record BridgePlaylistCard {
+        id: String = crate::reads::playlists::playlist_id(playlist_id)?,
+        name = playlist_name,
+        sharing: crate::types::BridgeSharing = crate::reads::playlists::sharing(audience),
+        track_count: bae_bridge_shared::BridgeCountLabel =
+            crate::reads::playlists::track_count(track_count),
+        cover: crate::types::BridgePlaylistCover = crate::reads::playlists::cover(covers),
     },
     r#"
     SELECT playlist.playlist_id, playlist.playlist_name, playlist.audience,
@@ -41,47 +34,36 @@ coven::fragment!(
 
 // The playlists visible on the device, by name in the device's language and id.
 coven::read!(
-    SidebarPlaylists
-    record Vec<BridgePlaylistListRow> {
-        id: String = crate::reads::playlists::playlist_id(playlist.playlist_id)?,
-        name = playlist.playlist_name,
-        sharing: crate::types::BridgeSharing = crate::reads::playlists::sharing(playlist.audience),
-        yours = playlist.yours,
-        track_count: bae_bridge_shared::BridgeCountLabel =
-            crate::reads::playlists::track_count(playlist.track_count),
-        cover: crate::reads::playlists::BridgePlaylistCover =
-            crate::reads::playlists::cover(playlist.covers),
-    },
+    SidebarPlaylists { can_add: bool }
+    record Vec<BridgePlaylistListRow> { playlist, yours = can_add },
     r#"
-    SELECT playlist.*
-    FROM @crate::reads::playlists::PlaylistListItem AS playlist
-    JOIN @crate::reads::playlists::PlaylistNameOrder AS sort ON 1
+    SELECT playlist.*, playlist.yours AS can_add
+    FROM @crate::reads::playlists::PlaylistCard AS playlist
+    JOIN @crate::reads::NameOrder AS sort ON 1
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
 "#
 );
 
 // The person's own playlists, by name in the device's language and id.
 coven::read!(
-    PlaylistAddTargets {
-        audience: coven::Audience,
-        track_count: u64,
-        covers: json<Vec<bae_members::profiles::playlist_fragments::PlaylistCoverDocument>>,
-    }
-    record Vec<BridgePlaylistAddTarget> {
-        id: String = crate::reads::playlists::playlist_id(playlist_id)?,
-        name = playlist_name,
-        sharing: crate::types::BridgeSharing = crate::reads::playlists::sharing(audience),
-        track_count: bae_bridge_shared::BridgeCountLabel =
-            crate::reads::playlists::track_count(track_count),
-        cover: crate::reads::playlists::BridgePlaylistCover = crate::reads::playlists::cover(covers),
-    },
+    PlaylistAddTargets record Vec<BridgePlaylistAddTarget> { playlist },
     r#"
-    SELECT playlist.playlist_id, playlist.playlist_name, playlist.audience,
-           playlist.track_count, playlist.covers
-    FROM @crate::reads::playlists::PlaylistListItem AS playlist
-    JOIN @crate::reads::playlists::PlaylistNameOrder AS sort ON 1
+    SELECT playlist.*
+    FROM @crate::reads::playlists::PlaylistCard AS playlist
+    JOIN @crate::reads::NameOrder AS sort ON 1
     WHERE playlist.yours
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
+"#
+);
+
+// The number of playlists in a listing. The count and rows use one snapshot.
+coven::read!(
+    PlaylistListCount(own: bool) { total: u64 },
+    r#"
+    SELECT (SELECT count(*)
+            FROM @crate::reads::playlists::PlaylistCard AS playlist
+            WHERE NOT :own OR playlist.yours) AS total
+    FROM @crate::reads::NameOrder AS sort
 "#
 );
 
@@ -109,7 +91,7 @@ coven::fragment!(
             crate::reads::playlists::track_count(track_count),
         total_duration: Option<bae_bridge_shared::BridgeDurationUnits> =
             crate::reads::playlists::duration(total_duration_ms),
-        cover: crate::reads::playlists::BridgePlaylistCover = crate::reads::playlists::cover(covers),
+        cover: crate::types::BridgePlaylistCover = crate::reads::playlists::cover(covers),
     },
     r#"
     SELECT playlist.playlist_id, playlist.playlist_name, playlist.audience, playlist.yours,
@@ -180,15 +162,11 @@ coven::read!(
 );
 
 pub(crate) fn playlist_id(id: String) -> Result<String, DbError> {
-    uuid::Uuid::parse_str(&id)
-        .map(|id| id.to_string())
-        .map_err(|_| DbError::unreadable("a playlist's id", id))
+    Ok(bae_members::profiles::stored_uuid("a playlist's id", &id)?.to_string())
 }
 
 pub(crate) fn position_id(id: String) -> Result<String, DbError> {
-    uuid::Uuid::parse_str(&id)
-        .map(|id| id.to_string())
-        .map_err(|_| DbError::unreadable("a playlist entry's id", id))
+    Ok(bae_members::profiles::stored_uuid("a playlist entry's id", &id)?.to_string())
 }
 
 pub(crate) fn sharing(audience: coven::Audience) -> BridgeSharing {
@@ -204,12 +182,11 @@ pub(crate) fn owner(
     name: String,
     avatar_version: Option<String>,
 ) -> BridgeMemberRef {
-    BridgeMemberRef {
-        member: id.0.to_string(),
-        initials: bae_members::profiles::initials(&name),
+    BridgeMemberRef::from_core(bae_members::profiles::MemberRef {
+        member: id,
         name,
         avatar_version,
-    }
+    })
 }
 
 pub(crate) fn duration(ms: u64) -> Option<BridgeDurationUnits> {
@@ -234,20 +211,28 @@ pub(crate) fn cover(
     }
 }
 
-pub(crate) fn subscribe_playlists(
-    store: &Store,
-) -> coven::LiveQuery<Vec<BridgePlaylistListRow>, DbError> {
+pub(crate) fn subscribe_playlists(store: &Store) -> coven::LiveQuery<BridgePlaylistList, DbError> {
     store
-        .subscribe(SidebarPlaylistsParams {})
-        .process(|rows| Ok(SidebarPlaylistsRow::records(rows)?))
+        .subscribe(coven::Both(SidebarPlaylistsParams {}, PlaylistListCountParams { own: false }))
+        .process(|(rows, count)| {
+            Ok(BridgePlaylistList {
+                playlists: SidebarPlaylistsRow::records(rows)?,
+                count: exactly_one::<PlaylistListCountParams, _>(count)?.total,
+            })
+        })
 }
 
 pub(crate) fn subscribe_playlist_add_targets(
     store: &Store,
-) -> coven::LiveQuery<Vec<BridgePlaylistAddTarget>, DbError> {
+) -> coven::LiveQuery<BridgePlaylistAddTargets, DbError> {
     store
-        .subscribe(PlaylistAddTargetsParams {})
-        .process(|rows| Ok(PlaylistAddTargetsRow::records(rows)?))
+        .subscribe(coven::Both(PlaylistAddTargetsParams {}, PlaylistListCountParams { own: true }))
+        .process(|(rows, count)| {
+            Ok(BridgePlaylistAddTargets {
+                playlists: PlaylistAddTargetsRow::records(rows)?,
+                count: exactly_one::<PlaylistListCountParams, _>(count)?.total,
+            })
+        })
 }
 
 pub(crate) fn subscribe_can_create_playlist(
@@ -299,24 +284,41 @@ coven::fragment!(
 "#
 );
 
-// The tracks of the playlist `playlist` from `anchor` to `target` in the order its page lists them.
-coven::read!(
-    PlaylistTrackRange(playlist: String, anchor: String, target: String),
+// The tracks between two picks, with their places in the playlist.
+coven::fragment!(
+    PlaylistTracksInRange(playlist: String, anchor: String, target: String) { track_id: sql, place: sql },
     r#"
-    SELECT shown.track_id
+    SELECT shown.track_id, shown.place
     FROM @bae_records::records::track_list::TrackRangeIn(
         anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::reads::playlists::PlaylistOrdered(playlist: :playlist) AS listed)) AS shown
+"#
+);
+
+coven::read!(
+    PlaylistTrackRange(playlist: String, anchor: String, target: String) { track_id: String },
+    r#"
+    SELECT shown.track_id
+    FROM @crate::reads::playlists::PlaylistTracksInRange(
+        playlist: :playlist, anchor: :anchor, target: :target) AS shown
     ORDER BY shown.place
 "#
 );
 
-// The tracks of the JSON array `picked` that the playlist `playlist` lists, in its order.
+// The tracks picked for an action, with their places in the action's order.
+coven::fragment!(
+    OrderedPlaylistPicks(playlist: String, picked: String) { track_id: sql, place: sql },
+    r#"
+    SELECT shown.track_id, shown.place
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::reads::playlists::PlaylistOrdered(playlist: :playlist) AS listed)) AS shown
+"#
+);
+
 coven::read!(
     PlaylistPickedTracks(playlist: String, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
-    FROM @bae_records::records::track_list::PickedTracksIn(
-        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::reads::playlists::PlaylistOrdered(playlist: :playlist) AS listed)) AS shown
+    FROM @crate::reads::playlists::OrderedPlaylistPicks(playlist: :playlist, picked: :picked) AS shown
     ORDER BY shown.place
 "#
 );

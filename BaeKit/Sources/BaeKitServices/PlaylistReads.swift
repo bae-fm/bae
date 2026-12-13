@@ -30,11 +30,11 @@ where Id == String, Value == [BridgePlaylistEntryRow] {
 /// playlist page's head and entries. Each is a live read of its own.
 public struct PlaylistReads: Sendable {
     /// Open the live read of every playlist this device holds.
-    public let playlists: @Sendable () -> PulledValues<[BridgePlaylistListRow]>
+    public let playlists: @Sendable () -> PulledValues<BridgePlaylistList>
     /// Open the live read of the person's own playlists, the targets of Add
     /// to playlist.
     public let playlistAddTargets:
-        @Sendable () -> PulledValues<[BridgePlaylistAddTarget]>
+        @Sendable () -> PulledValues<BridgePlaylistAddTargets>
     /// Open the live read of whether the person can make a playlist.
     public let canCreatePlaylist: @Sendable () -> PulledValues<Bool>
     /// Open the playlist page head's live read, pointed at each playlist it
@@ -47,11 +47,11 @@ public struct PlaylistReads: Sendable {
 
     public init(
         playlists:
-            @escaping @Sendable () -> PulledValues<[BridgePlaylistListRow]> = {
+            @escaping @Sendable () -> PulledValues<BridgePlaylistList> = {
                 fatalError("Library playlists are not installed")
             },
         playlistAddTargets:
-            @escaping @Sendable () -> PulledValues<[BridgePlaylistAddTarget]> =
+            @escaping @Sendable () -> PulledValues<BridgePlaylistAddTargets> =
             {
                 fatalError("Library playlist add targets are not installed")
             },

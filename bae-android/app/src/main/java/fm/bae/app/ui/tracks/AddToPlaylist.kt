@@ -85,12 +85,12 @@ internal fun TrackPlaylistAddShown(
     AndroidSheet(onDismiss = add::dismiss, heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title))) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             PlaylistAddRows(
-                targets = { targets.playlists },
+                targets = { targets.listing?.playlists },
                 loadError = { (targets.state as? ListPageState.Failed)?.error },
                 onNew = { creating = true },
-                onAdd = { playlist ->
-                    session.messages.perform("add track $trackId to playlist ${playlist.id}") {
-                        session.appHandle.appendPlaylistEntry(playlist.id, trackId)
+                onAdd = { target ->
+                    session.messages.perform("add track $trackId to playlist ${target.playlist.id}") {
+                        session.appHandle.appendPlaylistEntry(target.playlist.id, trackId)
                     }
                     add.dismiss()
                 },
@@ -130,7 +130,8 @@ fun PlaylistAddRows(
     val loadError = loadError()
     when {
         targets != null -> {
-            targets.forEach { playlist ->
+            targets.forEach { target ->
+                val playlist = target.playlist
                 AndroidLibraryRow(
                     title = playlist.name,
                     subtitle =
@@ -141,7 +142,7 @@ fun PlaylistAddRows(
                             ),
                         ),
                     playlistCover = playlist.cover,
-                    onClick = { onAdd(playlist) },
+                    onClick = { onAdd(target) },
                 )
             }
         }

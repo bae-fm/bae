@@ -31,10 +31,11 @@ import fm.bae.app.ui.tracks.NewPlaylistDialog
 import fm.bae.app.ui.tracks.labelRes
 import fm.bae.app.ui.tracks.rememberCanCreatePlaylist
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgePlaylistListRow
 
 @Composable
-internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore<BridgePlaylistListRow> {
+internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore<BridgePlaylistList> {
     val page = session.browserPages.playlists
     DisposableEffect(page) {
         page.activate()
@@ -51,7 +52,7 @@ internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore
 @Composable
 internal fun PlaylistListContent(
     session: OpenLibrary,
-    page: PlaylistListingStore<BridgePlaylistListRow>,
+    page: PlaylistListingStore<BridgePlaylistList>,
     listState: LazyListState,
     onSelectPlaylist: (String) -> Unit,
 ) {
@@ -81,7 +82,7 @@ internal fun PlaylistListContent(
         modifier = Modifier.countsLayout("PlaylistListContent"),
     ) {
         PlaylistRows(
-            playlists = page.playlists.orEmpty(),
+            playlists = page.listing?.playlists.orEmpty(),
             listState = listState,
             onSelectPlaylist = onSelectPlaylist,
             newPlaylistButton = if (canCreate) newPlaylistButton else null,
@@ -102,7 +103,8 @@ fun PlaylistRows(
 ) {
     val context = LocalContext.current
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("PlaylistRows")) {
-        items(playlists, key = { it.id }) { playlist ->
+        items(playlists, key = { it.playlist.id }) { row ->
+            val playlist = row.playlist
             AndroidLibraryRow(
                 title = playlist.name,
                 subtitle =

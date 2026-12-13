@@ -34,19 +34,24 @@ private fun boardPlaylist(
     sharing: BridgeSharing,
     tracks: ULong,
     covers: List<String>,
-) = BridgeFixtures.playlistRow(id = id, name = name, sharing = sharing).copy(
-    // The board draws four covers as a grid and fewer as the first one alone.
-    cover =
-        if (covers.size == 4) {
-            BridgePlaylistCover.Grid(covers = covers.map { PreviewData.imageRef(it) })
-        } else {
-            BridgePlaylistCover.Single(PreviewData.imageRef(covers.first()))
-        },
-    trackCount = BridgeFixtures.playlistRow().trackCount.copy(count = tracks),
-)
+) = BridgeFixtures.playlistRow(id = id, name = name, sharing = sharing).let { row ->
+    row.copy(
+        playlist =
+            row.playlist.copy(
+                // The board draws four covers as a grid and fewer as the first one alone.
+                cover =
+                    if (covers.size == 4) {
+                        BridgePlaylistCover.Grid(covers = covers.map { PreviewData.imageRef(it) })
+                    } else {
+                        BridgePlaylistCover.Single(PreviewData.imageRef(covers.first()))
+                    },
+                trackCount = row.playlist.trackCount.copy(count = tracks),
+            ),
+    )
+}
 
 /** The playlist rows the Add to playlist sheet shows. */
 internal val boardPlaylistAddTargets =
     boardPlaylists.map { row ->
-        BridgePlaylistAddTarget(row.id, row.name, row.sharing, row.trackCount, row.cover)
+        BridgePlaylistAddTarget(playlist = row.playlist)
     }

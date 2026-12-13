@@ -65,7 +65,7 @@ struct PlaylistList: View {
     @CountsBody(PlaylistList.self)
     private var countsBody
 
-    let list: [BridgePlaylistListRow]
+    let list: BridgePlaylistList
 
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
@@ -81,13 +81,13 @@ struct PlaylistList: View {
 
     var body: some View {
         Group {
-            if list.isEmpty {
+            if list.count == 0 {
                 emptyList
             }
             else {
                 ScrollView {
                     LazyVStack(spacing: ThemeSpace.hairline) {
-                        ForEach(list, id: \.id) { playlist in
+                        ForEach(list.playlists, id: \.playlist.id) { playlist in
                             row(playlist)
                         }
                     }
@@ -121,8 +121,9 @@ struct PlaylistList: View {
         }
     }
 
-    private func row(_ playlist: BridgePlaylistListRow) -> some View {
-        MacLibraryRowButton(
+    private func row(_ row: BridgePlaylistListRow) -> some View {
+        let playlist = row.playlist
+        return MacLibraryRowButton(
             playlistCover: playlist.cover,
             title: playlist.name,
             subtitle: FactList.joined([
@@ -134,11 +135,11 @@ struct PlaylistList: View {
         )
         // Only the person's own playlists change.
         .dropDestination(for: String.self) { dropped, _ in
-            guard playlist.yours, !dropped.isEmpty else { return false }
+            guard row.yours, !dropped.isEmpty else { return false }
             append(dropped, to: playlist.id)
             return true
         } isTargeted: { over in
-            if over, playlist.yours {
+            if over, row.yours {
                 dropTarget = playlist.id
             }
             else if dropTarget == playlist.id {

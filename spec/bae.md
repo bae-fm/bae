@@ -4781,20 +4781,23 @@ numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
 once they have a profile.
 
-The playlist screens read five live queries. The Playlists list reads every
+The playlist screens read five live queries, one for each thing they show,
+and no query returns what another shows. The Playlists list reads every
 playlist this device holds, by name in the device's language then id, with
 its picture, name, track count and who sees it. On macOS the row also uses
 whether the person made the playlist to decide if they can drop tracks on it.
 The Add to playlist menu reads only the person's own playlists in the same
-order, with the facts its rows show. Both lists follow changes to the device's
-language. The can-create query answers whether the person has a profile.
-A playlist page reads its head and entries separately. The head shows the
-playlist's name, picture, owner, track count, length and who sees it. The
-head also says whether the playlist is empty, and the query returns no head
-after deletion. The entries query returns the playlist's entries in order,
-with the track rating the person sees under the library's rating setting. A
-rename reruns only the head query. Rating a track reruns only the entries
-query.
+order, with the facts its rows show. SQL counts the rows in each list, and
+both lists follow changes to the device's language. The can-create query
+answers whether the person has a profile. A playlist page reads its head and
+entries separately. The head shows the playlist's name, picture, owner and
+track count. macOS and iOS also show its length. The head shows who sees the
+playlist on the person's own playlists. The head also says whether the
+playlist is empty, and the query returns no head after deletion. The entries
+query returns the playlist's entries in order, with the track rating the person sees
+under the library's rating setting. Renaming a playlist reruns the head query and leaves the
+entries query alone. Rating a track reruns the entries query and leaves the
+head query alone.
 
 A playlist is made with a name and who sees it, *Only me* or *Everyone*,
 starting on *Only me*; a blank name cannot be made, by the rule that refuses a

@@ -39,6 +39,15 @@ pub mod sync_activity;
 pub mod sync_status;
 pub mod transfer_rows;
 
+// The language this device orders names in.
+coven::fragment!(
+    NameOrder { language: sql },
+    r#"
+    SELECT sort.language
+    FROM @bae_records::records::name_sort::NameSortLanguage AS sort
+"#
+);
+
 #[cfg(test)]
 mod tests {
     use bae_records::test_fixtures::bulk_library;

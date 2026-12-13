@@ -57,7 +57,6 @@ mod storage;
 mod storage_inspector;
 mod sync_activity;
 
-pub use crate::reads::playlists::BridgePlaylistCover;
 pub use admin_change::*;
 #[cfg(feature = "cast")]
 pub use airplay_code::*;
@@ -80,6 +79,7 @@ pub use pending::*;
 pub use picture::*;
 pub use picture_tiles::*;
 pub use playback_values::*;
+pub use playlists::*;
 pub use pressing::*;
 pub use release_details::*;
 pub use release_playability::*;
@@ -101,6 +101,7 @@ mod tests;
 mod record_tests;
 
 mod personal;
+mod playlists;
 pub use personal::*;
 
 mod membership;

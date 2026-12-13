@@ -56,7 +56,7 @@ impl Profiles {
 }
 
 /// The UUID `text` that `what` holds.
-fn stored_uuid(what: &str, text: &str) -> Result<uuid::Uuid, DbError> {
+pub fn stored_uuid(what: &str, text: &str) -> Result<uuid::Uuid, DbError> {
     uuid::Uuid::parse_str(text).map_err(|_error| DbError::unreadable(what, text))
 }
 

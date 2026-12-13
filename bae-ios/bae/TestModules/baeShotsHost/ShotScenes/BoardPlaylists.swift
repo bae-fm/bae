@@ -11,31 +11,6 @@ enum BoardPlaylists {
         avatarVersion: "1"
     )
 
-    /// Late night, Kitchen radio, Running and For Ana, all the person's own,
-    /// which they can add tracks to and can add to.
-    private static let summaries = [lateNight, kitchenRadio, running, forAna]
-
-    static let playlists = summaries.map { playlist in
-        BridgePlaylistListRow(
-            id: playlist.id,
-            name: playlist.name,
-            sharing: playlist.sharing,
-            yours: playlist.yours,
-            trackCount: playlist.trackCount,
-            cover: playlist.cover
-        )
-    }
-
-    static let addTargets = summaries.map { playlist in
-        BridgePlaylistAddTarget(
-            id: playlist.id,
-            name: playlist.name,
-            sharing: playlist.sharing,
-            trackCount: playlist.trackCount,
-            cover: playlist.cover
-        )
-    }
-
     /// Late night's page: its twelve tracks, in the order the board lists
     /// them.
     static let lateNightEntries: [BridgePlaylistEntryRow] = {
@@ -287,4 +262,29 @@ enum BoardPlaylists {
         let minutes: UInt32
         let seconds: UInt32
     }
+}
+
+extension BoardPlaylists {
+    /// Late night, Kitchen radio, Running and For Ana, all the person's own,
+    /// which they can add tracks to and can add to.
+    private static let cards = [lateNight, kitchenRadio, running, forAna]
+        .map { playlist in
+            BridgePlaylistCard(
+                id: playlist.id,
+                name: playlist.name,
+                sharing: playlist.sharing,
+                trackCount: playlist.trackCount,
+                cover: playlist.cover
+            )
+        }
+
+    static let playlists = BridgePlaylistList(
+        playlists: cards.map { BridgePlaylistListRow(playlist: $0, yours: true) },
+        count: UInt64(cards.count)
+    )
+
+    static let addTargets = BridgePlaylistAddTargets(
+        playlists: cards.map { BridgePlaylistAddTarget(playlist: $0) },
+        count: UInt64(cards.count)
+    )
 }

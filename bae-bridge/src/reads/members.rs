@@ -93,15 +93,6 @@ coven::fragment!(
 "#
 );
 
-// The language this device orders names in.
-coven::fragment!(
-    NameOrder { language: sql },
-    r#"
-    SELECT sort.language
-    FROM @bae_records::records::name_sort::NameSortLanguage AS sort
-"#
-);
-
 // The members who remain in the library, in member-id order, each beside
 // whether the person using this device is an admin.
 coven::read!(
@@ -124,7 +115,7 @@ coven::read!(
     r#"
     SELECT listed.*
     FROM @crate::reads::members::ListedLibraryMember AS listed
-    JOIN @crate::reads::members::NameOrder AS sort ON 1
+    JOIN @crate::reads::NameOrder AS sort ON 1
     WHERE NOT listed.removed
     ORDER BY NOT listed.is_self, listed.profile_id IS NULL,
              bae_name_key(listed.name, sort.language), listed.member_id

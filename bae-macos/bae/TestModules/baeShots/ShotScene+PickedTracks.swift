@@ -111,7 +111,10 @@ private struct PickedTrackMenu: View {
                     onRate: { _ in },
                     onSetHearted: { _ in },
                     playlists: TrackPlaylistChoices(
-                        targets: [],
+                        targets: BridgePlaylistAddTargets(
+                            playlists: [],
+                            count: 0
+                        ),
                         canCreate: true,
                         onAdd: { _, _ in },
                         onNewPlaylist: { _ in }

@@ -63,7 +63,7 @@ public struct PlaylistsScreenContainer: View {
 
     /// `playlists` with the New playlist button, which shows once the
     /// person's read of whether they can make a playlist has answered.
-    private func canCreateRead(_ list: [BridgePlaylistListRow]) -> some View {
+    private func canCreateRead(_ list: BridgePlaylistList) -> some View {
         LiveReadContainer(open: library.playlistReads.canCreatePlaylist) { state, retry in
             switch state {
             case .reading:
@@ -81,8 +81,8 @@ public struct PlaylistsScreenContainer: View {
     }
 
     @ViewBuilder
-    private func content(_ list: [BridgePlaylistListRow], canCreate: Bool) -> some View {
-        if list.isEmpty {
+    private func content(_ list: BridgePlaylistList, canCreate: Bool) -> some View {
+        if list.count == 0 {
             if canCreate {
                 IosContentUnavailable(Text("No playlists yet")) { newPlaylist }
                     .iosFillsScreen()
@@ -94,7 +94,8 @@ public struct PlaylistsScreenContainer: View {
         }
         else {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(list, id: \.id) { playlist in
+                ForEach(list.playlists, id: \.playlist.id) { row in
+                    let playlist = row.playlist
                     IosLibraryRow(
                         title: playlist.name,
                         subtitle: FactList.joined([

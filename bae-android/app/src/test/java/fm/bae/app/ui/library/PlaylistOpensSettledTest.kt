@@ -37,7 +37,7 @@ import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
 import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistHeadSnapshot
-import uniffi.bae_bridge.BridgePlaylistListRow
+import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PlaylistEntriesSubscription
@@ -145,10 +145,10 @@ class PlaylistOpensSettledTest {
             )
 
         override fun subscribePlaylists(): PlaylistsSubscription {
-            val answers = Channel<List<BridgePlaylistListRow>>(Channel.UNLIMITED)
-            core.later { answers.trySend(listOf(BridgeFixtures.playlistRow(head.summary.id, head.summary.name))) }
+            val answers = Channel<BridgePlaylistList>(Channel.UNLIMITED)
+            core.later { answers.trySend(BridgeFixtures.playlistList(BridgeFixtures.playlistRow(head.summary.id, head.summary.name))) }
             return object : PlaylistsSubscription(NoHandle) {
-                override suspend fun next(): List<BridgePlaylistListRow> = answers.receive()
+                override suspend fun next(): BridgePlaylistList = answers.receive()
 
                 override suspend fun cancel() {
                     answers.close(BridgeException.Cancelled())
