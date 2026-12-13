@@ -45,7 +45,7 @@
 .bae-i-row { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; color: var(--text-primary); text-align: start; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-i-row-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); }
 .bae-i-row-off { opacity: var(--opacity-off); }
-.bae-i-row-icon { flex: none; display: flex; color: var(--accent); }
+.bae-i-row-icon { flex: none; display: flex; justify-content: center; width: var(--size-lead-ios); color: var(--accent); }
 /* A person's picture leads the row. A status chip follows the title. */
 .bae-i-row-lead { flex: none; display: flex; }
 .bae-i-row-title .bae-chip { margin-left: var(--space-related); vertical-align: middle; }

@@ -252,6 +252,7 @@ private struct LeadView: View {
                 Image(systemName: name)
                     .themeIcon(.medium)
                     .foregroundStyle(Theme.accent)
+                    .frame(width: ThemeSize.lead)
                     .accessibilityHidden(true)
             case .avatar(let initials, let picture):
                 Avatar(initials: initials, picture: picture, size: ThemeSize.rowArtwork)
