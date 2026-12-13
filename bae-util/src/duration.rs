@@ -116,14 +116,9 @@ impl SeekBarClocks {
     }
     /// The elapsed position and the countdown an iPhone shows together.
     pub fn elapsed_and_remaining(position_ms: i64, duration_ms: Option<u64>) -> PositionClocks {
-        let elapsed = DurationClock::playback_position(position_ms, duration_ms);
-        let remaining = duration_ms.map(|duration| {
-            if position_ms < 0 {
-                elapsed
-            } else {
-                DurationClock::remaining(position_ms, duration)
-            }
-        });
+        let elapsed = Self::new(position_ms, duration_ms, false).leading;
+        let remaining =
+            duration_ms.map(|duration| Self::new(position_ms, Some(duration), true).leading);
         PositionClocks { elapsed, remaining }
     }
 }

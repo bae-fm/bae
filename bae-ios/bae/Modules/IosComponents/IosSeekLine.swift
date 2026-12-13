@@ -79,7 +79,6 @@ final class IosSeekLineView: UIView {
     private struct ClockWords {
         let seconds: ClockSeconds
         let played: String
-        let remaining: String
     }
 
     private struct Seeking {
@@ -240,7 +239,8 @@ final class IosSeekLineView: UIView {
     private func showTimes() {
         guard let following else {
             clockWords = nil
-            show(played: "", remaining: "")
+            elapsed.show("")
+            left.show("")
             slider.value = 0
             slider.accessibilityValue = nil
             return
@@ -252,23 +252,15 @@ final class IosSeekLineView: UIView {
         let clocks = bridgeElapsedAndRemaining(positionMs: positionMs, durationMs: line.durationMs)
         let words = ClockWords(
             seconds: seconds,
-            played: playedText.text(for: clocks.elapsed),
-            remaining: remainingText.text(for: clocks.remaining)
+            played: playedText.text(for: clocks.elapsed)
         )
         if clockWords?.played != words.played {
             slider.value = Float(bar.share ?? 0)
             slider.accessibilityValue = words.played
             elapsed.show(words.played)
         }
-        if clockWords?.remaining != words.remaining {
-            left.show(words.remaining)
-        }
         clockWords = words
-    }
-
-    private func show(played: String, remaining: String) {
-        elapsed.show(played)
-        left.show(remaining)
+        left.show(remainingText.text(for: clocks.remaining))
     }
 
     private func share(at point: CGPoint) -> Double {
