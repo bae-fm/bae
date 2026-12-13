@@ -293,18 +293,10 @@ mirror_enum! {
 impl crate::types::BridgeCandidateLiveState {
     pub(crate) fn from_core(live: bae_import::CandidateLiveState) -> Self {
         let offers = live.offers();
-        let bae_import::CandidateLiveState { facts, actions: _, standing } = live;
-        let bae_import::TriageRuntimeFacts { identification: _, import } = facts;
-        let needs_you = match standing {
-            Some(bae_import::PendingStanding::NeedsYou { reason }) => {
-                Some(crate::types::BridgeNeedsYouReason::from_core(reason))
-            }
-            _ => None,
-        };
         Self {
-            import: import.map(crate::types::BridgeImportStep::from_core),
+            import: live.facts.import.map(crate::types::BridgeImportStep::from_core),
             offers: offers.into_iter().map(crate::types::BridgeSelectionOffer::from_core).collect(),
-            needs_you,
+            needs_you: live.needs_you().map(crate::types::BridgeNeedsYouReason::from_core),
         }
     }
 }

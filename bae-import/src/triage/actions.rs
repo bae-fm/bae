@@ -1,4 +1,6 @@
-use super::{IdentificationStatus, PendingStanding, TriagePlacement, TriageRuntimeFacts};
+use super::{
+    IdentificationStatus, NeedsYouReason, PendingStanding, TriagePlacement, TriageRuntimeFacts,
+};
 
 /// Commands offered for a candidate at its current lifecycle position —
 /// every one a candidate can take, so every surface that acts on candidates
@@ -105,6 +107,14 @@ impl CandidateLiveState {
     /// one row, each able to run.
     pub fn offers(&self) -> Vec<super::SelectionOffer> {
         row_offers(&self.actions)
+    }
+
+    /// Why the candidate is waiting for the person, when it is in Needs you.
+    pub fn needs_you(&self) -> Option<NeedsYouReason> {
+        match &self.standing {
+            Some(PendingStanding::NeedsYou { reason }) => Some(*reason),
+            _ => None,
+        }
     }
 }
 
