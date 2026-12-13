@@ -477,11 +477,12 @@ pub fn draft_release_edit_tracks_on(
     sql: &impl bae_store::ReadStatements,
     layout: &super::layout::LibraryLayout,
 ) -> Result<Vec<DbReleaseEditRow>, DbError> {
+    let (applied, mediums, places) = layout.basis.clone().into_bindings();
     let params = DraftEditorTracksParams {
         release: layout.release_id.clone(),
-        applied: layout.applied,
-        mediums: layout.mediums.clone(),
-        places: layout.places.clone(),
+        applied,
+        mediums,
+        places,
         moves: layout.moves.clone(),
         edits: layout.edits.clone(),
     };

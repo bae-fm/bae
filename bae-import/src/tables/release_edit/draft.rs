@@ -9,7 +9,7 @@ use super::form_assignments::assignment_rows;
 use super::*;
 use crate::tables::draft_rows::{assignment_kind_column, assignments_of, decoded};
 use crate::{AlbumPick, RawTrackEdit, TrackPersonAssignments};
-use bae_records::records::layout::LibraryLayout;
+use bae_records::records::layout::{LayoutBasis, LibraryLayout};
 
 /// One form track as `:form_tracks` binds it.
 #[derive(serde::Serialize)]
@@ -23,7 +23,6 @@ struct FormTrackJson<'a> {
 /// applied values, and each list as a JSON array.
 pub(super) struct FormParams {
     pub(super) release: String,
-    pub(super) applied: bool,
     /// Whether the form links the release to records of its own, an
     /// apply's or none, in place of the release's.
     pub(super) relinked: bool,
@@ -35,10 +34,8 @@ pub(super) struct FormParams {
     pub(super) track_people: String,
     /// The form's tracks, as [`FormDraftTrackRows`] binds them.
     pub(super) form_tracks: String,
-    /// The applied catalog's mediums and places, and the discs picked for
-    /// CUE sheets, as the layout binds them.
-    pub(super) mediums: String,
-    pub(super) places: String,
+    pub(super) basis: LayoutBasis,
+    /// The discs picked for CUE sheets, as the layout binds them.
     pub(super) moves: String,
     /// What the form does to the release's CUE sheets and tracks, as the
     /// sheet files' and the layout's reads bind it.
@@ -72,7 +69,13 @@ impl FormParams {
                 kind: assignment_kind_column(&track.person_assignments),
             })
             .collect();
-        let applied = form.applied.as_ref();
+        let basis = match &form.applied {
+            Some(draft) => LayoutBasis::Applied {
+                mediums: mediums_json(draft, "a release editor's applied mediums")?,
+                places: places_json(draft, "a release editor's applied track places")?,
+            },
+            None => LayoutBasis::Stored,
+        };
         let (pick_kind, pick_album) = match &form.album_pick {
             AlbumPick::Records => ("records", None),
             AlbumPick::New => ("new", None),
@@ -80,14 +83,12 @@ impl FormParams {
         };
         Ok(Self {
             release: form.release_id.clone(),
-            applied: form.applied.is_some(),
             relinked: form.records.is_some(),
             linked: form.records.as_ref().is_some_and(|records| !records.is_empty()),
             album_people: json(&album_people, "a release editor's album artists")?,
             track_people: json(&track_people, "a release editor's track artists")?,
             form_tracks: json(&form_tracks, "a release editor's tracks")?,
-            mediums: mediums_json(applied, "a release editor's applied mediums")?,
-            places: places_json(applied, "a release editor's applied track places")?,
+            basis,
             moves: moves_json(
                 form.sheet_places
                     .iter()
@@ -107,9 +108,7 @@ impl FormParams {
     pub(super) fn layout(&self) -> LibraryLayout {
         LibraryLayout {
             release_id: self.release.clone(),
-            applied: self.applied,
-            mediums: self.mediums.clone(),
-            places: self.places.clone(),
+            basis: self.basis.clone(),
             moves: self.moves.clone(),
             edits: self.edits.clone(),
         }

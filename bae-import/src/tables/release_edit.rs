@@ -106,9 +106,7 @@ impl ImportTables {
                     &sql,
                     &bae_records::records::layout::LibraryLayout {
                         release_id: release_id.clone(),
-                        applied: false,
-                        mediums: "[]".to_owned(),
-                        places: "[]".to_owned(),
+                        basis: bae_records::records::layout::LayoutBasis::Stored,
                         moves: "[]".to_owned(),
                         edits: bae_records::records::sheet_files::NO_SHEET_EDITS.to_owned(),
                     },

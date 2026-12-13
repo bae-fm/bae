@@ -21,7 +21,7 @@ impl ImportTables {
         &self,
         redrawn: &crate::pane::RedrawnDraft,
     ) -> Result<ReleaseLayout, DbError> {
-        let draft = Some(&redrawn.draft);
+        let draft = &redrawn.draft;
         let carving: Vec<_> = redrawn
             .draft
             .tracks

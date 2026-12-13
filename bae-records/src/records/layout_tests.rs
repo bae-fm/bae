@@ -80,9 +80,7 @@ fn plain(sides: &[u8]) -> Vec<(Option<bae_types::pressing::Medium>, u8)> {
 fn moved(moves: String) -> LibraryLayout {
     LibraryLayout {
         release_id: RELEASE_A.to_owned(),
-        applied: false,
-        mediums: "[]".to_owned(),
-        places: "[]".to_owned(),
+        basis: LayoutBasis::Stored,
         moves,
         edits: "{}".to_owned(),
     }

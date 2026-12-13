@@ -170,11 +170,12 @@ fn album_artists_of(
 
 fn tracks_read(form: &ReleaseEditForm) -> Result<EditorTracksParams, DbError> {
     let form = FormParams::of(form)?;
+    let (applied, mediums, places) = form.basis.into_bindings();
     Ok(EditorTracksParams {
         release: form.release,
-        applied: form.applied,
-        mediums: form.mediums,
-        places: form.places,
+        applied,
+        mediums,
+        places,
         moves: form.moves,
         edits: form.edits,
         album_people: form.album_people,
@@ -203,12 +204,8 @@ fn tracks_of(
 
 fn files_read(form: &ReleaseEditForm) -> Result<EditorFileRowsParams, DbError> {
     let form = FormParams::of(form)?;
-    Ok(EditorFileRowsParams {
-        release: form.release,
-        applied: form.applied,
-        mediums: form.mediums,
-        edits: form.edits,
-    })
+    let (applied, mediums, _) = form.basis.into_bindings();
+    Ok(EditorFileRowsParams { release: form.release, applied, mediums, edits: form.edits })
 }
 
 fn files_of(

@@ -386,9 +386,7 @@ async fn files_for_edits(db: &Store, edits: SheetEdits) -> Vec<DbCarriedFile> {
 fn stored_layout(edits: &str) -> LibraryLayout {
     LibraryLayout {
         release_id: RELEASE_A.to_owned(),
-        applied: false,
-        mediums: "[]".to_owned(),
-        places: "[]".to_owned(),
+        basis: crate::records::layout::LayoutBasis::Stored,
         moves: "[]".to_owned(),
         edits: edits.to_owned(),
     }

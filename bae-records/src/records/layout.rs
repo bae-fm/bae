@@ -35,23 +35,39 @@ pub struct ReleaseLayout {
 
 /// A release editor's layout of its release's tracks, as
 /// [`ReleaseLaidPlaces`](super::layout_fragments::ReleaseLaidPlaces) binds
-/// it: the release, whether the layout starts from `mediums` and `places`
-/// (an applied catalog's) rather than the release's own, the sides picked for
+/// it: the release, the layout's source, the sides picked for
 /// CUE sheets (`moves`), and what the form does to the sheets (`edits`, the
 /// JSON object of a [`SheetEdits`](super::sheet_files::SheetEdits)), from
 /// which the layout works out the tracks a save deletes and adds.
 #[derive(Debug, Clone)]
 pub struct LibraryLayout {
     pub release_id: String,
-    pub applied: bool,
-    /// `[{position, carrier, sides}]`, the applied catalog's mediums.
-    pub mediums: String,
-    /// `[{track_id, medium, side, number, stated_length_ms, position}]`, the
-    /// applied catalog's places, in playing order.
-    pub places: String,
+    pub basis: LayoutBasis,
     /// `[{sheet_file_id, medium, side}]`.
     pub moves: String,
     pub edits: String,
+}
+
+/// Where the editor starts when laying out a saved release's tracks.
+#[derive(Debug, Clone)]
+pub enum LayoutBasis {
+    Stored,
+    Applied {
+        /// `[{position, carrier, sides}]`, the applied catalog's mediums.
+        mediums: String,
+        /// `[{track_id, medium, side, number, stated_length_ms, position}]`, in playing order.
+        places: String,
+    },
+}
+
+impl LayoutBasis {
+    /// The flag and documents the layout statements bind.
+    pub fn into_bindings(self) -> (bool, String, String) {
+        match self {
+            Self::Stored => (false, "[]".to_owned(), "[]".to_owned()),
+            Self::Applied { mediums, places } => (true, mediums, places),
+        }
+    }
 }
 
 /// An import draft's layout, which is no release's: its mediums and the
@@ -166,11 +182,12 @@ pub fn laid_out_on(
     sql: &impl bae_store::ReadStatements,
     layout: &LibraryLayout,
 ) -> Result<LaidRelease, DbError> {
+    let (applied, mediums, places) = layout.basis.clone().into_bindings();
     let statement = LaidReleaseLayoutParams {
         release: layout.release_id.clone(),
-        applied: layout.applied,
-        mediums: layout.mediums.clone(),
-        places: layout.places.clone(),
+        applied,
+        mediums,
+        places,
         moves: layout.moves.clone(),
         edits: layout.edits.clone(),
     };

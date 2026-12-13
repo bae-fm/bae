@@ -38,13 +38,13 @@ pub(super) fn json(value: &impl serde::Serialize, what: &str) -> Result<String, 
     serde_json::to_string(value).map_err(|error| DbError::encode(what, error))
 }
 
-/// The mediums of `draft` as `:mediums` binds them; `None` binds none.
+/// The mediums of `draft` as `:mediums` binds them.
 pub(super) fn mediums_json<Binding>(
-    draft: Option<&crate::ReleaseDraft<Binding>>,
+    draft: &crate::ReleaseDraft<Binding>,
     what: &str,
 ) -> Result<String, DbError> {
     let mediums: Vec<_> = draft
-        .map_or(&[][..], |draft| draft.mediums.as_slice())
+        .mediums
         .iter()
         .enumerate()
         .map(|(index, medium)| MediumJson {
@@ -57,13 +57,13 @@ pub(super) fn mediums_json<Binding>(
 }
 
 /// The places of `draft`'s tracks, in playing order, as `:places` binds
-/// them; `None` binds none.
+/// them.
 pub(super) fn places_json<Binding>(
-    draft: Option<&crate::ReleaseDraft<Binding>>,
+    draft: &crate::ReleaseDraft<Binding>,
     what: &str,
 ) -> Result<String, DbError> {
     let places: Vec<_> = draft
-        .map_or(&[][..], |draft| draft.tracks.as_slice())
+        .tracks
         .iter()
         .enumerate()
         .map(|(position, track)| PlaceJson {
