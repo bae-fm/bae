@@ -85,7 +85,6 @@ bae_swift_test_library(
         "MacMatchCode.swift",
         "MacMenu.swift",
         "MacMenuItem.swift",
-        "MacModal.swift",
         "MacModalHeader.swift",
         "MacMoreMenu.swift",
         "MacNarrowedOut.swift",

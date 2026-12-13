@@ -93,7 +93,6 @@ extension ShotScene {
             macMatchCodeScenes,
             macMenuScenes,
             macMenuItemScenes,
-            macModalScenes,
             macModalHeaderScenes,
             macMoreMenuScenes,
             macNarrowedOutScenes,

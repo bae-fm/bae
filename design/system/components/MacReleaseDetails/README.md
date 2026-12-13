@@ -1,6 +1,6 @@
 # MacReleaseDetails
 
-The Details sheet's content, drawn in a `MacModal` 1100pt wide, in two columns 24pt apart, with 24pt around them: the content starts level with the top of Done, which is in the sheet's top right corner.
+The Details sheet's content, drawn in a large `MacSheet` 1100pt wide, in two columns 24pt apart, with 24pt around them: the content starts level with the top of Done, which is in the sheet's top right corner.
 
 **Left column, 300pt wide:** the cover at 300pt, then the links that describe the release (`catalogs`, comma-separated, listed in the order the caller gives), drawn by `MacSiteLinks`.
 

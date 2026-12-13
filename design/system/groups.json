@@ -207,7 +207,6 @@
             "components": [
               "MacSheet",
               "MacSheetFooter",
-              "MacModal",
               "MacModalHeader",
               "MacPopover"
             ]

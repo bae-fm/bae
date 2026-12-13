@@ -98,8 +98,8 @@ export declare function MacMenuItem(props: MacMenuItemProps): React.ReactElement
 export interface MacDisclosureProps { label?: string; open?: boolean; children?: React.ReactNode }
 export declare function MacDisclosure(props: MacDisclosureProps): React.ReactElement;
 
-/** A sheet: title, divider, content, and a MacSheetFooter last. overlay dims what is under it and sits it at the top. onPanel, with overlay, hangs the sheet from a panel over the window, such as MacModal's: its dimming covers the window's lights, the window under the panel takes the same grey beneath the panel, and the close button stays on. */
-export interface MacSheetProps { title?: string; message?: string; overlay?: boolean; onPanel?: boolean; width?: number; children?: React.ReactNode }
+/** A sheet: title, divider, content, and a MacSheetFooter last. overlay dims what is under it and sits it at the top. height makes a large sheet (an editor or a gallery): a fixed width and height with no padding. nested, with overlay, hangs the sheet from the sheet under it, which is drawn first with dimmed, and dims only that sheet. dimmed lays macOS's grey over the face of a sheet another hangs from. */
+export interface MacSheetProps { title?: string; message?: string; overlay?: boolean; nested?: boolean; dimmed?: boolean; width?: number; height?: number; children?: React.ReactNode }
 export declare function MacSheet(props: MacSheetProps): React.ReactElement;
 
 /** A sheet's buttons, on the right. split puts the first child on the left. */
@@ -395,7 +395,6 @@ export declare function MacNarrowedOut(props: { count?: number; shown?: boolean 
 /** A line of words under a found pressing's row. */
 export declare function MacPressingNote(props: { warning?: boolean; children?: React.ReactNode }): React.ReactElement;
 export declare function MacImportBulk(props: { count?: number; ready?: number; running?: string; cloud?: boolean; to?: 'This Mac' | 'Cloud' }): React.ReactElement;
-export declare function MacModal(props: { width?: number; height?: number; children?: React.ReactNode }): React.ReactElement;
 export declare function MacModalHeader(props: { title: string; subtitle?: string; large?: boolean; children?: React.ReactNode }): React.ReactElement;
 export declare function MacCoverGallery(props: { title?: string; album?: string; files?: string; embedded?: string; catalogs?: string; cover?: string; selected?: string; remote?: 'unlinked' | 'fetching' | 'failed'; scrolled?: string }): React.ReactElement;
 export declare function MacLightbox(props: { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string; state?: 'loading' | 'failed'; details?: boolean }): React.ReactElement;
@@ -599,7 +598,7 @@ export declare function AndroidQRScanner(props: { instructions?: string; width?:
 /** The camera's picture in the Scan a code sheet: starting, camera access off, no camera, or the picture. */
 export declare function MacQRScanner(props: { state?: 'starting' | 'denied' | 'unavailable' | 'camera' }): React.ReactElement;
 
-/** The Details sheet's content, for a MacModal: the album's title and artist, then the release's facts, catalogs and files at the left and its credits at the right. */
+/** The Details sheet's content, for a large MacSheet: the album's title and artist, then the release's facts, catalogs and files at the left and its credits at the right. */
 export interface ReleaseDetailsProps { title: string; artist?: string; /** "label|value" entries separated by semicolons. */ release?: string; /** Catalog names, comma-separated, each a link. */ catalogs?: string; /** "name|role|tracks" entries; no tracks: the credit covers every track. */ musicians?: string; /** "title|composers|tracks" entries; "+" starts a part of the work above. */ works?: string; production?: string; other?: string; /** Names with no page, comma-separated, drawn as plain text. */ plain?: string; /** The link drawn under the pointer. */ hover?: string }
 export interface MacSiteLinksProps { /** Site names, comma-separated, in order. */ links?: string }
 export declare function MacSiteLinks(props: MacSiteLinksProps): React.ReactElement;

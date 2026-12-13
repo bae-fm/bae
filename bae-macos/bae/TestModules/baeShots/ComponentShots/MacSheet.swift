@@ -20,11 +20,34 @@ extension ShotScene {
             attachedCloudHomeSheet()
         },
         ShotScene(
-            id: "mac.component.sheet.on-a-panel",
+            id: "mac.component.sheet.large",
+            size: largeRowSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            ShotStage(
+                OverWindow.attachedSheet(
+                    largeSheet(),
+                    over: Rectangle().fill(Theme.background)
+                )
+            )
+            .awaitingSheet()
+        },
+        ShotScene(
+            id: "mac.component.sheet.nested",
             size: sheetRowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            panelCloudHomeSheet()
+            ShotStage(
+                OverWindow.attachedSheet(
+                    cloudHomeSheet()
+                        .sheet(isPresented: .constant(true)) {
+                            cloudHomeSheet()
+                                .background { DisableSheetAnimation() }
+                        },
+                    over: Rectangle().fill(Theme.background)
+                )
+            )
+            .awaitingSheetOnSheet()
         },
         component("mac.component.sheet.without-scrim", width: 600, height: 240)
         {
@@ -59,22 +82,18 @@ extension ShotScene {
         .awaitingSheet()
     }
 
-    /// The cloud home sheet hung from a panel that covers a window drawn in
-    /// the background colour, as a sheet hangs from a modal's panel.
-    @MainActor
-    private static func panelCloudHomeSheet() -> ShotStage {
-        ShotStage(
-            Rectangle().fill(Theme.background)
-                .macLayers([
-                    MacLayer(id: "panel") {
-                        OverWindow.attachedSheet(
-                            cloudHomeSheet(),
-                            over: Color.clear
-                        )
-                    }
-                ])
-        )
-        .awaitingModalSheet()
+    /// The cell of the large row: 300 points tall.
+    private static let largeRowSize = CGSize(width: 874, height: 300)
+
+    /// The default row's sheet as a large sheet: its content at a fixed size,
+    /// with no title and no padding.
+    private static func largeSheet() -> some View {
+        VStack(spacing: 0) {
+            PreviewSlot("Content")
+            cloudHomeFooter()
+        }
+        .frame(width: 460, height: 200, alignment: .top)
+        .background(Theme.surfaceElevated)
     }
 
     /// The sheet the default row shows.
@@ -82,10 +101,15 @@ extension ShotScene {
         MacSheet("Set up a cloud home", width: 460) {
             PreviewSlot("Content")
         } footer: {
-            MacSheetFooter {
-                MacButton("Cancel") {}
-                MacButton("Set up", kind: .primary) {}
-            }
+            cloudHomeFooter()
+        }
+    }
+
+    /// The buttons of the cloud home sheet.
+    private static func cloudHomeFooter() -> some View {
+        MacSheetFooter {
+            MacButton("Cancel") {}
+            MacButton("Set up", kind: .primary) {}
         }
     }
 }

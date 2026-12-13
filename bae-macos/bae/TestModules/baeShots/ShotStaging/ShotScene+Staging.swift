@@ -235,15 +235,6 @@ extension ShotStage {
             isDrawn(host) && host.window?.attachedSheet?.attachedSheet != nil
         }
     }
-
-    /// This stage, drawn once a modal's panel over the window holds its
-    /// attached sheet.
-    func awaitingModalSheet() -> ShotStage {
-        ShotStage(view, isReady: isReady) { host in
-            let panels = host.window?.childWindows ?? []
-            return isDrawn(host) && panels.contains { $0.attachedSheet != nil }
-        }
-    }
 }
 
 /// Turns off AppKit's sheet animation as SwiftUI puts the content in its window.

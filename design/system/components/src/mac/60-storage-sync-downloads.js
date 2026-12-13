@@ -16,7 +16,7 @@
   function MacStorageWindow(props) {
     var isType = function (c, t) { var p = inner(c); return p && p.type === t; };
     // A sheet or an alert over the window is drawn last, as the window's own child, so its scrim covers the whole window.
-    var isModal = function (c) { var p = inner(c); return p && (p.type === MacAlert || p.type === MacModal || p.type === MacSidePause || (p.type === MacSheet && !!p.props.overlay)); };
+    var isModal = function (c) { var p = inner(c); return p && (p.type === MacAlert || p.type === MacSidePause || (p.type === MacSheet && !!p.props.overlay)); };
     var all = kids(props.children);
     var k = all.filter(function (c) { return !isModal(c); });
     var table = k.filter(function (c) { return isType(c, MacTable); });
