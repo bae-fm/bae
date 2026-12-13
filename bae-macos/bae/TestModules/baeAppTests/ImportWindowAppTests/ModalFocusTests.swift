@@ -31,6 +31,9 @@ struct ModalFocusTests {
     final class Presented {
         var layers: [MacLayer] = []
         var systemSheet = false
+        /// The Change cover sheet, a system sheet on the window, while it is
+        /// open.
+        var changeCover: AnyView?
         var alert = false
     }
 
@@ -54,6 +57,14 @@ struct ModalFocusTests {
                     content: { Button("Inside") {} },
                     footer: { EmptyView() }
                 )
+            }
+            .sheet(
+                isPresented: Binding(
+                    get: { presented.changeCover != nil },
+                    set: { if !$0 { presented.changeCover = nil } }
+                )
+            ) {
+                presented.changeCover
             }
             .macAlert(isPresented: $presented.alert) {
                 (
@@ -100,6 +111,7 @@ struct ModalFocusTests {
             catch { failure = error }
             presented.layers = []
             presented.systemSheet = false
+            presented.changeCover = nil
             try await SnapshotTestSupport.untilSheet(
                 on: window,
                 attached: false
@@ -161,11 +173,11 @@ struct ModalFocusTests {
         }
     }
 
-    func sheetLayer() -> MacLayer {
-        MacLayer(id: "sheet") {
+    func modalLayer() -> MacLayer {
+        MacLayer(id: "modal") {
             MacModal(onDismiss: {}) {
                 VStack {
-                    Text(verbatim: "Edit release")
+                    Text(verbatim: "Modal")
                     Button("Inside") {}
                 }
                 .frame(width: 300, height: 200)
@@ -202,42 +214,30 @@ struct ModalFocusTests {
         }
     }
 
-    /// The Change cover sheet, which opens on its lightbox when
-    /// `opensOnLightbox`.
-    private func changeCoverLayer(opensOnLightbox: Bool) -> MacLayer {
+    /// The Change cover sheet, open on its lightbox.
+    private func changeCoverOnLightbox() -> AnyView {
         let tests = CoverLightboxTests()
         let front = tests.remote("Front")
         let booklet = tests.remote("Booklet")
-        return MacLayer(id: "change cover") {
-            MacModal(onDismiss: {}) {
-                FocusedGallery(
-                    content: tests.gallery(
-                        remote: [front, booklet],
-                        files: []
-                    )
-                ) { content, onFocus in
-                    MacCoverGallery(
-                        content: content,
-                        onFocus: onFocus,
-                        selectedCover: front.selection,
-                        lightboxLoad: LightboxImageLoad(),
-                        opensOnLightbox: opensOnLightbox,
-                        onSelect: { _ in },
-                        onDone: {}
-                    )
-                }
-                .frame(width: 960, height: 600)
+        return AnyView(
+            FocusedGallery(
+                content: tests.gallery(
+                    remote: [front, booklet],
+                    files: []
+                )
+            ) { content, onFocus in
+                MacCoverGallery(
+                    content: content,
+                    onFocus: onFocus,
+                    selectedCover: front.selection,
+                    lightboxLoad: LightboxImageLoad(),
+                    opensOnLightbox: true,
+                    onSelect: { _ in },
+                    onDone: {}
+                )
             }
-        }
-    }
-
-    @Test("A sheet in the window keeps Tab and VoiceOver inside")
-    func sheet() async throws {
-        try await withHost { window, host, presented in
-            presented.layers = [sheetLayer()]
-            _ = try await LayerPanels.top(modals)
-            try await checkFocusInside(window, host: host, layer: "sheet")
-        }
+            .frame(width: 960, height: 600)
+        )
     }
 
     @Test("The document viewer keeps Tab and VoiceOver inside")
@@ -258,24 +258,26 @@ struct ModalFocusTests {
         }
     }
 
-    @Test("The Change cover sheet keeps Tab and VoiceOver inside")
-    func changeCover() async throws {
-        try await withHost { window, host, presented in
-            presented.layers = [changeCoverLayer(opensOnLightbox: false)]
-            _ = try await LayerPanels.top(modals)
-            try await checkFocusInside(window, host: host, layer: "cover")
-        }
-    }
-
     @Test("The Change cover sheet's lightbox keeps Tab and VoiceOver inside")
     func changeCoverLightbox() async throws {
         try await withHost { window, host, presented in
-            presented.layers = [changeCoverLayer(opensOnLightbox: true)]
-            _ = try await LayerPanels.top(modals, count: 2)
+            presented.changeCover = changeCoverOnLightbox()
+            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
+            _ = try await LayerPanels.top(modals)
             try await checkFocusInside(
                 window,
                 host: host,
                 layer: "cover lightbox"
+            )
+            let sheet = window.attachedSheet
+            presented.changeCover = nil
+            try await SnapshotTestSupport.untilSheet(
+                on: window,
+                attached: false
+            )
+            #expect(
+                await holds { modals.layerPanels.isEmpty },
+                "the lightbox outlived its sheet: \(left(over: sheet))"
             )
         }
     }
@@ -295,5 +297,16 @@ struct ModalFocusTests {
             return true
         }
         catch { return false }
+    }
+}
+
+extension ModalFocusTests {
+    /// What each layer still up sits over, after `sheet` closed.
+    fileprivate func left(over sheet: NSWindow?) -> [String] {
+        modals.layerPanels.map { panel in
+            let parent = modals.parent(of: panel)
+            return
+                "over the sheet: \(parent === sheet), hung from: \(String(describing: parent?.sheetParent)), visible: \(parent?.isVisible ?? false)"
+        }
     }
 }

@@ -17,7 +17,7 @@ extension ModalFocusTests {
         try await withHost { window, _, presented in
             autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
             #expect(await holds { NSApp.isActive }, "the app is active")
-            presented.layers = [sheetLayer()]
+            presented.layers = [modalLayer()]
             let panel = try await LayerPanels.top(modals)
             #expect(modals.parent(of: panel) === window)
             #expect(panel.frame == window.frame)
@@ -67,7 +67,7 @@ extension ModalFocusTests {
     func stackWithdrawsTopDown() async throws {
         try await withHost { window, _, presented in
             autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
-            presented.layers = [sheetLayer(), documentLayer()]
+            presented.layers = [modalLayer(), documentLayer()]
             try await SnapshotTestSupport.untilWindows {
                 modals.layerPanels.count == 2
             }
@@ -83,7 +83,7 @@ extension ModalFocusTests {
             #expect(modals.parent(of: alert) === panels[1])
             #expect(await holds { alert.isKeyWindow })
 
-            presented.layers = [sheetLayer()]
+            presented.layers = [modalLayer()]
             #expect(
                 await holds { modals.panels == [panels[0]] },
                 "the alert and the layer over it are withdrawn"
@@ -102,7 +102,7 @@ extension ModalFocusTests {
     )
     func closingTheWindowWithdrawsItsEntries() async throws {
         try await withHost { window, _, presented in
-            presented.layers = [sheetLayer(), documentLayer()]
+            presented.layers = [modalLayer(), documentLayer()]
             _ = try await LayerPanels.top(modals, count: 2)
             presented.alert = true
             try await SnapshotTestSupport.untilWindows {

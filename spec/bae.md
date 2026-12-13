@@ -7697,7 +7697,9 @@ them. The keyboard shortcuts of the window under one stop answering, and the
 main menu's commands answer as before. A click on the window of one of them
 brings bae forward.
 A Mac alert dims the whole window behind it, title bar included, and so does a
-sheet that bae draws, such as a modal, and the side pause. A
+sheet that bae draws, such as a modal, and the side pause. An alert
+raised from a sheet, such as Unpin's from Storage, sits at the top of the
+window, as every alert does, and dims the window and the sheet. A
 sheet that macOS presents as a system sheet, such as Enter code on the welcome
 window, adds no dimming of its own: the window behind it shows only the
 dimming macOS draws.

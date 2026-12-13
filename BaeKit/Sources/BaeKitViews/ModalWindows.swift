@@ -3,7 +3,10 @@ import BaeKitServices
 
 #if canImport(AppKit)
     import AppKit
+    import OSLog
     import SwiftUI
+
+    private let logger = Logger.bae("ModalWindows")
 
     /// A borderless clear panel that takes the keyboard, so an alert's
     /// buttons answer Return and Escape. It does not activate the app: an
@@ -146,18 +149,7 @@ import BaeKitServices
         place: @escaping @MainActor () -> Void
     ) -> [NSObjectProtocol] {
         let center = NotificationCenter.default
-        var observers: [NSObjectProtocol] = []
-        for name in [
-            NSWindow.didResizeNotification, NSWindow.didMoveNotification,
-        ] {
-            observers.append(
-                center.addObserver(
-                    forName: name,
-                    object: parent,
-                    queue: .main
-                ) { _ in MainActor.assumeIsolated { place() } }
-            )
-        }
+        var observers = placeOnChange(of: parent, place: place)
         observers.append(
             center.addObserver(
                 forName: NSWindow.didBecomeKeyNotification,
@@ -172,6 +164,22 @@ import BaeKitServices
         return observers
     }
 
+    /// Runs `place` each time `window` moves or resizes. Returns the
+    /// observers.
+    func placeOnChange(
+        of window: NSWindow,
+        place: @escaping @MainActor () -> Void
+    ) -> [NSObjectProtocol] {
+        [NSWindow.didResizeNotification, NSWindow.didMoveNotification]
+            .map {
+                NotificationCenter.default.addObserver(
+                    forName: $0,
+                    object: window,
+                    queue: .main
+                ) { _ in MainActor.assumeIsolated { place() } }
+            }
+    }
+
     /// Shows what modal presentations of bae's own draw as windows over a
     /// window: alerts and layers. Each entry is a child panel of the window
     /// under it, which is the top entry over the presenting window, or the
@@ -181,7 +189,8 @@ import BaeKitServices
     ///
     /// - An alert's panel sits at the top centre of its parent, over a scrim
     ///   window that dims the whole parent, title bar included, and takes the
-    ///   pointer.
+    ///   pointer. Over a sheet, the panel sits at the top centre of the window
+    ///   the sheet hangs from, and the scrim dims that window and the sheet.
     /// - A layer's panel covers the frame of the view that presents it,
     ///   follows that frame, and draws the layer's whole content, scrim
     ///   included.
@@ -293,19 +302,24 @@ import BaeKitServices
             Self.configure(panel, showing: host, over: parent)
             let shield = ScrimWindow(over: parent)
 
+            // An alert over a sheet sits at the top of the window the sheets
+            // hang from, as an alert over the window itself does. The sheet
+            // can come up after the alert does, and AppKit moves it as it
+            // attaches it, so each placing reads where the sheet hangs now.
             let place: @MainActor () -> Void = {
                 [weak panel, weak parent] in
-                guard let panel, let parent else { return }
+                guard let panel, let root = parent?.sheetRoot else { return }
                 panel.setFrameOrigin(
                     NSPoint(
-                        x: parent.frame.midX - panel.frame.width / 2,
-                        y: parent.frame.maxY - panel.frame.height
+                        x: root.frame.midX - panel.frame.width / 2,
+                        y: root.frame.maxY - panel.frame.height
                     )
                 )
             }
             let observers =
                 keepWith(parent: parent, panel: panel, place: place)
                 + [dropWhenClosed(parent: parent, id: id)]
+                + dropWhenSheetEnds(parent: parent, id: id)
 
             shown.append(
                 Shown(
@@ -361,6 +375,7 @@ import BaeKitServices
             let observers =
                 keepWith(parent: parent, panel: panel, place: place)
                 + [dropWhenClosed(parent: parent, id: id)]
+                + dropWhenSheetEnds(parent: parent, id: id)
             shown.append(
                 Shown(
                     id: id,
@@ -377,24 +392,6 @@ import BaeKitServices
             if !model.shown {
                 withCountedAnimation(.easeInOut(duration: 0.2)) {
                     model.shown = true
-                }
-            }
-        }
-
-        /// Withdraws the entry `id` when its parent window closes, since a
-        /// closed window gives the keyboard to nothing and an entry over it
-        /// would stay in the stack for good.
-        private func dropWhenClosed(
-            parent: NSWindow,
-            id: UUID
-        ) -> NSObjectProtocol {
-            NotificationCenter.default.addObserver(
-                forName: NSWindow.willCloseNotification,
-                object: parent,
-                queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    _ = self?.withdraw(id: id, returningKey: false)
                 }
             }
         }
@@ -490,6 +487,113 @@ import BaeKitServices
                 return true
             }
             return hadKey
+        }
+    }
+
+    extension NSWindow {
+        /// The window at the bottom of the sheets this window hangs from:
+        /// this window when it hangs from none.
+        public var sheetRoot: NSWindow {
+            var window = self
+            while let parent = window.sheetParent { window = parent }
+            return window
+        }
+    }
+
+    // MARK: - When an entry's parent goes
+
+    extension ModalWindows {
+        /// Withdraws the entry `id` when its parent window closes, since a
+        /// closed window gives the keyboard to nothing and an entry over it
+        /// would stay in the stack for good.
+        private func dropWhenClosed(
+            parent: NSWindow,
+            id: UUID
+        ) -> NSObjectProtocol {
+            NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification,
+                object: parent,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    _ = self?.withdraw(id: id, returningKey: false)
+                }
+            }
+        }
+
+        /// Withdraws the entry `id` when `parent` is a sheet and the window
+        /// it hangs from ends it. SwiftUI takes a sheet it dismisses off the
+        /// screen without closing it, so an entry over the sheet would stay in
+        /// the stack for good. A sheet that leaves the screen while it stays
+        /// attached, as when the person minimizes its window, keeps its
+        /// entries.
+        private func dropWhenSheetEnds(
+            parent: NSWindow,
+            id: UUID
+        ) -> [NSObjectProtocol] {
+            [
+                SheetEnd(of: parent) { [weak self] in
+                    _ = self?.withdraw(id: id, returningKey: false)
+                }
+            ]
+        }
+    }
+
+    /// Calls `ended` when the window a sheet hangs from ends the sheet. A
+    /// view can present an entry over its sheet's window before AppKit
+    /// attaches the sheet, so the watch starts when AppKit shows the window
+    /// attached; a window that never hangs from another never calls it.
+    @MainActor
+    private final class SheetEnd: NSObject {
+        private let ended: @MainActor () -> Void
+        private var shown: NSKeyValueObservation?
+        nonisolated(unsafe) private var end: NSObjectProtocol?
+
+        init(of sheet: NSWindow, ended: @escaping @MainActor () -> Void) {
+            self.ended = ended
+            super.init()
+            shown = sheet.observe(\.isVisible, options: [.initial, .new]) {
+                [weak self] sheet, change in
+                guard change.newValue == true else { return }
+                MainActor.assumeIsolated { self?.watch(sheet) }
+            }
+        }
+
+        deinit {
+            if let end { NotificationCenter.default.removeObserver(end) }
+        }
+
+        /// Starts watching for the end of `sheet`, once it hangs from a
+        /// window.
+        private func watch(_ sheet: NSWindow) {
+            guard end == nil else { return }
+            guard let hungFrom = sheet.sheetParent else {
+                // A window that is no sheet, such as the main window, hangs
+                // from none; a sheet hangs from its window once AppKit shows
+                // it.
+                if sheet.isSheet {
+                    logger.debug(
+                        "Sheet window \(sheet.windowNumber) shows hung from no window; no end to watch"
+                    )
+                }
+                return
+            }
+            end = NotificationCenter.default.addObserver(
+                forName: NSWindow.didEndSheetNotification,
+                object: hungFrom,
+                queue: .main
+            ) { [weak self, weak sheet, weak hungFrom] _ in
+                MainActor.assumeIsolated {
+                    // The window posts this for each sheet it ends, so the
+                    // watch goes on while its own sheet still hangs from the
+                    // window.
+                    if let sheet, let hungFrom, hungFrom.sheets.contains(sheet)
+                    {
+                        return
+                    }
+                    self?.ended()
+                }
+            }
         }
     }
 
