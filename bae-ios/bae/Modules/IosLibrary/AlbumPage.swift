@@ -84,7 +84,7 @@ struct AlbumPage<Notice: View>: View {
                         cover: shown.cover.map(ImageContent.libraryImage),
                         releases: choices.showsReleaseChoices
                             ? IosAlbumReleaseChoice(
-                                names: choices.releases.map(\.name.text),
+                                names: choices.releases.map(\.displayName),
                                 shown: Int(choices.shownReleaseIndex),
                                 pick: { onPickRelease(choices.releases[$0].id) }
                             ) : nil,

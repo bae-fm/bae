@@ -1,18 +1,6 @@
 import BaeKit
 import Foundation
 
-/// One release as the album page's release picker lists it.
-public struct ReleaseChoice: Identifiable, Sendable {
-    public let id: String
-    /// What the picker calls the release, in the current locale.
-    public let displayName: String
-
-    public init(bridge: BridgeReleaseChoice) {
-        id = bridge.id
-        displayName = bridge.name.text
-    }
-}
-
 /// What an album page's four reads last returned together, each as the bridge
 /// gave it: the album's head, the choices among its releases, the shown
 /// release and the shown release's tracks.
@@ -49,7 +37,7 @@ public struct AlbumDetail: Sendable {
     /// How the page shows the album's ratings, and who gave them.
     public let rating: BridgeAlbumRating
     /// The album's releases in album order, the primary release first.
-    public let releases: [ReleaseChoice]
+    public let releases: [BridgeReleaseChoice]
     /// The release the page shows: the one that holds the track its request
     /// named, else the one its request chose while the album holds it, else
     /// the primary release.
@@ -74,7 +62,7 @@ public struct AlbumDetail: Sendable {
     public init(page: AlbumPageValue) {
         album = page.head.album
         rating = page.head.rating
-        releases = page.choices.releases.map(ReleaseChoice.init(bridge:))
+        releases = page.choices.releases
         shownRelease = ReleaseDetail(bridge: page.release)
         shownReleaseIndex = Int(page.choices.shownReleaseIndex)
         shownReleaseCanBecomePrimary = page.choices.shownReleaseCanBecomePrimary

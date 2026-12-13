@@ -94,6 +94,7 @@ baekit_swift_library(
         "BridgeRater+Text.swift",
         "BridgeRatingSystem+Title.swift",
         "BridgeReleaseArea+Text.swift",
+        "BridgeReleaseChoice+DisplayName.swift",
         "BridgeReleaseName+Text.swift",
         "BridgeReleaseStorageAction+Transfer.swift",
         "BridgeRendererKind+ProductName.swift",
