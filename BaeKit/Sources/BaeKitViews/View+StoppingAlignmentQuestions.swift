@@ -13,7 +13,7 @@ extension View {
 
 /// Gives its one view the proposal and the place it gets, and no alignment
 /// guide.
-private struct UnguidedLayout: Layout {
+private struct UnguidedLayout: GuidelessLayout {
     func sizeThatFits(
         proposal: ProposedViewSize,
         subviews: Subviews,
@@ -29,26 +29,6 @@ private struct UnguidedLayout: Layout {
         cache: inout ()
     ) {
         only(subviews).place(at: bounds.origin, proposal: proposal)
-    }
-
-    func explicitAlignment(
-        of guide: HorizontalAlignment,
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGFloat? {
-        nil
-    }
-
-    func explicitAlignment(
-        of guide: VerticalAlignment,
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGFloat? {
-        nil
     }
 
     /// The one view the layout wraps.

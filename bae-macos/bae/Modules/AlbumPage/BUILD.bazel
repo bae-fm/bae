@@ -3,12 +3,13 @@ load("//bazel/macos:swift.bzl", "bae_swift_library")
 bae_swift_library(
     name = "AlbumPage",
     srcs = [
-        "AlbumDetailView.swift",
         "AlbumDetailView+Picking.swift",
         "AlbumDetailView+Playlists.swift",
         "AlbumDetailView+Rating.swift",
+        "AlbumDetailView.swift",
         "AlbumMenu.swift",
-        "DetailStacks.swift",
+        "LeadingColumn.swift",
+        "LeadingRow.swift",
         "MacAlbumHeader.swift",
         "MacAlbumPanel.swift",
         "MacDetailsCredits.swift",
@@ -19,6 +20,7 @@ bae_swift_library(
         "MacStorageBand.swift",
         "MacStorageState.swift",
         "MacTrackColumns.swift",
+        "MeasuredSizes.swift",
         "ReleaseEditorSheet.swift",
         "ReleaseStorageSheet.swift",
         "TrackRowView.swift",

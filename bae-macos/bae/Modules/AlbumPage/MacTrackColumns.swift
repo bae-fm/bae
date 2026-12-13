@@ -126,8 +126,9 @@ struct MacTrackColumns: View {
 
 /// A column of track rows, each `rowHeight` tall and as wide as the column,
 /// one under another. The column's height and each row's place follow from
-/// the number of rows, so the layout asks no row its size.
-private struct TrackColumnLayout: Layout {
+/// the number of rows, so the layout asks no row its size, and it gives no
+/// guide, so its parent asks no row where its guides are.
+private struct TrackColumnLayout: GuidelessLayout {
     let rowHeight: CGFloat
 
     func sizeThatFits(
@@ -157,27 +158,5 @@ private struct TrackColumnLayout: Layout {
                 proposal: row
             )
         }
-    }
-
-    /// The column gives no guide of its own, so its parent asks no row
-    /// where its guides are.
-    func explicitAlignment(
-        of guide: HorizontalAlignment,
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGFloat? {
-        nil
-    }
-
-    func explicitAlignment(
-        of guide: VerticalAlignment,
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGFloat? {
-        nil
     }
 }

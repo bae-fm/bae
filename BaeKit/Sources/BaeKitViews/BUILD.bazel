@@ -21,6 +21,7 @@ baekit_swift_library(
         "ErrorDetailsAlert.swift",
         "FieldNote.swift",
         "FlowLayout.swift",
+        "GuidelessLayout.swift",
         "Heart.swift",
         "LaunchProblemNotices.swift",
         "LayerAnimations.swift",
