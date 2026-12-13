@@ -83,7 +83,8 @@ private struct WindowSizedSheet: NSViewRepresentable {
 
     private final class SizingView: NSView {
         private let size: @Sendable (CGSize) -> CGSize
-        private var observers: [NSObjectProtocol] = []
+        private var sheetResizes: WindowNoticeWatch?
+        private var rootResizes: WindowNoticeWatch?
         private var shown: NSKeyValueObservation?
         private weak var watchedWindow: NSWindow?
 
@@ -108,12 +109,12 @@ private struct WindowSizedSheet: NSViewRepresentable {
         /// its content, and whenever the window the sheets hang from
         /// resizes.
         private func follow() {
-            observers.forEach(NotificationCenter.default.removeObserver)
-            observers = []
+            sheetResizes = nil
+            rootResizes = nil
             shown = nil
             watchedWindow = nil
             guard let sheet = window else { return }
-            refitOnResize(of: sheet)
+            sheetResizes = refitOnResize(of: sheet)
             shown = sheet.observe(\.isVisible, options: [.initial, .new]) {
                 [weak self] _, change in
                 guard change.newValue == true else { return }
@@ -122,16 +123,8 @@ private struct WindowSizedSheet: NSViewRepresentable {
         }
 
         /// Fits the sheet again each time `window` resizes.
-        private func refitOnResize(of window: NSWindow) {
-            observers.append(
-                NotificationCenter.default.addObserver(
-                    forName: NSWindow.didResizeNotification,
-                    object: window,
-                    queue: .main
-                ) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.fit() }
-                }
-            )
+        private func refitOnResize(of window: NSWindow) -> WindowNoticeWatch {
+            WindowNoticeWatch(of: window) { [weak self] _ in self?.fit() }
         }
 
         private func fit() {
@@ -146,7 +139,7 @@ private struct WindowSizedSheet: NSViewRepresentable {
             let host = sheet.sheetRoot
             if watchedWindow !== host {
                 watchedWindow = host
-                refitOnResize(of: host)
+                rootResizes = refitOnResize(of: host)
             }
             let fitted = size(host.frame.size)
             guard sheet.contentLayoutRect.size != fitted else { return }
