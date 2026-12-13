@@ -27,6 +27,9 @@ public final class SidePaneMotion {
     /// nil from the toggle until the window or a view that moves with the
     /// pane first needs it.
     private var begin: CFTimeInterval?
+    /// How many of the window's springs of the pane have not ended: a toggle
+    /// while the pane moves adds one that runs beside the one before.
+    private var runningSprings = 0
     /// How many views in the content area move on the compositor with the
     /// pane.
     private var compositorViews = 0
@@ -41,6 +44,13 @@ public final class SidePaneMotion {
     public func toggled() {
         serial += 1
         begin = nil
+        runningSprings += 1
+    }
+
+    /// Core Animation ran the completion of one of the window's springs of
+    /// the pane.
+    public func springEnded() {
+        runningSprings -= 1
     }
 
     /// The time the springs of the last toggle begin, read once for the
@@ -57,11 +67,7 @@ public final class SidePaneMotion {
 
     /// Whether the springs of the last toggle still run, which a view that
     /// took no part in the toggle asks when it builds while they run.
-    public var isMoving: Bool {
-        guard let begin else { return true }
-        return CACurrentMediaTime() < begin
-            + QueuePanelMotion.spring.settlingDuration
-    }
+    public var isMoving: Bool { runningSprings > 0 }
 
     /// A view that moves with the pane on the compositor is in the window,
     /// or leaves it.

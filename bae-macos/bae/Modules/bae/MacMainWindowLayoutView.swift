@@ -52,8 +52,6 @@ final class MacMainWindowLayoutView: NSView {
     /// Whether the pane was open, or opening, at the last layout; nil before
     /// the first.
     private var laidOutShown: Bool?
-    /// How many of the pane's springs have not ended.
-    private var paneSprings = 0
     /// Whether the section follows the pane's layer frame by frame in the
     /// slide that runs: decided when the slide starts, by whether the content
     /// area has a view that moves on the compositor, so a section that
@@ -150,7 +148,6 @@ final class MacMainWindowLayoutView: NSView {
         laidOutShown = sidePaneShown
         if toggled {
             motion.toggled()
-            paneSprings += 1
             slideFollows = !motion.contentMovesOnCompositor
         }
         applyRoots(parts, opening: toggled && sidePaneShown)
@@ -165,7 +162,7 @@ final class MacMainWindowLayoutView: NSView {
         // The window lays out for where the pane ends. A section that is not
         // on the compositor follows the pane's layer frame by frame.
         let paneX = sidePaneShown ? width - MacSidePaneLayout.width : width
-        let follows = paneSprings > 0 && slideFollows
+        let follows = motion.isMoving && slideFollows
         let contentWidth = follows ? min(width, shownPaneX) : paneX
         let wasPaneX = queuePanel.frame.minX
         let finalFills =
@@ -265,8 +262,8 @@ final class MacMainWindowLayoutView: NSView {
     /// One of the pane's springs has ended; once none is left the pane is at
     /// rest: a closed pane unmounts, and the section takes its width.
     private func paneSpringEnded() {
-        paneSprings -= 1
-        guard paneSprings == 0 else { return }
+        motion.springEnded()
+        guard !motion.isMoving else { return }
         needsLayout = true
         layoutSubtreeIfNeeded()
         fills.settle()
@@ -297,7 +294,7 @@ final class MacMainWindowLayoutView: NSView {
             titleHeight = nil
             nowPlayingHeight = nil
         }
-        let paneShows = sidePaneShown || paneSprings > 0
+        let paneShows = sidePaneShown || motion.isMoving
         if opening, appliedPaneMounted != true, paneMountWait == nil {
             // The run loop commits this layout before it waits, and calls the
             // link only after it waits.
