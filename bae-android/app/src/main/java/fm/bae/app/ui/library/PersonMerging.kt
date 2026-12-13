@@ -22,12 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.data.ListPageState
-import fm.bae.app.data.LiveQueryState
+import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonMergePageStore
 import fm.bae.app.data.PersonMergeSearch
-import fm.bae.app.displayError
 import fm.bae.app.namesLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -51,7 +51,6 @@ import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePreview
 import uniffi.bae_bridge_people.BridgeMergeSection
 import uniffi.bae_bridge_people.BridgePersonHead
-import uniffi.bae_bridge_shared.BridgeException
 
 /** The width the board gives the merge dialog, which holds the preview. */
 private val MERGE_DIALOG_WIDTH = 360.dp
@@ -186,14 +185,14 @@ internal fun PersonMergeDialog(
     var kept by remember(person.personId, otherId) { mutableStateOf(BridgeKeptName.THIS) }
     val read =
         rememberPersonRead(session, person.personId, "a merge preview", listOf(otherId)) {
-            it.mergePreview(person.personId, otherId)
+            it.peopleArea.mergePreview(person.personId, otherId)
         }
     AndroidDialog(
         onDismissRequest = onDismiss,
         personMergeParts(
             personName = person.name,
             otherName = other.found.artist.name,
-            read = read.queryState,
+            read = { read.state },
             onRetry = read::watch,
             kept = kept,
             onKeep = { kept = it },
@@ -212,15 +211,17 @@ internal fun PersonMergeDialog(
 fun personMergeParts(
     personName: String,
     otherName: String,
-    read: LiveQueryState<BridgeMergePreview?>,
+    read: () -> LiveValue<BridgeMergePreview?>?,
     onRetry: () -> Unit,
     kept: BridgeKeptName,
     onKeep: (BridgeKeptName) -> Unit,
     onMerge: () -> Unit,
     onDismiss: () -> Unit,
-): DialogParts =
-    DialogParts(
-        title = stringResource(R.string.artist_merge_confirm_title, personName, otherName),
+): DialogParts {
+    val title = stringResource(R.string.artist_merge_confirm_title, personName, otherName)
+    val shown = read()
+    return DialogParts(
+        title = title,
         message = stringResource(R.string.artist_merge_confirm_message),
         width = MERGE_DIALOG_WIDTH,
         action = DialogAction(stringResource(R.string.artist_merge_action), onMerge),
@@ -230,16 +231,16 @@ fun personMergeParts(
                 modifier = Modifier.padding(vertical = ThemeSpace.related),
                 verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             ) {
-                when (read) {
-                    LiveQueryState.Waiting -> {}
+                when (shown) {
+                    null -> {}
 
-                    is LiveQueryState.Failed -> {
-                        MergePreviewFailure(read.error, onRetry)
+                    is LiveValue.Failed -> {
+                        MergePreviewFailure(shown.error, onRetry)
                     }
 
-                    is LiveQueryState.Answered -> {
+                    is LiveValue.Current -> {
                         val keptName = if (kept == BridgeKeptName.THIS) personName else otherName
-                        read.value?.let { MergePreviewOf(it, keptName) }
+                        shown.value?.let { MergePreviewOf(it, keptName) }
                     }
                 }
                 AndroidRadio(personName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })
@@ -247,6 +248,7 @@ fun personMergeParts(
             }
         },
     )
+}
 
 /** The preview card trio for [preview]: the merged page has the sections and picture core gives it. */
 @Composable
@@ -269,16 +271,13 @@ private fun MergePreviewOf(
 /** Why the merge preview could not be read. */
 @Composable
 private fun MergePreviewFailure(
-    error: BridgeException,
+    error: DisplayError,
     onRetry: () -> Unit,
 ) {
-    val context = LocalContext.current
-    remember(context, error) { context.displayError(error) }?.let {
-        AndroidNotice(
-            it,
-            look = NoticeLook.QUIET,
-            action = it.retryAction(onClick = onRetry),
-            modifier = Modifier.countsLayout("MergePreviewFailure"),
-        )
-    }
+    AndroidNotice(
+        error,
+        look = NoticeLook.QUIET,
+        action = error.retryAction(onClick = onRetry),
+        modifier = Modifier.countsLayout("MergePreviewFailure"),
+    )
 }

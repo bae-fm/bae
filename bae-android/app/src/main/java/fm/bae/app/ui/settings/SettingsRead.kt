@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import fm.bae.app.ErrorDisplays
-import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.rememberScreenScope
@@ -38,11 +37,6 @@ class SettingsRead<Value>(
             val displayedFailure = failure?.let(errors::display)
             return displayedFailure?.let { LiveValue.Failed(it) } ?: read.shown?.let { LiveValue.Current(it.value) }
         }
-
-    val queryState: LiveQueryState<Value>
-        get() =
-            failure?.let { LiveQueryState.Failed(it) } ?: read.shown?.let { LiveQueryState.Answered(it.value) }
-                ?: LiveQueryState.Waiting
 
     val value: Value? get() = (state as? LiveValue.Current)?.value
 

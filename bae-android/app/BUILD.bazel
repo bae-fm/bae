@@ -290,7 +290,6 @@ android_unit_tests(
             "native_libs": ["//bazel/android:host_bridge"],
         },
         "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
-        "PersonMergeDialogTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "RobolectricRunnerGuardTest": {
             "data": glob(["src/test*/**/*.kt"]),
             "jvm_flags": ["-Dbae.testSources=bae-android/app/src"],

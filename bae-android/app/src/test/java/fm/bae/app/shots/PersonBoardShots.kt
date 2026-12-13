@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
-import fm.bae.app.data.LiveQueryState
+import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonRow
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
@@ -169,7 +169,7 @@ class PersonBoardShots : BaeBoardShot() {
                     personMergeParts(
                         personName = "Mara Quill",
                         otherName = "Mara Quil",
-                        read = LiveQueryState.Answered(mergePreview()),
+                        read = { LiveValue.Current(mergePreview()) },
                         onRetry = {},
                         kept = BridgeKeptName.THIS,
                         onKeep = {},
