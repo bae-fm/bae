@@ -78,17 +78,20 @@ pub fn repo_root() -> PathBuf {
     crate_folder().parent().expect("a crate's folder is in the repo's top folder").to_path_buf()
 }
 
-/// `path`, a file or folder committed to the repo, made absolute with its `.`
-/// and `..` parts resolved by name. Panics naming the path, and how to get it
-/// back, when the checkout lacks it, and panics when `path` is outside the
-/// repo. Links are not followed: Bazel gives a test the repo's files as links
-/// in its runfiles.
+/// `path`, a file or folder committed to the repo, absolute or relative to
+/// the running test's [`crate_folder`], made absolute with its `.` and `..`
+/// parts resolved by name. cargo starts a test in its crate's folder and Bazel
+/// in its runfiles' top, so a relative path is taken from the crate's folder,
+/// not the working folder. Panics naming the path, and how to get it back,
+/// when the checkout lacks it, and panics when `path` is outside the repo.
+/// Links are not followed: Bazel gives a test the repo's files as links in its
+/// runfiles.
 #[expect(
     clippy::disallowed_methods,
     reason = "file system: a test reads the fixture files committed to the repo, which no library holds"
 )]
 fn committed_path(path: &Path) -> PathBuf {
-    let absolute = std::env::current_dir().expect("a test has a working folder").join(path);
+    let absolute = crate_folder().join(path);
     let mut resolved = PathBuf::new();
     for component in absolute.components() {
         match component {
