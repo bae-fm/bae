@@ -22,7 +22,7 @@ extension ShotScene {
             "mac.component.site-links.every-catalog",
             height: 260,
             [
-                ("MusicBrainz", .musicbrainz), ("Discogs", .discogs),
+                ("MusicBrainz", .website), ("Discogs", .discogs),
                 ("AllMusic", .allmusic), ("Apple Music", .applemusic),
                 ("Bandcamp", .bandcamp), ("Deezer", .deezer),
                 ("Genius", .genius), ("Musik-Sammler", .musiksammler),
