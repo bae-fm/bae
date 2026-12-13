@@ -24,6 +24,14 @@ class CodeGroupTransformationTest {
     }
 
     @Test
+    fun pastedSupplementaryCharactersCountOnceInAGroup() {
+        val result = CodeGroupTransformation.filter(AnnotatedString("AB😀C-D"))
+        assertEquals("AB😀C D", result.text.text)
+        assertEquals(5, result.offsetMapping.originalToTransformed(6))
+        assertEquals(5, result.offsetMapping.transformedToOriginal(6))
+    }
+
+    @Test
     fun cursorKeepsItsPlaceAmongTheShownCharacters() {
         val result = CodeGroupTransformation.filter(AnnotatedString("CVR1RESTOR"))
         val offsets = result.offsetMapping

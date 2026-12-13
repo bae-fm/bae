@@ -30,6 +30,32 @@ impl BridgeRestoreCodeShare {
     }
 }
 
+/// A code field's display text and cursor positions in UTF-16 units.
+#[derive(Clone, uniffi::Record)]
+pub struct BridgeCodeEditorText {
+    pub text: String,
+    pub original_to_display: Vec<u64>,
+    pub display_to_original: Vec<u64>,
+}
+
+#[uniffi::export]
+pub fn bridge_code_editor_text(code: String) -> BridgeCodeEditorText {
+    let shown = bae_members::membership::code_editor_text(&code);
+    BridgeCodeEditorText {
+        text: shown.text,
+        original_to_display: shown
+            .original_to_display
+            .into_iter()
+            .map(|offset| offset as u64)
+            .collect(),
+        display_to_original: shown
+            .display_to_original
+            .into_iter()
+            .map(|offset| offset as u64)
+            .collect(),
+    }
+}
+
 /// A step closing or removing the open library runs, in the order they run.
 /// Mirrors `bae_app_base::ClosingStep`, after the desktop's own first
 /// step.

@@ -55,12 +55,57 @@ fn masked_groups(grouped: &str) -> Vec<String> {
 /// A code in groups of four, its prefix (`CVR1`) the first: how the code to
 /// type or copy shows and prints. [`entered`] reads it back.
 pub fn grouped(code: &str) -> String {
-    let compact: Vec<char> = code.chars().filter(|c| *c != '-' && !c.is_whitespace()).collect();
-    compact
-        .chunks(GROUP)
-        .map(|group| group.iter().collect::<String>())
-        .collect::<Vec<_>>()
-        .join(" ")
+    display_characters(code).map(|(character, _)| character).collect()
+}
+
+/// A code editor's grouped text and the cursor positions it maps in both directions.
+/// Each index and position counts UTF-16 units, including the end of each string.
+pub struct CodeEditorText {
+    pub text: String,
+    pub original_to_display: Vec<usize>,
+    pub display_to_original: Vec<usize>,
+}
+
+pub fn code_editor_text(code: &str) -> CodeEditorText {
+    let mut text = String::new();
+    let mut original_to_display = vec![0];
+    let mut display_to_original = vec![0];
+    let mut original_end = 0;
+    let mut display_end = 0;
+    for (character, source) in display_characters(code) {
+        text.push(character);
+        if let Some(start) = source {
+            // Removed separators leave the cursor at the end of the preceding character.
+            original_to_display.resize(start + 1, display_end);
+            for unit in 1..=character.len_utf16() {
+                original_to_display.push(display_to_original.len());
+                display_to_original.push(start + unit);
+            }
+            original_end = start + character.len_utf16();
+            display_end = display_to_original.len() - 1;
+        } else {
+            display_to_original.push(original_end);
+        }
+    }
+    original_to_display.resize(code.encode_utf16().count() + 1, display_end);
+    CodeEditorText { text, original_to_display, display_to_original }
+}
+
+/// The characters of a displayed code and their original offsets. The spaces
+/// between groups have no corresponding character in the original string.
+fn display_characters(code: &str) -> impl Iterator<Item = (char, Option<usize>)> + '_ {
+    let mut offset = 0;
+    code.chars()
+        .filter_map(move |character| {
+            let original = offset;
+            offset += character.len_utf16();
+            (character != '-' && !character.is_whitespace()).then_some((character, original))
+        })
+        .enumerate()
+        .flat_map(|(index, (character, original))| {
+            let space = (index != 0 && index.is_multiple_of(GROUP)).then_some((' ', None));
+            space.into_iter().chain(std::iter::once((character, Some(original))))
+        })
 }
 
 /// A code as a person entered it, typed or pasted, ready to decode: with the

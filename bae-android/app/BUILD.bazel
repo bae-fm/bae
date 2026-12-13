@@ -285,9 +285,11 @@ android_unit_tests(
         for test_class, path, _ in APP_TEST_CLASSES
         if path.startswith("src/test/java/fm/bae/app/core/")
     } | {
+        "AndroidTextField": {"native_libs": ["//bazel/android:host_bridge"]},
         "CastPinBoardShots": {
             "native_libs": ["//bazel/android:host_bridge"],
         },
+        "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "RobolectricRunnerGuardTest": {
             "data": glob(["src/test*/**/*.kt"]),
             "jvm_flags": ["-Dbae.testSources=bae-android/app/src"],
