@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import MacComponents
 import SwiftUI
 
 /// A grid slot the scroll can keep on top.
@@ -944,12 +945,12 @@ extension AlbumGridViewport {
     /// the person last scrolled to stays the one on top, so that the pane
     /// closing brings back what it opened over; with none yet, the slot on
     /// top now.
-    func paneMoves() {
+    func paneMoves(_ pane: SidePaneMotion) {
         if anchor == nil {
             anchorTopSlot()
             onAnchor()
         }
-        widthMoves(.pane)
+        widthMoves(.pane(pane))
     }
 
     /// A layout pass measured `screen`: the list's window fits it, once for

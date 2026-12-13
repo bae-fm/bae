@@ -253,13 +253,8 @@ extension AlbumGridDocumentView {
         switch start.old.kind {
         case .own:
             begin = CACurrentMediaTime()
-        case .pane:
-            guard let sidePane else {
-                preconditionFailure(
-                    "the grid began a side pane motion with no side pane"
-                )
-            }
-            begin = sidePane.beginTime()
+        case .pane(let pane):
+            begin = pane.beginTime()
         }
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,

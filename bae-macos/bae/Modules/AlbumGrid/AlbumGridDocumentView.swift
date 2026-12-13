@@ -221,19 +221,22 @@ extension AlbumGridDocumentView {
         // A pass that waits for its input lays nothing out, so the pane's
         // toggle in that time starts its motion in the first pass that does,
         // if the pane still moves.
-        let paneMoves =
-            sidePane.map { pane in
-                let toggled = seenToggles.map { $0 != pane.serial } ?? false
-                seenToggles = pane.serial
-                return toggled && pane.isMoving
-            } ?? false
+        let movingPane = sidePane.flatMap { pane in
+            let toggled = seenToggles.map { $0 != pane.serial } ?? false
+            seenToggles = pane.serial
+            return toggled && pane.isMoving ? pane : nil
+        }
         viewport.area = area
         probes.measure(
             &viewport.heights,
             cardWidth: metrics.cardWidth,
             hosted: hosted
         )
-        beginColumnChange(paneMoves: paneMoves, to: metrics, in: viewport)
+        beginColumnChange(
+            movingPane: movingPane,
+            to: metrics,
+            in: viewport
+        )
         let fit = fit(input, at: metrics, in: viewport)
         let rows = AlbumGridRows(fit: fit, heights: viewport.heights)
         viewport.lay(rows, of: fit.layout, albumPlace: input.albumPlace())
@@ -601,14 +604,14 @@ extension AlbumGridDocumentView {
     /// when the pane starts to move, else the grid's own spring when the
     /// width crosses a column count.
     private func beginColumnChange(
-        paneMoves: Bool,
+        movingPane: SidePaneMotion?,
         to metrics: AlbumGridMetrics,
         in viewport: AlbumGridViewport
     ) {
         guard pending == nil, viewport.rows != nil, let old = viewport.metrics
         else { return }
-        if paneMoves {
-            viewport.paneMoves()
+        if let movingPane {
+            viewport.paneMoves(movingPane)
         }
         else if old.columnCount != metrics.columnCount {
             viewport.widthMoves(.own)

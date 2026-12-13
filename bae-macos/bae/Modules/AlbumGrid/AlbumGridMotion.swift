@@ -11,8 +11,8 @@ enum AlbumGridMotion {
         /// column count.
         case own
         /// The side pane opening or closing, which runs on the pane's spring
-        /// and begin time.
-        case pane
+        /// and begins when the pane's motion says.
+        case pane(SidePaneMotion)
 
         static let detailSpring = Spring(response: 0.3, dampingRatio: 0.85)
 
