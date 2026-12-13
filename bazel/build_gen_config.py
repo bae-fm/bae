@@ -8,13 +8,17 @@ releases build them, and each bridge configuration is the
 `cargo rustc -p bae-bridge` command of one bridge script (bazel/bridge sets
 //bazel/config:bridge to it).
 
-Third-party crates come from two crate_universe repositories. `crates`, for
-`dev` and `app_lint`, reads the workspace itself. `crates_bridge`, for the
-bridge configurations, reads the manifest the generator writes
-(bazel/bridge-crates/Cargo.toml), which names every third-party crate of those
-configurations with exactly the features cargo turned on, per target triple,
-so the shipping bridge compiles no code that only the workspace's tests turn
-on.
+Third-party crates come from two crate_universe repositories, each reading a
+manifest the generator writes, which names every third-party crate of its
+configurations with the features cargo turned on, per target triple. `crates`
+(bazel/dev-crates/Cargo.toml) serves `dev`, `dev_linux`, `app_lint` and the
+phone host's configurations. `crates_bridge` (bazel/bridge-crates/Cargo.toml)
+serves the bridge configurations that an app ships, so the shipping bridge's
+own crates take no feature that only the workspace's tests turn on. `crates`
+also has every configuration's build tools (the proc macros, the build
+scripts' dependencies and the crates below them), each with the features that
+any configuration turns on, and `crates_bridge` takes its tools from it, so
+that tests and app builds compile each tool once.
 """
 
 import json
@@ -69,12 +73,13 @@ CONFIGS = [
             or (name == "bae-bridge" and feature != "default")
         ),
         edges="normal,build,dev",
+        universe_folder="bazel/dev-crates",
         what="every target of the workspace on this Mac",
     ),
     # `dev` for Linux, where a build under --config=box runs, its tests among
     # them: cargo builds some members differently there (the Mac's frameworks
-    # are no dependencies), so Linux is a configuration of its own. Its third-party crates are those of
-    # `dev` and `app_lint` for Linux as well.
+    # are no dependencies), so Linux is a configuration of its own. Its
+    # third-party crates come from `crates`, as `dev`'s do.
     Config(  # noqa: F821
         "dev_linux",
         ["x86_64-unknown-linux-gnu"],
@@ -108,9 +113,9 @@ CONFIGS = [
     ),
     _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh", **_SHIPPING),
     # The Android app's host tests load this one and no app ships it, so it
-    # takes the workspace's own crates, where coven has `test-utils`: its
-    # libraries keep their storage in memory. The shipping bridges' crates stay
-    # without that feature, which the Mac's would otherwise share with it.
+    # takes its third-party crates from `crates`, where coven has `test-utils`:
+    # its libraries keep their storage in memory. The shipping bridges' crates
+    # stay without that feature, which the Mac's would otherwise share with it.
     _bridge("phone_host", [HOST], "oauth-providers,cast", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
     # `phone_host` for Linux, where the box runs the Android app's host tests
     # under --config=box: its third-party crates for Linux, as `dev_linux`'s.

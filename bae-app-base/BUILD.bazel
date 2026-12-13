@@ -657,39 +657,9 @@ rust_library(
     }) + [
         ":build_script",
     ],
-    proc_macro_deps = select({
-        "//bazel/config:dev": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:dev_linux": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:macos": [
-            "@crates_bridge//:async-trait-0.1.92",
-        ],
-        "//bazel/config:macos_opt": [
-            "@crates_bridge//:async-trait-0.1.92",
-        ],
-        "//bazel/config:ios": [
-            "@crates_bridge//:async-trait-0.1.92",
-        ],
-        "//bazel/config:ios_opt": [
-            "@crates_bridge//:async-trait-0.1.92",
-        ],
-        "//bazel/config:android": [
-            "@crates_bridge//:async-trait-0.1.92",
-        ],
-        "//bazel/config:phone_host": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:phone_host_linux": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//bazel/config:app_lint": [
-            "@crates//:async-trait-0.1.92",
-        ],
-        "//conditions:default": [],
-    }),
+    proc_macro_deps = [
+        "@crates//:async-trait-0.1.92",
+    ],
     aliases = {},
     lint_config = ":lints",
 )

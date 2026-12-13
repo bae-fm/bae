@@ -411,10 +411,10 @@ rust_library(
             "@crates//:async-trait-0.1.92",
         ],
         "//bazel/config:macos": [
-            "@crates_bridge//:async-trait-0.1.92",
+            "@crates//:async-trait-0.1.92",
         ],
         "//bazel/config:macos_opt": [
-            "@crates_bridge//:async-trait-0.1.92",
+            "@crates//:async-trait-0.1.92",
         ],
         "//bazel/config:app_lint": [
             "@crates//:async-trait-0.1.92",

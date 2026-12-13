@@ -354,7 +354,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "ee7d4888345b248a5a6bff04eddbe7da85370a36",
+    commit = "6e110b88528becc6d981c9ce07be729c85d57064",
     remote = "https://github.com/bae-fm/coven",
 )
 
@@ -397,8 +397,9 @@ use_repo(
     bae_libvips = "libvips_macos",
 )
 
-# Every third-party crate: one repository for the workspace's own build and
-# one for the bridge's, which //tools/bazel-gen:gen writes from the manifests.
+# Every third-party crate: one repository for the workspace's own build, which
+# also has every build's tools, and one for the shipping bridges, both of which
+# //tools/bazel-gen:gen writes from the manifests.
 include("//bazel:crates.MODULE.bazel")
 
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)

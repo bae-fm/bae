@@ -55,7 +55,9 @@
 /bae-util/BUILD.bazel linguist-generated
 /bae-views/BUILD.bazel linguist-generated
 /bazel/bridge-crates/BUILD.bazel linguist-generated
+/bazel/dev-crates/BUILD.bazel linguist-generated
 /bazel/bridge-crates/Cargo.toml linguist-generated
+/bazel/dev-crates/Cargo.toml linguist-generated
 /bazel/check_packages.bzl linguist-generated
 /bazel/config/BUILD.bazel linguist-generated
 /bazel/config/features.bzl linguist-generated
@@ -63,9 +65,12 @@
 /bazel/fragment_steps.bzl linguist-generated
 /bazel/rust_targets.bzl linguist-generated
 /bazel/bridge-crates/Cargo.lock linguist-generated
+/bazel/dev-crates/Cargo.lock linguist-generated
 /bazel/bridge-crates/lib.rs linguist-generated
-# The Bazel repin (CARGO_BAZEL_REPIN=true) writes this lock.
+/bazel/dev-crates/lib.rs linguist-generated
+# The Bazel repin (CARGO_BAZEL_REPIN=true) writes these locks.
 /bazel/bridge-crates/cargo-bazel-lock.json linguist-generated
+/bazel/dev-crates/cargo-bazel-lock.json linguist-generated
 # The Gradle wrapper task writes these.
 /bae-android/gradlew linguist-generated
 /bae-android/gradlew.bat linguist-generated

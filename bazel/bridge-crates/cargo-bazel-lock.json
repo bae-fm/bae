@@ -1,5 +1,5 @@
 {
-  "checksum": "01dfb1f2e20a6c886ced814fde702c9fe343b040d17420b934b567c0eebde873",
+  "checksum": "57e38fba4b2b49195ef99add1fd3e40ab1de1432ae25965818ce3691b99c0538",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1785,6 +1785,9 @@
         "MIT"
       ],
       "name": "async-trait",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:async-trait-0.1.92"
+      },
       "package_url": "https://github.com/dtolnay/async-trait",
       "repository": {
         "Http": {
@@ -1843,6 +1846,9 @@
         "MIT"
       ],
       "name": "autocfg",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:autocfg-1.5.0"
+      },
       "package_url": "https://github.com/cuviper/autocfg",
       "repository": {
         "Http": {
@@ -2929,6 +2935,9 @@
         "Apache-2.0"
       ],
       "name": "aws-smithy-runtime-api-macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:aws-smithy-runtime-api-macros-1.1.0"
+      },
       "package_url": "https://github.com/smithy-lang/smithy-rs",
       "repository": {
         "Http": {
@@ -3672,6 +3681,9 @@
         "BSD-3-Clause"
       ],
       "name": "bindgen",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:bindgen-0.72.1"
+      },
       "package_url": "https://github.com/rust-lang/rust-bindgen",
       "repository": {
         "Http": {
@@ -3758,6 +3770,9 @@
         "BSD-3-Clause"
       ],
       "name": "bindgen",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:bindgen-0.73.2"
+      },
       "package_url": "https://github.com/rust-lang/rust-bindgen",
       "repository": {
         "Http": {
@@ -4518,6 +4533,9 @@
         "MIT"
       ],
       "name": "cc",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:cc-1.2.56"
+      },
       "package_url": "https://github.com/rust-lang/cc-rs",
       "repository": {
         "Http": {
@@ -5239,6 +5257,9 @@
         "MIT"
       ],
       "name": "cmake",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:cmake-0.1.57"
+      },
       "package_url": "https://github.com/rust-lang/cmake-rs",
       "repository": {
         "Http": {
@@ -5549,6 +5570,9 @@
         "MIT"
       ],
       "name": "const-random-macro",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:const-random-macro-0.1.16"
+      },
       "package_url": "https://github.com/tkaitchuck/constrandom",
       "repository": {
         "Http": {
@@ -5827,7 +5851,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -5984,7 +6008,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -6075,7 +6099,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -6142,7 +6166,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -6290,7 +6314,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -6333,7 +6357,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -6391,7 +6415,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -6566,7 +6590,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -6672,7 +6696,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -17980,6 +18004,9 @@
         "MIT"
       ],
       "name": "curve25519-dalek-derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:curve25519-dalek-derive-0.1.1"
+      },
       "package_url": "https://github.com/dalek-cryptography/curve25519-dalek",
       "repository": {
         "Http": {
@@ -18264,6 +18291,9 @@
         "MIT"
       ],
       "name": "darling_macro",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:darling_macro-0.24.1"
+      },
       "package_url": "https://github.com/TedDriggs/darling",
       "repository": {
         "Http": {
@@ -18833,6 +18863,9 @@
         "MIT"
       ],
       "name": "displaydoc",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:displaydoc-0.2.5"
+      },
       "package_url": "https://github.com/yaahc/displaydoc",
       "repository": {
         "Http": {
@@ -18863,6 +18896,9 @@
         "MIT-0"
       ],
       "name": "dunce",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:dunce-1.0.5"
+      },
       "package_url": "https://gitlab.com/kornelski/dunce",
       "repository": {
         "Http": {
@@ -20154,6 +20190,9 @@
         "MIT"
       ],
       "name": "fs_extra",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:fs_extra-1.3.0"
+      },
       "package_url": "https://github.com/webdesus/fs_extra",
       "repository": {
         "Http": {
@@ -20523,6 +20562,9 @@
         "MIT"
       ],
       "name": "futures-macro",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:futures-macro-0.3.34"
+      },
       "package_url": "https://github.com/rust-lang/futures-rs",
       "repository": {
         "Http": {
@@ -21200,6 +21242,9 @@
         "MIT"
       ],
       "name": "glob",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:glob-0.3.3"
+      },
       "package_url": "https://github.com/rust-lang/glob",
       "repository": {
         "Http": {
@@ -24892,6 +24937,9 @@
         "MIT"
       ],
       "name": "jni-macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:jni-macros-0.22.4"
+      },
       "package_url": "https://github.com/jni-rs/jni-rs",
       "repository": {
         "Http": {
@@ -25000,6 +25048,9 @@
         "MIT"
       ],
       "name": "jni-sys-macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:jni-sys-macros-0.4.1"
+      },
       "package_url": "https://github.com/jni-rs/jni-sys",
       "repository": {
         "Http": {
@@ -25800,6 +25851,9 @@
         "MIT"
       ],
       "name": "lofty_attr",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:lofty_attr-0.13.0"
+      },
       "package_url": "https://github.com/Serial-ATA/lofty-rs",
       "repository": {
         "Http": {
@@ -27830,6 +27884,9 @@
         "MIT"
       ],
       "name": "num_cpus",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:num_cpus-1.17.0"
+      },
       "package_url": "https://github.com/seanmonstar/num_cpus",
       "repository": {
         "Http": {
@@ -27926,6 +27983,9 @@
         "MIT"
       ],
       "name": "num_enum_derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:num_enum_derive-0.7.5"
+      },
       "package_url": "https://github.com/illicitonion/num_enum",
       "repository": {
         "Http": {
@@ -29187,7 +29247,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -29361,6 +29421,9 @@
         "MIT"
       ],
       "name": "paste",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:paste-1.0.15"
+      },
       "package_url": "https://github.com/dtolnay/paste",
       "repository": {
         "Http": {
@@ -29396,6 +29459,9 @@
         "MIT"
       ],
       "name": "pastey",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:pastey-0.2.3"
+      },
       "package_url": "https://github.com/as1100k/pastey",
       "repository": {
         "Http": {
@@ -29697,6 +29763,9 @@
         "MIT"
       ],
       "name": "pkg-config",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:pkg-config-0.3.33"
+      },
       "package_url": "https://github.com/rust-lang/pkg-config-rs",
       "repository": {
         "Http": {
@@ -30280,6 +30349,9 @@
         "Apache-2.0"
       ],
       "name": "prost-derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:prost-derive-0.14.4"
+      },
       "package_url": "https://github.com/tokio-rs/prost",
       "repository": {
         "Http": {
@@ -31195,6 +31267,9 @@
         "MIT"
       ],
       "name": "ref-cast-impl",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:ref-cast-impl-1.0.25"
+      },
       "package_url": "https://github.com/dtolnay/ref-cast",
       "repository": {
         "Http": {
@@ -32245,6 +32320,9 @@
         "Apache-2.0"
       ],
       "name": "rmcp-macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:rmcp-macros-3.9.0"
+      },
       "package_url": "https://github.com/modelcontextprotocol/rust-sdk/",
       "repository": {
         "Http": {
@@ -32656,6 +32734,9 @@
         "MIT"
       ],
       "name": "rustc_version",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:rustc_version-0.4.1"
+      },
       "package_url": "https://github.com/djc/rustc-version-rs",
       "repository": {
         "Http": {
@@ -33217,6 +33298,9 @@
         "MIT"
       ],
       "name": "rustversion",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:rustversion-1.0.22"
+      },
       "package_url": "https://github.com/dtolnay/rustversion",
       "repository": {
         "Http": {
@@ -33436,6 +33520,9 @@
         "MIT"
       ],
       "name": "schemars_derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:schemars_derive-1.2.1"
+      },
       "package_url": "https://github.com/GREsau/schemars",
       "repository": {
         "Http": {
@@ -33978,6 +34065,9 @@
         "MIT"
       ],
       "name": "serde_derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:serde_derive-1.0.230"
+      },
       "package_url": "https://github.com/serde-rs/serde",
       "repository": {
         "Http": {
@@ -35511,7 +35601,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -35616,7 +35706,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -35656,11 +35746,14 @@
         "Apache-2.0"
       ],
       "name": "sqlive-compose-macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:sqlive-compose-macros-0.1.0"
+      },
       "package_url": "https://github.com/bae-fm/coven",
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -35724,7 +35817,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -36540,6 +36633,9 @@
         "MIT"
       ],
       "name": "thiserror-impl",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:thiserror-impl-1.0.69"
+      },
       "package_url": "https://github.com/dtolnay/thiserror",
       "repository": {
         "Http": {
@@ -36583,6 +36679,9 @@
         "MIT"
       ],
       "name": "thiserror-impl",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:thiserror-impl-2.0.21"
+      },
       "package_url": "https://github.com/dtolnay/thiserror",
       "repository": {
         "Http": {
@@ -37118,6 +37217,9 @@
         "MIT"
       ],
       "name": "tokio-macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:tokio-macros-2.7.2"
+      },
       "package_url": "https://github.com/tokio-rs/tokio",
       "repository": {
         "Http": {
@@ -37928,6 +38030,9 @@
         "MIT"
       ],
       "name": "tracing-attributes",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:tracing-attributes-0.1.31"
+      },
       "package_url": "https://github.com/tokio-rs/tracing",
       "repository": {
         "Http": {
@@ -38832,6 +38937,9 @@
         "MPL-2.0"
       ],
       "name": "uniffi_internal_macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:uniffi_internal_macros-0.32.2"
+      },
       "package_url": "https://github.com/mozilla/uniffi-rs",
       "repository": {
         "Git": {
@@ -38903,6 +39011,9 @@
         "MPL-2.0"
       ],
       "name": "uniffi_macros",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:uniffi_macros-0.32.2"
+      },
       "package_url": "https://github.com/mozilla/uniffi-rs",
       "repository": {
         "Git": {
@@ -39567,6 +39678,9 @@
         "MIT"
       ],
       "name": "vcpkg",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:vcpkg-0.2.15"
+      },
       "package_url": "https://github.com/mcgoo/vcpkg-rs",
       "repository": {
         "Http": {
@@ -39596,6 +39710,9 @@
         "MIT"
       ],
       "name": "version_check",
+      "override_targets": {
+        "lib": "@@rules_rust++crate+crates//:version_check-0.9.5"
+      },
       "package_url": "https://github.com/SergioBenitez/version_check",
       "repository": {
         "Http": {
@@ -40676,7 +40793,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "ee7d4888345b248a5a6bff04eddbe7da85370a36"
+            "Rev": "6e110b88528becc6d981c9ce07be729c85d57064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -42504,6 +42621,9 @@
         "Unicode-3.0"
       ],
       "name": "yoke-derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:yoke-derive-0.8.4"
+      },
       "package_url": "https://github.com/unicode-org/icu4x",
       "repository": {
         "Http": {
@@ -43045,6 +43165,9 @@
         "Unicode-3.0"
       ],
       "name": "zerofrom-derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:zerofrom-derive-0.1.6"
+      },
       "package_url": "https://github.com/unicode-org/icu4x",
       "repository": {
         "Http": {
@@ -43225,6 +43348,9 @@
         "Unicode-3.0"
       ],
       "name": "zerovec-derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:zerovec-derive-0.11.7"
+      },
       "package_url": "https://github.com/unicode-org/icu4x",
       "repository": {
         "Http": {

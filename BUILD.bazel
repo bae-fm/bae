@@ -21,7 +21,6 @@ exports_files([
     "Cargo.lock",
     "MODULE.bazel",
     "owner-construction-check.toml",
-    "cargo-bazel-lock.json",
     "deny.toml",
     "rustfmt.toml",
 ])
