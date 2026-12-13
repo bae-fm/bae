@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -37,8 +36,6 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidIconButton
-import fm.bae.app.ui.components.AndroidMenu
-import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidPageHead
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.ButtonKind
@@ -66,7 +63,7 @@ private val HEART_MARK_DROP = STARS_MARK_DROP + 2.dp
 /**
  * The album page's head, stacked and centred so its buttons never move with the title's length: the cover, the title,
  * then the artist and the year with the person's rating after them. When the album holds more than one release, the
- * release shown is a button after the year that opens the menu of the album's releases, and wraps under the line when
+ * release shown is a button after the year that opens a sheet of the album's releases, and wraps under the line when
  * the line is long. Under them [actions] supplies Play, or [onShowWhere] opens the device sheet for a release held
  * elsewhere, with its words where Play would stand.
  */
@@ -130,41 +127,30 @@ private fun Byline(
         modifier = Modifier.countsLayout("Byline"),
     ) {
         ArtistYearAndRating(context.creditLineText(album.artistLine), album.year?.let(context::yearText), shownRating)
-        if (detail.showsReleaseChoices) ReleaseMenu(detail, onSelectRelease)
+        if (detail.showsReleaseChoices) ReleaseButton(detail, onSelectRelease)
     }
 }
 
-/** The shown release's name as an outlined button with a down arrow, which opens the menu of the album's releases. */
+/** The shown release's name as an outlined button with a down arrow, which opens the sheet of the album's releases. */
 @Composable
-private fun ReleaseMenu(
+private fun ReleaseButton(
     detail: AlbumPage,
     onSelect: (String) -> Unit,
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     val label = stringResource(R.string.release_picker_label)
-    Box(modifier = Modifier.countsLayout("ReleaseMenu")) {
-        AndroidButton(
-            onClick = { open = true },
-            kind = ButtonKind.OUTLINED,
-            small = true,
-            menu = true,
-            modifier = Modifier.semantics { contentDescription = label },
-        ) {
-            Text(detail.shownRelease.name.text(context))
-        }
-        AndroidMenu(expanded = open, onDismissRequest = { open = false }) {
-            detail.releases.forEachIndexed { index, release ->
-                AndroidMenuEntry(
-                    text = { Text(release.name.text(context)) },
-                    onClick = {
-                        open = false
-                        onSelect(release.id)
-                    },
-                    modifier = Modifier.semantics { selected = index == detail.shownReleaseIndex.toInt() },
-                )
-            }
-        }
+    AndroidButton(
+        onClick = { open = true },
+        kind = ButtonKind.OUTLINED,
+        small = true,
+        menu = true,
+        modifier = Modifier.semantics { contentDescription = label }.countsLayout("ReleaseButton"),
+    ) {
+        Text(detail.shownRelease.name.text(context))
+    }
+    if (open) {
+        ReleaseSheet(detail, onSelect, onDismiss = { open = false })
     }
 }
 

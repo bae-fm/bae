@@ -24,6 +24,7 @@ kt_jvm_library(
         "ReleaseDetailsRows.kt",
         "ReleaseGalleryModel.kt",
         "ReleaseReads.kt",
+        "ReleaseSheet.kt",
         "ReleaseUnpin.kt",
         "UnplayableSheet.kt",
     ],

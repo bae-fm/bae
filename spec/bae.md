@@ -251,8 +251,10 @@ its title. Identify and a typed search list these facts of each pressing in
 columns of their own instead (§3.5).
 
 The person picks which of an album's releases its page shows: from the
-release picker on macOS, and on Android and iOS from the menu that the release
-button in the page's head opens, which lists the album's releases. The page shows
+release picker on macOS, from the menu that the release button in the page's
+head opens on iOS, and from the sheet that the button opens on Android. Each
+lists the album's releases. The Android sheet has the title Release, checks the
+release the page shows, and closes when the person picks one. The page shows
 the picked release while the album holds it, and the primary release otherwise.
 
 On macOS, VoiceOver reads each row of the album page's track list as one
@@ -1340,8 +1342,8 @@ On Android and iOS the page's head is stacked and centred, so its buttons never
 move with the title's length: a 240-point cover, the title, then the artist and
 the year on one line with the rating after them. When the album holds more
 than one release, the release shown is a button after the year that opens the
-menu of the album's releases; it wraps under the line, centred, when the line
-is long. Play alone spans the page under the head, and the album's menu is in
+list of the album's releases, a menu on iOS and a sheet on Android; it wraps
+under the line, centred, when the line is long. Play alone spans the page under the head, and the album's menu is in
 the top bar, which never scrolls away. While a pin of the shown release waits,
 runs or has failed, its status shows under Play. A phone has no Details button
 and no Details screen: under the last track the page shows the release's

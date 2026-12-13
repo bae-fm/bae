@@ -33,8 +33,10 @@ import fm.bae.app.ui.albumdetail.DetailsWording
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
+import fm.bae.app.ui.albumdetail.ReleaseSheetChoices
 import fm.bae.app.ui.albumdetail.StorageRead
 import fm.bae.app.ui.albumdetail.albumRatingHeading
+import fm.bae.app.ui.albumdetail.releaseSheetHeading
 import fm.bae.app.ui.albumdetail.unavailableReleaseHeading
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
@@ -46,6 +48,7 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeHearter
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeRater
+import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageBand
@@ -59,6 +62,7 @@ import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeOtherDevice
+import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeStars
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
@@ -119,6 +123,27 @@ class AlbumBoardShots : BaeBoardShot() {
                 behind = { AlbumPage(boardAlbum(rating = rating)) },
             ) {
                 AlbumRatingChoices(rating = rating, onRate = {})
+            }
+        }
+
+    @Test
+    fun androidAlbumReleaseSheet() =
+        shot("android.album.release-sheet") {
+            val album = boardAlbum()
+            val detail =
+                album.copy(
+                    choices =
+                        album.choices.copy(
+                            releases =
+                                listOf(
+                                    BridgeReleaseChoice(album.shownRelease.id, album.shownRelease.name),
+                                    BridgeReleaseChoice("rel-other", BridgeReleaseName.Named("LP · 2014 reissue")),
+                                ),
+                            showsReleaseChoices = true,
+                        ),
+                )
+            SheetScene(heading = releaseSheetHeading(), behind = { AlbumPage(detail) }) {
+                ReleaseSheetChoices(detail, onSelect = {})
             }
         }
 

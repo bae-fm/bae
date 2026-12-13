@@ -474,6 +474,14 @@
    "x": 3840,
    "y": 260
   },
+  "android.album.release-sheet.dc.html": {
+   "h": 916,
+   "page": "album",
+   "title": "Album: pick a release",
+   "w": 412,
+   "x": 1968,
+   "y": 14536
+  },
   "android.album.set-primary-release.dc.html": {
    "h": 916,
    "page": "album",
@@ -9727,6 +9735,7 @@
   "android.album.track-credits.dc.html",
   "android.album.track-menu.dc.html",
   "android.album.set-primary-release.dc.html",
+  "android.album.release-sheet.dc.html",
   "android.storage.releases.dc.html",
   "android.welcome.libraries.dc.html",
   "android.welcome.library-menu.dc.html",

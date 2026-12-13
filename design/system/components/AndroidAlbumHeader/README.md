@@ -2,7 +2,7 @@
 
 Tops the album page, stacked and centred so its buttons never move with the title's length: the 240dp cover (opens the gallery when there is one), then the title, then the artist and the album's year on one line (" · " between them), both in secondary text. When the person has rated the album, the line ends in the rating read-only, the number and one star in the accent (`rating`, "1992 4 ★"); an unrated album shows nothing there (decision #1219). `ratingSystem` is the library's system for albums: `heart` ends the line in one filled heart at three stars or more and nothing below, and `none` shows no rating.
 
-When the album holds more than one release, `release` names the release shown, as an outlined button with the down arrow after the year; it opens the menu of the album's releases, and wraps under the line, centred, when the line is long.
+When the album holds more than one release, `release` names the release shown, as an outlined button with the down arrow after the year; it opens an `AndroidSheet` titled Release that lists the album's releases as menu items, the shown one checked, and closes when the person picks one. It wraps under the line, centred, when the line is long.
 
 Under them Play (the children) spans the page's 16dp column. There is no Details button: the release's details are under the tracks (`AndroidReleaseDetails`). The album's other actions are the items of the ⋮ in the top bar (`AndroidDetailScreen` `menu`).
 
