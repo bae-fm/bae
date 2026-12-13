@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
+import XCTest
 
 @testable import BaeKit
 @testable import BaeKitServices
@@ -652,5 +653,89 @@ private final class DragProbe {
                 shownDuringDrag.append(host?.first?.stringValue ?? "")
             }
         )
+    }
+}
+
+/// Counts the `NSAnimationContext` groups opened while `work` runs, by
+/// standing in for the two class methods that open one.
+@MainActor
+private func animationGroups(openedBy work: () -> Void) throws -> Int {
+    var opened = 0
+    let begin = try XCTUnwrap(
+        class_getClassMethod(
+            NSAnimationContext.self,
+            #selector(NSAnimationContext.beginGrouping)
+        )
+    )
+    let run = try XCTUnwrap(
+        class_getClassMethod(
+            NSAnimationContext.self,
+            NSSelectorFromString("runAnimationGroup:")
+        )
+    )
+    let originalBegin = method_getImplementation(begin)
+    let originalRun = method_getImplementation(run)
+    typealias Begin = @convention(c) (AnyClass, Selector) -> Void
+    typealias Changes = @convention(block) (NSAnimationContext) -> Void
+    typealias Run = @convention(c) (AnyClass, Selector, Changes) -> Void
+    let countingBegin: @convention(block) (AnyClass) -> Void = { type in
+        opened += 1
+        unsafeBitCast(originalBegin, to: Begin.self)(
+            type,
+            method_getName(begin)
+        )
+    }
+    let countingRun: @convention(block) (AnyClass, @escaping Changes) -> Void =
+        {
+            type,
+            changes in
+            opened += 1
+            unsafeBitCast(originalRun, to: Run.self)(
+                type,
+                method_getName(run),
+                changes
+            )
+        }
+    method_setImplementation(begin, imp_implementationWithBlock(countingBegin))
+    method_setImplementation(run, imp_implementationWithBlock(countingRun))
+    defer {
+        method_setImplementation(begin, originalBegin)
+        method_setImplementation(run, originalRun)
+    }
+    work()
+    return opened
+}
+
+/// An XCTest class, which a test filter names.
+@MainActor
+final class SeekSliderAnimationGroupTests: XCTestCase {
+    /// An `NSAnimationContext` group inside a SwiftUI window makes SwiftUI
+    /// apply its pending updates. A playing bar's ticks, and the slider
+    /// placing its fill for a new line, open none.
+    func testPlaybackOpensNoAnimationGroup() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(45_000, on: clock, moving: true))
+        try await SnapshotTestSupport.withHostedWindow(
+            StoreProgressView(store: store).environment(\.lineClock, clock),
+            size: NSSize(width: 460, height: 40)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let hosted = try HostedBar(in: host)
+
+            let groups = try animationGroups {
+                clock.advance(by: 1)
+                hosted.bar.follow(
+                    line(92_000, on: clock, moving: true, seeks: 1),
+                    held: nil
+                )
+                window.layoutIfNeeded()
+                window.displayIfNeeded()
+            }
+
+            XCTAssertEqual(hosted.clocks, ["1:32", "3:00"])
+            XCTAssertEqual(groups, 0)
+
+        }
     }
 }
