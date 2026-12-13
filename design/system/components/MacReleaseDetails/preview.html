@@ -17,7 +17,7 @@
   var catalogs = 'MusicBrainz,Discogs,AllMusic,Apple Music,Bandcamp,Deezer,Genius,Musik-Sammler,Rate Your Music,Spotify,Wikidata';
   var album = { title: 'Low Tide Hours', artist: 'Mara Quill' };
   var all = Object.assign({ release: release, catalogs: catalogs, musicians: musicians, works: works, production: production, other: other }, album);
-  function sheet(props) { return h('div', { className: 'bae-m-face-sheet bae-m-modal', style: { width: 1100, height: 780 } }, h(B.MacReleaseDetails, props)); }
+  function sheet(props) { return h(B.MacSheet, { width: 1100, height: 780 }, h(B.MacReleaseDetails, props)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Resting', sheet(all)),
     W('A link under the pointer', sheet(Object.assign({}, all, { hover: 'Slow Morning' }))),
