@@ -173,12 +173,13 @@ fun AndroidDialog(
 ) {
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
+        modifier = modifier.dialogPane(parts.title).countsLayout("AndroidDialog"),
         // The dialog takes its width from [parts]. At the platform's default width, a window wider than it that has
         // a text field lays out again on every frame for as long as it shows.
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         DialogScrim(BaeTheme.colors.scrim)
-        AndroidDialogContent(parts, modifier.countsLayout("AndroidDialog"))
+        AndroidDialogContent(parts)
     }
 }
 
@@ -189,7 +190,7 @@ fun AndroidDialogContent(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.width(parts.width).dialogPane(parts.title).countsLayout("AndroidDialogContent"),
+        modifier = modifier.width(parts.width).countsLayout("AndroidDialogContent"),
         shape = AlertDialogDefaults.shape,
         color = AlertDialogDefaults.containerColor,
         tonalElevation = AlertDialogDefaults.TonalElevation,

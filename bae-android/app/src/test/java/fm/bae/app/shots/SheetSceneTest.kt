@@ -25,13 +25,14 @@ class SheetSceneTest : BaeBoardShot() {
                     unmerged = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode(),
                     reading = ReadingOrder { null },
                 ).getJSONArray("elements")
-        val named =
-            (0 until elements.length()).map { elements.getJSONObject(it) }.single {
-                it.optString("label") == "Not on this device" &&
-                    it.getString("role") == "other"
-            }
+        val shown = (0 until elements.length()).map { elements.getJSONObject(it) }
+        val named = shown.single { it.optString("label") == "Not on this device" && it.getString("role") == "other" }
 
         // The sheet starts 60 dp down, not at the top of the cell its scrim fills.
         assertEquals(60.0, named.getJSONObject("bounds").getDouble("y"), 0.5)
+        val handle = shown.single { it.optString("label") == "Drag handle" && it.getString("role") == "button" }
+        val handleBounds = handle.getJSONObject("bounds")
+        assertEquals(32.0, handleBounds.getDouble("width"), 0.5)
+        assertEquals(4.0, handleBounds.getDouble("height"), 0.5)
     }
 }

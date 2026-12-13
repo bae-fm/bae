@@ -194,11 +194,16 @@ internal fun InPlaceDialogScene(
                             .padding(horizontal = ThemeSpace.page),
                     contentAlignment = Alignment.Center,
                 ) {
-                    AndroidDialogContent(dialog())
+                    InPlaceDialog(dialog())
                 }
             }
         }
     }
+}
+
+@Composable
+private fun InPlaceDialog(parts: DialogParts) {
+    AndroidDialogContent(parts, modifier = Modifier.dialogPane(parts.title))
 }
 
 /**
@@ -212,7 +217,7 @@ internal fun DialogInCell(parts: DialogParts) {
             modifier = Modifier.fillMaxSize().windowOverScreen().background(BaeTheme.colors.scrim),
             contentAlignment = Alignment.Center,
         ) {
-            AndroidDialogContent(parts)
+            InPlaceDialog(parts)
         }
     }
 }
