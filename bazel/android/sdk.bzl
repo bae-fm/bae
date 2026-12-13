@@ -50,6 +50,10 @@ java_import(
 )
 """.format(api = api_levels[0]))
 
+    # Every input is a download pinned by its checksum, so Bazel's shared
+    # contents cache keeps one copy for every checkout's output base.
+    return rctx.repo_metadata(reproducible = True)
+
 android_sdk = repository_rule(
     implementation = _android_sdk_impl,
     attrs = {

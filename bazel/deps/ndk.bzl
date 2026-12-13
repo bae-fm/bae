@@ -109,6 +109,11 @@ def _android_ndk_repository_impl(rctx):
         "{api_level}": str(rctx.attr.api_level),
     })
 
+    # A downloaded NDK is pinned by its checksum, so Bazel's shared contents
+    # cache keeps one copy for every checkout's output base. The links to this
+    # Mac's SDK depend on that folder, so that repository stays per checkout.
+    return rctx.repo_metadata(reproducible = not rctx.attr.path)
+
 android_ndk_repository = repository_rule(
     implementation = _android_ndk_repository_impl,
     attrs = {
