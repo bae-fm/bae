@@ -375,6 +375,7 @@ task_types = [
     "bae_bridge::screens::PlaybackValuesSubscription",
     "bae_bridge::screens::CanCreatePlaylistSubscription",
     "bae_bridge::screens::PlaylistAddTargetsSubscription",
+    "bae_bridge::screens::PlaylistCountSubscription",
     "bae_bridge::screens::detail::PlaylistEntriesSubscription",
     "bae_bridge::screens::detail::PlaylistHeadSubscription",
     "bae_bridge::screens::MediaControlSubscription",
