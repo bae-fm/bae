@@ -510,7 +510,13 @@ extension UiStore {
 
     /// Close the sheet at `level` and every sheet hung from it.
     public func dismissSheets(from level: Int) {
-        guard level < sheets.count else { return }
+        guard level < sheets.count else {
+            // SwiftUI reports a sheet it dismissed after the store closed it.
+            logger.debug(
+                "No sheet is open at level \(level); nothing to close"
+            )
+            return
+        }
         sheets.removeSubrange(level...)
     }
 
