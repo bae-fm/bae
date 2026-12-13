@@ -10,6 +10,7 @@ use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::*;
 use bae_records::test_fixtures::*;
+use bae_store::test_fixtures::live_query::next_run_is_only_the_request;
 use bae_store::test_fixtures::{temp_db, temp_db_hearing_bugs};
 use bae_types::credits::PersonPageLink;
 use bae_util::test_channels::HANG_GUARD;
@@ -33,6 +34,14 @@ async fn write_one_album(db: &Store) {
 
 async fn head_of(db: &Store, album_id: &str) -> BridgeAlbumHead {
     find_album_head(db, album_id).await.unwrap().expect("the album has releases")
+}
+
+async fn find_album_head(
+    store: &Store,
+    album_id: &str,
+) -> Result<Option<BridgeAlbumHead>, DbError> {
+    let mut query = subscribe_album_head(store);
+    next_run_is_only_the_request(&mut query, Some(album_id.to_string())).await.result
 }
 
 /// An album's page reads its head in one statement, whatever the number of its
@@ -77,8 +86,7 @@ async fn the_head_reports_a_missing_rating_system_and_keeps_following() {
     bae_members::profiles::rating_systems::remove_rating_systems_for_test(tmp.path()).await;
 
     let mut head = subscribe_album_head(&db);
-    head.requests().set(Some(ALBUM_A.to_string())).unwrap();
-    let failed = head.next_inline().await.expect("the query answers");
+    let failed = next_run_is_only_the_request(&mut head, Some(ALBUM_A.to_string())).await;
     let bugs = heard.take();
     let error = failed.result.expect_err("a missing rating system fails the read");
     assert!(!head.has_ended());

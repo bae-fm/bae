@@ -250,13 +250,12 @@ mod tests;
 #[cfg(any(test, feature = "test-utils"))]
 pub async fn remove_rating_systems_for_test(directory: &std::path::Path) {
     let directory = directory.to_path_buf();
-    tokio::task::spawn_blocking(move || {
+    bae_util::test_spawn::on_blocking_pool(move || {
         bae_store::test_fixtures::planted_damage::plant_in_library_file(
             &directory,
             "rating_systems",
             "DELETE FROM rating_systems WHERE id = 'library'",
         )
     })
-    .await
-    .expect("the test removes the required rating systems row");
+    .await;
 }

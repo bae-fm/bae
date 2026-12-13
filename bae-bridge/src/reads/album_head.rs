@@ -62,18 +62,6 @@ pub fn subscribe_album_head(
     })
 }
 
-/// The head of the page of the album `album_id`, read once. `None` for an
-/// unknown album, or one with no releases.
-#[cfg(test)]
-pub async fn find_album_head(
-    store: &Store,
-    album_id: &str,
-) -> Result<Option<BridgeAlbumHead>, DbError> {
-    let mut query = subscribe_album_head(store);
-    query.requests().set(Some(album_id.to_string())).expect("the query is open");
-    query.next_inline().await.expect("the query answers").result
-}
-
 #[cfg(test)]
 #[path = "album_head_tests.rs"]
 mod tests;
