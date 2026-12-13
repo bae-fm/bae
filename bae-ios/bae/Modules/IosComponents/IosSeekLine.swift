@@ -258,9 +258,12 @@ final class IosSeekLineView: UIView {
         if clockWords?.played != words.played {
             slider.value = Float(bar.share ?? 0)
             slider.accessibilityValue = words.played
+            elapsed.show(words.played)
+        }
+        if clockWords?.remaining != words.remaining {
+            left.show(words.remaining)
         }
         clockWords = words
-        show(played: words.played, remaining: words.remaining)
     }
 
     private func show(played: String, remaining: String) {

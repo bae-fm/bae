@@ -12,16 +12,18 @@ pub struct BridgePositionClocks {
     pub remaining: Option<BridgeDurationClock>,
 }
 
+mirror_struct! {
+    BridgePositionClocks = bae_util::duration::PositionClocks,
+    from_core: fn,
+    fields: { elapsed, remaining },
+}
+
 #[uniffi::export]
 pub fn bridge_elapsed_and_remaining(
     position_ms: i64,
     duration_ms: Option<u64>,
 ) -> BridgePositionClocks {
-    BridgePositionClocks {
-        elapsed: SeekBarClocks::new(position_ms, duration_ms, false).leading,
-        remaining: duration_ms
-            .map(|duration| SeekBarClocks::new(position_ms, Some(duration), true).leading),
-    }
+    BridgePositionClocks::from_core(SeekBarClocks::elapsed_and_remaining(position_ms, duration_ms))
 }
 
 /// The two clocks a seek bar shows. Mirror of bae-util's `SeekBarClocks`.
