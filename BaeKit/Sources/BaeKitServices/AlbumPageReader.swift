@@ -13,6 +13,12 @@ import Observation
 @MainActor
 @Observable
 public final class AlbumPageReader {
+    /// What the first answer gives the detail to draw.
+    public enum FirstAnswer {
+        case content
+        case missing
+    }
+
     /// What the page shows, once all four reads answered it; `nil` before, and
     /// while the album is missing. Another release of the album keeps the last
     /// page until the new one is read.
@@ -27,7 +33,7 @@ public final class AlbumPageReader {
     private var request: BridgeAlbumDetailRequest?
     @ObservationIgnored
     private var onFirstAnswer:
-        ((BridgeAlbumDetailRequest, AlbumPageReader) -> Void)?
+        ((BridgeAlbumDetailRequest, FirstAnswer, AlbumPageReader) -> Void)?
     /// Each read's last answer, with the item it answered.
     @ObservationIgnored
     private var head: DetailDelivery<BridgeAlbumHead>?
@@ -57,10 +63,12 @@ public final class AlbumPageReader {
     private var trackListReader:
         KeyedDetailReader<BridgeAlbumTrackList, BridgeAlbumDetailRequest>?
 
-    /// `onFirstAnswer` runs when the reads first settle, even for a missing page.
+    /// `onFirstAnswer` runs on the first page, error, or missing page.
     public init(
         library: Library,
-        onFirstAnswer: ((BridgeAlbumDetailRequest, AlbumPageReader) -> Void)? =
+        onFirstAnswer: (
+            (BridgeAlbumDetailRequest, FirstAnswer, AlbumPageReader) -> Void
+        )? =
             nil
     ) {
         self.library = library
@@ -70,7 +78,7 @@ public final class AlbumPageReader {
     /// Show the album and release `request` names, opening the reads on first
     /// use. Another album or release moves each read in place.
     public func show(_ request: BridgeAlbumDetailRequest) {
-        guard self.request != request else { return }
+        guard self.request != request || headReader?.id == nil else { return }
         // An assignment tells the page's view to draw again, so an empty
         // state, such as the one before the first show, stays.
         if self.request?.albumId != request.albumId,
@@ -140,11 +148,21 @@ public final class AlbumPageReader {
     /// Ends the live reads. The last answer can still draw a closing detail.
     public func close() {
         onFirstAnswer = nil
+        suspend()
+        request = nil
+    }
+
+    /// Stops the subscriptions while the detail is out of view. The reader
+    /// still shows its last answer until the new subscriptions answer.
+    public func suspend() {
         headReader?.close()
         choicesReader?.close()
         releaseReader?.close()
         trackListReader?.close()
-        request = nil
+        head = nil
+        choices = nil
+        release = nil
+        trackList = nil
     }
 
     /// What the four answers say about the page shown now: `nil` while a read
@@ -179,7 +197,7 @@ public final class AlbumPageReader {
             state = next
             if let onFirstAnswer, let request {
                 self.onFirstAnswer = nil
-                onFirstAnswer(request, self)
+                onFirstAnswer(request, hasContent ? .content : .missing, self)
             }
         }
     }

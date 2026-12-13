@@ -238,26 +238,7 @@ extension HostedAlbumGrid {
             },
             uniquingKeysWith: { first, _ in first }
         )
-        return AlbumPageReads(
-            albumHead: {
-                .fixed(answers: UnansweredCount()) { pages[$0]?.head }
-            },
-            albumReleaseChoices: {
-                .fixed(answers: UnansweredCount()) {
-                    pages[$0.albumId]?.choices
-                }
-            },
-            albumRelease: {
-                .fixed(answers: UnansweredCount()) {
-                    pages[$0.albumId]?.release
-                }
-            },
-            albumTrackList: {
-                .fixed(answers: UnansweredCount()) {
-                    pages[$0.albumId]?.trackList
-                }
-            }
-        )
+        return .fixed { pages[$0.albumId] }
     }
 
     /// Where core places an album's card among `albums`: each album has one

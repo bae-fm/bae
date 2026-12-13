@@ -54,6 +54,8 @@ struct AlbumGridInput {
     let onBackgroundClick: () -> Void
     /// The Esc key, which returns whether it did anything.
     let onEscape: () -> Bool
+    /// Reports a layout failure to the person and to the bug reporter.
+    let showBug: (_ operation: String, _ detail: String) -> Void
 }
 
 /// What a hosted slot shows, and the view that draws it. The grid gives the
@@ -332,16 +334,18 @@ extension AlbumGridDocumentView {
             return layout
         }
         let previous = placedDetail
-        let sameDetail =
-            previous?.card.albumId == card.albumId
-            && previous?.reader == open.reader
-        let key = sameDetail ? previous?.card.key ?? slot.key : slot.key
+        let keptKey: String? =
+            if let previous, previous.card.albumId == card.albumId,
+                previous.reader == open.reader
+            { previous.card.key }
+            else { nil }
+        let key = keptKey ?? slot.key
         let placed = AlbumGridOpenCard(
             albumId: card.albumId,
             position: card.position,
             key: key
         )
-        if !sameDetail || viewport.heights.details[key] == nil {
+        if keptKey == nil || viewport.heights.details[key] == nil {
             // Capture the old frames before making or changing the detail's host.
             viewport.detailOpensDuringLayout()
             let id = AlbumGridCell.Identity.detail(key)
@@ -354,11 +358,11 @@ extension AlbumGridDocumentView {
                 ),
                 let detail = view.detailHost
             else {
-                reportBug(
-                    operation: "measure a detail",
-                    detail: "The slot for \(card.albumId) has no detail host"
+                input.showBug(
+                    "measure a detail",
+                    "The slot for \(card.albumId) has no detail host"
                 )
-                return layout
+                return layout.showingOnly(previous?.card)
             }
             view.contentWidth = width
             viewport.heights.details = [key: detail.height(at: width)]
@@ -532,20 +536,30 @@ extension AlbumGridDocumentView {
         in view: AlbumGridSlotView,
         input: AlbumGridInput
     ) -> Bool {
+        if let drawn = view.drawn, drawn.inputNumber == inputCount,
+            drawn.shows.cell == cell
+        {
+            return true
+        }
         guard let content = input.slot(cell) else {
-            reportBug(
-                operation: "draw a grid slot",
-                detail: "The grid input gives no view for \(cell)"
+            input.showBug(
+                "draw a grid slot",
+                "The grid input gives no view for \(cell)"
             )
             return false
         }
         if let drawn = view.drawn, drawn.shows == content.shows,
             drawn.hosted?.installsTheSame(as: hosted) ?? (hosted == nil)
         {
+            view.drawn?.inputNumber = inputCount
             return true
         }
         view.setRoot(root(content.view(), in: cell.isDetail ? view : nil))
-        view.drawn = (content.shows, hosted)
+        view.drawn = AlbumGridSlotView.DrawnContent(
+            shows: content.shows,
+            hosted: hosted,
+            inputNumber: inputCount
+        )
         return true
     }
 

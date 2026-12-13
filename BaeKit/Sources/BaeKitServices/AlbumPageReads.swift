@@ -114,3 +114,39 @@ public struct AlbumPageReads: Sendable {
         )
     }
 }
+
+#if DEBUG
+    extension AlbumPageReads {
+        /// Answers the page's four reads from the fixture for each request.
+        public static func fixed(
+            _ page:
+                @escaping @Sendable (BridgeAlbumDetailRequest) ->
+                AlbumPageValue?
+        ) -> AlbumPageReads {
+            let answers = UnansweredCount()
+            return AlbumPageReads(
+                albumHead: {
+                    .fixed(answers: answers) { albumId in
+                        page(
+                            BridgeAlbumDetailRequest(
+                                albumId: albumId,
+                                chosenReleaseId: nil,
+                                trackId: nil
+                            )
+                        )?
+                        .head
+                    }
+                },
+                albumReleaseChoices: {
+                    .fixed(answers: answers) { page($0)?.choices }
+                },
+                albumRelease: {
+                    .fixed(answers: answers) { page($0)?.release }
+                },
+                albumTrackList: {
+                    .fixed(answers: answers) { page($0)?.trackList }
+                }
+            )
+        }
+    }
+#endif

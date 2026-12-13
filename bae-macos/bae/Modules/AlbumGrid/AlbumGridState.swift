@@ -44,9 +44,10 @@ public final class AlbumGridState {
     /// also when a detail that is still closing is opened again.
     private(set) var openCount = 0
 
-    /// The reads of a new detail, from the request until the page answers.
+    /// The new detail, from its request until its page is ready or the place
+    /// read answers for a missing page.
     @ObservationIgnored
-    private var openingPage: Page?
+    private var opening: Opening?
     /// The new detail can enter the grid once its page has answered.
     private var readyPage: Page?
 
@@ -54,6 +55,16 @@ public final class AlbumGridState {
         let request: BridgeAlbumDetailRequest
         let reader: AlbumPageReader
         var albumId: String { request.albumId }
+    }
+
+    private enum Opening {
+        case reading(Page)
+        case missing(String)
+    }
+
+    var missingPage: String? {
+        if case .missing(let albumId) = opening { return albumId }
+        return nil
     }
 
     private struct PlacedDetail {
@@ -67,21 +78,18 @@ public final class AlbumGridState {
         in library: Library,
         onMissing: @escaping (String) -> Void
     ) {
-        if let openingPage, request.albumId == openingPage.albumId {
-            self.openingPage = Page(
-                request: request,
-                reader: openingPage.reader
+        guard missingPage != request.albumId else { return }
+        if case .reading(let page) = opening, request.albumId == page.albumId {
+            opening = .reading(
+                Page(request: request, reader: page.reader)
             )
-            openingPage.reader.show(request)
+            page.reader.show(request)
             return
         }
-        let shownPage = placedDetail?.page
-        if let shownPage, request.albumId == shownPage.albumId {
-            cancelOpening()
-            if readyPage?.reader !== shownPage.reader {
-                readyPage?.reader.close()
-                readyPage = shownPage
-            }
+        if let shownPage = placedDetail?.page,
+            request.albumId == shownPage.albumId
+        {
+            cancelUnplacedDetail()
             shownPage.reader.show(request)
             return
         }
@@ -89,33 +97,32 @@ public final class AlbumGridState {
             cancelOpening()
             return
         }
-        cancelOpening()
-        if readyPage?.reader !== shownPage?.reader {
-            readyPage?.reader.close()
-            readyPage = shownPage
-        }
+        cancelUnplacedDetail()
         let reader = AlbumPageReader(library: library) {
-            [weak self] answered, reader in
-            guard let self, self.openingPage?.reader === reader else { return }
-            if reader.hasContent {
-                self.openingPage = nil
+            [weak self] answered, outcome, reader in
+            guard let self, case .reading(let page) = self.opening,
+                page.reader === reader
+            else { return }
+            switch outcome {
+            case .content:
+                self.opening = nil
                 self.readyPage = Page(request: answered, reader: reader)
-            }
-            else {
-                self.cancelOpening()
+            case .missing:
+                reader.close()
+                self.opening = .missing(answered.albumId)
                 albumGridStateLogger.info(
-                    "The page read found no album \(answered.albumId)"
+                    "The read found no page for album \(answered.albumId)"
                 )
                 onMissing(answered.albumId)
             }
         }
-        openingPage = Page(request: request, reader: reader)
+        opening = .reading(Page(request: request, reader: reader))
         reader.show(request)
     }
 
     private func cancelOpening() {
-        openingPage?.reader.close()
-        openingPage = nil
+        if case .reading(let page) = opening { page.reader.close() }
+        opening = nil
     }
 
     /// The answered read the grid can draw for the given album.
@@ -135,15 +142,21 @@ public final class AlbumGridState {
         placedDetail = PlacedDetail(card: card, page: page)
     }
 
-    /// Stops opening a detail that the grid never placed. A placed detail
-    /// follows its same queries so the returning grid can show it at once.
-    func cancelUnplacedDetail() {
+    /// Stops opening a detail that the grid never placed.
+    private func cancelUnplacedDetail() {
         cancelOpening()
         let placed = placedDetail?.page
         if readyPage?.reader !== placed?.reader {
             readyPage?.reader.close()
             readyPage = placed
         }
+    }
+
+    /// Ends subscriptions when the grid goes out of view. The same reader
+    /// draws the returning detail while it resumes its subscriptions.
+    func leaveGrid() {
+        cancelUnplacedDetail()
+        placedDetail?.page.reader.suspend()
     }
 
     /// Closes the detail and ends its reads.

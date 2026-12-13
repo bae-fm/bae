@@ -19,6 +19,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     private var library
     @Environment(ImageStore.self)
     private var images
+    @Environment(BugReports.self)
+    private var bugReports
     /// The window's side pane motion, which a host outside the main window
     /// gives none.
     @Environment(\.sidePaneMotion)
@@ -157,7 +159,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                     guard !selection.isEmpty else { return false }
                     selection.clear()
                     return true
-                }
+                },
+                showBug: showBug
             )
         )
         .accessibilityIdentifier("album-grid")
@@ -207,17 +210,14 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 return
             }
             await lists.openPlaces.follow(request, in: library) { place in
-                let card = AlbumGridCard(
-                    albumId: request.albumId,
-                    sectionId: openedCard?.albumId == request.albumId
-                        ? openedCard?.sectionId : nil
-                )
-                if place == nil, drawn.placeRequest(of: card) == request {
-                    uiStore.closeAlbumDetail(ifSelected: request.albumId)
-                }
+                guard placeRequest == request else { return }
+                checkOpenPage(albumId: request.albumId, place: place)
             } showError: { error in
                 // The grid cannot show the album without its place.
                 endReveal(of: request.albumId)
+                if placeRequest == request {
+                    uiStore.closeAlbumDetail(ifSelected: request.albumId)
+                }
                 uiStore.showError(error)
             }
         }
@@ -227,7 +227,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 held.closeDetail()
             }
             else {
-                held.cancelUnplacedDetail()
+                held.leaveGrid()
             }
         }
         .onChange(of: uiStore.selectedAlbumId, initial: true) {
@@ -540,9 +540,37 @@ extension MacAlbumGrid {
     }
 
     private func readPage(_ request: BridgeAlbumDetailRequest) {
-        held.readPage(request, in: library) { [uiStore] albumId in
+        held.readPage(request, in: library) { albumId in
+            if let request = placeRequest, request.albumId == albumId,
+                let place = lists.openPlaces.answer(request)
+            {
+                checkOpenPage(albumId: albumId, place: place)
+            }
+        }
+    }
+
+    /// A card without a page reports a read failure. An album that left the
+    /// list closes as soon as the place read says its card is gone.
+    private func checkOpenPage(albumId: String, place: BridgeAlbumPlace?) {
+        if held.missingPage == albumId, place != nil {
+            showBug(
+                "open an album detail",
+                "Album \(albumId) has a card but its page read returned no page"
+            )
+        }
+        if place == nil || held.missingPage == albumId {
             uiStore.closeAlbumDetail(ifSelected: albumId)
         }
+    }
+
+    private func showBug(_ operation: String, _ detail: String) {
+        uiStore.showError(
+            albumGridLogger.reportBug(
+                operation: operation,
+                detail: detail,
+                to: bugReports
+            )
+        )
     }
 
     /// What the tile of an album's `cell` shows, from the row the grid's

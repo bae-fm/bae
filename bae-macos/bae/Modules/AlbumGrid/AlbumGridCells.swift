@@ -125,8 +125,12 @@ struct AlbumGridLayout: RandomAccessCollection {
     var startIndex: Int { 0 }
 
     /// The slots once `card`'s detail opens and the previous one closes.
-    func showingOnly(_ card: AlbumGridOpenCard) -> AlbumGridLayout {
-        AlbumGridLayout(shape: shape, idAt: idAt, opens: [card])
+    func showingOnly(_ card: AlbumGridOpenCard?) -> AlbumGridLayout {
+        AlbumGridLayout(
+            shape: shape,
+            idAt: idAt,
+            opens: card.map { [$0] } ?? []
+        )
     }
 
     /// The first slot of group `group`: where the shape starts it, after the

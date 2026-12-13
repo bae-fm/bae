@@ -102,7 +102,13 @@ final class AlbumGridSlotView: NSView {
     /// What `rootView` was last built to show, and the environment it was
     /// given; nil for a view whose root its grid sets on its own, as the
     /// pinned strip's.
-    var drawn: (shows: AlbumGridSlotContent.Shows, hosted: HostedEnvironment?)?
+    var drawn: DrawnContent?
+
+    struct DrawnContent {
+        let shows: AlbumGridSlotContent.Shows
+        let hosted: HostedEnvironment?
+        var inputNumber: Int
+    }
 
     func setRoot(_ root: AnyView) {
         switch host {

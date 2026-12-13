@@ -41,7 +41,7 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the window and library hosts ask their SwiftUI roots for sizes and alignment guides and place them during the transactions for selection and opening",
+                "SwiftUI's hosting transactions size and place the same window roots and ask for their guides without rerunning their bodies. The library's stack asks for sizes again as it places its children.",
                 [
                     "LibraryView": [.size: 8, .placement: 8, .alignment: 16],
                     "MacAlbumGrid": [

@@ -472,11 +472,7 @@ extension AlbumGridViewport {
     /// A change of the rows that lands at once, in one layout pass, with the
     /// slot on top where it is on screen.
     func applied(_ change: () -> Void) {
-        if state.anchor == nil {
-            state.anchor = topSlot()
-        }
-        change()
-        applyPending = true
+        applyDuringLayout(change)
         requestLayout()
     }
 
@@ -504,8 +500,7 @@ extension AlbumGridViewport {
             startMotion(.own, armed: true) {}
         }
         else {
-            if state.anchor == nil { state.anchor = topSlot() }
-            applyPending = true
+            applyDuringLayout {}
         }
     }
 
@@ -523,15 +518,23 @@ extension AlbumGridViewport {
         armed: Bool,
         _ change: () -> Void
     ) {
-        if state.anchor == nil {
-            state.anchor = topSlot()
-        }
+        keepTopSlot()
         changing = true
         beginMotion(kind)
         change()
         if armed {
             armMotion()
         }
+    }
+
+    private func keepTopSlot() {
+        if state.anchor == nil { state.anchor = topSlot() }
+    }
+
+    private func applyDuringLayout(_ change: () -> Void) {
+        keepTopSlot()
+        change()
+        applyPending = true
     }
 
     /// The first layout pass of the animated change that began has run:
