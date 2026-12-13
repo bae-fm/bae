@@ -45,6 +45,9 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     /// What the library's heading above the grid shows, which the grid
     /// places with its rows; none by default.
     var heading: LibraryHeadingContent?
+    /// The open album's detail. The detail's slot keeps the view this gave
+    /// it until the slot shows another album or reveals another track, so
+    /// what the view shows that changes, it reads from observable stores.
     @ViewBuilder
     let expansionContent: (_ albumId: String) -> ExpansionContent
 
@@ -208,7 +211,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 heading: heading,
                 albumPlace: keptPlace,
                 card: { cell in card(cell) },
-                slot: { cell in AnyView(slot(cell)) },
+                slot: { cell in slotContent(cell) },
                 strip: { section in
                     AnyView(
                         MacArtistGroupHeading(
@@ -464,6 +467,16 @@ extension MacAlbumGrid {
                 opens: opens
             )
         }
+    }
+
+    /// What the slot of a heading's, a filler's or the detail's `cell` shows.
+    private func slotContent(_ cell: AlbumGridCell) -> AlbumGridSlotContent {
+        var shows = AlbumGridSlotContent.Shows(cell: cell)
+        if cell.isDetail {
+            shows.openCount = openCount
+            shows.revealedTrackId = reveal?.trackId
+        }
+        return AlbumGridSlotContent(shows: shows) { AnyView(slot(cell)) }
     }
 
     /// The hosted view of a heading's, a filler's or the detail's slot.

@@ -66,6 +66,17 @@ import BaeKit
         let appearance: HostedAppearance
         let scheme: ColorScheme
 
+        /// Whether a view that `other` installed draws the same once these
+        /// values install it: the same modal stack, look and colour scheme,
+        /// from as many hosts, whose values stay for their window's life.
+        public func installsTheSame(as other: HostedEnvironment?) -> Bool {
+            guard let other else { return false }
+            return modals === other.modals && appearance == other.appearance
+                && scheme == other.scheme
+                && layers.installations.count
+                    == other.layers.installations.count
+        }
+
         /// `content` drawn with these values.
         @MainActor
         public func install(on content: AnyView) -> AnyView {

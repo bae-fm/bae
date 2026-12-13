@@ -1,4 +1,5 @@
 import AppKit
+import BaeKitViews
 import SwiftUI
 
 /// What the detail's slot reveals its panel with.
@@ -61,6 +62,11 @@ final class AlbumGridSlotView: NSView {
 
     /// The height the slot's view lays out at now.
     var contentHeight: CGFloat { hosting.frame.height }
+
+    /// What `rootView` was last built to show, and the environment it was
+    /// given; nil for a view whose root its grid sets on its own, as the
+    /// pinned strip's.
+    var drawn: (shows: AlbumGridSlotContent.Shows, hosted: HostedEnvironment?)?
 
     var rootView: AnyView {
         get { hosting.rootView }

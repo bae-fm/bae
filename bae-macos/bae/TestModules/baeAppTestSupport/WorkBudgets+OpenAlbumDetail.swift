@@ -16,9 +16,9 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the detail runs its body before its read answers and again with the answer, and on the first open in the app a third time as its slot changes",
+                "the detail runs its body before its read answers and again with the answer",
                 [
-                    "AlbumDetailView": [.body: 3]
+                    "AlbumDetailView": [.body: 2]
                 ]
             ),
             (
@@ -27,36 +27,28 @@ extension WorkBudgets {
                     "AlbumDetailView": [
                         .size: 14, .placement: 7, .alignment: 42,
                     ],
-                    "Artwork": [.alignment: 46],
-                    "BoxedIconFace": [.alignment: 48],
+                    "Artwork": [.alignment: 40],
+                    "BoxedIconFace": [.alignment: 47],
                     "ImagePlaceholderView": [.alignment: 25],
-                    "LinkedNamesText": [.size: 28, .alignment: 97],
-                    "MacAlbumActions": [.size: 20, .alignment: 76],
-                    "MacAlbumHeader": [.size: 20, .alignment: 66],
-                    "MacAlbumHeaderContainer": [.size: 20, .alignment: 66],
+                    "LinkedNamesText": [.size: 22, .alignment: 83],
+                    "MacAlbumActions": [.size: 16, .alignment: 66],
+                    "MacAlbumHeader": [.size: 16, .alignment: 58],
+                    "MacAlbumHeaderContainer": [.size: 16, .alignment: 58],
                     "MacAlbumPanel": [.alignment: 48],
-                    "MacButton": [.size: 151, .alignment: 250],
-                    "MacCloseButton": [.alignment: 16],
-                    "MacEyebrow": [.size: 240, .alignment: 792],
-                    "MacHeadArtists": [.size: 28, .alignment: 97],
-                    "MacMenuOpener": [.alignment: 48],
-                    "MacMoreMenu": [.size: 25, .alignment: 101],
-                    "MacTrackColumns": [.alignment: 66],
-                    "PrimaryButtonStyle.Face": [.size: 25, .alignment: 101],
-                    "SecondaryButtonStyle.Face": [.size: 25, .alignment: 101],
+                    "MacButton": [.size: 121, .alignment: 219],
+                    "MacEyebrow": [.size: 192, .alignment: 696],
+                    "MacHeadArtists": [.size: 22, .alignment: 83],
+                    "MacMenuOpener": [.alignment: 47],
+                    "MacMoreMenu": [.size: 20, .alignment: 86],
+                    "MacTrackColumns": [.alignment: 58],
+                    "PrimaryButtonStyle.Face": [.size: 20, .alignment: 86],
+                    "SecondaryButtonStyle.Face": [.size: 20, .alignment: 86],
                 ]
             ),
             (
-                "the slot runs as it is made, as the detail says it has read what it shows and which album it shows, and as the detail gives its height",
+                "the cover shows its placeholder until its picture decodes",
                 [
-                    "AlbumExpansionSlot": [.body: 3]
-                ]
-            ),
-            (
-                "the cover shows its placeholder until its picture decodes, and the detail's second run on the first open builds it again",
-                [
-                    "Artwork": [.body: 3],
-                    "ImagePlaceholderView": [.body: 2],
+                    "Artwork": [.body: 2]
                 ]
             ),
             (
@@ -81,34 +73,15 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "on the first open in the app the album's detail runs its body a second time as its read answers, which builds this again",
-                [
-                    "LinkedNamesText": [.body: 2],
-                    "MacAlbumActions": [.body: 2],
-                    "MacAlbumHeader": [.body: 2],
-                    "MacAlbumHeaderContainer": [.body: 2],
-                    "MacAlbumPanel": [.body: 2],
-                    "MacButton": [.body: 6],
-                    "MacCloseButton": [.body: 2],
-                    "MacHeadArtists": [.body: 2],
-                    "MacMenuOpener": [.body: 2],
-                    "MacMoreMenu": [.body: 2],
-                    "MacTrackColumns": [.body: 2],
-                    "PrimaryButtonStyle.Face": [.body: 2],
-                    "SecondaryButtonStyle.Face": [.body: 2],
-                    "ShadowedFace": [.body: 149],
-                ]
-            ),
-            (
-                "the grid draws again for the click, for core's place of the card, for the detail's slot and for the detail's height",
+                "the grid draws again for the click, for core's place of the card and for the detail's height",
                 [
                     "MacAlbumGrid": [.body: 3]
                 ]
             ),
             (
-                "the root of each hosted slot and of the heading runs again each time the grid draws and sets its root anew",
+                "the library heading gives each of its hosted views a new root each time the grid draws",
                 [
-                    "ModalHosted": [.body: 11]
+                    "ModalHosted": [.body: 10]
                 ]
             ),
         ]

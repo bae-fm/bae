@@ -13,9 +13,42 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     let albumId: String
     let expansionContent: (String) -> ExpansionContent
     /// Takes the detail's height each time it lays out once it has what it
-    /// shows. While it reads, the detail is drawn hidden and gives no
-    /// height, so a detail built again as it comes back into view keeps
-    /// the height its row has.
+    /// shows (`AlbumExpansionArrival`).
+    let onHeight: (CGFloat) -> Void
+
+    var body: some View {
+        // The slot's area is the row at the height it ends at. The detail
+        // stands at the top of it at its own height: a hosting view centres
+        // content that overflows its frame, so the detail is an overlay of a
+        // view that fills exactly the area.
+        Color.clear
+            .overlay(alignment: .topLeading) {
+                expansionContent(albumId)
+                    .modifier(
+                        AlbumExpansionArrival(
+                            albumId: albumId,
+                            onHeight: onHeight
+                        )
+                    )
+            }
+            // The slot's layer shows the content only as far down as the row
+            // has opened, and draws the frame the panel reports; the grid
+            // draws the panel's shadow beside the slot
+            // (`AlbumGridShadowView`).
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("album-detail")
+            .countsLayout(countsBody)
+    }
+}
+
+/// Hides the slot's detail until it has what it shows, and gives its height
+/// from then on. The modifier keeps what the detail reports, apart from the
+/// slot's body, so that a change of it builds no detail again.
+private struct AlbumExpansionArrival: ViewModifier {
+    let albumId: String
+    /// Takes the detail's height. While the detail reads, it is drawn hidden
+    /// and gives no height, so a detail built again as it comes back into view
+    /// keeps the height its row has.
     let onHeight: (CGFloat) -> Void
 
     /// A detail reads until it says it has what it shows: its first layout,
@@ -35,46 +68,32 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
         if !reading, height > 0, showing == albumId { onHeight(height) }
     }
 
-    var body: some View {
-        // The slot's area is the row at the height it ends at. The detail
-        // stands at the top of it at its own height: a hosting view centres
-        // content that overflows its frame, so the detail is an overlay of a
-        // view that fills exactly the area.
-        Color.clear
-            .overlay(alignment: .topLeading) {
-                expansionContent(albumId)
-                    .frame(maxWidth: .infinity)
-                    // The detail's own height, which the rows learn, whatever
-                    // height its row has opened to.
-                    .fixedSize(horizontal: false, vertical: true)
-                    .onPreferenceChange(AlbumExpansionReadingKey.self) {
-                        reading = $0
-                        giveHeight()
-                    }
-                    .onPreferenceChange(AlbumExpansionShowingKey.self) {
-                        showing = $0
-                        giveHeight()
-                    }
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.height
-                    } action: {
-                        height = $0
-                        giveHeight()
-                    }
-                    .opacity(reading ? 0 : 1)
-                    // The panel's frame reaches the slot with the contents:
-                    // a hidden panel reports none.
-                    .transformPreference(MacAlbumPanelFrameKey.self) {
-                        if reading { $0 = nil }
-                    }
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity)
+            // The detail's own height, which the rows learn, whatever height
+            // its row has opened to.
+            .fixedSize(horizontal: false, vertical: true)
+            .onPreferenceChange(AlbumExpansionReadingKey.self) {
+                reading = $0
+                giveHeight()
             }
-            // The slot's layer shows the content only as far down as the row
-            // has opened, and draws the frame the panel reports; the grid
-            // draws the panel's shadow beside the slot
-            // (`AlbumGridShadowView`).
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("album-detail")
-            .countsLayout(countsBody)
+            .onPreferenceChange(AlbumExpansionShowingKey.self) {
+                showing = $0
+                giveHeight()
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                height = $0
+                giveHeight()
+            }
+            .opacity(reading ? 0 : 1)
+            // The panel's frame reaches the slot with the contents: a hidden
+            // panel reports none.
+            .transformPreference(MacAlbumPanelFrameKey.self) {
+                if reading { $0 = nil }
+            }
     }
 }
 
