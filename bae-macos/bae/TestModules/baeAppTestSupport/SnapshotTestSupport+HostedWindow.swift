@@ -1,9 +1,13 @@
 import AppKit
+import BaeKit
+import OSLog
 import SwiftUI
 import Testing
 
 @testable import ShotsHarness
 @testable import baeTestSupport
+
+private let hostedWindowLogger = Logger.bae("HostedWindow")
 
 extension SnapshotTestSupport {
     /// Host `view` (sized to `size`) in a borderless window past the edge of
@@ -86,7 +90,7 @@ extension SnapshotTestSupport {
                 // The trace can take the test past its time limit, whose
                 // issue then stands in for this error, so the log gets it
                 // too.
-                print(failure.description)
+                hostedWindowLogger.error(failure.description)
                 throw failure
             }
         }
