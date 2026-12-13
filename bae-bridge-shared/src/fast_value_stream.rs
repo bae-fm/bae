@@ -18,7 +18,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use bae_app_base::CancellationToken;
-use bae_store::live_results::{Handed, Unreturned};
+use bae_store::live_results::{Handed, Undelivered};
 use tokio::sync::Notify;
 use tokio::time::{Duration, Instant};
 
@@ -53,7 +53,7 @@ struct Held<V> {
     /// The keys whose value the host was sent and that went away since, in
     /// byte order, each with the part of the store's count of the read that
     /// took it away.
-    gone: BTreeMap<Vec<u8>, Option<Unreturned>>,
+    gone: BTreeMap<Vec<u8>, Option<Undelivered>>,
     /// The feed's latest failed read since the last pull.
     failure: Option<Failure>,
     /// The parts of the store's count of what the last pull answered, until
@@ -68,7 +68,7 @@ struct Held<V> {
 /// A failed read the host has not pulled, with its part of the store's count.
 struct Failure {
     error: BridgeError,
-    count: Option<Unreturned>,
+    count: Option<Undelivered>,
 }
 
 /// What a stream holds and what is unpulled; a poisoned lock says nothing
@@ -99,7 +99,7 @@ enum Latest {
     /// `latest` changed since the key's last value went out, with the part
     /// of the store's count of a change in it, if a live query's read made
     /// one.
-    Unsent(Option<Unreturned>),
+    Unsent(Option<Undelivered>),
 }
 
 /// When a key's latest value goes out.
@@ -140,7 +140,7 @@ impl<V: Clone + PartialEq> Held<V> {
     /// of. A cancelled stream takes no change.
     fn write(
         &mut self,
-        count: Option<&Unreturned>,
+        count: Option<&Undelivered>,
         change: impl FnOnce(&mut KeyWrites<'_, V>),
     ) -> bool {
         let Values::Open(keys) = &mut self.values else {
@@ -195,9 +195,9 @@ impl<V: Clone + PartialEq> Held<V> {
 /// One change to an open stream's keys.
 pub struct KeyWrites<'a, V> {
     keys: &'a mut HashMap<Vec<u8>, Key<V>>,
-    gone: &'a mut BTreeMap<Vec<u8>, Option<Unreturned>>,
+    gone: &'a mut BTreeMap<Vec<u8>, Option<Undelivered>>,
     /// The part of the store's count of the read these changes come from.
-    count: Option<&'a Unreturned>,
+    count: Option<&'a Undelivered>,
     /// Whether a value became due that was not before.
     wakes: bool,
     #[cfg(any(test, feature = "test-utils"))]
@@ -311,7 +311,7 @@ impl<V: Clone + PartialEq> StreamValues<V> {
 
     /// Change the keys, and wake a waiting pull when a value became due
     /// sooner than it knows of.
-    fn write(&self, count: Option<&Unreturned>, change: impl FnOnce(&mut KeyWrites<'_, V>)) {
+    fn write(&self, count: Option<&Undelivered>, change: impl FnOnce(&mut KeyWrites<'_, V>)) {
         let wakes = lock(&self.held).write(count, change);
         if wakes {
             self.unpulled.notify_one();
@@ -320,7 +320,7 @@ impl<V: Clone + PartialEq> StreamValues<V> {
 
     /// The feed's read failed; the next pull after the keys it emptied
     /// answers with `error`. A cancelled stream takes none.
-    fn fail(&self, error: BridgeError, count: Option<&Unreturned>) {
+    fn fail(&self, error: BridgeError, count: Option<&Undelivered>) {
         let mut held = lock(&self.held);
         if let Values::Cancelled = held.values {
             return;
@@ -540,7 +540,7 @@ impl<V: Clone + PartialEq> StreamWriter<V> {
     /// count is `count`: what `change` changes counts until the host has
     /// pulled it and asks again. A write that no live query's run gave has no
     /// part, and needs no more than the methods below.
-    pub fn deliver(&self, count: Option<&Unreturned>, change: impl FnOnce(&mut KeyWrites<'_, V>)) {
+    pub fn deliver(&self, count: Option<&Undelivered>, change: impl FnOnce(&mut KeyWrites<'_, V>)) {
         self.values.write(count, change);
     }
 
@@ -575,7 +575,7 @@ impl<V: Clone + PartialEq> StreamWriter<V> {
     /// The feed's read failed: the stream holds nothing until the next read
     /// fills it, and the host pulls `error`. `count` is the failed read's
     /// part of the store's count.
-    pub fn fail(&self, error: BridgeError, count: Option<&Unreturned>) {
+    pub fn fail(&self, error: BridgeError, count: Option<&Undelivered>) {
         self.deliver(count, |writes| writes.reset(HashMap::new()));
         self.values.fail(error, count);
     }
@@ -583,7 +583,7 @@ impl<V: Clone + PartialEq> StreamWriter<V> {
     /// One key's read failed: the stream stops naming `key` until the next
     /// read of it, the other keys stay, and the host pulls `error`. `count`
     /// is the failed read's part of the store's count.
-    pub fn remove_and_fail(&self, key: &[u8], error: BridgeError, count: Option<&Unreturned>) {
+    pub fn remove_and_fail(&self, key: &[u8], error: BridgeError, count: Option<&Undelivered>) {
         self.deliver(count, |writes| writes.remove(key));
         self.values.fail(error, count);
     }

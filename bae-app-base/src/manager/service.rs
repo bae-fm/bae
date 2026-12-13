@@ -105,7 +105,7 @@ impl LibraryManager {
             query,
             self.closing.child_token(),
             self.bugs(),
-            self.store.unreturned_results(),
+            self.store.undelivered_changes(),
         )
     }
 
@@ -121,7 +121,7 @@ impl LibraryManager {
             query,
             self.closing.child_token(),
             self.bugs(),
-            self.store.unreturned_results(),
+            self.store.undelivered_changes(),
         )
     }
 
@@ -259,7 +259,7 @@ impl LibraryManager {
             bae_store::live_results::LiveResults::new(
                 bae_views::subscribe_upload_bar(&self.store),
                 self.bugs(),
-                self.store.unreturned_results(),
+                self.store.undelivered_changes(),
             ),
             self.store.subscribe_upload_transfers(),
         )
@@ -274,7 +274,7 @@ impl LibraryManager {
             bae_store::live_results::LiveResults::new(
                 bae_views::subscribe_download_bar(&self.store, kind),
                 self.bugs(),
-                self.store.unreturned_results(),
+                self.store.undelivered_changes(),
             ),
             self.transfers.watch_download_transfers(),
         )

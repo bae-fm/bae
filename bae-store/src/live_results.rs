@@ -9,7 +9,7 @@
 //!
 //! In debug builds, coven counts a live query that a write changed until
 //! its run returns. From just before that run, the store's
-//! [`UnreturnedResults`] counts the result here, until the reader that
+//! [`UndeliveredChanges`] counts the result here, until the reader that
 //! handles it asks for the next one, so a test that waits for both counts to
 //! read zero waits until each change has reached the screen. A reader that
 //! handles a result takes it with [`LiveResults::next`], and asks again only
@@ -94,24 +94,26 @@ where
 /// waiting, which the next read returns.
 struct Held<L: LiveQueryEvent> {
     query: L,
-    unread: Option<(L::Event, Unreturned)>,
+    unread: Option<(L::Event, Undelivered)>,
 }
 
-/// In debug builds, a store's count of the runs of its live queries that
-/// have started and whose result the last reader of it has not yet handled,
-/// which is until that reader asks again or ends: a run that returned
-/// nothing new counts no more once it returns. The store reads it after
-/// coven's count of its undelivered live queries
-/// (`Store::undelivered_live_queries`), since a run's count starts before
-/// coven's count of its query ends. A release build counts nothing.
+/// In debug builds, a store's count of the changes on their way to a screen
+/// that coven does not count. It counts each run of the store's live queries
+/// that has started and whose result the last reader of it has not yet
+/// handled, which is until that reader asks again or ends: a run that
+/// returned nothing new counts no more once it returns. It also counts each
+/// change that bae has yet to write, from [`Self::start`] until the write has
+/// committed. The store reads it after coven's count of its undelivered live
+/// queries (`Store::undelivered_live_queries`), since a run's part starts
+/// before coven's count of its query ends. A release build counts nothing.
 #[derive(Clone)]
-pub struct UnreturnedResults {
+pub struct UndeliveredChanges {
     #[cfg(debug_assertions)]
     count: Arc<AtomicUsize>,
 }
 
-impl UnreturnedResults {
-    /// A count of no runs, for a store to own and hand to each
+impl UndeliveredChanges {
+    /// A count of nothing, for a store to own and hand to each
     /// [`LiveResults`] over its queries.
     #[expect(clippy::new_without_default, reason = "a store makes its count on purpose")]
     pub fn new() -> Self {
@@ -121,32 +123,33 @@ impl UnreturnedResults {
         }
     }
 
-    /// How many runs have started whose result no reader has handled.
+    /// How many changes are on their way.
     #[cfg(debug_assertions)]
     pub fn count(&self) -> usize {
         self.count.load(Ordering::SeqCst)
     }
 
-    /// One run's part of the count, from now until the part drops.
-    fn start(&self) -> Unreturned {
+    /// One change's part of the count, from now until the part drops.
+    pub fn start(&self) -> Undelivered {
         #[cfg(debug_assertions)]
         self.count.fetch_add(1, Ordering::SeqCst);
-        Unreturned {
+        Undelivered {
             #[cfg(debug_assertions)]
             count: Arc::clone(&self.count),
         }
     }
 }
 
-/// One run's part of its store's [`UnreturnedResults`], from just before the
-/// run until it is dropped. A result that two readers each pass on has one
-/// part for each, so the clone of a part counts too.
-pub struct Unreturned {
+/// One change's part of its store's [`UndeliveredChanges`], from
+/// [`UndeliveredChanges::start`] until it is dropped. A result that two
+/// readers each pass on has one part for each, so the clone of a part counts
+/// too.
+pub struct Undelivered {
     #[cfg(debug_assertions)]
     count: Arc<AtomicUsize>,
 }
 
-impl Clone for Unreturned {
+impl Clone for Undelivered {
     fn clone(&self) -> Self {
         #[cfg(debug_assertions)]
         self.count.fetch_add(1, Ordering::SeqCst);
@@ -157,7 +160,7 @@ impl Clone for Unreturned {
     }
 }
 
-impl Drop for Unreturned {
+impl Drop for Undelivered {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
         self.count.fetch_sub(1, Ordering::SeqCst);
@@ -170,7 +173,7 @@ impl Drop for Unreturned {
 /// none.
 pub struct Counted<T> {
     pub value: T,
-    pub count: Option<Unreturned>,
+    pub count: Option<Undelivered>,
 }
 
 impl<T> Counted<T> {
@@ -184,7 +187,7 @@ impl<T> Counted<T> {
 /// of those values, until it asks for the next or ends.
 #[derive(Default)]
 pub struct Handed {
-    held: Vec<Unreturned>,
+    held: Vec<Undelivered>,
     /// Whether the reader ended, so that it keeps no more.
     ended: bool,
 }
@@ -197,7 +200,7 @@ impl Handed {
     }
 
     /// Keep `count`, a part of the count of what the reader takes now.
-    pub fn hold_part(&mut self, count: Option<Unreturned>) {
+    pub fn hold_part(&mut self, count: Option<Undelivered>) {
         if !self.ended {
             self.held.extend(count);
         }
@@ -225,7 +228,7 @@ pub struct LiveResults<L: LiveQueryEvent> {
     bugs: BugSinkRef,
     /// The count of the store whose query this is, which each run's result
     /// is part of until the reader that handles it asks again.
-    unreturned: UnreturnedResults,
+    undelivered: UndeliveredChanges,
     /// The part of the count of the result [`Self::next`] last returned,
     /// until the reader asks again.
     handed: Handed,
@@ -233,13 +236,13 @@ pub struct LiveResults<L: LiveQueryEvent> {
 
 impl<L: CovenLiveQuery> LiveResults<L> {
     /// `query`'s results, reporting a panic around a run to `bugs`, each
-    /// run's result counted in `unreturned`, the count of the store the query
+    /// run's result counted in `undelivered`, the count of the store the query
     /// reads, until the reader that handles it asks again.
-    pub fn new(query: L, bugs: BugSinkRef, unreturned: UnreturnedResults) -> Self {
+    pub fn new(query: L, bugs: BugSinkRef, undelivered: UndeliveredChanges) -> Self {
         Self {
             held: Arc::new(Mutex::new(Held { query, unread: None })),
             bugs,
-            unreturned,
+            undelivered,
             handed: Handed::default(),
         }
     }
@@ -273,7 +276,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
             };
             changed.await;
             let held = Arc::clone(&self.held);
-            let unreturned = self.unreturned.clone();
+            let undelivered = self.undelivered.clone();
             let ran =
                 coven::task::blocking_completing("live query run", self.bugs.clone(), move || {
                     let Ok(mut held) = held.lock() else {
@@ -282,7 +285,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
                     if held.unread.is_none() {
                         // Counted before the run, so the count starts before
                         // coven's count of the query ends.
-                        let counted = unreturned.start();
+                        let counted = undelivered.start();
                         held.unread = held.query.run_changed().map(|event| (event, counted));
                     }
                     Ok::<Run, coven::DbError>(Run::Ran)

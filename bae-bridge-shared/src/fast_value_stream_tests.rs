@@ -333,12 +333,12 @@ impl bae_store::live_results::CovenLiveQuery for AnswersOnce {
 #[test]
 fn what_a_read_wrote_counts_until_the_host_pulls_again() {
     paused_clock().block_on(async {
-        let unreturned = bae_store::live_query::UnreturnedResults::new();
+        let undelivered = bae_store::live_query::UndeliveredChanges::new();
         let read = async || {
             let mut query = bae_store::live_results::LiveResults::new(
                 AnswersOnce(Some(1)),
                 coven::task::HeardBugs::shared(),
-                unreturned.clone(),
+                undelivered.clone(),
             );
             query.next_counted().await.expect("the query answers once").count
         };
@@ -347,18 +347,18 @@ fn what_a_read_wrote_counts_until_the_host_pulls_again() {
 
         writer.deliver(read().await.as_ref(), |writes| writes.set("bar".into(), 0.25));
         writer.set("bar", 0.5);
-        assert_eq!(unreturned.count(), 1, "the change waits for the host");
+        assert_eq!(undelivered.count(), 1, "the change waits for the host");
 
         assert_eq!(values.next().await.unwrap(), [holds("bar", 0.5)]);
-        assert_eq!(unreturned.count(), 1, "the host has not pulled again");
+        assert_eq!(undelivered.count(), 1, "the host has not pulled again");
 
         let mut pull = std::pin::pin!(values.next());
         assert!(poll_once(pull.as_mut()).is_pending());
-        assert_eq!(unreturned.count(), 0, "the host pulled again");
+        assert_eq!(undelivered.count(), 0, "the host pulled again");
 
         writer.deliver(read().await.as_ref(), |writes| writes.set("bar".into(), 0.75));
-        assert_eq!(unreturned.count(), 1, "the change waits for the host");
+        assert_eq!(undelivered.count(), 1, "the change waits for the host");
         values.cancel();
-        assert_eq!(unreturned.count(), 0, "a cancelled stream's host takes nothing more");
+        assert_eq!(undelivered.count(), 0, "a cancelled stream's host takes nothing more");
     });
 }

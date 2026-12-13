@@ -2,7 +2,7 @@
 //! to reconfigure, ended by the surface or by the library closing.
 
 use super::LiveQueryError;
-use crate::live_results::{LiveResults, UnreturnedResults};
+use crate::live_results::{LiveResults, UndeliveredChanges};
 use tokio_util::sync::CancellationToken;
 
 /// The future of a source's next value: a value, a failed read, or `None`
@@ -33,12 +33,12 @@ where
 /// it takes through [`LiveResults`].
 pub trait IntoLiveSource<T> {
     /// The source, reporting a panic around a coven run to `bugs`, and
-    /// counting each run's result in `unreturned`, the count of the store
+    /// counting each run's result in `undelivered`, the count of the store
     /// the query reads, until the pull after the one that takes it.
     fn into_live_source(
         self,
         bugs: coven::task::BugSinkRef,
-        unreturned: UnreturnedResults,
+        undelivered: UndeliveredChanges,
     ) -> Box<dyn LiveSource<T>>;
 }
 
@@ -50,9 +50,9 @@ where
     fn into_live_source(
         self,
         bugs: coven::task::BugSinkRef,
-        unreturned: UnreturnedResults,
+        undelivered: UndeliveredChanges,
     ) -> Box<dyn LiveSource<T>> {
-        Box::new(LiveResults::new(self, bugs, unreturned))
+        Box::new(LiveResults::new(self, bugs, undelivered))
     }
 }
 
@@ -67,7 +67,7 @@ where
     fn into_live_source(
         self,
         _bugs: coven::task::BugSinkRef,
-        _unreturned: UnreturnedResults,
+        _unreturned: UndeliveredChanges,
     ) -> Box<dyn LiveSource<T>> {
         Box::new(self)
     }
@@ -86,16 +86,16 @@ pub struct LiveValues<T> {
 
 impl<T: Clone + PartialEq + Send + 'static> LiveValues<T> {
     /// `query`'s values, ended by `cancellation`, reporting a bug a failed
-    /// read carries to `bugs`, each run's result counted in `unreturned`, the
+    /// read carries to `bugs`, each run's result counted in `undelivered`, the
     /// count of the store the query reads, until the pull after the one that
     /// takes it.
     pub fn new(
         query: impl IntoLiveSource<T>,
         cancellation: CancellationToken,
         bugs: coven::task::BugSinkRef,
-        unreturned: UnreturnedResults,
+        undelivered: UndeliveredChanges,
     ) -> Self {
-        let query = query.into_live_source(bugs.clone(), unreturned);
+        let query = query.into_live_source(bugs.clone(), undelivered);
         Self { query: tokio::sync::Mutex::new(Some(query)), cancellation, bugs }
     }
 

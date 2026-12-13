@@ -12,7 +12,7 @@ impl Transfers {
             bae_store::live_results::LiveResults::new(
                 self.records.subscribe_sending_uploads(),
                 self.diagnostics.bug_sink(),
-                self.store.unreturned_results(),
+                self.store.undelivered_changes(),
             ),
             self.store.subscribe_upload_transfers(),
             self.clock.clone(),

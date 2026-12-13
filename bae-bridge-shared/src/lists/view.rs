@@ -23,7 +23,7 @@ use super::values::{ListPosition, ListWindowValue, LiveListPosition, LiveListWin
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
-use bae_store::live_results::{Counted, Handed, Unreturned};
+use bae_store::live_results::{Counted, Handed, Undelivered};
 use bae_store::ListWindow;
 use std::future::Future;
 use std::pin::Pin;
@@ -65,7 +65,7 @@ type Sent<R> = Counted<Result<ListViewValue<R>, LiveQueryError>>;
 fn give_way<R>(
     unsent: &mut Option<Sent<R>>,
     value: Result<ListViewValue<R>, LiveQueryError>,
-    count: Option<Unreturned>,
+    count: Option<Undelivered>,
 ) {
     let waiting = unsent.take().and_then(|waiting| waiting.count);
     *unsent = Some(Counted { value, count: count.or(waiting) });
@@ -174,7 +174,7 @@ struct State<R> {
     fresh: bool,
     /// The part of the store's count of the latest answer that no value the
     /// view sends holds yet.
-    count: Option<Unreturned>,
+    count: Option<Undelivered>,
 }
 
 impl<R> Default for State<R> {

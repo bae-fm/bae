@@ -186,7 +186,7 @@ impl ReleaseEditor {
                 part,
                 self.closing.child_token(),
                 self.diagnostics.bug_sink(),
-                self.store.unreturned_results(),
+                self.store.undelivered_changes(),
             ),
             |_read, part| part,
         )

@@ -313,7 +313,7 @@ impl CastController {
             // the query.
             CancellationToken::new(),
             self.diagnostics.bug_sink(),
-            self.store.unreturned_results(),
+            self.store.undelivered_changes(),
         );
         let controller = Arc::downgrade(self);
         self.start_task(async move {

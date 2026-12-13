@@ -434,7 +434,7 @@ fn discovery_writes_the_receivers_the_library_found() {
         }),
         CancellationToken::new(),
         Diagnostics::noop().bug_sink(),
-        store.unreturned_results(),
+        store.undelivered_changes(),
     );
     let until_listed = |names: &[&str]| {
         runtime.block_on(async {

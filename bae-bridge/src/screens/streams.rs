@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use crate::AppServices;
-use bae_store::live_results::{Counted, Unreturned};
+use bae_store::live_results::{Counted, Undelivered};
 
 use crate::types::{
     BridgeFastValue, BridgeFastValueChange, BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds,
@@ -120,7 +120,7 @@ fn write_outbox_transfers(
     releases: &StreamWriter<BridgeFastValue>,
     total: &StreamWriter<BridgeFastValue>,
     transfers: bae_transfers::OutboxTransfers,
-    count: Option<&Unreturned>,
+    count: Option<&Undelivered>,
 ) {
     let held = transfers
         .releases

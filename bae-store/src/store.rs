@@ -32,9 +32,8 @@ struct StoreInner {
     /// awaits every call it makes on its handle, so it is the one that
     /// reports such a bug, once.
     bugs: BugSinkRef,
-    /// The runs of the store's live queries whose result no reader has
-    /// taken, which each `LiveResults` over its queries counts in.
-    unreturned: crate::live_results::UnreturnedResults,
+    /// The changes on their way to a screen that coven does not count.
+    undelivered: crate::live_results::UndeliveredChanges,
     /// How many reads the store has been asked for, so a test can hold a code
     /// path to the reads it should make.
     #[cfg(any(test, feature = "test-utils"))]
@@ -75,7 +74,7 @@ impl Store {
     pub fn new(handle: CovenHandle, clock: ClockRef, bugs: BugSinkRef) -> Self {
         Store {
             inner: Arc::new(StoreInner {
-                unreturned: crate::live_results::UnreturnedResults::new(),
+                undelivered: crate::live_results::UndeliveredChanges::new(),
                 handle,
                 clock,
                 bugs,
@@ -96,7 +95,7 @@ impl Store {
     ) -> Self {
         Store {
             inner: Arc::new(StoreInner {
-                unreturned: crate::live_results::UnreturnedResults::new(),
+                undelivered: crate::live_results::UndeliveredChanges::new(),
                 handle,
                 clock: sources.clock().clone(),
                 bugs,
@@ -117,24 +116,25 @@ impl Store {
             .expect("a store opened as a test library is made with TestSources::store")
     }
 
-    /// In debug builds, how many changes of the store's live queries have
-    /// yet to reach their reader: the queries that a write changed and coven
-    /// has not run since, and the runs whose result the last reader of it
-    /// has not handled ([`crate::live_results::UnreturnedResults`]). A test that acts
-    /// as a person does waits until it reads zero before it reads the screen.
+    /// In debug builds, how many changes have yet to reach their reader: the
+    /// live queries that a write changed and coven has not run since, and
+    /// the changes that [`crate::live_results::UndeliveredChanges`] counts. A
+    /// test that acts as a person does waits until it reads zero before it
+    /// reads the screen.
     #[cfg(debug_assertions)]
     pub fn undelivered_live_queries(&self) -> usize {
         // coven's count first: bae's count of a run starts before coven's
         // count of its query ends, so a change that leaves coven's count
         // between the two reads is in bae's.
         let unrun = self.inner.handle.undelivered_live_queries();
-        unrun + self.inner.unreturned.count()
+        unrun + self.inner.undelivered.count()
     }
 
-    /// The count of the store's live-query runs whose result no reader has
-    /// handled, for each `LiveResults` over the store's queries.
-    pub fn unreturned_results(&self) -> crate::live_results::UnreturnedResults {
-        self.inner.unreturned.clone()
+    /// The store's count of changes on their way, for each `LiveResults`
+    /// over its queries and each task that writes a change after the call
+    /// that asked for it returned.
+    pub fn undelivered_changes(&self) -> crate::live_results::UndeliveredChanges {
+        self.inner.undelivered.clone()
     }
 
     /// Where a read reports a broken invariant while it follows changes.
@@ -292,7 +292,7 @@ impl Store {
         crate::live_results::LiveResults::new(
             query,
             self.inner.bugs.clone(),
-            self.unreturned_results(),
+            self.undelivered_changes(),
         )
     }
 

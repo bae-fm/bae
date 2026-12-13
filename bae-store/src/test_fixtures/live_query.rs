@@ -43,7 +43,7 @@ pub fn page_values<Row: Clone + PartialEq + Send + 'static>(
         page,
         tokio_util::sync::CancellationToken::new(),
         coven::task::HeardBugs::shared(),
-        crate::live_query::UnreturnedResults::new(),
+        crate::live_query::UndeliveredChanges::new(),
     )
 }
 

@@ -58,7 +58,7 @@ where
         query,
         closing.child_token(),
         coven::task::HeardBugs::shared(),
-        db.unreturned_results(),
+        db.undelivered_changes(),
     )
 }
 
@@ -292,7 +292,7 @@ async fn run_until_a_value_waits(
 #[tokio::test]
 async fn a_value_counts_until_the_screen_asks_for_the_next_one() {
     let (db, _dir) = people(2).await;
-    let unreturned = db.unreturned_results();
+    let undelivered = db.undelivered_changes();
     let (view, run) = ListView::open(
         reads(&db, &CancellationToken::new()),
         Visible::new(0, 9),
@@ -300,23 +300,23 @@ async fn a_value_counts_until_the_screen_asks_for_the_next_one() {
     );
     let mut run = std::pin::pin!(run);
     run_until_a_value_waits(run.as_mut(), &view).await;
-    assert_eq!(unreturned.count(), 1, "the value waits for the screen");
+    assert_eq!(undelivered.count(), 1, "the value waits for the screen");
 
     let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
     assert_eq!(names(&first), named(0..2));
-    assert_eq!(unreturned.count(), 1, "the screen has not asked again");
+    assert_eq!(undelivered.count(), 1, "the screen has not asked again");
 
     tokio::select! {
         biased;
         _ = view.next() => panic!("nothing wrote, so no value comes"),
         () = std::future::ready(()) => {}
     }
-    assert_eq!(unreturned.count(), 0, "the screen asked for the next value");
+    assert_eq!(undelivered.count(), 0, "the screen asked for the next value");
 
     write_person(&db, "ff", "Artist Name 000a").await;
     run_until_a_value_waits(run.as_mut(), &view).await;
     view.cancel();
-    assert_eq!(unreturned.count(), 0, "a cancelled view's screen takes nothing more");
+    assert_eq!(undelivered.count(), 0, "a cancelled view's screen takes nothing more");
     drop(view);
     tokio::time::timeout(HANG_GUARD, run).await.expect("the view's task ends with its handle");
 }

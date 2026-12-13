@@ -14,7 +14,7 @@ impl IntoLiveSource<u8> for Answers {
     fn into_live_source(
         self,
         _bugs: coven::task::BugSinkRef,
-        _unreturned: UnreturnedResults,
+        _unreturned: UndeliveredChanges,
     ) -> Box<dyn LiveSource<u8>> {
         Box::new(self)
     }
@@ -40,7 +40,7 @@ async fn a_runs_bug_is_reported_once_and_a_repeat_is_only_shown() {
         ),
         CancellationToken::new(),
         heard.clone(),
-        UnreturnedResults::new(),
+        UndeliveredChanges::new(),
     );
 
     assert!(matches!(values.next().await, Err(LiveQueryError::Query(_))));

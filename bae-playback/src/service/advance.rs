@@ -13,7 +13,7 @@ pub(super) fn track_infos_follow(
         Vec::new(),
         what,
         diagnostics,
-        store.unreturned_results(),
+        store.undelivered_changes(),
     )
 }
 

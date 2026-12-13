@@ -236,7 +236,7 @@ impl bae_store::live_query::IntoLiveSource<SubsonicView> for SubsonicWatch {
     fn into_live_source(
         self,
         _bugs: bae_store::live_query::BugSinkRef,
-        _unreturned: bae_store::live_query::UnreturnedResults,
+        _unreturned: bae_store::live_query::UndeliveredChanges,
     ) -> Box<dyn bae_store::live_query::LiveSource<SubsonicView>> {
         Box::new(self)
     }

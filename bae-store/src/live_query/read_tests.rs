@@ -43,7 +43,7 @@ fn holding<Request: LiveRequest>(
             query,
             CancellationToken::new(),
             coven::task::HeardBugs::shared(),
-            crate::live_results::UnreturnedResults::new(),
+            crate::live_results::UndeliveredChanges::new(),
         ),
         Held { started, release },
     )
@@ -104,7 +104,7 @@ async fn a_read_whose_query_ended_takes_a_new_request_and_reads_nothing() {
             query,
             CancellationToken::new(),
             coven::task::HeardBugs::shared(),
-            crate::live_results::UnreturnedResults::new(),
+            crate::live_results::UndeliveredChanges::new(),
         ),
         |_, value| Some(value),
     );
