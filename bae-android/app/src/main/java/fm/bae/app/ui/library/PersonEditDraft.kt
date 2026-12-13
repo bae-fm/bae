@@ -78,8 +78,8 @@ data class PersonEditDraft(
 
     fun typing(text: String): PersonEditDraft = copy(adding = text)
 
-    /** Move the text typed in the adding field into the list of names. */
-    fun add(): PersonEditDraft = if (adding.isBlank()) this else copy(added = added + adding.trim(), adding = "")
+    /** Move the text into the list when the adding field enables Add. */
+    fun add(): PersonEditDraft = copy(added = added + adding.trim(), adding = "")
 
     /** Whether every listed name has words, which core needs to save it. */
     fun savable(original: List<BridgeOtherName>): Boolean = names(original).none { it.name.isBlank() }
