@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
 import SwiftUI
@@ -283,6 +284,8 @@ private struct IosVolumeLine: View {
     /// the level it ended on returns; `nil` otherwise.
     @State
     private var dragged: Float?
+    @State
+    private var volumeWrite = CancellableTaskSlot()
     /// How far one swipe of VoiceOver's adjust moves the level.
     private static var adjustStep: Float { 0.1 }
     private static var thickness: CGFloat { 6 }
@@ -303,6 +306,7 @@ private struct IosVolumeLine: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { drag in
+                            volumeWrite.cancel()
                             let at = share(drag.location.x, of: geometry.size.width)
                             dragged = at
                             onDrag(at)
@@ -322,6 +326,10 @@ private struct IosVolumeLine: View {
                 onDecrement: { set(max(0, (dragged ?? level) - Self.adjustStep)) }
             )
         }
+        .onDisappear {
+            volumeWrite.cancel()
+            dragged = nil
+        }
         .countsLayout(countsBody)
     }
 
@@ -332,10 +340,10 @@ private struct IosVolumeLine: View {
 
     private func set(_ ended: Float) {
         dragged = ended
-        Task {
+        volumeWrite.replace {
+            guard !Task.isCancelled else { return }
             await onSet(ended)
-            // A later drag keeps its own level.
-            if dragged == ended { dragged = nil }
+            if !Task.isCancelled { dragged = nil }
         }
     }
 }

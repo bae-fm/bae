@@ -220,7 +220,7 @@ extension PlaybackStore {
     /// shuffle on or off does not empty the lane.
     @MainActor
     public func showUpcoming(queue: Queue) async {
-        guard queueContext != nil else {
+        guard !Task.isCancelled, queueContext != nil else {
             return
         }
         if upcoming?.shuffled == shuffled {
@@ -245,7 +245,8 @@ extension PlaybackStore {
             )
         }
         await list.loadInitial()
-        guard upcomingOpening == opening, queueContext != nil else {
+        guard !Task.isCancelled, upcomingOpening == opening, queueContext != nil
+        else {
             list.cancel()
             return
         }
@@ -264,6 +265,7 @@ extension PlaybackStore {
     /// Open the upcoming list again after a failure.
     @MainActor
     public func retryUpcoming(queue: Queue) async {
+        guard !Task.isCancelled else { return }
         closeUpcoming()
         await showUpcoming(queue: queue)
     }

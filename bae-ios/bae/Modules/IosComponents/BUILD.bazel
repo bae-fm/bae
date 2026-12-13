@@ -111,6 +111,7 @@ bae_ios_swift_library(
     visibility = ["//visibility:public"],
     deps = [
         "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitConcurrency",
         "//BaeKit/Sources/BaeKitServices",
         "//BaeKit/Sources/BaeKitStore",
         "//BaeKit/Sources/BaeKitViews",

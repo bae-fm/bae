@@ -163,6 +163,7 @@ private struct IosFullPlayerScreen: View {
             try await playback.setVolume(level)
         }
         catch {
+            guard !Task.isCancelled else { return }
             // Every way playback can fail to store a volume is a bug.
             let detail = String(reflecting: error)
             logger.error("Failed to set the volume: \(detail)")

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -66,6 +67,10 @@ private struct IosQueueSheet: View {
     /// dismisses it or sends another.
     @State
     private var failure: DisplayError?
+    @State
+    private var commands: [UUID: Task<Void, Never>] = [:]
+    @State
+    private var retryRead = CancellableTaskSlot()
 
     /// A queue row's height: its cover and the space around it.
     private static var rowHeight: CGFloat {
@@ -110,6 +115,12 @@ private struct IosQueueSheet: View {
             )
         ) {
             await playbackStore.showUpcoming(queue: queue)
+        }
+        .onDisappear {
+            for command in commands.values { command.cancel() }
+            commands.removeAll()
+            moves.removeAll()
+            retryRead.cancel()
         }
         .countsLayout(countsBody)
     }
@@ -176,8 +187,12 @@ private struct IosQueueSheet: View {
                 }
                 .onMove { from, to in move(in: .context, from: from, to: to) }
                 if let readFailure = playbackStore.upcomingFailure {
-                    UpcomingFailureNotice(error: readFailure)
-                        .queueListRow()
+                    UpcomingFailureNotice(error: readFailure) {
+                        retryRead.replace {
+                            await playbackStore.retryUpcoming(queue: queue)
+                        }
+                    }
+                    .queueListRow()
                 }
             } header: {
                 IosQueueSection(
@@ -257,20 +272,18 @@ private struct IosQueueSheet: View {
             failure = DisplayError(BridgeError.Diagnostic(category: .internal, detail: detail))
             return
         }
-        moves[lane] = LaneMove(entryId: entryId, from: from, to: to)
-        failure = nil
-        Task {
-            do {
-                let moved = try await queue.reorderEntry(entryId, lane, UInt64(to))
-                if !moved {
-                    logger.debug("Reorder of \(entryId) moved nothing: the queue changed first")
-                }
+        let move = LaneMove(entryId: entryId, from: from, to: to)
+        moves[lane] = move
+        send(
+            "Reorder \(entryId)",
+            finished: {
+                if moves[lane]?.id == move.id { moves[lane] = nil }
             }
-            catch {
-                logger.error("Failed to reorder \(entryId): \(String(reflecting: error))")
-                failure = DisplayError(error)
+        ) {
+            let moved = try await queue.reorderEntry(entryId, lane, UInt64(to))
+            if !moved {
+                logger.debug("Reorder of \(entryId) moved nothing: the queue changed first")
             }
-            if moves[lane]?.entryId == entryId { moves[lane] = nil }
         }
     }
 
@@ -279,15 +292,23 @@ private struct IosQueueSheet: View {
     private func send(
         _ operation: String,
         then done: @escaping @MainActor () -> Void = {},
+        finished: @escaping @MainActor () -> Void = {},
         _ command: @escaping @MainActor () async throws -> Void
     ) {
         failure = nil
-        Task {
+        let id = UUID()
+        commands[id] = Task { @MainActor in
+            defer {
+                commands[id] = nil
+                if !Task.isCancelled { finished() }
+            }
+            guard !Task.isCancelled else { return }
             do {
                 try await command()
-                done()
+                if !Task.isCancelled { done() }
             }
             catch {
+                guard !Task.isCancelled else { return }
                 logger.error("\(operation) failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
             }
@@ -349,6 +370,7 @@ private struct NowPlayingQueueRow: View {
 /// A move of one row of a lane on its way to core: the row the person
 /// dropped and the places it went from and to.
 private struct LaneMove {
+    let id = UUID()
     let entryId: String
     let from: Int
     let to: Int
@@ -410,11 +432,7 @@ private struct UpcomingFailureNotice: View {
     private var countsBody
 
     let error: DisplayError
-
-    @Environment(PlaybackStore.self)
-    private var playbackStore
-    @Environment(Queue.self)
-    private var queue
+    let retry: () -> Void
     @State
     private var showsDetails = false
 
@@ -424,9 +442,7 @@ private struct UpcomingFailureNotice: View {
                 Text(verbatim: localizedCoreString("ui.queue.upcoming_failed")),
                 tone: .danger,
                 look: .centered,
-                primary: IosNoticeButton(label: Text("Retry")) {
-                    Task { await playbackStore.retryUpcoming(queue: queue) }
-                },
+                primary: IosNoticeButton(label: Text("Retry"), action: retry),
                 secondary: IosNoticeButton(label: Text("Details")) {
                     showsDetails.toggle()
                 }
