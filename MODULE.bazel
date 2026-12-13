@@ -356,10 +356,13 @@ register_toolchains("@rust_toolchains//:all")
 
 # coven's typed lints, which --config=check runs (@coven//tools/typed-lints),
 # at the coven revision Cargo.toml pins (//scripts:coven_pin).
+# The generator patch lets the bridge supply its debug symbol flags.
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
     commit = "6e110b88528becc6d981c9ce07be729c85d57064",
+    patch_strip = 1,
+    patches = ["//bazel/patches:coven-member-rustc-flags.patch"],
     remote = "https://github.com/bae-fm/coven",
 )
 

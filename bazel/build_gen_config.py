@@ -199,6 +199,9 @@ CPU_COUNT = {
 
 # What every member crate compiles with besides: what the typed lints read.
 MEMBER_RUSTC = ("//bazel:member_rustc.bzl", "MEMBER_RUSTC_FLAGS", "MEMBER_RUSTC_ENV")
+MEMBER_RUSTC_FLAGS = {
+    "bae-bridge": ("//bazel:member_rustc.bzl", "BRIDGE_RUSTC_FLAGS"),
+}
 
 # FFmpeg's and libvips' dylibs, loaded through @rpath from a test's runfiles
 # (macOS drops DYLD_* in the test runner's script): beside the binary, or, where

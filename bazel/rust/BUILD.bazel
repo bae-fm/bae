@@ -29,6 +29,15 @@ string_flag(
     ]
 ]
 
+[
+    config_setting(
+        name = "debug_" + os,
+        constraint_values = ["@platforms//os:" + os],
+        values = {"compilation_mode": "dbg"},
+    )
+    for os in ["android", "linux"]
+]
+
 # The Rust toolchain a build script's rustc and cargo come from. Seen from the
 # group that runs the script, the OS is that of the platform it runs on.
 alias(
