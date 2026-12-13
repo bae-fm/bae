@@ -10,11 +10,12 @@ public struct MacIconButton: View {
     public enum Look {
         case hover(active: Bool, faint: Bool, hitSize: CGFloat)
         case boxed(small: Bool)
-        /// A glyph at the end of a row, with space on either side.
         case borderless
+        /// A Remove glyph at the end of a row, with space on either side.
+        case rowRemove
 
         fileprivate var horizontalPadding: CGFloat {
-            if case .borderless = self {
+            if case .rowRemove = self {
                 ThemeSpace.inline
             }
             else {
@@ -128,7 +129,7 @@ public struct MacIconButton: View {
             label: "Remove \(name)",
             iconSize: inRow ? .badge : .medium,
             look: inRow
-                ? .borderless
+                ? .rowRemove
                 : .hover(
                     active: false,
                     faint: true,
@@ -182,7 +183,7 @@ public struct MacIconButton: View {
                     BoxedIconButtonStyle(size: small ? .small : .control)
                         .focused
                 )
-            case .borderless:
+            case .borderless, .rowRemove:
                 button
                     .foregroundStyle(Theme.textSecondary)
                     .buttonStyle(.accentBorderless)
