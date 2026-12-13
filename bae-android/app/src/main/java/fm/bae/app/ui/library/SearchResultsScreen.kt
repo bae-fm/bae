@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +24,7 @@ import fm.bae.app.displayError
 import fm.bae.app.factsLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidSearchSection
@@ -88,9 +87,8 @@ fun SearchResultsScreen(
             is LiveQueryState.Answered -> {
                 val results = answer.value.results
                 if (results.hasNoResults()) {
-                    Text(
-                        text = stringResource(R.string.search_no_results, answer.value.query),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    AndroidContentUnavailable(
+                        message = stringResource(R.string.search_no_results, answer.value.query),
                         modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page),
                     )
                 } else {
