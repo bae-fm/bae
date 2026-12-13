@@ -309,8 +309,8 @@ async fn editing_an_imported_candidate_is_refused_and_leaves_its_release() {
 
 // ── The artists an import creates ───────────────────────────────────────────
 
-/// A track artist the import of a Discogs pick creates is found by the
-/// library's artist search, with the picture the import fetched and stored.
+/// The library's name lookup finds the track artist that a Discogs import
+/// creates, with the picture the import fetched and stored.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_imported_artist_has_its_picture() {
     let images = bae_catalogs::test_image_host::RemoteImageHost::start().await;

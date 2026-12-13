@@ -2,57 +2,6 @@
 
 use super::*;
 
-// Each artist the text `text` finds, with what the search orders it by: its
-// `match_rank`, 0 for a library or provider id or an exact name or sort-name
-// match, 1 for a name or sort name starting with the text and 2 for the rest;
-// and `ranked_name_key`, its name's sort key in the device's language. The
-// text finds by library or provider id, or as library search finds artists,
-// by the search pattern `pattern`. Merged-away artists are never found, nor
-// the artist `excluding` names.
-coven::fragment!(
-    RankedPeople complete(text: String, pattern: String, excluding: Option<String>) {
-        match_rank: sql,
-        ranked_name_key: sql,
-        ranked_person_id: sql
-    },
-    r#"
-    SELECT artist.person_id AS ranked_person_id,
-           CASE
-               WHEN artist.person_id = :text
-                 OR artist.discogs_artist_id = :text
-                 OR artist.musicbrainz_artist_id = :text
-                 OR bae_fold_case(artist.name) = bae_fold_case(:text)
-                 OR bae_fold_case(artist.sort_name) = bae_fold_case(:text) THEN 0
-               WHEN substr(bae_fold_case(artist.name), 1, length(bae_fold_case(:text)))
-                      = bae_fold_case(:text)
-                 OR substr(bae_fold_case(artist.sort_name), 1, length(bae_fold_case(:text)))
-                      = bae_fold_case(:text) THEN 1
-               ELSE 2
-           END AS match_rank,
-           bae_name_key(artist.name, (
-               SELECT sort.language
-               FROM @bae_records::records::name_sort::NameSortLanguage AS sort))
-               AS ranked_name_key
-    FROM @bae_records::records::browse_fragments::PersonRecord AS artist
-    JOIN @bae_records::records::browse_fragments::ShownPerson AS shown
-      ON shown.person_id = artist.person_id AND shown.shown_person_id = artist.person_id
-    WHERE (:excluding IS NULL OR artist.person_id <> :excluding)
-      AND artist.person_id IN (
-              SELECT :text
-              UNION ALL
-              SELECT discogs.person_id
-              FROM @bae_records::records::browse_fragments::PersonRecord AS discogs
-              WHERE discogs.discogs_artist_id = :text
-              UNION ALL
-              SELECT musicbrainz.person_id
-              FROM @bae_records::records::browse_fragments::PersonRecord AS musicbrainz
-              WHERE musicbrainz.musicbrainz_artist_id = :text
-              UNION ALL
-              SELECT found.person_id
-              FROM @crate::album_search::ArtistsFound(pattern: :pattern) AS found)
-"#
-);
-
 // Of the people a catalog found, `people` (a JSON array of
 // `bae_catalogs::artist_search::CatalogPerson`), each whose record no library
 // artist links, in the array's order.
