@@ -58,6 +58,7 @@ public struct IosNameSheet<Failure: View>: View {
         IosSheet(
             title,
             end: .action(action, off: isSaving || enteredNameIsBlank(text: draft), run: save),
+            onCancel: close,
             height: .ofContent(aboveKeyboard: true)
         ) {
             IosSection(note: Text("Everyone in the library sees this name.")) {
@@ -76,6 +77,11 @@ public struct IosNameSheet<Failure: View>: View {
         .countsLayout(countsBody)
     }
 
+    private func close() {
+        isShowing = false
+        dismiss()
+    }
+
     private func save() {
         guard !isSaving else { return }
         let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -85,7 +91,7 @@ public struct IosNameSheet<Failure: View>: View {
             defer { isSaving = false }
             do {
                 try await onSave(name)
-                if isShowing { dismiss() }
+                if isShowing { close() }
             }
             catch {
                 guard let failure = DisplayError(error) else { return }

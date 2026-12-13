@@ -68,7 +68,7 @@ final class SettingsScreenTests: XCTestCase {
     }
 
     @MainActor
-    func testARenameThatFailsAfterClosingShowsAnAlert() async throws {
+    func testARenameThatFailsWhileClosingShowsAnAlert() async throws {
         let library = try await HostedApp.library()
         let write = RenameWrite()
         let messages = SessionMessages()
@@ -79,20 +79,24 @@ final class SettingsScreenTests: XCTestCase {
         defer { write.release() }
         try await screen.tap(.button("Save"))
         try await Wait.until { write.isWaiting }
-        try await screen.tap(.button("Cancel"))
-        try await screen.gone(.button("Save"))
-        let dismissed = try await screen.settledBodies(of: "IosNameSheet")
+        screen.work.startInteraction()
 
+        try await screen.tap(.button("Cancel"))
         write.release()
         try await Wait.until { write.returned }
 
         guard let line = write.failureLine else {
             return XCTFail("The profile write did not return a failure")
         }
+        try await screen.gone(.button("Save"))
         _ = try await screen.element(.text(line))
         _ = try await screen.element(.button("OK"))
-        let after = try await screen.settledBodies(of: "IosNameSheet")
-        XCTAssertEqual(after, dismissed)
+
+        for view in ["SessionAlertContainer", "FailureAlert", "IosAlert"] {
+            let bodies = try await screen.settledBodies(of: view)
+            XCTAssertEqual(bodies, 1, "\(view) should run its body once to show the alert")
+        }
+        XCTAssertLessThanOrEqual(screen.work.work(of: "IosNameSheet")?.bodies ?? 0, 1)
     }
 
     @MainActor
