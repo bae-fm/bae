@@ -38,16 +38,14 @@ public struct LinkedNamesText: View {
         )
     }
 
-    /// A credit line's names, each that has a page a link, with the line's
-    /// joins as its words. `oneLine` keeps the line on one line, cut with "…"
-    /// at its end where the width is short.
+    /// A credit line's names and joins on one line, cut with “…” where the
+    /// width is short. Each name that has a page opens it.
     public init(
         line: BridgeCreditLine,
         text: ThemeText,
         linkColor: Color,
         wordColor: Color,
         pointerOver: String? = nil,
-        oneLine: Bool = false,
         onOpen: @escaping (BridgePersonLink) -> Void
     ) {
         self.init(
@@ -56,7 +54,7 @@ public struct LinkedNamesText: View {
             linkColor: linkColor,
             wordColor: wordColor,
             pointerOver: pointerOver,
-            oneLine: oneLine,
+            oneLine: true,
             onOpen: onOpen
         )
     }

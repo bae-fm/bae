@@ -32,11 +32,11 @@ extension ShotScene {
         component(id, width: 1_100, height: 780) {
             MacReleaseDetails(
                 details: details,
+                pointerOver: underPointer,
                 onDone: {},
                 onOpen: { _ in },
                 onOpenWork: { _ in }
             )
-            .environment(\.pointerOverLink, underPointer)
         }
     }
 }

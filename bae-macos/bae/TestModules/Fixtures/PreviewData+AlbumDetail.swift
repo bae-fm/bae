@@ -212,7 +212,6 @@ extension View {
             .environment(UiStore())
             .environment(SettingsNavigation())
             .environment(\.openSettingsWindow, OpenSettingsWindowAction {})
-            .environment(\.pointerOverLink, nil)
             .environment(ImportStore())
             .environment(OutboxStore(uploadsPaused: false))
             .environment(PreviewData.configStore())

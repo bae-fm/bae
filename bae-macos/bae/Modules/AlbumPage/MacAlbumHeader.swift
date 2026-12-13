@@ -28,6 +28,7 @@ struct MacAlbumHeader: View {
     /// Open the page of the artist the person chose.
     let onOpenArtist: (BridgePersonLink) -> Void
     private let under: Under
+    private let pointerOver: String?
 
     /// The Details sheet's header, with the release's lines and no actions.
     init(
@@ -35,12 +36,14 @@ struct MacAlbumHeader: View {
         artists: BridgeCreditLine,
         year: Int32?,
         release: BridgeReleaseHead,
+        pointerOver: String? = nil,
         onOpenArtist: @escaping (BridgePersonLink) -> Void
     ) {
         self.title = title
         self.artists = artists
         self.year = year
         self.onOpenArtist = onOpenArtist
+        self.pointerOver = pointerOver
         self.under = .details(release)
     }
 
@@ -64,6 +67,7 @@ struct MacAlbumHeader: View {
         self.artists = artists
         self.year = year
         self.onOpenArtist = onOpenArtist
+        self.pointerOver = nil
         self.under = .page(
             MacAlbumActions(
                 detail: detail,
@@ -102,7 +106,11 @@ struct MacAlbumHeader: View {
                 .themeText(.hero)
                 .lineLimit(1)
             LeadingRow(spacing: ThemeSpace.group, fill: 0) {
-                MacHeadArtists(artists: artists, onOpen: onOpenArtist)
+                MacHeadArtists(
+                    artists: artists,
+                    pointerOver: pointerOver,
+                    onOpen: onOpenArtist
+                )
                 if let year {
                     Text(verbatim: FactList.glyph)
                         .foregroundStyle(Theme.textTertiary)
@@ -131,10 +139,8 @@ private struct MacHeadArtists: View {
     private var countsBody
 
     let artists: BridgeCreditLine
+    let pointerOver: String?
     let onOpen: (BridgePersonLink) -> Void
-
-    @Environment(\.pointerOverLink)
-    private var pointerOverLink
 
     var body: some View {
         LinkedNamesText(
@@ -142,8 +148,7 @@ private struct MacHeadArtists: View {
             text: .heading,
             linkColor: Theme.accent,
             wordColor: Theme.textSecondary,
-            pointerOver: pointerOverLink,
-            oneLine: true,
+            pointerOver: pointerOver,
             onOpen: onOpen
         )
         .countsLayout(countsBody)

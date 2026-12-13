@@ -13,6 +13,7 @@ struct MacDetailsCredits: View {
     private var countsBody
 
     let sections: [BridgeCreditsSection]
+    let pointerOver: String?
     let onOpen: (BridgePersonLink) -> Void
     let onOpenWork: (String) -> Void
 
@@ -65,6 +66,7 @@ struct MacDetailsCredits: View {
                 MacNameText(
                     person: person,
                     linkTint: Theme.accent,
+                    drawsHover: pointerOver == person.name,
                     onOpen: onOpen
                 )
                 .themeText(.body)
@@ -90,6 +92,7 @@ struct MacDetailsCredits: View {
                     MacPeopleText(
                         people: credit.people,
                         linkColor: Theme.accent,
+                        pointerOver: pointerOver,
                         onOpen: onOpen
                     )
                     .frame(width: Self.nameWidth, alignment: .leading)
@@ -105,7 +108,11 @@ struct MacDetailsCredits: View {
         grid {
             ForEach(works, id: \.workId) { work in
                 GridRow {
-                    MacLinkText(text: work.title, tint: Theme.accent) {
+                    MacLinkText(
+                        text: work.title,
+                        tint: Theme.accent,
+                        drawsHover: pointerOver == work.title
+                    ) {
                         onOpenWork(work.pageWorkId)
                     }
                     .padding(.leading, ThemeSpace.edge * CGFloat(work.depth))
@@ -127,6 +134,7 @@ struct MacDetailsCredits: View {
                 // "by" and the words between writers are grey.
                 wordColor: Theme.textSecondary,
                 linkColor: Theme.accent,
+                pointerOver: pointerOver,
                 onOpen: onOpen
             )
         }

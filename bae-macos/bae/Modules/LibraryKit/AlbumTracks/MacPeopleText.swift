@@ -10,21 +10,26 @@ public struct MacNameText: View {
 
     let person: BridgeNameLink
     var linkTint: Color?
+    private let drawsHover: Bool
     let onOpen: (BridgePersonLink) -> Void
 
     public init(
         person: BridgeNameLink,
         linkTint: Color? = nil,
+        drawsHover: Bool = false,
         onOpen: @escaping (BridgePersonLink) -> Void
     ) {
         self.person = person
         self.linkTint = linkTint
+        self.drawsHover = drawsHover
         self.onOpen = onOpen
     }
 
     public var body: some View {
-        MacLinkText(text: person.name, tint: linkTint) { onOpen(person.link) }
-            .countsLayout(countsBody)
+        MacLinkText(text: person.name, tint: linkTint, drawsHover: drawsHover) {
+            onOpen(person.link)
+        }
+        .countsLayout(countsBody)
     }
 }
 
@@ -41,6 +46,7 @@ public struct MacPeopleText: View {
     var wordColor: Color = Theme.textPrimary
     /// The colour of a name that opens a page.
     var linkColor: Color = Theme.textPrimary
+    private let pointerOver: String?
     let onOpen: (BridgePersonLink) -> Void
 
     public init(
@@ -48,17 +54,16 @@ public struct MacPeopleText: View {
         lead: String? = nil,
         wordColor: Color = Theme.textPrimary,
         linkColor: Color = Theme.textPrimary,
+        pointerOver: String? = nil,
         onOpen: @escaping (BridgePersonLink) -> Void
     ) {
         self.people = people
         self.lead = lead
         self.wordColor = wordColor
         self.linkColor = linkColor
+        self.pointerOver = pointerOver
         self.onOpen = onOpen
     }
-
-    @Environment(\.pointerOverLink)
-    private var pointerOverLink
 
     public var body: some View {
         LinkedNamesText(
@@ -67,7 +72,7 @@ public struct MacPeopleText: View {
             text: .body,
             linkColor: linkColor,
             wordColor: wordColor,
-            pointerOver: pointerOverLink,
+            pointerOver: pointerOver,
             onOpen: onOpen
         )
         .countsLayout(countsBody)

@@ -15,6 +15,7 @@ struct MacReleaseDetails: View {
 
     let details: BridgeReleaseDetails?
     var error: DisplayError?
+    var pointerOver: String?
     let onDone: () -> Void
     let onOpen: (BridgePersonLink) -> Void
     let onOpenWork: (String) -> Void
@@ -74,6 +75,7 @@ struct MacReleaseDetails: View {
                         artists: details.artistLine,
                         year: details.head.year,
                         release: details.head,
+                        pointerOver: pointerOver,
                         onOpenArtist: onOpen
                     )
                     // The head stands lower than Done's top, as the board
@@ -81,6 +83,7 @@ struct MacReleaseDetails: View {
                     .padding(.top, ThemeSpace.related)
                     MacDetailsCredits(
                         sections: details.creditSections,
+                        pointerOver: pointerOver,
                         onOpen: onOpen,
                         onOpenWork: onOpenWork
                     )
