@@ -303,6 +303,7 @@ android_unit_tests(
                 if qualified_name.startswith("fm.bae.app.shots.")
             ],
             "exec_properties": shots_properties({}),
+            "on_the_mac": True,
             "size": "large",
             "tags": shots_tags("android"),
         },

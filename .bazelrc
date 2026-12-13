@@ -26,52 +26,35 @@ build --compilation_mode=dbg
 # the exec configuration keeps those.
 build --incompatible_exclude_starlark_flags_from_exec_config
 
-# A test or a check build compiles, lints and tests on a cloud box's Linux
-# platform (builds bazel adds this config, whether or not a box is connected):
-# the Rust builds there for Linux. Code that builds only on macOS is left out of
-# these builds by its cfg: the Macs' app builds cover it. A
-# test that only a Mac runs builds for the Mac (bazel/mac.bzl). The shots test of
-# `builds shots take` takes `box_exec` instead: this config's target platform
-# would build the Android shots' host bridge as a Linux library for a JVM on the
-# Mac. The platform is the x86-64 box's.
+# Every build, test and check of `builds bazel` takes this config, and so do the
+# formatter's run and the run that installs the person's app, whether or not a
+# box is connected, so that Bazel keeps one analysis of the build between
+# commands: a setting that differs from the last command's makes it analyze the
+# whole build again. Any other run takes no config and builds for this Mac. The
+# target platform is the x86-64 box's, so the Rust builds there for Linux and
+# the crates' tests run there. Code that builds only on macOS is left out of
+# these builds by its cfg: the Macs' app builds cover it. Each target that
+# builds for another platform says so itself: an Apple app or test through
+# rules_apple's transition, the bridge through bridge_library
+# (bazel/bridge/defs.bzl), a test or program that runs on this Mac through
+# bazel/mac.bzl, and the Android shots through android_class_test's
+# `on_the_mac`.
 build:box --//bazel/rust:rust_exec=linux
 build:box --platforms=//bazel/platforms:linux_x86_64
 # The crates as cargo resolves them for Linux: the Mac's frameworks are no
-# dependencies there. The flag stays out of the build tools' configuration, so a
-# test build's tools and proc macros are the ones an app build (`box_exec`) uses,
-# and an app's tests reuse the app build's cached Rust.
+# dependencies there. The flag stays out of the build tools' configuration, so
+# every build's tools and proc macros are the same.
 build:box --//bazel/config:bridge=dev_linux
 # The Mac is the first registered execution platform (MODULE.bazel), so every
 # step with no macOS constraint ran there: the build scripts, among them the
 # fragments build, and the tools that read Cargo manifests. Naming Linux here
 # puts it first, so those run on the box. A step that needs macOS (Swift, Apple
-# tools) or a toolchain that exists only for the Mac still resolves to the Mac.
+# tools, C and links with Apple's SDK) or a toolchain that exists only for the
+# Mac still resolves to the Mac.
 build:box --extra_execution_platforms=//bazel/platforms:linux_x86_64
 # Android's build steps, the unit tests' among them, run on the box too: the
 # Mac's Android toolchains resolve only on a Mac (bazel/android/BUILD.bazel).
 build:box --//bazel/android:android_exec=linux
-# A program that `bazel run` starts (the formatter, the BUILD generator) runs on
-# this Mac, so it builds for the Mac.
-run:box --platforms=@bazel_tools//tools:host_platform
-run:box --//bazel/rust:rust_exec=macos
-run:box --//bazel/android:android_exec=macos
-run:box --//bazel/config:bridge=dev
-# It also drops the box's platform from the front of the execution platforms, so
-# the program's own tools, such as the formatter's Python, build for this Mac.
-run:box --extra_execution_platforms=
-
-# Any other build, the shots test of `builds shots take` and a run of a target
-# tagged `person-app` run on a box each step that can run there (builds bazel
-# adds this config, whether or not a box is connected), for the target each
-# builds for, so the shots and the person's app install reuse what the app build
-# compiled. Linux comes first, so the box runs the code generators, the build-time tools
-# and their build scripts, and Android's whole build: Android's toolchains
-# resolve only on the box's platform (bazel/android/BUILD.bazel). A step that
-# needs macOS (Swift, Apple tools, C and links with Apple's SDK) stays on the
-# Macs.
-build:box_exec --extra_execution_platforms=//bazel/platforms:linux_x86_64
-build:box_exec --//bazel/rust:rust_exec=linux
-build:box_exec --//bazel/android:android_exec=linux
 
 # A build script runs where its C toolchain does, which may be a platform that
 # no registered Rust toolchain accepts (the Mac, under rust_exec=linux): the

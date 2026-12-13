@@ -3,10 +3,10 @@
 load("@aspect_rules_lint//format:defs.bzl", "format_multirun")
 load("@gazelle//:def.bzl", "gazelle", "gazelle_binary")
 load("@rules_java//java:java_library.bzl", "java_library")
-load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:mac.bzl", "mac_sh_binary")
 
 # The Maven lock that Gazelle resolves the Android app's imports against
 # (bae-android/BUILD.bazel). Gazelle reads it from the root's directives only,
@@ -186,8 +186,9 @@ sh_test(
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
 
-# `bazel run //:format -- [--check] <file>...` (tools/format/format.sh).
-sh_binary(
+# `bazel run //:format -- [--check] <file>...` (tools/format/format.sh), which
+# runs on this Mac.
+mac_sh_binary(
     name = "format",
     srcs = ["//tools/format:format.sh"],
     data = [

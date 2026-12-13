@@ -47,6 +47,23 @@ robolectric_runtimes = rule(
     },
 )
 
+_PLATFORMS = "//command_line_option:platforms"
+_BRIDGE = str(Label("//bazel/config:bridge"))
+
+def _on_the_mac_impl(settings, attr):
+    # Every command takes the box's config (.bazelrc), whose target platform is
+    # Linux. A test that runs on the Mac, such as the shots that draw on its
+    # display, builds for the Mac, with its JDK and the Mac's crates.
+    if not attr.on_the_mac:
+        return {_PLATFORMS: settings[_PLATFORMS], _BRIDGE: settings[_BRIDGE]}
+    return {_PLATFORMS: [str(Label("@bazel_tools//tools:host_platform"))], _BRIDGE: "dev"}
+
+_on_the_mac = transition(
+    implementation = _on_the_mac_impl,
+    inputs = [_PLATFORMS, _BRIDGE],
+    outputs = [_PLATFORMS, _BRIDGE],
+)
+
 def _android_class_test_impl(ctx):
     runner = ctx.attr.runner[DefaultInfo]
     flags = ["-Dbazel.test_suite=" + ctx.attr.test_class]
@@ -83,7 +100,9 @@ def _android_class_test_impl(ctx):
 android_class_test = rule(
     implementation = _android_class_test_impl,
     test = True,
+    cfg = _on_the_mac,
     attrs = {
+        "on_the_mac": attr.bool(doc = "Whether the test runs on a Mac, and so builds for the Mac."),
         "runner": attr.label(
             mandatory = True,
             executable = True,
