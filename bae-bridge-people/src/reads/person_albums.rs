@@ -7,16 +7,16 @@ use bae_bridge_shared::reads::album_card::AlbumGridCard;
 use bae_store::list_windows::{sql_bound, OrderKey, SortValue};
 use bae_store::query::to_u64;
 use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
-use bae_types::credit_role::CreditedAs;
+use bae_types::credit_role::{CreditColumns, CreditedAs};
 use bae_views::person_page::PersonSectionKind;
 
 // The albums of one section of a person's page, for the artist `artist` shows
-// as: with no `role`, the albums its credits list, else the albums where it
-// holds the given role. The section's order is the album grid's by
+// as: with no `role`, the albums its credits list, else the albums it holds
+// `role` with `role_words` on. The section's order is the album grid's by
 // year, an unknown year last, then title and id. Each arm reads only when its
 // `role` test holds.
 coven::fragment!(
-    PersonSectionAlbum complete(artist: String, role: Option<String>) {
+    PersonSectionAlbum complete(artist: String, role: Option<String>, role_words: Option<String>) {
         member_album: sql
     },
     r#"
@@ -35,22 +35,29 @@ coven::fragment!(
           SELECT shown.shown_person_id
           FROM @bae_records::records::browse_fragments::ShownPerson AS shown
           WHERE shown.person_id = :artist)
-      AND held.held_role = json_extract(:role, '$.kind')
-      AND held.held_role_words IS json_extract(:role, '$.words')
+      AND held.held_role = :role
+      AND held.held_role_words IS :role_words
 "#
 );
 
-/// The role a section lists, as one SQL parameter.
-fn role_parameter(kind: &PersonSectionKind) -> Option<String> {
+/// The stored role a section lists.
+fn selected_role(kind: &PersonSectionKind) -> Option<CreditColumns> {
     match kind {
         PersonSectionKind::Role(role) => {
-            let columns = CreditedAs { role: role.clone(), qualifiers: Vec::new() }.columns();
-            Some(serde_json::json!({"kind": columns.role, "words": columns.role_words}).to_string())
+            Some(CreditedAs { role: role.clone(), qualifiers: Vec::new() }.columns())
         }
         PersonSectionKind::Albums
         | PersonSectionKind::Works
         | PersonSectionKind::Members
         | PersonSectionKind::MemberOf => None,
+    }
+}
+
+/// Bind the selected role's stored columns together.
+fn role_parameters(role: Option<&CreditColumns>) -> (Option<String>, Option<String>) {
+    match role {
+        Some(role) => (Some(role.role.to_string()), role.role_words.clone()),
+        None => (None, None),
     }
 }
 
@@ -60,6 +67,7 @@ coven::read!(
     PersonAlbumWindow(
         artist: String,
         role: Option<String>,
+        role_words: Option<String>,
         order_key_0: SortValue,
         order_key_1: SortValue,
         order_key_2: SortValue,
@@ -70,7 +78,7 @@ coven::read!(
            listing.title_sort_key AS order_key_1,
            listing.album_id AS order_key_2,
            card.*
-    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role) AS member
+    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
     CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
     WHERE (listing.sort_year, listing.title_sort_key, listing.album_id)
@@ -85,6 +93,7 @@ coven::read!(
     PersonAlbumTop(
         artist: String,
         role: Option<String>,
+        role_words: Option<String>,
         limit: i64
     ) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue },
     r#"
@@ -92,7 +101,7 @@ coven::read!(
            listing.title_sort_key AS order_key_1,
            listing.album_id AS order_key_2,
            card.*
-    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role) AS member
+    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
     CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS card ON card.summary_album_id = listing.album_id
     ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
@@ -102,10 +111,10 @@ coven::read!(
 
 // How many albums a person's section lists.
 coven::read!(
-    PersonAlbumCount(artist: String, role: Option<String>) { entries: i64 },
+    PersonAlbumCount(artist: String, role: Option<String>, role_words: Option<String>) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role) AS member
+    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
 "#
 );
@@ -115,13 +124,14 @@ coven::read!(
     PersonAlbumsBefore(
         artist: String,
         role: Option<String>,
+        role_words: Option<String>,
         order_key_0: SortValue,
         order_key_1: SortValue,
         order_key_2: SortValue
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role) AS member
+    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
     WHERE (listing.sort_year, listing.title_sort_key, listing.album_id)
           < (:order_key_0, :order_key_1, :order_key_2)
@@ -134,19 +144,20 @@ coven::read!(
     PersonAlbumKeyAt(
         artist: String,
         role: Option<String>,
+        role_words: Option<String>,
         index: i64
     ) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue },
     r#"
     SELECT listing.sort_year AS order_key_0,
            listing.title_sort_key AS order_key_1,
            listing.album_id AS order_key_2
-    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role) AS member
+    FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
     JOIN @bae_views::fragments::AlbumListing AS listing ON listing.album_id = member.member_album
     ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
     LIMIT 1 OFFSET min(
         :index,
         (SELECT COUNT(*)
-         FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role) AS counted
+         FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS counted
          JOIN @bae_views::fragments::AlbumListing AS listed ON listed.album_id = counted.member_album) - 1)
 "#
 );
@@ -161,10 +172,10 @@ pub(crate) fn subscribe_person_album_window(
     initial: ListWindow,
 ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeAlbumAppearance>, DbError> {
     let artist = artist.to_string();
-    let role = role_parameter(kind);
+    let role = selected_role(kind);
     store
         .subscribe_reconfigurable(initial, move |window| {
-            person_album_window_read(&artist, &role, window)
+            person_album_window_read(&artist, role.as_ref(), window)
         })
         .process(|window, rows| {
             let rows = rows
@@ -181,9 +192,9 @@ pub fn subscribe_person_album_count(
     artist: &str,
     kind: &PersonSectionKind,
 ) -> coven::LiveQuery<u64, DbError> {
-    let role = role_parameter(kind);
+    let (role, role_words) = role_parameters(selected_role(kind).as_ref());
     store
-        .subscribe_row(PersonAlbumCountParams { artist: artist.to_string(), role })
+        .subscribe_row(PersonAlbumCountParams { artist: artist.to_string(), role, role_words })
         .process(|row| to_u64(row.entries, "a count"))
 }
 
@@ -196,13 +207,15 @@ pub(crate) fn subscribe_person_album_position(
     initial: OrderKey,
 ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
     let artist = artist.to_string();
-    let role = role_parameter(kind);
+    let role = selected_role(kind);
     store
         .subscribe_reconfigurable(initial, move |key| {
             let [order_key_0, order_key_1, order_key_2] = album_key_values(key)?;
+            let (role, role_words) = role_parameters(role.as_ref());
             Ok(PersonAlbumsBeforeParams {
                 artist: artist.clone(),
-                role: role.clone(),
+                role,
+                role_words,
                 order_key_0,
                 order_key_1,
                 order_key_2,
@@ -221,9 +234,13 @@ pub(crate) async fn person_album_key_at(
     kind: &PersonSectionKind,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
-    let role = role_parameter(kind);
-    let statement =
-        PersonAlbumKeyAtParams { artist: artist.to_string(), role, index: sql_bound(position) };
+    let (role, role_words) = role_parameters(selected_role(kind).as_ref());
+    let statement = PersonAlbumKeyAtParams {
+        artist: artist.to_string(),
+        role,
+        role_words,
+        index: sql_bound(position),
+    };
     store
         .read(move |sql| {
             Ok(statement_optional(&sql, &statement)?
@@ -241,21 +258,25 @@ fn album_key_values(key: &OrderKey) -> Result<[SortValue; 3], DbError> {
 /// The read of the `window` of an album section, each card with its key.
 fn person_album_window_read(
     artist: &str,
-    role: &Option<String>,
+    role: Option<&CreditColumns>,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<(AlbumGridCard, OrderKey)>, DbError> {
-    let (artist, role) = (artist.to_string(), role.clone());
+    let artist = artist.to_string();
+    let (role, role_words) = role_parameters(role);
     let limit = sql_bound(window.limit);
     Ok(match &window.from {
-        None => coven::ReadAs::new(PersonAlbumTopParams { artist, role, limit }, |row| {
-            (row.card, OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]))
-        }),
+        None => {
+            coven::ReadAs::new(PersonAlbumTopParams { artist, role, role_words, limit }, |row| {
+                (row.card, OrderKey::new(vec![row.order_key_0, row.order_key_1, row.order_key_2]))
+            })
+        }
         Some(from) => {
             let [order_key_0, order_key_1, order_key_2] = album_key_values(from)?;
             coven::ReadAs::new(
                 PersonAlbumWindowParams {
                     artist,
                     role,
+                    role_words,
                     order_key_0,
                     order_key_1,
                     order_key_2,
