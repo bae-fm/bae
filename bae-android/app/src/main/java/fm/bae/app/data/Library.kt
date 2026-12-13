@@ -196,7 +196,7 @@ class Library(
             )
         }
 
-    internal fun albumReleaseChoices(): AlbumPageRead<BridgeAlbumReleaseChoices> =
+    fun albumReleaseChoices(): AlbumPageRead<BridgeAlbumReleaseChoices> =
         handle.subscribeAlbumReleaseChoices().let { read ->
             BridgeDetailRead(
                 set = read::setId,
