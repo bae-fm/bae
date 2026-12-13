@@ -187,7 +187,10 @@ extension BridgeDraftAlbum {
         case .new, .pickedNew: String(localized: "New album")
         case .named(_, let line), .picked(_, let line):
             switch line {
-            case .untitled(let artistLine): artistLine?.text ?? ""
+            case .untitled(let artistLine):
+                FactList.joined([
+                    String(localized: "Untitled album"), artistLine?.text,
+                ])
             case .titleAlone(let title): title
             case .titleAndPeople(let title, let artistLine):
                 FactList.joined([title, artistLine.text])

@@ -3325,7 +3325,9 @@ cover makes it the cover, or bae refuses it (§3.7).
 
 **The album.** The album picker shows *Album* and a
 pop-up of the album the release files under: an album's line is its title and
-its artists, or its title alone for an album that credits no one. Its items are
+its artists, or its title alone for an album that credits no one. On the Mac,
+the picker shows *Untitled album* when the selected album has no title and
+includes any artist credit. Its items are
 that album first, then *New album* while that album is one the library holds
 (a new album even where the records name one the library holds), the release's
 own album again after a pick, and last *Choose another album…*, which searches
