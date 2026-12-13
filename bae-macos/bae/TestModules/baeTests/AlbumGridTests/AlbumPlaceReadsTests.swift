@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import Observation
@@ -115,8 +116,7 @@ struct AlbumPlaceReadsTests {
         let library = Library(albumPlaceReads: { _, _, _, _ in
             PulledValues(read: {
                 if asked.increment() == 1 { throw PlaceReadFailure() }
-                try await Task.sleep(for: .seconds(3600))
-                throw CancellationError()
+                try await Task.neverAnswers()
             })
         })
         let reads = AlbumPlaceReads()

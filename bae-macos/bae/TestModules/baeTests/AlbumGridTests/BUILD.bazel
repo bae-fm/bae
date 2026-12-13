@@ -13,6 +13,7 @@ bae_swift_test_library(
     module_name = "AlbumGridTests",
     deps = [
         "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitConcurrency",
         "//BaeKit/Sources/BaeKitServices",
         "//BaeKit/Sources/BaeKitStore",
         "//bae-macos/bae:ShotsHarness",
