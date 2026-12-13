@@ -67,8 +67,10 @@ private struct IosQueueSheet: View {
     /// dismisses it or sends another.
     @State
     private var failure: DisplayError?
+    @Environment(SessionMessages.self)
+    private var messages
     @State
-    private var commands: [UUID: Task<Void, Never>] = [:]
+    private var commandAnswers: Set<UUID> = []
     @State
     private var retryRead = CancellableTaskSlot()
 
@@ -117,8 +119,7 @@ private struct IosQueueSheet: View {
             await playbackStore.showUpcoming(queue: queue)
         }
         .onDisappear {
-            for command in commands.values { command.cancel() }
-            commands.removeAll()
+            commandAnswers.removeAll()
             moves.removeAll()
             retryRead.cancel()
         }
@@ -297,22 +298,20 @@ private struct IosQueueSheet: View {
     ) {
         failure = nil
         let id = UUID()
-        commands[id] = Task { @MainActor in
-            defer {
-                commands[id] = nil
-                if !Task.isCancelled { finished() }
-            }
-            guard !Task.isCancelled else { return }
-            do {
-                try await command()
-                if !Task.isCancelled { done() }
-            }
-            catch {
-                guard !Task.isCancelled else { return }
-                logger.error("\(operation) failed: \(String(reflecting: error))")
-                failure = DisplayError(error)
-            }
-        }
+        commandAnswers.insert(id)
+        messages.perform(
+            operation,
+            receive: { result in
+                guard commandAnswers.remove(id) != nil else { return false }
+                switch result {
+                case .success: done()
+                case .failure(let error): failure = DisplayError(error)
+                }
+                finished()
+                return true
+            },
+            command
+        )
     }
 }
 

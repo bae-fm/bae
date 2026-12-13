@@ -237,9 +237,8 @@ public struct IosFullPlayerActions {
     let next: () -> Void
     /// The level a volume drag is at: moves the output, stores nothing.
     let dragVolume: (Float) -> Void
-    /// The level a volume drag ends on, which returns once playback stores
-    /// it.
-    let setVolume: (Float) async -> Void
+    /// Commit the level a drag ends on. The stream ends when the write answers.
+    let setVolume: (Float) -> AsyncStream<Never>
     /// Open the Play on sheet; `nil` while playing on other devices is off.
     let playOn: (() -> Void)?
     let queue: () -> Void
@@ -252,7 +251,7 @@ public struct IosFullPlayerActions {
         playPause: @escaping () -> Void,
         next: @escaping () -> Void,
         dragVolume: @escaping (Float) -> Void,
-        setVolume: @escaping (Float) async -> Void,
+        setVolume: @escaping (Float) -> AsyncStream<Never>,
         playOn: (() -> Void)?,
         queue: @escaping () -> Void,
         setRepeat: @escaping (BridgeRepeatMode) -> Void
@@ -278,14 +277,14 @@ private struct IosVolumeLine: View {
 
     let level: Float
     let onDrag: (Float) -> Void
-    let onSet: (Float) async -> Void
+    let onSet: (Float) -> AsyncStream<Never>
 
     /// The level under the finger, from the drag's start until the set of
     /// the level it ended on returns; `nil` otherwise.
     @State
     private var dragged: Float?
     @State
-    private var volumeWrite = CancellableTaskSlot()
+    private var volumeAnswer = CancellableTaskSlot()
     /// How far one swipe of VoiceOver's adjust moves the level.
     private static var adjustStep: Float { 0.1 }
     private static var thickness: CGFloat { 6 }
@@ -306,7 +305,7 @@ private struct IosVolumeLine: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { drag in
-                            volumeWrite.cancel()
+                            volumeAnswer.cancel()
                             let at = share(drag.location.x, of: geometry.size.width)
                             dragged = at
                             onDrag(at)
@@ -327,7 +326,7 @@ private struct IosVolumeLine: View {
             )
         }
         .onDisappear {
-            volumeWrite.cancel()
+            volumeAnswer.cancel()
             dragged = nil
         }
         .countsLayout(countsBody)
@@ -340,9 +339,10 @@ private struct IosVolumeLine: View {
 
     private func set(_ ended: Float) {
         dragged = ended
-        volumeWrite.replace {
-            guard !Task.isCancelled else { return }
-            await onSet(ended)
+        let answer = onSet(ended)
+        volumeAnswer.replace {
+            var waiting = answer.makeAsyncIterator()
+            _ = await waiting.next()
             if !Task.isCancelled { dragged = nil }
         }
     }

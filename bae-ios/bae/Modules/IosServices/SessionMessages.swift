@@ -77,21 +77,26 @@ public final class SessionMessages {
         }
     }
 
-    /// Run `work`, and when it fails show why, with Retry, which runs it
-    /// again, when making the same call again can get past the failure.
+    /// Start a command that takes effect even if its view closes. A receiver
+    /// returns whether it handled the answer. The session shows an error
+    /// the receiver leaves for it. Commands with no receiver can offer Retry.
     public func perform(
         _ operation: String,
+        receive: (@MainActor (Result<Void, any Error>) -> Bool)? = nil,
         _ work: @escaping @MainActor () async throws -> Void
     ) {
         Task {
             do {
                 try await work()
+                _ = receive?(.success(()))
             }
             catch {
                 logger.error("\(operation) failed: \(String(reflecting: error))")
-                guard let displayed = DisplayError(error) else { return }
+                guard receive?(.failure(error)) != true,
+                    let displayed = DisplayError(error)
+                else { return }
                 let retry: (() -> Void)? =
-                    displayed.offersRetry
+                    receive == nil && displayed.offersRetry
                     ? { [weak self] in self?.perform(operation, work) } : nil
                 send(.failure(displayed, retry: retry))
             }

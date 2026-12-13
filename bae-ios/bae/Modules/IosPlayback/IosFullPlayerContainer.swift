@@ -5,9 +5,6 @@ import IosComponents
 import IosLibrary
 import IosServices
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("IosFullPlayerContainer")
 
 /// The full player over the open library, from the playback store: the
 /// track playing, its position, the transport, the volume, and Play on…,
@@ -171,17 +168,25 @@ private struct IosFullPlayerScreen: View {
         )
     }
 
-    private func setVolume(_ level: Float) async {
-        do {
+    private func setVolume(_ level: Float) -> AsyncStream<Never> {
+        let (answer, completion) = AsyncStream.makeStream(of: Never.self)
+        messages.perform(
+            "set the volume",
+            receive: { result in
+                completion.finish()
+                if case .failure(let error) = result {
+                    // A refused write here is a bug because the player offers
+                    // volume only for an output that accepts it.
+                    bugReports.report(
+                        operation: "set the volume",
+                        detail: String(reflecting: error)
+                    )
+                }
+                return false
+            }
+        ) {
             try await playback.setVolume(level)
         }
-        catch {
-            guard !Task.isCancelled else { return }
-            // Every way playback can fail to store a volume is a bug.
-            let detail = String(reflecting: error)
-            logger.error("Failed to set the volume: \(detail)")
-            bugReports.report(operation: "set the volume", detail: detail)
-            messages.show(error)
-        }
+        return answer
     }
 }
