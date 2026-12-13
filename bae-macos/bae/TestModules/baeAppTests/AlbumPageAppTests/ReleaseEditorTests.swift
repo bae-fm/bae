@@ -330,7 +330,11 @@ extension ReleaseEditorTests {
 
         #expect(
             session.values.pressing.labels == [
-                BridgeLabelRow(label: label, place: .filledAlone, removalName: "Label C")
+                BridgeLabelRow(
+                    label: label,
+                    place: .filledAlone,
+                    removalName: "Label C"
+                )
             ]
         )
         #expect(session.values.pressing.barcodes.map(\.barcode) == barcodes)

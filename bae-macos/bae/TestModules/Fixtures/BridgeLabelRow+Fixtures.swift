@@ -18,7 +18,8 @@ extension BridgeLabelRow {
                     label: label,
                     place: .inList(at: index, count: labels.count),
                     // Core names a row with no label by its number.
-                    removalName: label.name.isEmpty ? label.catalogNumber : label.name
+                    removalName: label.name.isEmpty
+                        ? label.catalogNumber : label.name
                 )
             }
     }
