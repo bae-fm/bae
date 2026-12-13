@@ -1,0 +1,74 @@
+import BaeKit
+import BaeKitStore
+import Testing
+
+@testable import BaeKitServices
+@testable import ShotsHarness
+@testable import baeTestSupport
+
+/// The five reads of a work's page, driven by the test.
+private struct WorkFeeds: Sendable {
+    let head = DetailFeed<BridgeWorkSummary>()
+    let parts = DetailFeed<[BridgeWorkSummary]>()
+    let releases = DetailFeed<[BridgeWorkReleaseSummary]>()
+    let tracks = DetailFeed<[BridgeListedTrack]>()
+    let sections = DetailFeed<BridgeWorkSections>()
+
+    var reads: WorkPageReads {
+        WorkPageReads(
+            head: { head.query() },
+            parts: { parts.query() },
+            releases: { releases.query() },
+            tracks: { tracks.query() },
+            sections: { sections.query() }
+        )
+    }
+
+    /// Answer every read for the work `id`.
+    func emit(id: String) {
+        head.emit(
+            id: id,
+            value: BridgeWorkSummary(
+                workId: id,
+                title: "Title of \(id)",
+                composerNames: "Composer Name",
+                representativeCover: nil
+            )
+        )
+        parts.emit(id: id, value: [])
+        releases.emit(id: id, value: [])
+        tracks.emit(id: id, value: [])
+        sections.emit(
+            id: id,
+            value: BridgeWorkSections(
+                childWorkCount: 0,
+                releaseCount: 0,
+                trackCount: 0
+            )
+        )
+    }
+}
+
+@Suite("WorkPageReader")
+struct WorkPageReaderTests {
+    @MainActor
+    @Test("showing another work drops the old page until the new one arrives")
+    func switchingWorksDropsTheOldPage() async throws {
+        let feeds = WorkFeeds()
+        let reader = WorkPageReader(
+            library: Library(workPageReads: feeds.reads)
+        )
+
+        reader.show("work-1")
+        feeds.emit(id: "work-1")
+        try await Wait.until { reader.state.value != nil }
+
+        reader.show("work-2")
+        #expect(reader.state.value == nil)
+        #expect(!reader.state.delivered)
+
+        feeds.emit(id: "work-2")
+        try await Wait.until { reader.state.value != nil }
+        #expect(reader.state.value?.work.workId == "work-2")
+    }
+}

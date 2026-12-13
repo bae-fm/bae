@@ -66,6 +66,7 @@ bae_swift_test_library(
         "UnansweredCountTests.swift",
         "WelcomeLibraryRowTests.swift",
         "WelcomeListingsTests.swift",
+        "WorkPageReaderTests.swift",
     ],
     module_name = "BaeKitTests",
     deps = [
