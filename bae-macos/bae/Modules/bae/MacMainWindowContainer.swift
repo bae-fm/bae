@@ -21,7 +21,8 @@ enum SearchOverlaySpace {
 }
 
 /// Reads the stores for `MacMainWindow` and holds what surrounds it: the
-/// layers over it, the search dropdown, the file importer and the alerts.
+/// layers and sheets over it, the search dropdown, the file importer and the
+/// alerts.
 struct MacMainWindowContainer: View {
     @CountsBody(MacMainWindowContainer.self)
     private var countsBody
@@ -254,14 +255,6 @@ struct MacMainWindowContainer: View {
                 onCancel: { castStart.cancelCode() }
             )
         }
-        .sheet(
-            item: Binding(
-                get: { uiStore.sheet },
-                set: { if $0 == nil { uiStore.dismissSheet() } }
-            )
-        ) { sheet in
-            sheet.content()
-        }
         .castRefusalAlert(castStart)
         .newPlaylistSheet()
         .fileImporter(
@@ -277,6 +270,7 @@ struct MacMainWindowContainer: View {
         .fileDialogConfirmationLabel("Add")
         .toolbar(.hidden)
         .ignoresSafeArea(.all, edges: .top)
+        .sheetStack()
         .onDrop(of: [.fileURL], isTargeted: nil) {
             importFolderEntry.take(dropped: $0)
         }

@@ -57,4 +57,35 @@ struct DocumentViewerTests {
         store.dismissAllModals()
         #expect(store.modalStack.isEmpty)
     }
+
+    /// Change cover hangs from the release editor. Closing it leaves the
+    /// editor, closing it again closes nothing, and closing the editor
+    /// closes every sheet hung from it.
+    @Test("A sheet opened from a sheet stacks over it")
+    func sheetsStack() {
+        let store = UiStore()
+        let editor = KeptClose()
+        let cover = KeptClose()
+        store.presentSheet { editor.keep($0, "Edit release") }
+        store.presentSheet { cover.keep($0, "Change cover") }
+        #expect(store.sheets.count == 2)
+        cover.close()
+        #expect(store.sheets.count == 1)
+        cover.close()
+        #expect(store.sheets.count == 1)
+        store.presentSheet { _ in Text(verbatim: "Change cover") }
+        editor.close()
+        #expect(store.sheets.isEmpty)
+    }
+}
+
+/// The close action a sheet's content got.
+private final class KeptClose {
+    var close: () -> Void = {}
+
+    /// Keeps `close` and gives the sheet its content, `title`.
+    func keep(_ close: @escaping () -> Void, _ title: String) -> Text {
+        self.close = close
+        return Text(verbatim: title)
+    }
 }

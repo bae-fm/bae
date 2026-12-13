@@ -874,7 +874,7 @@ extension ShotScene {
         case .pictures(let shot):
             presentPictures(shot, over: person, in: uiStore)
         case .merge:
-            uiStore.presentSheet {
+            uiStore.presentSheet { _ in
                 MacPersonMerge(
                     personId: name,
                     personName: name,
@@ -885,7 +885,7 @@ extension ShotScene {
                 .background { DisableSheetAnimation() }
             }
         case .mergeConfirm:
-            uiStore.presentSheet {
+            uiStore.presentSheet { _ in
                 MacPersonMerge(
                     personId: name,
                     personName: name,

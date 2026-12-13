@@ -11,6 +11,7 @@ bae_swift_test_library(
         "MacThumbnailStripTests.swift",
         "OpensWithoutFieldFocusTests.swift",
         "ScrimWindowTests.swift",
+        "SheetStackResizeTests.swift",
         "StepProgressLineTests.swift",
         "WindowNoticeWatchTests.swift",
     ],

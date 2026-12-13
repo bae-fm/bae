@@ -104,6 +104,7 @@ bae_swift_library(
         "ShareBar.swift",
         "SheetMessage.swift",
         "SheetPlaceMenu.swift",
+        "SheetStack.swift",
         "SidePaneMotion.swift",
         "SiteMark.swift",
         "StableOptionalText.swift",

@@ -190,9 +190,11 @@ public class UiStore: @unchecked Sendable {
     /// each modal over the one before it, which stays open beneath: the
     /// release editor's Change cover opens over the editor.
     public private(set) var modalStack: [PresentedModal] = []
-    /// The system sheet open on the window, which macOS hangs from the
-    /// window and dims the window behind, as the boards' sheets show.
-    public private(set) var sheet: PresentedSheet?
+    /// The system sheets open on the window, the first presented at the
+    /// bottom. macOS hangs the first from the window and each other from the
+    /// sheet before it, which stays open beneath, and dims what each hangs
+    /// from: the release editor's Change cover hangs from the editor.
+    public private(set) var sheets: [PresentedSheet] = []
     /// The document open in the viewer. It has a layer of its own, over the
     /// modal: a document opened from the release editor's modal leaves the
     /// editor open beneath it.
@@ -445,16 +447,6 @@ public class UiStore: @unchecked Sendable {
         )
     }
 
-    /// Open a system sheet on the window.
-    public func presentSheet(@ViewBuilder content: @escaping () -> some View) {
-        sheet = PresentedSheet { AnyView(content()) }
-    }
-
-    /// Close the system sheet.
-    public func dismissSheet() {
-        sheet = nil
-    }
-
     func presentDocument(name: String, text: String) {
         document = OpenDocument(name: name, text: text)
     }
@@ -520,6 +512,48 @@ public class UiStore: @unchecked Sendable {
     }
 }
 
+// MARK: - Sheets
+
+extension UiStore {
+    /// Open a system sheet over the ones already open: on the window, or
+    /// hung from the top sheet. A sheet that sizes itself to the window the
+    /// sheets hang from gives `size`, its size for that window's size. `content`
+    /// gets the action that closes this sheet and every sheet hung from it.
+    public func presentSheet(
+        size: (@Sendable (CGSize) -> CGSize)? = nil,
+        @ViewBuilder content: (_ close: @escaping () -> Void) -> some View
+    ) {
+        let id = UUID()
+        let close: () -> Void = { [weak self] in self?.dismissSheet(id) }
+        sheets.append(
+            PresentedSheet(id: id, size: size, content: AnyView(content(close)))
+        )
+    }
+
+    /// Close the sheet `id` and every sheet hung from it; a sheet already
+    /// closed closes nothing.
+    public func dismissSheet(_ id: UUID) {
+        guard let level = sheets.firstIndex(where: { $0.id == id }) else {
+            // A sheet's close can come after the sheet closed, such as
+            // Change cover's after a save, once the editor under it closed.
+            logger.debug("Sheet \(id) is closed already; nothing to close")
+            return
+        }
+        dismissSheets(from: level)
+    }
+
+    /// Close the sheet at `level` and every sheet hung from it.
+    public func dismissSheets(from level: Int) {
+        guard level < sheets.count else { return }
+        sheets.removeSubrange(level...)
+    }
+
+    /// Close every open sheet.
+    public func dismissAllSheets() {
+        sheets.removeAll()
+    }
+}
+
 /// A document open in the viewer: the file's name and its text.
 public struct OpenDocument: Equatable {
     public let name: String
@@ -533,10 +567,13 @@ public struct PresentedModal {
     public let content: () -> AnyView
 }
 
-/// A system sheet on the window: its content.
+/// A system sheet: its size for the size of the window the sheets hang from,
+/// when it sizes itself to that window, and its content, built once as it
+/// opens.
 public struct PresentedSheet: Identifiable {
-    public let id = UUID()
-    public let content: () -> AnyView
+    public let id: UUID
+    public let size: (@Sendable (CGSize) -> CGSize)?
+    public let content: AnyView
 }
 
 // MARK: - Library pages

@@ -216,11 +216,11 @@ public struct MacPersonPage: View {
     private func merge() {
         guard let name = reader.head?.name else { return }
         let personId = personId
-        uiStore.presentSheet {
+        uiStore.presentSheet { close in
             MacPersonMerge(
                 personId: personId,
                 personName: name,
-                onClose: { uiStore.dismissSheet() }
+                onClose: close
             )
         }
     }
