@@ -13,15 +13,20 @@ load(":ui_test_runner.bzl", "macos_ui_test_runner")
 # (macos_test_runner.template.xctestrun), whatever the target is called.
 _XCTESTRUN_TARGET = "BazelMacOSTests"
 
-def _tags(by_name):
+def _tags(opens_windows, by_name = False, ci = False):
     """A test's tags.
 
     The macOS sandbox refuses the tests what they need: Swift Testing's exit
     tests refuse a sandboxed host, and Now Playing's info center never answers
-    one. A test that runs only when a run names it is `manual`, which leaves it
-    out of `//...` and `--affected`.
+    one. A test that opens windows is tagged `display`, and a whole suite that
+    only CI runs `ci`, so that a run can select or filter them. A test that
+    runs only when a run names it, a `ci` suite among them, is `manual`, which
+    leaves it out of `//...` and `--affected`.
     """
-    return ["no-sandbox"] + (["manual"] if by_name else [])
+    return (["no-sandbox"] +
+            (["display"] if opens_windows else []) +
+            (["ci"] if ci else []) +
+            (["manual"] if by_name or ci else []))
 
 def _display(opens_windows):
     """The tests open windows, so they run only on a Mac whose screen is free."""
@@ -146,7 +151,7 @@ def bae_mac_test(
             infoplists = infoplists,
             minimum_os_version = "15.0",
             runner = name + "_runner",
-            tags = _tags(ci) + shots_tags("mac"),
+            tags = _tags(opens_windows) + shots_tags("mac"),
             test_host = test_host,
             timeout = timeout,
             deps = deps + [name + "_resources"],
@@ -160,7 +165,7 @@ def bae_mac_test(
         infoplists = infoplists,
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(ci or bool(groups)),
+        tags = _tags(opens_windows, by_name = bool(groups), ci = ci),
         test_host = test_host,
         timeout = timeout,
         deps = deps + [name + "_resources"],
@@ -180,7 +185,7 @@ def bae_mac_test(
             exec_properties = _display(opens_windows),
             minimum_os_version = "15.0",
             runner = name + "_runner",
-            tags = _tags(ci),
+            tags = _tags(opens_windows, by_name = ci),
             test_filter = ",".join(classes),
             test_host = test_host,
             timeout = timeout,
@@ -210,7 +215,7 @@ def bae_mac_ui_test(name, test_host, deps, timeout, ci = False):
         exec_properties = _display(True),
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(ci),
+        tags = _tags(True, ci = ci),
         test_host = test_host,
         timeout = timeout,
         deps = deps,
