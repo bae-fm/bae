@@ -125,10 +125,6 @@ private struct MacSearchFieldBox: ViewModifier {
                             focused ? Theme.accent : Color.clear,
                             lineWidth: 1
                         )
-                        // Drawn as one image: as vector paths the ring
-                        // leaves a straight bar at each end of the capsule
-                        // in a capture of the view.
-                        .drawingGroup()
                         .allowsHitTesting(false)
                 )
                 .countedAnimation(.easeInOut(duration: 0.15), value: focused)
