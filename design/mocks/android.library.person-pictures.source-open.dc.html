@@ -18,7 +18,7 @@ body{margin:0;background:var(--background)}
 
 </style>
 </helmet>
-<div style="position:relative"><x-import component-from-global-scope="Bae.AndroidScreen" title="Pictures" close="{{yes}}" action="Add picture…"><x-import component-from-global-scope="Bae.AndroidPictureSections" copied="Discogs:3"></x-import></x-import><x-import component-from-global-scope="Bae.AndroidPictureViewer" selected="Discogs:1" copied="Discogs:3"></x-import></div>
+<div style="position:relative"><div aria-hidden="true"><x-import component-from-global-scope="Bae.AndroidScreen" title="Pictures" close="{{yes}}" action="Add picture…"><x-import component-from-global-scope="Bae.AndroidPictureSections" copied="Discogs:3"></x-import></x-import></div><x-import component-from-global-scope="Bae.AndroidPictureViewer" selected="Discogs:1" copied="Discogs:3"></x-import></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":916}}'>
 class Component extends DCLogic {
