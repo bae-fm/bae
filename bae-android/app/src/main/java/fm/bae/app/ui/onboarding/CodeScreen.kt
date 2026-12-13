@@ -46,7 +46,6 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.Logo
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.codeAsEntered
-import uniffi.bae_bridge.codeInGroups
 
 private const val TAG = "bae.CodeScreen"
 private val logger = BaeLogger(TAG)
@@ -135,7 +134,7 @@ internal fun CodeScreen(
                     codeInput = ""
                     showCodeDialog = true
                 },
-                onCodeInputChange = { codeInput = codeInGroups(it) },
+                onCodeInputChange = { codeInput = it },
                 onEnterCode = { code ->
                     showCodeDialog = false
                     flow.enter(step, codeAsEntered(code), CodeSource.TYPED)

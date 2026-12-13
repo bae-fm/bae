@@ -40,20 +40,32 @@ pub struct BridgeCodeEditorText {
 
 #[uniffi::export]
 pub fn bridge_code_editor_text(code: String) -> BridgeCodeEditorText {
-    let shown = bae_members::membership::code_editor_text(&code);
-    BridgeCodeEditorText {
-        text: shown.text,
-        original_to_display: shown
-            .original_to_display
-            .into_iter()
-            .map(|offset| offset as u64)
-            .collect(),
-        display_to_original: shown
-            .display_to_original
-            .into_iter()
-            .map(|offset| offset as u64)
-            .collect(),
+    let mut text = String::new();
+    let mut original_to_display = vec![0];
+    let mut display_to_original = vec![0];
+    let mut original_byte_end = 0;
+    let mut original_end = 0;
+    let mut display_end = 0;
+    for (character, source_byte) in bae_members::membership::grouped_code_characters(&code) {
+        text.push(character);
+        if let Some(start_byte) = source_byte {
+            let start = original_end + code[original_byte_end..start_byte].encode_utf16().count();
+            // Removed separators leave the cursor at the end of the preceding character.
+            original_to_display.resize(start + 1, display_end);
+            for unit in 1..=character.len_utf16() {
+                original_to_display.push(display_to_original.len() as u64);
+                display_to_original.push((start + unit) as u64);
+            }
+            original_byte_end = start_byte + character.len_utf8();
+            original_end = start + character.len_utf16();
+            display_end = (display_to_original.len() - 1) as u64;
+        } else {
+            display_to_original.push(original_end as u64);
+        }
     }
+    let original_length = original_end + code[original_byte_end..].encode_utf16().count();
+    original_to_display.resize(original_length + 1, display_end);
+    BridgeCodeEditorText { text, original_to_display, display_to_original }
 }
 
 /// A step closing or removing the open library runs, in the order they run.

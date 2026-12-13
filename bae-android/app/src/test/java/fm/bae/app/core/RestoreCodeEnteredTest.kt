@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -36,7 +37,13 @@ class RestoreCodeEnteredTest {
             val code = other.restoreCode()
             compose.waitUntilShown("Enter code")
             compose.onNodeWithText("Enter code").performClick()
-            compose.onNode(hasSetTextAction()).performTextInput(code)
+            val field = compose.onNode(hasSetTextAction())
+            val afterPrefix = code.substringAfter(' ')
+            field.performTextInput("--")
+            compose.onNodeWithText("Continue").assertIsNotEnabled()
+            field.performTextInput(code.substringBefore(' '))
+            field.performTextInput(afterPrefix.take(1))
+            field.performTextInput(afterPrefix.drop(1).replace(' ', '-'))
             compose.waitForIdle()
 
             val counter = compose.counting { compose.onNodeWithText("Continue").performClick() }

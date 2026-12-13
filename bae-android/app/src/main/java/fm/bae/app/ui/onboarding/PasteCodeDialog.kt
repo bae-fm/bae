@@ -10,6 +10,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.TextFieldKind
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge.codeInGroups
 
 /** The fixed wording of a [PasteCodeDialog], distinct per code it accepts. */
 class PasteDialogText(
@@ -27,6 +28,7 @@ fun PasteCodeDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val groupedCode = codeInGroups(pasteInput)
     AndroidDialog(
         width = WIDE_DIALOG_WIDTH,
         onDismissRequest = onDismiss,
@@ -43,8 +45,8 @@ fun PasteCodeDialog(
         action =
             DialogAction(
                 text.confirmLabel,
-                { onConfirm(pasteInput.trim()) },
-                enabled = pasteInput.trim().isNotEmpty(),
+                { onConfirm(groupedCode) },
+                enabled = groupedCode.isNotEmpty(),
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
         modifier = Modifier.countsLayout("PasteCodeDialog"),
