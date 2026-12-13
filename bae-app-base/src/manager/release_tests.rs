@@ -69,7 +69,7 @@ async fn deletion_retires_queued_file_uploads_and_keeps_the_originals(delete_alb
     let storage = connect_test_cloud(&test).await;
     let source = temp.path().join("source");
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp,
         &source,
         "Album",

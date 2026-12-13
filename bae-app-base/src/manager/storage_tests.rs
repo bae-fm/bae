@@ -260,7 +260,7 @@ async fn each_release_is_listed_at_the_place_its_files_are() {
     transfers.set_downloads_paused(true).await.unwrap();
     transfers.enqueue_pins(vec![pinning.clone()]).await.unwrap();
     let uploading = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         &dir("uploading"),
         "Album Title E",

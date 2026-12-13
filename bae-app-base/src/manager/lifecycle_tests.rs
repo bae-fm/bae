@@ -51,7 +51,7 @@ async fn removal_discards_the_unsent_work_it_reports() {
     connect_test_cloud(&test).await;
     let files = TestFolder::new();
     insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &files,
         files.path(),
         "Album Title",
@@ -103,7 +103,7 @@ async fn an_open_library_stands_by_its_live_sync_status() {
 
     let files = TestFolder::new();
     insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &files,
         files.path(),
         "Album Title",

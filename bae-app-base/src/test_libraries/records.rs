@@ -78,9 +78,8 @@ pub(crate) async fn insert_local_release_in_album(
     release
 }
 
-/// [`insert_local_release_with_files`] moved to the cloud, its files queued
-/// in coven and not uploaded: the library must have storage set up, its
-/// uploads paused.
+/// Insert a local release and queue every file for upload.
+/// The caller keeps uploads paused or leaves storage unconfigured.
 pub async fn insert_release_with_queued_uploads(
     library: &TestLibrary,
     folder: &bae_util::test_files::TestFolder,

@@ -541,7 +541,7 @@ async fn the_storage_list_carries_the_queues_holding_work() {
 
     manager.store.set_uploads_paused(true).await.unwrap();
     let uploading = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "upload",
         "Album Title B",

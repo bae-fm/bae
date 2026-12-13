@@ -414,7 +414,7 @@ async fn the_transfers_name_only_the_files_being_sent() {
     let manager = test.library.manager();
     let home = connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "sending",
         "Album Title",
@@ -487,7 +487,7 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
     let manager = test.library.manager();
     let home = connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "sending",
         "Album Title",

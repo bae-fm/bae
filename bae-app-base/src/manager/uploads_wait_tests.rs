@@ -21,7 +21,7 @@ async fn the_upload_queue_says_it_is_paused() {
     connect_test_cloud(&test).await;
     manager.store.set_uploads_paused(true).await.unwrap();
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "paused",
         "Album Title",
@@ -77,7 +77,7 @@ async fn the_upload_queue_names_the_first_wait_that_holds() {
     let manager = test.library.manager();
     manager.store.set_uploads_paused(true).await.unwrap();
     insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         temp_dir.path().join("held"),
         "Album Title",

@@ -32,7 +32,7 @@ pub(super) async fn stored_move_files(
 async fn cancelling_uploads_with_a_missing_original_keeps_every_release_here() {
     let (manager, temp, first, _) = queued_upload_fixture("first").await;
     let second = insert_release_with_queued_uploads(
-        manager.library.manager(),
+        &manager.library,
         &temp,
         "second",
         "Album",
@@ -92,7 +92,7 @@ async fn making_a_release_remote_without_storage_waits_for_storage() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "waiting",
         "Album",
@@ -166,7 +166,7 @@ async fn a_listed_release_reads_its_queued_upload_from_the_queue() {
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "queued",
         "Album Title",
@@ -206,7 +206,7 @@ async fn a_release_mid_upload_offers_only_cancelling() {
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "queued",
         "Album Title",
@@ -238,7 +238,7 @@ async fn a_listed_release_counts_the_file_being_sent() {
     let manager = test.library.manager();
     let home = connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "sending",
         "Album Title",
@@ -289,7 +289,7 @@ async fn the_upload_bar_rows_list_the_file_being_sent() {
     let manager = test.library.manager();
     let home = connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "sending",
         "Album Title",
@@ -344,7 +344,7 @@ async fn uploading_releases_keep_their_admission_order() {
     connect_test_cloud(&test).await;
 
     let first = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "first-upload",
         "Album Z",
@@ -352,7 +352,7 @@ async fn uploading_releases_keep_their_admission_order() {
     )
     .await;
     let second = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         "second-upload",
         "Album A",

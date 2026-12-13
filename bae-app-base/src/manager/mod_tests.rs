@@ -6,7 +6,7 @@ use super::*;
 use crate::test_libraries::TestLibrary;
 pub(super) use crate::test_libraries::{
     download_queue_until, insert_local_release_in_album, insert_local_release_with_files,
-    move_to_this_device_and_wait,
+    insert_release_with_queued_uploads, move_to_this_device_and_wait,
 };
 use crate::LibraryError;
 use bae_diagnostics::UiErrorCategory;
@@ -215,27 +215,6 @@ pub(super) async fn library_on_a_stopped_clock() -> (TestManager, TestFolder, Ar
     connect_test_cloud_uploading(&test).await;
     manager.start().unwrap();
     (test, temp_dir, clock)
-}
-
-/// An attached release whose files are queued in coven and have not uploaded.
-/// The releases uploading and each release's upload read this committed queue.
-/// The manager must already be connected via [`connect_test_cloud`].
-pub(super) async fn insert_release_with_queued_uploads(
-    manager: &LibraryManager,
-    folder: &TestFolder,
-    dir: impl AsRef<std::path::Path>,
-    album_title: &str,
-    files: &[(&str, &[u8])],
-) -> DbRelease {
-    let release =
-        insert_local_release_with_files(&manager.records, folder, dir, album_title, files).await;
-    manager.transfers.upload_release(&release.id).await.unwrap();
-    assert_eq!(
-        manager.records.queued_upload_count_for_release_for_test(&release.id).await.unwrap(),
-        files.len(),
-        "every file must be queued before the drain runs"
-    );
-    release
 }
 
 /// A release id paired with its album id, for the fixtures that make a release
@@ -839,7 +818,7 @@ pub(super) async fn queued_upload_fixture(
     let manager = test.library.manager();
     connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
-        manager,
+        &test.library,
         &temp_dir,
         folder,
         "Test Album",

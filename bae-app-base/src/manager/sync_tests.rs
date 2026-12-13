@@ -543,7 +543,7 @@ async fn retrying_a_refused_upload_uploads_it() {
     let (manager, temp_dir, _clock) = library_on_a_stopped_clock().await;
     manager.library.manager().store.set_uploads_paused(true).await.unwrap();
     let release = insert_release_with_queued_uploads(
-        manager.library.manager(),
+        &manager.library,
         &temp_dir,
         "refused",
         "Test Album",
