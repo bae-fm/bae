@@ -36,6 +36,7 @@ bae_swift_test_library(
         "Wait+Grid.swift",
         "WithAppQueue.swift",
         "WorkBudgets.swift",
+        "WorkBudgets+ChangeAlbumDetail.swift",
         "WorkBudgets+OpenAlbumDetail.swift",
         "WorkCount.swift",
     ],

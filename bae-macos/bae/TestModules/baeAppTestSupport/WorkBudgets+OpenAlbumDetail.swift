@@ -65,7 +65,7 @@ extension WorkBudgets {
 
     /// An exception for each number of `numbers`, which give each view
     /// type's numbers in `interaction` with why it needs them.
-    private static func exceptions(
+    static func exceptions(
         of interaction: Interaction,
         _ numbers: [(reason: String, views: [String: [ViewWork: Int]])]
     ) -> [Exception] {

@@ -52,9 +52,12 @@ enum WorkBudgets {
         let reason: String
     }
 
-    private static let turnExceptions = [openAlbumDetailTurns]
+    private static let turnExceptions = [
+        openAlbumDetailTurns, changeAlbumDetailTurns,
+    ]
 
-    private static let exceptions = openAlbumDetailExceptions
+    private static let exceptions =
+        openAlbumDetailExceptions + changeAlbumDetailExceptions
 
     /// Each view type whose work in `interaction` `counter` counted over its
     /// budget, with its counts and its budget, and the window, when it laid
