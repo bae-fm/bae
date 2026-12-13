@@ -86,6 +86,9 @@ def bae_mac_test(
         name = name + "_resources",
         testonly = True,
         data = data,
+        # A Linux build analyzes it otherwise, and fails with no Apple C
+        # toolchain (.bazelrc, `box`).
+        target_compatible_with = ["@platforms//os:macos"],
     )
 
     infoplists = None
