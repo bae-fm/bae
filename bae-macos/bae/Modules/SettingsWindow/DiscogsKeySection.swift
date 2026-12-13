@@ -225,7 +225,8 @@ struct DiscogsSettingsContent: View {
                         "Checking the key with Discogs…",
                         comment:
                             "Import settings, Discogs key: while bae asks Discogs whether the key works, after a save or a re-check."
-                    )
+                    ),
+                    size: 12
                 )
             }
             if let saveError {
