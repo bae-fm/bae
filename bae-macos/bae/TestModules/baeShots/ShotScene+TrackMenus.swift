@@ -160,10 +160,8 @@ extension ShotScene {
                 releaseId: "rel-glass-harbor",
                 albumId: "album-glass-harbor",
                 albumTitle: "Glass Harbor",
-                // The board's line names the release alone, so the release
-                // states no media for the line to add.
-                name: .named(name: "LP · 2014 reissue"),
-                media: [],
+                name: .named(name: "2014 reissue"),
+                media: [.worded(label: .verbatim(text: "LP"))],
                 cover: cover("Glass Harbor")
             ),
         ],

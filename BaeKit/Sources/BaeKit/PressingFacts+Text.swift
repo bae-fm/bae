@@ -141,18 +141,14 @@ extension BridgeReleaseName {
 }
 
 extension BridgeWorkReleaseSummary {
-    /// The release's name, and its media where the name does not already say
-    /// them — a release named by its year and media is not followed by them a
-    /// second time.
+    /// The release's media before its given name. A described name already
+    /// includes the media, and a numbered name has no media.
     public var metadataText: String {
         switch name {
-        case .described:
+        case .described, .numbered:
             name.text
-        case .named, .numbered:
-            ([name.text] + (media.isEmpty ? [] : [PressingText.line(media)]))
-                .joined(
-                    separator: localizedCoreString("core.audio.list_separator")
-                )
+        case .named:
+            FactList.joined([PressingText.line(media), name.text])
         }
     }
 }

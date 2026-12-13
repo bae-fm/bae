@@ -23,6 +23,22 @@ struct PressingTextTests {
         PressingText.line(bridgePressingDetails(facts: facts))
     }
 
+    @Test("A work's release lists its medium before its given name")
+    func workReleaseListsMediumFirst() {
+        let release = BridgeWorkReleaseSummary(
+            releaseId: "release",
+            albumId: "album",
+            albumTitle: "Album Title",
+            name: .named(name: "2014 reissue"),
+            media: [.worded(label: .verbatim(text: "LP"))],
+            cover: nil
+        )
+        #expect(
+            release.metadataText
+                == ["LP", "2014 reissue"].joined(separator: separator)
+        )
+    }
+
     @Test("a MusicBrainz and a Discogs record of one pressing read alike")
     func bothCatalogsReadTheSameShape() {
         let musicBrainz = PreviewData.pressingFacts(

@@ -1471,10 +1471,11 @@ that perform it, then their tracks that do. Releases go in the order the
 work's cover is picked by: by album title, compared without case, two albums
 sharing a title by id, each album's releases together in its order. Tracks go
 by their release in that order, then by place. The page leaves out a section
-with no rows. Core gives each recording its track as every list that shows
-tracks does (§9.7), so a recording has a length, and a composer's track
-credit has one too. On the phones each recording and track credit is the track
-row with the track menu (§5.3), and a tap opens its album at the track. On a
+with no rows. On a Mac and on iOS, a release row lists its media before its
+given name when it has both. Core gives each recording its track as it does
+for every track list (§9.7), so a recording has a length, and a composer's
+track credit has one too. On the phones each recording and track credit is the
+track row with the track menu (§5.3), and a tap opens its album at the track. On a
 Mac a recording and a composer's track credit offer the track menu (§5.3).
 On a Mac a work's page opens as a person's page does: from
 Details, a person's page, search or another page, in the Library in place of
