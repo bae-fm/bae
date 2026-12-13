@@ -99,27 +99,31 @@ impl SeekBarClocks {
     /// nothing to count down to and no total to name, so the leading label
     /// shows the elapsed position whatever the preference says.
     pub fn new(position_ms: i64, duration_ms: Option<u64>, show_remaining: bool) -> Self {
+        let elapsed = DurationClock::playback_position(position_ms, duration_ms);
         let Some(duration_ms) = duration_ms else {
-            return Self {
-                leading: DurationClock::playback_position(position_ms, None),
-                trailing: None,
-            };
+            return Self { leading: elapsed, trailing: None };
         };
-        let leading = if position_ms < 0 {
-            DurationClock::playback_position(position_ms, Some(duration_ms))
-        } else if show_remaining {
-            DurationClock::remaining(position_ms, duration_ms)
+        let leading = if show_remaining {
+            Self::countdown(position_ms, duration_ms, elapsed)
         } else {
-            DurationClock::playback_position(position_ms, Some(duration_ms))
+            elapsed
         };
-        Self { leading, trailing: Some(DurationClock::from_seconds(duration_ms / 1000, false)) }
+        Self { leading, trailing: Some(DurationClock::of_length(duration_ms)) }
     }
+
     /// The elapsed position and the countdown an iPhone shows together.
     pub fn elapsed_and_remaining(position_ms: i64, duration_ms: Option<u64>) -> PositionClocks {
-        let elapsed = Self::new(position_ms, duration_ms, false).leading;
-        let remaining =
-            duration_ms.map(|duration| Self::new(position_ms, Some(duration), true).leading);
+        let elapsed = DurationClock::playback_position(position_ms, duration_ms);
+        let remaining = duration_ms.map(|duration| Self::countdown(position_ms, duration, elapsed));
         PositionClocks { elapsed, remaining }
+    }
+
+    fn countdown(position_ms: i64, duration_ms: u64, elapsed: DurationClock) -> DurationClock {
+        if elapsed.negative {
+            elapsed
+        } else {
+            DurationClock::remaining(position_ms, duration_ms)
+        }
     }
 }
 
