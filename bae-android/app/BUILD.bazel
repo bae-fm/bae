@@ -285,6 +285,9 @@ android_unit_tests(
         for test_class, path, _ in APP_TEST_CLASSES
         if path.startswith("src/test/java/fm/bae/app/core/")
     } | {
+        "CastPinBoardShots": {
+            "native_libs": ["//bazel/android:host_bridge"],
+        },
         "RobolectricRunnerGuardTest": {
             "data": glob(["src/test*/**/*.kt"]),
             "jvm_flags": ["-Dbae.testSources=bae-android/app/src"],
@@ -303,6 +306,7 @@ android_unit_tests(
                 if qualified_name.startswith("fm.bae.app.shots.")
             ],
             "exec_properties": shots_properties({}),
+            "native_libs": ["//bazel/android:host_bridge"],
             "on_the_mac": True,
             "size": "large",
             "tags": shots_tags("android"),

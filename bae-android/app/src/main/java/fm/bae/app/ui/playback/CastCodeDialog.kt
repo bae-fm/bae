@@ -25,6 +25,7 @@ import fm.bae.app.ui.components.TextFieldKind
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge.bridgeAirplayCodeDigits
 import uniffi.bae_bridge.bridgeAirplayCodeFieldKey
 import uniffi.bae_bridge.bridgeAirplayCodeFits
@@ -40,34 +41,20 @@ fun CastCodeDialog(
     onPair: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val receiver = sheet.receiver.name
     // The typed code stays through a wrong code, and core's line about the code it refused shows until the person
     // edits it. Kept in memory only: a password never goes into saved state.
     var code by remember(sheet.attempt) { mutableStateOf("") }
     // Core asks again once the code it was sent fails.
     var editedSinceAsked by remember(sheet.attempt, sheet.pairing) { mutableStateOf(false) }
-    val digits = bridgeAirplayCodeDigits(sheet.request.code)?.toInt()
-    val fieldLine =
-        if (editedSinceAsked || sheet.pairing) {
-            null
-        } else {
-            bridgeAirplayCodeFieldKey(sheet.request)?.let { key ->
-                // Only a PIN's line counts its digits.
-                context.coreString(key, digits?.let { mapOf("digits" to it) } ?: emptyMap())
-            }
-        }
     AndroidDialog(
         onDismissRequest = onCancel,
         parts =
             castCodeDialogParts(
-                receiver = receiver,
-                message = context.coreString(bridgeAirplayCodeMessageKey(sheet.request), mapOf("receiver" to receiver)),
-                digits = digits,
-                canPair = !sheet.pairing && bridgeAirplayCodeFits(sheet.request.code, code),
+                receiver = sheet.receiver.name,
+                request = sheet.request,
                 pairing = sheet.pairing,
                 code = code,
-                fieldLine = fieldLine,
+                editedSinceAsked = editedSinceAsked,
                 onCodeChange = {
                     code = it
                     editedSinceAsked = true
@@ -80,27 +67,36 @@ fun CastCodeDialog(
 }
 
 /**
- * The pairing dialog's parts: titled with the [receiver], core's [message] under the title, the PIN's boxes or a
- * password field holding [code] with [fieldLine] under it, and Pairing… with the field and Pair off while [pairing].
+ * The pairing dialog's parts: titled with the [receiver], with the line and field that core's [request] names.
+ * The field shows [code]. While [pairing], the field and Pair are off and the dialog shows Pairing….
  * Pair is on once the PIN has all its digits, or the password has any text.
  */
 @Composable
 fun castCodeDialogParts(
     receiver: String,
-    message: String,
-    digits: Int?,
-    canPair: Boolean,
+    request: BridgeAirPlayCodeRequest,
     pairing: Boolean,
     code: String,
-    fieldLine: String?,
+    editedSinceAsked: Boolean = false,
     onCodeChange: (String) -> Unit,
     onPair: () -> Unit,
     onCancel: () -> Unit,
-): DialogParts =
-    DialogParts(
+): DialogParts {
+    val context = LocalContext.current
+    val digits = bridgeAirplayCodeDigits(request.code)?.toInt()
+    val canPair = !pairing && bridgeAirplayCodeFits(request.code, code)
+    val fieldLine =
+        if (editedSinceAsked || pairing) {
+            null
+        } else {
+            bridgeAirplayCodeFieldKey(request)?.let { key ->
+                context.coreString(key, digits?.let { mapOf("digits" to it) } ?: emptyMap())
+            }
+        }
+    return DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = stringResource(R.string.cast_pair_with, receiver),
-        message = message,
+        message = context.coreString(bridgeAirplayCodeMessageKey(request), mapOf("receiver" to receiver)),
         content = {
             // The board sets the field 8 below the message, and Pairing… 32 below the field.
             Column(
@@ -138,3 +134,4 @@ fun castCodeDialogParts(
         action = DialogAction(stringResource(R.string.cast_pair), onPair, enabled = canPair),
         dismiss = DialogAction(stringResource(R.string.cancel), onCancel),
     )
+}
