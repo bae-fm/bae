@@ -1,5 +1,5 @@
 {
-  "checksum": "b35e7c3d61afc1c36ef1ba3018d28d4b2d932d96ce32af23bda5715fcb22b482",
+  "checksum": "16c1c0e7d66739c0a19cf9e5e20b460bee5b3ac9471be2acd872ba8b5df4641d",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -12078,10 +12078,10 @@
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
             },
             "x86_64-unknown-linux-gnu": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_x86_64/include",
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_x86_64/include",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_x86_64",
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
             }
           }
         },
@@ -12116,9 +12116,9 @@
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
               "@@+native_dists+ffmpeg_linux_x86_64//:all",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
             ]
           }
         },
@@ -17739,8 +17739,8 @@
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
             },
             "x86_64-unknown-linux-gnu": {
-              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib/clang/22",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/lib"
+              "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
             }
           }
         },
@@ -17759,8 +17759,8 @@
             ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:libclang"
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
             ]
           }
         },
@@ -26997,7 +26997,7 @@
               "HOST_CC": "$(execpath @@//bazel/android:host_cc)"
             },
             "x86_64-unknown-linux-gnu": {
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_llvm/bin/ld.lld -Wno-unused-command-line-argument"
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument"
             }
           }
         },
@@ -27014,7 +27014,7 @@
             ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
-              "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld"
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld"
             ]
           }
         },

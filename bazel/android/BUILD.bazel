@@ -139,7 +139,7 @@ genrule(
     {
         echo '#!/bin/sh'
         echo 'root="$${0%/$@}"'
-        echo 'llvm="$$root/external/toolchains_llvm++llvm+llvm_linux_llvm"'
+        echo 'llvm="$$root/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm"'
         echo 'exec "$$llvm/bin/clang" "$$@" --target=x86_64-unknown-linux-gnu --sysroot="$$root/external/+debian_sysroots+linux_x86_64_sysroot" -fuse-ld=lld --ld-path="$$llvm/bin/ld.lld" -Wno-unused-command-line-argument'
     } > $@
     chmod +x $@
@@ -175,9 +175,9 @@ filegroup(
     srcs = select({
         ":android_exec_linux": [
             "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
-            "@@toolchains_llvm++llvm+llvm_linux_llvm//:clang",
-            "@@toolchains_llvm++llvm+llvm_linux_llvm//:ld",
-            "@@toolchains_llvm++llvm+llvm_linux_llvm//:include",
+            "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:clang",
+            "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
+            "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
         ],
         ":android_exec_macos": [],
     }),
