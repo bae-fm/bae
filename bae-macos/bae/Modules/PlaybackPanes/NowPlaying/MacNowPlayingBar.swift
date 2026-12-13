@@ -233,22 +233,17 @@ extension MacNowPlayingBar {
     }
 
     fileprivate var queueButton: some View {
-        MacIconButton(symbol: "list.bullet", label: "Queue", active: showQueue)
-        {
+        MacIconButton(
+            symbol: "list.bullet",
+            label: "Queue",
+            iconSize: .large,
+            look: .dropTarget(
+                active: showQueue,
+                targeted: queueButtonDropTargeted
+            )
+        ) {
             onSetQueuePresented(!showQueue)
         }
-        .background(
-            RoundedRectangle(cornerRadius: ThemeRadius.control)
-                .fill(
-                    queueButtonDropTargeted
-                        ? Theme.accentStrong : Color.clear
-                ),
-        )
-        .scaleEffect(queueButtonDropTargeted ? 1.15 : 1.0)
-        .countedAnimation(
-            .easeInOut(duration: 0.15),
-            value: queueButtonDropTargeted
-        )
         .dropDestination(for: String.self) { droppedIds, _ in
             queueButtonDropTargeted = false
             guard !droppedIds.isEmpty else {

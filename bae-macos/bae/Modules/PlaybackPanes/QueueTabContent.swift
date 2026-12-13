@@ -254,12 +254,8 @@ struct QueueTabContent: View {
                 isPlaying: isPlaying,
                 glyphFont: ThemeIcon.medium.font,
                 targetSize: ThemeSize.hitTarget,
+                look: .card,
                 onToggle: onPlayPause
-            )
-            .foregroundStyle(Theme.textSecondary)
-            .background(
-                Theme.hover,
-                in: RoundedRectangle(cornerRadius: ThemeRadius.control)
             )
             .accessibilitySortPriority(NowPlayingReadingOrder.playPause)
         }

@@ -9,6 +9,9 @@ public struct MacIconButton: View {
 
     public enum Look {
         case hover(active: Bool, faint: Bool, hitSize: CGFloat)
+        /// The hover look, for a button that takes drops: while something
+        /// is dragged over it, it grows on a strong accent fill.
+        case dropTarget(active: Bool, targeted: Bool)
         case boxed(small: Bool)
         case borderless
         /// A Remove glyph at the end of a row, with space on either side.
@@ -178,6 +181,21 @@ public struct MacIconButton: View {
                     IconHoverButtonStyle(isOn: active, faint: faint)
                         .accentFocus()
                 )
+            case .dropTarget(let active, let targeted):
+                button
+                    .buttonStyle(
+                        IconHoverButtonStyle(isOn: active, faint: false)
+                            .accentFocus()
+                    )
+                    .background(
+                        RoundedRectangle(cornerRadius: ThemeRadius.control)
+                            .fill(targeted ? Theme.accentStrong : Color.clear)
+                    )
+                    .scaleEffect(targeted ? 1.15 : 1.0)
+                    .countedAnimation(
+                        .easeInOut(duration: 0.15),
+                        value: targeted
+                    )
             case .boxed(let small):
                 button.buttonStyle(
                     BoxedIconButtonStyle(size: small ? .small : .control)
@@ -194,11 +212,10 @@ public struct MacIconButton: View {
     }
 
     private var hitSize: CGFloat? {
-        if case .hover(_, _, let hitSize) = look {
-            hitSize
-        }
-        else {
-            nil
+        switch look {
+        case .hover(_, _, let hitSize): hitSize
+        case .dropTarget: ThemeSize.hitTarget
+        case .boxed, .borderless, .rowRemove: nil
         }
     }
 }
