@@ -33,15 +33,15 @@ extension BridgeErrorCategory {
 
 extension BridgeAirPlayRefusal {
     fileprivate var localizedLine: String {
-        let line = localizedCoreString(lineKey)
-        guard let seconds = waitSeconds else {
-            return String(format: line, locale: Locale.current, receiver)
+        let key = bridgeAirplayRefusalLineKey(line: line)
+        if case .backOff(let seconds) = line {
+            let wait = Duration.seconds(Int64(clamping: seconds))
+                .formatted(
+                    .units(allowed: [.hours, .minutes, .seconds], width: .wide)
+                )
+            return localizedCoreString(key, receiver, wait)
         }
-        let wait = Duration.seconds(Int64(clamping: seconds))
-            .formatted(
-                .units(allowed: [.hours, .minutes, .seconds], width: .wide)
-            )
-        return String(format: line, locale: Locale.current, receiver, wait)
+        return localizedCoreString(key, receiver)
     }
 }
 

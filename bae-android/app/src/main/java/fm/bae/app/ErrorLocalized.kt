@@ -11,10 +11,12 @@ import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.bridgePlaybackErrorReasonLine
 import uniffi.bae_bridge.bridgeSyncRetryOutcomeKey
+import uniffi.bae_bridge_shared.BridgeAirPlayRefusalLine
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.bridgeAirplayRefusalLineKey
 import uniffi.bae_bridge_shared.bridgeErrorCategoryAirplayRefusal
 import uniffi.bae_bridge_shared.bridgeErrorLineKey
 import uniffi.bae_bridge_shared.bridgeErrorRetryCanHelp
@@ -50,14 +52,16 @@ private data class LocalizedError(
 private fun Context.localizedError(error: BridgeException): LocalizedError? {
     val category = (error as? BridgeException.Diagnostic)?.category
     val refusal = category?.let(::bridgeErrorCategoryAirplayRefusal)
-    val key = refusal?.lineKey ?: bridgeErrorLineKey(error) ?: return null
+    val key = refusal?.let { bridgeAirplayRefusalLineKey(it.line) } ?: bridgeErrorLineKey(error) ?: return null
     return when {
         refusal != null -> {
-            val wait = refusal.waitSeconds?.let { waitText(it.toLong(), currentLocale()) }
+            val line = refusal.line
             val args =
                 buildMap {
                     put("receiver", refusal.receiver)
-                    if (wait != null) put("duration", wait)
+                    if (line is BridgeAirPlayRefusalLine.BackOff) {
+                        put("duration", waitText(line.seconds.toLong(), currentLocale()))
+                    }
                 }
             LocalizedError(coreString(key, args), refusingReceiver = refusal.receiver)
         }
