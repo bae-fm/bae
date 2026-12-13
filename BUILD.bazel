@@ -215,6 +215,10 @@ mac_sh_binary(
 # would change.
 format_multirun(
     name = "format_tools",
+    # multirun builds its Python runner for the platform that runs its steps,
+    # and the box's config puts Linux first (.bazelrc); the runner starts on
+    # this Mac.
+    exec_compatible_with = ["@platforms//os:macos"],
     csharp = "//tools/format:dotnet-format",
     csharp_check_args = [
         "--verify-no-changes",
