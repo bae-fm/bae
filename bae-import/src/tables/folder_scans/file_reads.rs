@@ -9,7 +9,7 @@ use super::sidecar::sidecar_of;
 use super::tag_snapshot::{track_readings, StoredSnapshot};
 use super::*;
 use crate::file_tag_reader::FileTagReader;
-use crate::file_tag_snapshot::{FileObservation, StoredTagReading};
+use crate::file_tag_snapshot::{FileObservation, FileTagReading};
 use crate::folder_scanner::{
     FileReads, FolderEntry, FolderReleaseDecisions, ScanItem, StoredCandidateEdits,
 };
@@ -175,7 +175,7 @@ pub(crate) enum ScanItemReadings {
     /// The tag reading stored for the item's candidate, when it reads the
     /// same files: none for an item with no tracks or no such reading. Its
     /// pictures are loaded only for the files that are unchanged.
-    Stored(Option<StoredTagReading>),
+    Stored(Option<FileTagReading>),
 }
 
 /// One candidate [`ImportTables::load_scan_batch_readings`] asks after.

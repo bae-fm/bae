@@ -20,8 +20,11 @@ impl FolderCandidate {
         &self,
         snapshot: &super::file_tag_snapshot::FileTagSnapshot,
     ) -> Result<bae_catalogs::release_values::ReleaseValues, super::ImportError> {
-        let mut values =
-            super::file_tag_mapper::file_metadata_values(&self.files, snapshot, Some(&self.name))?;
+        let mut values = super::file_tag_mapper::file_metadata_values(
+            &self.files,
+            &snapshot.files,
+            Some(&self.name),
+        )?;
         if !self.files.parts.is_empty() {
             let layout = super::audio_layout::folder_tracks(&self.files);
             if values.tracks.len() != layout.len() {

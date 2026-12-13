@@ -8,8 +8,8 @@
 use super::fragments::TagSnapshot;
 use super::*;
 use crate::file_tag_snapshot::{
-    EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot, FileTags,
-    StoredTagReading, TagReading,
+    EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagReading,
+    FileTagSnapshot, FileTags, TagReading,
 };
 use crate::folder_scanner::FileVersion;
 use crate::tables::release_groupings::fragments::EnteredCandidate;
@@ -473,18 +473,14 @@ impl StoredSnapshot {
     /// The reading as it seeds a pass: from a read that took the bytes of the
     /// pictures only the unchanged files embed, since the pass reads a
     /// changed file from disk.
-    pub(super) fn reading(self) -> StoredTagReading {
-        StoredTagReading { files: self.files, pictures: self.pictures }
+    pub(super) fn reading(self) -> FileTagReading {
+        FileTagReading { files: self.files, pictures: self.pictures }
     }
 
     /// The reading, from a read that took all its pictures.
     fn snapshot(self) -> FileTagSnapshot {
-        FileTagSnapshot {
-            scan_generation: self.scan_generation,
-            file_edit_revision: self.file_edit_revision,
-            files: self.files,
-            pictures: self.pictures,
-        }
+        let (generation, revision) = (self.scan_generation, self.file_edit_revision);
+        self.reading().into_snapshot(generation, revision)
     }
 }
 

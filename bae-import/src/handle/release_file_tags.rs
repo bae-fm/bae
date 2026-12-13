@@ -54,15 +54,16 @@ impl ImportServiceHandle {
                 for file in &mut audio_files {
                     file.version.path = originals[&file.relative_path].clone();
                 }
-                let snapshot = crate::file_tag_snapshot::extract_file_tag_snapshot(
+                let reading = crate::file_tag_snapshot::extract_file_tag_reading(
                     &audio_files,
-                    0,
-                    0,
                     reader.as_ref(),
                     &lease,
                 )?;
-                let values =
-                    crate::file_tag_mapper::file_metadata_values(&categorized, &snapshot, None)?;
+                let values = crate::file_tag_mapper::file_metadata_values(
+                    &categorized,
+                    &reading.files,
+                    None,
+                )?;
                 Ok::<_, crate::ImportError>((
                     values,
                     crate::audio_layout::audio_units(&categorized),

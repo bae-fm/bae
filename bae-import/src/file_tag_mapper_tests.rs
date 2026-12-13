@@ -5,6 +5,7 @@
 use super::*;
 use crate::cue_sheet::tests::{cue_sheet, titled_cue_track};
 use crate::cue_sheet::CueSheet;
+use crate::file_tag_snapshot::FileTagSnapshot;
 use bae_util::test_files::{read_fixture, TestFolder};
 use lofty::prelude::*;
 use lofty::tag::items::Timestamp;
@@ -78,7 +79,7 @@ fn cue_and_loose_audio_both_keep_their_metadata_in_playback_order() {
             })
             .collect(),
     };
-    let parsed = file_metadata_values(&files, &snapshot, Some("Folder")).unwrap();
+    let parsed = file_metadata_values(&files, &snapshot.files, Some("Folder")).unwrap();
     assert_eq!(
         parsed.tracks.iter().map(|track| track.title.as_str()).collect::<Vec<_>>(),
         ["Tags a.flac", "Cue One", "Cue Two", "Tags z.flac"]
@@ -151,7 +152,7 @@ fn stored_file_tag_facts_project_without_opening_the_source_file() {
         pictures: Vec::new(),
     };
 
-    let parsed = file_metadata_values(&files, &snapshot, Some("Folder Alpha")).unwrap();
+    let parsed = file_metadata_values(&files, &snapshot.files, Some("Folder Alpha")).unwrap();
 
     assert_eq!(parsed.album_title, "Album Alpha");
     assert_eq!(parsed.tracks[0].title, "Track Alpha");
@@ -210,7 +211,7 @@ pub(super) fn map_cue_folder(sheets: Vec<CueSheet>, folder_name: Option<&str>) -
             })
             .collect(),
     };
-    file_metadata_values(&files, &snapshot, folder_name).unwrap()
+    file_metadata_values(&files, &snapshot.files, folder_name).unwrap()
 }
 
 #[test]

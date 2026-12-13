@@ -281,18 +281,28 @@ impl FileTagSnapshot {
     }
 }
 
-/// A tag reading stored for a release, as a rescan takes it to read the
-/// release's files again: each file's tags and pictures, which a rescan takes
-/// only for a file that has not changed, since a changed file is read from
-/// disk.
+/// A reading of a release's files' tags and embedded pictures.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct StoredTagReading {
+pub(crate) struct FileTagReading {
     pub files: Vec<FileTagFact>,
     /// The distinct pictures its files' tags embed.
     pub pictures: Vec<EmbeddedPictureFact>,
 }
 
-impl StoredTagReading {
+impl FileTagReading {
+    pub(crate) fn into_snapshot(
+        self,
+        scan_generation: u64,
+        file_edit_revision: u64,
+    ) -> FileTagSnapshot {
+        FileTagSnapshot {
+            scan_generation,
+            file_edit_revision,
+            files: self.files,
+            pictures: self.pictures,
+        }
+    }
+
     /// The bytes of the picture named `hash`.
     pub(crate) fn picture(&self, hash: &str) -> Option<&EmbeddedPictureFact> {
         self.pictures.iter().find(|picture| picture.hash == hash)
@@ -413,6 +423,15 @@ pub(crate) fn extract_file_tag_snapshot(
     reader: &dyn FileTagReader,
     lease: &FileLease,
 ) -> Result<FileTagSnapshot, ImportError> {
+    Ok(extract_file_tag_reading(audio_files, reader, lease)?
+        .into_snapshot(scan_generation, file_edit_revision))
+}
+
+pub(crate) fn extract_file_tag_reading(
+    audio_files: &[ScannedFile],
+    reader: &dyn FileTagReader,
+    lease: &FileLease,
+) -> Result<FileTagReading, ImportError> {
     let mut facts = Vec::with_capacity(audio_files.len());
     let mut distinct = DistinctPictures::default();
     for file in audio_files {
@@ -431,12 +450,7 @@ pub(crate) fn extract_file_tag_snapshot(
         };
         facts.push(FileTagFact { observation: before, tags, pictures });
     }
-    Ok(FileTagSnapshot {
-        scan_generation,
-        file_edit_revision,
-        files: facts,
-        pictures: distinct.into_pictures(),
-    })
+    Ok(FileTagReading { files: facts, pictures: distinct.into_pictures() })
 }
 
 /// `file` as it stands now, refused when its size is no longer the scanned

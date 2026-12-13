@@ -21,8 +21,8 @@ use super::file_tag_reader::non_empty;
 #[cfg(test)]
 use super::file_tag_reader::LoftyFileTagReader;
 #[cfg(test)]
-use super::file_tag_snapshot::extract_file_tag_snapshot;
-use super::file_tag_snapshot::{FileTagFact, FileTagSnapshot};
+use super::file_tag_snapshot::extract_file_tag_reading;
+use super::file_tag_snapshot::FileTagFact;
 use crate::folder_scanner::CategorizedFiles;
 #[cfg(test)]
 use crate::folder_scanner::ScannedFile;
@@ -90,14 +90,9 @@ pub(crate) fn read_file_tags(
             ))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let snapshot = extract_file_tag_snapshot(
-        &scanned,
-        0,
-        0,
-        &LoftyFileTagReader,
-        &bae_util::test_files::lease(),
-    )?;
-    file_tag_facts_values(&snapshot.files, folder_name)
+    let reading =
+        extract_file_tag_reading(&scanned, &LoftyFileTagReader, &bae_util::test_files::lease())?;
+    file_tag_facts_values(&reading.files, folder_name)
 }
 
 fn file_tag_facts_values(
@@ -236,22 +231,19 @@ pub(crate) fn skipped_tags<'a>(
 /// one.
 const VARIOUS_ARTISTS_NAME: &str = "Various Artists";
 
-/// What a folder's stored tag reading says its audio units are, one track per
+/// What the file tags and CUE sheets say its audio units are, one track per
 /// unit in the folder's order: a loose file's tags for it, and a bound CUE
 /// sheet's tracks for the slices it carves.
 pub(crate) fn file_metadata_values(
     categorized: &CategorizedFiles,
-    snapshot: &FileTagSnapshot,
+    tags: &[FileTagFact],
     folder_name: Option<&str>,
 ) -> Result<ReleaseValues, ImportError> {
     let audio_file_ids =
         categorized.audio().map(|file| file.relative_path.as_str()).collect::<Vec<_>>();
-    let snapshot_file_ids = snapshot
-        .files
-        .iter()
-        .map(|fact| fact.observation.relative_path.as_str())
-        .collect::<Vec<_>>();
-    if audio_file_ids != snapshot_file_ids {
+    let tagged_file_ids =
+        tags.iter().map(|fact| fact.observation.relative_path.as_str()).collect::<Vec<_>>();
+    if audio_file_ids != tagged_file_ids {
         return Err(ImportError::FileTags {
             detail: "file-tag snapshot does not describe the candidate's current audio files"
                 .to_string(),
@@ -264,9 +256,7 @@ pub(crate) fn file_metadata_values(
         .iter()
         .filter(|(_, contribution)| matches!(contribution, UnitContribution::Whole))
         .map(|(file, _)| {
-            snapshot
-                .files
-                .iter()
+            tags.iter()
                 .find(|fact| fact.observation.relative_path == file.relative_path)
                 .expect("snapshot file IDs were checked against candidate audio")
                 .clone()

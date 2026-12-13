@@ -13,7 +13,7 @@
 use super::*;
 use crate::file_tag_reader::{FileTagRead, FileTagReader, TagReadFailure};
 use crate::file_tag_snapshot::{
-    DistinctPictures, FileObservation, FileTagFact, FileTagSnapshot, FileTags, StoredTagReading,
+    DistinctPictures, FileObservation, FileTagFact, FileTagReading, FileTagSnapshot, FileTags,
     TagPictureRead, TagReading,
 };
 use crate::track_numbers::TrackNumbers;
@@ -335,7 +335,7 @@ impl FileReads {
         audio_files: &[ScannedFile],
         scan_generation: u64,
         file_edit_revision: u64,
-        stored: Option<&StoredTagReading>,
+        stored: Option<&FileTagReading>,
     ) -> Result<FileTagSnapshot, ImportError> {
         let mut files = Vec::with_capacity(audio_files.len());
         let mut distinct = DistinctPictures::default();
@@ -405,12 +405,8 @@ impl FileReads {
                 pictures: pictures.iter().map(TagPictureRead::in_file).collect(),
             });
         }
-        Ok(FileTagSnapshot {
-            scan_generation,
-            file_edit_revision,
-            files,
-            pictures: distinct.into_pictures(),
-        })
+        Ok(FileTagReading { files, pictures: distinct.into_pictures() }
+            .into_snapshot(scan_generation, file_edit_revision))
     }
 
     /// Whether the image at `version` decodes as the picture its name says:
@@ -477,7 +473,7 @@ impl FileReads {
 
 /// The pictures `stored` says its file `fact` embeds, with their bytes.
 fn stored_pictures(
-    stored: &StoredTagReading,
+    stored: &FileTagReading,
     fact: &FileTagFact,
 ) -> Result<Vec<TagPictureRead>, ImportError> {
     fact.pictures

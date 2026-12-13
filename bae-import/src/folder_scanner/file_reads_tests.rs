@@ -213,7 +213,7 @@ fn a_rescan_reads_only_the_changed_tracks_pictures_again() {
     let [release] = scan_reading(tmp.path(), &first).try_into().unwrap();
     let mut audio = audio_of(&release);
     let reading = first.tag_snapshot(&audio, 0, 0, None).unwrap();
-    let stored = StoredTagReading { files: reading.files.clone(), pictures: reading.pictures };
+    let stored = FileTagReading { files: reading.files.clone(), pictures: reading.pictures };
 
     let changed = album.join("03.flac");
     tmp.write(&changed, [fake_flac(), vec![0]].concat());
