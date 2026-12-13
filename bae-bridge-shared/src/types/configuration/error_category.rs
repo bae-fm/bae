@@ -234,7 +234,26 @@ pub enum BridgeErrorCategory {
 /// One source of these keys for every platform.
 #[uniffi::export]
 pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
-    match category {
+    category_line(&category).key().into()
+}
+
+enum CategoryLine<'a> {
+    Key(&'static str),
+    AirPlayRefusal { receiver: &'a str, line: BridgeAirPlayRefusalLine },
+}
+
+impl CategoryLine<'_> {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Key(key) => key,
+            Self::AirPlayRefusal { line, .. } => line.key(),
+        }
+    }
+}
+
+fn category_line(category: &BridgeErrorCategory) -> CategoryLine<'_> {
+    use BridgeAirPlayRefusalLine as L;
+    let key = match category {
         BridgeErrorCategory::Database
         | BridgeErrorCategory::DatabaseBusy
         | BridgeErrorCategory::DatabaseDamaged => "core.error.category.database",
@@ -273,7 +292,7 @@ pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
         BridgeErrorCategory::FolderPatternInvalid => "core.error.folder_pattern_invalid",
         BridgeErrorCategory::Export => "core.error.category.export",
         BridgeErrorCategory::Save => "core.error.category.save",
-        BridgeErrorCategory::Storage { failure } => crate::storage_failure_key(failure),
+        BridgeErrorCategory::Storage { failure } => crate::storage_failure_key(*failure),
         BridgeErrorCategory::StorageCheck { .. } => "core.error.storage.check",
         BridgeErrorCategory::S3VersioningUnknown { .. } => "core.error.storage.versioning_unknown",
         BridgeErrorCategory::S3VersioningUnsupported { .. } => {
@@ -305,22 +324,39 @@ pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
             }
         },
         BridgeErrorCategory::AirPlayUnsupported => "core.error.category.airplay_unsupported",
-        BridgeErrorCategory::AirPlayPairingFailed { .. } => {
-            BridgeAirPlayRefusalLine::PairingFailed.key()
+        BridgeErrorCategory::AirPlayPairingFailed { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::PairingFailed }
         }
-        BridgeErrorCategory::AirPlayLockedOut { .. } => BridgeAirPlayRefusalLine::LockedOut.key(),
-        BridgeErrorCategory::AirPlayBusy { .. } => BridgeAirPlayRefusalLine::Busy.key(),
-        BridgeErrorCategory::AirPlayBackOff { seconds, .. } => {
-            BridgeAirPlayRefusalLine::BackOff { seconds }.key()
+        BridgeErrorCategory::AirPlayLockedOut { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::LockedOut }
         }
-        BridgeErrorCategory::AirPlayNotPairing { .. } => BridgeAirPlayRefusalLine::NotPairing.key(),
-        BridgeErrorCategory::AirPlayFull { .. } => BridgeAirPlayRefusalLine::Full.key(),
-        BridgeErrorCategory::AirPlayUnreachable { .. } => {
-            BridgeAirPlayRefusalLine::Unreachable.key()
+        BridgeErrorCategory::AirPlayBusy { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::Busy }
         }
-        BridgeErrorCategory::AirPlayHomeOnly { .. } => BridgeAirPlayRefusalLine::HomeOnly.key(),
-        BridgeErrorCategory::AirPlayAdminsOnly { .. } => BridgeAirPlayRefusalLine::AdminsOnly.key(),
-        BridgeErrorCategory::AirPlayOwnerOnly { .. } => BridgeAirPlayRefusalLine::OwnerOnly.key(),
+        BridgeErrorCategory::AirPlayBackOff { receiver, seconds } => {
+            return CategoryLine::AirPlayRefusal {
+                receiver,
+                line: L::BackOff { seconds: *seconds },
+            }
+        }
+        BridgeErrorCategory::AirPlayNotPairing { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::NotPairing }
+        }
+        BridgeErrorCategory::AirPlayFull { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::Full }
+        }
+        BridgeErrorCategory::AirPlayUnreachable { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::Unreachable }
+        }
+        BridgeErrorCategory::AirPlayHomeOnly { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::HomeOnly }
+        }
+        BridgeErrorCategory::AirPlayAdminsOnly { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::AdminsOnly }
+        }
+        BridgeErrorCategory::AirPlayOwnerOnly { receiver } => {
+            return CategoryLine::AirPlayRefusal { receiver, line: L::OwnerOnly }
+        }
         BridgeErrorCategory::AirPlayUnreadableSettings => {
             "core.error.category.airplay_unreadable_settings"
         }
@@ -334,12 +370,12 @@ pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
         BridgeErrorCategory::StorageSetupFinishing => "core.error.storage_setup_finishing",
         BridgeErrorCategory::DeletionUnfinished => "core.error.deletion_unfinished",
         BridgeErrorCategory::DeletionSignInRequired => "core.error.deletion_sign_in_required",
-        BridgeErrorCategory::SignedOut { provider } => provider.signed_out_key(),
+        BridgeErrorCategory::SignedOut { provider } => provider.clone().signed_out_key(),
         BridgeErrorCategory::UnfinishedInstallationUnreadable { .. } => {
             "core.error.unfinished_installation_unreadable"
         }
-    }
-    .to_string()
+    };
+    CategoryLine::Key(key)
 }
 
 /// The line an AirPlay refusal shows and the values it names.
@@ -392,22 +428,10 @@ pub fn bridge_airplay_refusal_line_key(line: &BridgeAirPlayRefusalLine) -> Strin
 pub fn bridge_error_category_airplay_refusal(
     category: &BridgeErrorCategory,
 ) -> Option<BridgeAirPlayRefusal> {
-    use BridgeAirPlayRefusalLine as L;
-    use BridgeErrorCategory as C;
-    let (receiver, line) = match category {
-        C::AirPlayPairingFailed { receiver } => (receiver, L::PairingFailed),
-        C::AirPlayLockedOut { receiver } => (receiver, L::LockedOut),
-        C::AirPlayBusy { receiver } => (receiver, L::Busy),
-        C::AirPlayBackOff { receiver, seconds } => (receiver, L::BackOff { seconds: *seconds }),
-        C::AirPlayNotPairing { receiver } => (receiver, L::NotPairing),
-        C::AirPlayFull { receiver } => (receiver, L::Full),
-        C::AirPlayUnreachable { receiver } => (receiver, L::Unreachable),
-        C::AirPlayHomeOnly { receiver } => (receiver, L::HomeOnly),
-        C::AirPlayAdminsOnly { receiver } => (receiver, L::AdminsOnly),
-        C::AirPlayOwnerOnly { receiver } => (receiver, L::OwnerOnly),
-        _ => return None,
+    let CategoryLine::AirPlayRefusal { receiver, line } = category_line(category) else {
+        return None;
     };
-    Some(BridgeAirPlayRefusal { receiver: receiver.clone(), line })
+    Some(BridgeAirPlayRefusal { receiver: receiver.to_owned(), line })
 }
 
 impl BridgeErrorCategory {
