@@ -30,7 +30,7 @@ async fn each_queue_gives_a_value_only_while_it_holds_work() {
 
     // A release in the cloud for the pin queue to hold, then the queues paused.
     let pinned = insert_local_release_with_files(
-        &library,
+        library.records(),
         &folder,
         "pinned",
         "Album Title",

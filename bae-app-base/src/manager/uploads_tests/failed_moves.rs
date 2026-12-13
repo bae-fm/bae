@@ -13,7 +13,7 @@ async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
     use bae_views::fragments::StoragePlace;
     let (manager, temp, release, _file_id) = queued_upload_fixture("failed-row").await;
     let other = insert_local_release_with_files(
-        manager.library.manager(),
+        manager.library.records(),
         &temp,
         "other",
         "Another Album",
@@ -78,16 +78,21 @@ async fn a_release_in_a_failed_move_is_named_and_the_rest_of_the_selection_moves
     temp.write("failed/a.flac", b"changed after the move");
     transfers.drain_uploads_expecting_work().await.unwrap();
     let first = insert_local_release_with_files(
-        library,
+        manager.library.records(),
         &temp,
         "first",
         "First Album",
         &[("b.flac", b"b")],
     )
     .await;
-    let last =
-        insert_local_release_with_files(library, &temp, "last", "Last Album", &[("c.flac", b"c")])
-            .await;
+    let last = insert_local_release_with_files(
+        manager.library.records(),
+        &temp,
+        "last",
+        "Last Album",
+        &[("c.flac", b"c")],
+    )
+    .await;
 
     let outcome = transfers
         .upload_releases(&[first.id.clone(), failed.id.clone(), last.id.clone()])

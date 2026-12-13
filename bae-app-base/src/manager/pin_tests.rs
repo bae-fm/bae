@@ -72,7 +72,7 @@ async fn the_listed_pinned_count_follows_every_pin_and_file_write() {
                 let files: Vec<(&str, &[u8])> =
                     files.iter().map(|(name, bytes)| (name.as_str(), bytes.as_slice())).collect();
                 let release = insert_local_release_with_files(
-                    manager,
+                    &manager.records,
                     &temp_dir,
                     format!("release-{step}"),
                     &format!("Album Title {step}"),
@@ -180,7 +180,7 @@ fn a_release_s_storage_counts_its_pins_and_queued_files_on_each_device() {
     crate::test_libraries::run_two_device_test(async |devices| {
         let originals = bae_util::test_files::TestFolder::new();
         let theirs = insert_local_release_with_files(
-            devices.b().manager(),
+            devices.b().records(),
             &originals,
             "theirs",
             "Album Title B",
@@ -214,7 +214,7 @@ fn a_release_s_storage_counts_its_pins_and_queued_files_on_each_device() {
 
         manager.store.set_uploads_paused(true).await.unwrap();
         let ours = insert_local_release_with_files(
-            manager,
+            &manager.records,
             &originals,
             "ours",
             "Album Title A",
@@ -318,7 +318,7 @@ async fn album_detail_releases_carry_their_own_pin_state() {
     let mut pressings = Vec::new();
     for (index, pin) in [false, true].into_iter().enumerate() {
         let release = insert_local_release_in_album(
-            manager,
+            &manager.records,
             &album.id,
             &temp_dir,
             format!("pressing-{index}"),
@@ -360,7 +360,7 @@ async fn a_pin_the_provider_refuses_is_a_storage_setup_failure() {
     let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "pin-refused",
         "Pin Refused",
@@ -418,7 +418,7 @@ async fn a_pin_the_cloud_cannot_serve_is_a_network_failure() {
     let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "pin-offline",
         "Pin Offline",

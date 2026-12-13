@@ -117,7 +117,7 @@ async fn a_failed_files_bytes_never_count() {
     let whole_bytes = vec![1u8; 40_000];
     let failing_bytes = vec![2u8; 200_000];
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "pin-failing",
         "Pin Failing",
@@ -261,7 +261,7 @@ async fn pin_release_counts_audio_and_keeps_cover_evictable() {
     let file_bytes: &[u8] = b"track-bytes";
     let cover_bytes: &[u8] = b"cover-bytes-are-longer";
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "unpinned-with-cover",
         "Unpinned With Cover",

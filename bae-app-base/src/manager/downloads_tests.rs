@@ -104,7 +104,7 @@ async fn a_pin_of_a_local_release_fails_with_covens_refusal() {
     let manager = test.library.manager();
     let transfers = test.library.transfers();
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "local-source",
         "Test Album",

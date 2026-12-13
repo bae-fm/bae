@@ -156,7 +156,7 @@ async fn a_queued_save_names_its_preset() {
 async fn a_release_no_queue_holds_has_no_transfers() {
     let (library, _storage, folder) = cloud_library().await;
     let release = insert_local_release_with_files(
-        &library,
+        library.records(),
         &folder,
         "resting",
         "Album Title",

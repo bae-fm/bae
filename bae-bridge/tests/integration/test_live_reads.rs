@@ -244,7 +244,7 @@ async fn the_album_head_follows_the_delete_of_its_album() {
 async fn the_storage_band_offers_storage_once_storage_is_set_up() {
     let (manager, storage, temp_dir) = open_library().await;
     let release = insert_local_release_with_files(
-        &manager,
+        manager.records(),
         &temp_dir,
         "local-source",
         "Test Album",
@@ -288,7 +288,7 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
     bae_app_base::test_libraries::connect_storage(manager.manager(), manager.store(), &storage)
         .await;
     let release = insert_local_release_with_files(
-        &manager,
+        manager.records(),
         &temp_dir,
         "pin-watch",
         "Pin Watch",

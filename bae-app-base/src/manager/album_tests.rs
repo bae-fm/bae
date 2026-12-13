@@ -62,7 +62,7 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
     let album_id = find_release(manager, &kept).await.unwrap().album_id;
     let local_dir = temp.path().join("local");
     let local = insert_local_release_in_album(
-        manager,
+        &manager.records,
         &album_id,
         &temp,
         &local_dir,
@@ -72,7 +72,7 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
     .id;
     let other_dir = temp.path().join("other");
     let other = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp,
         &other_dir,
         "Kept",

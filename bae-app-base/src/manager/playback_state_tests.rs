@@ -12,7 +12,7 @@ async fn insert_partially_uploaded_release(
 ) -> DbRelease {
     let source_dir = temp_dir.join(coven::IdSource::new_id(&coven::UuidIds).to_string());
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         temp_dir,
         &source_dir,
         "Partially Uploaded",
@@ -108,7 +108,7 @@ async fn check_playability(
 ) {
     use bae_playback::PlaybackErrorReason;
     let here = insert_local_release_with_files(
-        manager,
+        &manager.records,
         originals,
         originals.path(),
         "Album Title",

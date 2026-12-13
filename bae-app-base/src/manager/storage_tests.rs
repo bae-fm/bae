@@ -71,7 +71,7 @@ async fn the_listed_queue_counts_follow_every_upload_and_file_write() {
                 let files: Vec<(&str, &[u8])> =
                     files.iter().map(|(name, bytes)| (name.as_str(), bytes.as_slice())).collect();
                 let release = insert_local_release_with_files(
-                    manager,
+                    &manager.records,
                     &temp_dir,
                     format!("release-{step}"),
                     &format!("Album Title {step}"),
@@ -216,7 +216,7 @@ async fn a_release_is_listed_as_stored_once_it_is_uploaded() {
     connect_test_cloud(&test).await;
     let remote_id = uploaded_release(manager, &temp_dir, "remote", "Remote Album", false).await;
     let local_release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "local",
         "Local Album",
@@ -247,7 +247,7 @@ async fn each_release_is_listed_at_the_place_its_files_are() {
     let cloud = uploaded_release(manager, &temp_dir, &dir("cloud"), "Album Title A", false).await;
     let pinned = uploaded_release(manager, &temp_dir, &dir("pinned"), "Album Title B", true).await;
     let local = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         &dir("local"),
         "Album Title C",

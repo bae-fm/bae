@@ -130,7 +130,7 @@ async fn check_upload_offered(
 ) {
     use bae_types::release_storage::ReleaseStorageAction;
     let here = insert_local_release_with_files(
-        manager,
+        &manager.records,
         originals,
         originals.path(),
         "Album A",
@@ -541,7 +541,7 @@ async fn a_releases_cover_is_no_file_of_its_upload() {
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "cover-upload",
         "Album Title",
@@ -584,7 +584,7 @@ async fn an_upload_queues_each_release_before_returning() {
     // Uploads paused: nothing drains the queue behind the test.
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "publish-queue",
         "Album Title",
@@ -592,7 +592,7 @@ async fn an_upload_queues_each_release_before_returning() {
     )
     .await;
     let second_release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "publish-queue-second",
         "Second Album Title",
@@ -622,7 +622,7 @@ async fn moving_a_selection_queues_each_release_under_a_move_of_its_own() {
     let mut ids = Vec::new();
     for name in ["a", "b", "c", "d", "e"] {
         let release = insert_local_release_with_files(
-            manager,
+            &manager.records,
             &temp_dir,
             name,
             &format!("Album {name}"),
@@ -663,7 +663,7 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let first_new_release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "first-new-target",
         "First Album",
@@ -671,7 +671,7 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
     )
     .await;
     let moving_release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "active-target",
         "Second Album",
@@ -679,7 +679,7 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
     )
     .await;
     let last_new_release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "last-new-target",
         "Third Album",
@@ -718,7 +718,7 @@ async fn an_upload_batch_refuses_duplicate_release_ids_without_admission() {
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "duplicate-target",
         "Album Title",

@@ -40,17 +40,6 @@ pub async fn insert_release(records: &bae_records::Records, release: &DbRelease)
 /// A local release on an album titled `album_title`, its `files` written
 /// under `dir` and recorded as this device's originals.
 pub async fn insert_local_release_with_files(
-    library: &TestLibrary,
-    folder: &bae_util::test_files::TestFolder,
-    dir: impl AsRef<std::path::Path>,
-    album_title: &str,
-    files: &[(&str, &[u8])],
-) -> DbRelease {
-    insert_local_release_for_records(library.records(), folder, dir, album_title, files).await
-}
-
-/// Write an album and its local release through the library's records.
-pub(crate) async fn insert_local_release_for_records(
     records: &bae_records::Records,
     folder: &bae_util::test_files::TestFolder,
     dir: impl AsRef<std::path::Path>,
@@ -99,7 +88,8 @@ pub async fn insert_release_with_queued_uploads(
     album_title: &str,
     files: &[(&str, &[u8])],
 ) -> DbRelease {
-    let release = insert_local_release_with_files(library, folder, dir, album_title, files).await;
+    let release =
+        insert_local_release_with_files(library.records(), folder, dir, album_title, files).await;
     library.transfers().upload_release(&release.id).await.unwrap();
     assert_eq!(
         library.records().queued_upload_count_for_release_for_test(&release.id).await.unwrap(),

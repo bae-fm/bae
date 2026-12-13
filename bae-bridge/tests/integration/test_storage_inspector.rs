@@ -23,7 +23,7 @@ async fn library_with_uploaded_release() -> (TestLibrary, String, TestFolder) {
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
     let release = insert_local_release_with_files(
-        &library,
+        library.records(),
         &folder,
         "cloud",
         "Album Title B",

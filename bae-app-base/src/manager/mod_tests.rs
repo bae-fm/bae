@@ -4,7 +4,10 @@
 
 use super::*;
 use crate::test_libraries::TestLibrary;
-pub(super) use crate::test_libraries::{download_queue_until, move_to_this_device_and_wait};
+pub(super) use crate::test_libraries::{
+    download_queue_until, insert_local_release_in_album, insert_local_release_with_files,
+    move_to_this_device_and_wait,
+};
 use crate::LibraryError;
 use bae_diagnostics::UiErrorCategory;
 use bae_import::ImportError;
@@ -224,7 +227,8 @@ pub(super) async fn insert_release_with_queued_uploads(
     album_title: &str,
     files: &[(&str, &[u8])],
 ) -> DbRelease {
-    let release = insert_local_release_with_files(manager, folder, dir, album_title, files).await;
+    let release =
+        insert_local_release_with_files(&manager.records, folder, dir, album_title, files).await;
     manager.transfers.upload_release(&release.id).await.unwrap();
     assert_eq!(
         manager.records.queued_upload_count_for_release_for_test(&release.id).await.unwrap(),
@@ -295,7 +299,8 @@ pub(super) async fn uploaded_release_with_files(
     files: &[(&str, &[u8])],
     pin: bool,
 ) -> String {
-    let release = insert_local_release_with_files(manager, folder, dir, album_title, files).await;
+    let release =
+        insert_local_release_with_files(&manager.records, folder, dir, album_title, files).await;
     manager.transfers.upload_release(&release.id).await.unwrap();
     let uploaded = manager.transfers.drain_uploads_expecting_work().await.unwrap();
     assert_eq!(uploaded, files.len(), "each release file uploaded");
@@ -339,7 +344,7 @@ pub(super) async fn upload_release_unpaused(
     pin: bool,
 ) -> String {
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         folder,
         dir,
         album_title,
@@ -359,42 +364,6 @@ pub(super) async fn wait_for_landed_upload(manager: &LibraryManager, release_id:
     assert!(release_files(manager, release_id).await.iter().all(|file| file.stored));
 }
 
-pub(super) async fn insert_local_release_with_files(
-    manager: &LibraryManager,
-    folder: &TestFolder,
-    dir: impl AsRef<std::path::Path>,
-    album_title: &str,
-    files: &[(&str, &[u8])],
-) -> DbRelease {
-    crate::test_libraries::insert_local_release_for_records(
-        &manager.records,
-        folder,
-        dir,
-        album_title,
-        files,
-    )
-    .await
-}
-
-/// A local release with `files` under `dir`, on an album that already exists —
-/// what a test needs when one album holds several releases.
-pub(super) async fn insert_local_release_in_album(
-    manager: &LibraryManager,
-    album_id: &str,
-    folder: &TestFolder,
-    dir: impl AsRef<std::path::Path>,
-    files: &[(&str, &[u8])],
-) -> DbRelease {
-    crate::test_libraries::insert_local_release_in_album(
-        &manager.records,
-        album_id,
-        folder,
-        dir,
-        files,
-    )
-    .await
-}
-
 /// A local release imported on `devices`' first device, with its one file
 /// on that device only, once the second device has it too: what the second
 /// device sees of a release another device holds.
@@ -405,7 +374,7 @@ pub(super) async fn release_on_the_first_device(
     album_title: &str,
 ) -> DbRelease {
     let release = insert_local_release_with_files(
-        devices.a().manager(),
+        devices.a().records(),
         folder,
         dir,
         album_title,

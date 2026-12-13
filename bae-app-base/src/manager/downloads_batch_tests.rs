@@ -41,7 +41,7 @@ async fn pinnable_releases(test: &TestManager, count: usize) -> Vec<String> {
     for index in 0..count {
         let bytes = format!("release-{index}-bytes").into_bytes();
         let release = insert_local_release_with_files(
-            manager,
+            &manager.records,
             &originals,
             format!("pin-source-{index}"),
             &format!("Album Title {index}"),

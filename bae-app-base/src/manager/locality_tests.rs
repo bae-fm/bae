@@ -37,7 +37,7 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
     let album = create_test_album();
     manager.records.insert_album(&album).await.unwrap();
     let release = insert_local_release_in_album(
-        manager,
+        &manager.records,
         &album.id,
         &original,
         original.path(),
@@ -208,7 +208,7 @@ fn a_release_on_a_removed_device_names_it_as_removed() {
     crate::test_libraries::run_two_device_test(async |devices| {
         let originals = TestFolder::new();
         let release = insert_local_release_with_files(
-            devices.b().manager(),
+            devices.b().records(),
             &originals,
             originals.path(),
             "Album",
@@ -276,7 +276,7 @@ async fn unpinning_a_release_removes_its_audio_from_this_device_and_leaves_its_c
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "pinned-with-cover",
         "Pinned With Cover",
@@ -327,7 +327,7 @@ async fn a_pinned_release_over_the_budget_leaves_room_to_cache_a_played_track() 
     let pinned_bytes = vec![7_u8; 4096];
     let played_bytes = vec![9_u8; 512];
     let big = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "big",
         "Big",
@@ -335,7 +335,7 @@ async fn a_pinned_release_over_the_budget_leaves_room_to_cache_a_played_track() 
     )
     .await;
     let played = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "played",
         "Played",
@@ -382,7 +382,7 @@ async fn unpinning_a_selection_releases_every_pin() {
     let mut pinned = Vec::new();
     for name in ["a", "b"] {
         let release = insert_local_release_with_files(
-            manager,
+            &manager.records,
             &temp_dir,
             name,
             &format!("Kept {name}"),
@@ -416,7 +416,7 @@ async fn unpinning_a_local_release_leaves_its_files_here() {
     let manager = test.library.manager();
     let transfers = test.library.transfers();
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         temp_dir.path(),
         "Local",
@@ -444,7 +444,7 @@ async fn the_write_that_switches_a_releases_files_ends_its_entry() {
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "uploaded",
         "Uploaded",
@@ -508,7 +508,7 @@ async fn the_write_that_queues_a_moves_files_is_the_move() {
     let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         "moved",
         "Moved",
@@ -748,7 +748,7 @@ async fn a_move_to_this_device_of_a_local_release_fails_with_covens_refusal() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let release = insert_local_release_with_files(
-        manager,
+        &manager.records,
         &temp_dir,
         temp_dir.path().join("source"),
         "Local",
