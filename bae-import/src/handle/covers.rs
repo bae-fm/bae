@@ -41,12 +41,14 @@ impl ImportServiceHandle {
         // The handle reads the link before it fetches the covers for it, so a
         // link that changes during the fetch leaves the stored covers under
         // the old link, where the picker of the new one does not show them.
-        let link = self.services.tables.candidate_cover_link(&hash).await?;
-        let covers = match &link {
-            Some(snapshot) => self.candidate_covers(key, &snapshot.release).await?,
-            None => Vec::new(),
+        let fetched = match self.services.tables.candidate_cover_link(&hash).await? {
+            Some(snapshot) => {
+                let covers = self.candidate_covers(key, &snapshot.release).await?;
+                Some((snapshot, covers))
+            }
+            None => None,
         };
-        self.services.tables.replace_candidate_covers(&hash, link, covers).await?;
+        self.services.tables.replace_candidate_covers(&hash, fetched).await?;
         Ok(())
     }
 

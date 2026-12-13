@@ -3176,8 +3176,8 @@ candidate's chosen cover; otherwise its first cover. The preview shows where the
 sits among them all as "N of M", and the arrows of the preview and the
 lightbox move to the covers before and after it, wrapping around the ends; a
 picker that shows no cover focuses none. Opening the picker fetches
-the catalogs' covers and store them, replacing what the last fetch
-stored on this device (§A.8). The open picker shows that fetch, a change to
+the catalogs' covers and stores them, replacing what the last fetch
+stored on this device (§A.5, §A.8). The open picker shows that fetch, a change to
 the release's files or saved cover, or the candidate's folder, draft or link,
 from this or another device, and the person's choice of another cover as each
 happens. A failed fetch shows a notice with *Retry*, in the catalog sections'

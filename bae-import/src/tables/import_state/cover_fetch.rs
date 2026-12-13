@@ -106,14 +106,13 @@ impl ImportTables {
     }
 
     /// Store what the catalogs offered the picker of the candidate
-    /// `content_hash`, fetched for `link` (see [`Self::candidate_cover_link`]),
+    /// `content_hash`, alongside the link used for the fetch,
     /// in the order offered, in place of what the last fetch stored; `None`
     /// when the candidate is linked to nothing.
     pub(crate) async fn replace_candidate_covers(
         &self,
         content_hash: &str,
-        link: Option<CandidateCoverLinkSnapshot>,
-        covers: Vec<RemoteCover>,
+        fetched: Option<(CandidateCoverLinkSnapshot, Vec<RemoteCover>)>,
     ) -> Result<(), DbError> {
         let content_hash = content_hash.to_string();
         self.store
@@ -121,15 +120,16 @@ impl ImportTables {
                 sql.run(&DeleteCandidateCoverFetchParams { content_hash: &content_hash })?;
                 sql.run(&InsertCandidateCoverFetchParams {
                     content_hash: &content_hash,
-                    link: link.as_ref().map(|snapshot| snapshot.identity.as_str()),
-                    linked: link.is_some(),
+                    link: fetched.as_ref().map(|(snapshot, _)| snapshot.identity.as_str()),
+                    linked: fetched.is_some(),
                 })?;
-                for (position, cover) in covers.iter().enumerate() {
+                let covers = fetched.into_iter().flat_map(|(_, covers)| covers);
+                for (position, cover) in covers.enumerate() {
                     sql.run(&InsertCandidateCoverEntryParams {
                         content_hash: &content_hash,
                         position: position as i64,
                         source: cover.source.as_str(),
-                        cover: &serde_json::to_string(cover)
+                        cover: &serde_json::to_string(&cover)
                             .map_err(|error| DbError::encode("a gallery cover", error))?,
                     })?;
                 }

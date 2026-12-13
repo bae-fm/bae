@@ -682,7 +682,10 @@ async fn another_folder_s_scan_and_link_leave_the_picker_s_read_unmarked() {
 
     let shown_hash = shown.files.content_hash();
     let link = tables.candidate_cover_link(&shown_hash).await.unwrap();
-    tables.replace_candidate_covers(&shown_hash, link, Vec::new()).await.unwrap();
+    tables
+        .replace_candidate_covers(&shown_hash, link.map(|link| (link, Vec::new())))
+        .await
+        .unwrap();
     assert!(live.is_marked_for_rerun(), "a fetch of the candidate's covers changes what it reads");
 }
 

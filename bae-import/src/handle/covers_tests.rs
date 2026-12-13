@@ -198,8 +198,8 @@ async fn a_candidates_picker_lists_what_each_source_shows() {
 async fn a_fetch_shows_while_the_link_it_was_fetched_for_stands() {
     let (handle, _tmp, key, hash) = picked_with_front("fetched-release").await;
     let tables = handle.services.tables.clone();
-    let link = tables.candidate_cover_link(&hash).await.unwrap();
-    assert!(link.is_some(), "the pick linked the candidate");
+    let link =
+        tables.candidate_cover_link(&hash).await.unwrap().expect("the pick linked the candidate");
     let fetched = bae_catalogs::remote_image::RemoteCover {
         image: bae_catalogs::remote_image::RemoteImageSet::original(
             "https://images.example/fetched.jpg".to_string(),
@@ -208,7 +208,7 @@ async fn a_fetch_shows_while_the_link_it_was_fetched_for_stands() {
         source: bae_catalogs::catalog::Catalog::MusicBrainz,
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     };
-    tables.replace_candidate_covers(&hash, link, vec![fetched]).await.unwrap();
+    tables.replace_candidate_covers(&hash, Some((link, vec![fetched]))).await.unwrap();
     assert_eq!(offered(&handle, &key).await, ["https://images.example/fetched.jpg".to_string()]);
     assert_eq!(candidate_gallery(&handle, &key).await.fetch, crate::CoverFetch::Linked);
 
@@ -226,7 +226,8 @@ async fn a_fetch_shows_while_the_link_it_was_fetched_for_stands() {
 async fn a_candidates_picker_names_its_chosen_cover() {
     let (handle, _tmp, key, hash) = picked_with_front("chosen-release").await;
     let tables = handle.services.tables.clone();
-    let link = tables.candidate_cover_link(&hash).await.unwrap();
+    let link =
+        tables.candidate_cover_link(&hash).await.unwrap().expect("the pick linked the candidate");
     let cover = |url: &str| bae_catalogs::remote_image::RemoteCover {
         image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_string()),
         label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
@@ -234,7 +235,10 @@ async fn a_candidates_picker_names_its_chosen_cover() {
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     };
     let (front, back) = ("https://images.example/front.jpg", "https://images.example/back.jpg");
-    tables.replace_candidate_covers(&hash, link, vec![cover(front), cover(back)]).await.unwrap();
+    tables
+        .replace_candidate_covers(&hash, Some((link, vec![cover(front), cover(back)])))
+        .await
+        .unwrap();
 
     let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
@@ -298,7 +302,7 @@ async fn cover_gallery_reports_unconfigured_discogs_as_failure() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn linked_cover_gallery_can_be_empty() {
+async fn refreshing_a_linked_cover_gallery_reads_the_link_once() {
     let fakes = FakeCatalogs::offline();
     let (handle, _tmp, key, _) =
         pane_fixture_with(fakes.providers(), bae_util::http::Http::for_test()).await;
@@ -324,9 +328,17 @@ async fn linked_cover_gallery_can_be_empty() {
         )
         .await
         .unwrap();
-    handle.refresh_candidate_covers(&key).await.unwrap();
+    let counter = handle.services.store.track_work_for_test().await.unwrap();
+    handle.require_release_candidate(&key).await.unwrap();
+    let candidate_reads = counter.take().app_read_statements;
+
+    let refreshed = handle.refresh_candidate_covers(&key).await;
+    let refresh_reads = counter.take().app_read_statements;
     let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
+    refreshed.unwrap();
+    // The refresh reads the candidate's link and the releases that link names.
+    assert_eq!(refresh_reads, candidate_reads + 2);
     assert_eq!(gallery.fetch, crate::CoverFetch::Linked);
     assert_eq!(gallery.catalog_covers(), vec![]);
 }
