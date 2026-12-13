@@ -8122,9 +8122,10 @@ so that Scan code finds none wherever the app runs: a Mac's camera asks for a
 permission that no test answers.
 
 On a Mac, UIKit shows a menu as an AppKit menu and a confirmation dialog as an
-AppKit alert, which no UIKit window holds. The tests read their rows, text and
-buttons through AppKit and choose them as a click does: a menu closes before
-its row's action runs, and a test that chooses nothing from a menu closes it.
+AppKit alert, outside the UIKit windows. The tests read menu rows through
+UIKit and read and activate confirmation elements through AppKit accessibility.
+A menu closes before its row's action runs. A test that chooses nothing from
+a menu closes it.
 A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.

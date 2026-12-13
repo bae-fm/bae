@@ -3,6 +3,23 @@ import XCTest
 /// The app tells a hosted test when it has settled after an interaction, and
 /// the test reads what the interaction did only then.
 final class SettledTests: XCTestCase {
+    @MainActor
+    func testAMenuTrackingNotificationWithoutAMenuFailsTheTest() async {
+        let appKit = MacAppKit()
+        for notification in [
+            "NSMenuDidBeginTrackingNotification", "NSMenuDidEndTrackingNotification",
+        ] {
+            XCTExpectFailure("AppKit menu tracking notifications must name a menu") {
+                withExtendedLifetime(appKit) {
+                    NotificationCenter.default.post(
+                        name: Notification.Name(notification),
+                        object: nil
+                    )
+                }
+            }
+        }
+    }
+
     /// The person's menu opens, and once the app has settled its Playlists
     /// row shows, and the app is still settled when the test reads it again.
     @MainActor

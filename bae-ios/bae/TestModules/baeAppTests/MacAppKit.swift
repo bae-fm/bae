@@ -26,33 +26,37 @@ final class MacAppKit {
     private var observers: [NSObjectProtocol] = []
 
     init() {
-        let center = NotificationCenter.default
-        // AppKit tracks menus, and posts these notifications, on the main
-        // thread.
         observers = [
-            center.addObserver(
-                forName: Notification.Name("NSMenuDidBeginTrackingNotification"),
-                object: nil,
-                queue: nil
-            ) { [weak self] note in
-                nonisolated(unsafe) let menu = note.object as? NSObject
-                MainActor.assumeIsolated {
-                    guard let self, let menu else { return }
-                    self.trackedMenus.append(menu)
-                }
+            observeMenu("NSMenuDidBeginTrackingNotification") { observer, menu in
+                observer.trackedMenus.append(menu)
             },
-            center.addObserver(
-                forName: Notification.Name("NSMenuDidEndTrackingNotification"),
-                object: nil,
-                queue: nil
-            ) { [weak self] note in
-                nonisolated(unsafe) let menu = note.object as? NSObject
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    self.trackedMenus.removeAll { $0 === menu }
-                }
+            observeMenu("NSMenuDidEndTrackingNotification") { observer, menu in
+                observer.trackedMenus.removeAll { $0 === menu }
             },
         ]
+    }
+
+    private func observeMenu(
+        _ name: String,
+        change: @escaping @MainActor (MacAppKit, NSObject) -> Void
+    ) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(
+            forName: Notification.Name(name),
+            object: nil,
+            queue: nil
+        ) {
+            [weak self] note in
+            nonisolated(unsafe) let object = note.object as? NSObject
+            // AppKit tracks menus and posts these notifications on the main thread.
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                guard let object, Self.object(object, isA: "NSMenu") else {
+                    XCTFail("AppKit posted \(name) without a menu")
+                    return
+                }
+                change(self, object)
+            }
+        }
     }
 
     isolated deinit {

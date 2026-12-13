@@ -1,37 +1,22 @@
 import UIKit
 
-/// A text or a button of an alert that AppKit shows as a sheet, as UIKit
-/// shows a confirmation dialog for the iPhone app on a Mac (`MacAppKit`):
-/// VoiceOver reads the text as text and the button by its title, and
-/// activating the button clicks it.
+/// The text or button AppKit exposes to VoiceOver in a confirmation sheet
+/// when UIKit shows the sheet for the iPhone app on a Mac.
 @MainActor
 final class MacAlertElement: NSObject {
-    /// The alert's NSButton or NSTextField.
-    private let view: NSObject
-    private let kind: Kind
+    private let element: NSObject
+    private let isButton: Bool
 
-    private enum Kind {
-        case button
-        case text
-    }
-
-    private init(_ view: NSObject, _ kind: Kind) {
-        self.view = view
-        self.kind = kind
+    private init(_ element: NSObject, label: String, isButton: Bool) {
+        self.element = element
+        self.isButton = isButton
         super.init()
         isAccessibilityElement = true
-        switch kind {
-        case .button:
-            accessibilityLabel = MacAppKit.value("title", of: view) as String
-            accessibilityTraits = .button
-        case .text:
-            accessibilityLabel = MacAppKit.value("stringValue", of: view) as String
-            accessibilityTraits = .staticText
-        }
+        accessibilityLabel = label
+        accessibilityTraits = isButton ? .button : .staticText
     }
 
-    /// The texts and buttons of every alert AppKit shows now, in the order
-    /// of their views.
+    /// The visible sheets' texts and buttons, in AppKit's accessibility order.
     static func shown() -> [MacAlertElement] {
         let windows: [NSObject] = MacAppKit.value("windows", of: MacAppKit.application)
         return
@@ -39,30 +24,59 @@ final class MacAlertElement: NSObject {
             .filter { window in
                 MacAppKit.value("isSheet", of: window) && MacAppKit.value("isVisible", of: window)
             }
-            .map { window in MacAppKit.value("contentView", of: window) as NSObject }
-            .flatMap(shownViews(below:))
-            .compactMap { view in
-                if MacAppKit.object(view, isA: "NSButton") { return MacAlertElement(view, .button) }
-                if MacAppKit.object(view, isA: "NSTextField") {
-                    return MacAlertElement(view, .text)
-                }
-                return nil
-            }
-            .filter { $0.accessibilityLabel?.isEmpty == false }
+            .flatMap(elements(below:))
     }
 
-    /// The views below `view` that show, in the order of their views.
-    private static func shownViews(below view: NSObject) -> [NSObject] {
-        let subviews: [NSObject] = MacAppKit.value("subviews", of: view)
-        return
-            subviews
-            .filter { subview in !MacAppKit.value("isHidden", of: subview) }
-            .flatMap { [$0] + shownViews(below: $0) }
+    private static func elements(below element: NSObject) -> [MacAlertElement] {
+        switch attribute("accessibilityRole", of: element) as? String {
+        case "AXButton":
+            return named(
+                element,
+                attributes: ["accessibilityLabel", "accessibilityTitle"],
+                isButton: true
+            )
+        case "AXStaticText":
+            return named(
+                element,
+                attributes: ["accessibilityValue", "accessibilityLabel"],
+                isButton: false
+            )
+        default:
+            let children =
+                (attribute("accessibilityChildrenInNavigationOrder", of: element)
+                ?? attribute("accessibilityChildren", of: element)) as? [NSObject]
+            return children?.flatMap(elements(below:)) ?? []
+        }
+    }
+
+    private static func named(
+        _ element: NSObject,
+        attributes: [String],
+        isButton: Bool
+    ) -> [MacAlertElement] {
+        for name in attributes {
+            if let label = attribute(name, of: element) as? String, !label.isEmpty {
+                return [MacAlertElement(element, label: label, isButton: isButton)]
+            }
+        }
+        return []
+    }
+
+    /// The iOS SDK does not declare NSAccessibility. Call its public
+    /// object-returning getters by their Objective-C selectors.
+    private static func attribute(_ name: String, of element: NSObject) -> AnyObject? {
+        let selector = NSSelectorFromString(name)
+        guard element.responds(to: selector) else { return nil }
+        return element.perform(selector)?.takeUnretainedValue()
     }
 
     override func accessibilityActivate() -> Bool {
-        guard kind == .button else { return false }
-        _ = view.perform(NSSelectorFromString("performClick:"), with: nil)
-        return true
+        let selector = NSSelectorFromString("accessibilityPerformPress")
+        guard isButton, element.responds(to: selector),
+            let implementation = element.method(for: selector)
+        else { return false }
+        // NSObject.perform assumes an object result. The AppKit action returns BOOL.
+        typealias Press = @convention(c) (AnyObject, Selector) -> ObjCBool
+        return unsafeBitCast(implementation, to: Press.self)(element, selector).boolValue
     }
 }
