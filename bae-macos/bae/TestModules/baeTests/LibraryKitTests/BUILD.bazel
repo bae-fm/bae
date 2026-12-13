@@ -6,7 +6,6 @@ bae_swift_test_library(
         "AddToPlaylistMenuTests.swift",
         "LibraryPageScrollsTests.swift",
         "LibrarySubscriptionOwnershipTests.swift",
-        "MacLibraryRowRemovalTests.swift",
         "MacSortPillLayoutTests.swift",
         "PersonPageBackTests.swift",
         "RateMenuTests.swift",

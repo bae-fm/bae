@@ -25,23 +25,6 @@ public struct MacLibraryRow: View {
     @CountsBody(MacLibraryRow.self)
     private var countsBody
 
-    /// A ✕ button's removal: the name of what it removes, which the button's
-    /// accessibility label reads, and what it does.
-    public struct Removal {
-        let name: String
-        let action: () -> Void
-
-        public init(
-            name: String,
-            action: @escaping () -> Void
-        ) {
-            self.name = name
-            self.action = action
-        }
-
-        var label: String { String(localized: "Remove \(name)") }
-    }
-
     var picture: BridgeImageRef?
     /// A playlist's picture, in place of `picture`.
     var playlistCover: BridgePlaylistCover?
@@ -53,7 +36,7 @@ public struct MacLibraryRow: View {
     var trailing: String?
     var chip: String?
     var chevron = false
-    var remove: Removal?
+    var remove: (() -> Void)?
     var hover = false
     var selected = false
     var dropping = false
@@ -71,7 +54,7 @@ public struct MacLibraryRow: View {
         trailing: String? = nil,
         chip: String? = nil,
         chevron: Bool = false,
-        remove: Removal? = nil,
+        remove: (() -> Void)? = nil,
         hover: Bool = false,
         selected: Bool = false,
         dropping: Bool = false,
@@ -162,15 +145,8 @@ public struct MacLibraryRow: View {
                     Image(systemName: "chevron.forward")
                         .foregroundStyle(Theme.textTertiary)
                 }
-                if let remove {
-                    Button(action: remove.action) {
-                        Image(systemName: "xmark")
-                            .themeIcon(.badge)
-                            .padding(.horizontal, ThemeSpace.inline)
-                    }
-                    .foregroundStyle(Theme.textSecondary)
-                    .buttonStyle(.accentBorderless)
-                    .accessibilityLabel(Text(remove.label))
+                if let remove, let title {
+                    MacIconButton.remove(title, action: remove)
                 }
             }
         }

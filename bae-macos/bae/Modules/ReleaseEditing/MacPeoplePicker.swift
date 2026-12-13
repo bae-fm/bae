@@ -70,12 +70,11 @@ struct MacPeoplePicker: View {
             ForEach(Array(credits.enumerated()), id: \.offset) {
                 index,
                 credit in
-                let name = credit.credited.artist.displayName
                 MacLibraryRow(
                     picture: credit.standing.image,
-                    title: name,
+                    title: credit.credited.artist.displayName,
                     chip: credit.standing.chip,
-                    remove: .init(name: name) { remove(at: index) }
+                    remove: { remove(at: index) }
                 )
             }
         } suggested: {

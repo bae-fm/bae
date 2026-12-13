@@ -50,9 +50,10 @@ struct PlaybackSettingsTab: View {
                             uiStore.showError(error)
                         }
                     )
-                    MacRow("Restore on launch") {
-                        MacSwitch("Restore on launch", isOn: $persistPlayback)
-                    }
+                    SettingToggleRow(
+                        title: "Restore on launch",
+                        isOn: $persistPlayback
+                    )
                 } footer: {
                     Text(
                         "Restores the last session’s track, position, queue and volume when the app opens."
@@ -66,12 +67,10 @@ struct PlaybackSettingsTab: View {
                     }
                 )
                 MacSection {
-                    MacRow("Play on other devices") {
-                        MacSwitch(
-                            "Play on other devices",
-                            isOn: playOnOtherDevicesBinding
-                        )
-                    }
+                    SettingToggleRow(
+                        title: "Play on other devices",
+                        isOn: playOnOtherDevicesBinding
+                    )
                 } footer: {
                     Text(
                         "Scan for Cast, AirPlay, and UPnP receivers on your network."
