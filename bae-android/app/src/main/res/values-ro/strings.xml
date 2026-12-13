@@ -92,7 +92,7 @@
     <string name="library_empty_artists">Niciun artist</string>
     <string name="library_mode_playlists">Liste de redare</string>
     <string name="library_empty_playlists">Încă nicio listă de redare</string>
-    <string name="library_empty_playlists_without_profile">Listele de redare apar odată ce ai un profil</string>
+    <string name="library_empty_playlists_without_profile">Listele de redare apar odată ce ai un profil.</string>
     <string name="playlist_new">Listă de redare nouă</string>
     <string name="playlist_name">Nume</string>
     <string name="playlist_sharing_private">Doar eu</string>

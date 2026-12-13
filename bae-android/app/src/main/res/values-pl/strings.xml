@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Brak wykonawców</string>
     <string name="library_mode_playlists">Playlisty</string>
     <string name="library_empty_playlists">Nie ma jeszcze playlist</string>
-    <string name="library_empty_playlists_without_profile">Playlisty pojawią się, gdy będziesz mieć profil</string>
+    <string name="library_empty_playlists_without_profile">Playlisty pojawią się, gdy będziesz mieć profil.</string>
     <string name="playlist_new">Nowa playlista</string>
     <string name="playlist_name">Nazwa</string>
     <string name="playlist_sharing_private">Tylko ja</string>

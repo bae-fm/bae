@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Sanatçı yok</string>
     <string name="library_mode_playlists">Çalma listeleri</string>
     <string name="library_empty_playlists">Henüz çalma listesi yok</string>
-    <string name="library_empty_playlists_without_profile">Çalma listeleri, bir profiliniz olduğunda görünür</string>
+    <string name="library_empty_playlists_without_profile">Çalma listeleri, bir profiliniz olduğunda görünür.</string>
     <string name="playlist_new">Yeni çalma listesi</string>
     <string name="playlist_name">Ad</string>
     <string name="playlist_sharing_private">Yalnızca ben</string>

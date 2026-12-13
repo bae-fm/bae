@@ -107,7 +107,7 @@ struct PlaylistList: View {
             PlaceholderTitle(
                 canCreate
                     ? "No playlists"
-                    : "Playlists appear once you have a profile"
+                    : "Playlists appear once you have a profile."
             )
         }
         else if let error = libraryProjections.canCreatePlaylist.error {

@@ -87,7 +87,7 @@
     <string name="library_empty_artists">אין אמנים</string>
     <string name="library_mode_playlists">רשימות השמעה</string>
     <string name="library_empty_playlists">עדיין אין רשימות השמעה</string>
-    <string name="library_empty_playlists_without_profile">רשימות ההשמעה יופיעו ברגע שיהיה לך פרופיל</string>
+    <string name="library_empty_playlists_without_profile">רשימות ההשמעה יופיעו ברגע שיהיה לך פרופיל.</string>
     <string name="playlist_new">רשימת השמעה חדשה</string>
     <string name="playlist_name">שם</string>
     <string name="playlist_sharing_private">רק אני</string>

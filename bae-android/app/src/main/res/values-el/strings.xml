@@ -91,7 +91,7 @@
     <string name="library_empty_artists">Κανένας καλλιτέχνης</string>
     <string name="library_mode_playlists">Λίστες αναπαραγωγής</string>
     <string name="library_empty_playlists">Καμία λίστα αναπαραγωγής ακόμη</string>
-    <string name="library_empty_playlists_without_profile">Οι λίστες αναπαραγωγής εμφανίζονται μόλις αποκτήσετε προφίλ</string>
+    <string name="library_empty_playlists_without_profile">Οι λίστες αναπαραγωγής εμφανίζονται μόλις αποκτήσετε προφίλ.</string>
     <string name="playlist_new">Νέα λίστα αναπαραγωγής</string>
     <string name="playlist_name">Όνομα</string>
     <string name="playlist_sharing_private">Μόνο εγώ</string>

@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Žádní interpreti</string>
     <string name="library_mode_playlists">Seznamy skladeb</string>
     <string name="library_empty_playlists">Zatím žádné seznamy skladeb</string>
-    <string name="library_empty_playlists_without_profile">Seznamy skladeb se zobrazí, jakmile budete mít profil</string>
+    <string name="library_empty_playlists_without_profile">Seznamy skladeb se zobrazí, jakmile budete mít profil.</string>
     <string name="playlist_new">Nový seznam skladeb</string>
     <string name="playlist_name">Název</string>
     <string name="playlist_sharing_private">Jen já</string>

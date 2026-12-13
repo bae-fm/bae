@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Nema izvođača</string>
     <string name="library_mode_playlists">Popisi za reprodukciju</string>
     <string name="library_empty_playlists">Još nema popisa za reprodukciju</string>
-    <string name="library_empty_playlists_without_profile">Popisi za reprodukciju pojavit će se čim imate profil</string>
+    <string name="library_empty_playlists_without_profile">Popisi za reprodukciju pojavit će se čim imate profil.</string>
     <string name="playlist_new">Novi popis za reprodukciju</string>
     <string name="playlist_name">Naziv</string>
     <string name="playlist_sharing_private">Samo ja</string>

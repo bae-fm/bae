@@ -87,7 +87,7 @@
     <string name="library_empty_artists">沒有藝人</string>
     <string name="library_mode_playlists">播放列表</string>
     <string name="library_empty_playlists">尚無播放列表</string>
-    <string name="library_empty_playlists_without_profile">有了個人檔案後，播放列表才會顯示</string>
+    <string name="library_empty_playlists_without_profile">有了個人檔案後，播放列表才會顯示.</string>
     <string name="playlist_new">新增播放列表</string>
     <string name="playlist_name">名稱</string>
     <string name="playlist_sharing_private">僅自己</string>

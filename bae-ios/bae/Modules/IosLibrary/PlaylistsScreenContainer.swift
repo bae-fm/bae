@@ -88,7 +88,7 @@ public struct PlaylistsScreenContainer: View {
                     .iosFillsScreen()
             }
             else {
-                IosContentUnavailable(Text("Playlists appear once you have a profile"))
+                IosContentUnavailable(Text("Playlists appear once you have a profile."))
                     .iosFillsScreen()
             }
         }

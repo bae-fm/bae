@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Geen artiesten</string>
     <string name="library_mode_playlists">Afspeellijsten</string>
     <string name="library_empty_playlists">Nog geen afspeellijsten</string>
-    <string name="library_empty_playlists_without_profile">Afspeellijsten verschijnen zodra je een profiel hebt</string>
+    <string name="library_empty_playlists_without_profile">Afspeellijsten verschijnen zodra je een profiel hebt.</string>
     <string name="playlist_new">Nieuwe afspeellijst</string>
     <string name="playlist_name">Naam</string>
     <string name="playlist_sharing_private">Alleen ik</string>

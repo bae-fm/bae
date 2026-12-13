@@ -4823,7 +4823,7 @@ On Android and iOS the Playlists screen, opened from the person's menu, lists
 the playlists and then *New playlist*, or shows *No playlists yet* and then
 *New playlist* when there are none. The button opens a dialog, on iOS a sheet,
 for the name and who sees it. Creating a playlist opens it. A person without a profile sees
-*Playlists appear once you have a profile* and no button. The playlist page
+*Playlists appear once you have a profile.* and no button. The playlist page
 shows its picture, owner, count and, for the person's own playlists, who
 sees it, then Play. Its menu, *Playlist options* to screen readers, offers
 *Shuffle* to everyone, then *Edit playlist…* and *Delete playlist…* to the

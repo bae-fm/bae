@@ -87,7 +87,7 @@
     <string name="library_empty_artists">アーティストがいません</string>
     <string name="library_mode_playlists">プレイリスト</string>
     <string name="library_empty_playlists">プレイリストがまだありません</string>
-    <string name="library_empty_playlists_without_profile">プロフィールを作成すると、プレイリストが表示されます</string>
+    <string name="library_empty_playlists_without_profile">プロフィールを作成すると、プレイリストが表示されます。</string>
     <string name="playlist_new">新規プレイリスト</string>
     <string name="playlist_name">名前</string>
     <string name="playlist_sharing_private">自分のみ</string>

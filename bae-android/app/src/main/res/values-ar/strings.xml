@@ -87,7 +87,7 @@
     <string name="library_empty_artists">لا يوجد فنانون</string>
     <string name="library_mode_playlists">قوائم التشغيل</string>
     <string name="library_empty_playlists">لا توجد قوائم تشغيل بعد</string>
-    <string name="library_empty_playlists_without_profile">تظهر قوائم التشغيل بعد أن يصبح لديك ملف شخصي</string>
+    <string name="library_empty_playlists_without_profile">تظهر قوائم التشغيل بعد أن يصبح لديك ملف شخصي.</string>
     <string name="playlist_new">قائمة تشغيل جديدة</string>
     <string name="playlist_name">الاسم</string>
     <string name="playlist_sharing_private">أنا فقط</string>

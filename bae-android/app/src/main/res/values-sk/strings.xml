@@ -93,7 +93,7 @@
     <string name="library_empty_artists">Žiadni interpreti</string>
     <string name="library_mode_playlists">Zoznamy skladieb</string>
     <string name="library_empty_playlists">Zatiaľ žiadne zoznamy skladieb</string>
-    <string name="library_empty_playlists_without_profile">Zoznamy skladieb sa zobrazia, keď budete mať profil</string>
+    <string name="library_empty_playlists_without_profile">Zoznamy skladieb sa zobrazia, keď budete mať profil.</string>
     <string name="playlist_new">Nový zoznam skladieb</string>
     <string name="playlist_name">Názov</string>
     <string name="playlist_sharing_private">Len ja</string>

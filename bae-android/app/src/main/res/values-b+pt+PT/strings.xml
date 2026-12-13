@@ -91,7 +91,7 @@
     <string name="library_empty_artists">Sem artistas</string>
     <string name="library_mode_playlists">Listas de reprodução</string>
     <string name="library_empty_playlists">Ainda não há listas de reprodução</string>
-    <string name="library_empty_playlists_without_profile">As listas de reprodução aparecem quando tiver um perfil</string>
+    <string name="library_empty_playlists_without_profile">As listas de reprodução aparecem quando tiver um perfil.</string>
     <string name="playlist_new">Nova lista de reprodução</string>
     <string name="playlist_name">Nome</string>
     <string name="playlist_sharing_private">Apenas eu</string>

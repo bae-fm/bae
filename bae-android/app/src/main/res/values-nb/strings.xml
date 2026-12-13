@@ -91,7 +91,7 @@
     <string name="library_empty_artists">Ingen artister</string>
     <string name="library_mode_playlists">Spillelister</string>
     <string name="library_empty_playlists">Ingen spillelister ennå</string>
-    <string name="library_empty_playlists_without_profile">Spillelister vises når du har en profil</string>
+    <string name="library_empty_playlists_without_profile">Spillelister vises når du har en profil.</string>
     <string name="playlist_new">Ny spilleliste</string>
     <string name="playlist_name">Navn</string>
     <string name="playlist_sharing_private">Bare meg</string>

@@ -37990,175 +37990,175 @@
         }
       }
     },
-    "Playlists appear once you have a profile" : {
+    "Playlists appear once you have a profile." : {
       "comment" : "The Playlists screen of a person with no profile, who can make no playlist.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تظهر قوائم التشغيل بعد أن يصبح لديك ملف شخصي"
+            "value" : "تظهر قوائم التشغيل بعد أن يصبح لديك ملف شخصي."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Плейлистите се показват, след като имате профил"
+            "value" : "Плейлистите се показват, след като имате профил."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seznamy skladeb se zobrazí, jakmile budete mít profil"
+            "value" : "Seznamy skladeb se zobrazí, jakmile budete mít profil."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afspilningslister vises, når du har en profil"
+            "value" : "Afspilningslister vises, når du har en profil."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergabelisten erscheinen, sobald du ein Profil hast"
+            "value" : "Wiedergabelisten erscheinen, sobald du ein Profil hast."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Οι λίστες αναπαραγωγής εμφανίζονται μόλις αποκτήσετε προφίλ"
+            "value" : "Οι λίστες αναπαραγωγής εμφανίζονται μόλις αποκτήσετε προφίλ."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las listas de reproducción aparecen cuando tengas un perfil"
+            "value" : "Las listas de reproducción aparecen cuando tengas un perfil."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soittolistat näkyvät, kun sinulla on profiili"
+            "value" : "Soittolistat näkyvät, kun sinulla on profiili."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les listes de lecture apparaissent dès que vous avez un profil"
+            "value" : "Les listes de lecture apparaissent dès que vous avez un profil."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "רשימות ההשמעה יופיעו ברגע שיהיה לך פרופיל"
+            "value" : "רשימות ההשמעה יופיעו ברגע שיהיה לך פרופיל."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Popisi za reprodukciju pojavit će se čim imate profil"
+            "value" : "Popisi za reprodukciju pojavit će se čim imate profil."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A lejátszási listák akkor jelennek meg, ha van profilod"
+            "value" : "A lejátszási listák akkor jelennek meg, ha van profilod."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le playlist compaiono quando hai un profilo"
+            "value" : "Le playlist compaiono quando hai un profilo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロフィールを作成すると、プレイリストが表示されます"
+            "value" : "プロフィールを作成すると、プレイリストが表示されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프로필이 생기면 재생목록이 표시됩니다"
+            "value" : "프로필이 생기면 재생목록이 표시됩니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spillelister vises når du har en profil"
+            "value" : "Spillelister vises når du har en profil."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afspeellijsten verschijnen zodra je een profiel hebt"
+            "value" : "Afspeellijsten verschijnen zodra je een profiel hebt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Playlisty pojawią się, gdy będziesz mieć profil"
+            "value" : "Playlisty pojawią się, gdy będziesz mieć profil."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As playlists aparecem quando você tiver um perfil"
+            "value" : "As playlists aparecem quando você tiver um perfil."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As listas de reprodução aparecem quando tiver um perfil"
+            "value" : "As listas de reprodução aparecem quando tiver um perfil."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listele de redare apar odată ce ai un profil"
+            "value" : "Listele de redare apar odată ce ai un profil."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoznamy skladieb sa zobrazia, keď budete mať profil"
+            "value" : "Zoznamy skladieb sa zobrazia, keď budete mať profil."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spellistor visas när du har en profil"
+            "value" : "Spellistor visas när du har en profil."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çalma listeleri, bir profiliniz olduğunda görünür"
+            "value" : "Çalma listeleri, bir profiliniz olduğunda görünür."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Плейлисти з’являться, щойно у вас буде профіль"
+            "value" : "Плейлисти з’являться, щойно у вас буде профіль."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有了个人资料后，播放列表才会显示"
+            "value" : "有了个人资料后，播放列表才会显示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有了個人檔案後，播放列表才會顯示"
+            "value" : "有了個人檔案後，播放列表才會顯示。"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Playlists appear once you have a profile"
+            "value" : "Playlists appear once you have a profile."
           }
         }
       }

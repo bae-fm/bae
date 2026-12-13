@@ -87,7 +87,7 @@
     <string name="library_empty_artists">아티스트 없음</string>
     <string name="library_mode_playlists">재생목록</string>
     <string name="library_empty_playlists">아직 재생목록이 없습니다</string>
-    <string name="library_empty_playlists_without_profile">프로필이 생기면 재생목록이 표시됩니다</string>
+    <string name="library_empty_playlists_without_profile">프로필이 생기면 재생목록이 표시됩니다.</string>
     <string name="playlist_new">새 재생목록</string>
     <string name="playlist_name">이름</string>
     <string name="playlist_sharing_private">나만</string>

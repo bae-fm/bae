@@ -91,7 +91,7 @@
     <string name="library_empty_artists">Inga artister</string>
     <string name="library_mode_playlists">Spellistor</string>
     <string name="library_empty_playlists">Inga spellistor än</string>
-    <string name="library_empty_playlists_without_profile">Spellistor visas när du har en profil</string>
+    <string name="library_empty_playlists_without_profile">Spellistor visas när du har en profil.</string>
     <string name="playlist_new">Ny spellista</string>
     <string name="playlist_name">Namn</string>
     <string name="playlist_sharing_private">Bara jag</string>

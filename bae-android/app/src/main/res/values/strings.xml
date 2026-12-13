@@ -143,7 +143,7 @@
     <string name="library_empty_artists">No artists</string>
     <string name="library_mode_playlists">Playlists</string>
     <string name="library_empty_playlists">No playlists yet</string>
-    <string name="library_empty_playlists_without_profile">Playlists appear once you have a profile</string>
+    <string name="library_empty_playlists_without_profile">Playlists appear once you have a profile.</string>
     <string name="playlist_new">New playlist</string>
     <string name="playlist_name">Name</string>
     <string name="playlist_sharing_private">Only me</string>

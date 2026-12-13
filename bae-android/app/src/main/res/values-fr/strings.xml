@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Aucun artiste</string>
     <string name="library_mode_playlists">Listes de lecture</string>
     <string name="library_empty_playlists">Aucune liste de lecture pour l’instant</string>
-    <string name="library_empty_playlists_without_profile">Les listes de lecture apparaissent dès que vous avez un profil</string>
+    <string name="library_empty_playlists_without_profile">Les listes de lecture apparaissent dès que vous avez un profil.</string>
     <string name="playlist_new">Nouvelle liste de lecture</string>
     <string name="playlist_name">Nom</string>
     <string name="playlist_sharing_private">Moi uniquement</string>

@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Keine Künstler</string>
     <string name="library_mode_playlists">Wiedergabelisten</string>
     <string name="library_empty_playlists">Noch keine Wiedergabelisten</string>
-    <string name="library_empty_playlists_without_profile">Wiedergabelisten erscheinen, sobald du ein Profil hast</string>
+    <string name="library_empty_playlists_without_profile">Wiedergabelisten erscheinen, sobald du ein Profil hast.</string>
     <string name="playlist_new">Neue Wiedergabeliste</string>
     <string name="playlist_name">Name</string>
     <string name="playlist_sharing_private">Nur ich</string>

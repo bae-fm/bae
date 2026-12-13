@@ -91,7 +91,7 @@
     <string name="library_empty_artists">Ei esittäjiä</string>
     <string name="library_mode_playlists">Soittolistat</string>
     <string name="library_empty_playlists">Ei vielä soittolistoja</string>
-    <string name="library_empty_playlists_without_profile">Soittolistat näkyvät, kun sinulla on profiili</string>
+    <string name="library_empty_playlists_without_profile">Soittolistat näkyvät, kun sinulla on profiili.</string>
     <string name="playlist_new">Uusi soittolista</string>
     <string name="playlist_name">Nimi</string>
     <string name="playlist_sharing_private">Vain minä</string>

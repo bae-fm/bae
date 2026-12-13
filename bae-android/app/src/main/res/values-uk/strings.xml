@@ -87,7 +87,7 @@
     <string name="library_empty_artists">Немає виконавців</string>
     <string name="library_mode_playlists">Плейлисти</string>
     <string name="library_empty_playlists">Поки немає плейлистів</string>
-    <string name="library_empty_playlists_without_profile">Плейлисти з’являться, щойно у вас буде профіль</string>
+    <string name="library_empty_playlists_without_profile">Плейлисти з’являться, щойно у вас буде профіль.</string>
     <string name="playlist_new">Новий плейлист</string>
     <string name="playlist_name">Назва</string>
     <string name="playlist_sharing_private">Лише я</string>
