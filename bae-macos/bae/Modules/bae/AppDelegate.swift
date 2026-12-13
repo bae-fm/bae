@@ -51,13 +51,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var hasShell: Bool { appService != nil }
     /// Presents the welcome sheet over an open library.
     var showAddLibrarySheet: Bool = false
-    /// Every library on this device, for the File → Open Library submenu.
-    private(set) var libraries: [BridgeLibrary] = [] {
-        didSet { openLibraryMenu.show(libraries) }
+    /// This device's libraries as last listed, for the File → Open Library
+    /// submenu and the Previous Library and Next Library commands.
+    private(set) var libraryListing = BridgeLibraryListing(
+        libraries: [],
+        activeNeighbors: nil
+    ) {
+        didSet { openLibraryMenu.show(libraryListing.libraries) }
     }
-    /// The libraries Previous Library and Next Library open, as the last
-    /// listing named them; nil when no other library opens.
-    private var libraryNeighbors: BridgeLibraryNeighbors?
     /// The Rename Library sheet's state while it is open.
     var renameLibrarySheet: RenameLibrarySheetState?
     /// The shared open sequence; each open ends in an `Outcome` this delegate
@@ -260,7 +261,8 @@ extension AppDelegate {
             // Core lists the active library first; one whose settings can't
             // be read shows on the welcome, saying why.
             guard removals.unfinishedError == nil,
-                let library = libraries.first, library.isOpenable
+                let library = libraryListing.libraries.first,
+                library.isOpenable
             else {
                 screen = .home
                 return
@@ -771,15 +773,14 @@ extension AppDelegate {
 
     /// Show `listing` as this Mac's libraries.
     func show(_ listing: BridgeLibraryListing) {
-        libraries = listing.libraries
-        libraryNeighbors = listing.activeNeighbors
+        libraryListing = listing
     }
 
     /// Open the library after the active one that opens when `offset` is
     /// positive, and the one before it otherwise; core names both in the
     /// listing and wraps at the ends.
     func switchLibrary(byOffset offset: Int) {
-        guard let libraryNeighbors else {
+        guard let neighbors = libraryListing.activeNeighbors else {
             baeAppLogger.debug(
                 "No other library opens, so there is no library to switch to"
             )
@@ -787,7 +788,7 @@ extension AppDelegate {
         }
         openLocalLibrary(
             id: offset > 0
-                ? libraryNeighbors.nextId : libraryNeighbors.previousId
+                ? neighbors.nextId : neighbors.previousId
         )
     }
 
