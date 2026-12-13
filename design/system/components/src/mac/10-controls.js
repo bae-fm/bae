@@ -328,7 +328,7 @@
 
   // `overlay` draws the sheet as macOS presents it over its window: centred in the window, the window behind it dimmed as macOS dims it, with no scrim of the app's. Without it, the sheet's face alone, hung under a title bar's height.
   // `height` makes a large sheet, such as an editor or a gallery: a fixed `width` and `height` (kept inside the window), no padding, and the content, which lays itself out, filling the face and clipped to its corners.
-  // `nested`, with `overlay`: the sheet hangs from the sheet under it, which is drawn first, with `dimmed`. macOS dims only that sheet: the window keeps the dimming of the sheet under, and its lights stay as that sheet leaves them.
+  // `nested`, with `overlay`: the sheet hangs from the sheet under it, which has `dimmed`. macOS dims only that sheet: the window keeps the dimming of the sheet under, and its lights stay as that sheet leaves them.
   // `dimmed`: another sheet hangs from this one, and macOS's grey covers its face.
   function MacSheet(props) {
     var large = props.height != null;

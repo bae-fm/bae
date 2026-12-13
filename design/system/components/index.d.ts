@@ -98,7 +98,7 @@ export declare function MacMenuItem(props: MacMenuItemProps): React.ReactElement
 export interface MacDisclosureProps { label?: string; open?: boolean; children?: React.ReactNode }
 export declare function MacDisclosure(props: MacDisclosureProps): React.ReactElement;
 
-/** A sheet: title, divider, content, and a MacSheetFooter last. overlay dims what is under it and sits it at the top. height makes a large sheet (an editor or a gallery): a fixed width and height with no padding. nested, with overlay, hangs the sheet from the sheet under it, which is drawn first with dimmed, and dims only that sheet. dimmed lays macOS's grey over the face of a sheet another hangs from. */
+/** A sheet: title, divider, content, and a MacSheetFooter last. overlay dims what is under it and sits it at the top. height makes a large sheet (an editor or a gallery): a fixed width and height with no padding. nested, with overlay, hangs the sheet from the sheet under it, which has dimmed, and dims only that sheet. dimmed lays macOS's grey over the face of a sheet another hangs from. */
 export interface MacSheetProps { title?: string; message?: string; overlay?: boolean; nested?: boolean; dimmed?: boolean; width?: number; height?: number; children?: React.ReactNode }
 export declare function MacSheet(props: MacSheetProps): React.ReactElement;
 
