@@ -3288,10 +3288,10 @@ three places. Only the actions differ:
   each of those files and offers *Pick another release…*, which opens
   *Search*. A CUE sheet's image that some track still plays from is not left
   out.
-- In an imported folder's pane and the *Edit release* sheet, the editor offers
-  *Cancel* once something changes and offers *Save*. The editor reports the
-  current step of a catalog apply and says why it cannot save the form or
-  why the last save failed.
+- In an imported folder's pane and the *Edit release* sheet, the editor shows
+  *Cancel* and *Save*. The editor enables *Cancel* when the person changes the
+  form. The editor reports each catalog apply's current step and explains
+  why it cannot save the form or why the last save failed.
 
 **Parts.** The editor offers *Identify* with *Automatic*, *Search* and a
 Metadata menu, then its actions. The release summary shows the cover, the
@@ -3353,9 +3353,12 @@ it names the catalog it reads from, as an import's pick does (§3.5).
 
 **Starting over.** The Metadata menu holds two commands for starting over:
 applying the files' tags and clearing the metadata. Each asks before it runs,
-and each keeps the CUE sheets' places and files. Clearing keeps the release's
-records; in a library release's editor, applying the files' tags keeps them
-too, and both commands keep the album pick. Applying the files' tags writes
+and each keeps the CUE sheets' places and files. On the Mac the Found
+folder's pane marks both confirmations as destructive. The library release
+editor uses regular confirmations, and *Cancel* can discard the changes
+before *Save*. Clearing keeps the release's records. In a library release's
+editor, applying the files' tags keeps them too. Both commands keep the
+album pick. Applying the files' tags writes
 what the release's audio files and CUE sheets say about it, read as §3.6
 reads a folder's: a Found folder's pane reads
 the folder's files, and a library release's editor reads the release's audio

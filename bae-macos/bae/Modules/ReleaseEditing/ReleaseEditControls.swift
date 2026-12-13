@@ -3,8 +3,7 @@ import BaeKitViews
 import SwiftUI
 
 /// The identify bar's trailing controls in a library release's editor: the
-/// line of a save that reads audio files first, while it reads them, Cancel
-/// while something changed, which keeps its place while hidden, and Save.
+/// line of a save that reads audio files first, Cancel, and Save.
 struct ReleaseEditControls: View {
     @CountsBody(ReleaseEditControls.self)
     private var countsBody
@@ -25,9 +24,7 @@ struct ReleaseEditControls: View {
                     .padding(.trailing, ThemeSpace.inline)
             }
             MacButton("Cancel", action: onCancel)
-                .opacity(changed ? 1 : 0)
-                .allowsHitTesting(changed)
-                .disabled(isBusy)
+                .disabled(!changed || isBusy)
             MacButton("Save", kind: .primary, action: onSave)
                 .keyboardShortcut(.defaultAction)
                 .disabled(isBusy)

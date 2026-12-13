@@ -126,6 +126,13 @@ enum ReleaseEditorActionRow {
     /// A form's: Cancel and Save, with the step of a catalog apply and why
     /// the form can't be saved under the row.
     case saving(ReleaseSaveRow)
+
+    var metadataConfirmationRole: MacAlertButton.Role {
+        switch self {
+        case .importing: .destructive
+        case .saving: .regular
+        }
+    }
 }
 
 /// A form's action row: Cancel and Save, the network read an apply waits
@@ -336,7 +343,7 @@ private struct ReleaseEditorCardView: View {
                     [
                         MacAlertButton(
                             Text(command.title),
-                            role: .destructive
+                            role: actionRow.metadataConfirmationRole
                         ) { commands.metadataCommand(command) },
                         MacAlertButton(Text("Cancel"), role: .cancel),
                     ]

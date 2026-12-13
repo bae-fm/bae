@@ -136,7 +136,7 @@
   }
   // A ruled heading over a part of a form: Release, Images, Files, Credits.
   function MacFormHeading(props) { return h('div', { className: 'bae-m-formhead' }, props.children); }
-  // The release editor's top row: Identify with Automatic, Search and the Metadata menu, whose label is the ellipsis symbol in the button's body text, regular, framed to the button's height, then the action row: for `actions` `import`, where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither (`blank`); for `save`, Cancel once something changed (`changed`) and Save.
+  // The release editor's top row: Identify with Automatic, Search and the Metadata menu, whose label is the ellipsis symbol in the button's body text, regular, framed to the button's height, then the action row: for `actions` `import`, where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither (`blank`); for `save`, Cancel (disabled until `changed`) and Save.
   function MacIdentifyBar(props) {
     var save = props.actions === 'save';
     return h('div', { className: 'bae-m-idraft-actions' },
@@ -145,7 +145,7 @@
       props.cloud && !save ? h(MacImportDestination, { to: props.to, off: !!props.reading }) : null,
       // `reading`: the line a save or an import shows while it reads a file on this device before it writes (the audio file a CUE sheet is newly bound to), before the buttons, which are off until the read ends, as the Metadata menu is.
       props.reading ? h('span', { key: 'r', className: 'bae-m-idraft-reading bae-muted' }, h(MacSpinner, { size: 14, label: props.reading })) : null,
-      save ? [props.changed ? h(MacButton, { key: 'c', off: !!props.reading }, 'Cancel') : null, h(MacButton, { key: 's', kind: 'primary', off: !!props.reading }, 'Save')] : props.blank ? null : h(MacButton, { kind: 'primary', off: !!props.reading }, props.retry ? 'Retry import' : 'Import')));
+      save ? [h(MacButton, { key: 'c', off: !props.changed || !!props.reading }, 'Cancel'), h(MacButton, { key: 's', kind: 'primary', off: !!props.reading }, 'Save')] : props.blank ? null : h(MacButton, { kind: 'primary', off: !!props.reading }, props.retry ? 'Retry import' : 'Import')));
   }
   // A dropdown for picking several things and adding new ones, as the artist field's picker does for people: the picked rows (`picked`, each a row that ends in ✕), then a label (`suggestedLabel`, Suggested) over rows the person may pick instead (`suggested`), then the label `searchLabel` (Search) over the search field (`placeholder`, `query`), then what the search found (`found`, rows that pick), then `note`, one line in secondary text where more found rows would be (what the search could not ask), and last the Add row (`add`: the words of the new thing, as typed). Rows are `MacLibraryRow`s; the dropdown hangs from the middle of the bottom of what opens it (`MacPopover`'s `center`). The labels, the note and the Add row start where the rows' pictures start.
   function MacPickList(props) {
