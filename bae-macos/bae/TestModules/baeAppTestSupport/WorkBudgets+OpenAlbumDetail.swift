@@ -4,9 +4,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
-        turns: 4,
+        turns: 5,
         reason:
-            "the library lays out after selection and again when the page is ready. The grid then measures and places the detail, and the decoded cover updates its layout."
+            "the library lays out after selection and again when the page is ready. The grid then measures and places the detail, and the decoded cover updates its layout. On the first opening after launch, AppKit can lay the window out after the click in a turn of its own."
     )
 
     /// Each view type over its default as the detail opens, by why.
@@ -29,18 +29,18 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "SwiftUI's hosting transactions compute root geometry, and AppKit lays out the same hosts during its display cycle. Both paths measure and place the window roots and ask for their alignment guides.",
+                "SwiftUI's hosting transactions compute root geometry, and AppKit lays out the same hosts during its display cycle. Both paths measure and place the window roots and ask for their alignment guides. The first opening after launch can take two passes more than a later one.",
                 [
                     "MacMainWindow": [
-                        .size: 18, .placement: 9, .alignment: 27,
+                        .size: 22, .placement: 11, .alignment: 33,
                     ],
                     "MacMainWindowContainer": [
-                        .size: 9, .placement: 9, .alignment: 18,
+                        .size: 11, .placement: 11, .alignment: 22,
                     ],
                     "MainWindowChrome": [
-                        .size: 9, .placement: 9, .alignment: 18,
+                        .size: 11, .placement: 11, .alignment: 22,
                     ],
-                    "MainWindowRoot": [.size: 9, .placement: 9],
+                    "MainWindowRoot": [.size: 11, .placement: 11],
                 ]
             ),
         ]
