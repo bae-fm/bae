@@ -13,15 +13,29 @@ public enum RowMetrics {
     /// The space between a section and the one above.
     public static let sectionGap: CGFloat = 14
     /// Where a box puts a row of text that is not nested.
-    static let placement = MacRowPlacement(
-        insets: EdgeInsets(
-            top: padding,
-            leading: inset,
-            bottom: padding,
-            trailing: inset
-        ),
+    static let placement = placement(
+        top: padding,
+        bottom: padding,
         minHeight: height
     )
+
+    /// A row's placement with its own space over and under its content and
+    /// its own least height.
+    static func placement(
+        top: CGFloat,
+        bottom: CGFloat,
+        minHeight: CGFloat
+    ) -> MacRowPlacement {
+        MacRowPlacement(
+            insets: EdgeInsets(
+                top: top,
+                leading: inset,
+                bottom: bottom,
+                trailing: inset
+            ),
+            minHeight: minHeight
+        )
+    }
 }
 
 extension ContainerValues {
@@ -215,13 +229,9 @@ public struct MacBoxRows: View {
                         join == .block
                         ? (nextJoins ? ThemeSpace.related : ThemeSpace.group)
                         : inset
-                    let placement = MacRowPlacement(
-                        insets: EdgeInsets(
-                            top: inset,
-                            leading: RowMetrics.inset,
-                            bottom: bottom,
-                            trailing: RowMetrics.inset
-                        ),
+                    let placement = RowMetrics.placement(
+                        top: inset,
+                        bottom: bottom,
                         minHeight: row.containerValues.rowMinHeight
                     )
                     row.placedInRow(
