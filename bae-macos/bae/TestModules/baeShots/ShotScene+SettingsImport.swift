@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import SwiftUI
 
@@ -83,14 +84,15 @@ extension ShotScene {
         )
     }
 
-    /// Import settings while Discogs checks the key just saved: the check
-    /// never answers.
+    /// Import settings while Discogs checks a key just typed: no key is
+    /// stored yet, the field has the key, and the check never answers.
     static let importSettingsCheckingKeyScene = ShotScene(
         id: "mac.settings.import.checking-key",
         size: CGSize(width: 690, height: 600),
         frame: .window(title: "Settings", titleBar: .hidden)
     ) {
-        ShotStage(
+        let key = TypedKey("3f9c0d1e7a2b45c8")
+        return ShotStage(
             SettingsWindowShot(
                 tab: .importing,
                 page: ImportSettingsTab()
@@ -99,7 +101,6 @@ extension ShotScene {
                             libraryFullWidth: false,
                             discogsUsable: false,
                             discogs: .on,
-                            discogsTokenStatus: .unvalidated,
                             storage: PreviewData.previewStorage
                         )
                     )
@@ -108,12 +109,44 @@ extension ShotScene {
                             revalidateDiscogsToken: {
                                 try await Task.sleep(for: .seconds(86_400))
                             },
-                            getDiscogsToken: { "3f9c0d1e7a2b45c8" }
+                            getDiscogsToken: { nil }
                         )
                     )
                     .environment(Importer.stub())
                     .environment(UiStore())
+            ),
+            isDrawn: key.isTyped(in:)
+        )
+    }
+}
+
+/// A key a shot types into the field that takes the keyboard by itself.
+@MainActor
+private final class TypedKey {
+    private let key: String
+    private var typed = false
+
+    init(_ key: String) {
+        self.key = key
+    }
+
+    /// Types the key once the field of `host` has the keyboard, as a person
+    /// would, and then leaves the field, as the board draws it; true once
+    /// that is done.
+    func isTyped(in host: NSView) -> Bool {
+        if typed { return true }
+        guard let editor = host.window?.firstResponder as? NSTextView else {
+            return false
+        }
+        editor.insertText(
+            key,
+            replacementRange: NSRange(
+                location: 0,
+                length: editor.string.utf16.count
             )
         )
+        host.window?.makeFirstResponder(nil)
+        typed = true
+        return false
     }
 }
