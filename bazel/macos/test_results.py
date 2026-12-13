@@ -3,10 +3,11 @@
 
 The macOS test runners run this after xcodebuild (their post_action), with the
 run's exit status in TEST_EXIT_CODE, its result bundle in
-TEST_XCRESULT_BUNDLE_PATH and Bazel's --test_filter in TESTBRIDGE_TEST_ONLY.
-The run fails when a test failed (xcodebuild's status), or when a name of the
-filter ran no test: xcodebuild passes a filter that matches nothing, such as a
-file name in place of a type's.
+TEST_XCRESULT_BUNDLE_PATH, Bazel's --test_filter in TESTBRIDGE_TEST_ONLY and
+the filter of the test target itself, such as a group's classes, in
+TEST_TARGET_FILTER. The run fails when a test failed (xcodebuild's status), or
+when a name of either filter ran no test: xcodebuild passes a filter that
+matches nothing, such as a file name in place of a type's.
 
 Usage: test_results.py
 """
@@ -29,7 +30,8 @@ def test_cases(tree):
 
 def main():
     status = int(os.environ.get("TEST_EXIT_CODE", "1"))
-    filters = [f for f in os.environ.get("TESTBRIDGE_TEST_ONLY", "").split(",") if f and not f.startswith("-")]
+    both = os.environ.get("TESTBRIDGE_TEST_ONLY", "") + "," + os.environ.get("TEST_TARGET_FILTER", "")
+    filters = [f for f in both.split(",") if f and not f.startswith("-")]
     if status or not filters:
         return status
     bundle = os.environ["TEST_XCRESULT_BUNDLE_PATH"]
