@@ -1,5 +1,5 @@
 {
-  "checksum": "fb49e11b1163c1e4163494721541f72f41743c143e857bfbab0bfe09598a8d33",
+  "checksum": "f5f2a2f1eeb1690f081dfa1dce4dfc0e57a7a663d57e185414f241f4a5badaa0",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -6005,10 +6005,6 @@
           {
             "id": "coven 0.1.0",
             "target": "coven"
-          },
-          {
-            "id": "rusqlite 0.42.0",
-            "target": "rusqlite"
           },
           {
             "id": "serde 1.0.230",

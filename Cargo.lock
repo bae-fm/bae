@@ -1544,7 +1544,6 @@ dependencies = [
  "bae-types",
  "bae-util",
  "coven",
- "rusqlite",
  "serde",
  "serde_json",
  "time",

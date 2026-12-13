@@ -41,7 +41,6 @@ bae-types = { workspace = true }
 bae-util = { workspace = true }
 coven = { workspace = true }
 time = { workspace = true }
-rusqlite = { workspace = true }
 # A playlist's covers come back as JSON columns, which serde reads into typed
 # rows.
 serde = { workspace = true, features = ["derive"] }
