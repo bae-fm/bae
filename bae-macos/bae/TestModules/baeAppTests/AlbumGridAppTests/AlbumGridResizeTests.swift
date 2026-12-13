@@ -33,11 +33,6 @@ struct AlbumGridResizeTests {
         /// How far the spring has carried the panel in, as SwiftUI draws
         /// each of its frames: 0 out, 1 in.
         var panelIn = 0.0
-        /// The hosted grid, once a scene has made it.
-        var hosted: HostedAlbumGrid?
-        /// Where the open album's detail sits in the visible area.
-        var detailTop: CGFloat? { hosted?.detailTop }
-
         /// Show or hide the panel, and return once its spring is over, the
         /// row on top is drawn from its rows and the grid has come to rest.
         ///
@@ -49,7 +44,7 @@ struct AlbumGridResizeTests {
             show: Bool,
             in hosted: HostedAlbumGrid,
             list: AlbumList,
-            detailOpen: Bool
+            slot: AlbumGridCell.Identity
         ) async throws {
             showPanel = show
             let end = show ? 1.0 : 0.0
@@ -58,7 +53,7 @@ struct AlbumGridResizeTests {
                 columns: show ? Self.narrowColumns : Self.wideColumns,
                 in: hosted,
                 list: list,
-                detailOpen: detailOpen
+                slot: slot
             )
         }
 
@@ -76,21 +71,23 @@ struct AlbumGridResizeTests {
             columns: Int,
             in hosted: HostedAlbumGrid,
             list: AlbumList,
-            detailOpen: Bool
+            slot: AlbumGridCell.Identity
         ) async throws {
             let first = Self.centeredPosition / columns * columns
             try await Wait.until {
                 (first..<first + columns).allSatisfy { list.row(at: $0) != nil }
             }
-            // The detail's slot comes to its row's width once the column
-            // change's spring rests, which AppKit lays out with no change a
-            // wait can observe.
-            if detailOpen {
-                try await Wait.untilLaidOut(hosted.host) {
-                    self.detailTop != nil
-                }
+            let document = try #require(
+                hosted.scrollView?.documentView as? AlbumGridDocumentView
+            )
+            try await Wait.untilSettled(
+                "the grid to place the slot in \(columns) columns",
+                window: hosted.window,
+                core: hosted.core
+            ) {
+                document.viewport?.metrics?.columnCount == columns
+                    && document.builtIds.contains(slot)
             }
-            try await hosted.settle()
         }
 
         /// Scroll the open detail's top `past` points above the top of the
@@ -99,11 +96,12 @@ struct AlbumGridResizeTests {
         func scrollDetailPast(
             _ past: CGFloat,
             in hosted: HostedAlbumGrid,
-            list: AlbumList
+            list: AlbumList,
+            detail: AlbumGridCell.Identity
         ) async throws {
             guard past > 0 else { return }
             let clip = try #require(hosted.scrollView).contentView
-            let detailTop = try #require(detailTop)
+            let detailTop = try AlbumGridResizeTests.slotTop(detail, in: hosted)
             clip.scroll(
                 to: NSPoint(x: 0, y: clip.bounds.origin.y + detailTop + past)
             )
@@ -112,7 +110,7 @@ struct AlbumGridResizeTests {
                 columns: Self.wideColumns,
                 in: hosted,
                 list: list,
-                detailOpen: true
+                slot: detail
             )
         }
 
@@ -242,14 +240,16 @@ struct AlbumGridResizeTests {
             return Harness(stage: stage, list: list)
         }
         let list = try #require(hostedList)
-        stage.hosted = hosted
         let detailOpen = scene.open != nil
+        let slot: AlbumGridCell.Identity =
+            scene.open.map { .detail($0.albumId) }
+            ?? .album("grid-\(Stage.centeredPosition)")
         let move = { (show: Bool) in
             try await stage.movePanel(
                 show: show,
                 in: hosted,
                 list: list,
-                detailOpen: detailOpen
+                slot: slot
             )
         }
         defer { hosted.window.close() }
@@ -257,9 +257,8 @@ struct AlbumGridResizeTests {
         let offset = { scrollView.contentView.bounds.origin.y }
         // With a detail open the grid places the rows it has not drawn by
         // estimate, so the offset is no measure; where the detail sits is.
-        let place = {
-            scene.open == nil ? offset() : stage.detailTop ?? .nan
-        }
+        let top = { try Self.slotTop(slot, in: hosted) }
+        let place = { try detailOpen ? top() : offset() }
 
         scrollView.contentView.scroll(to: NSPoint(x: 0, y: scene.scrolledTo))
         scrollView.reflectScrolledClipView(scrollView.contentView)
@@ -267,22 +266,20 @@ struct AlbumGridResizeTests {
             columns: Stage.wideColumns,
             in: hosted,
             list: list,
-            detailOpen: detailOpen
+            slot: slot
         )
         try await stage.scrollDetailPast(
             scene.open?.scrolledPast ?? 0,
             in: hosted,
-            list: list
+            list: list,
+            detail: slot
         )
-        let before = place()
-        let slotTop = {
-            try await Self.slotTop(stage, in: hosted, detailOpen: detailOpen)
-        }
-        let beforeTop = try await slotTop()
+        let before = try place()
+        let beforeTop = try top()
 
         try await move(true)
-        let narrowed = place()
-        let narrowedTop = try await slotTop()
+        let narrowed = try place()
+        let narrowedTop = try top()
         #expect(abs(narrowedTop - beforeTop) < 1)
         if !detailOpen {
             // Fewer columns put the slot on top further down the content.
@@ -290,48 +287,29 @@ struct AlbumGridResizeTests {
         }
 
         try await move(false)
-        let back = place()
+        let back = try place()
         // Back at five columns the slot on top is the one that was, where
         // it was.
-        let backTop = try await slotTop()
+        let backTop = try top()
         #expect(abs(backTop - beforeTop) < 1)
 
         // Going back and forth again returns to the same places.
         try await move(true)
-        #expect(abs(place() - narrowed) < 1)
+        #expect(try abs(place() - narrowed) < 1)
         try await move(false)
-        #expect(abs(place() - back) < 1)
+        #expect(try abs(place() - back) < 1)
     }
 
-    /// How far the slot a column change keeps sits below the top of the
-    /// grid's visible area: the open detail, or else the card of the album
-    /// the scenes center on.
+    /// The slot's position below the grid's visible top after its layout pass.
     private static func slotTop(
-        _ stage: Stage,
+        _ id: AlbumGridCell.Identity,
         in hosted: HostedAlbumGrid,
-        detailOpen: Bool
-    ) async throws -> Double {
-        if detailOpen { return try #require(stage.detailTop) }
-        let cardTop = { try centeredCardTop(in: hosted.window) }
-        // The accessibility tree takes a layout's places some turns of the
-        // run loop after the layout.
-        try await Wait.untilSteady { try cardTop() }
-        return try cardTop()
-    }
-
-    /// How far the card of the album the scenes center on sits below the top
-    /// of the grid's visible area.
-    private static func centeredCardTop(in window: NSWindow) throws -> Double {
-        let tree = try AccessibilityTree.read(of: window, subject: "the grid")
-        let visible = try #require(
-            tree.nodes.first {
-                $0.role == NSAccessibility.Role.scrollArea.rawValue
-            }
+    ) throws -> CGFloat {
+        let scroll = try #require(hosted.scrollView)
+        let document = try #require(
+            scroll.documentView as? AlbumGridDocumentView
         )
-        let title = "Album Title \(Stage.centeredPosition)"
-        let words = try #require(tree.nodes.first { $0.textWords == title })
-        // The title's parent is the card.
-        let card = tree.nodes[try #require(words.parent)]
-        return card.frame.minY - visible.frame.minY
+        let frame = try #require(document.slots[id]?.view.frame)
+        return frame.minY - scroll.contentView.bounds.minY
     }
 }
