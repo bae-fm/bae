@@ -68,7 +68,7 @@ class AndroidButtonShots : BaeBoardShot() {
     @Test
     fun androidComponentButtonWithIcon() =
         component("android.component.button.with-icon") {
-            AndroidButton(kind = ButtonKind.OUTLINED, onClick = {}, icon = SymbolIcons.Keep) { Text("Pin") }
+            AndroidButton(onClick = {}, icon = SymbolIcons.Keep) { Text("Pin") }
         }
 
     @Test

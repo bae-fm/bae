@@ -14,8 +14,8 @@ extension ShotScene {
             libraryAlbum
         ),
         albumPickerScene(
-            "mac.component.album-picker.off-while-a-save-reads",
-            libraryAlbum,
+            "mac.component.album-picker.off",
+            .new,
             canEdit: false
         ),
         albumPickerScene(

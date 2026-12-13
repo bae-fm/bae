@@ -73,7 +73,7 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
     @Test
     fun androidComponentAlbumHeaderTwoReleases() =
         component("android.component.album-header.two-releases") {
-            Header(twoReleases(harborRelease.copy(name = BridgeReleaseName.Named("CD")))) { PlayButton() }
+            Header(twoReleases(harborRelease.copy(name = BridgeReleaseName.Named("CD"))))
         }
 
     @Test
@@ -92,7 +92,7 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
                                 ),
                         ),
                 ),
-            ) { PlayButton() }
+            )
         }
 }
 

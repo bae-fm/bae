@@ -6,7 +6,7 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosSheet` with a field, as the system's sheet presents it over the
+    /// `IosSheet` around the preview's stand-in, as the system's sheet presents it over the
     /// dimmed screen: a task, its action off, Done, and a full-height sheet.
     static let iosSheetScenes: [ShotScene] = [
         component("ios.component.sheet.task") {
@@ -66,11 +66,7 @@ extension ShotScene {
 
     private static func newPlaylist(end: IosSheetEnd) -> some View {
         IosSheet(Text("New playlist"), end: end) {
-            IosSection {
-                IosList {
-                    IosTextField(text: .constant(""), placeholder: Text("Name"))
-                }
-            }
+            PreviewSlot("Content")
         }
     }
 }

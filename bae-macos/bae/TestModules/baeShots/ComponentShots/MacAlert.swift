@@ -8,70 +8,44 @@ import SwiftUI
 extension ShotScene {
     /// `MacAlert`, one shot for each row of its preview.
     public static let macAlertScenes: [ShotScene] = [
-        component(
-            "mac.component.alert.default",
-            width: 600,
-            height: 764
-        ) {
-            VStack(spacing: ThemeSpace.group) {
-                alertOver(
-                    height: 240,
-                    MacAlertWords(
-                        Text(verbatim: "Remove library from this Mac?"),
-                        message: Text(
-                            verbatim:
-                                "The library will remain in the cloud and on your other devices."
-                        )
-                    ),
-                    [
-                        MacAlertButton(
-                            Text(verbatim: "Remove"),
-                            role: .destructive
-                        ),
-                        MacAlertButton(Text(verbatim: "Cancel"), role: .cancel),
-                    ]
-                )
-                alertOver(
-                    height: 240,
-                    MacAlertWords(
-                        Text(verbatim: "Could not remove Home music"),
-                        message: Text(
-                            verbatim:
-                                "Could not reach the cloud. Check your connection."
-                        )
-                    ),
-                    [
-                        MacAlertButton(Text(verbatim: "Retry")),
-                        MacAlertButton(Text(verbatim: "Cancel"), role: .cancel),
-                    ]
-                )
-                alertOver(
-                    height: 260,
-                    MacAlertWords(
-                        Text(verbatim: "Unpin Low Tide Hours?"),
-                        message: Text(
-                            verbatim:
-                                "Its files will be removed from this Mac now. It stays in the cloud."
-                        ),
-                        suppression: .init(
-                            Text(verbatim: "Do not show this again"),
-                            isOn: .constant(false)
-                        )
-                    ),
-                    [
-                        MacAlertButton(Text(verbatim: "Unpin")),
-                        MacAlertButton(Text(verbatim: "Cancel"), role: .cancel),
-                    ]
-                )
-            }
-        },
+        alertScene("mac.component.alert.default", removeButtons()),
+        alertScene(
+            "mac.component.alert.primary-action",
+            removeButtons(role: .regular)
+        ),
+        alertScene(
+            "mac.component.alert.suppress",
+            removeButtons(),
+            suppression: .init(
+                Text(verbatim: "Do not show this again"),
+                isOn: .constant(false)
+            )
+        ),
         // A label wider than half the row stacks the two buttons, the
         // default on top.
-        component(
+        alertScene(
             "mac.component.alert.label-too-wide",
-            width: 600,
-            height: 240
-        ) {
+            removeButtons(label: "Remove from this Mac only")
+        ),
+    ]
+
+    /// The alert's action, `label` in `role`, then Cancel.
+    private static func removeButtons(
+        label: String = "Remove",
+        role: MacAlertButton.Role = .destructive
+    ) -> [MacAlertButton] {
+        [
+            MacAlertButton(Text(verbatim: label), role: role),
+            MacAlertButton(Text(verbatim: "Cancel"), role: .cancel),
+        ]
+    }
+
+    private static func alertScene(
+        _ id: String,
+        _ buttons: [MacAlertButton],
+        suppression: MacAlertWords.Suppression? = nil
+    ) -> ShotScene {
+        component(id, width: 600, height: 240) {
             alertOver(
                 height: 240,
                 MacAlertWords(
@@ -79,18 +53,13 @@ extension ShotScene {
                     message: Text(
                         verbatim:
                             "The library will remain in the cloud and on your other devices."
-                    )
-                ),
-                [
-                    MacAlertButton(
-                        Text(verbatim: "Remove from this Mac only"),
-                        role: .destructive
                     ),
-                    MacAlertButton(Text(verbatim: "Cancel"), role: .cancel),
-                ]
+                    suppression: suppression
+                ),
+                buttons
             )
-        },
-    ]
+        }
+    }
 
     /// An alert hung where `OverWindow` hangs one, under the top of a window
     /// background `height` tall.

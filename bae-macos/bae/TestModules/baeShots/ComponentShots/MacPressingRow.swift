@@ -17,8 +17,7 @@ extension ShotScene {
         ),
         pressingRowScene(
             "mac.component.pressing-row.selected",
-            clubCdPressing(chosen: true),
-            agreements: agreements()
+            clubCdPressing(chosen: true)
         ),
         pressingRowScene(
             "mac.component.pressing-row.in-library",
@@ -55,7 +54,6 @@ extension ShotScene {
         pressingRowScene(
             "mac.component.pressing-row.reading-from-a-catalog",
             clubCdPressing(chosen: true),
-            agreements: agreements(),
             loading: .followed(
                 FixedCatalogApply(step: .readingRelease(catalog: .discogs))
             ),
@@ -64,7 +62,6 @@ extension ShotScene {
         pressingRowScene(
             "mac.component.pressing-row.reading-in-full",
             clubCdPressing(chosen: true),
-            agreements: agreements(),
             loading: .unattended,
             height: 76
         ),

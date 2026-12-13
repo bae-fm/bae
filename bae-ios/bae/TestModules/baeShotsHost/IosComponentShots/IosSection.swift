@@ -5,7 +5,7 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosSection` around a list of one row: with its title and note, its
+    /// `IosSection` around the preview's stand-in: with its title and note, its
     /// title alone, neither, and flush.
     static let iosSectionScenes: [ShotScene] = [
         component("ios.component.section.title-and-note") {
@@ -13,21 +13,17 @@ extension ShotScene {
                 Text("Library"),
                 note: Text("Where this iPhone keeps the library’s files.")
             ) {
-                storageList
+                PreviewSlot("Content")
             }
         },
         component("ios.component.section.title") {
-            IosSection(Text("Library")) { storageList }
+            IosSection(Text("Library")) { PreviewSlot("Content") }
         },
         component("ios.component.section.no-title") {
-            IosSection { storageList }
+            IosSection { PreviewSlot("Content") }
         },
         component("ios.component.section.flush") {
-            IosSection(Text("Library"), flush: true) { storageList }
+            IosSection(Text("Library"), flush: true) { PreviewSlot("Content") }
         },
     ]
-
-    private static var storageList: some View {
-        IosList { IosRow(Text("Storage"), press: .opens {}) }
-    }
 }

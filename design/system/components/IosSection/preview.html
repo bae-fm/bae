@@ -10,10 +10,10 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Title and note', h(B.IosSection, { title: 'Library', note: 'Where this iPhone keeps the library’s files.' }, h(B.IosList, null, h(B.IosRow, { title: 'Storage', opens: true })))),
-    W('Title', h(B.IosSection, { title: 'Library' }, h(B.IosList, null, h(B.IosRow, { title: 'Storage', opens: true })))),
-    W('No title', h(B.IosSection, null, h(B.IosList, null, h(B.IosRow, { title: 'Storage', opens: true })))),
-    W('Flush', h(B.IosSection, { title: 'Library', flush: true }, h(B.IosList, null, h(B.IosRow, { title: 'Storage', opens: true }))))));
+    W('Title and note', h(B.IosSection, { title: 'Library', note: 'Where this iPhone keeps the library’s files.' }, slot())),
+    W('Title', h(B.IosSection, { title: 'Library' }, slot())),
+    W('No title', h(B.IosSection, null, slot())),
+    W('Flush', h(B.IosSection, { title: 'Library', flush: true }, slot()))));
 </script>
 </body>
 </html>
