@@ -23,15 +23,16 @@ impl BridgeTrackGroup {
     /// compilation.
     pub(crate) fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
         BridgeTrackGroup {
-            side: crate::types::BridgeTrackSide::from_core(raw.side),
+            heading: raw.has_heading.then(|| crate::types::BridgeTrackSide::from_core(raw.side)),
             tracks: raw
                 .tracks
                 .into_iter()
                 .map(|track| BridgeTrack::from_raw(track, is_compilation))
                 .collect(),
-            total_duration: bae_util::duration::DurationUnits::from_millis(raw.total_duration_ms)
+            total_duration: raw
+                .displayed_duration_ms
+                .and_then(bae_util::duration::DurationUnits::from_millis)
                 .map(bae_bridge_shared::BridgeDurationUnits::from_core),
-            shows_time: raw.shows_time,
             second_column_start: raw.second_column_start,
         }
     }

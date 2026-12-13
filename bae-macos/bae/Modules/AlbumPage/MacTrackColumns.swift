@@ -49,8 +49,8 @@ struct MacTrackColumns: View {
             ForEach(Array(groups.enumerated()), id: \.offset) {
                 groupIndex,
                 group in
-                if !group.side.headingText.isEmpty {
-                    MacEyebrow(verbatim: group.side.headingText)
+                if let heading = group.heading {
+                    MacEyebrow(verbatim: heading.headingText)
                         .padding(.top, groupIndex == 0 ? 0 : ThemeSpace.edge)
                         .padding(.bottom, ThemeSpace.compact)
                 }
@@ -78,10 +78,8 @@ struct MacTrackColumns: View {
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                     }
                 }
-                // The album's play time sits in the header; only a multi-side
-                // release needs each side's named here.
-                if group.showsTime, !group.totalDurationText.isEmpty {
-                    Text(group.totalDurationText)
+                if let duration = group.totalDuration {
+                    Text(duration.text)
                         .themeText(.fine)
                         .foregroundStyle(Theme.textTertiary)
                         .padding(.top, ThemeSpace.related)

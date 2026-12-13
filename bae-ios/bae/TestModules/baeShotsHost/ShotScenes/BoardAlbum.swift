@@ -154,10 +154,9 @@ enum BoardAlbum {
                 )
             }
         return BridgeTrackGroup(
-            side: side,
+            heading: side == .flat ? nil : side,
             tracks: tracks,
             totalDuration: nil,
-            showsTime: false,
             secondColumnStart: nil
         )
     }
@@ -245,6 +244,6 @@ struct BoardAlbumDetail {
 
     /// What the track list read returns.
     var trackList: BridgeAlbumTrackList {
-        BridgeAlbumTrackList(trackGroups: trackGroups, revealedTrack: nil)
+        BridgeAlbumTrackList(trackGroups: trackGroups, revealedItemIndex: nil)
     }
 }

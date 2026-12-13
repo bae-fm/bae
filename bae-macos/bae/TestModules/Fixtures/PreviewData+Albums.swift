@@ -70,10 +70,9 @@ extension PreviewData {
             return (
                 tracks,
                 BridgeTrackGroup(
-                    side: groupSide,
+                    heading: groupSide,
                     tracks: tracks,
                     totalDuration: groupDuration(tracks),
-                    showsTime: true,
                     secondColumnStart: secondColumnStart(tracks)
                 )
             )
@@ -134,10 +133,9 @@ extension PreviewData {
                 tracks,
                 [
                     BridgeTrackGroup(
-                        side: .flat,
+                        heading: nil,
                         tracks: tracks,
-                        totalDuration: groupDuration(tracks),
-                        showsTime: false,
+                        totalDuration: nil,
                         secondColumnStart: secondColumnStart(tracks)
                     )
                 ]
@@ -281,10 +279,9 @@ extension PreviewData {
             }
         detail.trackGroups = [
             BridgeTrackGroup(
-                side: .flat,
+                heading: nil,
                 tracks: timed,
-                totalDuration: groupDuration(timed),
-                showsTime: false,
+                totalDuration: nil,
                 secondColumnStart: secondColumnStart(timed)
             )
         ]

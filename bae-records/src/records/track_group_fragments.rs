@@ -12,8 +12,8 @@ coven::fragment!(
 
 // The release's tracks in playing order, grouped by side or disc (a run of
 // tracks on one side is one group), as a JSON array of groups: each group
-// with its tracks' lengths added up, whether the release has more than one
-// group, where its second column starts, and its tracks with their credits
+// with the heading and playing time it can show, where its second column
+// starts, and its tracks with their credits
 // and the rating `given` gives each.
 coven::fragment!(
     TrackGroups on releases
@@ -60,7 +60,10 @@ coven::fragment!(
         GROUP BY side_kind, side_ordinal, island)
     SELECT json_group_array(json_object(
                'side_kind', side_kind, 'side_ordinal', side_ordinal,
-               'total_duration_ms', total_duration_ms, 'shows_time', shows_time,
+               'total_duration_ms', total_duration_ms,
+               'has_heading', side_kind <> 'flat',
+               'displayed_duration_ms', CASE WHEN shows_time AND total_duration_ms > 0
+                                             THEN total_duration_ms END,
                'second_column_start', second_column_start,
                'tracks', json(tracks)) ORDER BY first_position) AS track_groups
     FROM grouped

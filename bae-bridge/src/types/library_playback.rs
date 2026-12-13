@@ -233,16 +233,11 @@ mirror_enum! {
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackGroup {
-    /// The side or disc the group's tracks sit on, which heads the group.
-    pub side: BridgeTrackSide,
+    /// The side or disc that heads the group, when it has a heading.
+    pub heading: Option<BridgeTrackSide>,
     pub tracks: Vec<BridgeTrack>,
-    /// Playing time of this group's tracks, in the same words as
-    /// `BridgeRelease::total_duration`, or `None` when no track reports a
-    /// length. Shown under each disc of a multi-disc release.
+    /// The group's playing time when the list shows it beside the release's.
     pub total_duration: Option<BridgeDurationUnits>,
-    /// Whether the release has more than one group, so each shows its own
-    /// playing time beside the release's.
-    pub shows_time: bool,
     /// The index in `tracks` of the first track in the second column, or
     /// none when one column holds every track.
     pub second_column_start: Option<u32>,

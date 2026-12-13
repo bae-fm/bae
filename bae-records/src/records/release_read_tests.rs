@@ -289,7 +289,7 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
             (lettered("C"), positions(&["C1"]), 500_000),
         ]
     );
-    assert!(track_groups.iter().all(|group| group.shows_time));
+    assert!(track_groups.iter().all(|group| group.displayed_duration_ms.is_some()));
     assert!(
         track_groups.iter().all(|group| group.second_column_start.is_none()),
         "a group of eight tracks or fewer is one column"
@@ -413,7 +413,7 @@ async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier
         bae_types::mediums::TrackSide::Flat,
         "a one-disc release heads no disc"
     );
-    assert!(!track_groups[0].shows_time);
+    assert!(track_groups[0].displayed_duration_ms.is_none());
     let rows = credit_rows(&db, ONE_GROUP_RELEASE).await;
     assert_eq!(
         rows,

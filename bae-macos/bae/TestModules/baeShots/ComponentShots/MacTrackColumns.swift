@@ -90,10 +90,9 @@ extension ShotScene {
         return [
             TrackGroup(
                 from: BridgeTrackGroup(
-                    side: side,
+                    heading: side == .flat ? nil : side,
                     tracks: tracks,
                     totalDuration: nil,
-                    showsTime: false,
                     secondColumnStart: 1
                 )
             )
@@ -124,10 +123,9 @@ extension ShotScene {
         return [
             TrackGroup(
                 from: BridgeTrackGroup(
-                    side: .flat,
+                    heading: nil,
                     tracks: tracks,
                     totalDuration: nil,
-                    showsTime: false,
                     secondColumnStart: secondColumnStart
                 )
             )

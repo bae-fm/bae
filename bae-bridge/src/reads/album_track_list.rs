@@ -1,7 +1,7 @@
 //! The tracks, by side, of the release the album page shows.
 
 use crate::types::BridgeAlbumDetailRequest;
-use crate::types::{BridgeRevealedTrack, BridgeTrackGroup};
+use crate::types::BridgeTrackGroup;
 use bae_records::records::release_detail::{ReleaseAlbumFacts, ReleaseTrackList};
 use bae_store::{DbError, Store};
 
@@ -9,38 +9,34 @@ use bae_store::{DbError, Store};
 // one that holds the track `track`, else `chosen`, else the primary release;
 // `track` and `chosen` name nothing when empty), each with the rating it shows,
 // with each side's time and where its second column starts, and the place of
-// `track` among them, as the JSON array of its group, its place in the group
-// and its place in a single list that includes headings and side times.
-// Each counts from 0. NULL when the request names no track or the
+// `track` in a single list that includes headings and side times, counted
+// from 0. NULL when the request names no track or the
 // shown release lacks it. A compilation's rows show each track's artist. No
 // row for an album the library does not hold or that has no releases.
 coven::read!(
     AlbumTrackListOf(album: String, chosen: String, track: String) {
-        revealed_place: Option<String>,
+        revealed_item_index: Option<u32>,
     }
     record Option<BridgeAlbumTrackList> {
         track_groups: Vec<crate::types::BridgeTrackGroup> =
             crate::reads::album_track_list::track_groups(list, facts)?,
-        revealed_track: Option<crate::types::BridgeRevealedTrack> =
-            crate::reads::album_track_list::revealed_track(revealed_place)?,
+        revealed_item_index: Option<u32> = revealed_item_index,
     },
     r#"
     SELECT list.*, facts.*,
            CASE WHEN :track <> '' THEN
-               (SELECT json_array(grouped.key, held.key,
-                           held.key + (grouped.value ->> 'side_kind' <> 'flat')
+               (SELECT held.key + (grouped.value ->> 'has_heading')
                            + COALESCE((
                                SELECT SUM(json_array_length(earlier.value, '$.tracks')
-                                          + (earlier.value ->> 'side_kind' <> 'flat')
-                                          + (earlier.value ->> 'shows_time' = 1
-                                             AND earlier.value ->> 'total_duration_ms' > 0))
+                                          + (earlier.value ->> 'has_heading')
+                                          + (earlier.value ->> 'displayed_duration_ms' IS NOT NULL))
                                FROM json_each(list.groups) AS earlier
                                WHERE earlier.key < grouped.key
-                           ), 0))
+                           ), 0)
                 FROM json_each(list.groups) AS grouped,
                      json_each(grouped.value, '$.tracks') AS held
                 WHERE held.value ->> '$.id' = :track)
-           END AS revealed_place
+           END AS revealed_item_index
     FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
         album: :album, chosen: :chosen, track: :track) AS shown
     JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
@@ -64,21 +60,6 @@ pub(crate) fn track_groups(
         .into_iter()
         .map(|group| BridgeTrackGroup::from_raw(group, is_compilation))
         .collect())
-}
-
-/// The places the JSON array `place` names, grouped and in one list.
-pub(crate) fn revealed_track(
-    place: Option<String>,
-) -> Result<Option<BridgeRevealedTrack>, DbError> {
-    place
-        .map(|place| {
-            let (group_index, track_index, item_index) =
-                serde_json::from_str::<(u32, u32, u32)>(&place).map_err(|error| {
-                    DbError::unreadable_json("the revealed track's place", &place, error)
-                })?;
-            Ok(BridgeRevealedTrack { group_index, track_index, item_index })
-        })
-        .transpose()
 }
 
 fn params(request: &BridgeAlbumDetailRequest) -> AlbumTrackListOfParams {

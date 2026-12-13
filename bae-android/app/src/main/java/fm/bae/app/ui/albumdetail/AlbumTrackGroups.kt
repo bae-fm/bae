@@ -42,9 +42,6 @@ sealed interface TrackListItem {
     ) : TrackListItem
 }
 
-/** Whether the list shows [group]'s side as a heading before its tracks: a flat group has none. */
-private fun hasHeading(group: BridgeTrackGroup): Boolean = group.side !is BridgeTrackSide.Flat
-
 /**
  * The items of the track list of [groups], each side's heading when it has one, then its tracks, then its play time
  * when its group shows one.
@@ -52,9 +49,9 @@ private fun hasHeading(group: BridgeTrackGroup): Boolean = group.side !is Bridge
 internal fun trackListItems(groups: List<BridgeTrackGroup>): List<TrackListItem> =
     groups.flatMap { group ->
         buildList {
-            if (hasHeading(group)) add(TrackListItem.Side(group.side))
+            group.heading?.let { add(TrackListItem.Side(it)) }
             group.tracks.forEach { add(TrackListItem.Track(it)) }
-            group.totalDuration?.takeIf { group.showsTime }?.let { add(TrackListItem.SideTime(it)) }
+            group.totalDuration?.let { add(TrackListItem.SideTime(it)) }
         }
     }
 

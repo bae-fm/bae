@@ -1362,11 +1362,10 @@ its pin or its move to the device stands. A phone's page shows its transfer
 lines from that query and offers Pin or Unpin once the query answers, and a
 query that fails shows why, with Retry. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave
-each track. When the shown release holds the track the page opened at, the
-query gives its side, its place on the side, and its place in a single list
-that includes side headings and playing times. The page opens at that track.
-A person's rating of a track
-reruns only the track list.
+each track and the headings and playing times the list shows. When the shown
+release holds the track the page opened at, the query gives its place in the
+list, counting the headings and playing times. The page opens at that track.
+A person's rating of a track reruns only the track list.
 
 **Details** shows the release's facts and credits: on macOS in a sheet that
 opens from the Details button, and on Android and iOS at the end of the album

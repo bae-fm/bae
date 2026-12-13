@@ -71,7 +71,8 @@ struct GroupJson {
     side_kind: String,
     side_ordinal: u32,
     total_duration_ms: u64,
-    shows_time: i64,
+    has_heading: i64,
+    displayed_duration_ms: Option<u64>,
     second_column_start: Option<u32>,
     tracks: Vec<TrackJson>,
 }
@@ -112,7 +113,8 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
                 side,
                 tracks,
                 total_duration_ms: group.total_duration_ms,
-                shows_time: group.shows_time != 0,
+                has_heading: group.has_heading != 0,
+                displayed_duration_ms: group.displayed_duration_ms,
                 second_column_start: group.second_column_start,
             })
         })

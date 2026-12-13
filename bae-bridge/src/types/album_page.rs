@@ -21,13 +21,3 @@ impl BridgeAlbumDetailRequest {
         BridgeAlbumDetailRequest { album_id, chosen_release_id: None, track_id: None }
     }
 }
-
-/// Where a track is in a release's track list: its group, and its place among
-/// the group's tracks, each counted from 0.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeRevealedTrack {
-    pub group_index: u32,
-    pub track_index: u32,
-    /// The track's place in a single list that also counts headings and side times.
-    pub item_index: u32,
-}

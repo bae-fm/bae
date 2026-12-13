@@ -27,7 +27,6 @@ import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackGroup
-import uniffi.bae_bridge.BridgeTrackSide
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeDurationClock
@@ -111,10 +110,9 @@ object PreviewData {
         tracks: List<BridgeTrack> = listOf(track("trk-1", "Track Title", 1), track("trk-2", "Another Track", 2)),
     ): BridgeTrackGroup =
         BridgeTrackGroup(
-            side = BridgeTrackSide.Flat,
+            heading = null,
             tracks = tracks,
             totalDuration = null,
-            showsTime = false,
             // When a group has more than eight tracks, core starts a second column after half of them, rounded up.
             secondColumnStart = if (tracks.size > 8) ((tracks.size + 1) / 2).toUInt() else null,
         )

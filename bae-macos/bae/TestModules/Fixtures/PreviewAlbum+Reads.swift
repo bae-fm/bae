@@ -37,7 +37,7 @@ extension PreviewAlbum {
     var trackList: BridgeAlbumTrackList {
         BridgeAlbumTrackList(
             trackGroups: trackGroups,
-            revealedTrack: nil
+            revealedItemIndex: nil
         )
     }
 

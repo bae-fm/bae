@@ -119,9 +119,8 @@ struct AlbumPage<Notice: View>: View {
                     _,
                     bridgeGroup in
                     let group = TrackGroup(from: bridgeGroup)
-                    let heading = group.side.headingText
-                    if !heading.isEmpty {
-                        IosListHeading(Text(verbatim: heading))
+                    if let heading = group.heading {
+                        IosListHeading(Text(verbatim: heading.headingText))
                     }
                     ForEach(group.tracks) { track in
                         AlbumTrackRow(

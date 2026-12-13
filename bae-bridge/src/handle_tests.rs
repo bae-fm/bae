@@ -29,17 +29,22 @@ fn track_group_carries_its_side_and_time() {
     ];
 
     for (side, position) in cases {
+        let has_heading = side != TrackSide::Flat;
         let group = crate::types::BridgeTrackGroup::from_raw(
             bae_records::DbTrackGroup {
                 side: side.clone(),
                 tracks: vec![track_row(position, 187_000)],
                 total_duration_ms: 187_000,
-                shows_time: true,
+                has_heading,
+                displayed_duration_ms: Some(187_000),
                 second_column_start: None,
             },
             false,
         );
-        assert_eq!(group.side, crate::types::BridgeTrackSide::from_core(side));
+        assert_eq!(
+            group.heading,
+            has_heading.then(|| crate::types::BridgeTrackSide::from_core(side))
+        );
         assert_eq!(
             group.total_duration,
             Some(bae_bridge_shared::BridgeDurationUnits::MinutesOnly { minutes: 3 })

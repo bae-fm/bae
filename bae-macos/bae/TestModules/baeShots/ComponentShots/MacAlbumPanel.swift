@@ -101,10 +101,9 @@ extension ShotScene {
         track.rating = rating
         return [
             BridgeTrackGroup(
-                side: .flat,
+                heading: nil,
                 tracks: [track],
                 totalDuration: nil,
-                showsTime: false,
                 secondColumnStart: nil
             )
         ]
