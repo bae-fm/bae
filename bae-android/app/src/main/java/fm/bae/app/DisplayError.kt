@@ -17,6 +17,8 @@ data class DisplayError(
      * saying, have nothing ruling a retry out.
      */
     val offersRetry: Boolean,
+    /** The receiver the cast picker names in the title of a refusal. */
+    val refusingReceiver: String? = null,
 ) {
     /** An error this app words itself: prose with no diagnostic behind it. */
     constructor(line: String) : this(line, null, true)

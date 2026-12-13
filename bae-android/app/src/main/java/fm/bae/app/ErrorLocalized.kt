@@ -16,7 +16,6 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.bridgeErrorLineKey
-import uniffi.bae_bridge_shared.bridgeErrorRefusingReceiver
 import uniffi.bae_bridge_shared.bridgeErrorRetryCanHelp
 import uniffi.bae_bridge_shared.bridgeErrorShownDetail
 import uniffi.bae_bridge_shared.bridgePlayOutcomeKey
@@ -40,59 +39,80 @@ import java.util.Locale
  *
  * Null, never "": an empty string is not "nothing", it is a blank line.
  */
-fun Context.localizedLine(error: BridgeException): String? =
-    bridgeErrorLineKey(error)?.let { key ->
-        // The line takes the counts and disc numbers its category carries,
-        // formatted for the locale.
-        when (val category = (error as? BridgeException.Diagnostic)?.category) {
-            is BridgeErrorCategory.MetadataTrackCount -> {
+fun Context.localizedLine(error: BridgeException): String? = localizedError(error)?.line
+
+private data class LocalizedError(
+    val line: String,
+    val refusingReceiver: String? = null,
+)
+
+private fun Context.localizedError(error: BridgeException): LocalizedError? {
+    val key = bridgeErrorLineKey(error) ?: return null
+
+    return when (val category = (error as? BridgeException.Diagnostic)?.category) {
+        is BridgeErrorCategory.MetadataTrackCount -> {
+            LocalizedError(
                 coreString(
                     key,
                     mapOf(
                         "folder_tracks" to category.folderTracks.toLong(),
                         "release_tracks" to category.releaseTracks.toLong(),
                     ),
-                )
-            }
+                ),
+            )
+        }
 
-            is BridgeErrorCategory.TiedMediums -> {
-                val headings = category.sides.map { it.text(this) }
-                coreString(key, mapOf("headings" to ListFormatter.getInstance(currentLocale()).format(headings)))
-            }
+        is BridgeErrorCategory.TiedMediums -> {
+            val headings = category.sides.map { it.text(this) }
+            val listed = ListFormatter.getInstance(currentLocale()).format(headings)
+            LocalizedError(coreString(key, mapOf("headings" to listed)))
+        }
 
-            is BridgeErrorCategory.AirPlayBackOff -> {
+        is BridgeErrorCategory.AirPlayBackOff -> {
+            LocalizedError(
                 coreString(
                     key,
                     mapOf(
                         "receiver" to category.receiver,
                         "duration" to waitText(category.seconds.toLong(), currentLocale()),
                     ),
-                )
-            }
+                ),
+                refusingReceiver = category.receiver,
+            )
+        }
 
-            is BridgeErrorCategory.PersonLookupFailed -> {
-                coreString(key, mapOf("person" to category.person))
-            }
+        is BridgeErrorCategory.PersonLookupFailed -> {
+            LocalizedError(coreString(key, mapOf("person" to category.person)))
+        }
 
-            is BridgeErrorCategory.AirPlayPairingFailed,
-            is BridgeErrorCategory.AirPlayLockedOut,
-            is BridgeErrorCategory.AirPlayBusy,
-            is BridgeErrorCategory.AirPlayNotPairing,
-            is BridgeErrorCategory.AirPlayFull,
-            is BridgeErrorCategory.AirPlayUnreachable,
-            is BridgeErrorCategory.AirPlayHomeOnly,
-            is BridgeErrorCategory.AirPlayAdminsOnly,
-            is BridgeErrorCategory.AirPlayOwnerOnly,
-            -> {
-                val receiver = requireNotNull(bridgeErrorRefusingReceiver(error)) { "a refusal names its receiver" }
-                coreString(key, mapOf("receiver" to receiver))
-            }
-
-            else -> {
-                coreString(key)
-            }
+        else -> {
+            localizedRefusal(key, category) ?: LocalizedError(coreString(key))
         }
     }
+}
+
+private fun Context.localizedRefusal(
+    key: String,
+    category: BridgeErrorCategory?,
+): LocalizedError? {
+    val receiver =
+        when (category) {
+            is BridgeErrorCategory.AirPlayPairingFailed -> category.receiver
+            is BridgeErrorCategory.AirPlayLockedOut -> category.receiver
+            is BridgeErrorCategory.AirPlayBusy -> category.receiver
+            is BridgeErrorCategory.AirPlayNotPairing -> category.receiver
+            is BridgeErrorCategory.AirPlayFull -> category.receiver
+            is BridgeErrorCategory.AirPlayUnreachable -> category.receiver
+            is BridgeErrorCategory.AirPlayHomeOnly -> category.receiver
+            is BridgeErrorCategory.AirPlayAdminsOnly -> category.receiver
+            is BridgeErrorCategory.AirPlayOwnerOnly -> category.receiver
+            else -> return null
+        }
+    return LocalizedError(
+        coreString(key, mapOf("receiver" to receiver)),
+        refusingReceiver = receiver,
+    )
+}
 
 private const val SECONDS_PER_MINUTE = 60L
 private const val SECONDS_PER_HOUR = 3600L
@@ -173,8 +193,8 @@ val BridgePlaybackErrorReason.shownDetail: String?
 
 /** A [BridgeException] ready to show, or null when core says it has nothing to show — a cancellation. */
 fun Context.displayError(error: BridgeException): DisplayError? =
-    localizedLine(error)?.let { line ->
-        DisplayError(line, error.shownDetail, !error.retryRuledOut)
+    localizedError(error)?.let { localized ->
+        DisplayError(localized.line, error.shownDetail, !error.retryRuledOut, localized.refusingReceiver)
     }
 
 /**

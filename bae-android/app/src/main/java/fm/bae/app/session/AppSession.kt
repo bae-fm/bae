@@ -47,7 +47,6 @@ import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeDiagnosticsInterface
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgePlaybackErrorReason
-import uniffi.bae_bridge_shared.bridgeErrorRefusingReceiver
 
 private val logger = BaeLogger("bae.OpenLibrary")
 
@@ -96,7 +95,7 @@ class OpenLibrary(
             scope = runtime.scope,
             castTo = cast::castTo,
             failureOf = { e ->
-                runtime.errors.display(e)?.let { CastStart.Failure(it, refusedBy = bridgeErrorRefusingReceiver(e)) }
+                runtime.errors.display(e)?.let { CastStart.Failure(it, refusedBy = it.refusingReceiver) }
             },
             pickerOpen = { cast.pickerOpen },
             tell = { messages.show(it) },

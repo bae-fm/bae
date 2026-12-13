@@ -5,21 +5,26 @@ extension BridgeErrorCategory {
     /// `Core` string table via the key the core owns, with the counts and
     /// disc numbers a category carries formatted for the current locale. The underlying Rust error chain travels separately as
     /// opaque `detail` and is never translated.
-    public var localizedLine: String {
+    public var localizedLine: String { localized.line }
+
+    fileprivate var localized: (line: String, refusingReceiver: String?) {
         let line = localizedCoreString(bridgeErrorCategoryKey(category: self))
         switch self {
         case .metadataTrackCount(let folderTracks, let releaseTracks):
-            return String(
-                format: line,
-                locale: Locale.current,
-                Int(folderTracks),
-                Int(releaseTracks)
+            return (
+                String(
+                    format: line,
+                    locale: Locale.current,
+                    Int(folderTracks),
+                    Int(releaseTracks)
+                ),
+                nil
             )
         case .tiedMediums(let sides):
             let headings = ListFormatter.localizedString(
                 byJoining: sides.map(\.text)
             )
-            return String(format: line, locale: Locale.current, headings)
+            return (String(format: line, locale: Locale.current, headings), nil)
         case .airPlayBackOff(let receiver, let seconds):
             // The wait the receiver asked for, as a length of time in the
             // current locale ("30 seconds", "2 minutes").
@@ -27,7 +32,10 @@ extension BridgeErrorCategory {
                 .formatted(
                     .units(allowed: [.hours, .minutes, .seconds], width: .wide)
                 )
-            return String(format: line, locale: Locale.current, receiver, wait)
+            return (
+                String(format: line, locale: Locale.current, receiver, wait),
+                receiver
+            )
         case .airPlayPairingFailed(let receiver),
             .airPlayLockedOut(let receiver),
             .airPlayBusy(let receiver),
@@ -37,11 +45,13 @@ extension BridgeErrorCategory {
             .airPlayHomeOnly(let receiver),
             .airPlayAdminsOnly(let receiver),
             .airPlayOwnerOnly(let receiver):
-            return String(format: line, locale: Locale.current, receiver)
+            return (
+                String(format: line, locale: Locale.current, receiver), receiver
+            )
         case .personLookupFailed(let person):
-            return String(format: line, locale: Locale.current, person)
+            return (String(format: line, locale: Locale.current, person), nil)
         default:
-            return line
+            return (line, nil)
         }
     }
 }
@@ -62,14 +72,16 @@ extension BridgeError {
     /// `nil`, never `""`: an empty string is not "nothing", it is a line that
     /// happens to be blank, and it used to open the error alert with an empty
     /// message.
-    public var localizedLine: String? {
+    public var localizedLine: String? { localized?.line }
+
+    var localized: (line: String, refusingReceiver: String?)? {
         guard let key = bridgeErrorLineKey(error: self) else { return nil }
         // A diagnostic's key is its category's, whose line also takes the
         // counts the category carries.
         if case .Diagnostic(let category, _) = self {
-            return category.localizedLine
+            return category.localized
         }
-        return localizedCoreString(key)
+        return (localizedCoreString(key), nil)
     }
 
     /// The opaque Rust error chain to show under the line and offer to copy,

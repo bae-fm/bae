@@ -183,30 +183,6 @@ pub fn bridge_error_retry_can_help(error: &BridgeError) -> bool {
     }
 }
 
-/// The AirPlay receiver that `error` says refused this device, by the name
-/// discovery found it under, or `None` for every other failure: an app titles
-/// a cast's failure with the receiver's name only for these.
-#[uniffi::export]
-pub fn bridge_error_refusing_receiver(error: &BridgeError) -> Option<String> {
-    use BridgeErrorCategory as C;
-    let BridgeError::Diagnostic { category, .. } = error else {
-        return None;
-    };
-    match category {
-        C::AirPlayPairingFailed { receiver }
-        | C::AirPlayLockedOut { receiver }
-        | C::AirPlayBusy { receiver }
-        | C::AirPlayBackOff { receiver, .. }
-        | C::AirPlayNotPairing { receiver }
-        | C::AirPlayFull { receiver }
-        | C::AirPlayUnreachable { receiver }
-        | C::AirPlayHomeOnly { receiver }
-        | C::AirPlayAdminsOnly { receiver }
-        | C::AirPlayOwnerOnly { receiver } => Some(receiver.clone()),
-        _ => None,
-    }
-}
-
 // =========================================================================
 // Core <-> Bridge conversions
 //
