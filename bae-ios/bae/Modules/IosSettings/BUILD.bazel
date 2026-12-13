@@ -7,6 +7,7 @@ bae_ios_swift_library(
         "AdminChangesList.swift",
         "AppearanceSettingsScreen.swift",
         "IosNameSheet.swift",
+        "IosNameSheetDismissal.swift",
         "LibrarySettingsScreen.swift",
         "PlaybackSettingsScreen.swift",
         "SettingsChoiceScreen.swift",

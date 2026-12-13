@@ -69,6 +69,24 @@ final class SettingsScreenTests: XCTestCase {
 
     @MainActor
     func testARenameThatFailsWhileClosingShowsAnAlert() async throws {
+        try await assertRenameFailureDuringDismissal { screen in
+            try await screen.tap(.button("Cancel"))
+        }
+    }
+
+    @MainActor
+    func testARenameThatFailsDuringSystemDismissalShowsAnAlert() async throws {
+        try await assertRenameFailureDuringDismissal { screen in
+            // UIKit closes a sheet on a swipe without running its Cancel button.
+            let sheet = try XCTUnwrap(screen.window.presentedControllers.last)
+            sheet.dismiss(animated: true)
+        }
+    }
+
+    @MainActor
+    private func assertRenameFailureDuringDismissal(
+        dismiss: (HostedScreen) async throws -> Void
+    ) async throws {
         let library = try await HostedApp.library()
         let write = RenameWrite()
         let messages = SessionMessages()
@@ -81,22 +99,21 @@ final class SettingsScreenTests: XCTestCase {
         try await Wait.until { write.isWaiting }
         screen.work.startInteraction()
 
-        try await screen.tap(.button("Cancel"))
+        try await dismiss(screen)
         write.release()
         try await Wait.until { write.returned }
 
         guard let line = write.failureLine else {
             return XCTFail("The profile write did not return a failure")
         }
-        try await screen.gone(.button("Save"))
-        _ = try await screen.element(.text(line))
-        _ = try await screen.element(.button("OK"))
-
-        for view in ["SessionAlertContainer", "FailureAlert", "IosAlert"] {
-            let bodies = try await screen.settledBodies(of: view)
-            XCTAssertEqual(bodies, 1, "\(view) should run its body once to show the alert")
+        try await screen.untilSettled("the name sheet to close and the failure alert to show") {
+            screen.find(.button("Save")) == nil
+                && screen.find(.text(line)) != nil
+                && screen.find(.button("OK")) != nil
         }
-        XCTAssertLessThanOrEqual(screen.work.work(of: "IosNameSheet")?.bodies ?? 0, 1)
+        for (view, work) in screen.work.allWork.sorted(by: { $0.key < $1.key }) {
+            XCTAssertLessThanOrEqual(work.bodies, work.instances, "\(view) ran a body again")
+        }
     }
 
     @MainActor

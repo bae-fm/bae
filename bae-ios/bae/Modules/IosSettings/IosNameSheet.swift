@@ -26,7 +26,7 @@ public struct IosNameSheet<Failure: View>: View {
     @State
     private var isSaving = false
     @State
-    private var isShowing = false
+    private var dismissal = IosNameSheetDismissal()
     @Environment(SessionMessages.self)
     private var messages
     @Environment(\.dismiss)
@@ -69,16 +69,14 @@ public struct IosNameSheet<Failure: View>: View {
             }
             notice
         }
-        .onAppear {
-            isShowing = true
-            isFocused = true
-        }
-        .onDisappear { isShowing = false }
+        .background { IosNameSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
+        .onAppear { isFocused = true }
+        .onDisappear { dismissal.finished(closed: true) }
         .countsLayout(countsBody)
     }
 
     private func close() {
-        isShowing = false
+        dismissal.begin()
         dismiss()
     }
 
@@ -91,16 +89,16 @@ public struct IosNameSheet<Failure: View>: View {
             defer { isSaving = false }
             do {
                 try await onSave(name)
-                if isShowing { close() }
+                if !(await dismissal.waitForOutcome()) { close() }
             }
             catch {
                 guard let failure = DisplayError(error) else { return }
                 logger.error("Failed to save the name: \(String(reflecting: error))")
-                if isShowing {
-                    onFailure(failure)
+                if await dismissal.waitForOutcome() {
+                    messages.show(failure)
                 }
                 else {
-                    messages.show(failure)
+                    onFailure(failure)
                 }
             }
         }
