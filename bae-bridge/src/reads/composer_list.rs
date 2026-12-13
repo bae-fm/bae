@@ -1,7 +1,7 @@
 //! The composer list: its rows, pages, count, positions and jumps.
 
 use crate::types::{BridgeComposerSortCriterion, BridgeComposerSortField};
-use bae_bridge_shared::{BridgeCountLabel, BridgeSortDirection};
+use bae_bridge_shared::{reads::person_rows::ComposerRow, BridgeComposerSummary, BridgeSortDirection};
 use bae_store::list_windows::OrderKey;
 use bae_store::query::to_u64;
 use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
@@ -16,44 +16,16 @@ use list::{
     composer_window_read, composers_before_read, ComposerListLengthParams,
 };
 
-// Each artist the composer list shows, with how many works it is credited on,
-// and its image's version.
-coven::fragment!(
-    ComposerRow { listed_id: sql, version: Option<String> }
-    record BridgeComposerSummary {
-        person_id,
-        name,
-        count_line: bae_bridge_shared::BridgeCountLabel =
-            crate::reads::composer_list::count_line(work_count)?,
-        image: Option<bae_bridge_shared::BridgeImageRef> =
-            bae_bridge_shared::reads::person_image(person_id, version),
-    },
-    r#"
-    SELECT listing.person_id AS listed_id, listing.work_count, artist.person_id, artist.name,
-           image.version
-    FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
-      ON artist.person_id = listing.person_id
-    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
-           ON image.id = listing.person_id
-"#
-);
-
 // The composer `artist`, as the composer list shows it; no row for an artist
 // the list doesn't show.
 coven::read!(
     ListedComposerById(artist: String),
     r#"
     SELECT shown.*
-    FROM @crate::reads::composer_list::ComposerRow AS shown
+    FROM @bae_bridge_shared::reads::person_rows::ComposerRow AS shown
     WHERE shown.listed_id = :artist
 "#
 );
-
-/// The line under a composer's name: how many works it is credited on.
-fn count_line(work_count: i64) -> Result<BridgeCountLabel, DbError> {
-    Ok(bae_views::work_count_line(to_u64(work_count, "a count")?))
-}
 
 /// Follow one window of the composer list under `sort`: the rows from a key of
 /// its order on.

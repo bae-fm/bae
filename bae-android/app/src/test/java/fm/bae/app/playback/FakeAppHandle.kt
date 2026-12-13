@@ -20,10 +20,10 @@ import uniffi.bae_bridge.BridgeAddDevice
 import uniffi.bae_bridge.BridgeAddDeviceRequest
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
-import uniffi.bae_bridge.BridgeAlbumSearchResult
+import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge.BridgeComposerSummary
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeCopyReset
 import uniffi.bae_bridge.BridgeDeviceCutOff

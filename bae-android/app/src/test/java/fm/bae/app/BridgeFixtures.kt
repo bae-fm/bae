@@ -6,13 +6,13 @@ import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge.BridgeAlbumSearchResult
+import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge.BridgeArtistSummary
+import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeCacheLimit
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeComposerSummary
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeDiscogsTokenStatus

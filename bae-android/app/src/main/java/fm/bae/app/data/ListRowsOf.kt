@@ -1,6 +1,6 @@
 package fm.bae.app.data
 
-import uniffi.bae_bridge.BridgeComposerSummary
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeMergeCandidate

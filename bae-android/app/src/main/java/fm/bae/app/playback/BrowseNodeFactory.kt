@@ -3,7 +3,7 @@ package fm.bae.app.playback
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import uniffi.bae_bridge.BridgeComposerSummary
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_people.BridgeComposerDetailItem
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeWorkChild

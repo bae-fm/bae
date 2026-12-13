@@ -1,6 +1,7 @@
 //! Fragments that more than one area reads.
 
 pub mod album_card;
+pub mod person_rows;
 pub mod work_rows;
 
 /// A person's image at the version a row read, or `None` when the person has no image.

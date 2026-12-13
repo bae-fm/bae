@@ -74,7 +74,7 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -96,7 +96,7 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -113,7 +113,7 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.work_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -135,7 +135,7 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_works_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -157,7 +157,7 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.linked_release_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -179,7 +179,7 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_releases_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -577,7 +577,7 @@ pub(crate) fn composer_window_on(
 /// The composer list's `window` from the rows its read returned.
 pub(crate) fn composer_window_of(
     window: &ListWindow,
-    rows: Vec<bae_store::list_windows::Keyed<crate::reads::composer_list::ComposerRow>>,
+    rows: Vec<bae_store::list_windows::Keyed<bae_bridge_shared::reads::person_rows::ComposerRow>>,
 ) -> Result<WindowRead<BridgeComposerSummary>, DbError> {
     let rows = rows
         .into_iter()
@@ -592,7 +592,7 @@ pub(crate) fn composer_window_read(
     sort: &ListSort<BridgeComposerSortField, 3>,
     window: &ListWindow,
 ) -> Result<
-    coven::ReadAs<bae_store::list_windows::Keyed<crate::reads::composer_list::ComposerRow>>,
+    coven::ReadAs<bae_store::list_windows::Keyed<bae_bridge_shared::reads::person_rows::ComposerRow>>,
     DbError,
 > {
     let (field_2, field_3) = (sort.later(1), sort.later(2));
@@ -687,7 +687,7 @@ pub(crate) fn composer_page_on(
     let rows = sql.reads(&composer_page_read(sort, page))?;
     Ok(rows
         .into_iter()
-        .map(crate::reads::composer_list::ComposerRow::record)
+        .map(bae_bridge_shared::reads::person_rows::ComposerRow::record)
         .collect::<Result<_, _>>()?)
 }
 
@@ -695,7 +695,7 @@ pub(crate) fn composer_page_on(
 pub(crate) fn composer_page_read(
     sort: &ListSort<BridgeComposerSortField, 3>,
     page: ListPage,
-) -> coven::ReadAs<crate::reads::composer_list::ComposerRow> {
+) -> coven::ReadAs<bae_bridge_shared::reads::person_rows::ComposerRow> {
     let (offset, limit) = (sql_bound(page.offset), sql_bound(page.limit));
     macro_rules! rows {
         ($params:ident) => {{

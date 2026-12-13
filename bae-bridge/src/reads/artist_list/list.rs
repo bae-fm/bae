@@ -77,7 +77,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.name_sort_key,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -113,7 +113,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -147,7 +147,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.sort_name_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -183,7 +183,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -217,7 +217,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.album_count,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -253,7 +253,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.album_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -287,7 +287,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.sort_albums_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -323,7 +323,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ArtistListing AS listing
-    JOIN @crate::reads::artist_list::ArtistRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ArtistRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_albums_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'albums' THEN listing.album_count WHEN 'albums_descending' THEN -listing.album_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -551,7 +551,7 @@ pub(crate) fn artist_window_on(
 /// The artist list's `window` from the rows its read returned.
 pub(crate) fn artist_window_of(
     window: &ListWindow,
-    rows: Vec<bae_store::list_windows::Keyed<crate::reads::artist_list::ArtistRow>>,
+    rows: Vec<bae_store::list_windows::Keyed<bae_bridge_shared::reads::person_rows::ArtistRow>>,
 ) -> Result<WindowRead<BridgeArtistSummary>, DbError> {
     let rows = rows
         .into_iter()
@@ -567,7 +567,7 @@ pub(crate) fn artist_window_read(
     sort: &ListSort<BridgeArtistSortField, 2>,
     window: &ListWindow,
 ) -> Result<
-    coven::ReadAs<bae_store::list_windows::Keyed<crate::reads::artist_list::ArtistRow>>,
+    coven::ReadAs<bae_store::list_windows::Keyed<bae_bridge_shared::reads::person_rows::ArtistRow>>,
     DbError,
 > {
     let limit = sql_bound(window.limit);

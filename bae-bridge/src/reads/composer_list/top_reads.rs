@@ -29,7 +29,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -66,7 +66,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -103,7 +103,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.work_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -140,7 +140,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_works_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -177,7 +177,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.linked_release_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
@@ -214,7 +214,7 @@ coven::read!(
            listing.person_id AS order_id,
            shown.*
     FROM @bae_views::fragments::ComposerListing AS listing
-    JOIN @crate::reads::composer_list::ComposerRow AS shown ON shown.listed_id = listing.person_id
+    JOIN @bae_bridge_shared::reads::person_rows::ComposerRow AS shown ON shown.listed_id = listing.person_id
     ORDER BY listing.sort_releases_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,

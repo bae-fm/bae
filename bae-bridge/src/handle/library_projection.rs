@@ -37,18 +37,6 @@ impl BridgeTrackGroup {
     }
 }
 
-mirror_struct! {
-    BridgeAlbumSearchResult = bae_views::album_detail::AlbumSearchResult,
-    from_core: pub(crate) fn,
-    fields: {
-        id,
-        title,
-        year,
-        artist_line,
-        cover,
-    },
-}
-
 impl BridgeSearchResults {
     pub(crate) fn from_core(results: bae_views::album_detail::SearchResults) -> Self {
         let bae_views::album_detail::SearchResults {
@@ -112,48 +100,6 @@ impl BridgeReleaseSummary {
             total_size,
             cover,
         }
-    }
-}
-
-impl BridgeComposerSummary {
-    pub(crate) fn from_core(s: bae_views::DbComposerSummary) -> Self {
-        let count_line = s.count_line();
-        let bae_views::DbComposerSummary {
-            artist,
-            image,
-            // Read as the count line above.
-            work_count: _,
-        } = s;
-        let bae_records::DbPerson {
-            id: person_id,
-            name,
-            // The sort name, per-source dedup ids and the row timestamp don't
-            // cross to the UI.
-            sort_name: _,
-            discogs_artist_id: _,
-            musicbrainz_artist_id: _,
-            created_at: _,
-        } = artist;
-        BridgeComposerSummary { person_id, name, count_line, image }
-    }
-}
-
-impl BridgeArtistSummary {
-    pub(crate) fn from_core(s: bae_views::DbArtistSummary) -> Self {
-        let count_line = s.count_line();
-        // The album count is read as the count line above.
-        let bae_views::DbArtistSummary { artist, image, album_count: _ } = s;
-        let bae_records::DbPerson {
-            id: person_id,
-            name,
-            // The MB-only sort name, per-source dedup ids, and the row
-            // timestamp don't cross to the UI.
-            sort_name: _,
-            discogs_artist_id: _,
-            musicbrainz_artist_id: _,
-            created_at: _,
-        } = artist;
-        BridgeArtistSummary { person_id, name, count_line, image }
     }
 }
 

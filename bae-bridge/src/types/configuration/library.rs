@@ -37,17 +37,6 @@ pub struct BridgeTopPlayable {
     pub track_id: String,
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeAlbumSearchResult {
-    pub id: String,
-    pub title: String,
-    pub year: Option<i32>,
-    pub artist_line: BridgeCreditLine,
-    /// Reference to the album's cover (the primary release's cover), or `None`.
-    /// The UI fetches the bytes by id and caches under `(id, version)`.
-    pub cover: Option<BridgeImageRef>,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeComposerSortField {
     Name,
