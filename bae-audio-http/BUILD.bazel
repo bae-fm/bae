@@ -1,6 +1,7 @@
 # Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
 load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 
@@ -31,7 +32,7 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
-    rustc_env = {"CARGO_PKG_NAME": "bae-audio-http"},
+    rustc_env = {"CARGO_PKG_NAME": "bae-audio-http"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
@@ -50,7 +51,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
-    }),
+    }) + MEMBER_RUSTC_FLAGS,
     crate_features = [],
     deps = select({
         "//bazel/config:dev": [
@@ -229,7 +230,7 @@ rust_test(
         "//bazel/deps:libvips",
         ":files",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib"],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({

@@ -1,6 +1,7 @@
 # Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
 load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
 load("@rules_rust//rust:defs.bzl", "rust_binary")
 
@@ -34,13 +35,13 @@ rust_binary(
     compile_data = [
         "Cargo.toml",
     ],
-    rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"},
+    rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
-    }),
+    }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
@@ -99,13 +100,13 @@ rust_binary(
     compile_data = [
         "Cargo.toml",
     ],
-    rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"},
+    rustc_env = {"CARGO_PKG_NAME": "bae-uniffi-bindgen"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
-    }),
+    }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_linux": [],
