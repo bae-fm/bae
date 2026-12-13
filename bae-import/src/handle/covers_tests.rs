@@ -208,7 +208,7 @@ async fn a_fetch_shows_while_the_link_it_was_fetched_for_stands() {
         source: bae_catalogs::catalog::Catalog::MusicBrainz,
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     };
-    tables.replace_candidate_covers(&hash, link, Some(vec![fetched])).await.unwrap();
+    tables.replace_candidate_covers(&hash, link, vec![fetched]).await.unwrap();
     assert_eq!(offered(&handle, &key).await, ["https://images.example/fetched.jpg".to_string()]);
     assert_eq!(candidate_gallery(&handle, &key).await.fetch, crate::CoverFetch::Linked);
 
@@ -234,10 +234,7 @@ async fn a_candidates_picker_names_its_chosen_cover() {
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     };
     let (front, back) = ("https://images.example/front.jpg", "https://images.example/back.jpg");
-    tables
-        .replace_candidate_covers(&hash, link, Some(vec![cover(front), cover(back)]))
-        .await
-        .unwrap();
+    tables.replace_candidate_covers(&hash, link, vec![cover(front), cover(back)]).await.unwrap();
 
     let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;

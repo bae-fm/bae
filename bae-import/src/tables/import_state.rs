@@ -48,6 +48,7 @@ pub mod card_fragments;
 pub(crate) mod cards_fragment;
 mod cards_read;
 mod claim_rows;
+pub(crate) mod cover_fetch;
 mod cover_rows;
 pub(crate) mod current_owner;
 mod draft_store;

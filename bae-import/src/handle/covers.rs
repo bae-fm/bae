@@ -42,7 +42,10 @@ impl ImportServiceHandle {
         // link that changes during the fetch leaves the stored covers under
         // the old link, where the picker of the new one does not show them.
         let link = self.services.tables.candidate_cover_link(&hash).await?;
-        let covers = self.candidate_covers(key, &hash).await?;
+        let covers = match &link {
+            Some(snapshot) => self.candidate_covers(key, &snapshot.release).await?,
+            None => Vec::new(),
+        };
         self.services.tables.replace_candidate_covers(&hash, link, covers).await?;
         Ok(())
     }
@@ -73,24 +76,19 @@ impl ImportServiceHandle {
         self.services.tables.subscribe_cover_gallery(initial)
     }
 
-    /// The covers that the catalogs of the candidate's link offer, or `None`
-    /// when the candidate links to none. The catalogs can offer a linked
-    /// candidate no cover.
+    /// The covers the catalogs offer for the candidate's captured link.
     async fn candidate_covers(
         &self,
         key: &crate::CandidateKey,
-        content_hash: &str,
-    ) -> Result<Option<Vec<RemoteCover>>, crate::ImportError> {
-        let state = self.services.tables.load_import_candidate_state(content_hash).await?;
-        let link = match state.and_then(|state| state.release_link) {
-            None => return Ok(None),
-            // An album's artwork is what each catalog shows for the album.
-            Some(crate::ReleaseLink::Album(album)) => {
-                return Ok(Some(self.records_gallery(&album.records()).await?));
+        link: &crate::ReleaseLink,
+    ) -> Result<Vec<RemoteCover>, crate::ImportError> {
+        let pressing = match link {
+            crate::ReleaseLink::Album(album) => {
+                return self.records_gallery(&album.records()).await
             }
-            Some(crate::ReleaseLink::Pressing(pressing)) => pressing,
+            crate::ReleaseLink::Pressing(pressing) => pressing,
         };
-        let claimed: Vec<_> = link.claimed().collect();
+        let claimed: Vec<_> = pressing.claimed().collect();
         let claimed_releases = self
             .services
             .tables
@@ -110,7 +108,7 @@ impl ImportServiceHandle {
             .collect::<Result<Vec<_>, _>>()?;
         let (primary, partners) =
             claimed_releases.split_first().expect("a pick claims at least its primary");
-        Ok(Some(self.services.catalogs.musicbrainz().pick_gallery_covers(primary, partners).await?))
+        Ok(self.services.catalogs.musicbrainz().pick_gallery_covers(primary, partners).await?)
     }
 
     /// The covers that the catalogs named in the release's records offer, or

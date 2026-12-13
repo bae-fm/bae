@@ -124,7 +124,7 @@ collations = ["bae_store::NATURAL_ORDER"]
 
 [[part]]
 sql = [
-    "src/tables/cover_gallery/candidate.sql",
+    "src/tables/import_state/cover_fetch.sql",
 ]
 
 [[part]]

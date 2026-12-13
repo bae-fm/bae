@@ -1697,6 +1697,8 @@ tables = [
     "import_candidate_release_link_album",
     "import_candidate_claimed_record",
     "import_candidate_offered_cover",
+    "candidate_cover_fetch",
+    "candidate_cover_entry",
     "import_candidate_pane_failure",
     "import_candidate_standing",
     "import_identification_batch",
@@ -1767,18 +1769,6 @@ tables = [
     "source_release_work",
     "source_release_work_credit",
     "source_release_unfetched",
-]
-
-[[database.domains]]
-name = "cover gallery"
-owner = "bae_import::tables::ImportTables"
-homes = [
-    "bae-import/src/tables/cover_gallery.rs",
-    "bae-import/src/tables/cover_gallery/",
-]
-tables = [
-    "candidate_cover_fetch",
-    "candidate_cover_entry",
 ]
 
 [[database.domains]]

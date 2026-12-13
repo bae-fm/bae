@@ -3108,7 +3108,9 @@ picker fetches the catalogs' covers (below), a draft read from the tags, typed
 in or cleared, or a candidate linked to an album or to nothing, has no
 catalog's covers to offer. The fetch finds the covers of the candidate's link:
 its claimed releases' covers for a pressing, the covers each catalog shows for
-the album for an album, and none for a candidate linked to nothing. A catalog's cover is fetched with the draft, before the
+the album for an album, and none for a candidate linked to nothing. bae reads
+the link once for the request and stores the answer against that same link.
+A catalog's cover is fetched with the draft, before the
 import runs, so the import never asks a catalog for it. A cover is a catalog's image, or
 one of the folder's images in a format bae can store, or an
 embedded picture its tags hold, as the scan read them. When the person saves a draft naming a
@@ -8453,6 +8455,13 @@ Keyed by the candidate's content hash.
 | `import_candidate_pane_failure` | the pane's last command, when it failed, and why |
 | `import_candidate_failure` | why the last import failed |
 
+This device keeps its own cover fetches for each candidate.
+
+| Table | Holds |
+|---|---|
+| `candidate_cover_fetch` | the candidate a picker fetched covers for, the link it fetched them for, and whether it was linked then; deleting the candidate's state deletes its rows |
+| `candidate_cover_entry` | the covers a fetch found for a candidate, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog |
+
 Beside them, keyed by the candidate's key as the import list names it:
 
 | Table | Holds |
@@ -8523,8 +8532,6 @@ write commits, so the release and the row naming it land in either order.
 | `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer) |
 | `release_cover_fetch` | the library release a gallery fetched covers for, whether it names a catalog release, and the number of its latest opening (the greatest is the release opened last), for at most the 100 releases opened last: a fetch that stores a list deletes the rows of the others, and their entries; deleting a release deletes its rows |
 | `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the gallery's group of that catalog; deleting the release's fetch row deletes them |
-| `candidate_cover_fetch` | the candidate a picker fetched covers for, the link it fetched them for, and whether it was linked then; deleting the candidate's state deletes its rows |
-| `candidate_cover_entry` | the covers a fetch found for a candidate, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog |
 
 ### A.9 Transfer queues
 
