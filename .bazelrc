@@ -198,6 +198,13 @@ common --java_runtime_version=remotejdk_17
 common --tool_java_language_version=17
 common --tool_java_runtime_version=remotejdk_17
 
+# The APK is for arm64 phones (bae-android/app/BUILD.bazel), under every config.
+# Without this option, rules_android builds the APK's native code for the build's
+# target platform, which `box` makes the x86-64 box. Bazel hands the option to
+# rules_android's own flag, which reads a label from its own repository, so the
+# label names the main one.
+build --android_platforms=@@//bazel/platforms:android_arm64
+
 # Keep the uses-permission elements of the Android app's library manifests in
 # its APK's merged manifest, as Gradle's manifest merger does.
 build --merge_android_manifest_permissions
