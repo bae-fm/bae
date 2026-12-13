@@ -63,7 +63,7 @@ public struct IosSourceField: View {
                 label
                 Spacer(minLength: ThemeSpace.group)
                 Button {
-                    isOpen.toggle()
+                    isOpen = !isOpen
                 } label: {
                     HStack(spacing: ThemeSpace.compact) {
                         Text(verbatim: source?.name ?? String(localized: "Source"))
