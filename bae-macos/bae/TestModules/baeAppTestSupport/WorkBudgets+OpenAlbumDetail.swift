@@ -14,28 +14,13 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the detail host measures and places the panel at the opening and updates its layout when the decoded cover arrives",
-                [
-                    "AlbumDetailView": [.placement: 4],
-                    "AlbumExpansionSlot": [.placement: 4, .alignment: 8],
-                    "MacAlbumPanel": [.placement: 4],
-                ]
-            ),
-            (
-                "the header measures the linked artist names at their natural width before placing their line",
-                [
-                    "LinkedNamesText": [.size: 8],
-                    "MacHeadArtists": [.size: 8],
-                ]
-            ),
-            (
                 "the cover shows its placeholder until its picture decodes",
                 [
                     "Artwork": [.body: 2]
                 ]
             ),
             (
-                "the library's SwiftUI stack asks for sizes as it lays out the grid",
+                "SwiftUI's vertical stacks place their children and ask for alignment guides while they work out their own sizes. The library and grid answer again when the stacks place their children in the window.",
                 [
                     "LibraryView": [.placement: 7, .alignment: 14],
                     "MacAlbumGrid": [
@@ -44,7 +29,7 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the window's display-cycle observer and the SwiftUI hosts flush layout transactions. The existing window roots answer size and guide requests and are placed during those transactions.",
+                "SwiftUI's hosting transactions compute root geometry, and AppKit lays out the same hosts during its display cycle. Both paths measure and place the window roots and ask for their alignment guides.",
                 [
                     "MacMainWindow": [
                         .size: 18, .placement: 9, .alignment: 27,
