@@ -77,6 +77,7 @@ struct ReleaseEditorSheet: View {
         // However the sheet goes, its work stops; what it did not save goes
         // with its session.
         .onDisappear { session.cancelTasks() }
+        .background(Theme.surfaceElevated)
         .countsLayout(countsBody)
     }
 
@@ -88,7 +89,8 @@ struct ReleaseEditorSheet: View {
     /// How much narrower and shorter than its host the sheet sits.
     nonisolated private static let hostMargin: CGFloat = 80
 
-    nonisolated static func modalSize(in host: CGSize) -> CGSize {
+    /// The sheet's size on a window of size `host`.
+    nonisolated static func sheetSize(in host: CGSize) -> CGSize {
         CGSize(
             width: min(
                 host.width,

@@ -24,7 +24,7 @@ struct ArtistCreditRemovalTests {
     @Test("The removed artist leaves the dropdown's rows and the field")
     func removedArtistLeavesTheDropdownAndTheField() async throws {
         try await GridWindow.open(.landscape) { run in
-            defer { run.target.uiStore.dismissAllModals() }
+            defer { run.target.uiStore.dismissAllSheets() }
             let field = try await openEditor(in: run)
             try run.press(field)
             let dropdown = try await run.layerControl(
@@ -117,22 +117,25 @@ struct ArtistCreditRemovalTests {
     }
 }
 
-/// A control in a panel that bae draws over the window (a sheet, a
-/// popover), with the panel.
+/// A control in a window over the main window (a system sheet, or a panel
+/// such as a popover), with that window.
 struct LayerControl {
     let window: NSWindow
     let node: AccessibilityTree.Node
 }
 
 extension GridWindow {
-    /// The window's sheets and popovers, each panel after the one it opened
-    /// from. A child window that is no panel (the title bar's own) is no
-    /// layer, and the accessibility tree lists none of it.
+    /// The window's sheets and popovers, each after the one it opened from.
+    /// A child window that is no panel (the title bar's own) is no layer, and
+    /// the accessibility tree lists none of it.
     private func layers() -> [NSWindow] {
         func below(_ window: NSWindow) -> [NSWindow] {
-            (window.childWindows ?? []).flatMap { [$0] + below($0) }
+            let sheet = window.attachedSheet.map { [$0] } ?? []
+            return (sheet + (window.childWindows ?? []))
+                .flatMap { [$0] + below($0) }
         }
-        return below(window).filter { $0 is NSPanel && $0.isVisible }
+        return below(window)
+            .filter { ($0 is NSPanel || $0.isSheet) && $0.isVisible }
     }
 
     /// The elements of `window`'s tree.

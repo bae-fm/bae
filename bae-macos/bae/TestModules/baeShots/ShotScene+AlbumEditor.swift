@@ -273,11 +273,13 @@ extension ShotScene {
             images: images,
             size: size
         )
-        return ShotStage(window, images: images) {
+        let shown = ShotStage(window, images: images) {
             (backing.session.albums.list?.positionCount ?? 0) > 0
                 && detailAnswered.answered
                 && (stage != .saving || session.readingLine != nil)
         }
+        return stage == .coverSheet
+            ? shown.awaitingSheetOnSheet() : shown.awaitingSheet()
     }
 
     /// An editor's session on a library holding `release`; when `saving`,
@@ -311,34 +313,48 @@ extension ShotScene {
         session: ReleaseMetadataEditSession,
         stage: AlbumEditorStage
     ) {
-        uiStore.presentSizedModal(
-            size: ReleaseEditorSheet.modalSize(in:)
-        ) {
-            let editor = ReleaseEditorSheet(
-                session: session,
-                displayName: "Northbound",
-                onSaved: { _ in },
-                onClose: {}
+        uiStore.presentSheet(size: ReleaseEditorSheet.sheetSize(in:)) { _ in
+            opened(
+                over: ReleaseEditorSheet(
+                    session: session,
+                    displayName: "Northbound",
+                    onSaved: { _ in },
+                    onClose: {}
+                )
+                .environment(images),
+                stage: stage
             )
-            .environment(images)
-            switch stage {
-            case .dropTracksAlert:
-                OverWindow.alert(DropTracksConfirmation.alert {}, over: editor)
-            case .albumMenu:
-                OverWindow.menu(
-                    albumMenu,
-                    at: CGPoint(x: 258, y: 278),
-                    over: editor
-                )
-            case .artistPicker(let example):
-                OverWindow.menu(
-                    artistPicker(example),
-                    at: artistPickerOrigin(example),
-                    over: editor
-                )
-            default:
-                editor
-            }
+            .background { DisableSheetAnimation() }
+        }
+    }
+
+    /// `editor` with what `stage` opens over it, each placed from the
+    /// sheet's top-left.
+    @MainActor
+    @ViewBuilder
+    private static func opened(
+        over editor: some View,
+        stage: AlbumEditorStage
+    ) -> some View {
+        switch stage {
+        case .dropTracksAlert:
+            OverWindow.alert(DropTracksConfirmation.alert {}, over: editor)
+        case .albumMenu:
+            OverWindow.menu(
+                albumMenu,
+                at: CGPoint(x: 208, y: 228),
+                over: editor
+            )
+        case .artistPicker(let example):
+            // The dropdown reaches past the sheet's leading edge.
+            OverWindow.menu(
+                artistPicker(example),
+                at: artistPickerOrigin(example),
+                size: CGSize(width: 440, height: 640),
+                overSheet: editor
+            )
+        default:
+            editor
         }
     }
 
@@ -349,12 +365,10 @@ extension ShotScene {
     ) {
         let gallery = boardReleaseGallery(
             remotes: [BoardRemoteCover(position: 1, type: .front)],
-            files: ["cover.jpg", "back.jpg"],
+            files: ["cover.jpg"],
             releaseId: editedReleaseId
         )
-        uiStore.presentSizedModal(
-            size: CoverGalleryFrame.modalSize(in:)
-        ) {
+        uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { _ in
             MacCoverGallery(
                 content: GalleryContent(gallery.shown(focus: nil)),
                 onFocus: { _ in },
@@ -366,6 +380,7 @@ extension ShotScene {
                 onDone: {}
             )
             .environment(images)
+            .background { DisableSheetAnimation() }
         }
     }
 
@@ -557,9 +572,9 @@ extension ShotScene {
     {
         switch example {
         case .open, .searching, .catalogsAnswering, .catalogsUnreachable:
-            CGPoint(x: 22.5, y: 173)
-        case .typedNew: CGPoint(x: 83.25, y: 173)
-        case .suggested: CGPoint(x: 41.25, y: 173)
+            CGPoint(x: -17.5, y: 123)
+        case .typedNew: CGPoint(x: 43.25, y: 123)
+        case .suggested: CGPoint(x: 1.25, y: 123)
         }
     }
 

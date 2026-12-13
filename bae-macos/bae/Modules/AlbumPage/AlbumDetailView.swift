@@ -208,6 +208,7 @@ public struct AlbumDetailView: View, Equatable {
             uiStore.pickedTracks.clear()
             pageReader.close()
             uiStore.dismissAllModals()
+            uiStore.dismissAllSheets()
             exportTask?.cancel()
             storageTask?.cancel()
         }
@@ -325,16 +326,16 @@ extension AlbumDetailView {
         Task {
             do {
                 let opened = try await releaseEditor.openReleaseEdit(releaseId)
-                uiStore.presentSizedModal(
-                    size: ReleaseEditorSheet.modalSize(in:)
-                ) {
+                uiStore.presentSheet(
+                    size: ReleaseEditorSheet.sheetSize(in:)
+                ) { _ in
                     ReleaseEditorSheet(
                         releaseId: releaseId,
                         displayName: displayName,
                         opened: opened,
                         commands: releaseEditor.editCommands(),
                         onSaved: { albumId in
-                            uiStore.dismissAllModals()
+                            uiStore.dismissAllSheets()
                             // A release the save moved is shown where it went.
                             if albumId != currentAlbumId {
                                 uiStore.navigateToAlbum(
@@ -343,7 +344,7 @@ extension AlbumDetailView {
                                 )
                             }
                         },
-                        onClose: { uiStore.dismissAllModals() }
+                        onClose: { uiStore.dismissAllSheets() }
                     )
                 }
             }

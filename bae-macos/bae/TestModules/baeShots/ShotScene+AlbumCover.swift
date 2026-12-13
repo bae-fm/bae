@@ -34,7 +34,7 @@ extension ShotScene {
     /// `mac.album.change-cover.no-linked-release` draws the release with no
     /// catalog release linked: no catalog section and no Refresh. The sheet
     /// is the one the album page presents: `CoverSheetView` in its
-    /// `CoverGalleryFrame`, raised over the window as a modal.
+    /// `CoverGalleryFrame`, a system sheet on the window.
     @MainActor
     private static func albumCoverStage(linked: Bool) -> ShotStage {
         let size = albumCoverSize
@@ -49,10 +49,7 @@ extension ShotScene {
             ? boardReleaseGallery()
             : boardReleaseGallery(remotes: [], linked: false)
         let images = coverGalleryImages(of: "Low Tide Hours")
-        let lightboxLoad = LightboxImageLoad()
-        uiStore.presentSizedModal(
-            size: CoverGalleryFrame.modalSize(in:)
-        ) {
+        uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { _ in
             CoverSheetView(
                 owner: .release(
                     id: "rel-board-0",
@@ -60,13 +57,14 @@ extension ShotScene {
                         .fixedGallery(gallery)
                     }
                 ),
-                lightboxLoad: lightboxLoad,
+                lightboxLoad: LightboxImageLoad(),
                 onFindRelease: {},
                 refreshCovers: {},
                 onSelect: { _ in },
                 onDone: {}
             )
             .environment(images)
+            .background { DisableSheetAnimation() }
         }
         return ShotStage(
             ShotScenes.libraryWindow(
@@ -80,6 +78,7 @@ extension ShotScene {
         ) {
             (backing.session.albums.list?.positionCount ?? 0) > 0
         }
+        .awaitingSheet()
     }
 
 }

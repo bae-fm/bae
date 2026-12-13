@@ -155,6 +155,7 @@ struct MacCoverGallery: View {
 
     var body: some View {
         gallery
+            .background(Theme.surfaceElevated)
             // The lightbox is a window over the gallery's frame, so the
             // pointer, Tab and VoiceOver reach only the lightbox while it is
             // open.

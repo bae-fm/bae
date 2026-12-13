@@ -226,22 +226,16 @@ extension MacImportWindow {
 
     private func presentCoverPicker(for candidate: Candidate) {
         let key = candidate.key
-        // Make one lightbox load for the whole time the sheet is open,
-        // because SwiftUI builds the modal's view again each time the window
-        // updates.
-        let lightboxLoad = LightboxImageLoad()
-        uiStore.presentSizedModal(
-            size: CoverGalleryFrame.modalSize(in:)
-        ) {
+        uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { close in
             CoverSheetView(
                 owner: .candidate(
                     key: key,
                     open: { importer.coverGallery() }
                 ),
                 selectedCover: candidate.cover?.selection,
-                lightboxLoad: lightboxLoad,
+                lightboxLoad: LightboxImageLoad(),
                 onFindRelease: {
-                    uiStore.dismissModal()
+                    close()
                     movePane(.findOnline, for: candidate)
                 },
                 refreshCovers: {
@@ -250,7 +244,7 @@ extension MacImportWindow {
                 onSelect: { selection in
                     try await importer.setCandidateCover(key, selection)
                 },
-                onDone: { uiStore.dismissModal() },
+                onDone: close,
             )
         }
     }

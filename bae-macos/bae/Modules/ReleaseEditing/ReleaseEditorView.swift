@@ -230,9 +230,7 @@ public struct ReleaseEditorView: View {
         let uiStore = uiStore
         let session = session
         let lightboxLoad = coverLightboxLoad
-        uiStore.presentSizedModal(
-            size: CoverGalleryFrame.modalSize(in:)
-        ) {
+        uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { close in
             CoverSheetView(
                 owner: .release(
                     id: session.releaseId,
@@ -241,7 +239,7 @@ public struct ReleaseEditorView: View {
                 opensOn: focus,
                 lightboxLoad: lightboxLoad,
                 onFindRelease: {
-                    uiStore.dismissModal()
+                    close()
                     openSearch(.search)
                 },
                 refreshCovers: {
@@ -255,7 +253,7 @@ public struct ReleaseEditorView: View {
                         selection
                     )
                 },
-                onDone: { uiStore.dismissModal() }
+                onDone: close
             )
         }
     }

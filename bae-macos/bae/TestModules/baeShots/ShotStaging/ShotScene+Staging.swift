@@ -228,6 +228,14 @@ extension ShotStage {
         }
     }
 
+    /// This stage, drawn once the window's attached sheet holds a sheet of
+    /// its own.
+    func awaitingSheetOnSheet() -> ShotStage {
+        ShotStage(view, isReady: isReady) { host in
+            isDrawn(host) && host.window?.attachedSheet?.attachedSheet != nil
+        }
+    }
+
     /// This stage, drawn once a modal's panel over the window holds its
     /// attached sheet.
     func awaitingModalSheet() -> ShotStage {
