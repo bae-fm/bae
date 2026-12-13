@@ -494,7 +494,7 @@ pub(super) fn locate_on(
 /// lane held before. With `keep_through`, a place in the lane's own order, the
 /// rows up to it keep their order and come first.
 fn place_shuffled_on(sql: &WriteContext<'_>, keep_through: Option<i64>) -> Result<i64, DbError> {
-    let top = LaneOrder::Shuffled.top_on(sql)?.unwrap_or(0);
+    let top = LaneOrder::Shuffled.required_top_on(sql)?;
     match keep_through {
         Some(cursor) => sql.run(&ShuffleLaneAfterParams { top, cursor })?,
         None => sql.run(&ShuffleWholeLaneParams { top })?,

@@ -155,6 +155,36 @@ async fn shuffle_off_writes_nothing_to_the_lane() {
     assert_eq!(tables.context_order().await.unwrap(), tracks, "the lane reads in order again");
 }
 
+async fn plant_context_without_rows(db: &Store) {
+    db.call(|sql| {
+        sql.run(&SeedLibraryPlaybackParams {})?;
+        Ok::<_, DbError>(())
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn queue_changes_reject_shuffle_without_context_positions() {
+    let (db, _tmp, _tracks) = release_db(1).await;
+    plant_context_without_rows(&db).await;
+    let before = context_head(&db).await;
+
+    let result = PlaybackQueueTables::new(db.clone()).set_shuffle(true).await;
+
+    assert!(matches!(result, Err(DbError::Unreadable { .. })), "{result:?}");
+    assert_eq!(context_head(&db).await, before);
+}
+
+#[tokio::test]
+async fn queue_changes_reject_a_shift_without_lane_positions() {
+    let (db, _tmp, _tracks) = release_db(1).await;
+
+    let result = db.call(|sql| shift_on(sql, LaneOrder::UpNext, 1, 2, 1)).await;
+
+    assert!(matches!(result, Err(DbError::Unreadable { .. })), "{result:?}");
+}
+
 /// The context lane's last row leaving takes what it played from with it.
 #[tokio::test]
 async fn the_lane_s_last_track_deleted_clears_the_context() {

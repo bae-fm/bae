@@ -10,7 +10,7 @@ use bae_store::{statement_optional, statement_row, ReadStatements, WriteStatemen
 
 /// An order a lane's rows have places in: Up Next's one order, or one of the
 /// context lane's two.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub(super) enum LaneOrder {
     UpNext,
     Ordered,
@@ -34,6 +34,16 @@ impl LaneOrder {
             Self::UpNext => statement_row(sql, &UpNextTopParams {})?.top,
             Self::Ordered => statement_row(sql, &OrderedTopParams {})?.top,
             Self::Shuffled => statement_row(sql, &ShuffledTopParams {})?.top,
+        })
+    }
+
+    /// The highest place in an order that must contain entries.
+    pub(super) fn required_top_on(self, sql: &impl ReadStatements) -> Result<i64, DbError> {
+        self.top_on(sql)?.ok_or_else(|| {
+            DbError::unreadable(
+                format!("the {self:?} order of a populated queue lane"),
+                "no positions",
+            )
         })
     }
 
@@ -267,9 +277,7 @@ pub(super) fn shift_on(
     if low > high {
         return Ok(());
     }
-    let Some(top) = order.top_on(sql)? else {
-        return Ok(());
-    };
+    let top = order.required_top_on(sql)?;
     let lift = top - low + delta.abs() + 1;
     order.lift_on(sql, lift, low, high)?;
     order.lower_on(sql, lift, delta, low + lift)
@@ -348,7 +356,7 @@ fn move_entry_on(
     };
     let from = place_of(entry)?;
     let to = before.map(place_of).transpose()?;
-    let top = order.top_on(sql)?.expect("the lane holds the entry being moved");
+    let top = order.required_top_on(sql)?;
     let park = |place: i64| order.park_on(sql, entry, place);
     // Where the entry lands, and how a cursor between the two places moves.
     let (landing, cursor_shift): (i64, Option<(i64, i64, i64)>) = match to {
