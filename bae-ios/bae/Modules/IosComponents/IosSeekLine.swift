@@ -76,24 +76,32 @@ final class IosSeekLineView: UIView {
     /// Each time's text, which renders again only when its clock changes.
     private var playedText = ShownText.clock()
     private var remainingText = ShownText.clock()
-    /// The seconds the times were last worked out from; they change again
-    /// only when these do.
-    private var shownSeconds: ClockSeconds?
-    private var playedWords = ""
-    private var remainingWords = ""
-    /// The played time the slider element last said; the element moves with
-    /// it, once a second.
-    private var spokenPlayed: String?
+    private struct ClockWords {
+        let seconds: ClockSeconds
+        let played: String
+        let remaining: String
+    }
+
+    private struct Seeking {
+        let durationMs: UInt64
+        var dragging: Double?
+        var dropped: SeekDrop?
+
+        var share: Double? { dragging ?? dropped?.share }
+        var positionMs: Int64? {
+            dragging.map { Int64($0 * Double(durationMs)) } ?? dropped?.positionMs
+        }
+    }
+
+    private struct Following {
+        let line: PlaybackLine
+        var seeking: Seeking?
+    }
+
+    private var clockWords: ClockWords?
     private let clock: any LineClock
     private let ticker: LineTicker
-    /// The playback line the view draws; `nil` while there is none.
-    private var line: PlaybackLine?
-    /// The share of the line under the finger while it drags; `nil` while
-    /// none does.
-    private var dragging: Double?
-    /// The drop that waits for playback to take its seek, which a playback
-    /// line says by counting it.
-    private var dropped: SeekDrop?
+    private var following: Following?
 
     init(clock: any LineClock) {
         self.clock = clock
@@ -167,13 +175,18 @@ final class IosSeekLineView: UIView {
 
     /// Draw `line` from now on, or nothing.
     func follow(_ line: PlaybackLine?) {
-        guard line != self.line else { return }
-        self.line = line
-        if let waiting = dropped, line.map(waiting.holds(over:)) != true {
-            dropped = nil
-        }
-        if line == nil {
-            dragging = nil
+        guard line != following?.line else { return }
+        let previous = following
+        following = line.map { line in
+            let seeking = line.durationMs.map { durationMs in
+                Seeking(
+                    durationMs: durationMs,
+                    dragging: previous?.line.subject == line.subject
+                        ? previous?.seeking?.dragging : nil,
+                    dropped: previous?.seeking?.dropped.flatMap { $0.holds(over: line) ? $0 : nil }
+                )
+            }
+            return Following(line: line, seeking: seeking)
         }
         redraw()
     }
@@ -196,12 +209,12 @@ final class IosSeekLineView: UIView {
     /// Sets the fill and the times from the finger, the drop or the playback
     /// line, and the times' next change.
     private func redraw() {
-        if let share = dragging ?? dropped?.share {
+        if let share = following?.seeking?.share {
             bar.share = share
         }
         else {
             bar.follow(
-                line?.fill(now: clock.now, mediaTime: clock.mediaTime) ?? .stands(0),
+                following?.line.fill(now: clock.now, mediaTime: clock.mediaTime) ?? .stands(0),
                 on: clock
             )
         }
@@ -212,9 +225,9 @@ final class IosSeekLineView: UIView {
     /// The times change by themselves only while they show the playback
     /// line's own position.
     private func scheduleTick() {
-        let follows = dragging == nil && dropped == nil
+        let follows = following?.seeking?.share == nil
         ticker.schedule(
-            follows ? line : nil,
+            follows ? following?.line : nil,
             faces: .elapsedAndRemaining
         ) { [weak self] in
             self?.showTimes()
@@ -225,58 +238,34 @@ final class IosSeekLineView: UIView {
     /// Sets each label and the slider element only when the words they show
     /// change. A track whose length is unknown has no time left to show.
     private func showTimes() {
-        guard let line else {
-            shownSeconds = nil
+        guard let following else {
+            clockWords = nil
             show(played: "", remaining: "")
-            spokenPlayed = nil
             slider.value = 0
             slider.accessibilityValue = nil
             return
         }
-        let positionMs = draggedMs ?? dropped?.positionMs ?? line.positionMs(at: clock.now)
-        let seconds = ClockSeconds(
-            positionMs: positionMs,
-            durationMs: line.durationMs
+        let line = following.line
+        let positionMs = following.seeking?.positionMs ?? line.positionMs(at: clock.now)
+        let seconds = ClockSeconds(positionMs: positionMs, durationMs: line.durationMs)
+        guard clockWords?.seconds != seconds else { return }
+        let clocks = bridgeElapsedAndRemaining(positionMs: positionMs, durationMs: line.durationMs)
+        let words = ClockWords(
+            seconds: seconds,
+            played: playedText.text(for: clocks.elapsed),
+            remaining: remainingText.text(for: clocks.remaining)
         )
-        if seconds != shownSeconds {
-            shownSeconds = seconds
-            playedWords = playedText.text(
-                for: bridgeSeekBar(
-                    positionMs: positionMs,
-                    durationMs: line.durationMs,
-                    showRemaining: false
-                )
-                .leading
-            )
-            let remaining = remainingText.text(
-                for: bridgeSeekBar(
-                    positionMs: positionMs,
-                    durationMs: line.durationMs,
-                    showRemaining: true
-                )
-                .leading
-            )
-            remainingWords = line.durationMs == nil ? "" : remaining
-        }
-        show(played: playedWords, remaining: remainingWords)
-        if playedWords != spokenPlayed {
-            spokenPlayed = playedWords
+        if clockWords?.played != words.played {
             slider.value = Float(bar.share ?? 0)
-            slider.accessibilityValue = playedWords
+            slider.accessibilityValue = words.played
         }
+        clockWords = words
+        show(played: words.played, remaining: words.remaining)
     }
 
     private func show(played: String, remaining: String) {
         elapsed.show(played)
         left.show(remaining)
-    }
-
-    /// The time under the finger while it drags.
-    private var draggedMs: Int64? {
-        guard let dragging, let durationMs = line?.durationMs else {
-            return nil
-        }
-        return Int64(dragging * Double(durationMs))
     }
 
     private func share(at point: CGPoint) -> Double {
@@ -286,44 +275,50 @@ final class IosSeekLineView: UIView {
 
     @objc
     private func panned(_ pan: UIPanGestureRecognizer) {
-        guard line?.durationMs != nil else { return }
+        guard let following, var seeking = following.seeking else { return }
         switch pan.state {
         case .began, .changed:
-            dragging = share(at: pan.location(in: self))
+            seeking.dragging = share(at: pan.location(in: self))
+            self.following?.seeking = seeking
             redraw()
         case .ended:
-            drop(at: share(at: pan.location(in: self)))
+            drop(at: share(at: pan.location(in: self)), on: following.line, seeking: seeking)
         default:
-            dragging = nil
+            self.following?.seeking?.dragging = nil
             redraw()
         }
     }
 
     @objc
     private func tapped(_ tap: UITapGestureRecognizer) {
-        guard line?.durationMs != nil else { return }
-        drop(at: share(at: tap.location(in: self)))
+        guard let following, let seeking = following.seeking else { return }
+        drop(at: share(at: tap.location(in: self)), on: following.line, seeking: seeking)
     }
 
     /// Seek to `share` of the track, and keep the fill there until playback
     /// takes the seek.
-    private func drop(at share: Double) {
-        guard let line, let seek = SeekDrop(share: share, on: line, after: dropped)
-        else { return }
-        dropped = seek
-        dragging = nil
+    private func drop(at share: Double, on line: PlaybackLine, seeking: Seeking) {
+        following?.seeking = Seeking(
+            durationMs: seeking.durationMs,
+            dropped: SeekDrop(
+                share: share,
+                on: line,
+                durationMs: seeking.durationMs,
+                after: seeking.dropped
+            )
+        )
         onSeek?(share)
         redraw()
     }
 
     private func adjust(by step: Double) {
-        guard let line, line.durationMs != nil else { return }
+        guard let following, let seeking = following.seeking else { return }
         let from =
-            dropped?.share
+            seeking.dropped?.share
             ?? PlaybackLine.share(
-                positionMs: line.positionMs(at: clock.now),
-                durationMs: line.durationMs
+                positionMs: following.line.positionMs(at: clock.now),
+                durationMs: seeking.durationMs
             )
-        drop(at: min(1, max(0, from + step)))
+        drop(at: min(1, max(0, from + step)), on: following.line, seeking: seeking)
     }
 }

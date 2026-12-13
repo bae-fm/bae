@@ -169,6 +169,20 @@ public struct SeekDrop: Equatable, Sendable {
     public init?(share: Double, on line: PlaybackLine, after earlier: SeekDrop?)
     {
         guard let durationMs = line.durationMs else { return nil }
+        self.init(
+            share: share,
+            on: line,
+            durationMs: durationMs,
+            after: earlier
+        )
+    }
+
+    public init(
+        share: Double,
+        on line: PlaybackLine,
+        durationMs: UInt64,
+        after earlier: SeekDrop?
+    ) {
         subject = line.subject
         self.share = share
         positionMs = Int64(share * Double(durationMs))

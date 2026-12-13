@@ -2,6 +2,27 @@
 //! next read something else.
 
 use super::BridgeDurationClock;
+use bae_util::duration::SeekBarClocks;
+
+/// The clocks of a seek bar that shows elapsed and remaining time together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePositionClocks {
+    pub elapsed: BridgeDurationClock,
+    /// A track of unknown length has no countdown to its end.
+    pub remaining: Option<BridgeDurationClock>,
+}
+
+#[uniffi::export]
+pub fn bridge_elapsed_and_remaining(
+    position_ms: i64,
+    duration_ms: Option<u64>,
+) -> BridgePositionClocks {
+    BridgePositionClocks {
+        elapsed: SeekBarClocks::new(position_ms, duration_ms, false).leading,
+        remaining: duration_ms
+            .map(|duration| SeekBarClocks::new(position_ms, Some(duration), true).leading),
+    }
+}
 
 /// The two clocks a seek bar shows. Mirror of bae-util's `SeekBarClocks`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -67,4 +88,18 @@ pub fn bridge_seek_bar(
         duration_ms,
         show_remaining,
     ))
+}
+
+#[cfg(test)]
+#[test]
+fn two_position_clocks_count_the_pregap_and_leave_an_unknown_end_blank() {
+    let clocks = bridge_elapsed_and_remaining(-1_200, None);
+    assert!(clocks.elapsed.negative);
+    assert_eq!(clocks.elapsed.seconds, 2);
+    assert_eq!(clocks.remaining, None);
+    assert_eq!(bridge_elapsed_and_remaining(-1_200, Some(60_000)).remaining, Some(clocks.elapsed));
+    assert_eq!(
+        bridge_elapsed_and_remaining(1_000, Some(60_000)).remaining,
+        Some(bae_util::duration::DurationClock::remaining(1_000, 60_000))
+    );
 }
