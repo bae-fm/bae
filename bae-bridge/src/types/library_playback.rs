@@ -1,7 +1,6 @@
 use super::{BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeMediaCount};
 use bae_bridge_shared::{
-    BridgeCatalog, BridgeDurationClock, BridgeDurationUnits, BridgeImageRef, BridgeReleaseUpload,
-    BridgeReplacedBy,
+    BridgeDurationClock, BridgeDurationUnits, BridgeImageRef, BridgeReleaseUpload, BridgeReplacedBy,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -53,24 +52,6 @@ pub fn bridge_catalog_site(
         C::Wikidata => S::Wikidata,
         C::AppleMusic | C::Deezer | C::Genius | C::MusikSammler | C::RateYourMusic | C::Spotify => {
             S::Website
-        }
-    }
-}
-
-/// One catalog's key for an entity, whose kind is stated by its containing field. Mirrors
-/// `bae_catalogs::records::MetadataRef`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeMetadataRef {
-    pub catalog: BridgeCatalog,
-    pub key: String,
-}
-
-#[cfg(desktop)]
-impl BridgeMetadataRef {
-    pub(crate) fn from_core(release_ref: bae_catalogs::records::MetadataRef) -> Self {
-        Self {
-            catalog: BridgeCatalog::from_core(release_ref.catalog()),
-            key: release_ref.key().to_string(),
         }
     }
 }

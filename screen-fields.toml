@@ -47,8 +47,6 @@ unread = [
     "BridgeMemberAccess::ProviderAccount.email",
     "BridgeMembership.members",
     "BridgeMetadataProvenance::ExternalRelease.record",
-    "BridgeMetadataRef.catalog",
-    "BridgeMetadataRef.key",
     "BridgeMetadataResult.barcodes",
     "BridgeMetadataResult.facts",
     "BridgeMetadataResult.source",
