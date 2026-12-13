@@ -8,10 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextStyle
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.appearance.ThemeText
 import org.junit.Assert.assertEquals
@@ -77,8 +79,6 @@ class AndroidTextFieldTest {
 
     @Test
     fun aFieldIsAsHighWithAHelperAsWithout() {
-        // The outlined field's label animates: the clock stops and advances by the same amount on every run.
-        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 Column {
@@ -99,7 +99,9 @@ class AndroidTextFieldTest {
             }
         }
 
-        compose.mainClock.advanceTimeBy(CLOCK_STEP_MILLIS)
+        compose.waitUntil(HANG_GUARD_MS) {
+            compose.onAllNodes(hasTestTag("bare") or hasTestTag("helped")).fetchSemanticsNodes().size == 2
+        }
         val bare =
             compose
                 .onNodeWithTag("bare")
@@ -123,5 +125,3 @@ class AndroidTextFieldTest {
         assertEquals(ThemeText.detail.style, small)
     }
 }
-
-private const val CLOCK_STEP_MILLIS = 500L

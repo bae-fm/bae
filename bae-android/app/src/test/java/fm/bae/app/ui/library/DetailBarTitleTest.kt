@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.shots.Covers
 import fm.bae.app.shots.detailsRead
 import fm.bae.app.shots.noAlbumCallbacks
@@ -78,8 +80,6 @@ class DetailBarTitleTest {
         subject: BarSubject,
         page: @Composable (LazyListState) -> Unit,
     ) {
-        // The clock moves only by the frames this test advances, so the layout it reads is the same on every run.
-        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 Covers {
@@ -94,14 +94,13 @@ class DetailBarTitleTest {
                 }
             }
         }
-        compose.mainClock.advanceTimeBy(16)
         compose.onNodeWithTag(BAR_SUBJECT_TAG).assert(readByNoOne)
         val composedAtTop = counter.compositions("BarSubjectTitle")
 
         compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = 0f) }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(500)
-        compose.waitForIdle()
+        compose.waitUntil(HANG_GUARD_MS) {
+            compose.onAllNodes(hasTestTag(BAR_SUBJECT_TAG) and !readByNoOne).fetchSemanticsNodes().isNotEmpty()
+        }
 
         compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsDisplayed().assert(!readByNoOne)
         // The title composes again once, where its strength first passes zero, and not with each frame of the scroll.
