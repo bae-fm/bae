@@ -193,9 +193,7 @@ private struct PinEditor: NSViewRepresentable {
                 return
             }
             let typed = field.stringValue
-            let kept = String(
-                typed.filter { $0.isASCII && $0.isNumber }.prefix(parent.digits)
-            )
+            let kept = airPlayPinText(typed, digits: parent.digits)
             if kept != typed { field.stringValue = kept }
             parent.text = kept
         }

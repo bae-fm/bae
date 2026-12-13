@@ -96,11 +96,11 @@ public struct IosPinField: View {
 
     /// The code as the person types it: ASCII digits, at most as many as the
     /// boxes.
-    private var digitsOnly: Binding<String> {
+    var digitsOnly: Binding<String> {
         Binding(
             get: { code },
             set: { typed in
-                code = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(digits))
+                code = airPlayPinText(typed, digits: digits)
             }
         )
     }

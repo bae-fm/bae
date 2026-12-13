@@ -7,6 +7,7 @@ baekit_swift_library(
         "AccentFocusButtonStyle.swift",
         "AccentFocusRing.swift",
         "AccentTextSelection.swift",
+        "AirPlayPinText.swift",
         "AppAppearance.swift",
         "AppearanceControls.swift",
         "AttributedString+RestoreCodeGroups.swift",
