@@ -31,10 +31,10 @@ import uniffi.bae_bridge_people.BridgeTextRowState
 enum class EditField { NAME, BIO, LINKS }
 
 /** A source menu's corners, the board's card radius. */
-internal val SOURCE_MENU_SHAPE = RoundedCornerShape(ThemeRadius.card)
+val SOURCE_MENU_SHAPE = RoundedCornerShape(ThemeRadius.card)
 
 /** A source menu's shadow: the menu height nearest the board's wide, soft shadow. */
-internal val SOURCE_MENU_ELEVATION = 12.dp
+val SOURCE_MENU_ELEVATION = 12.dp
 
 private val SOURCE_MENU_MAX_WIDTH = 300.dp
 
