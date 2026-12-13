@@ -3,36 +3,70 @@ import BaeKitViews
 import MacComponents
 import SwiftUI
 
-/// A track sheet's caption in the release editor, in the import pane and in
-/// the Edit release sheet alike: its side or disc, its name and the audio it
-/// describes. A FILE reference with no audio bound is chosen from the
-/// caption's amber menu; bound references are changed from the summary's
-/// menu. The place pop-up offers *Ignored*, and each reference offers
-/// binding no audio.
-struct ReleaseSheetCaption: View {
-    @CountsBody(ReleaseSheetCaption.self)
+/// A CUE sheet's caption, the design system's MacImportSheetCaption: the
+/// side or disc the sheet is on, CUE, the sheet's name as a button that
+/// opens it in the viewer, then the audio its FILE lines are bound to. Each
+/// surface gives the sheet and runs its commands.
+struct MacImportSheetCaption: View {
+    @CountsBody(MacImportSheetCaption.self)
     private var countsBody
 
     let sheet: BridgeSheetGroup
     let actions: SheetCaptionActions
 
+    @Environment(\.layoutDirection)
+    private var layoutDirection
+    @State
+    private var hoveringName = false
     @State
     private var hoveringBound = false
 
     var body: some View {
-        MacImportSheetCaption(
-            name: sheet.name,
-            onOpen: { actions.open(sheet.name, sheet.sheetId) },
-            place: {
-                SheetPlaceMenu(
-                    choices: sheet.sideChoices,
-                    assigned: sheet.assigned,
-                    onAssign: { actions.place(sheet.sheetId, $0) }
-                )
-            },
-            audio: { audio }
-        )
+        HStack(spacing: ThemeSpace.related) {
+            SheetPlaceMenu(
+                choices: sheet.sideChoices,
+                assigned: sheet.assigned,
+                onAssign: { actions.place(sheet.sheetId, $0) }
+            )
+            // A format name, so it is not translated.
+            StatusChip(verbatim: "CUE", tone: .accent)
+                .fixedSize()
+            nameButton
+            // The arrow joins the sheet to its audio for the eye; what
+            // follows it says what it is.
+            Text(verbatim: "→")
+                .themeText(.body)
+                .foregroundStyle(Theme.textTertiary)
+                // The arrow points from the sheet to its audio, so it turns
+                // round where the row reads right to left.
+                .scaleEffect(x: layoutDirection == .rightToLeft ? -1 : 1)
+                .fixedSize()
+                .accessibilityHidden(true)
+            audio
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, ThemeSpace.related)
+        // The board's rule is a border, so it takes its own height above the
+        // caption's padding.
+        .padding(.top, ThemeSpace.hairline)
+        .overlay(alignment: .top) { MacHairline() }
         .countsLayout(countsBody)
+    }
+
+    /// The sheet's name opens it in the viewer. It has no layout priority, so
+    /// a long name and a long audio name share a narrow caption's room.
+    private var nameButton: some View {
+        Button {
+            actions.open(sheet.name, sheet.sheetId)
+        } label: {
+            Text(verbatim: sheet.name)
+                .themeText(.mono)
+                .foregroundStyle(.primary)
+                .underline(hoveringName)
+                .cutLine(.fileName)
+        }
+        .buttonStyle(.accentPlain)
+        .onHover { hoveringName = $0 }
     }
 
     private func bind(
@@ -111,29 +145,6 @@ struct ReleaseSheetCaption: View {
         }
         return String(
             localized: "\(reference.fileReference) → \(bound.name)"
-        )
-    }
-}
-
-/// What a track sheet caption's controls do, as its host runs them.
-struct SheetCaptionActions {
-    /// Open the sheet in the viewer: its name, then its file id.
-    let open: (String, String) -> Void
-    /// Put the sheet, by its file id, on a side or disc, or ignore it.
-    let place: (String, BridgeSheetPlace) -> Void
-    /// Bind one of the sheet's FILE lines to an audio file, or to none: the
-    /// sheet's file id, the line's text, then the audio file's id.
-    let bind: (String, String, String?) -> Void
-}
-
-extension ImportMappingActions {
-    /// The import pane's caption actions, which write the candidate's file
-    /// decisions.
-    var sheetCaption: SheetCaptionActions {
-        SheetCaptionActions(
-            open: openDocument,
-            place: setSheetPlace,
-            bind: bindSheet
         )
     }
 }

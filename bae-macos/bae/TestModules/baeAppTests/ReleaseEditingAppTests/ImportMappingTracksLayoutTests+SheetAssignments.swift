@@ -227,7 +227,7 @@ extension ImportMappingTracksLayoutTests {
         _ body: (NSWindow, NSView) async throws -> Value
     ) async throws -> Value {
         try await SnapshotTestSupport.withHostedWindow(
-            ReleaseSheetCaption(
+            MacImportSheetCaption(
                 sheet: sheet,
                 actions: actions(recording: MappingTrackActionRecorder())
                     .sheetCaption

@@ -47,7 +47,6 @@ bae_swift_library(
         "MacHeadingCount.swift",
         "MacHelpTag.swift",
         "MacIconButton.swift",
-        "MacImportSheetCaption.swift",
         "MacInlineMenu.swift",
         "MacLightbox.swift",
         "MacLinkText.swift",

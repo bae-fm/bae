@@ -60,7 +60,7 @@ extension ShotScene {
                 size: size,
                 damage: damage,
                 onOpen: opens ? {} : nil,
-                onPlay: plays ? {} : nil
+                audition: plays ? .play({}) : nil
             )
             .frame(width: 480, alignment: .leading)
         }

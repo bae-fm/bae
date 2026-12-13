@@ -57,7 +57,7 @@ struct MacImportTable: View {
     }
 
     private func sheetCaption(_ sheet: BridgeSheetGroup) -> some View {
-        ReleaseSheetCaption(sheet: sheet, actions: actions.sheetCaption)
+        MacImportSheetCaption(sheet: sheet, actions: actions.sheetCaption)
     }
 
     private func trackRow(_ row: BridgeTrackTableRow) -> some View {
@@ -111,6 +111,12 @@ struct TrackAuditionActions {
     /// Play the library release from the track this id names; `nil` where
     /// the host plays no library track.
     let playTrack: ((String) -> Void)?
+
+    func action(for audition: BridgeFileAudition) -> SourceAudition {
+        audition.previewing
+            ? .stop(stopPreview)
+            : .play { preview(audition.target) }
+    }
 }
 
 extension BridgeMappingFileRow {

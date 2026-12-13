@@ -61,3 +61,26 @@ public struct ImportCommitActions {
         self.viewInLibrary = viewInLibrary
     }
 }
+
+/// What a track sheet caption's controls do, as its host runs them.
+struct SheetCaptionActions {
+    /// Open the sheet in the viewer: its name, then its file id.
+    let open: (String, String) -> Void
+    /// Put the sheet, by its file id, on a side or disc, or ignore it.
+    let place: (String, BridgeSheetPlace) -> Void
+    /// Bind one of the sheet's FILE lines to an audio file, or to none: the
+    /// sheet's file id, the line's text, then the audio file's id.
+    let bind: (String, String, String?) -> Void
+}
+
+extension ImportMappingActions {
+    /// The import pane's caption actions, which write the candidate's file
+    /// decisions.
+    var sheetCaption: SheetCaptionActions {
+        SheetCaptionActions(
+            open: openDocument,
+            place: setSheetPlace,
+            bind: bindSheet
+        )
+    }
+}

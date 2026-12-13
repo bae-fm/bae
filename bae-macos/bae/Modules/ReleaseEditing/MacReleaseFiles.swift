@@ -54,27 +54,19 @@ struct MacReleaseFiles: View {
                 damage: file.damageText,
                 onOpen: file.role == .document
                     ? { onOpenDocument(file.name, file.fileId) } : nil,
-                onPlay: playAction(file),
-                isPlaying: file.audition?.previewing == true
+                audition: file.audition.flatMap {
+                    auditionActions?.action(for: $0)
+                }
             )
         case .sheet(let sheet):
             // Only a Found folder's list holds a sheet, which it lists with
             // the actions that bind it.
             if let sheetActions {
-                ReleaseSheetCaption(
+                MacImportSheetCaption(
                     sheet: sheet,
                     actions: sheetActions
                 )
             }
         }
-    }
-
-    private func playAction(_ file: BridgeMappingFile) -> (() -> Void)? {
-        guard let auditionActions, let audition = file.audition else {
-            return nil
-        }
-        return audition.previewing
-            ? { auditionActions.stopPreview() }
-            : { auditionActions.preview(audition.target) }
     }
 }

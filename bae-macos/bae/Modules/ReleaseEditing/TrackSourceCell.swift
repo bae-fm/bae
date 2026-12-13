@@ -39,21 +39,16 @@ struct TrackSourceCell: View {
     private var playButton: some View {
         switch audition {
         case .preview(let audition):
-            MacAuditionButton(
-                isPlaying: audition.previewing,
+            SourceAuditionButton(
+                audition: actions.action(for: audition),
                 height: Self.auditionLineHeight
-            ) {
-                audition.previewing
-                    ? actions.stopPreview() : actions.preview(audition.target)
-            }
+            )
         case .libraryTrack:
             if let playTrack = actions.playTrack {
-                MacAuditionButton(
-                    isPlaying: false,
+                SourceAuditionButton(
+                    audition: .play { playTrack(trackId) },
                     height: Self.auditionLineHeight
-                ) {
-                    playTrack(trackId)
-                }
+                )
             }
         case .unsaved:
             // A track a save adds plays nothing yet; its column stays, so

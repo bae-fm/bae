@@ -2,7 +2,6 @@ import BaeKit
 import SwiftUI
 
 @testable import Fixtures
-@testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotStaging
 @testable import ShotsHarness
@@ -17,23 +16,23 @@ extension ShotScene {
             height: 110
         ) {
             VStack(alignment: .leading, spacing: 0) {
-                ReleaseSheetCaption(
+                MacImportSheetCaption(
                     sheet: PreviewData.fieldRecordingsSheet(
                         1,
                         bound: .describes(
                             container: PreviewData.fieldRecordingsContainer
                         )
                     ),
-                    actions: inertMappingActions().sheetCaption
+                    actions: captionActions
                 )
-                ReleaseSheetCaption(
+                MacImportSheetCaption(
                     sheet: PreviewData.fieldRecordingsSheet(
                         2,
                         bound: .unresolved(
                             requested: ["Field Recordings CD2.flac"]
                         )
                     ),
-                    actions: inertMappingActions().sheetCaption
+                    actions: captionActions
                 )
             }
             .frame(width: 580, alignment: .leading)
@@ -54,6 +53,12 @@ extension ShotScene {
             bound: true
         ),
     ]
+
+    private static let captionActions = SheetCaptionActions(
+        open: { _, _ in },
+        place: { _, _ in },
+        bind: { _, _, _ in }
+    )
 
     private static let longAudioName =
         "A very long source filename that must remain inside its column.flac"
@@ -93,9 +98,9 @@ extension ShotScene {
             sideChoices: BridgeSheetSideChoice.discs(2)
         )
         return component(id, width: width, height: 40) {
-            ReleaseSheetCaption(
+            MacImportSheetCaption(
                 sheet: sheet,
-                actions: inertMappingActions().sheetCaption
+                actions: captionActions
             )
             .frame(width: width, alignment: .leading)
         }

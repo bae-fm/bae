@@ -1,10 +1,6 @@
 import BaeKit
 import Foundation
 
-/// Reading a candidate's files by the role core proposed for each of them. The
-/// role and the sheet↔audio binding cross the bridge as typed values: nothing
-/// here decides a file's job, and nothing infers a pairing from a filename.
-
 extension BridgeSheetBindingOffer {
     /// Why a file can't back the sheet, in the user's language; nil when it
     /// can. Core decides both the refusal and its wording — the picker only

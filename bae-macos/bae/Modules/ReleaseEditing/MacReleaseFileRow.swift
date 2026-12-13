@@ -5,8 +5,8 @@ import SwiftUI
 /// One file of a release on one line: its name in mono, the damage after the
 /// name in the warning colour behind the warning glyph when the file is
 /// damaged, and its size at the right. Given `onOpen`, the whole line is one
-/// button that opens the file. Given `onPlay`, an audio file's Play button
-/// sits before the size, and a Stop button replaces it while `isPlaying`.
+/// button that opens the file. An audition puts its Play or Stop button
+/// before the size.
 struct MacReleaseFileRow: View {
     @CountsBody(MacReleaseFileRow.self)
     private var countsBody
@@ -15,8 +15,7 @@ struct MacReleaseFileRow: View {
     let size: String
     var damage: String?
     var onOpen: (() -> Void)?
-    var onPlay: (() -> Void)?
-    var isPlaying = false
+    var audition: SourceAudition?
 
     var body: some View {
         Group {
@@ -51,8 +50,8 @@ struct MacReleaseFileRow: View {
                 .fixedSize()
             }
             Spacer(minLength: 0)
-            if let onPlay {
-                MacAuditionButton(isPlaying: isPlaying, action: onPlay)
+            if let audition {
+                SourceAuditionButton(audition: audition)
             }
             Text(size)
                 .themeText(.cell)
