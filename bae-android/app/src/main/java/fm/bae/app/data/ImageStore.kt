@@ -7,7 +7,7 @@ import android.util.LruCache
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.exifinterface.media.ExifInterface
 import fm.bae.app.BaeLogger
-import fm.bae.app.peopleArea
+import fm.bae.app.OpenLibraryHandle
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -17,7 +17,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgePictureTurn
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeGallerySource
@@ -164,7 +163,7 @@ class ImageStore(
      *  test can see where decodes run. */
     private val decode: (ByteArray, DecodeSize) -> Bitmap? = ::decodeBytes,
 ) {
-    constructor(handle: AppHandleInterface) : this(
+    constructor(handle: OpenLibraryHandle) : this(
         fetchLibraryImageBytes = { image, pixels -> handle.fetchLibraryImageBytes(image, pixels) },
         fetchReleaseImageBytes = { releaseId, source, pixels ->
             handle.fetchReleaseImageBytes(releaseId, source, pixels)

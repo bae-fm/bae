@@ -1,10 +1,9 @@
 package fm.bae.app.data
 
-import fm.bae.app.peopleArea
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
@@ -97,14 +96,14 @@ private class BridgeDetailRead<Id, Value>(
 }
 
 /**
- * Narrow projection of [AppHandleInterface] for library browse and detail live queries.
+ * Opens the library's live browse and detail queries through [OpenLibraryHandle].
  * Image bytes are not here: every image in the app resolves through
  * [fm.bae.app.data.ImageStore], which owns their caching too.
  * Mirrors the macOS `Library` domain service.
  */
 @Suppress("TooManyFunctions")
 class Library(
-    private val handle: AppHandleInterface,
+    private val handle: OpenLibraryHandle,
 ) {
     /** The album grid under one sort and grouping: its view and count, each a live read of its own. */
     fun albumList(

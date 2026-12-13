@@ -1,10 +1,9 @@
 package fm.bae.app.data
 
-import fm.bae.app.peopleArea
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
@@ -24,7 +23,7 @@ import uniffi.bae_bridge_shared.BridgeListedTrack
  * row at its first place, and each list's count.
  */
 class PagedLists(
-    private val handle: AppHandleInterface,
+    private val handle: OpenLibraryHandle,
 ) {
     /**
      * The reads of [list] a media browser shows a page at a time, taking each page's rows out of the variant of

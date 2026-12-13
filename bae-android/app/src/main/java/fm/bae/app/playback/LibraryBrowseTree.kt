@@ -3,13 +3,12 @@ package fm.bae.app.playback
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import fm.bae.app.BaeLogger
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.data.PagedLists
-import fm.bae.app.peopleArea
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSortField
 import uniffi.bae_bridge.BridgeComposerSummary
@@ -84,7 +83,7 @@ class LibraryBrowseTree<Owner : Any>(
      * The open library's handle. The tree makes one-time reads on it and opens its live list queries through
      * [lists].
      */
-    private val handle: AppHandleInterface,
+    private val handle: OpenLibraryHandle,
     private val labels: () -> BrowseLabels,
     private val nodes: BrowseNodeFactory,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),

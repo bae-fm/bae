@@ -11,6 +11,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeLibraryClosing
+import uniffi.bae_bridge_people.BridgePeople
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -57,12 +58,6 @@ class CoreWaitsTest {
      */
     @Test
     fun theCountedHandleRunsEachCallThatThrowsBeforeItReturns() {
-        val throwing =
-            AppHandle::class.java.declaredMethods
-                .filter { it.exceptionTypes.isNotEmpty() && it.parameterTypes.lastOrNull() != Continuation::class.java }
-                .map { it.name }
-                .toSet()
-
         assertEquals(
             "each call the counted handle runs itself",
             setOf(
@@ -73,15 +68,24 @@ class CoreWaitsTest {
                 "subscribeAdminChanges",
                 "subscribeInvite",
                 "subscribeListCount",
-                // The bindings' name of subscribeListView, whose ULong arguments the JVM mangles.
-                "subscribeListView-ZFynlJw",
+                "subscribeListView",
                 "subscribeMember",
-                "subscribePersonShownText",
                 "subscribeWaitingJoinRequest",
             ),
-            throwing,
+            throwingCalls(AppHandle::class.java),
+        )
+        assertEquals(
+            "each synchronous people call that can throw",
+            setOf("subscribeListCount", "subscribeListView", "subscribePersonShownText"),
+            throwingCalls(BridgePeople::class.java),
         )
     }
+
+    private fun throwingCalls(type: Class<*>): Set<String> =
+        type.declaredMethods
+            .filter { it.exceptionTypes.isNotEmpty() && it.parameterTypes.lastOrNull() != Continuation::class.java }
+            .map { it.name.substringBefore('-') }
+            .toSet()
 
     @Test
     fun aCallThatReturnsAtOnceEndsItsCount() {

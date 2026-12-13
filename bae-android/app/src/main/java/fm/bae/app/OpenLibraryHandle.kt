@@ -14,10 +14,6 @@ interface OpenLibraryHandle :
     val peopleArea: BridgePeopleInterface get() = people()
 }
 
-/** The session's people calls, or the bridge's when a caller uses its handle directly. */
-val AppHandleInterface.peopleArea: BridgePeopleInterface
-    get() = (this as? OpenLibraryHandle)?.peopleArea ?: people()
-
 /** The bridge's own [AppHandle] as the [OpenLibraryHandle] an open library owns. */
 class BridgeLibraryHandle(
     handle: AppHandle,

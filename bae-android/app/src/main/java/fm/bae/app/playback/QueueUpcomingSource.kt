@@ -1,6 +1,7 @@
 package fm.bae.app.playback
 
 import fm.bae.app.BaeLogger
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.data.Library
 import fm.bae.app.data.ListReads
 import fm.bae.app.data.OpenList
@@ -9,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeQueueEntry
@@ -22,7 +22,7 @@ private val logger = BaeLogger("bae.QueueUpcoming")
 class QueueUpcomingSource(
     val reads: (shuffled: Boolean) -> ListReads<BridgeQueueEntry>,
 ) {
-    constructor(handle: AppHandleInterface) : this(reads = { shuffled -> Library(handle).upcomingList(shuffled) })
+    constructor(handle: OpenLibraryHandle) : this(reads = { shuffled -> Library(handle).upcomingList(shuffled) })
 }
 
 /** The context's tracks after the playing one, in the order the lane reads in. */

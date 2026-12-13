@@ -13,6 +13,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import fm.bae.app.BaeLogger
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.fastvalues.LatestStream
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeLoadingTrack
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeNowPlayingTrack
@@ -56,7 +56,7 @@ private val logger = BaeLogger(TAG)
 @Suppress("TooManyFunctions")
 class BaeCorePlayer(
     applicationLooper: Looper,
-    private val appHandle: AppHandleInterface,
+    private val appHandle: OpenLibraryHandle,
     private val system: PlaybackSystem,
     /** The credit line in the person's language, for the media session's artist. */
     private val creditLineText: (BridgeCreditLine) -> String,
