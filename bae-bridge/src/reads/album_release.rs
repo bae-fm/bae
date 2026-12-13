@@ -3,7 +3,7 @@
 
 use crate::types::BridgeAlbumDetailRequest;
 use crate::types::{BridgeReleaseName, BridgeReleasePlayability};
-use bae_bridge_shared::{BridgeDurationUnits, BridgeFactTerm, BridgeImageRef, BridgePressingFacts};
+use bae_bridge_shared::{BridgeDurationUnits, BridgeImageRef, BridgePressingFacts};
 use bae_records::records::release_detail::{
     AlbumPageRelease, DbAlbumPageRelease, ReleaseAlbumFacts,
 };
