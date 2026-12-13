@@ -4,20 +4,21 @@ import BaeKitServices
 import MacServices
 
 extension TrackPlaylistChoices {
-    /// The playlists a track's menu can add to, from `targets`, and what
+    /// The playlists a track's menu can add to, from the library's reads, and what
     /// choosing one does: it adds the tracks picked in `list` to the end of
     /// the playlist, or starts a playlist with them. When a write fails,
     /// `uiStore` shows the error.
+    @MainActor
     public static func of(
-        targets: BridgePlaylistAddTargets?,
-        canCreate: Bool,
+        projections: LibraryProjectionStore?,
         list: BridgeTrackList,
         library: Library,
         uiStore: UiStore
     ) -> TrackPlaylistChoices {
         TrackPlaylistChoices(
-            targets: targets,
-            canCreate: canCreate,
+            targets: projections?.playlistAddTargets.value,
+            targetCount: projections?.playlistAddTargetCount.value,
+            canCreate: projections?.canCreatePlaylist.value == true,
             onAdd: { trackIds, playlistId in
                 addToPlaylist(
                     trackIds: trackIds,

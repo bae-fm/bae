@@ -14,8 +14,8 @@ import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
-import uniffi.bae_bridge.BridgePlaylistAddTargets
-import uniffi.bae_bridge.BridgePlaylistList
+import uniffi.bae_bridge.BridgePlaylistCard
+import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncIndicator
@@ -34,6 +34,7 @@ import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.PlaylistAddTargetsSubscription
+import uniffi.bae_bridge.PlaylistCountSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
 import uniffi.bae_bridge.RecordedStorageSubscription
 import uniffi.bae_bridge.SyncIndicatorSubscription
@@ -319,9 +320,9 @@ internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(NoHandl
 
 /** A playlists read that delivers nothing: a page that only needs to open it, and never closes it, shows no playlists. */
 internal class FakePlaylistsSubscription : PlaylistsSubscription(NoHandle) {
-    private val events = Channel<BridgePlaylistList>(Channel.UNLIMITED)
+    private val events = Channel<List<BridgePlaylistListRow>>(Channel.UNLIMITED)
 
-    override suspend fun next(): BridgePlaylistList = events.receive()
+    override suspend fun next(): List<BridgePlaylistListRow> = events.receive()
 
     override suspend fun cancel() {
         events.close(BridgeException.Cancelled())
@@ -334,9 +335,9 @@ internal class FakePlaylistsSubscription : PlaylistsSubscription(NoHandle) {
 
 /** A read of the person's own playlists that delivers nothing, as [FakePlaylistsSubscription] does. */
 internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscription(NoHandle) {
-    private val events = Channel<BridgePlaylistAddTargets>(Channel.UNLIMITED)
+    private val events = Channel<List<BridgePlaylistCard>>(Channel.UNLIMITED)
 
-    override suspend fun next(): BridgePlaylistAddTargets = events.receive()
+    override suspend fun next(): List<BridgePlaylistCard> = events.receive()
 
     override suspend fun cancel() {
         events.close(BridgeException.Cancelled())
@@ -344,6 +345,21 @@ internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscripti
 
     override fun close() {
         events.close(BridgeException.Cancelled())
+    }
+}
+
+/** A count subscription whose caller supplies the count answers. */
+internal class FakePlaylistCountSubscription(
+    private val answers: Channel<ULong> = Channel(Channel.UNLIMITED),
+) : PlaylistCountSubscription(NoHandle) {
+    override suspend fun next(): ULong = answers.receive()
+
+    override suspend fun cancel() {
+        close()
+    }
+
+    override fun close() {
+        answers.close(BridgeException.Cancelled())
     }
 }
 

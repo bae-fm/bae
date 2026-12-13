@@ -44,7 +44,7 @@ public struct PlaylistsScreenContainer: View {
                                 retry: retry
                             )
                         case .read(let list):
-                            canCreateRead(list)
+                            countRead(list)
                         }
                     }
                     .environment(\.iosScreenRemainingHeight, screen.size.height)
@@ -61,9 +61,26 @@ public struct PlaylistsScreenContainer: View {
         .countsLayout(countsBody)
     }
 
-    /// `playlists` with the New playlist button, which shows once the
+    private func countRead(_ list: [BridgePlaylistListRow]) -> some View {
+        LiveReadContainer(open: { library.playlistReads.playlistCount(false) }) { state, retry in
+            switch state {
+            case .reading:
+                EmptyView()
+            case .failed(let error):
+                DetailReadFailure(
+                    title: Text("Could not load your playlists"),
+                    error: error,
+                    retry: retry
+                )
+            case .read(let count):
+                canCreateRead(list, count: count)
+            }
+        }
+    }
+
+    /// The playlists with the New playlist button, which shows once the
     /// person's read of whether they can make a playlist has answered.
-    private func canCreateRead(_ list: BridgePlaylistList) -> some View {
+    private func canCreateRead(_ list: [BridgePlaylistListRow], count: UInt64) -> some View {
         LiveReadContainer(open: library.playlistReads.canCreatePlaylist) { state, retry in
             switch state {
             case .reading:
@@ -75,14 +92,16 @@ public struct PlaylistsScreenContainer: View {
                     retry: retry
                 )
             case .read(let canCreate):
-                content(list, canCreate: canCreate)
+                content(list, count: count, canCreate: canCreate)
             }
         }
     }
 
     @ViewBuilder
-    private func content(_ list: BridgePlaylistList, canCreate: Bool) -> some View {
-        if list.count == 0 {
+    private func content(_ list: [BridgePlaylistListRow], count: UInt64, canCreate: Bool)
+        -> some View
+    {
+        if count == 0 {
             if canCreate {
                 IosContentUnavailable(Text("No playlists yet")) { newPlaylist }
                     .iosFillsScreen()
@@ -94,16 +113,9 @@ public struct PlaylistsScreenContainer: View {
         }
         else {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(list.playlists, id: \.playlist.id) { row in
-                    let playlist = row.playlist
-                    IosLibraryRow(
-                        title: playlist.name,
-                        subtitle: FactList.joined([
-                            playlist.trackCount.localizedLine, playlist.sharing.label,
-                        ]),
-                        art: .playlist(playlist.cover)
-                    ) {
-                        open(.playlist(id: playlist.id))
+                ForEach(list, id: \.playlist.id) { row in
+                    PlaylistCardRow(playlist: row.playlist) {
+                        open(.playlist(id: row.playlist.id))
                     }
                 }
                 if canCreate {
@@ -117,5 +129,25 @@ public struct PlaylistsScreenContainer: View {
 
     private var newPlaylist: some View {
         IosButton(Text("New playlist"), kind: .tinted) { creating = true }
+    }
+}
+
+struct PlaylistCardRow: View {
+    @CountsBody(PlaylistCardRow.self)
+    private var countsBody
+
+    let playlist: BridgePlaylistCard
+    let action: () -> Void
+
+    var body: some View {
+        IosLibraryRow(
+            title: playlist.name,
+            subtitle: FactList.joined([
+                playlist.trackCount.localizedLine, playlist.sharing.label,
+            ]),
+            art: .playlist(playlist.cover),
+            action: action
+        )
+        .countsLayout(countsBody)
     }
 }

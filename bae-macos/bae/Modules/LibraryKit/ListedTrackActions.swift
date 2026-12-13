@@ -187,9 +187,7 @@ private struct InstallsListedTrackActions: ViewModifier {
             },
             playlists: { list in
                 .of(
-                    targets: libraryProjections?.playlistAddTargets.value,
-                    canCreate: libraryProjections?.canCreatePlaylist.value
-                        == true,
+                    projections: libraryProjections,
                     list: list,
                     library: library,
                     uiStore: uiStore

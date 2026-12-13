@@ -34,8 +34,8 @@ fun EditPlaylistDialog(
     nameIsBlank: (String) -> Boolean = ::enteredNameIsBlank,
 ) {
     val scope = rememberScreenScope()
-    var name by remember { mutableStateOf(playlist.name) }
-    var sharing by remember { mutableStateOf(playlist.sharing) }
+    var name by remember { mutableStateOf(playlist.card.name) }
+    var sharing by remember { mutableStateOf(playlist.card.sharing) }
     var error by remember { mutableStateOf<DisplayError?>(null) }
     var saving by remember { mutableStateOf(false) }
     AndroidDialog(
@@ -57,11 +57,11 @@ fun EditPlaylistDialog(
                         var saved = false
                         performBridgeAction(
                             logger = logger,
-                            operation = "edit playlist ${playlist.id}",
+                            operation = "edit playlist ${playlist.card.id}",
                             errors = session.errors,
                             showError = { error = it },
                         ) {
-                            session.appHandle.editPlaylist(playlist.id, name, sharing)
+                            session.appHandle.editPlaylist(playlist.card.id, name, sharing)
                             saved = true
                         }
                         saving = false

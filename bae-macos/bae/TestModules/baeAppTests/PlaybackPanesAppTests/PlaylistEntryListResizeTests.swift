@@ -45,9 +45,16 @@ struct PlaylistEntryListResizeTests {
     static func head() -> BridgePlaylistHead {
         BridgePlaylistHead(
             summary: BridgePlaylistSummary(
-                id: "playlist-0",
-                name: "Playlist Name",
-                sharing: .private,
+                card: BridgePlaylistCard(
+                    id: "playlist-0",
+                    name: "Playlist Name",
+                    sharing: .private,
+                    trackCount: BridgeCountLabel(
+                        key: "core.library.track_count",
+                        count: 6
+                    ),
+                    cover: .grid(covers: [])
+                ),
                 owner: BridgeMemberRef(
                     member: "member-0",
                     name: "Member Name",
@@ -56,12 +63,7 @@ struct PlaylistEntryListResizeTests {
                 ),
                 yours: true,
                 headerSharing: .private,
-                trackCount: BridgeCountLabel(
-                    key: "core.library.track_count",
-                    count: 6
-                ),
-                totalDuration: nil,
-                cover: .grid(covers: [])
+                totalDuration: nil
             ),
             empty: false
         )

@@ -5,6 +5,7 @@ import uniffi.bae_bridge.BridgeInsertPlace
 import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.PlaylistAddTargetsSubscription
+import uniffi.bae_bridge.PlaylistCountSubscription
 import uniffi.bae_bridge.PlaylistEntriesSubscription
 import uniffi.bae_bridge.PlaylistHeadSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
@@ -90,4 +91,6 @@ internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
     override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription = FakeCanCreatePlaylistSubscription()
 
     override fun subscribePlaylists(): PlaylistsSubscription = FakePlaylistsSubscription()
+
+    override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription = FakePlaylistCountSubscription()
 }

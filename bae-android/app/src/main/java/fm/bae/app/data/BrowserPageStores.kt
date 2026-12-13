@@ -225,10 +225,10 @@ class BrowserPageStores(
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)
     val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope)
-    val playlists = PlaylistListingStore(library::playlists, { it.count }, appContext, errors, scope)
+    val playlists = PlaylistListingStore(library::playlists, library::playlistCount, appContext, errors, scope)
 
     /** The person's own playlists, which Add to playlist's sheet reads while it shows. */
-    val playlistAddTargets = PlaylistListingStore(library::playlistAddTargets, { it.count }, appContext, errors, scope)
+    val playlistAddTargets = LiveValueStore(library::playlistAddTargets, scope)
 
     /** Whether the person can make a playlist, which every view with a create control reads. */
     val canCreatePlaylist = LiveValueStore(library::canCreatePlaylist, scope)

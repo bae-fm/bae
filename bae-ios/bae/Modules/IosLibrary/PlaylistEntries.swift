@@ -76,15 +76,15 @@ struct PlaylistEntries<Notice: View>: View {
         return VStack(spacing: 0) {
             notice
             IosPlaylistHeader(
-                name: summary.name,
+                name: summary.card.name,
                 owner: summary.owner,
                 facts: FactList.joined([
-                    summary.trackCount.localizedLine, summary.totalDuration?.text,
+                    summary.card.trackCount.localizedLine, summary.totalDuration?.text,
                 ]),
                 sharing: summary.headerSharing,
-                cover: summary.cover
+                cover: summary.card.cover
             ) {
-                playback.playPlaylist(summary.id, nil, false)
+                playback.playPlaylist(summary.card.id, nil, false)
             }
         }
         // The notice and the head scroll away together, so the bar's title
@@ -113,7 +113,7 @@ struct PlaylistEntries<Notice: View>: View {
                     remove(entry.positionId)
                 } : nil,
             tap: .plays {
-                playback.playPlaylist(head.summary.id, entry.positionId, false)
+                playback.playPlaylist(head.summary.card.id, entry.positionId, false)
             }
         )
         .accessibilityActions {
@@ -162,7 +162,7 @@ struct PlaylistEntries<Notice: View>: View {
     /// returns.
     private func hold(_ order: [String], writing positionId: String, to place: BridgeEntryPlace) {
         let writes = library.playlistWrites
-        let playlistId = head.summary.id
+        let playlistId = head.summary.card.id
         pending = PendingMove(order: order, entry: positionId)
         Task {
             do {
@@ -178,7 +178,7 @@ struct PlaylistEntries<Notice: View>: View {
 
     private func remove(_ positionId: String) {
         let writes = library.playlistWrites
-        let playlistId = head.summary.id
+        let playlistId = head.summary.card.id
         messages.perform("remove entry \(positionId) from playlist \(playlistId)") {
             try await writes.removeEntry(playlistId, positionId)
         }

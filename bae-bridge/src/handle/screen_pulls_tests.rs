@@ -188,9 +188,13 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
             .can_create
     );
     let playlists = handle.subscribe_playlists();
-    assert!(pull_until(&handle, || Box::pin(playlists.clone().next()), |_| true).count == 0);
+    assert!(pull_until(&handle, || Box::pin(playlists.clone().next()), |_| true).is_empty());
     let targets = handle.subscribe_playlist_add_targets();
-    assert!(pull_until(&handle, || Box::pin(targets.clone().next()), |_| true).count == 0);
+    assert!(pull_until(&handle, || Box::pin(targets.clone().next()), |_| true).is_empty());
+    for own in [false, true] {
+        let count = handle.subscribe_playlist_count(own);
+        assert_eq!(pull_until(&handle, || Box::pin(count.clone().next()), |_| true), 0);
+    }
 
     handle.runtime.block_on(name.clone().cancel()).unwrap();
     assert!(matches!(

@@ -22,10 +22,10 @@ struct MacPlaylistHeader: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: ThemeSpace.edge) {
-            PlaylistPicture(cover: summary.cover, size: Self.pictureSize)
+            PlaylistPicture(cover: summary.card.cover, size: Self.pictureSize)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.cover))
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                Text(summary.name)
+                Text(summary.card.name)
                     .themeText(.title)
                     .lineLimit(2)
                 MacPersonTag(person: summary.owner, strong: true)
@@ -33,12 +33,16 @@ struct MacPlaylistHeader: View {
                     .padding(.top, ThemeSpace.inline)
                 HStack(spacing: ThemeSpace.related) {
                     MacButton("Play", kind: .primary) {
-                        playback.playPlaylist(summary.id, nil, false)
+                        playback.playPlaylist(summary.card.id, nil, false)
                     }
                     MacMoreMenu(look: .boxed, label: Text("Playlist options")) {
                         PlaylistOptionsMenu(
                             onShuffle: {
-                                playback.playPlaylist(summary.id, nil, true)
+                                playback.playPlaylist(
+                                    summary.card.id,
+                                    nil,
+                                    true
+                                )
                             },
                             owner: summary.yours
                                 ? PlaylistOptionsMenu.OwnerActions(
@@ -61,7 +65,7 @@ struct MacPlaylistHeader: View {
         HStack(spacing: ThemeSpace.compact) {
             Text(
                 FactList.joined([
-                    summary.trackCount.localizedLine,
+                    summary.card.trackCount.localizedLine,
                     summary.totalDuration?.text,
                 ])
             )

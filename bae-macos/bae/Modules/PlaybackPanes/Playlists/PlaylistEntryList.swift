@@ -72,7 +72,7 @@ struct PlaylistEntryList: View {
                     number: held == nil ? entry.number : nil,
                     lift: reorder.lifted?.entry.positionId == entry.positionId
                         ? .lifted : .resting,
-                    list: .playlist(playlistId: head.summary.id),
+                    list: .playlist(playlistId: head.summary.card.id),
                     drags: !canChange,
                     play: { play(entry) },
                     remove: canChange ? { remove(entry) } : nil

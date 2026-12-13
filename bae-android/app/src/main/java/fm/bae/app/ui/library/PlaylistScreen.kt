@@ -70,7 +70,7 @@ fun PlaylistScreen(
     val entriesQuery by session.libraryQueries.playlistEntries.state
         .collectAsState()
     // The head query is one shared slot that still holds the previous playlist right after navigation.
-    val head = headQuery.answer?.takeIf { it.summary.id == playlistId }
+    val head = headQuery.answer?.takeIf { it.summary.card.id == playlistId }
     val entries = entriesQuery.answer
     DisposableEffect(playlistId, session) {
         session.libraryQueries.showPlaylist(playlistId)
@@ -96,7 +96,7 @@ fun PlaylistScreen(
         modifier = modifier.countsLayout("PlaylistScreen"),
     ) { listState ->
         PageDeletionShown(deletion) { playlist, onConfirm, onDismiss ->
-            DeletePlaylistDialog(name = playlist.name, onConfirm = onConfirm, onDismiss = onDismiss)
+            DeletePlaylistDialog(name = playlist.card.name, onConfirm = onConfirm, onDismiss = onDismiss)
         }
         if (editing && head != null) {
             EditPlaylistDialog(session = session, playlist = head.summary, onDismiss = { editing = false })
@@ -140,7 +140,7 @@ private fun PlaylistBarMenu(
 ) {
     val owner = if (summary.yours) PlaylistOwnerActions(onEdit, onDelete = { deletion.ask(summary) }) else null
     PlaylistOptionsMenu(onShuffle = {
-        session.playPlaylist(summary.id, null, shuffle = true)
+        session.playPlaylist(summary.card.id, null, shuffle = true)
     }, owner = owner, modifier = Modifier.countsLayout("PlaylistBarMenu"))
 }
 
@@ -164,7 +164,7 @@ internal fun PlaylistPage(
     entries: List<BridgePlaylistEntryRow>,
     listState: LazyListState,
 ) {
-    val playlistId = head.summary.id
+    val playlistId = head.summary.card.id
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     PlaylistContent(
         head = head,
@@ -235,10 +235,10 @@ fun AndroidPlaylistHeader(
     val context = LocalContext.current
     Box(modifier = Modifier.padding(ThemeSpace.edge).countsLayout("AndroidPlaylistHeader")) {
         AndroidPageHead(
-            title = summary.name,
+            title = summary.card.name,
             picture = {
                 PlaylistPicture(
-                    cover = summary.cover,
+                    cover = summary.card.cover,
                     cornerRadius = ThemeRadius.cover,
                     modifier = Modifier.size(HEAD_PICTURE_SIZE),
                 )
@@ -257,7 +257,7 @@ fun AndroidPlaylistHeader(
                         text =
                             context.factsLine(
                                 listOfNotNull(
-                                    context.coreString(summary.trackCount),
+                                    context.coreString(summary.card.trackCount),
                                     summary.headerSharing?.let { stringResource(it.labelRes()) },
                                 ),
                             ),

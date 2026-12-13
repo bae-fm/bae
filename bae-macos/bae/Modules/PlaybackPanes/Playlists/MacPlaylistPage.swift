@@ -50,7 +50,7 @@ struct MacPlaylistPage: View {
                         head: head,
                         play: { entry in
                             playback.playPlaylist(
-                                head.summary.id,
+                                head.summary.card.id,
                                 entry.positionId,
                                 false
                             )
@@ -88,7 +88,7 @@ struct MacPlaylistPage: View {
             )
         }
         .macAlert(item: $deleting) { playlist in
-            DeletePlaylistConfirmation.alert(name: playlist.name) {
+            DeletePlaylistConfirmation.alert(name: playlist.card.name) {
                 delete(playlist)
             }
         }
@@ -121,8 +121,8 @@ struct MacPlaylistPage: View {
         let uiStore = uiStore
         Task {
             do {
-                try await library.playlistWrites.delete(playlist.id)
-                uiStore.closePlaylist(playlist.id)
+                try await library.playlistWrites.delete(playlist.card.id)
+                uiStore.closePlaylist(playlist.card.id)
             }
             catch {
                 uiStore.showError(error)
@@ -139,7 +139,7 @@ struct MacPlaylistPage: View {
         Task {
             do {
                 try await library.playlistWrites.removeEntry(
-                    playlist.id,
+                    playlist.card.id,
                     entry.positionId
                 )
             }
@@ -164,7 +164,7 @@ struct MacPlaylistPage: View {
             uiStore: uiStore
         ) {
             try await library.playlistWrites.insertTracks(
-                playlist.id,
+                playlist.card.id,
                 $0,
                 place
             )
@@ -180,7 +180,7 @@ struct MacPlaylistPage: View {
     ) async {
         do {
             try await library.playlistWrites.moveEntry(
-                playlist.id,
+                playlist.card.id,
                 positionId,
                 place
             )

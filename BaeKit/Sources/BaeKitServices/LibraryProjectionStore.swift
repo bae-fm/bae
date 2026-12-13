@@ -51,11 +51,15 @@ public final class LibraryProjectionStore {
     /// `activatePlaylists()` until the library closes: the Playlists view's
     /// list.
     public internal(set) var playlists =
-        LibraryProjectionState<BridgePlaylistList>()
+        LibraryProjectionState<[BridgePlaylistListRow]>()
     /// The person's own playlists, read beside `playlists`: the targets of a
     /// track's Add to playlist menu.
     public internal(set) var playlistAddTargets =
-        LibraryProjectionState<BridgePlaylistAddTargets>()
+        LibraryProjectionState<[BridgePlaylistCard]>()
+    public internal(set) var playlistCount = LibraryProjectionState<UInt64>()
+    public internal(set) var playlistAddTargetCount = LibraryProjectionState<
+        UInt64
+    >()
     /// Whether the person can make a playlist, read beside `playlists`.
     public internal(set) var canCreatePlaylist =
         LibraryProjectionState<Bool>()
@@ -78,10 +82,15 @@ public final class LibraryProjectionStore {
     var playlistEntriesReader: DetailReader<[BridgePlaylistEntryRow]>?
     @ObservationIgnored
     var playlistDeliveries:
-        ScreenSubscription<PulledValues<BridgePlaylistList>>?
+        ScreenSubscription<PulledValues<[BridgePlaylistListRow]>>?
     @ObservationIgnored
     var playlistAddTargetDeliveries:
-        ScreenSubscription<PulledValues<BridgePlaylistAddTargets>>?
+        ScreenSubscription<PulledValues<[BridgePlaylistCard]>>?
+    @ObservationIgnored
+    var playlistCountDeliveries: ScreenSubscription<PulledValues<UInt64>>?
+    @ObservationIgnored
+    var playlistAddTargetCountDeliveries:
+        ScreenSubscription<PulledValues<UInt64>>?
     @ObservationIgnored
     var canCreatePlaylistDeliveries: ScreenSubscription<PulledValues<Bool>>?
     /// The one live search the search field drives while it is open, and

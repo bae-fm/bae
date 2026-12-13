@@ -13,9 +13,9 @@ struct EditPlaylistSheetState: Identifiable {
     var error: DisplayError?
 
     init(_ playlist: BridgePlaylistSummary) {
-        playlistId = playlist.id
-        name = playlist.name
-        sharing = playlist.sharing
+        playlistId = playlist.card.id
+        name = playlist.card.name
+        sharing = playlist.card.sharing
     }
 }
 

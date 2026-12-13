@@ -10,14 +10,23 @@ coven::fragment!(
 "#
 );
 
-// Each playlist's owner, whether this device's person made
-// it, how many entries it has, how long their tracks play, and the covers of
+// Whether the person using this device made each playlist.
+coven::fragment!(
+    PlaylistOwnership complete { yours: bool },
+    r#"
+    SELECT pl.id AS playlist_id,
+           COALESCE(pl.profile_id = (SELECT self.own_member
+                                    FROM @crate::profiles::playlist_fragments::SelfMember AS self), 0) AS yours
+    FROM playlists AS pl
+"#
+);
+
+// Each playlist's owner, how many entries it has, how long their tracks play, and the covers of
 // the first four different releases its entries are on, in entry order.
 coven::fragment!(
     PlaylistFacts complete {
         profile_id: coven::MemberId,
         audience: coven::Audience,
-        yours: bool,
         track_count: u64,
         total_duration_ms: u64,
         struct PlaylistCoverDocument { release_id: String, version: Option<String> }
@@ -25,8 +34,6 @@ coven::fragment!(
     },
     r#"
     SELECT pl.id AS playlist_id, pl.name AS playlist_name, pl.audience, pl.profile_id,
-           COALESCE(pl.profile_id = (SELECT self.own_member
-                                    FROM @crate::profiles::playlist_fragments::SelfMember AS self), 0) AS yours,
            (SELECT COUNT(*) FROM playlist_entries AS counted
             WHERE counted.playlist_id = pl.id) AS track_count,
            (SELECT COALESCE(SUM(timed.duration_ms), 0)

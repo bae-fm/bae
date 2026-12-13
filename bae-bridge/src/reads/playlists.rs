@@ -1,19 +1,14 @@
 //! The apps' playlist lists and page, and the order of tracks picked on the page.
 
-use crate::types::{
-    BridgeMemberRef, BridgePlaylistAddTargets, BridgePlaylistCover, BridgePlaylistList,
-    BridgeSharing,
-};
+use crate::types::{BridgeMemberRef, BridgePlaylistCover, BridgeSharing};
 use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits};
 use bae_members::profiles::Sharing;
 use bae_store::{exactly_one, DbError, Store};
 
-// The facts shared by Playlists and Add to playlist. Both queries use
-// `yours` to decide which tracks the person can add.
+// The facts each playlist card shows.
 coven::fragment!(
     PlaylistCard {
         audience: coven::Audience,
-        yours: sql,
         track_count: u64,
         covers: json<Vec<bae_members::profiles::playlist_fragments::PlaylistCoverDocument>>,
     }
@@ -27,8 +22,27 @@ coven::fragment!(
     },
     r#"
     SELECT playlist.playlist_id, playlist.playlist_name, playlist.audience,
-           playlist.yours, playlist.track_count, playlist.covers
+           playlist.track_count, playlist.covers
     FROM @bae_members::profiles::playlist_fragments::PlaylistFacts AS playlist
+"#
+);
+
+// The playlists a listing and its count use. Add to playlist lists only the
+// person's own playlists, and the sidebar uses ownership to allow drops.
+coven::fragment!(
+    ListedPlaylistIds { playlist_id: sql, yours: sql },
+    r#"
+    SELECT listed.playlist_id, listed.yours
+    FROM @bae_members::profiles::playlist_fragments::PlaylistOwnership AS listed
+"#
+);
+
+coven::fragment!(
+    OwnPlaylistIds { playlist_id: sql },
+    r#"
+    SELECT listed.playlist_id
+    FROM @crate::reads::playlists::ListedPlaylistIds AS listed
+    WHERE listed.yours
 "#
 );
 
@@ -37,8 +51,9 @@ coven::read!(
     SidebarPlaylists { can_add: bool }
     record Vec<BridgePlaylistListRow> { playlist, yours = can_add },
     r#"
-    SELECT playlist.*, playlist.yours AS can_add
-    FROM @crate::reads::playlists::PlaylistCard AS playlist
+    SELECT playlist.*, listed.yours AS can_add
+    FROM @crate::reads::playlists::ListedPlaylistIds AS listed
+    JOIN @crate::reads::playlists::PlaylistCard AS playlist ON playlist.playlist_id = listed.playlist_id
     JOIN @crate::reads::NameOrder AS sort ON 1
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
 "#
@@ -46,58 +61,61 @@ coven::read!(
 
 // The person's own playlists, by name in the device's language and id.
 coven::read!(
-    PlaylistAddTargets record Vec<BridgePlaylistAddTarget> { playlist },
+    PlaylistAddTargets,
     r#"
     SELECT playlist.*
-    FROM @crate::reads::playlists::PlaylistCard AS playlist
+    FROM @crate::reads::playlists::OwnPlaylistIds AS listed
+    JOIN @crate::reads::playlists::PlaylistCard AS playlist ON playlist.playlist_id = listed.playlist_id
     JOIN @crate::reads::NameOrder AS sort ON 1
-    WHERE playlist.yours
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
 "#
 );
 
-// The number of playlists in a listing. The count and rows use one snapshot.
+// The number of playlists in a listing.
 coven::read!(
-    PlaylistListCount(own: bool) { total: u64 },
+    SidebarPlaylistCount { total: u64 },
     r#"
-    SELECT (SELECT count(*)
-            FROM @crate::reads::playlists::PlaylistCard AS playlist
-            WHERE NOT :own OR playlist.yours) AS total
-    FROM @crate::reads::NameOrder AS sort
+    SELECT count(*) AS total
+    FROM @crate::reads::playlists::ListedPlaylistIds AS listed
+"#
+);
+
+coven::read!(
+    PlaylistAddTargetCount { total: u64 },
+    r#"
+    SELECT count(*) AS total
+    FROM @crate::reads::playlists::OwnPlaylistIds AS listed
 "#
 );
 
 // A playlist as its page shows it, with its owner's name and avatar.
 coven::fragment!(
     PlaylistPageSummary {
+        playlist_id: sql,
+        is_empty: sql,
         audience: coven::Audience,
         yours: bool,
-        track_count: u64,
         total_duration_ms: u64,
-        covers: json<Vec<bae_members::profiles::playlist_fragments::PlaylistCoverDocument>>,
         profile_id: coven::MemberId,
         avatar_version: Option<String>,
     }
     record BridgePlaylistSummary {
-        id: String = crate::reads::playlists::playlist_id(playlist_id)?,
-        name = playlist_name,
-        sharing: crate::types::BridgeSharing = crate::reads::playlists::sharing(audience),
+        card,
         owner: crate::types::BridgeMemberRef =
             crate::reads::playlists::owner(profile_id, owner_name, avatar_version),
         yours,
         header_sharing: Option<crate::types::BridgeSharing> =
             crate::reads::playlists::header_sharing(yours, audience),
-        track_count: bae_bridge_shared::BridgeCountLabel =
-            crate::reads::playlists::track_count(track_count),
         total_duration: Option<bae_bridge_shared::BridgeDurationUnits> =
             crate::reads::playlists::duration(total_duration_ms),
-        cover: crate::types::BridgePlaylistCover = crate::reads::playlists::cover(covers),
     },
     r#"
-    SELECT playlist.playlist_id, playlist.playlist_name, playlist.audience, playlist.yours,
-           playlist.track_count, playlist.total_duration_ms, playlist.covers,
+    SELECT card.*, playlist.playlist_id, card.track_count = 0 AS is_empty,
+           playlist.audience, listed.yours, playlist.total_duration_ms,
            profile.id AS profile_id, profile.name AS owner_name, profile.version AS avatar_version
     FROM @bae_members::profiles::playlist_fragments::PlaylistFacts AS playlist
+    JOIN @crate::reads::playlists::PlaylistCard AS card ON card.playlist_id = playlist.playlist_id
+    JOIN @crate::reads::playlists::ListedPlaylistIds AS listed ON listed.playlist_id = playlist.playlist_id
     JOIN @bae_members::profiles::fragments::ProfileRow AS profile ON profile.id = playlist.profile_id
 "#
 );
@@ -107,7 +125,7 @@ coven::read!(
     PlaylistPageHead(playlist: String) { empty: bool }
     record Option<BridgePlaylistHead> { summary, empty },
     r#"
-    SELECT summary.*, summary.track_count = 0 AS empty
+    SELECT summary.*, summary.is_empty AS empty
     FROM @crate::reads::playlists::PlaylistPageSummary AS summary
     WHERE summary.playlist_id = :playlist
 "#
@@ -211,28 +229,32 @@ pub(crate) fn cover(
     }
 }
 
-pub(crate) fn subscribe_playlists(store: &Store) -> coven::LiveQuery<BridgePlaylistList, DbError> {
+pub(crate) fn subscribe_playlists(
+    store: &Store,
+) -> coven::LiveQuery<Vec<BridgePlaylistListRow>, DbError> {
     store
-        .subscribe(coven::Both(SidebarPlaylistsParams {}, PlaylistListCountParams { own: false }))
-        .process(|(rows, count)| {
-            Ok(BridgePlaylistList {
-                playlists: SidebarPlaylistsRow::records(rows)?,
-                count: exactly_one::<PlaylistListCountParams, _>(count)?.total,
-            })
-        })
+        .subscribe(SidebarPlaylistsParams {})
+        .process(|rows| Ok(SidebarPlaylistsRow::records(rows)?))
 }
 
 pub(crate) fn subscribe_playlist_add_targets(
     store: &Store,
-) -> coven::LiveQuery<BridgePlaylistAddTargets, DbError> {
+) -> coven::LiveQuery<Vec<BridgePlaylistCard>, DbError> {
     store
-        .subscribe(coven::Both(PlaylistAddTargetsParams {}, PlaylistListCountParams { own: true }))
-        .process(|(rows, count)| {
-            Ok(BridgePlaylistAddTargets {
-                playlists: PlaylistAddTargetsRow::records(rows)?,
-                count: exactly_one::<PlaylistListCountParams, _>(count)?.total,
-            })
-        })
+        .subscribe(PlaylistAddTargetsParams {})
+        .process(|rows| rows.into_iter().map(|row| Ok(row.playlist.record()?)).collect())
+}
+
+pub(crate) fn subscribe_playlist_count(store: &Store, own: bool) -> coven::LiveQuery<u64, DbError> {
+    if own {
+        store
+            .subscribe(PlaylistAddTargetCountParams {})
+            .process(|rows| Ok(exactly_one::<PlaylistAddTargetCountParams, _>(rows)?.total))
+    } else {
+        store
+            .subscribe(SidebarPlaylistCountParams {})
+            .process(|rows| Ok(exactly_one::<SidebarPlaylistCountParams, _>(rows)?.total))
+    }
 }
 
 pub(crate) fn subscribe_can_create_playlist(

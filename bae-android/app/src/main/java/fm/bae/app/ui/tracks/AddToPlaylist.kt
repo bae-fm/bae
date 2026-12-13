@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.coreString
-import fm.bae.app.data.ListPageState
+import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.LiveValueStore
 import fm.bae.app.data.PageError
 import fm.bae.app.factsLine
@@ -29,7 +29,8 @@ import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.retryAction
-import uniffi.bae_bridge.BridgePlaylistAddTarget
+import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge.BridgePlaylistCard
 
 /**
  * Adding a track to a playlist from a track's menu: whether the menu offers it, and the track whose
@@ -77,6 +78,7 @@ internal fun TrackPlaylistAddShown(
     val trackId = add.trackId ?: return
     var creating by remember(trackId) { mutableStateOf(false) }
     val targets = session.browserPages.playlistAddTargets
+    val loadFailed = stringResource(R.string.library_load_failed)
     // The sheet reads the person's own playlists while it shows.
     DisposableEffect(targets) {
         targets.activate()
@@ -85,12 +87,16 @@ internal fun TrackPlaylistAddShown(
     AndroidSheet(onDismiss = add::dismiss, heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title))) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             PlaylistAddRows(
-                targets = { targets.listing?.playlists },
-                loadError = { (targets.state as? ListPageState.Failed)?.error },
+                targets = { targets.value },
+                loadError = {
+                    (targets.read as? LiveQueryState.Failed)?.let {
+                        PageError(loadFailed, it.error, session.errors, targets::retry)
+                    }
+                },
                 onNew = { creating = true },
                 onAdd = { target ->
-                    session.messages.perform("add track $trackId to playlist ${target.playlist.id}") {
-                        session.appHandle.appendPlaylistEntry(target.playlist.id, trackId)
+                    session.messages.perform("add track $trackId to playlist ${target.id}") {
+                        session.appHandle.appendPlaylistEntry(target.id, trackId)
                     }
                     add.dismiss()
                 },
@@ -114,12 +120,11 @@ internal fun TrackPlaylistAddShown(
  */
 @Composable
 fun PlaylistAddRows(
-    targets: () -> List<BridgePlaylistAddTarget>?,
+    targets: () -> List<BridgePlaylistCard>?,
     loadError: () -> PageError?,
     onNew: () -> Unit,
-    onAdd: (BridgePlaylistAddTarget) -> Unit,
+    onAdd: (BridgePlaylistCard) -> Unit,
 ) {
-    val context = LocalContext.current
     AndroidRow(
         title = stringResource(R.string.playlist_new_row),
         action = true,
@@ -131,19 +136,7 @@ fun PlaylistAddRows(
     when {
         targets != null -> {
             targets.forEach { target ->
-                val playlist = target.playlist
-                AndroidLibraryRow(
-                    title = playlist.name,
-                    subtitle =
-                        context.factsLine(
-                            listOf(
-                                context.coreString(playlist.trackCount),
-                                stringResource(playlist.sharing.labelRes()),
-                            ),
-                        ),
-                    playlistCover = playlist.cover,
-                    onClick = { onAdd(target) },
-                )
+                PlaylistCardRow(target) { onAdd(target) }
             }
         }
 
@@ -162,6 +155,25 @@ fun PlaylistAddRows(
             )
         }
     }
+}
+
+@Composable
+fun PlaylistCardRow(
+    playlist: BridgePlaylistCard,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val subtitle =
+        context.factsLine(
+            listOf(context.coreString(playlist.trackCount), stringResource(playlist.sharing.labelRes())),
+        )
+    AndroidLibraryRow(
+        title = playlist.name,
+        subtitle = subtitle,
+        playlistCover = playlist.cover,
+        onClick = onClick,
+        modifier = Modifier.countsLayout("PlaylistCardRow"),
+    )
 }
 
 /** The read of whether the person can make a playlist, open while the view that shows a create control is on screen. */

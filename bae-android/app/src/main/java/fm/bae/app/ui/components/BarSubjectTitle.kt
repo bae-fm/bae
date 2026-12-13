@@ -60,9 +60,9 @@ data class BarSubject(
 /** What a playlist's page shows in its bar: its name and its picture, or its name alone where it has no cover. */
 fun BridgePlaylistSummary.barSubject(): BarSubject =
     BarSubject(
-        name = name,
+        name = card.name,
         picture =
-            when (val shown = cover) {
+            when (val shown = card.cover) {
                 is BridgePlaylistCover.Single -> if (shown.cover == null) null else BarPicture.Playlist(shown)
                 is BridgePlaylistCover.Grid -> BarPicture.Playlist(shown)
             },

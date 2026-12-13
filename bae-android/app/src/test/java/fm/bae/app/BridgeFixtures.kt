@@ -27,7 +27,6 @@ import uniffi.bae_bridge.BridgePlaylistCard
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
-import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgeQueueWait
@@ -190,15 +189,18 @@ object BridgeFixtures {
         sharing: BridgeSharing = BridgeSharing.PRIVATE,
     ): BridgePlaylistSummary =
         BridgePlaylistSummary(
-            id = id,
-            name = name,
-            sharing = sharing,
+            card =
+                BridgePlaylistCard(
+                    id = id,
+                    name = name,
+                    sharing = sharing,
+                    trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),
+                    cover = BridgePlaylistCover.Single(cover = null),
+                ),
             owner = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null),
             yours = true,
             headerSharing = sharing,
-            trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),
             totalDuration = null,
-            cover = BridgePlaylistCover.Single(cover = null),
         )
 
     fun playlistEntry(
@@ -249,9 +251,6 @@ object BridgeFixtures {
                 ),
             yours = true,
         )
-
-    fun playlistList(vararg rows: BridgePlaylistListRow): BridgePlaylistList =
-        BridgePlaylistList(playlists = rows.toList(), count = rows.size.toULong())
 
     fun playlistHead(
         summary: BridgePlaylistSummary = playlistSummary(),

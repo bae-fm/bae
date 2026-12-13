@@ -439,6 +439,7 @@ extension LibraryView {
             playlistReads: PlaylistReads(
                 playlists: noPlaylists,
                 playlistAddTargets: noPlaylistAddTargets,
+                playlistCount: { _ in .fixed(0) },
                 canCreatePlaylist: canCreatePlaylist
             )
         )

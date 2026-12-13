@@ -251,12 +251,10 @@ extension LibraryProjectionStoreDetailTests {
         "the playlists are read once, whoever asks, and the page moves one read"
     )
     func playlistsAreReadOnceAndThePageMovesOneRead() async throws {
-        let listings = PlaylistListingFeed(
-            BridgePlaylistList(playlists: [], count: 0)
-        )
-        let targets = PlaylistListingFeed(
-            BridgePlaylistAddTargets(playlists: [], count: 0)
-        )
+        let listings = PlaylistListingFeed([BridgePlaylistListRow]())
+        let targets = PlaylistListingFeed([BridgePlaylistCard]())
+        let playlistCount = PlaylistListingFeed(UInt64(0))
+        let targetCount = PlaylistListingFeed(UInt64(0))
         let heads = DetailFeed<BridgePlaylistHead>()
         let entries = DetailFeed<[BridgePlaylistEntryRow]>()
         let store = LibraryProjectionStore(
@@ -264,6 +262,9 @@ extension LibraryProjectionStoreDetailTests {
                 playlistReads: PlaylistReads(
                     playlists: { listings.open() },
                     playlistAddTargets: { targets.open() },
+                    playlistCount: { own in
+                        own ? targetCount.open() : playlistCount.open()
+                    },
                     canCreatePlaylist: { .fixed(true) },
                     playlistHead: { heads.query() },
                     playlistEntries: { entries.query() }
@@ -275,10 +276,13 @@ extension LibraryProjectionStoreDetailTests {
         store.activatePlaylists()
         try await Wait.until {
             store.playlists.delivered && store.playlistAddTargets.delivered
+                && store.playlistCount.delivered
+                && store.playlistAddTargetCount.delivered
                 && store.canCreatePlaylist.delivered
         }
         #expect(store.canCreatePlaylist.value == true)
         #expect(listings.opened == 1 && targets.opened == 1)
+        #expect(playlistCount.opened == 1 && targetCount.opened == 1)
 
         store.activatePlaylist("playlist-1")
         store.activatePlaylist("playlist-2")

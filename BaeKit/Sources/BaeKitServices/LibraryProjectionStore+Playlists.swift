@@ -50,6 +50,14 @@ extension LibraryProjectionStore {
             of: library.playlistReads.playlistAddTargets(),
             state: \.playlistAddTargets
         )
+        playlistCountDeliveries = deliveries(
+            of: library.playlistReads.playlistCount(false),
+            state: \.playlistCount
+        )
+        playlistAddTargetCountDeliveries = deliveries(
+            of: library.playlistReads.playlistCount(true),
+            state: \.playlistAddTargetCount
+        )
         canCreatePlaylistDeliveries = deliveries(
             of: library.playlistReads.canCreatePlaylist(),
             state: \.canCreatePlaylist

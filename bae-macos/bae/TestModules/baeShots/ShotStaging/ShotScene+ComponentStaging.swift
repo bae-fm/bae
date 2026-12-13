@@ -189,9 +189,21 @@ extension ShotScene {
         yours: Bool
     ) -> BridgePlaylistSummary {
         BridgePlaylistSummary(
-            id: "playlist-late-night",
-            name: "Harbor evenings",
-            sharing: sharing,
+            card: BridgePlaylistCard(
+                id: "playlist-late-night",
+                name: "Harbor evenings",
+                sharing: sharing,
+                trackCount: BridgeCountLabel(
+                    key: "core.library.track_count",
+                    count: 12
+                ),
+                cover: .grid(
+                    covers: [
+                        cover("Low Tide Hours"), cover("Paper Lanterns"),
+                        cover("Glass Harbor"), cover("Copper Sky"),
+                    ]
+                )
+            ),
             owner: BridgeMemberRef(
                 member: "person-\(owner)",
                 name: owner,
@@ -200,17 +212,7 @@ extension ShotScene {
             ),
             yours: yours,
             headerSharing: yours ? sharing : nil,
-            trackCount: BridgeCountLabel(
-                key: "core.library.track_count",
-                count: 12
-            ),
-            totalDuration: .minutesOnly(minutes: 54),
-            cover: .grid(
-                covers: [
-                    cover("Low Tide Hours"), cover("Paper Lanterns"),
-                    cover("Glass Harbor"), cover("Copper Sky"),
-                ]
-            )
+            totalDuration: .minutesOnly(minutes: 54)
         )
     }
 

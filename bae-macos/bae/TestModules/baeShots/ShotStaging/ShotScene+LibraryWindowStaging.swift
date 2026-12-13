@@ -213,7 +213,18 @@ extension ShotScene {
             },
             playlistReads: PlaylistReads(
                 playlists: { .fixed(boardPlaylistList(playlists)) },
-                playlistAddTargets: { .fixed(boardAddTargets(playlists)) },
+                playlistAddTargets: {
+                    .fixed(playlists.filter(\.yours).map(\.card))
+                },
+                playlistCount: { own in
+                    .fixed(
+                        UInt64(
+                            own
+                                ? playlists.filter(\.yours).count
+                                : playlists.count
+                        )
+                    )
+                },
                 canCreatePlaylist: { .fixed(true) },
                 playlistHead: boardPlaylistRead(playlistHeads),
                 playlistEntries: boardPlaylistRead(playlistEntries)
@@ -365,43 +376,16 @@ extension ShotScene {
         )
     }
 
-    private nonisolated static func boardPlaylistCard(
-        _ playlist: BridgePlaylistSummary
-    ) -> BridgePlaylistCard {
-        BridgePlaylistCard(
-            id: playlist.id,
-            name: playlist.name,
-            sharing: playlist.sharing,
-            trackCount: playlist.trackCount,
-            cover: playlist.cover
-        )
-    }
-
     /// The playlist rows the board draws.
     nonisolated static func boardPlaylistList(
         _ playlists: [BridgePlaylistSummary]
-    ) -> BridgePlaylistList {
-        let rows = playlists.map {
+    ) -> [BridgePlaylistListRow] {
+        playlists.map {
             BridgePlaylistListRow(
-                playlist: boardPlaylistCard($0),
+                playlist: $0.card,
                 yours: $0.yours
             )
         }
-        return BridgePlaylistList(playlists: rows, count: UInt64(rows.count))
-    }
-
-    /// The board's rows for Add to playlist.
-    nonisolated static func boardAddTargets(
-        _ playlists: [BridgePlaylistSummary]
-    ) -> BridgePlaylistAddTargets {
-        let targets = playlists.filter(\.yours)
-            .map {
-                BridgePlaylistAddTarget(playlist: boardPlaylistCard($0))
-            }
-        return BridgePlaylistAddTargets(
-            playlists: targets,
-            count: UInt64(targets.count)
-        )
     }
 
     /// The read of the playlist page's head or entries, which answers each

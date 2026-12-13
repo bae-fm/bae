@@ -74,10 +74,12 @@ extension ShotScene {
     private static func playlistsScreen(sheet: AnyView? = nil) -> ShotStage {
         let shot = ShotLibrary()
         let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
+        let count = shot.awaited(PulledValues.fixed(UInt64(BoardPlaylists.playlists.count)))
         let canCreate = shot.awaited(PulledValues.fixed(true))
         shot.library = Library(
             playlistReads: PlaylistReads(
                 playlists: { playlists },
+                playlistCount: { _ in count },
                 canCreatePlaylist: { canCreate }
             )
         )
@@ -102,12 +104,12 @@ extension ShotScene {
         let shot = ShotLibrary(track: playing)
         let playlistHead = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
-                (id: String) in id == head.summary.id ? head : nil
+                (id: String) in id == head.summary.card.id ? head : nil
             }
         )
         let playlistEntries = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
-                (id: String) in id == head.summary.id ? entries : nil
+                (id: String) in id == head.summary.card.id ? entries : nil
             }
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
@@ -120,7 +122,7 @@ extension ShotScene {
         )
         shot.playing(cover: playing.trackId == BoardAlbum.Playing.lowTideHours.trackId)
         return shot.stage(
-            PlaylistPageContainer(playlistId: head.summary.id, back: Text("Playlists")),
+            PlaylistPageContainer(playlistId: head.summary.card.id, back: Text("Playlists")),
             isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) }
         )
     }

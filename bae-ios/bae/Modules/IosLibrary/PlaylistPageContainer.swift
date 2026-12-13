@@ -127,11 +127,11 @@ private struct PlaylistScreen: View {
         .environmentSheet(isPresented: $editing) {
             if case .read(let head) = head {
                 let writes = library.playlistWrites
-                let id = head.summary.id
+                let id = head.summary.card.id
                 PlaylistSheet(
                     title: Text("Edit playlist"),
-                    name: head.summary.name,
-                    sharing: head.summary.sharing
+                    name: head.summary.card.name,
+                    sharing: head.summary.card.sharing
                 ) { name, sharing in
                     try await writes.edit(id, name, sharing)
                 }
@@ -154,16 +154,16 @@ private struct PlaylistScreen: View {
     private var barSubject: IosBarSubject? {
         guard case .read(let head) = head else { return nil }
         let picture: IosLibraryRowArt =
-            switch head.summary.cover {
+            switch head.summary.card.cover {
             case .single(nil): .none
-            case .single, .grid: .playlist(head.summary.cover)
+            case .single, .grid: .playlist(head.summary.card.cover)
             }
-        return IosBarSubject(name: head.summary.name, picture: picture, scroll: scroll)
+        return IosBarSubject(name: head.summary.card.name, picture: picture, scroll: scroll)
     }
 
     private var deleteTitle: Text {
         if case .read(let head) = head {
-            return Text("Delete \(head.summary.name)?")
+            return Text("Delete \(head.summary.card.name)?")
         }
         return Text(verbatim: "")
     }
@@ -207,7 +207,7 @@ private struct PlaylistScreen: View {
 
     private func menu(_ summary: BridgePlaylistSummary) -> some View {
         IosMoreMenu(label: Text("Playlist options")) {
-            Button("Shuffle") { playback.playPlaylist(summary.id, nil, true) }
+            Button("Shuffle") { playback.playPlaylist(summary.card.id, nil, true) }
             if summary.yours {
                 Button("Edit playlist…") { editing = true }
                 Button("Delete playlist…", role: .destructive) { asksToDelete = true }
@@ -220,7 +220,7 @@ private struct PlaylistScreen: View {
     private func delete() {
         guard case .read(let head) = head else { return }
         let writes = library.playlistWrites
-        let id = head.summary.id
+        let id = head.summary.card.id
         deleteFailure = nil
         Task {
             do {

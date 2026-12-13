@@ -18,7 +18,7 @@ impl AppServices {
     /// Every playlist this device holds, now and after each change.
     pub fn subscribe_playlists(
         &self,
-    ) -> bae_store::live_query::LiveValues<crate::types::BridgePlaylistList> {
+    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgePlaylistListRow>> {
         let query = crate::reads::playlists::subscribe_playlists(self.library.store());
         self.library.manager().values_until_closed(query)
     }
@@ -26,8 +26,13 @@ impl AppServices {
     /// playlist menu's targets.
     pub fn subscribe_playlist_add_targets(
         &self,
-    ) -> bae_store::live_query::LiveValues<crate::types::BridgePlaylistAddTargets> {
+    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgePlaylistCard>> {
         let query = crate::reads::playlists::subscribe_playlist_add_targets(self.library.store());
+        self.library.manager().values_until_closed(query)
+    }
+    /// The number of playlists in the requested listing, now and after each change.
+    pub fn subscribe_playlist_count(&self, own: bool) -> bae_store::live_query::LiveValues<u64> {
+        let query = crate::reads::playlists::subscribe_playlist_count(self.library.store(), own);
         self.library.manager().values_until_closed(query)
     }
     /// Whether the person can make a playlist, now and after each change.

@@ -14,28 +14,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
-import fm.bae.app.coreString
 import fm.bae.app.data.BrowserPageState
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.PlaylistListingStore
-import fm.bae.app.factsLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
-import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.tracks.NewPlaylistDialog
-import fm.bae.app.ui.tracks.labelRes
+import fm.bae.app.ui.tracks.PlaylistCardRow
 import fm.bae.app.ui.tracks.rememberCanCreatePlaylist
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgePlaylistListRow
 
 @Composable
-internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore<BridgePlaylistList> {
+internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore {
     val page = session.browserPages.playlists
     DisposableEffect(page) {
         page.activate()
@@ -52,7 +47,7 @@ internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore
 @Composable
 internal fun PlaylistListContent(
     session: OpenLibrary,
-    page: PlaylistListingStore<BridgePlaylistList>,
+    page: PlaylistListingStore,
     listState: LazyListState,
     onSelectPlaylist: (String) -> Unit,
 ) {
@@ -82,7 +77,7 @@ internal fun PlaylistListContent(
         modifier = Modifier.countsLayout("PlaylistListContent"),
     ) {
         PlaylistRows(
-            playlists = page.listing?.playlists.orEmpty(),
+            playlists = page.playlists.orEmpty(),
             listState = listState,
             onSelectPlaylist = onSelectPlaylist,
             newPlaylistButton = if (canCreate) newPlaylistButton else null,
@@ -101,22 +96,9 @@ fun PlaylistRows(
     onSelectPlaylist: (String) -> Unit,
     newPlaylistButton: (@Composable () -> Unit)?,
 ) {
-    val context = LocalContext.current
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("PlaylistRows")) {
         items(playlists, key = { it.playlist.id }) { row ->
-            val playlist = row.playlist
-            AndroidLibraryRow(
-                title = playlist.name,
-                subtitle =
-                    context.factsLine(
-                        listOf(
-                            context.coreString(playlist.trackCount),
-                            stringResource(playlist.sharing.labelRes()),
-                        ),
-                    ),
-                playlistCover = playlist.cover,
-                onClick = { onSelectPlaylist(playlist.id) },
-            )
+            PlaylistCardRow(row.playlist) { onSelectPlaylist(row.playlist.id) }
         }
         if (newPlaylistButton != null) {
             item {

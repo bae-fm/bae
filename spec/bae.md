@@ -4781,16 +4781,16 @@ numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
 once they have a profile.
 
-The playlist screens read five live queries, one for each thing they show,
-and no query returns what another shows. The Playlists list reads every
-playlist this device holds, by name in the device's language then id, with
-its picture, name, track count and who sees it. On macOS the row also uses
+Each playlist screen reads one live query for each concern it shows. The
+Playlists list reads every visible playlist, by name in the device's language
+then id, with its picture, name, track count and who sees it. On macOS the row also uses
 whether the person made the playlist to decide if they can drop tracks on it.
 The Add to playlist menu reads only the person's own playlists in the same
-order, with the facts its rows show. SQL counts the rows in each list, and
-both lists follow changes to the device's language. The can-create query
-answers whether the person has a profile. A playlist page reads its head and
-entries separately. The head shows the playlist's name, picture, owner and
+order, with the facts its rows show. A separate query counts each list's rows
+when the screen needs its count. Both lists follow changes to the device's
+language. Another query checks whether the person has a profile and can make
+a playlist. A playlist page reads its head and entries separately. The head
+shows the playlist's name, picture, owner and
 track count. macOS and iOS also show its length. The head shows who sees the
 playlist on the person's own playlists. The head also says whether the
 playlist is empty, and the query returns no head after deletion. The entries

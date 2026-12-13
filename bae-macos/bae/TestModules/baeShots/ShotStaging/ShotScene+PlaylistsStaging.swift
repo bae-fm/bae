@@ -23,19 +23,21 @@ extension ShotScene {
         cover: BridgePlaylistCover
     ) -> BridgePlaylistSummary {
         BridgePlaylistSummary(
-            id: "playlist-"
-                + name.lowercased().replacingOccurrences(of: " ", with: "-"),
-            name: name,
-            sharing: sharing,
+            card: BridgePlaylistCard(
+                id: "playlist-"
+                    + name.lowercased().replacingOccurrences(of: " ", with: "-"),
+                name: name,
+                sharing: sharing,
+                trackCount: BridgeCountLabel(
+                    key: "core.library.track_count",
+                    count: tracks
+                ),
+                cover: cover
+            ),
             owner: owner("Ana"),
             yours: true,
             headerSharing: sharing,
-            trackCount: BridgeCountLabel(
-                key: "core.library.track_count",
-                count: tracks
-            ),
-            totalDuration: .minutesOnly(minutes: minutes),
-            cover: cover
+            totalDuration: .minutesOnly(minutes: minutes)
         )
     }
 

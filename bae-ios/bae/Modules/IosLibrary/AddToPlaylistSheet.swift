@@ -89,15 +89,8 @@ struct AddToPlaylistSheet: View, Identifiable {
                 )
                 .padding(.horizontal, ThemeSpace.edge)
             case .read(let targets):
-                ForEach(targets.playlists, id: \.playlist.id) { target in
-                    let playlist = target.playlist
-                    IosLibraryRow(
-                        title: playlist.name,
-                        subtitle: FactList.joined([
-                            playlist.trackCount.localizedLine, playlist.sharing.label,
-                        ]),
-                        art: .playlist(playlist.cover)
-                    ) {
+                ForEach(targets, id: \.id) { playlist in
+                    PlaylistCardRow(playlist: playlist) {
                         add(to: playlist.id)
                     }
                 }

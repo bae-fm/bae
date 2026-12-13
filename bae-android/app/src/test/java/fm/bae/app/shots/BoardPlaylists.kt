@@ -2,7 +2,6 @@ package fm.bae.app.shots
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
-import uniffi.bae_bridge.BridgePlaylistAddTarget
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistListRow
 import uniffi.bae_bridge.BridgeSharing
@@ -51,7 +50,4 @@ private fun boardPlaylist(
 }
 
 /** The playlist rows the Add to playlist sheet shows. */
-internal val boardPlaylistAddTargets =
-    boardPlaylists.map { row ->
-        BridgePlaylistAddTarget(playlist = row.playlist)
-    }
+internal val boardPlaylistAddTargets = boardPlaylists.map(BridgePlaylistListRow::playlist)

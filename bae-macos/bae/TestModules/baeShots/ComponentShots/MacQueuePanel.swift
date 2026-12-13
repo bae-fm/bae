@@ -41,7 +41,8 @@ extension ShotScene {
             tab: .playlists,
             lead: .list(canCreate: true) {}
         ) {
-            PlaylistList(list: panelPlaylists)
+            let playlists = panelPlaylists
+            PlaylistList(list: playlists, count: UInt64(playlists.count))
                 .environment(LibraryProjectionStore(library: Library()))
         },
         sidePanel(
@@ -215,22 +216,24 @@ extension ShotScene {
     }
 
     /// The playlists the panel's preview lists: Ana's and one Ben shared.
-    private static var panelPlaylists: BridgePlaylistList {
+    private static var panelPlaylists: [BridgePlaylistListRow] {
         let playlists = [
             boardPlaylistListing[0],
             BridgePlaylistSummary(
-                id: "playlist-sunday-mornings",
-                name: "Sunday mornings",
-                sharing: .household,
+                card: BridgePlaylistCard(
+                    id: "playlist-sunday-mornings",
+                    name: "Sunday mornings",
+                    sharing: .household,
+                    trackCount: BridgeCountLabel(
+                        key: "core.library.track_count",
+                        count: 1
+                    ),
+                    cover: .single(cover: cover("Copper Sky"))
+                ),
                 owner: owner("Ben"),
                 yours: false,
                 headerSharing: nil,
-                trackCount: BridgeCountLabel(
-                    key: "core.library.track_count",
-                    count: 1
-                ),
-                totalDuration: .minutesOnly(minutes: 4),
-                cover: .single(cover: cover("Copper Sky"))
+                totalDuration: .minutesOnly(minutes: 4)
             ),
         ]
         return boardPlaylistList(playlists)

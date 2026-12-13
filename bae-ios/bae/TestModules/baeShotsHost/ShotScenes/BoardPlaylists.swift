@@ -146,15 +146,17 @@ enum BoardPlaylists {
     /// so has no picture.
     static let rainySundayHead = BridgePlaylistHead(
         summary: BridgePlaylistSummary(
-            id: BoardLibrary.id("Rainy Sunday"),
-            name: "Rainy Sunday",
-            sharing: .household,
+            card: BridgePlaylistCard(
+                id: BoardLibrary.id("Rainy Sunday"),
+                name: "Rainy Sunday",
+                sharing: .household,
+                trackCount: BridgeCountLabel(key: "core.library.track_count", count: 12),
+                cover: .single(cover: nil)
+            ),
             owner: ana,
             yours: true,
             headerSharing: .household,
-            trackCount: BridgeCountLabel(key: "core.library.track_count", count: 12),
-            totalDuration: .minutesOnly(minutes: 50),
-            cover: .single(cover: nil)
+            totalDuration: .minutesOnly(minutes: 50)
         ),
         empty: false
     )
@@ -239,17 +241,22 @@ enum BoardPlaylists {
         covers: [String]
     ) -> BridgePlaylistSummary {
         BridgePlaylistSummary(
-            id: BoardLibrary.id(name),
-            name: name,
-            sharing: sharing,
+            card: BridgePlaylistCard(
+                id: BoardLibrary.id(name),
+                name: name,
+                sharing: sharing,
+                trackCount: BridgeCountLabel(
+                    key: "core.library.track_count",
+                    count: UInt64(tracks)
+                ),
+                cover: covers.count == 1
+                    ? .single(cover: BoardArtwork.ref(covers[0]))
+                    : .grid(covers: covers.map { BoardArtwork.ref($0) })
+            ),
             owner: ana,
             yours: true,
             headerSharing: sharing,
-            trackCount: BridgeCountLabel(key: "core.library.track_count", count: UInt64(tracks)),
-            totalDuration: .minutesOnly(minutes: minutes),
-            cover: covers.count == 1
-                ? .single(cover: BoardArtwork.ref(covers[0]))
-                : .grid(covers: covers.map { BoardArtwork.ref($0) })
+            totalDuration: .minutesOnly(minutes: minutes)
         )
     }
 
@@ -265,26 +272,8 @@ enum BoardPlaylists {
 }
 
 extension BoardPlaylists {
-    /// Late night, Kitchen radio, Running and For Ana, all the person's own,
-    /// which they can add tracks to and can add to.
-    private static let cards = [lateNight, kitchenRadio, running, forAna]
-        .map { playlist in
-            BridgePlaylistCard(
-                id: playlist.id,
-                name: playlist.name,
-                sharing: playlist.sharing,
-                trackCount: playlist.trackCount,
-                cover: playlist.cover
-            )
-        }
+    /// Late night, Kitchen radio, Running and For Ana, all the person's own.
+    static let addTargets = [lateNight, kitchenRadio, running, forAna].map(\.card)
 
-    static let playlists = BridgePlaylistList(
-        playlists: cards.map { BridgePlaylistListRow(playlist: $0, yours: true) },
-        count: UInt64(cards.count)
-    )
-
-    static let addTargets = BridgePlaylistAddTargets(
-        playlists: cards.map { BridgePlaylistAddTarget(playlist: $0) },
-        count: UInt64(cards.count)
-    )
+    static let playlists = addTargets.map { BridgePlaylistListRow(playlist: $0, yours: true) }
 }

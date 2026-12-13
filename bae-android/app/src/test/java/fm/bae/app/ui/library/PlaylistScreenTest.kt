@@ -63,7 +63,7 @@ class PlaylistScreenTest {
         val moved = mutableListOf<Pair<String, BridgeEntryPlace>>()
 
         override fun subscribePlaylistHead(): PlaylistHeadSubscription {
-            val read = FakeDetailRead<String, BridgePlaylistHead> { id -> head.takeIf { it.summary.id == id } }
+            val read = FakeDetailRead<String, BridgePlaylistHead> { id -> head.takeIf { it.summary.card.id == id } }
             return object : PlaylistHeadSubscription(NoHandle) {
                 override fun setId(id: String) = read.setId(id)
 
@@ -77,7 +77,7 @@ class PlaylistScreenTest {
         }
 
         override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
-            val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.id == id } }
+            val read = FakeDetailRead<String, List<BridgePlaylistEntryRow>> { id -> entries.takeIf { head.summary.card.id == id } }
             return object : PlaylistEntriesSubscription(NoHandle) {
                 override fun setId(id: String) = read.setId(id)
 
@@ -132,7 +132,7 @@ class PlaylistScreenTest {
                     LocalImageStore provides ImageStore.unresolved(),
                     LocalBugReports provides session.bugs,
                 ) {
-                    PlaylistScreen(session = session, playlistId = head.summary.id, onBack = {}, backLabel = "Back to library")
+                    PlaylistScreen(session = session, playlistId = head.summary.card.id, onBack = {}, backLabel = "Back to library")
                 }
             }
         }

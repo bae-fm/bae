@@ -6,18 +6,16 @@ import Testing
 
 @Suite("Add to playlist menu")
 struct AddToPlaylistMenuTests {
-    private func summary(_ name: String) -> BridgePlaylistAddTarget {
-        BridgePlaylistAddTarget(
-            playlist: BridgePlaylistCard(
-                id: "id-\(name)",
-                name: name,
-                sharing: .private,
-                trackCount: BridgeCountLabel(
-                    key: "core.library.track_count",
-                    count: 1
-                ),
-                cover: .single(cover: nil)
-            )
+    private func summary(_ name: String) -> BridgePlaylistCard {
+        BridgePlaylistCard(
+            id: "id-\(name)",
+            name: name,
+            sharing: .private,
+            trackCount: BridgeCountLabel(
+                key: "core.library.track_count",
+                count: 1
+            ),
+            cover: .single(cover: nil)
         )
     }
 
@@ -39,13 +37,15 @@ struct AddToPlaylistMenuTests {
     func offersNothingWithoutPlaylistsOrAProfile() {
         let unread = AddToPlaylistMenu(
             targets: nil,
+            targetCount: nil,
             canCreate: true,
             onAdd: { _ in },
             onNewPlaylist: {}
         )
         #expect(unread.entries.isEmpty)
         let noProfile = AddToPlaylistMenu(
-            targets: BridgePlaylistAddTargets(playlists: [], count: 0),
+            targets: [],
+            targetCount: 0,
             canCreate: false,
             onAdd: { _ in },
             onNewPlaylist: {}
@@ -58,10 +58,8 @@ struct AddToPlaylistMenuTests {
         var added: [String] = []
         var started = 0
         let menu = AddToPlaylistMenu(
-            targets: BridgePlaylistAddTargets(
-                playlists: [summary("Late night"), summary("Running")],
-                count: 2
-            ),
+            targets: [summary("Late night"), summary("Running")],
+            targetCount: 2,
             canCreate: true,
             onAdd: { added.append($0) },
             onNewPlaylist: { started += 1 }
@@ -86,7 +84,8 @@ struct AddToPlaylistMenuTests {
     @Test("with no playlist of the person's, it offers New playlist… alone")
     func offersNewAlone() {
         let menu = AddToPlaylistMenu(
-            targets: BridgePlaylistAddTargets(playlists: [], count: 0),
+            targets: [],
+            targetCount: 0,
             canCreate: true,
             onAdd: { _ in },
             onNewPlaylist: {}

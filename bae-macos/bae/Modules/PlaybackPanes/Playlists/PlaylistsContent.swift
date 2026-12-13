@@ -25,10 +25,14 @@ public struct PlaylistsContent: View {
                     // The side pane's body sets the page in from its edge.
                     .padding(.horizontal, ThemeSpace.related)
             }
-            else if let list = libraryProjections.playlists.value {
-                PlaylistList(list: list)
+            else if let list = libraryProjections.playlists.value,
+                let count = libraryProjections.playlistCount.value
+            {
+                PlaylistList(list: list, count: count)
             }
-            else if let error = libraryProjections.playlists.error {
+            else if let error = libraryProjections.playlists.error
+                ?? libraryProjections.playlistCount.error
+            {
                 MacNotice(
                     title: String(localized: "Could not read your library"),
                     advice: nil,
@@ -55,7 +59,7 @@ public struct PlaylistsContent: View {
     /// has delivered that playlist.
     private func openHead(_ playlistId: String) -> BridgePlaylistHead? {
         let head = libraryProjections.playlistHead.value
-        return head?.summary.id == playlistId ? head : nil
+        return head?.summary.card.id == playlistId ? head : nil
     }
 }
 
@@ -65,7 +69,8 @@ struct PlaylistList: View {
     @CountsBody(PlaylistList.self)
     private var countsBody
 
-    let list: BridgePlaylistList
+    let list: [BridgePlaylistListRow]
+    let count: UInt64
 
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
@@ -81,13 +86,13 @@ struct PlaylistList: View {
 
     var body: some View {
         Group {
-            if list.count == 0 {
+            if count == 0 {
                 emptyList
             }
             else {
                 ScrollView {
                     LazyVStack(spacing: ThemeSpace.hairline) {
-                        ForEach(list.playlists, id: \.playlist.id) { playlist in
+                        ForEach(list, id: \.playlist.id) { playlist in
                             row(playlist)
                         }
                     }

@@ -118,6 +118,7 @@ extension LibraryModeScrollTests {
             playlistReads: PlaylistReads(
                 playlists: LibraryView.noPlaylists,
                 playlistAddTargets: LibraryView.noPlaylistAddTargets,
+                playlistCount: { _ in .fixed(0) },
                 canCreatePlaylist: LibraryView.canCreatePlaylist
             ),
             personReads: PersonReads(

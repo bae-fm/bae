@@ -60,6 +60,17 @@ impl AppHandle {
         )
     }
 
+    /// Counts all visible playlists, or only the person's own playlists when `own` is true.
+    pub fn subscribe_playlist_count(
+        &self,
+        own: bool,
+    ) -> std::sync::Arc<crate::PlaylistCountSubscription> {
+        crate::screens::playlist_count(
+            self.services.subscribe_playlist_count(own),
+            self.runtime.clone(),
+        )
+    }
+
     /// Whether the person can make a playlist, now and after each change.
     pub fn subscribe_can_create_playlist(
         &self,
