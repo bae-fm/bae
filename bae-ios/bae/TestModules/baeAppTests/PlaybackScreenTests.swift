@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The full player and the queue sheet over the fixture's playing album,
@@ -35,6 +36,15 @@ final class PlaybackScreenTests: XCTestCase {
 
         _ = try await screen.element(.text("Now playing"))
         _ = try await screen.element(.text("Playing from · \(FixturePlaying.album)"))
+
+        // Give the list room to show all three rows the test uses.
+        var presented = screen.window.rootViewController
+        while let next = presented?.presentedViewController {
+            presented = next
+        }
+        let sheet = try XCTUnwrap(presented?.sheetPresentationController)
+        sheet.selectedDetentIdentifier = .large
+
         let third = queueRow("Third Track")
         let fourth = queueRow("Fourth Track")
         let fifth = queueRow("Fifth Track")
