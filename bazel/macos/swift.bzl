@@ -21,6 +21,11 @@ SWIFT_COPTS = [
     "6",
 ] + SWIFT_DEBUG_COPTS + platform_condition_copts("macos")
 
+# The Mac app's Swift builds only for macOS: a build for another platform, such
+# as a test build under --config=box, which builds for Linux, skips it instead
+# of compiling it with the Mac's toolchain on the box.
+MACOS_ONLY = ["@platforms//os:macos"]
+
 def bae_swift_library(name, srcs, module_name, deps = [], visibility = None, **kwargs):
     """A module of the Mac app: the Swift files of one folder.
 
@@ -37,6 +42,7 @@ def bae_swift_library(name, srcs, module_name, deps = [], visibility = None, **k
         srcs = srcs,
         copts = SWIFT_COPTS,
         module_name = module_name,
+        target_compatible_with = MACOS_ONLY,
         visibility = visibility,
         deps = deps,
         **kwargs
@@ -68,6 +74,7 @@ def bae_swift_test_library(name, srcs, module_name, deps = [], visibility = None
         srcs = srcs,
         copts = SWIFT_COPTS,
         module_name = module_name,
+        target_compatible_with = MACOS_ONLY,
         visibility = visibility,
         deps = deps,
         **kwargs

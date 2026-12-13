@@ -4,7 +4,7 @@ load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/macos:python_step.bzl", "python_step")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
-load("//bazel/macos:swift.bzl", "SWIFT_COPTS")
+load("//bazel/macos:swift.bzl", "MACOS_ONLY", "SWIFT_COPTS")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel/macos:swift_sources.bzl", "swift_sources")
 load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test")
@@ -131,6 +131,7 @@ parallel_swift_library(
     copts = SWIFT_COPTS,
     module_name = "ShotsHarness",
     source_count = SEVERAL_FILES,
+    target_compatible_with = MACOS_ONLY,
     visibility = ["//visibility:public"],
 )
 
