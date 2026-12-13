@@ -111,7 +111,8 @@ internal fun PersonEditScreen(
                 onClose = onClose,
                 onSave = {
                     draft.edit()?.let { edit ->
-                        session.messages.perform("edit person $id") { session.appHandle.peopleArea.editPerson(id, edit) }
+                        val people = session.appHandle.peopleArea
+                        session.messages.perform("edit person $id") { people.editPerson(id, edit) }
                     }
                     onClose()
                 },

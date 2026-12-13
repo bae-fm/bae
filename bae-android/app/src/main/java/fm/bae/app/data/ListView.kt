@@ -142,4 +142,9 @@ class OpenList<Row>(
     }
 }
 
-internal fun BridgePeopleListCount.asListCount(): BridgeListCount = BridgeListCount(rows, items, BridgeListCountExtra.None)
+internal fun BridgePeopleListCount.asListCount(): BridgeListCount =
+    BridgeListCount(
+        rows = rows,
+        items = items,
+        extra = BridgeListCountExtra.None,
+    )

@@ -1,12 +1,14 @@
 package fm.bae.app.data
 
 import fm.bae.app.peopleArea
+import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
+import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgeSortCriterion
@@ -32,13 +34,12 @@ class PagedLists(
         list: BridgePagedList,
         rows: (BridgeListRows) -> List<Row>,
     ): PageReads<Row> =
-        PageReads(
-            page = { offset, limit ->
-                handle.subscribeListPage(list, offset.toULong(), limit.toULong()).let {
-                    pulled(it::next, it::cancel).map(rows)
-                }
+        pageReads(
+            subscribePage = { offset, limit ->
+                handle.subscribeListPage(list, offset, limit).let { pulled(it::next, it::cancel) }
             },
             count = { handle.subscribeListPageCount(list).let { pulled(it::next, it::cancel) } },
+            rows = rows,
         )
 
     /** The page and count of a people list. */
@@ -46,17 +47,26 @@ class PagedLists(
         list: BridgePeoplePagedList,
         rows: (BridgePeopleListRows) -> List<Row>,
     ): PageReads<Row> =
-        PageReads(
-            page = { offset, limit ->
-                handle.peopleArea.subscribeListPage(list, offset.toULong(), limit.toULong()).let {
-                    pulled(it::next, it::cancel).map(rows)
-                }
+        pageReads(
+            subscribePage = { offset, limit ->
+                handle.peopleArea.subscribeListPage(list, offset, limit).let { pulled(it::next, it::cancel) }
             },
             count = {
                 handle.peopleArea.subscribeListPageCount(list).let {
                     pulled(it::next, it::cancel).map { count -> count.asListCount() }
                 }
             },
+            rows = rows,
+        )
+
+    private fun <Value, Row> pageReads(
+        subscribePage: (ULong, ULong) -> PulledSubscription<Value>,
+        count: () -> PulledSubscription<BridgeListCount>,
+        rows: (Value) -> List<Row>,
+    ): PageReads<Row> =
+        PageReads(
+            page = { offset, limit -> subscribePage(offset.toULong(), limit.toULong()).map(rows) },
+            count = count,
         )
 
     /** The album grid under one sort, flat, a page at a time. */
@@ -86,6 +96,7 @@ class PagedLists(
     /** The work [workId]'s children as a media browser lists them: its parts, then the releases that perform it. */
     fun workChildPages(workId: String): PageReads<BridgeWorkChild> =
         peoplePageReads(BridgePeoplePagedList.WorkChildren(workId)) { rows ->
-            (rows as? BridgePeopleListRows.WorkChildren)?.rows ?: error("a work's children delivered rows of another list")
+            (rows as? BridgePeopleListRows.WorkChildren)?.rows
+                ?: error("a work's children delivered rows of another list")
         }
 }

@@ -217,13 +217,18 @@ class BridgeCallsInFlight {
                     personId: String,
                     deviceLanguage: String,
                 ): PersonShownTextSubscription =
-                    whileRunning("subscribePersonShownText") { people.subscribePersonShownText(personId, deviceLanguage) }
+                    whileRunning("subscribePersonShownText") {
+                        people.subscribePersonShownText(personId, deviceLanguage)
+                    }
 
                 override fun subscribeListView(
                     list: BridgePeopleList,
                     first: ULong,
                     last: ULong,
-                ): PeopleListViewSubscription = whileRunning("subscribeListView") { people.subscribeListView(list, first, last) }
+                ): PeopleListViewSubscription =
+                    whileRunning("subscribeListView") {
+                        people.subscribeListView(list, first, last)
+                    }
 
                 override fun subscribeListCount(list: BridgePeopleList): PeopleListCountSubscription =
                     whileRunning("subscribeListCount") { people.subscribeListCount(list) }

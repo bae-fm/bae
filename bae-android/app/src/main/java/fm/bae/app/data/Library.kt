@@ -131,20 +131,14 @@ class Library(
         rows: (BridgeListRows) -> List<Row>,
     ): ListReads<Row> =
         ListReads(
-            view = { first, last ->
-                handle.subscribeListView(list, first.toULong(), last.toULong()).let { subscription ->
-                    val pulls =
-                        pulled(subscription::next, subscription::cancel).map {
-                            ListViewDelivery(it.start.toInt(), rows(it.rows))
-                        }
-                    object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
-                        override fun setVisible(
-                            first: Int,
-                            last: Int,
-                        ) = subscription.setVisible(first.toULong(), last.toULong())
-                    }
-                }
-            },
+            view =
+                listView(
+                    subscribe = { first, last -> handle.subscribeListView(list, first, last) },
+                    viewPulls = { pulled(it::next, it::cancel) },
+                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    start = { it.start },
+                    rows = { rows(it.rows) },
+                ),
             count = { handle.subscribeListCount(list).let { pulled(it::next, it::cancel) } },
             sections = sections,
         )
@@ -155,26 +149,38 @@ class Library(
         rows: (BridgePeopleListRows) -> List<Row>,
     ): ListReads<Row> =
         ListReads(
-            view = { first, last ->
-                handle.peopleArea.subscribeListView(list, first.toULong(), last.toULong()).let { subscription ->
-                    val pulls =
-                        pulled(subscription::next, subscription::cancel).map {
-                            ListViewDelivery(it.start.toInt(), rows(it.rows))
-                        }
-                    object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
-                        override fun setVisible(
-                            first: Int,
-                            last: Int,
-                        ) = subscription.setVisible(first.toULong(), last.toULong())
-                    }
-                }
-            },
+            view =
+                listView(
+                    subscribe = { first, last -> handle.peopleArea.subscribeListView(list, first, last) },
+                    viewPulls = { pulled(it::next, it::cancel) },
+                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    start = { it.start },
+                    rows = { rows(it.rows) },
+                ),
             count = {
                 handle.peopleArea.subscribeListCount(list).let {
                     pulled(it::next, it::cancel).map { count -> count.asListCount() }
                 }
             },
         )
+
+    private fun <View, Value, Row> listView(
+        subscribe: (ULong, ULong) -> View,
+        viewPulls: (View) -> PulledSubscription<Value>,
+        reportVisible: (View, ULong, ULong) -> Unit,
+        start: (Value) -> ULong,
+        rows: (Value) -> List<Row>,
+    ): (Int, Int) -> ListViewRead<Row> =
+        { first, last ->
+            val subscription = subscribe(first.toULong(), last.toULong())
+            val pulls = viewPulls(subscription).map { ListViewDelivery(start(it).toInt(), rows(it)) }
+            object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
+                override fun setVisible(
+                    first: Int,
+                    last: Int,
+                ) = reportVisible(subscription, first.toULong(), last.toULong())
+            }
+        }
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it
@@ -436,7 +442,11 @@ class Library(
     internal fun personMergeList(
         personId: String,
         text: String,
-    ): ListReads<BridgeMergeCandidate> = peopleListReads(BridgePeopleList.PersonMerge(personId, text), rows = ::personMergeRows)
+    ): ListReads<BridgeMergeCandidate> =
+        peopleListReads(
+            BridgePeopleList.PersonMerge(personId, text),
+            rows = ::personMergeRows,
+        )
 
     /** What merging the people [firstId] and [secondId] shows before anything merges; none once either is gone. */
     fun mergePreview(

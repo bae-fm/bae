@@ -119,26 +119,41 @@ extension BridgeListQueries {
         rows: @escaping @Sendable (BridgeListRows) -> [Row]
     ) {
         self.init(
+            subscribeView: { try calls.subscribeListView(first: $0, last: $1) },
+            setVisible: { $0.setVisible(first: $1, last: $2) },
+            start: { $0.start },
+            rows: { rows($0.rows) },
+            count: { PulledValues(try calls.subscribeListCount()) },
+            sections: sections
+        )
+    }
+
+    private init<View: PulledSubscription>(
+        subscribeView: @escaping @Sendable (UInt64, UInt64) throws -> View,
+        setVisible: @escaping @Sendable (View, UInt64, UInt64) -> Void,
+        start: @escaping @Sendable (View.Value) -> UInt64,
+        rows: @escaping @Sendable (View.Value) -> [Row],
+        count: @escaping @Sendable () throws -> PulledValues<BridgeListCount>,
+        sections: (
+            @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
+        )? = nil
+    ) {
+        self.init(
             view: { first, last in
-                let subscription = try calls.subscribeListView(
-                    first: first,
-                    last: last
-                )
+                let subscription = try subscribeView(first, last)
                 return ListViewQuery(
                     setVisible: {
-                        subscription.setVisible(first: $0, last: $1)
+                        setVisible(subscription, $0, $1)
                     },
                     values: PulledValues(subscription) { value in
                         ListViewDelivery(
-                            start: Int(value.start),
-                            rows: rows(value.rows)
+                            start: Int(start(value)),
+                            rows: rows(value)
                         )
                     }
                 )
             },
-            count: {
-                PulledValues(try calls.subscribeListCount())
-            },
+            count: count,
             sections: sections
         )
     }
@@ -191,24 +206,12 @@ extension BridgeListQueries {
         rows: @escaping @Sendable (BridgePeopleListRows) -> [Row]
     ) {
         self.init(
-            view: { first, last in
-                let subscription = try people.subscribeListView(
-                    list: list,
-                    first: first,
-                    last: last
-                )
-                return ListViewQuery(
-                    setVisible: {
-                        subscription.setVisible(first: $0, last: $1)
-                    },
-                    values: PulledValues(subscription) { value in
-                        ListViewDelivery(
-                            start: Int(value.start),
-                            rows: rows(value.rows)
-                        )
-                    }
-                )
+            subscribeView: {
+                try people.subscribeListView(list: list, first: $0, last: $1)
             },
+            setVisible: { $0.setVisible(first: $1, last: $2) },
+            start: { $0.start },
+            rows: { rows($0.rows) },
             count: {
                 PulledValues(try people.subscribeListCount(list: list)) {
                     BridgeListCount(
