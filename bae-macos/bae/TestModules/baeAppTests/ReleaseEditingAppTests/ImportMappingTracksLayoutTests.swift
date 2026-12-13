@@ -333,9 +333,11 @@ extension ImportMappingTracksLayoutTests {
         recording recorder: MappingTrackActionRecorder
     ) -> ImportMappingActions {
         ImportMappingActions(
-            bindSheet: { _, _, _ in },
-            setSheetPlace: { _, _ in },
-            openDocument: { _, _ in },
+            sheetCaption: SheetCaptionActions(
+                open: { _, _ in },
+                place: { _, _ in },
+                bind: { _, _, _ in }
+            ),
             openImages: { _ in },
             preview: { target in
                 MainActor.assumeIsolated {

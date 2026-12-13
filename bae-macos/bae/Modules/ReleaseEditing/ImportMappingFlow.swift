@@ -144,11 +144,13 @@ extension ImportMappingFlow {
         services: ImportMappingServices
     ) -> ImportMappingActions {
         ImportMappingActions(
-            bindSheet: bindingAction(key: key, services: services),
-            setSheetPlace: placeAction(key: key, services: services),
-            openDocument: { name, fileId in
-                services.openDocument(key, name, fileId)
-            },
+            sheetCaption: SheetCaptionActions(
+                open: { name, fileId in
+                    services.openDocument(key, name, fileId)
+                },
+                place: placeAction(key: key, services: services),
+                bind: bindingAction(key: key, services: services)
+            ),
             openImages: { fileId in services.openImages(key, fileId) },
             preview: { target in
                 do {

@@ -61,7 +61,7 @@ public struct InvalidCandidatePane: View {
     private var files: some View {
         MacReleaseFiles(
             rows: detail.files.map { .file(file: $0) },
-            onOpenDocument: mappingActions.openDocument,
+            onOpenDocument: mappingActions.sheetCaption.open,
             auditionActions: mappingActions.audition
         )
     }

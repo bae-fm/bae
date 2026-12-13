@@ -5,15 +5,7 @@ import Foundation
 /// the left half's decisions about the folder, and the right half's about the
 /// tracklist being committed.
 public struct ImportMappingActions {
-    /// Associate a sheet's FILE reference with audio: sheet id, reference,
-    /// and audio id, or `nil` to clear that reference.
-    let bindSheet: (String, String, String?) -> Void
-    /// Say which disc of the release a track sheet's entries are, or take them
-    /// out of the tracklist: the sheet's file id, then the assignment.
-    let setSheetPlace: (String, BridgeSheetPlace) -> Void
-    /// Open a document (a log, a text file, a track sheet) in the viewer: the
-    /// file's name, then its file id.
-    let openDocument: (String, String) -> Void
+    let sheetCaption: SheetCaptionActions
     /// Open the folder's images in the lightbox at the image whose file id
     /// it gets, the one the person clicked.
     public let openImages: (String) -> Void
@@ -64,23 +56,11 @@ public struct ImportCommitActions {
 
 /// What a track sheet caption's controls do, as its host runs them.
 struct SheetCaptionActions {
-    /// Open the sheet in the viewer: its name, then its file id.
+    /// Open a document in the viewer: its name, then its file id.
     let open: (String, String) -> Void
     /// Put the sheet, by its file id, on a side or disc, or ignore it.
     let place: (String, BridgeSheetPlace) -> Void
     /// Bind one of the sheet's FILE lines to an audio file, or to none: the
     /// sheet's file id, the line's text, then the audio file's id.
     let bind: (String, String, String?) -> Void
-}
-
-extension ImportMappingActions {
-    /// The import pane's caption actions, which write the candidate's file
-    /// decisions.
-    var sheetCaption: SheetCaptionActions {
-        SheetCaptionActions(
-            open: openDocument,
-            place: setSheetPlace,
-            bind: bindSheet
-        )
-    }
 }
