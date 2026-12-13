@@ -207,9 +207,9 @@ kt_compiler_plugin(
     deps = ["@bae_android_build_maven//:org_jetbrains_kotlin_kotlin_compose_compiler_plugin"],
 )
 
-# The bridge built for this Mac as the phones' build
-# (bae-bridge/build-android-host.sh), which the tests over the real core load,
-# with the FFmpeg and libvips dylibs it links.
+# The bridge built as the phones' build (bae-bridge/build-android-host.sh) for
+# the machine that runs the tests over the real core, which load it, with the
+# FFmpeg and libvips libraries it links.
 filegroup(
     name = "host_bridge",
     srcs = ["//bazel/bridge:phone_host_shared"] + select({

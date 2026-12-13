@@ -73,11 +73,16 @@ bridge_library(
     platform = "//bazel/platforms:android_x86_64",
 )
 
-# The phones' build for this Mac (build-android-host.sh, debug): the
-# libbae_bridge.dylib that the Android app's host tests load.
+# The phones' build for the machine that runs the Android app's host tests
+# (build-android-host.sh, debug): the libbae_bridge that those tests load. It
+# builds for the platform of the test run, the Mac or, under --config=box,
+# Linux, with that platform's crates.
 bridge_library(
     name = "phone_host_shared",
-    config = "phone_host",
+    config = select({
+        "@platforms//os:linux": "phone_host_linux",
+        "//conditions:default": "phone_host",
+    }),
     library = "//bae-bridge:bae_bridge_shared",
 )
 
