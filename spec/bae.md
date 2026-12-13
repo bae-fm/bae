@@ -1719,7 +1719,8 @@ read every folder in {folder}, and will read new changes at the next refresh or
 launch. The system said: {message}". {directory} is written from the watched
 folder's name down, such as Downloads/Albums/2024. The list's hover text for
 the folder says the same. A folder read again after a change reports it the
-same way.
+same way. If a watch failure names a directory outside the watched folder,
+bae reports a scan failure that names the inconsistent path.
 
 A watched folder on a network volume is watched like any other, but on macOS
 and Linux a network mount reports only the changes this machine makes (Windows

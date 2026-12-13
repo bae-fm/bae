@@ -217,7 +217,7 @@ pub use file_evidence::{EvidenceSignal, FileEvidence};
 pub use folder_scan_status::{
     FolderScanAlert, FolderScanProblem, FolderScanProgress, FolderScanStatus, RaisedScanAlerts,
     ScanningFolder, StoredRootScan, StoredScan, StoredScanOutcome, UnwatchedCause, UnwatchedReason,
-    WatchedFolderScanStatus,
+    WatchRefusal, WatchedFolderScanStatus,
 };
 pub use folder_scanner::{
     FolderCandidate, FolderReleaseDecision, FolderReleaseDecisionKey, InvalidCandidate,

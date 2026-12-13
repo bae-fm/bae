@@ -45,11 +45,14 @@ fn unwatched_cause_of(stored: &str) -> Result<crate::UnwatchedCause, DbError> {
 /// The reason a root is not watched, from its row's `detail`,
 /// `unwatched_directory` and `unwatched_cause`.
 pub(super) fn unwatched_reason_of(
+    root: &std::path::Path,
     message: String,
     directory: std::path::PathBuf,
     cause: &str,
 ) -> Result<crate::UnwatchedReason, DbError> {
-    Ok(crate::UnwatchedReason { directory, cause: unwatched_cause_of(cause)?, message })
+    let refusal = crate::WatchRefusal { directory, cause: unwatched_cause_of(cause)?, message };
+    crate::UnwatchedReason::of(root, refusal)
+        .map_err(|error| DbError::unreadable("the folder scan's stored watch failure", error))
 }
 
 /// The ripper a stored track sheet names.

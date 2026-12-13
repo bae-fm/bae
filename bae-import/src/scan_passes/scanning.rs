@@ -26,7 +26,7 @@ pub(super) async fn record_scan_failure(
 pub(super) async fn record_scan_unwatched(
     root: &Path,
     generation: u64,
-    reason: &crate::UnwatchedReason,
+    reason: &crate::WatchRefusal,
     services: &crate::ImportServices,
 ) -> Result<bool, bae_store::DbError> {
     let _commit = services.folder_state_commit.lock("store an unwatched folder").await;

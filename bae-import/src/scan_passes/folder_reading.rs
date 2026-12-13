@@ -135,7 +135,7 @@ enum RootMark {
     Failed(String),
     /// The folder was read again, and a directory in it could not be watched,
     /// for this reason.
-    NotWatched(crate::UnwatchedReason),
+    NotWatched(crate::WatchRefusal),
 }
 
 /// Store `mark` as the status of `root`'s current generation, answering
@@ -194,7 +194,10 @@ async fn store_reading_status(
                 &error,
                 diagnostics,
             );
-            Some(message)
+            Some(match error {
+                bae_store::DbError::InvalidWrite { detail } => detail,
+                _ => message,
+            })
         }
     }
 }
@@ -205,7 +208,7 @@ struct FolderReadAgain {
     stored: Vec<ScanItem>,
     /// Each directory in the folder that could not be watched, with the
     /// reason.
-    watch_failures: Vec<crate::UnwatchedReason>,
+    watch_failures: Vec<crate::WatchRefusal>,
 }
 
 /// Store as the status of `root`'s current generation that the directories
@@ -214,7 +217,7 @@ struct FolderReadAgain {
 /// back as a failure, for the coordinator to hold.
 async fn store_watch_failure(
     root: &Path,
-    watch_failures: &[crate::UnwatchedReason],
+    watch_failures: &[crate::WatchRefusal],
     services: &crate::ImportServices,
 ) -> Option<String> {
     let reason = super::unwatched_reason(watch_failures)?;
@@ -473,7 +476,7 @@ struct TopLevelReading {
     items: Vec<crate::folder_scanner::WalkItem>,
     directory_mtimes: Option<Vec<(PathBuf, i64)>>,
     /// Each directory in it that could not be watched, with the reason.
-    watch_failures: Vec<crate::UnwatchedReason>,
+    watch_failures: Vec<crate::WatchRefusal>,
 }
 
 /// Read `folder` under `root` on the calling thread, keeping the watch on

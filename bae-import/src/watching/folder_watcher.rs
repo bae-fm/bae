@@ -20,7 +20,7 @@ use tokio::sync::mpsc;
 use tracing::{debug, error};
 
 use super::watch_batches::{RootEvent, WatchReport, WatchedRoot};
-use crate::{ImportError, UnwatchedCause, UnwatchedReason};
+use crate::{ImportError, UnwatchedCause, WatchRefusal};
 use bae_diagnostics::lock_or_crash;
 
 trait WatchBackend: Send {
@@ -146,7 +146,7 @@ impl FolderWatcher {
         &self,
         root: &Path,
         directory: &Path,
-    ) -> Result<(), UnwatchedReason> {
+    ) -> Result<(), WatchRefusal> {
         let Some(mode) = watch_mode(root, directory) else {
             return Ok(());
         };
@@ -159,7 +159,7 @@ impl FolderWatcher {
         &self,
         root: &Path,
         seen: &HashSet<PathBuf>,
-    ) -> Result<(), UnwatchedReason> {
+    ) -> Result<(), WatchRefusal> {
         self.retain_directories_under(root, root, seen)
     }
 
@@ -171,7 +171,7 @@ impl FolderWatcher {
         root: &Path,
         scope: &Path,
         seen: &HashSet<PathBuf>,
-    ) -> Result<(), UnwatchedReason> {
+    ) -> Result<(), WatchRefusal> {
         if uses_recursive_root_watch() {
             return Ok(());
         }
@@ -257,7 +257,7 @@ impl Watches {
         root: &Path,
         directory: &Path,
         mode: RecursiveMode,
-    ) -> Result<(), UnwatchedReason> {
+    ) -> Result<(), WatchRefusal> {
         if uses_recursive_root_watch() {
             let mut backend = (self.open)(root).map_err(|error| watch_refusal(root, &error))?;
             backend.watch(directory, mode).map_err(|error| watch_refusal(directory, &error))?;
@@ -283,17 +283,17 @@ impl Watches {
 }
 
 /// The system's refusal to watch `directory`, `error`.
-fn watch_refusal(directory: &Path, error: &notify::Error) -> UnwatchedReason {
+fn watch_refusal(directory: &Path, error: &notify::Error) -> WatchRefusal {
     let cause = match error.kind {
         notify::ErrorKind::MaxFilesWatch => UnwatchedCause::LimitReached,
         _ => UnwatchedCause::Refused,
     };
-    UnwatchedReason { directory: directory.to_path_buf(), cause, message: error.to_string() }
+    WatchRefusal { directory: directory.to_path_buf(), cause, message: error.to_string() }
 }
 
 /// A refusal to watch `directory` that no system error names, for `message`.
-fn refused(directory: &Path, message: &str) -> UnwatchedReason {
-    UnwatchedReason {
+fn refused(directory: &Path, message: &str) -> WatchRefusal {
+    WatchRefusal {
         directory: directory.to_path_buf(),
         cause: UnwatchedCause::Refused,
         message: message.to_string(),

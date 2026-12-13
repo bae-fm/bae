@@ -77,9 +77,7 @@ fn raised_alerts_json(raised: &RaisedScanAlerts) -> String {
             .map(|alert| {
                 let (kind, detail) = match &alert.problem {
                     FolderScanProblem::Failed { error } => ("failed", error.as_str()),
-                    FolderScanProblem::NotWatched { reason } => {
-                        ("unwatched", reason.message.as_str())
-                    }
+                    FolderScanProblem::NotWatched { reason } => ("unwatched", reason.message()),
                 };
                 (hex::encode(coven::path_bytes(&alert.folder.path)), kind, detail)
             })
@@ -115,7 +113,12 @@ fn folder_scan_status(
         }
         ("unwatched", Some(message), Some((directory, cause)), Some(on_network_volume)) => {
             FolderScanStatus::NotWatched {
-                reason: super::columns::unwatched_reason_of(message, directory, &cause)?,
+                reason: super::columns::unwatched_reason_of(
+                    watched_folder_path,
+                    message,
+                    directory,
+                    &cause,
+                )?,
                 on_network_volume,
             }
         }
@@ -351,7 +354,12 @@ pub(super) fn stored_outcome(
         (Some("failed"), Some(error), None) => StoredScanOutcome::Failed { error },
         (Some("unwatched"), Some(message), Some((directory, cause))) => {
             StoredScanOutcome::NotWatched {
-                reason: super::columns::unwatched_reason_of(message, directory, &cause)?,
+                reason: super::columns::unwatched_reason_of(
+                    watched_folder_path,
+                    message,
+                    directory,
+                    &cause,
+                )?,
             }
         }
         stored => {

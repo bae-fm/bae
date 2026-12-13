@@ -234,7 +234,11 @@ async fn a_tree_read_but_not_watched_is_its_own_status() {
     let (tables, root, _temp) = watching_music().await;
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     tables
-        .finish_folder_scan_unwatched(&root, generation, &unwatched("too many open files"))
+        .finish_folder_scan_unwatched(
+            &root,
+            generation,
+            &watch_refusal(&root, "too many open files"),
+        )
         .await
         .unwrap();
 
@@ -242,21 +246,44 @@ async fn a_tree_read_but_not_watched_is_its_own_status() {
     assert_eq!(
         progress.statuses[0].status,
         crate::FolderScanStatus::NotWatched {
-            reason: unwatched("too many open files"),
+            reason: unwatched(&root, "too many open files"),
             on_network_volume: false
         }
     );
     assert!(progress.has_problem);
     assert!(!progress.scanning);
+    let crate::FolderScanStatus::NotWatched { reason, .. } = progress.statuses[0].status.clone()
+    else {
+        panic!("the scan reports the failed watch");
+    };
+    assert_eq!(reason.into_parts().0, "music/a");
 }
 
-/// Why `/music/a` could not be watched, for `message`.
-fn unwatched(message: &str) -> crate::UnwatchedReason {
-    crate::UnwatchedReason {
-        directory: std::path::PathBuf::from("/music/a"),
+#[tokio::test]
+async fn a_scan_refuses_to_record_a_watch_failure_outside_its_root() {
+    let (tables, root, _temp) = watching_music().await;
+    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
+    let mut reason = watch_refusal(&root, "directory watch refused");
+    reason.directory = root.with_file_name("other");
+
+    let error = tables.finish_folder_scan_unwatched(&root, generation, &reason).await.unwrap_err();
+
+    assert!(matches!(error, bae_store::DbError::InvalidWrite { .. }), "{error}");
+    let scans = tables.load_stored_folder_scans().await.unwrap();
+    assert_eq!(scans[0].last_scan.as_ref().unwrap().outcome, crate::StoredScanOutcome::Unfinished);
+}
+
+/// Why `a` under the root could not be watched.
+fn watch_refusal(root: &std::path::Path, message: &str) -> crate::WatchRefusal {
+    crate::WatchRefusal {
+        directory: root.join("a"),
         cause: crate::UnwatchedCause::LimitReached,
         message: message.to_string(),
     }
+}
+
+fn unwatched(root: &std::path::Path, message: &str) -> crate::UnwatchedReason {
+    crate::UnwatchedReason::of(root, watch_refusal(root, message)).unwrap()
 }
 
 /// The problems the folder scans list alerts for with `raised` as the alerts
@@ -316,10 +343,13 @@ async fn the_progress_lists_each_problem_the_app_raised_no_alert_for() {
 
     tables.hold_root_scans(crate::folder_scan_status::HeldRootScans::new()).await.unwrap();
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    tables.finish_folder_scan_unwatched(&root, generation, &unwatched("offline")).await.unwrap();
+    tables
+        .finish_folder_scan_unwatched(&root, generation, &watch_refusal(&root, "offline"))
+        .await
+        .unwrap();
     assert_eq!(
         listed_alerts(&tables, &raised).await,
-        [crate::FolderScanProblem::NotWatched { reason: unwatched("offline") }]
+        [crate::FolderScanProblem::NotWatched { reason: unwatched(&root, "offline") }]
     );
 }
 

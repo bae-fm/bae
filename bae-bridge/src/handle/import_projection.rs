@@ -34,30 +34,36 @@ mirror_enum! {
 }
 
 impl crate::types::BridgeUnwatchedReason {
-    /// `reason` of a directory in `folder`.
-    fn from_core(reason: bae_import::UnwatchedReason, folder: &bae_import::WatchedFolder) -> Self {
+    fn from_core(reason: bae_import::UnwatchedReason) -> Self {
+        let (shown_directory, bae_import::WatchRefusal { directory, cause, message }) =
+            reason.into_parts();
         Self {
-            shown_directory: reason.shown_directory(folder),
-            directory: coven::path_bytes(&reason.directory),
-            cause: crate::types::BridgeUnwatchedCause::from_core(reason.cause),
-            message: reason.message,
+            shown_directory,
+            directory: coven::path_bytes(&directory),
+            cause: crate::types::BridgeUnwatchedCause::from_core(cause),
+            message,
         }
     }
 
     /// The reason as core names it; a path that is no path is the app's
     /// mistake.
-    fn into_core(self) -> Result<bae_import::UnwatchedReason, bae_bridge_shared::BridgeError> {
+    fn into_core(
+        self,
+        root: &std::path::Path,
+    ) -> Result<bae_import::UnwatchedReason, bae_bridge_shared::BridgeError> {
         let Self { directory, shown_directory: _, cause, message } = self;
-        Ok(bae_import::UnwatchedReason {
+        let refusal = bae_import::WatchRefusal {
             directory: bae_bridge_shared::from_app::path(directory)?,
             cause: cause.into_core(),
             message,
-        })
+        };
+        bae_import::UnwatchedReason::of(root, refusal)
+            .map_err(bae_bridge_shared::BridgeError::internal)
     }
 }
 
 impl crate::types::BridgeFolderScanStatus {
-    fn from_core(status: bae_import::FolderScanStatus, folder: &bae_import::WatchedFolder) -> Self {
+    fn from_core(status: bae_import::FolderScanStatus) -> Self {
         use bae_import::FolderScanStatus as Core;
         match status {
             Core::NotScanned => Self::NotScanned,
@@ -65,7 +71,7 @@ impl crate::types::BridgeFolderScanStatus {
             Core::Complete { on_network_volume } => Self::Complete { on_network_volume },
             Core::Failed { error, on_network_volume } => Self::Failed { error, on_network_volume },
             Core::NotWatched { reason, on_network_volume } => Self::NotWatched {
-                reason: crate::types::BridgeUnwatchedReason::from_core(reason, folder),
+                reason: crate::types::BridgeUnwatchedReason::from_core(reason),
                 on_network_volume,
             },
         }
@@ -76,7 +82,7 @@ impl crate::types::BridgeWatchedFolderScanStatus {
     pub(super) fn from_core(status: bae_import::WatchedFolderScanStatus) -> Self {
         let bae_import::WatchedFolderScanStatus { folder, status } = status;
         Self {
-            status: crate::types::BridgeFolderScanStatus::from_core(status, &folder),
+            status: crate::types::BridgeFolderScanStatus::from_core(status),
             folder: crate::types::BridgeWatchedFolder::from_core(folder),
         }
     }
@@ -573,7 +579,7 @@ impl crate::types::BridgeFolderScanAlert {
         let problem = match problem {
             Core::Failed { error } => crate::types::BridgeFolderScanProblem::Failed { error },
             Core::NotWatched { reason } => crate::types::BridgeFolderScanProblem::NotWatched {
-                reason: crate::types::BridgeUnwatchedReason::from_core(reason, &folder),
+                reason: crate::types::BridgeUnwatchedReason::from_core(reason),
             },
         };
         Self { folder: crate::types::BridgeWatchedFolder::from_core(folder), problem }
@@ -586,19 +592,17 @@ impl crate::types::BridgeFolderScanAlert {
     ) -> Result<bae_import::FolderScanAlert, bae_bridge_shared::BridgeError> {
         use crate::types::BridgeFolderScanProblem as Bridge;
         let Self { folder, problem } = self;
+        let folder = bae_import::WatchedFolder {
+            path: bae_bridge_shared::from_app::path(folder.path)?,
+            name: folder.name,
+        };
         let problem = match problem {
             Bridge::Failed { error } => bae_import::FolderScanProblem::Failed { error },
-            Bridge::NotWatched { reason } => {
-                bae_import::FolderScanProblem::NotWatched { reason: reason.into_core()? }
-            }
-        };
-        Ok(bae_import::FolderScanAlert {
-            folder: bae_import::WatchedFolder {
-                path: bae_bridge_shared::from_app::path(folder.path)?,
-                name: folder.name,
+            Bridge::NotWatched { reason } => bae_import::FolderScanProblem::NotWatched {
+                reason: reason.into_core(&folder.path)?,
             },
-            problem,
-        })
+        };
+        Ok(bae_import::FolderScanAlert { folder, problem })
     }
 }
 

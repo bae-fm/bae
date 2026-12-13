@@ -15,7 +15,9 @@
 //! again.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+use crate::{RelativeFolder, WatchedPathError};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WatchedFolderScanStatus {
@@ -55,9 +57,9 @@ pub enum FolderScanStatus {
     },
 }
 
-/// Why bae could not watch a directory in a folder it read in full.
+/// The directory and error a failed watch reports.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct UnwatchedReason {
+pub struct WatchRefusal {
     /// The first directory that could not be watched, by its absolute path.
     pub directory: PathBuf,
     pub cause: UnwatchedCause,
@@ -65,24 +67,46 @@ pub struct UnwatchedReason {
     pub message: String,
 }
 
-impl UnwatchedReason {
-    /// The directory as the person reads it: its path from the name of the
-    /// watched `folder` down, such as `Downloads/Albums/2024`. A directory
-    /// outside the folder, or a folder that is a root, shows as its whole
-    /// path.
-    pub fn shown_directory(&self, folder: &crate::WatchedFolder) -> String {
-        folder
-            .path
-            .parent()
-            .and_then(|parent| self.directory.strip_prefix(parent).ok())
-            .map(crate::folder_scanner::relative_path_string)
-            .unwrap_or_else(|| coven::path_text(&self.directory))
+impl WatchRefusal {
+    pub(crate) fn relative_to(&self, root: &Path) -> Result<RelativeFolder, WatchedPathError> {
+        crate::tables::watched_path::candidate_relative_path(root, &self.directory)
     }
 }
 
-impl std::fmt::Display for UnwatchedReason {
+impl std::fmt::Display for WatchRefusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "failed to watch {}: {}", self.directory.display(), self.message)
+    }
+}
+
+/// Why the scan could not watch a directory under its root.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct UnwatchedReason {
+    refusal: WatchRefusal,
+    shown_directory: String,
+}
+
+impl UnwatchedReason {
+    /// Name the directory from the watched folder down, such as
+    /// `Downloads/Albums/2024`. A volume root has no name, so show the
+    /// directory's absolute path in that case.
+    pub fn of(root: &Path, refusal: WatchRefusal) -> Result<Self, WatchedPathError> {
+        let relative = refusal.relative_to(root)?;
+        let shown_directory = match root.file_name() {
+            Some(name) => crate::folder_scanner::relative_path_string(
+                &crate::tables::watched_path::folder_below(Path::new(name), &relative),
+            ),
+            None => coven::path_text(&refusal.directory),
+        };
+        Ok(Self { refusal, shown_directory })
+    }
+
+    pub(crate) fn message(&self) -> &str {
+        &self.refusal.message
+    }
+
+    pub fn into_parts(self) -> (String, WatchRefusal) {
+        (self.shown_directory, self.refusal)
     }
 }
 

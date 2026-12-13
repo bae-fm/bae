@@ -148,7 +148,7 @@ fn finish_read_tree(
     sql: &WriteContext<'_>,
     watched_folder_path: &Path,
     generation: i64,
-    unwatched: Option<&crate::UnwatchedReason>,
+    unwatched: Option<&crate::WatchRefusal>,
 ) -> Result<FinishedScan, DbError> {
     let pruned = write::prune_other_generations(sql, watched_folder_path, generation)?;
     let pruned_sidecars = sidecar::prune_sidecars(sql, watched_folder_path, generation, None)?;
@@ -169,8 +169,11 @@ fn store_unwatched(
     sql: &WriteContext<'_>,
     watched_folder_path: &Path,
     generation: i64,
-    reason: &crate::UnwatchedReason,
+    reason: &crate::WatchRefusal,
 ) -> Result<usize, DbError> {
+    reason.relative_to(watched_folder_path).map_err(|error| DbError::InvalidWrite {
+        detail: format!("bae cannot store the folder's watch failure. {error}"),
+    })?;
     Ok(sql.run(&roots::LeaveRootUnwatchedParams {
         watched_folder_path: coven::path_bytes(watched_folder_path),
         generation,
@@ -429,7 +432,7 @@ impl ImportTables {
         &self,
         watched_folder_path: &Path,
         generation: u64,
-        unwatched: &crate::UnwatchedReason,
+        unwatched: &crate::WatchRefusal,
     ) -> Result<Option<FinishedScan>, DbError> {
         let watched_folder_path = watched_folder_path.to_path_buf();
         let generation = generation_column(generation)?;
@@ -450,7 +453,7 @@ impl ImportTables {
         &self,
         watched_folder_path: &Path,
         generation: u64,
-        reason: &crate::UnwatchedReason,
+        reason: &crate::WatchRefusal,
     ) -> Result<bool, DbError> {
         let watched_folder_path = watched_folder_path.to_path_buf();
         let generation = generation_column(generation)?;
