@@ -2731,9 +2731,9 @@ picked. The person then:
 - **searches** by artist and album, catalog number or barcode, with each
   catalog's results landing as they come, and a line naming each catalog
   still being searched; *Retry* asks again only the
-  catalogs that failed, keeping what the others returned. A library that
-  asks no catalog is in an invalid state: a search started there fails, and
-  bae stores no search. An answer bae cannot
+  catalogs that failed, keeping what the others returned. When the library
+  has no catalog to ask, bae refuses the search, stores nothing and directs
+  the person to Import settings. An answer bae cannot
   save counts as that catalog's failure, so Retry covers it. bae reads
   nothing more about a result until the person picks it, so a search's cards
   show two catalogs' albums as one only once a pick has read a MusicBrainz

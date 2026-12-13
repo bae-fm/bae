@@ -282,10 +282,12 @@ async fn a_search_fails_when_the_library_asks_no_catalog() {
     let key = &key;
     let run = started_search(&tables, key).await;
 
-    let refused = tables
+    let error = tables
         .start_candidate_search(key, &search_query(), &availability(Off, NotConfigured))
-        .await;
-    assert!(matches!(refused, Err(crate::ImportError::NoCatalogAsked)), "{refused:?}");
+        .await
+        .unwrap_err();
+    assert!(matches!(error, crate::ImportError::NoCatalogAsked), "{error:?}");
+    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::Config);
     assert!(is_current(&tables, key, run).await);
 }
 

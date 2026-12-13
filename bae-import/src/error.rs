@@ -108,9 +108,8 @@ pub enum ImportError {
     CandidateBeingIdentified,
 
     /// A typed search was started while the library's settings ask no
-    /// catalog: each is switched off or lacks its key. A library left so is
-    /// in an invalid state, so the search fails and bae stores none.
-    #[error("the library asks no catalog, so a search has nothing to ask")]
+    /// catalog: each is switched off or lacks its key.
+    #[error("Set up a metadata source in Import settings before searching")]
     NoCatalogAsked,
 
     /// This device already imported a release from these files: one folder
@@ -608,7 +607,7 @@ impl ImportError {
             Self::ImportWriting => C::ChangedMeanwhile,
             Self::CandidateImportInProgress => C::CandidateImportInProgress,
             Self::CandidateBeingIdentified => C::CandidateBeingIdentified,
-            Self::NoCatalogAsked => C::Internal,
+            Self::NoCatalogAsked => C::Config,
             Self::FilesAlreadyImported { .. } => C::FilesAlreadyImported,
             Self::AlbumGone { .. } => C::AlbumGone,
             Self::MetadataTrackCount { folder_tracks, release_tracks } => C::MetadataTrackCount {
