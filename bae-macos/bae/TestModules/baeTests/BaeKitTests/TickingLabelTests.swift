@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import Testing
+import XCTest
 
 @Suite("Ticking label")
 @MainActor
@@ -59,5 +60,31 @@ struct TickingLabelTests {
         let narrow = label.intrinsicContentSize.width
         label.width = .widest("-8:59:59")
         #expect(label.intrinsicContentSize.width > narrow)
+    }
+}
+
+/// An XCTest class, which a test filter names.
+@MainActor
+final class TickingLabelFontTests: XCTestCase {
+    func testALabelThatLostItsFontKeepsItsSize() {
+        let label = TickingLabel(
+            font: .monospacedDigitSystemFont(ofSize: 11, weight: .regular),
+            color: .secondaryLabelColor,
+            alignment: .right,
+            width: .widest("-8:59:59")
+        )
+        let size = label.intrinsicContentSize
+
+        label.font = nil
+        label.width = .widest("0:00")
+
+        if label.font == nil {
+            XCTAssertEqual(label.intrinsicContentSize, size)
+        }
+        else {
+            XCTFail(
+                "AppKit gave the label a font back: \(String(describing: label.font))"
+            )
+        }
     }
 }

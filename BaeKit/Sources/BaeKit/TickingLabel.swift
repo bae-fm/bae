@@ -1,5 +1,8 @@
 #if canImport(AppKit)
     import AppKit
+    import OSLog
+
+    private let tickingLabelLogger = Logger.bae("TickingLabel")
 
     /// A label whose text changes over time while nothing else on screen does (a
     /// playback clock, a transfer's speed): its intrinsic size comes from the
@@ -92,9 +95,16 @@
             }
         }
 
+        /// Takes the size the font and the width give. A label that lost its
+        /// font keeps the size it had, and reports the bug.
         private func resize() {
             guard let font else {
-                preconditionFailure("A ticking label always has a font")
+                tickingLabelLogger.reportBug(
+                    operation: "Size a ticking label",
+                    detail: "the label has no font",
+                    to: nil
+                )
+                return
             }
             let height =
                 switch self.height {
