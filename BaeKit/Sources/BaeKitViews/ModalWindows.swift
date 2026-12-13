@@ -319,7 +319,7 @@ import BaeKitServices
             let observers =
                 keepWith(parent: parent, panel: panel, place: place)
                 + [dropWhenClosed(parent: parent, id: id)]
-                + dropWhenSheetEnds(parent: parent, id: id)
+                + [dropWhenSheetEnds(parent: parent, id: id)]
 
             shown.append(
                 Shown(
@@ -375,7 +375,7 @@ import BaeKitServices
             let observers =
                 keepWith(parent: parent, panel: panel, place: place)
                 + [dropWhenClosed(parent: parent, id: id)]
-                + dropWhenSheetEnds(parent: parent, id: id)
+                + [dropWhenSheetEnds(parent: parent, id: id)]
             shown.append(
                 Shown(
                     id: id,
@@ -530,12 +530,10 @@ import BaeKitServices
         private func dropWhenSheetEnds(
             parent: NSWindow,
             id: UUID
-        ) -> [NSObjectProtocol] {
-            [
-                SheetEnd(of: parent) { [weak self] in
-                    _ = self?.withdraw(id: id, returningKey: false)
-                }
-            ]
+        ) -> NSObjectProtocol {
+            SheetEnd(of: parent) { [weak self] in
+                _ = self?.withdraw(id: id, returningKey: false)
+            }
         }
     }
 
