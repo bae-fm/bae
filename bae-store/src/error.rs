@@ -26,6 +26,9 @@ pub enum DbError {
         #[source]
         source: serde_json::Error,
     },
+    /// A write received input it cannot store.
+    #[error("{detail}")]
+    InvalidWrite { detail: String },
     /// A value to write or bind that does not encode as JSON.
     #[error("{what} does not encode as JSON")]
     Encode {
@@ -128,6 +131,7 @@ impl bae_util::task_failure::ReportedBug for DbError {
             Self::Sqlite(_)
             | Self::Unreadable { .. }
             | Self::UnreadableJson { .. }
+            | Self::InvalidWrite { .. }
             | Self::Encode { .. }
             | Self::OutOfRange { .. }
             | Self::EntryCancelled { .. }
@@ -160,9 +164,11 @@ impl bae_util::database_failure::FailedDatabaseCall for DbError {
             Self::Rollback { operation: failed, .. } | Self::FileCleanup { write: failed, .. } => {
                 failed.database_failure()
             }
-            Self::Io(_) | Self::Encode { .. } | Self::OutOfRange { .. } | Self::StoredPath(_) => {
-                DatabaseFailure::Refused
-            }
+            Self::Io(_)
+            | Self::InvalidWrite { .. }
+            | Self::Encode { .. }
+            | Self::OutOfRange { .. }
+            | Self::StoredPath(_) => DatabaseFailure::Refused,
         }
     }
 }
@@ -198,6 +204,7 @@ impl coven::task::CarriesBug for DbError {
             Self::Sqlite(_)
             | Self::Unreadable { .. }
             | Self::UnreadableJson { .. }
+            | Self::InvalidWrite { .. }
             | Self::Encode { .. }
             | Self::OutOfRange { .. }
             | Self::EntryCancelled { .. }

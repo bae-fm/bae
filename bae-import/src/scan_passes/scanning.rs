@@ -87,6 +87,7 @@ fn refusal_is_a_bug(error: &bae_store::DbError) -> bool {
         E::Creation(_)
         | E::Unreadable { .. }
         | E::UnreadableJson { .. }
+        | E::InvalidWrite { .. }
         | E::Encode { .. }
         | E::OutOfRange { .. }
         | E::EntryCancelled { .. }

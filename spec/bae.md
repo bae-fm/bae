@@ -2470,6 +2470,8 @@ A stored catalog release, and each match a run keeps, holds the albums the
 statements about it named, in the order they were read, strongest first;
 which statement named each is not kept, since nothing past the reading
 decides by it.
+bae refuses to store a MusicBrainz release whose fetch skipped reading its
+album links. A fetch that tried and could not read them records that result.
 
 **A release's mediums.** A MusicBrainz release lists its media, each with its
 format, its own tracks, and the Disc IDs registered against it. Discogs lists one flat tracklist and states the

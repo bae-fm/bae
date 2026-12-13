@@ -28,7 +28,7 @@ use bae_store::Store;
 /// A MusicBrainz release with everything its tracklist can state: a vinyl
 /// medium and a CD medium, a credit that names no artist, composer
 /// relations, and a performed work with parts in both directions.
-fn musicbrainz_documents() -> ReleasePayloads {
+pub(super) fn musicbrainz_documents() -> ReleasePayloads {
     let composer = serde_json::json!({
         "target-type": "artist",
         "type": "composer",

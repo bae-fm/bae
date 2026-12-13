@@ -14,15 +14,17 @@ use bae_types::pressing::{Medium, StatedFormat, StatedMedia};
 /// release's reading, none for a Discogs release. Fetching a MusicBrainz
 /// release reads its album links, or fails to, so a stored one never holds
 /// links nothing asked for.
-fn album_links_column(facts: &CatalogFacts) -> Option<&'static str> {
-    match facts {
+fn album_links_column(release: &SourceRelease) -> Result<Option<&'static str>, DbError> {
+    match &release.catalog {
         CatalogFacts::MusicBrainz { album_links: AlbumLinks::NotAsked, .. } => {
-            panic!("a fetched MusicBrainz release carries album links that were never read")
+            Err(DbError::InvalidWrite {
+                detail: format!("bae cannot store MusicBrainz release {} without the result of reading its album links", release.release.key()),
+            })
         }
         CatalogFacts::MusicBrainz { album_links, .. } => {
-            Some(crate::tables::album_link_rows::album_links_column(album_links))
+            Ok(Some(crate::tables::album_link_rows::album_links_column(album_links)))
         }
-        CatalogFacts::Discogs { .. } => None,
+        CatalogFacts::Discogs { .. } => Ok(None),
     }
 }
 
@@ -31,6 +33,7 @@ pub(super) fn replace_source_release_on(
     sql: &WriteContext<'_>,
     release: &SourceRelease,
 ) -> Result<(), DbError> {
+    let album_links = album_links_column(release)?;
     check_derived_facts(release);
     let catalog = release.release.catalog().as_str();
     let key = release.release.key();
@@ -58,7 +61,7 @@ pub(super) fn replace_source_release_on(
             .archive_release
             .as_ref()
             .and_then(|archive| archive.group_id.as_deref()),
-        album_links: album_links_column(&release.catalog),
+        album_links,
     })?;
     delete_child_rows(sql, catalog, key)?;
     for (position, label) in pressing.typed.labels.iter().enumerate() {
@@ -563,3 +566,30 @@ coven::write!(
         :catalog, :key, :position, :disc, :disc_id)
 "#
 );
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tables::source_releases::tests::musicbrainz_documents;
+    use bae_store::test_fixtures::empty_db;
+
+    #[tokio::test]
+    async fn storing_a_release_without_album_link_results_refuses_the_write() {
+        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+        let tables = crate::tables::ImportTables::new(db);
+        let stored = musicbrainz_documents().extract().unwrap();
+        tables.save_source_release(&stored).await.unwrap();
+
+        let mut incomplete = stored.clone();
+        let CatalogFacts::MusicBrainz { album_links, .. } = &mut incomplete.catalog else {
+            panic!("the fixture supplies MusicBrainz facts");
+        };
+        *album_links = AlbumLinks::NotAsked;
+        incomplete.metadata.album.title = "Revised Title".to_string();
+
+        let error = tables.save_source_release(&incomplete).await.unwrap_err();
+        assert!(matches!(error, bae_store::DbError::InvalidWrite { .. }), "{error}");
+        assert!(error.to_string().contains("album links"), "{error}");
+        assert_eq!(tables.source_release(stored.release()).await.unwrap(), Some(stored));
+    }
+}
