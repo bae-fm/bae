@@ -54,8 +54,8 @@ struct AlbumGridInput {
     let onBackgroundClick: () -> Void
     /// The Esc key, which returns whether it did anything.
     let onEscape: () -> Bool
-    /// Reports a layout failure to the person and to the bug reporter.
-    let showBug: (_ operation: String, _ detail: String) -> Void
+    /// Shows a layout failure in the window.
+    let showError: (any Error) -> Void
 }
 
 /// What a hosted slot shows, and the view that draws it. The grid gives the
@@ -358,9 +358,12 @@ extension AlbumGridDocumentView {
                 ),
                 let detail = view.detailHost
             else {
-                input.showBug(
-                    "measure a detail",
-                    "The slot for \(card.albumId) has no detail host"
+                input.showError(
+                    reportBug(
+                        operation: "measure a detail",
+                        detail:
+                            "The slot for \(card.albumId) has no detail host"
+                    )
                 )
                 return layout.showingOnly(previous?.card)
             }
@@ -542,16 +545,19 @@ extension AlbumGridDocumentView {
             return true
         }
         guard let content = input.slot(cell) else {
-            input.showBug(
-                "draw a grid slot",
-                "The grid input gives no view for \(cell)"
+            input.showError(
+                reportBug(
+                    operation: "draw a grid slot",
+                    detail: "The grid input gives no view for \(cell)"
+                )
             )
             return false
         }
-        if let drawn = view.drawn, drawn.shows == content.shows,
+        if var drawn = view.drawn, drawn.shows == content.shows,
             drawn.hosted?.installsTheSame(as: hosted) ?? (hosted == nil)
         {
-            view.drawn?.inputNumber = inputCount
+            drawn.inputNumber = inputCount
+            view.drawn = drawn
             return true
         }
         view.setRoot(root(content.view(), in: cell.isDetail ? view : nil))

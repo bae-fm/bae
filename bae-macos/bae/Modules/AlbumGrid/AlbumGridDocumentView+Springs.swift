@@ -312,7 +312,8 @@ extension AlbumGridDocumentView {
     }
 
     /// Logs and reports a bug in the grid's own bookkeeping, and goes on.
-    func reportBug(operation: String, detail: String) {
+    @discardableResult
+    func reportBug(operation: String, detail: String) -> BridgeError {
         albumGridMotionLogger.reportBug(
             operation: operation,
             detail: detail,

@@ -44,27 +44,16 @@ public final class AlbumGridState {
     /// also when a detail that is still closing is opened again.
     private(set) var openCount = 0
 
-    /// The new detail, from its request until its page is ready or the place
-    /// read answers for a missing page.
+    /// The reads of a new detail, from its request until the page answers.
     @ObservationIgnored
-    private var opening: Opening?
+    private var opening: Page?
     /// The new detail can enter the grid once its page has answered.
-    private var readyPage: Page?
+    private(set) var readyPage: Page?
 
     struct Page {
         let request: BridgeAlbumDetailRequest
         let reader: AlbumPageReader
         var albumId: String { request.albumId }
-    }
-
-    private enum Opening {
-        case reading(Page)
-        case missing(String)
-    }
-
-    var missingPage: String? {
-        if case .missing(let albumId) = opening { return albumId }
-        return nil
     }
 
     private struct PlacedDetail {
@@ -78,11 +67,8 @@ public final class AlbumGridState {
         in library: Library,
         onMissing: @escaping (String) -> Void
     ) {
-        guard missingPage != request.albumId else { return }
-        if case .reading(let page) = opening, request.albumId == page.albumId {
-            opening = .reading(
-                Page(request: request, reader: page.reader)
-            )
+        if let page = opening, request.albumId == page.albumId {
+            opening = Page(request: request, reader: page.reader)
             page.reader.show(request)
             return
         }
@@ -99,29 +85,28 @@ public final class AlbumGridState {
         }
         cancelUnplacedDetail()
         let reader = AlbumPageReader(library: library) {
-            [weak self] answered, outcome, reader in
-            guard let self, case .reading(let page) = self.opening,
-                page.reader === reader
+            [weak self] answered, reader in
+            guard let self, let opening = self.opening,
+                opening.request == answered
             else { return }
-            switch outcome {
-            case .content:
-                self.opening = nil
+            self.opening = nil
+            if let reader {
                 self.readyPage = Page(request: answered, reader: reader)
-            case .missing:
-                reader.close()
-                self.opening = .missing(answered.albumId)
+            }
+            else {
+                opening.reader.close()
                 albumGridStateLogger.info(
                     "The read found no page for album \(answered.albumId)"
                 )
                 onMissing(answered.albumId)
             }
         }
-        opening = .reading(Page(request: request, reader: reader))
+        opening = Page(request: request, reader: reader)
         reader.show(request)
     }
 
     private func cancelOpening() {
-        if case .reading(let page) = opening { page.reader.close() }
+        opening?.reader.close()
         opening = nil
     }
 

@@ -20,7 +20,7 @@ coven::read!(
     FROM @bae_records::records::fragments::AlbumSummary AS summary
     JOIN @bae_records::records::fragments::PrimaryReleaseOfAlbum AS held
       ON held.primary_of_album_id = summary.summary_album_id
-    JOIN @bae_members::profiles::fragments::AlbumRatingsShown(album: :album) AS ratings ON 1
+    LEFT JOIN @bae_members::profiles::fragments::AlbumRatingsShown(album: :album) AS ratings ON 1
     WHERE summary.summary_album_id = :album
 "#
 );
@@ -37,7 +37,9 @@ pub(crate) fn album(summary: AlbumSummary) -> Result<BridgeAlbum, DbError> {
 }
 
 /// The album's ratings as the library's rating system for albums shows them.
-pub(crate) fn rating(ratings: AlbumRatingsShown) -> Result<BridgeAlbumRating, DbError> {
+pub(crate) fn rating(ratings: Option<AlbumRatingsShown>) -> Result<BridgeAlbumRating, DbError> {
+    let ratings = ratings
+        .ok_or_else(|| DbError::unreadable("the library's album rating system", "no row"))?;
     let (system, ratings) = ratings.into_ratings()?;
     Ok(BridgeAlbumRating::of(system, ratings))
 }

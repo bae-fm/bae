@@ -13,12 +13,6 @@ import Observation
 @MainActor
 @Observable
 public final class AlbumPageReader {
-    /// What the first answer gives the detail to draw.
-    public enum FirstAnswer {
-        case content
-        case missing
-    }
-
     /// What the page shows, once all four reads answered it; `nil` before, and
     /// while the album is missing. Another release of the album keeps the last
     /// page until the new one is read.
@@ -33,7 +27,7 @@ public final class AlbumPageReader {
     private var request: BridgeAlbumDetailRequest?
     @ObservationIgnored
     private var onFirstAnswer:
-        ((BridgeAlbumDetailRequest, FirstAnswer, AlbumPageReader) -> Void)?
+        ((BridgeAlbumDetailRequest, AlbumPageReader?) -> Void)?
     /// Each read's last answer, with the item it answered.
     @ObservationIgnored
     private var head: DetailDelivery<BridgeAlbumHead>?
@@ -66,9 +60,7 @@ public final class AlbumPageReader {
     /// `onFirstAnswer` runs on the first page, error, or missing page.
     public init(
         library: Library,
-        onFirstAnswer: (
-            (BridgeAlbumDetailRequest, FirstAnswer, AlbumPageReader) -> Void
-        )? =
+        onFirstAnswer: ((BridgeAlbumDetailRequest, AlbumPageReader?) -> Void)? =
             nil
     ) {
         self.library = library
@@ -197,7 +189,7 @@ public final class AlbumPageReader {
             state = next
             if let onFirstAnswer, let request {
                 self.onFirstAnswer = nil
-                onFirstAnswer(request, hasContent ? .content : .missing, self)
+                onFirstAnswer(request, hasContent ? self : nil)
             }
         }
     }

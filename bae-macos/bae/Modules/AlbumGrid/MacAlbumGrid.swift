@@ -19,8 +19,6 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     private var library
     @Environment(ImageStore.self)
     private var images
-    @Environment(BugReports.self)
-    private var bugReports
     /// The window's side pane motion, which a host outside the main window
     /// gives none.
     @Environment(\.sidePaneMotion)
@@ -109,7 +107,9 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
         let open = openDetail
-        let cards = [closingCard, open?.card].compactMap { $0 }
+        let closing: AlbumGridOpenCard? =
+            detailCard.flatMap { $0.albumId == open?.card.albumId ? nil : $0 }
+        let cards = [closing, open?.card].compactMap { $0 }
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
@@ -160,97 +160,20 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                     selection.clear()
                     return true
                 },
-                showBug: showBug
+                showError: { uiStore.showError($0) }
             )
         )
         .accessibilityIdentifier("album-grid")
         // A view above that turns animations off, such as a shot's, makes
         // the grid's changes land at once.
         .transaction { viewport.animatesChanges = !$0.disablesAnimations }
-        .modifier(
-            AlbumGridListSwitch(
-                lists: lists,
-                source: source,
-                open: openAlbumCard,
-                viewport: viewport
-            )
-        )
-        // Rows coming or going above the album on top move it to
-        // another position: core says where, and the grid keeps it
-        // where it is on screen.
-        .readTask(id: lists.kept.map(drawn.placeRequest(of:))) {
-            guard let request = lists.kept.map(drawn.placeRequest(of:))
-            else { return }
-            await lists.keptPlaces.follow(request, in: library) {
-                place in
-                if let place,
-                    case .album(let id, let position, let section, _) = viewport
-                        .anchor?
-                        .shows,
-                    request.albumId == id,
-                    Int(place.position) != position
-                        || place.sectionId != section
-                {
-                    viewport.requestLayout()
-                }
-                else if place == nil {
-                    // The album left the list; the anchor keeps its
-                    // slot until the next scroll names another.
-                    albumGridLogger.info(
-                        "Core places no card for the album on top, \(request.albumId); the grid keeps its slot on top"
-                    )
-                }
-            } showError: { error in
-                uiStore.showError(error)
-            }
-        }
-        .readTask(id: placeRequest) {
-            guard let request = placeRequest else {
-                lists.openPlaces.clear()
-                return
-            }
-            await lists.openPlaces.follow(request, in: library) { place in
-                guard placeRequest == request else { return }
-                checkOpenPage(albumId: request.albumId, place: place)
-            } showError: { error in
-                // The grid cannot show the album without its place.
-                endReveal(of: request.albumId)
-                if placeRequest == request {
-                    uiStore.closeAlbumDetail(ifSelected: request.albumId)
-                }
-                uiStore.showError(error)
-            }
-        }
-        .modifier(AlbumGridPageChoice(read: readPage))
+        .modifier(Reads(grid: self))
         .onDisappear {
             if state == nil {
                 held.closeDetail()
             }
             else {
                 held.leaveGrid()
-            }
-        }
-        .onChange(of: uiStore.selectedAlbumId, initial: true) {
-            closed,
-            albumId in
-            // Another album open, or none: the person moved on.
-            if let reveal, reveal.albumId != albumId {
-                self.reveal = nil
-            }
-            guard closed != albumId || (albumId == nil && detailCard != nil)
-            else { return }
-            // A detail that opens where none stood is a new slot.
-            if closed == nil, albumId != nil {
-                held.openedDetail()
-            }
-            // Whoever opens or closes a detail, the rows change on the
-            // detail's spring. A click on a card began it already.
-            if !viewport.animating {
-                keepOpenCardInPlace()
-                viewport.animated(.own, armed: true) {}
-            }
-            if albumId == nil {
-                held.closeDetail()
             }
         }
         .onReceive(uiStore.albumReveals.requests) { request in
@@ -326,7 +249,7 @@ extension MacAlbumGrid {
     private var openDetail:
         (card: AlbumGridOpenCard, page: AlbumGridState.Page)?
     {
-        guard let request = placeRequest,
+        guard held.readyPage != nil, let request = placeRequest,
             let page = held.page(for: request.albumId),
             case .some(let place?) = lists.openPlaces.place(request)
         else { return nil }
@@ -340,18 +263,111 @@ extension MacAlbumGrid {
         return (card, page)
     }
 
-    /// The card of the detail that closes while another album's detail
-    /// opens in another row: it keeps drawing its album under its card until
-    /// the new detail has what it shows, and then closes as that one opens.
-    private var closingCard: AlbumGridOpenCard? {
-        guard let albumId = uiStore.selectedAlbumId, let card = detailCard,
-            card.albumId != albumId
-        else { return nil }
-        return card
-    }
-
     private var expandedSectionId: String? {
         openPlace?.sectionId
+    }
+}
+
+extension MacAlbumGrid {
+    /// Follows the selection and the card places independently of drawing
+    /// the grid. Opening a read leaves the current rows where they are.
+    private struct Reads: ViewModifier {
+        let grid: MacAlbumGrid
+
+        func body(content: Content) -> some View {
+            content
+                .modifier(
+                    AlbumGridListSwitch(
+                        lists: grid.lists,
+                        source: grid.source,
+                        open: grid.openAlbumCard,
+                        viewport: grid.viewport
+                    )
+                )
+                .readTask(id: grid.keptPlaceRequest) {
+                    await grid.followKeptPlace()
+                }
+                .readTask(id: grid.placeRequest) {
+                    await grid.followOpenPlace()
+                }
+                .modifier(AlbumGridPageChoice(read: grid.readPage))
+                .onChange(of: grid.uiStore.selectedAlbumId, initial: true) {
+                    grid.detailSelectionChanged(from: $0, to: $1)
+                }
+        }
+    }
+
+    private var keptPlaceRequest: AlbumPlaceRequest? {
+        lists.kept.map(drawn.placeRequest(of:))
+    }
+
+    /// Follows the card on top as albums come or go before its row.
+    private func followKeptPlace() async {
+        guard let request = keptPlaceRequest else { return }
+        await lists.keptPlaces.follow(request, in: library) {
+            place in
+            if let place,
+                case .album(let id, let position, let section, _) = viewport
+                    .anchor?
+                    .shows,
+                request.albumId == id,
+                Int(place.position) != position
+                    || place.sectionId != section
+            {
+                viewport.requestLayout()
+            }
+            else if place == nil {
+                // The album left the list; the anchor keeps its
+                // slot until the next scroll names another.
+                albumGridLogger.info(
+                    "Core places no card for the album on top, \(request.albumId); the grid keeps its slot on top"
+                )
+            }
+        } showError: { error in
+            uiStore.showError(error)
+        }
+    }
+
+    /// Follows the chosen card and closes the detail when its card leaves.
+    private func followOpenPlace() async {
+        guard let request = placeRequest else {
+            lists.openPlaces.clear()
+            return
+        }
+        await lists.openPlaces.follow(request, in: library) { place in
+            if place == nil, placeRequest == request {
+                uiStore.closeAlbumDetail(ifSelected: request.albumId)
+            }
+        } showError: { error in
+            // The grid cannot show the album without its place.
+            endReveal(of: request.albumId)
+            uiStore.showError(error)
+        }
+    }
+
+    private func detailSelectionChanged(
+        from closed: String?,
+        to albumId: String?
+    ) {
+        // Another album open, or none: the person moved on.
+        if let reveal, reveal.albumId != albumId {
+            self.reveal = nil
+        }
+        guard closed != albumId || (albumId == nil && detailCard != nil)
+        else { return }
+        // A detail that opens where none stood is a new slot.
+        if closed == nil, albumId != nil {
+            held.openedDetail()
+        }
+        if albumId == nil {
+            // A detail that closes from outside the grid takes the
+            // same spring as one closed by a click on its card.
+            if !viewport.animating {
+                keepOpenCardInPlace()
+                viewport.animated(.own, armed: true) {}
+            }
+            held.closeDetail()
+        }
     }
 }
 
@@ -540,37 +556,9 @@ extension MacAlbumGrid {
     }
 
     private func readPage(_ request: BridgeAlbumDetailRequest) {
-        held.readPage(request, in: library) { albumId in
-            if let request = placeRequest, request.albumId == albumId,
-                let place = lists.openPlaces.answer(request)
-            {
-                checkOpenPage(albumId: albumId, place: place)
-            }
-        }
-    }
-
-    /// A card without a page reports a read failure. An album that left the
-    /// list closes as soon as the place read says its card is gone.
-    private func checkOpenPage(albumId: String, place: BridgeAlbumPlace?) {
-        if held.missingPage == albumId, place != nil {
-            showBug(
-                "open an album detail",
-                "Album \(albumId) has a card but its page read returned no page"
-            )
-        }
-        if place == nil || held.missingPage == albumId {
+        held.readPage(request, in: library) { [uiStore] albumId in
             uiStore.closeAlbumDetail(ifSelected: albumId)
         }
-    }
-
-    private func showBug(_ operation: String, _ detail: String) {
-        uiStore.showError(
-            albumGridLogger.reportBug(
-                operation: operation,
-                detail: detail,
-                to: bugReports
-            )
-        )
     }
 
     /// What the tile of an album's `cell` shows, from the row the grid's
@@ -806,9 +794,7 @@ extension MacAlbumGrid {
     /// A detail closes: its album's card stays where it is on screen, as it
     /// does when the person clicks the card.
     private func keepOpenCardInPlace() {
-        guard uiStore.selectedAlbumId == nil, let card = detailCard else {
-            return
-        }
+        guard let card = detailCard else { return }
         viewport.anchorCard(
             albumId: card.albumId,
             position: card.position,
@@ -935,7 +921,7 @@ extension MacAlbumGrid {
         else {
             selection.clear()
             // The person chose what to look at.
-            reveal = nil
+            if reveal != nil { reveal = nil }
             // The card the person clicked stays where it is on screen as its
             // detail opens or closes, whatever else moves.
             viewport.anchorCard(
@@ -944,16 +930,13 @@ extension MacAlbumGrid {
                 sectionId: sectionId
             )
             followAnchor()
-            viewport.animated(.own) {
-                openedCard = AlbumGridCard(
-                    albumId: albumId,
-                    sectionId: sectionId
-                )
-                // Whether the tile is open when the click comes, which a
-                // click before the grid draws the last one still reads.
-                let next = isOpen(albumId, in: sectionId) ? nil : albumId
-                uiStore.selectAlbum(next)
-                if let next { readPage(uiStore.albumPageRequest(for: next)) }
+            openedCard = AlbumGridCard(albumId: albumId, sectionId: sectionId)
+            if isOpen(albumId, in: sectionId) {
+                viewport.animated(.own) { uiStore.closeAlbumDetail() }
+            }
+            else {
+                uiStore.selectAlbum(albumId)
+                readPage(uiStore.albumPageRequest(for: albumId))
             }
         }
     }

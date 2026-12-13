@@ -410,9 +410,15 @@ final class AlbumGridViewport {
             let top = rows.top(ofSlot: index)
         else { return }
         let past = state.offset - albumGridRingReach - top
-        anchor(
-            .album(albumId: albumId, position: position, sectionId: sectionId),
-            delta: past
+        applyAtNextLayout(
+            .anchored(
+                .album(
+                    albumId: albumId,
+                    position: position,
+                    sectionId: sectionId
+                ),
+                delta: past
+            )
         )
     }
 
@@ -461,9 +467,14 @@ final class AlbumGridViewport {
     /// Changes the anchor by `event`, sets the scroll from the new anchor in
     /// the next layout pass, and draws the grid again.
     private func apply(_ event: AlbumGridEvent) {
+        applyAtNextLayout(event)
+        requestLayout()
+    }
+
+    /// Sets the anchor for the next layout without scheduling a pass.
+    private func applyAtNextLayout(_ event: AlbumGridEvent) {
         state = AlbumGridPlace.step(state, event, rows: rows, layout: layout)
         applyPending = true
-        requestLayout()
     }
 }
 
