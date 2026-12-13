@@ -24,9 +24,14 @@ struct MotionRecording {
         let height: Int
         let rgba: [UInt8]
 
-        /// Whether two colours are within 6 of each other in each channel.
-        static func similar(_ a: [UInt8], _ b: [UInt8]) -> Bool {
-            zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= 6 }
+        /// Whether two colours are within `tolerance` of each other in each
+        /// channel.
+        static func similar(
+            _ a: [UInt8],
+            _ b: [UInt8],
+            tolerance: Int = 6
+        ) -> Bool {
+            zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
         }
 
         func colour(x: Int, y: Int) -> [UInt8] {
@@ -45,8 +50,11 @@ struct MotionRecording {
         ) -> ClosedRange<Int>? {
             run(from: row) { y in
                 y >= 0 && y < height
-                    && zip(self.colour(x: x, y: y), colour)
-                        .allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
+                    && Self.similar(
+                        self.colour(x: x, y: y),
+                        colour,
+                        tolerance: tolerance
+                    )
             }
         }
 
@@ -71,8 +79,11 @@ struct MotionRecording {
             for row in 0...height {
                 let matches =
                     row < height
-                    && zip(self.colour(x: x, y: row), colour)
-                        .allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
+                    && Self.similar(
+                        self.colour(x: x, y: row),
+                        colour,
+                        tolerance: tolerance
+                    )
                 if matches {
                     start = start ?? row
                 }
