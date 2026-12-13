@@ -59,7 +59,8 @@ public enum SiteMarkKind: String, CaseIterable, Sendable {
 /// The mark of a site a link goes to, in the secondary text colour,
 /// 14 points across. Every mark is scaled and centred to the same visual size
 /// in a 16 by 16 grid. Each is a template image of the asset catalog's
-/// `SiteMarks`, except Rate Your Music's, whose stripes cut through its disc.
+/// `SiteMarks`, except Rate Your Music's, whose stripes cut through its disc,
+/// and a website's, the system globe.
 struct SiteMark: View {
     @CountsBody(SiteMark.self)
     private var countsBody
@@ -77,10 +78,16 @@ struct SiteMark: View {
 
     @ViewBuilder
     private var mark: some View {
-        if kind == .rateyourmusic {
+        switch kind {
+        case .rateyourmusic:
             RateYourMusicMark()
-        }
-        else {
+        case .website:
+            // The margin the other marks have in their 16 by 16 grid.
+            Image(systemName: "globe")
+                .resizable()
+                .scaledToFit()
+                .padding(Self.size / 16)
+        default:
             Image("SiteMarks/\(kind.rawValue)")
                 .resizable()
                 .renderingMode(.template)

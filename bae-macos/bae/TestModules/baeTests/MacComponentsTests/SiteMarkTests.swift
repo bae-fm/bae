@@ -20,11 +20,13 @@ struct SiteMarkTests {
         #expect(!kinds.contains(.website))
     }
 
-    /// Rate Your Music's mark is drawn in code; the asset catalog has every
-    /// other.
+    /// Rate Your Music's mark is drawn in code, and a website's is the
+    /// system globe; the asset catalog has every other.
     @Test(
         "the asset catalog has the mark's image",
-        arguments: SiteMarkKind.allCases.filter { $0 != .rateyourmusic }
+        arguments: SiteMarkKind.allCases.filter {
+            $0 != .rateyourmusic && $0 != .website
+        }
     )
     func theCatalogHasTheMark(kind: SiteMarkKind) {
         #expect(NSImage(named: "SiteMarks/\(kind.rawValue)") != nil)
