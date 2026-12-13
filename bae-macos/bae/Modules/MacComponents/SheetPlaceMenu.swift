@@ -51,12 +51,11 @@ public struct SheetPlaceMenu: View {
             HStack(spacing: ThemeSpace.inline) {
                 Text(assignmentText)
                     .themeText(.strong)
+                // The chevron takes the width SwiftUI lays the symbol out
+                // in, and the label's colour, as the board's does.
                 Image(systemName: "chevron.down")
                     .themeIcon(.badge)
-                    // The glyph's box is the icon token's width, as the
-                    // board's is, not the 10.2 pt advance the symbol has.
-                    .frame(width: ThemeIcon.badge.size)
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textPrimary)
             }
             .padding(.horizontal, ThemeSpace.compact)
             .padding(.vertical, ThemeSpace.line)
