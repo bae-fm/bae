@@ -8,8 +8,8 @@ import Testing
 /// Every catalog has a mark of its own, and the app draws it.
 @Suite("Site marks")
 struct SiteMarkTests {
-    @Test("every catalog has a mark of its own, which the app draws")
-    func everyCatalogHasAMark() {
+    @Test("every catalog has a mark of its own")
+    func everyCatalogHasItsOwnMark() {
         let catalogs: [BridgeCatalog] = [
             .musicBrainz, .discogs, .allMusic, .appleMusic, .bandcamp,
             .deezer, .genius, .musikSammler, .rateYourMusic, .spotify,
@@ -18,11 +18,15 @@ struct SiteMarkTests {
         let kinds = catalogs.map(SiteMarkKind.init(catalog:))
         #expect(Set(kinds).count == catalogs.count)
         #expect(!kinds.contains(.website))
-        for kind in SiteMarkKind.allCases where kind != .rateyourmusic {
-            #expect(
-                NSImage(named: "SiteMarks/\(kind.rawValue)") != nil,
-                "no mark for \(kind)"
-            )
-        }
+    }
+
+    /// Rate Your Music's mark is drawn in code; the asset catalog has every
+    /// other.
+    @Test(
+        "the asset catalog has the mark's image",
+        arguments: SiteMarkKind.allCases.filter { $0 != .rateyourmusic }
+    )
+    func theCatalogHasTheMark(kind: SiteMarkKind) {
+        #expect(NSImage(named: "SiteMarks/\(kind.rawValue)") != nil)
     }
 }

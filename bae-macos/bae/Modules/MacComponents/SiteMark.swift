@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The sites that have a mark of their own. A website at any other address
 /// draws the globe.
-public enum SiteMarkKind: String, CaseIterable {
+public enum SiteMarkKind: String, CaseIterable, Sendable {
     case wikipedia
     case wikidata
     case discogs
