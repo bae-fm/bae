@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import Combine
 import SwiftUI
 
 @testable import Fixtures
@@ -80,8 +81,7 @@ extension ShotScene {
             )
         },
         importRowScene("mac.component.import-row.selected") {
-            importRow(try lowTideRow(live: PreviewData.triageLive([])))
-                .background(Theme.accentSoft)
+            try selectedImportRow()
         },
         importRowScene("mac.component.import-row.identifying") {
             importRow(
@@ -217,6 +217,40 @@ extension ShotScene {
             coverContent: row.cover.map(ImageContent.init(bridge:)),
             isGroupMember: false
         )
+    }
+
+    @MainActor
+    private static func selectedImportRow() throws -> some View {
+        let row = try lowTideRow(live: PreviewData.triageLive([]))
+        let importStore = ImportStore()
+        let selection = ImportSelection()
+        selection.select([row.candidateKey])
+        let slot = ImportListSlot.preview(
+            importStore: importStore,
+            uiStore: UiStore(),
+            items: [PreviewData.candidateItem(row)],
+            selection: selection
+        )
+        guard let list = slot.list else {
+            preconditionFailure("the selected import row needs its seeded list")
+        }
+        return ImportCandidateTable(
+            list: list,
+            importStore: importStore,
+            listSlot: slot,
+            actions: ImportListEntryActions(
+                onSetGroupExpanded: { _, _ in },
+                onCombineFolder: { _ in },
+                onSeparate: { _ in },
+                onShowInLibrary: { _ in },
+                onPerform: { _ in },
+                menuOffers: { _ in .empty }
+            ),
+            reveals: Empty().eraseToAnyPublisher(),
+            revealInProgress: false,
+            onPersonSelected: {}
+        )
+        .frame(height: ImportCandidateTableLayout.height(for: row))
     }
 
     /// The import percents the importing row's bar follows: `folder`'s, at 60.
