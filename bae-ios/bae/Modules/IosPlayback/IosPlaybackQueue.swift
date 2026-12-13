@@ -181,7 +181,7 @@ private struct IosQueueSheet: View {
                 }
             } header: {
                 IosQueueSection(
-                    context.heading,
+                    Text(verbatim: context.heading),
                     clear: (
                         Text("Clear playing from"),
                         { send("Clear playing from") { try await queue.clearPlayingFrom() } }
@@ -400,23 +400,6 @@ private struct IosQueuePlaceholderRow: View {
         .frame(minHeight: IosTrackRow.height)
         .accessibilityHidden(true)
         .countsLayout(countsBody)
-    }
-}
-
-extension QueuePlaybackContext {
-    /// The heading of what's playing from: Playing from and the album's
-    /// title for one release, Playing from alone for several, These tracks
-    /// for a list, and Your library for the library.
-    fileprivate var heading: Text {
-        switch kind {
-        case .release:
-            guard let sourceTitle else { return Text("Playing from") }
-            return Text("Playing from · \(sourceTitle)")
-        case .tracks:
-            return Text("These tracks")
-        case .library:
-            return Text("Your library")
-        }
     }
 }
 

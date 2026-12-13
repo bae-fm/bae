@@ -40,7 +40,7 @@ struct HistoryContent: View {
                     )
                 }
                 else if let count = list.count {
-                    let menu = HistoryMenu(count: count)
+                    let menu = HistoryWords.Menu(count: count)
                     if count.rows == 0 {
                         HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
                     }
@@ -77,36 +77,7 @@ struct HistoryContent: View {
     }
 }
 
-/// History's choice of whose plays, as its list's count hands it over: the
-/// people it offers and whose plays it shows.
-struct HistoryMenu {
-    let people: [BridgeHistoryMember]
-    let shown: BridgeHistoryShown
-
-    init(count: BridgeListCount) {
-        guard case .history(let people, let shown) = count.extra else {
-            preconditionFailure("History's count carried another list's extra")
-        }
-        self.people = people
-        self.shown = shown
-    }
-
-    /// Whose plays History shows, in the menu's words.
-    private var shownName: String {
-        switch shown {
-        case .everyone: String(localized: "Everyone")
-        case .member(let name): name
-        }
-    }
-
-    /// The line an empty History says.
-    var emptyTitle: String {
-        switch shown {
-        case .everyone: String(localized: "No plays yet")
-        case .member(let name): String(localized: "No plays from \(name)")
-        }
-    }
-
+extension HistoryWords.Menu {
     /// The choice of everyone's plays or one person's, which `choose` takes
     /// as the person's member id, or `nil` for everyone's.
     @MainActor
@@ -117,7 +88,9 @@ struct HistoryMenu {
         let people = people
         let everyone = shown == .everyone
         return MacInlineMenu(shownName, action: action) {
-            MacMenuItem("Everyone", checked: everyone) { choose(nil) }
+            MacMenuItem(verbatim: HistoryWords.everyone, checked: everyone) {
+                choose(nil)
+            }
             for person in people {
                 MacMenuItem(verbatim: person.name, checked: person.chosen) {
                     choose(person.member)
@@ -134,7 +107,7 @@ struct HistoryEmpty: View {
     @CountsBody(HistoryEmpty.self)
     private var countsBody
 
-    let menu: HistoryMenu
+    let menu: HistoryWords.Menu
     let choose: (String?) -> Void
 
     var body: some View {

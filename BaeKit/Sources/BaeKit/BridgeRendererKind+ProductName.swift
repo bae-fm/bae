@@ -9,4 +9,13 @@ extension BridgeRendererKind {
         case .dlna: "UPnP"
         }
     }
+
+    /// The SF Symbol of the receiver's protocol.
+    public var symbol: String {
+        switch self {
+        case .cast: "hifispeaker"
+        case .airPlay: "airplayvideo"
+        case .dlna: "tv"
+        }
+    }
 }

@@ -63,7 +63,7 @@ public struct IosCastRow: View {
         waiting: Text?
     ) -> some View {
         let label = HStack(spacing: ThemeSpace.group) {
-            Image(systemName: Self.symbol(kind))
+            Image(systemName: kind.symbol)
                 .themeIcon(.large)
                 .foregroundStyle(isActive ? Theme.accent : Theme.textSecondary)
                 .frame(width: ThemeSize.lead)
@@ -148,15 +148,6 @@ public struct IosCastRow: View {
     private var onPlay: () -> Void {
         switch end {
         case .picker(let onPlay, _), .menu(let onPlay, _, _): onPlay
-        }
-    }
-
-    /// The SF Symbol of a receiver's kind.
-    private static func symbol(_ kind: BridgeRendererKind) -> String {
-        switch kind {
-        case .cast: "hifispeaker"
-        case .airPlay: "airplayvideo"
-        case .dlna: "tv"
         }
     }
 }

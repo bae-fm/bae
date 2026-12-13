@@ -157,7 +157,7 @@ public struct MacCastRow: View {
 
     private var item: some View {
         MacItem(centered: true, wide: true) {
-            Image(systemName: icon)
+            Image(systemName: receiver.kind.symbol)
                 .themeIcon(.medium)
                 .foregroundStyle(
                     casting ? Theme.accent : Theme.textSecondary
@@ -276,15 +276,6 @@ public struct MacCastRow: View {
         switch place {
         case .picker: ThemeSpace.related + ThemeSpace.line
         case .page: 0
-        }
-    }
-
-    /// The glyph for the receiver's protocol.
-    private var icon: String {
-        switch receiver.kind {
-        case .cast: "hifispeaker"
-        case .dlna: "tv"
-        case .airPlay: "airplayvideo"
         }
     }
 }

@@ -172,7 +172,7 @@ struct QueueTabContent: View {
                             // Partly read: `itemAt` returns `nil` for rows
                             // not yet read.
                             QueueSection(
-                                title: Self.contextSectionTitle(context),
+                                title: context.heading,
                                 shuffled: shuffled,
                                 count: upcoming.total,
                                 itemAt: upcoming.itemAt,
@@ -225,25 +225,6 @@ struct QueueTabContent: View {
             await onShowUpcoming()
         }
         .countsLayout(countsBody)
-    }
-
-    /// The context section's title: "Playing from", plus the album title when
-    /// known, for a release; "These tracks" for a list of tracks; "Your
-    /// Library" for the library.
-    private static func contextSectionTitle(_ context: QueuePlaybackContext)
-        -> String
-    {
-        switch context.kind {
-        case .release:
-            guard let sourceTitle = context.sourceTitle else {
-                return String(localized: "Playing from")
-            }
-            return String(localized: "Playing from · \(sourceTitle)")
-        case .tracks:
-            return String(localized: "These tracks")
-        case .library:
-            return String(localized: "Your library")
-        }
     }
 
     // MARK: - Now Playing

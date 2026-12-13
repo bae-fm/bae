@@ -39,9 +39,9 @@ public struct IosHistory: View {
     public var body: some View {
         IosScreen(Text("History"), back: back) {
             if let menu {
-                IosPullDownButton(menu.shownName) {
+                IosPullDownButton(Text(verbatim: menu.shownName)) {
                     Picker(selection: $person) {
-                        Text("Everyone").tag(String?.none)
+                        Text(verbatim: HistoryWords.everyone).tag(String?.none)
                         ForEach(menu.people, id: \.member) { someone in
                             Text(verbatim: someone.name).tag(Optional(someone.member))
                         }
@@ -58,7 +58,7 @@ public struct IosHistory: View {
                         LibraryListState(
                             list,
                             failed: Text("Could not read your library"),
-                            empty: menu?.emptyTitle ?? Text("No plays yet")
+                            empty: Text(verbatim: menu?.emptyTitle ?? HistoryWords.noPlays)
                         ) {
                             TrackMenuHost { opener in HistoryPlays(list: list, opener: opener) }
                         }
@@ -84,40 +84,9 @@ public struct IosHistory: View {
     }
 
     /// The choice of whose plays, once the list's count carries it.
-    private var menu: HistoryMenu? {
+    private var menu: HistoryWords.Menu? {
         guard let count = store?.list?.count else { return nil }
-        return HistoryMenu(count: count)
-    }
-}
-
-/// History's choice of whose plays, as its list's count hands it over: the
-/// people it offers and whose plays it shows.
-private struct HistoryMenu {
-    let people: [BridgeHistoryMember]
-    let shown: BridgeHistoryShown
-
-    init(count: BridgeListCount) {
-        guard case .history(let people, let shown) = count.extra else {
-            preconditionFailure("History's count carried another list's extra")
-        }
-        self.people = people
-        self.shown = shown
-    }
-
-    /// Whose plays History shows, as the pull-down names them.
-    var shownName: Text {
-        switch shown {
-        case .everyone: Text("Everyone")
-        case .member(let name): Text(verbatim: name)
-        }
-    }
-
-    /// The line an empty History says.
-    var emptyTitle: Text {
-        switch shown {
-        case .everyone: Text("No plays yet")
-        case .member(let name): Text("No plays from \(name)")
-        }
+        return HistoryWords.Menu(count: count)
     }
 }
 

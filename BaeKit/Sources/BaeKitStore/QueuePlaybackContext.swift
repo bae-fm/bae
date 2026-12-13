@@ -25,4 +25,35 @@ public struct QueuePlaybackContext: Equatable, Sendable {
         kind = bridge.kind
         sourceTitle = bridge.sourceTitle
     }
+
+    /// The title of the queue section that shows what plays from this source.
+    public var heading: String {
+        switch kind {
+        case .release:
+            guard let sourceTitle else {
+                return String(
+                    localized: "Playing from",
+                    table: "Queue",
+                    bundle: .baeKit
+                )
+            }
+            return String(
+                localized: "Playing from · \(sourceTitle)",
+                table: "Queue",
+                bundle: .baeKit
+            )
+        case .tracks:
+            return String(
+                localized: "These tracks",
+                table: "Queue",
+                bundle: .baeKit
+            )
+        case .library:
+            return String(
+                localized: "Your library",
+                table: "Queue",
+                bundle: .baeKit
+            )
+        }
+    }
 }

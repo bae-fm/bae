@@ -1,7 +1,50 @@
 import Foundation
 
-/// How History words a play's time and day, in the person's language.
+/// The words History uses in the person's language.
 public enum HistoryWords {
+    public static var everyone: String {
+        String(localized: "Everyone", table: "History", bundle: .baeKit)
+    }
+
+    /// The people History offers and whose plays its count describes.
+    public struct Menu {
+        public let people: [BridgeHistoryMember]
+        public let shown: BridgeHistoryShown
+
+        public init(count: BridgeListCount) {
+            guard case .history(let people, let shown) = count.extra else {
+                preconditionFailure(
+                    "History's count carried another list's extra"
+                )
+            }
+            self.people = people
+            self.shown = shown
+        }
+
+        public var shownName: String {
+            switch shown {
+            case .everyone: HistoryWords.everyone
+            case .member(let name): name
+            }
+        }
+
+        public var emptyTitle: String {
+            switch shown {
+            case .everyone: HistoryWords.noPlays
+            case .member(let name):
+                String(
+                    localized: "No plays from \(name)",
+                    table: "History",
+                    bundle: .baeKit
+                )
+            }
+        }
+    }
+
+    public static var noPlays: String {
+        String(localized: "No plays yet", table: "History", bundle: .baeKit)
+    }
+
     /// The time a play began, as the person's clock shows times.
     public static func time(_ startedAt: Int64) -> String {
         Date(timeIntervalSince1970: TimeInterval(startedAt) / 1000)
