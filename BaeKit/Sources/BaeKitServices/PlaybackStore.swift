@@ -14,6 +14,16 @@ private let logger = Logger.bae("PlaybackStore")
 /// the read they open hands its values to `self` on the main actor.
 @Observable
 public class PlaybackStore {
+    /// Whether playback's reads let the full player present its controls.
+    public enum FullPlayerReadiness: Equatable, Sendable {
+        case unavailable
+        case waiting
+        case ready
+    }
+
+    public private(set) var fullPlayerReadiness: FullPlayerReadiness =
+        .unavailable
+
     /// What playback is doing to which track, as core's latest value says.
     public private(set) var nowPlaying: BridgePlaybackValueState = .stopped
     /// Why the last read of playback's values failed, until a read returns
@@ -137,16 +147,37 @@ public class PlaybackStore {
         if state.sidePausePrompt == nil {
             dismissedSidePausePromptId = nil
         }
+        updateFullPlayerReadiness()
     }
 
     /// Take the volume and mute core's latest playback value says.
     public func applyLevel(volume: Float, isMuted: Bool) {
         level = (volume, isMuted)
+        updateFullPlayerReadiness()
     }
 
     /// A read of playback's values failed with `error`.
     public func failValuesRead(_ error: any Error) {
         valuesReadFailure = DisplayError(error)
+        updateFullPlayerReadiness()
+    }
+
+    private func updateFullPlayerReadiness() {
+        let readiness: FullPlayerReadiness
+        if valuesReadFailure != nil || queueStatusReadFailure != nil
+            || nowPlaying.nowPlayingTrack == nil
+        {
+            readiness = .unavailable
+        }
+        else if level == nil || repeatMode == nil {
+            readiness = .waiting
+        }
+        else {
+            readiness = .ready
+        }
+        if fullPlayerReadiness != readiness {
+            fullPlayerReadiness = readiness
+        }
     }
 
     /// Tracks went into Up Next: the queue button's badge shows how many.
@@ -173,11 +204,13 @@ extension PlaybackStore {
         if queueContext == nil {
             closeUpcoming()
         }
+        updateFullPlayerReadiness()
     }
 
     @MainActor
     func failQueueStatusRead(_ error: any Error) {
         queueStatusReadFailure = DisplayError(error)
+        updateFullPlayerReadiness()
     }
 
     /// Take core's Up Next entries.
