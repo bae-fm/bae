@@ -17,7 +17,7 @@ fn only_an_admin_changes_the_library_s_rating_systems() {
         let invite = household.invite("guest-key").await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let joining = household.join(&invite.code, &guest, &control);
         let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
             tokio::join!(joining, household.approve())

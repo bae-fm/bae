@@ -184,6 +184,19 @@ impl JoinControl {
     }
 }
 
+#[cfg(any(test, feature = "test-utils"))]
+impl JoinControl {
+    /// A control whose join checks for approval every
+    /// `bae_store::test_devices::SYNC_OFTEN`, for a test that waits for the
+    /// approval: otherwise each check waits twice as long as the one before.
+    pub fn checking_often() -> Self {
+        let control = Self::new();
+        let often = control.join.check_often(bae_store::test_devices::SYNC_OFTEN);
+        *control.often.lock().expect("a new control's lock") = Some(often);
+        control
+    }
+}
+
 #[cfg(test)]
 impl JoinControl {
     /// Whether the control holds coven's checks often now.

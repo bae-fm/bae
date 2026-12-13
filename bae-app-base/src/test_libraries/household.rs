@@ -260,7 +260,7 @@ impl Household {
         dir: &std::path::Path,
     ) -> super::TestLibrary {
         let invite = self.invite(key).await;
-        let control = crate::JoinControl::new();
+        let control = crate::JoinControl::checking_often();
         let joining = self.join_as(name, &invite.code, installation, &control);
         let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
             tokio::join!(joining, self.approve())

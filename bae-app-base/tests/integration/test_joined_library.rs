@@ -17,7 +17,7 @@ fn an_approved_join_whose_load_is_refused_opens_the_library() {
         let invite = household.invite("guest-key").await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         // The refusal is in place before the join starts, so the guest meets
         // it however soon it hears of its approval.
         let first_slot = coven::ObjectPath::slot(household.owner.store_id(), 1.try_into().unwrap());
@@ -78,7 +78,7 @@ fn a_join_whose_load_is_refused_gets_the_profile_when_the_library_loads() {
         let invite = household.invite("guest-key").await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         // The refusal is in place before the join starts, so the guest meets
         // it however soon it hears of its approval.
         let first_slot = coven::ObjectPath::slot(household.owner.store_id(), 1.try_into().unwrap());
@@ -135,7 +135,7 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
         let invite = household.invite("guest-key").await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let (waiting, mut waits) = tokio::sync::watch::channel(false);
         let joining = bae_app_base::join_with_invite(
             household.device(&guest),

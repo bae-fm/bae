@@ -247,7 +247,7 @@ fn joining_writes_the_invites_name_and_cannot_edit_another_person() {
         let invite = household.invite("guest-key").await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let joining = household.join(&invite.code, &guest, &control);
         let (joined, ()) = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
             tokio::join!(joining, household.approve())
@@ -297,7 +297,7 @@ fn a_stopped_join_resumes_and_writes_the_profile() {
         let invite = household.invite("guest-key").await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let (waiting, mut waits) = tokio::sync::watch::channel(false);
         let joining = bae_app_base::join_with_invite(
             household.device(&guest),
@@ -362,7 +362,7 @@ fn a_restore_onto_a_device_whose_join_waits_leaves_the_join() {
         let invite = household.invite("guest-key").await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let (waiting, mut waits) = tokio::sync::watch::channel(false);
         let joining = bae_app_base::join_with_invite(
             household.device(&guest),
@@ -483,7 +483,7 @@ fn a_stopped_dropbox_join_resumes_with_the_sign_in_it_kept() {
         let household = on_dropbox(&sign_in).await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let (_, join) = stopped_dropbox_join(&household, &sign_in, &guest, &control).await;
         let presented = sign_in.presented();
         let resuming = bae_app_base::resume_join(
@@ -518,7 +518,7 @@ fn a_stopped_join_whose_sign_in_dropbox_refuses_signs_in_again_and_resumes() {
         let household = on_dropbox(&sign_in).await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let (_, join) = stopped_dropbox_join(&household, &sign_in, &guest, &control).await;
         // The owner's sign-in was the first; Rowan's join kept the second.
         household.storage.reject_access_token("access-1").await;
@@ -595,7 +595,7 @@ fn an_ended_dropbox_invite_ends_before_any_sign_in() {
             "Guest Device",
             ended,
             |_| {},
-            &bae_app_base::JoinControl::new(),
+            &bae_app_base::JoinControl::checking_often(),
             &NO_DIAGNOSTICS,
         )
         .await;
@@ -619,7 +619,7 @@ fn a_join_whose_request_was_sent_goes_on_after_its_invite_ends() {
         let household = on_dropbox(&sign_in).await;
         let guest_dir = bae_util::test_files::TestFolder::new();
         let guest = installation_in(&guest_dir);
-        let control = bae_app_base::JoinControl::new();
+        let control = bae_app_base::JoinControl::checking_often();
         let (code, _) = stopped_dropbox_join(&household, &sign_in, &guest, &control).await;
         let ended = ended_clock(&code);
         let joining = bae_app_base::join_with_invite(
