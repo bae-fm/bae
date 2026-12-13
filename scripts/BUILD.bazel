@@ -8,7 +8,7 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:fragment_steps.bzl", "FRAGMENT_STEPS")
-load("//bazel:mac.bzl", "mac_sh_test")
+load("//bazel:mac.bzl", "mac_sh_test", "mac_toolchain_sh_test")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 load(
     ":checks.bzl",
@@ -222,7 +222,7 @@ DENY_MANIFESTS = [":deny_manifest"] + [
 # The advisories are one test and the rest another, since the advisory database
 # changes with no change here, and a license, ban or source does not.
 [
-    mac_sh_test(
+    mac_toolchain_sh_test(
         name = "deny/" + name,
         srcs = ["run-check.sh"],
         args = [
