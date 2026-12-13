@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The mark of the site a person's link goes to, drawn in the secondary text
 /// colour, 18 points across. Any site without a mark of its own draws the
-/// Website's globe.
+/// Website's globe, MusicBrainz among them, since its logo is a music note.
 struct SiteMark: View {
     @CountsBody(SiteMark.self)
     private var countsBody
@@ -34,8 +34,9 @@ struct SiteMark: View {
         var ink = Ink(context: context)
         switch site {
         case .wikipedia, .allMusic, .facebook: drawLetterMark(&ink)
-        case .website, .discogs, .instagram, .soundCloud, .wikidata: drawLineMark(&ink)
-        case .bandcamp, .musicBrainz, .youTube: drawSolidMark(&ink)
+        case .website, .musicBrainz, .discogs, .instagram, .soundCloud, .wikidata:
+            drawLineMark(&ink)
+        case .bandcamp, .youTube: drawSolidMark(&ink)
         }
         context = ink.context
     }
@@ -55,7 +56,7 @@ struct SiteMark: View {
 
     private func drawLineMark(_ ink: inout Ink) {
         switch site {
-        case .website:
+        case .website, .musicBrainz:
             ink.stroke(Ink.circle(8, 8, 6), 1.3)
             var globe = Path()
             globe.move(to: CGPoint(x: 2, y: 8))
@@ -101,9 +102,6 @@ struct SiteMark: View {
         switch site {
         case .bandcamp:
             ink.fill(Ink.polygon([(1.5, 12), (5.5, 4), (14.5, 4), (10.5, 12)]))
-        case .musicBrainz:
-            ink.fill(Ink.polygon([(8, 1.5), (2, 5), (2, 11), (8, 14.5)]), opacity: 0.55)
-            ink.fill(Ink.polygon([(8, 1.5), (14, 5), (14, 11), (8, 14.5)]))
         default:
             ink.fill(
                 Path(roundedRect: CGRect(x: 1, y: 3.5, width: 14, height: 9), cornerRadius: 2.6)
@@ -126,8 +124,8 @@ private struct Ink {
         self.context = context
     }
 
-    mutating func fill(_ path: Path, opacity: Double = 1) {
-        context.fill(path, with: .style(colour.opacity(opacity)))
+    mutating func fill(_ path: Path) {
+        context.fill(path, with: .style(colour))
     }
 
     mutating func stroke(_ path: Path, _ width: CGFloat, round: Bool = false) {

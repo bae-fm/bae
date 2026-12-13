@@ -12,7 +12,6 @@ extension ShotScene {
         siteMark("mac.component.site-mark.wikipedia", .wikipedia),
         siteMark("mac.component.site-mark.wikidata", .wikidata),
         siteMark("mac.component.site-mark.discogs", .discogs),
-        siteMark("mac.component.site-mark.musicbrainz", .musicbrainz),
         siteMark("mac.component.site-mark.allmusic", .allmusic),
         siteMark("mac.component.site-mark.apple-music", .applemusic),
         siteMark("mac.component.site-mark.bandcamp", .bandcamp),

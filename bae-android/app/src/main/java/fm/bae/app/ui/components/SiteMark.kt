@@ -26,14 +26,17 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_shared.BridgeLinkSite
 
-/** The drawable of each mark: the site's own logo in the design system's 16-point grid. */
+/**
+ * The drawable of each mark: the site's own logo in the design system's 16-point grid. MusicBrainz draws the website's
+ * globe, since its logo is a music note.
+ */
 private val BridgeLinkSite.drawable: Int
     get() =
         when (this) {
             BridgeLinkSite.WIKIPEDIA -> R.drawable.site_mark_wikipedia
             BridgeLinkSite.WIKIDATA -> R.drawable.site_mark_wikidata
             BridgeLinkSite.DISCOGS -> R.drawable.site_mark_discogs
-            BridgeLinkSite.MUSIC_BRAINZ -> R.drawable.site_mark_musicbrainz
+            BridgeLinkSite.MUSIC_BRAINZ -> R.drawable.site_mark_website
             BridgeLinkSite.ALL_MUSIC -> R.drawable.site_mark_allmusic
             BridgeLinkSite.BANDCAMP -> R.drawable.site_mark_bandcamp
             BridgeLinkSite.YOU_TUBE -> R.drawable.site_mark_youtube

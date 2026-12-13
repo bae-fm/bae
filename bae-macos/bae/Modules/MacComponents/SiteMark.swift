@@ -2,13 +2,13 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
-/// The sites that have a mark of their own. A website at any other address
-/// draws the globe.
+/// The sites that have a mark of their own, and `website`, the globe, which
+/// a site at any other address draws. MusicBrainz draws the globe too: its
+/// logo is a music note, and bae draws none.
 public enum SiteMarkKind: String, CaseIterable, Sendable {
     case wikipedia
     case wikidata
     case discogs
-    case musicbrainz
     case allmusic
     case applemusic
     case bandcamp
@@ -25,7 +25,7 @@ public enum SiteMarkKind: String, CaseIterable, Sendable {
 
     public init(catalog: BridgeCatalog) {
         switch catalog {
-        case .musicBrainz: self = .musicbrainz
+        case .musicBrainz: self = .website
         case .discogs: self = .discogs
         case .allMusic: self = .allmusic
         case .appleMusic: self = .applemusic
@@ -44,7 +44,7 @@ public enum SiteMarkKind: String, CaseIterable, Sendable {
         case .wikipedia: self = .wikipedia
         case .wikidata: self = .wikidata
         case .discogs: self = .discogs
-        case .musicBrainz: self = .musicbrainz
+        case .musicBrainz: self = .website
         case .allMusic: self = .allmusic
         case .bandcamp: self = .bandcamp
         case .youTube: self = .youtube

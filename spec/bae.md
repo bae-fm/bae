@@ -1000,11 +1000,12 @@ mark, then the site's name in the accent, and on a Mac the links have no label
 over them. bae tells the site by the
 link's host: Wikipedia, Wikidata, Discogs, MusicBrainz, AllMusic, Bandcamp,
 YouTube, Instagram, SoundCloud or Facebook, and any other address is a website.
-Every site draws its own mark, the same visual size for all, on every platform;
-a release's catalog link draws its catalog's mark where the catalog is
-MusicBrainz, Discogs, AllMusic, Bandcamp or Wikidata, and the globe for Apple
-Music, Deezer, Genius, Musik-Sammler, RateYourMusic and Spotify, which have no
-mark of their own. An address of any other site also draws the globe.
+Every site but MusicBrainz draws its own mark, the same visual size for all, on
+every platform. MusicBrainz draws the globe, since its logo is a music note. A
+release's catalog link draws its catalog's mark where the catalog is Discogs,
+AllMusic, Bandcamp or Wikidata, and the globe for MusicBrainz, Apple Music,
+Deezer, Genius, Musik-Sammler, RateYourMusic and Spotify. An address of any
+other site also draws the globe.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
 link?" and says "The link goes to" the address, with **Cancel** and **Open**. The
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
