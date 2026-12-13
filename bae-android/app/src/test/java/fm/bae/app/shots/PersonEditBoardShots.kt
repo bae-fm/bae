@@ -236,7 +236,8 @@ private fun kept(
 private fun pictures() = BridgePersonPictures(pictures = listOf(kept(1, isMain = true), kept(2, isMain = false)), count = 2u)
 
 private const val WIKIPEDIA_BIO =
-    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."
+    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. " +
+        "Her fourth record came out in 2009."
 
 private fun row(
     source: BridgePersonSource,
@@ -258,7 +259,7 @@ private fun sources(asking: Boolean): BridgePersonSourceMenus {
     return bioMenu(
         listOf(
             row(BridgePersonSource.WIKIPEDIA, gives(WIKIPEDIA_BIO)),
-            row(BridgePersonSource.DISCOGS, gives("Singer and pianist from Bergen.")),
+            row(BridgePersonSource.DISCOGS, gives("Singer and pianist from Bergen. Records for Northlight Recordings.")),
             row(BridgePersonSource.MUSIC_BRAINZ, if (asking) BridgeTextRowState.Asking else BridgeTextRowState.Nothing),
         ),
     )
