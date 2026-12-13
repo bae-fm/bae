@@ -28,7 +28,10 @@ import uniffi.bae_bridge_people.BridgePersonSource
 @Composable
 internal fun AskingRow(source: BridgePersonSource) {
     SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {
-    }, modifier = Modifier.countsLayout("AskingRow")) { AndroidSpinner() }
+    }, modifier = Modifier.countsLayout("AskingRow")) {
+        // The board draws the waiting ring in the row's secondary text, with an inline space above and below.
+        AndroidSpinner(modifier = Modifier.padding(vertical = ThemeSpace.inline), color = LocalContentColor.current)
+    }
 }
 
 /** A source's row with the [value] it gives, which a pick takes. */
