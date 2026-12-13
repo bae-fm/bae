@@ -262,7 +262,6 @@ pub struct TestMetadataEdit<'a> {
     pub credits: &'a mut Vec<DbPerson>,
     pub picked: &'a mut Vec<String>,
     pub album_people: &'a mut Vec<DbAlbumPerson>,
-    pub track_people: &'a mut Vec<DbTrackPerson>,
 }
 
 impl Records {
@@ -297,7 +296,6 @@ impl Records {
             credits: &mut rows.credits,
             picked: &mut rows.picked,
             album_people: &mut rows.album_people,
-            track_people: &mut rows.track_people,
         });
         let fills =
             self.unanswered_fills_for_test(&rows.credits, &rows.picked, GonePicked::Refuse).await;
