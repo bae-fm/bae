@@ -192,7 +192,7 @@ fun inviteFormParts(
             DialogAction(
                 stringResource(R.string.invite_create),
                 { access?.let { onCreate(input.role, it, input.lifetime) } },
-                enabled = access != null && !busy,
+                enabled = { access != null && !busy },
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

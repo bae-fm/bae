@@ -131,7 +131,7 @@ fun castCodeDialogParts(
                 }
             }
         },
-        action = DialogAction(stringResource(R.string.cast_pair), onPair, enabled = canPair),
+        action = DialogAction(stringResource(R.string.cast_pair), onPair, enabled = { canPair }),
         dismiss = DialogAction(stringResource(R.string.cancel), onCancel),
     )
 }

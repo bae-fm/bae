@@ -284,7 +284,7 @@ fun s3KeyDialogParts(
                 DialogAction(
                     stringResource(R.string.save),
                     onSave,
-                    enabled = accessKeyId.isNotEmpty() && secretAccessKey.isNotEmpty(),
+                    enabled = { accessKeyId.isNotEmpty() && secretAccessKey.isNotEmpty() },
                 )
             },
         dismiss = DialogAction(stringResource(R.string.cancel), onCancel),

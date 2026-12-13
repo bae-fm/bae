@@ -167,6 +167,6 @@ fun renameProfileParts(
                 }
             }
         },
-        action = DialogAction(stringResource(R.string.save), onSave, enabled = draft.isNotBlank() && !saving),
+        action = DialogAction(stringResource(R.string.save), onSave, enabled = { draft.isNotBlank() && !saving }),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

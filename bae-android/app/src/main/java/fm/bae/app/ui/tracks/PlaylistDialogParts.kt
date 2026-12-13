@@ -55,6 +55,6 @@ fun playlistDialogParts(
                 error?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
             }
         },
-        action = DialogAction(confirmLabel, onConfirm, enabled = canConfirm),
+        action = DialogAction(confirmLabel, onConfirm, enabled = { canConfirm }),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

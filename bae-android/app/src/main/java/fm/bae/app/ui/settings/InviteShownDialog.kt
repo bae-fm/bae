@@ -200,7 +200,7 @@ fun inviteCodeParts(
                 { InviteShownContent(invite, offline, error) }
             },
         action = DialogAction(stringResource(R.string.done), onDismiss),
-        dismiss = DialogAction(stringResource(R.string.invite_cancel), onCancelInvite, enabled = !busy),
+        dismiss = DialogAction(stringResource(R.string.invite_cancel), onCancelInvite, enabled = { !busy }),
     )
 }
 

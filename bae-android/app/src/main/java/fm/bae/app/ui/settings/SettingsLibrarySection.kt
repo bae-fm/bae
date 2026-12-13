@@ -143,7 +143,7 @@ fun renameLibraryParts(
             DialogAction(
                 stringResource(R.string.settings_rename_library),
                 onSave,
-                enabled = draft.isNotBlank() && !saving,
+                enabled = { draft.isNotBlank() && !saving },
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

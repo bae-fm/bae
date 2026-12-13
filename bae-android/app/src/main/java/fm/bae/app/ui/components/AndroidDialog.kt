@@ -84,18 +84,10 @@ val NARROW_DIALOG_WIDTH = 320.dp
 class DialogAction(
     val label: String,
     val onClick: () -> Unit,
-    val enabled: () -> Boolean,
+    val enabled: () -> Boolean = { true },
     val destructive: Boolean = false,
     val filled: Boolean = false,
-) {
-    constructor(
-        label: String,
-        onClick: () -> Unit,
-        enabled: Boolean = true,
-        destructive: Boolean = false,
-        filled: Boolean = false,
-    ) : this(label, onClick, { enabled }, destructive, filled)
-}
+)
 
 /**
  * A dialog's last row, at its right: [dismiss] (Cancel) first, then the [action], in the accent, in the

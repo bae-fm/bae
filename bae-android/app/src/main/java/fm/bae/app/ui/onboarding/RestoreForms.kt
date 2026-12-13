@@ -163,7 +163,7 @@ fun s3KeyDialogParts(
             DialogAction(
                 stringResource(text.action),
                 { onRestore(BridgeS3Credentials(keys.accessKeyId, keys.secretAccessKey)) },
-                enabled = keys.accessKeyId.isNotEmpty() && keys.secretAccessKey.isNotEmpty(),
+                enabled = { keys.accessKeyId.isNotEmpty() && keys.secretAccessKey.isNotEmpty() },
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onBack),
     )
