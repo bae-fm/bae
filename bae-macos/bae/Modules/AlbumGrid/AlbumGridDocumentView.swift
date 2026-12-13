@@ -375,7 +375,9 @@ extension AlbumGridDocumentView {
             open.placed(placed)
         }
         if layout.details.count == 1, key == slot.key { return layout }
-        return layout.showingOnly(placed)
+        let opened = layout.showingOnly(placed)
+        built = (inputCount, opened)
+        return opened
     }
 
     /// Builds the slots `built` and puts each at its frame: where the rows

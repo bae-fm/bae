@@ -95,7 +95,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         get { held.openedCard }
         nonmutating set { held.openedCard = newValue }
     }
-    private var detailCard: AlbumGridOpenCard? { held.detailCard }
+    private var detailCard: AlbumGridOpenCard? { held.placedDetail?.card }
     private var openCount: Int { held.openCount }
 
     private var drawn: AlbumGridSource { lists.drawn ?? source }
@@ -107,9 +107,10 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
         let open = openDetail
-        let closing: AlbumGridOpenCard? =
-            detailCard.flatMap { $0.albumId == open?.card.albumId ? nil : $0 }
-        let cards = [closing, open?.card].compactMap { $0 }
+        let closing = held.placedDetail.flatMap {
+            $0.card.albumId == open?.card.albumId ? nil : $0
+        }
+        let cards = [closing?.card, open?.card].compactMap { $0 }
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
@@ -127,7 +128,13 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 heading: heading,
                 albumPlace: { keptPlace },
                 card: { cell in card(cell) },
-                slot: { cell in slotContent(cell, opening: open?.page) },
+                slot: { cell in
+                    slotContent(
+                        cell,
+                        opening: open?.page,
+                        closing: closing?.page
+                    )
+                },
                 strip: { section in
                     AnyView(
                         MacArtistGroupHeading(
@@ -496,14 +503,15 @@ extension MacAlbumGrid {
     /// What the slot of a heading's, a filler's or the detail's `cell` shows.
     private func slotContent(
         _ cell: AlbumGridCell,
-        opening: AlbumGridState.Page?
+        opening: AlbumGridState.Page?,
+        closing: AlbumGridState.Page?
     ) -> AlbumGridSlotContent? {
         var shows = AlbumGridSlotContent.Shows(cell: cell)
         switch cell {
         case .detail(let albumId):
             guard
-                let page = opening?.albumId == albumId
-                    ? opening : held.page(for: albumId)
+                let page = opening?.albumId == albumId ? opening : closing,
+                page.albumId == albumId
             else { return nil }
             shows.detail = AlbumGridSlotContent.Detail(
                 openCount: openCount,

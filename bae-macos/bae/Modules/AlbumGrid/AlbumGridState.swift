@@ -37,8 +37,7 @@ public final class AlbumGridState {
     /// The detail whose card and page the grid last placed. A browsing
     /// session keeps a placed detail open through a switch of sections.
     @ObservationIgnored
-    private var placedDetail: PlacedDetail?
-    var detailCard: AlbumGridOpenCard? { placedDetail?.card }
+    private(set) var placedDetail: PlacedDetail?
     /// How many times a detail has opened where none stood: each open's
     /// detail slot is a new view that measures itself and reports its height,
     /// also when a detail that is still closing is opened again.
@@ -56,7 +55,7 @@ public final class AlbumGridState {
         var albumId: String { request.albumId }
     }
 
-    private struct PlacedDetail {
+    struct PlacedDetail {
         let card: AlbumGridOpenCard
         let page: Page
     }
@@ -89,12 +88,12 @@ public final class AlbumGridState {
             guard let self, let opening = self.opening,
                 opening.request == answered
             else { return }
-            self.opening = nil
             if let reader {
+                self.opening = nil
                 self.readyPage = Page(request: answered, reader: reader)
             }
             else {
-                opening.reader.close()
+                self.cancelOpening()
                 albumGridStateLogger.info(
                     "The read found no page for album \(answered.albumId)"
                 )
