@@ -103,7 +103,7 @@ public struct IosSourceField: View {
                 ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
                     rowView(row)
                 }
-                if let unreachable = model.unreachable, !unreachable.isEmpty {
+                if let unreachable = model.unreachable {
                     Text(verbatim: offline(unreachable.map(\.name).sentenceLine))
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
