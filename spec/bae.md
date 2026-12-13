@@ -4780,9 +4780,9 @@ can-create query returns whether the person has a profile, and each screen
 with a *New playlist…* control reads it. A playlist page's head query returns
 the one playlist as the list shows it, or nothing once the library holds no
 such playlist. The page's entries query returns one row for each entry in the
-playlist's order, with the library's rating setting for tracks. Renaming a
-playlist runs the head again and not the entries, and rating a track runs the
-entries again and not the head.
+playlist's order, with the track rating the person sees under the library's
+rating setting. Renaming a playlist reruns only the head query. Rating a
+track reruns only the entries query.
 
 A playlist is made with a name and who sees it, *Only me* or *Everyone*,
 starting on *Only me*; a blank name cannot be made, by the rule that refuses a
