@@ -23,9 +23,17 @@ final class SettingsScreenTests: XCTestCase {
             for: self
         )
         try await screen.wait(for: "the layout failure") {
-            guard case .failure(let error, _) = messages.shown else { return false }
-            return error.line == "Something went wrong."
+            messages.shown != nil
         }
+        guard case .failure(let error, _) = messages.shown else {
+            return XCTFail("The layout fault did not show as a failure")
+        }
+        XCTAssertEqual(error.line, "Something went wrong.")
+        XCTAssertTrue(error.isBug)
+        XCTAssertEqual(
+            error.detail,
+            "attach the page's scroll view: the scroll anchor has no scroll view ancestor"
+        )
         _ = try await screen.element(.text("Page header"))
         XCTAssertTrue(reporter.didReport)
         XCTAssertNil(scroll.scrollView)

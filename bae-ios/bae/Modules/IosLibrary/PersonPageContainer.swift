@@ -148,9 +148,10 @@ private struct PersonPage: View {
     /// address is a bug.
     private func visit(_ link: BridgeWebLink) {
         guard let url = URL(string: link.url) else {
-            bugReports.reportAndTell(
+            BugReports.reportAndTell(
                 "open a person's link",
                 detail: "core handed over a link whose address is no URL",
+                reporter: bugReports,
                 messages: messages,
                 logger: logger
             )

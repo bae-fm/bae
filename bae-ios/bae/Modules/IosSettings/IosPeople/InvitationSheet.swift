@@ -64,9 +64,10 @@ struct InvitationSheet: View {
         .onChange(of: invite != nil && configStore.storage == nil) { _, missing in
             guard missing else { return }
             let detail = "a library with an open invite has no storage location"
-            bugReports.reportAndTell(
+            BugReports.reportAndTell(
                 "show an invite",
                 detail: detail,
+                reporter: bugReports,
                 messages: messages,
                 logger: logger
             )

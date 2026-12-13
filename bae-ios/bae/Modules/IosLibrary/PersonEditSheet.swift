@@ -291,9 +291,10 @@ extension PersonEditSheet {
     /// is no address is a bug.
     private func open(_ record: BridgeLinkedRecord) {
         guard let url = URL(string: record.url) else {
-            bugReports.reportAndTell(
+            BugReports.reportAndTell(
                 "open a person's linked record",
                 detail: "core handed over a record whose address is no URL",
+                reporter: bugReports,
                 messages: messages,
                 logger: logger
             )

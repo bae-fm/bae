@@ -343,6 +343,11 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
     @Environment(SessionMessages.self)
     private var messages: SessionMessages?
 
+    fileprivate struct Attachment {
+        let scroll: IosPageScroll
+        let reportMissingScrollView: @MainActor () -> Void
+    }
+
     public init(
         scroll: IosPageScroll
     ) {
@@ -350,36 +355,40 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
     }
 
     public func makeUIView(context _: Context) -> Anchor {
-        let anchor = Anchor()
-        configure(anchor)
-        return anchor
+        Anchor(attachment: attachment)
     }
 
     public func updateUIView(_ anchor: Anchor, context _: Context) {
-        configure(anchor)
+        anchor.attachment = attachment
     }
 
-    private func configure(_ anchor: Anchor) {
-        anchor.scroll = scroll
-        anchor.reportMissingScrollView = { [bugReports, messages] in
-            logger.reportBug(
-                operation: "attach the page's scroll view",
-                detail: "the scroll anchor has no scroll view ancestor",
-                to: bugReports
-            )
-            if let messages {
-                Task {
-                    messages.show(
-                        DisplayError(line: localizedCoreString("core.error.category.internal"))
-                    )
-                }
+    private var attachment: Attachment {
+        Attachment(scroll: scroll) { [bugReports, messages] in
+            // Present the alert after UIKit finishes attaching the view.
+            Task {
+                BugReports.reportAndTell(
+                    "attach the page's scroll view",
+                    detail: "the scroll anchor has no scroll view ancestor",
+                    reporter: bugReports,
+                    messages: messages,
+                    logger: logger
+                )
             }
         }
     }
 
     public final class Anchor: UIView {
-        var scroll: IosPageScroll?
-        var reportMissingScrollView: (() -> Void)?
+        fileprivate var attachment: Attachment
+
+        fileprivate init(attachment: Attachment) {
+            self.attachment = attachment
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        public required init?(coder _: NSCoder) {
+            fatalError("init(coder:) is not used")
+        }
 
         public override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -389,11 +398,11 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
                 ancestor = view.superview
             }
             guard let scrollView = ancestor as? UIScrollView else {
-                scroll?.scrollView = nil
-                reportMissingScrollView?()
+                attachment.scroll.scrollView = nil
+                attachment.reportMissingScrollView()
                 return
             }
-            scroll?.scrollView = scrollView
+            attachment.scroll.scrollView = scrollView
         }
     }
 }
