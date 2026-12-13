@@ -173,8 +173,8 @@ class BridgeCallsInFlight {
         )
 
     /**
-     * The proxy's calls, and the calls that throw a [uniffi.bae_bridge_shared.BridgeException] before they return, which
-     * run here: a proxy rethrows only what its interface declares, and the bindings' interface declares nothing.
+     * The proxy's calls, and the calls that throw a [uniffi.bae_bridge_shared.BridgeException] before they return,
+     * which run here: a proxy rethrows only what its interface declares, and the bindings' interface declares nothing.
      */
     private inner class CountedHandle(
         private val handle: OpenLibraryHandle,
