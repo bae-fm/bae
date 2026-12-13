@@ -139,13 +139,13 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
                 musicbrainz: answer.musicbrainz_artist_id.as_deref(),
                 discogs: answer.discogs_artist_id.as_deref(),
             })?;
-            let [inserted] = inserted.as_slice() else {
-                return Err(coven::task::Bug::new(
-                    "write a credit answer",
-                    format!("INSERT returned {} rows for {}", inserted.len(), answer.name_key),
-                )
-                .into());
-            };
+            let inserted = bae_store::exactly_one::<InsertCreditAnswerParams<'_>, _>(inserted)
+                .map_err(|error| {
+                    coven::task::Bug::new(
+                        "write a credit answer",
+                        format!("{}: {error}", answer.name_key),
+                    )
+                })?;
             inserted.id
         };
         if let Some(artist) = &answer.artist {
