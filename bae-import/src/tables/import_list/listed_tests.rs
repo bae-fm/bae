@@ -18,7 +18,7 @@ use bae_store::test_fixtures::fixed_now;
 
 /// Whether the row, with what is running for it, offers to import.
 fn offers_import(live: &crate::triage::TriageListLiveState) -> bool {
-    live.actions.contains(&CandidateAction::Import)
+    live.row.actions.contains(&CandidateAction::Import)
 }
 
 /// A stored verdict places nothing: an identified row is Pending and offers
@@ -35,7 +35,7 @@ async fn an_identified_row_is_pending_and_offers_import() {
     let read = lib.shown(view(TriageTab::Pending)).await;
     let (row, live) = row_at(&read, "Release");
     assert_eq!(row.placement, TriagePlacement::Pending);
-    assert_eq!(live.standing, Some(crate::PendingStanding::Identified));
+    assert_eq!(live.row.standing, Some(crate::PendingStanding::Identified));
     assert!(offers_import(live));
 }
 
@@ -59,7 +59,7 @@ async fn a_state_at_another_edit_revision_is_not_the_row_s_answer() {
     assert_eq!(row.placement, TriagePlacement::Pending);
     assert_eq!(row.release_link, None);
     assert_eq!(row.reading.album(), None);
-    assert_eq!(live.standing, Some(crate::PendingStanding::NotLookedUp));
+    assert_eq!(live.row.standing, Some(crate::PendingStanding::NotLookedUp));
     assert!(!offers_import(live), "a draft for other files is not this row's");
 }
 
@@ -73,7 +73,7 @@ async fn an_imported_content_hash_puts_its_row_in_done() {
     let read = lib.shown(view(TriageTab::Done)).await;
     let (row, live) = row_at(&read, "Release");
     assert_eq!(row.placement, TriagePlacement::Done);
-    assert_eq!(live.standing, None, "only Found's rows have a state");
+    assert_eq!(live.row.standing, None, "only Found's rows have a state");
     assert!(matches!(
         row.import_status,
         Some(TriageImportStatus::Complete { ref release }) if release.release_id == lib.release_id("Release")
@@ -106,8 +106,8 @@ async fn a_claimed_import_leaves_the_row_pending() {
     let (row, live) = row_at(&read, "Release");
     assert_eq!(row.placement, TriagePlacement::Pending);
     assert_eq!(row.import_status, None);
-    assert_eq!(live.standing, Some(crate::PendingStanding::Importing));
-    assert_eq!(live.actions, [CandidateAction::CancelImport, CandidateAction::RevealFolder]);
+    assert_eq!(live.row.standing, Some(crate::PendingStanding::Importing));
+    assert_eq!(live.row.actions, [CandidateAction::CancelImport, CandidateAction::RevealFolder]);
 }
 
 /// The failure is a row, so it survives the session that produced it: a
@@ -130,7 +130,7 @@ async fn a_failed_import_stays_pending_until_its_retry_lands_in_done() {
         row.import_status,
         Some(TriageImportStatus::Error { failure: crate::ImportFailureReason::error("it broke") })
     );
-    assert_eq!(live.standing, Some(crate::PendingStanding::ImportError));
+    assert_eq!(live.row.standing, Some(crate::PendingStanding::ImportError));
     assert!(offers_import(live));
     assert_eq!(lib.tab_counts().await.pending, 1);
 
@@ -207,7 +207,7 @@ async fn a_candidate_under_identification_offers_only_its_cancel_and_skip() {
         let (row, live) = row_at(&read, "Release");
         assert_eq!(row.placement, TriagePlacement::Pending, "{stage}");
         assert_eq!(
-            live.actions,
+            live.row.actions,
             [
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
@@ -269,7 +269,7 @@ async fn each_row_reads_back_in_the_standing_its_tables_put_it_in() {
     )
     .await;
     let read = lib.shown(view(TriageTab::Pending)).await;
-    let standing = |display_path: &str| row_at(&read, display_path).1.standing.clone();
+    let standing = |display_path: &str| row_at(&read, display_path).1.row.standing.clone();
     let needs_you = |reason| Some(PendingStanding::NeedsYou { reason });
     assert_eq!(standing("Several"), needs_you(NeedsYouReason::Matches { count: 3 }));
     assert_eq!(standing("No Tracklist"), needs_you(NeedsYouReason::NoTracklist));
@@ -303,6 +303,7 @@ async fn each_row_reads_back_in_the_standing_its_tables_put_it_in() {
         assert_eq!(
             row_at(&read, display_path)
                 .1
+                .row
                 .standing
                 .as_ref()
                 .and_then(PendingStanding::badge)
@@ -340,7 +341,7 @@ async fn running_work_decides_over_the_tables() {
     )
     .await;
     let read = lib.shown(view(TriageTab::Pending)).await;
-    let standing = |display_path: &str| row_at(&read, display_path).1.standing.clone();
+    let standing = |display_path: &str| row_at(&read, display_path).1.row.standing.clone();
     assert_eq!(standing("Running"), Some(PendingStanding::Identifying));
     assert_eq!(standing("Importing"), Some(PendingStanding::Importing));
     assert_eq!(standing("Reading"), Some(PendingStanding::Identified));
@@ -351,7 +352,7 @@ async fn running_work_decides_over_the_tables() {
         })
     );
     assert_eq!(
-        row_at(&read, "Not Written").1.standing.as_ref().and_then(PendingStanding::badge),
+        row_at(&read, "Not Written").1.row.standing.as_ref().and_then(PendingStanding::badge),
         Some(crate::PendingBadge::Error)
     );
 
@@ -359,7 +360,7 @@ async fn running_work_decides_over_the_tables() {
     let at_rest = lib.shown(view(TriageTab::Pending)).await;
     for display_path in releases {
         assert_eq!(
-            row_at(&at_rest, display_path).1.standing,
+            row_at(&at_rest, display_path).1.row.standing,
             Some(PendingStanding::NeedsYou { reason: NeedsYouReason::NotFound }),
             "{display_path}"
         );
@@ -389,7 +390,7 @@ async fn a_row_shows_its_lookup_at_work_only_while_in_progress_counts_it() {
     let read = lib.shown(view(TriageTab::Pending)).await;
     let shown = |display_path: &str| {
         let live = row_at(&read, display_path).1;
-        (live.standing.clone(), live.identifying())
+        (live.row.standing.clone(), live.identifying())
     };
     use crate::IdentifyingStep;
     assert_eq!(
@@ -467,7 +468,7 @@ fn standings(
         .flat_map(|window| window.rows.iter().map(|(item, _key)| item))
         .filter_map(|item| match item {
             ImportListItem::Candidate { row, live, .. } => {
-                Some((row.candidate_key.clone(), live.standing.clone()))
+                Some((row.candidate_key.clone(), live.row.standing.clone()))
             }
             _ => None,
         })
@@ -566,9 +567,9 @@ async fn a_row_offers_its_commands_for_itself_without_combine() {
     lib.run(scanned_with_states(&lib, &["Release"]) + lib.valid_draft("Release")).await;
     let read = lib.shown(view(TriageTab::Pending)).await;
     let (_, live) = row_at(&read, "Release");
-    let offers = live.offers();
+    let offers = live.row.offers();
     assert!(offers.iter().any(|offer| offer.action == CandidateAction::Import));
     assert!(!offers.iter().any(|offer| offer.action == CandidateAction::Combine));
-    assert_eq!(offers.iter().map(|offer| offer.action).collect::<Vec<_>>(), live.actions);
+    assert_eq!(offers.iter().map(|offer| offer.action).collect::<Vec<_>>(), live.row.actions);
     assert!(offers.iter().all(|offer| offer.count == 1 && offer.enabled));
 }

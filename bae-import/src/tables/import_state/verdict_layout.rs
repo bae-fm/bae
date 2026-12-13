@@ -49,7 +49,7 @@ impl VerdictLayout {
         let rows: Vec<u32> =
             findings.pressings.iter().chain(&findings.narrowed_out.pressings).copied().collect();
         // Each list numbers its rows on its own, as the run numbered them.
-        let layout = ListLayout::of_verdict(&list, &judged.groups, &rows, findings.matches.len());
+        let layout = ListLayout::of_verdict(&list, judged.groups, &rows, findings.matches.len());
         Self { places: layout.places.clone(), agreements: judged.agreements, text: layout }
     }
 
@@ -73,50 +73,41 @@ impl VerdictLayout {
     }
 }
 
-// The text lines of the signals the candidate `content_hash` stored, in order.
+// Each equality seeks through its owner's index. The other id is NULL.
+coven::fragment!(
+    SignalsOfOwner with owner(content_hash TEXT, identify_run INTEGER) { signals_id: sql },
+    r#"
+    SELECT signals.signals_id
+    FROM owner
+    JOIN import_candidate_signals AS signals ON signals.content_hash = owner.content_hash
+    UNION ALL
+    SELECT signals.signals_id
+    FROM owner
+    JOIN import_candidate_signals AS signals ON signals.identify_run = owner.identify_run
+"#
+);
+
+// The text lines of the owner's stored signals, in reading order.
 coven::read!(
-    CandidateTextLines(content_hash: String),
+    SignalTextLines(content_hash: Option<String>, run: Option<i64>),
     r#"
     SELECT line.text, line.origin
-    FROM import_candidate_signals AS signals
+    FROM @crate::tables::import_state::verdict_layout::SignalsOfOwner(
+        owner: (SELECT :content_hash AS content_hash, :run AS identify_run)) AS signals
     JOIN import_candidate_text_line AS line ON line.signals_id = signals.signals_id
-    WHERE signals.content_hash = :content_hash
     ORDER BY line.position
 "#
 );
 
-// The barcodes of the signals the candidate `content_hash` stored, in order.
+// The barcodes of the owner's stored signals, in reading order.
 coven::read!(
-    CandidateBarcodes(content_hash: String),
+    SignalBarcodes(content_hash: Option<String>, run: Option<i64>),
     r#"
     SELECT listed.value, listed.origin_path
-    FROM import_candidate_signals AS signals
+    FROM @crate::tables::import_state::verdict_layout::SignalsOfOwner(
+        owner: (SELECT :content_hash AS content_hash, :run AS identify_run)) AS signals
     JOIN import_candidate_signal_value AS listed ON listed.signals_id = signals.signals_id
-    WHERE signals.content_hash = :content_hash AND listed.list = 'barcode'
-    ORDER BY listed.position
-"#
-);
-
-// The text lines of the signals the run `run` stored, in order.
-coven::read!(
-    RunTextLines(run: i64),
-    r#"
-    SELECT line.text, line.origin
-    FROM import_candidate_signals AS signals
-    JOIN import_candidate_text_line AS line ON line.signals_id = signals.signals_id
-    WHERE signals.identify_run = :run
-    ORDER BY line.position
-"#
-);
-
-// The barcodes of the signals the run `run` stored, in order.
-coven::read!(
-    RunBarcodes(run: i64),
-    r#"
-    SELECT listed.value, listed.origin_path
-    FROM import_candidate_signals AS signals
-    JOIN import_candidate_signal_value AS listed ON listed.signals_id = signals.signals_id
-    WHERE signals.identify_run = :run AND listed.list = 'barcode'
+    WHERE listed.list = 'barcode'
     ORDER BY listed.position
 "#
 );
@@ -141,42 +132,25 @@ pub(super) fn verdict_text_on(
     owner: Owner<'_>,
     ledger: Option<&IdentifyRunView>,
 ) -> Result<CandidateText, DbError> {
-    let (lines, barcodes): (Vec<(String, String)>, Vec<SourcedValue>) = match owner {
-        Owner::Candidate(content_hash) => (
-            bae_store::statement_rows(
-                sql,
-                &CandidateTextLinesParams { content_hash: content_hash.to_owned() },
-            )?
-            .into_iter()
-            .map(|line| (line.text, line.origin))
-            .collect(),
-            bae_store::statement_rows(
-                sql,
-                &CandidateBarcodesParams { content_hash: content_hash.to_owned() },
-            )?
+    let content_hash = owner.content_hash();
+    let run = owner.run();
+    let lines = bae_store::statement_rows(
+        sql,
+        &SignalTextLinesParams { content_hash: content_hash.clone(), run },
+    )?;
+    let barcodes: Vec<SourcedValue> =
+        bae_store::statement_rows(sql, &SignalBarcodesParams { content_hash, run })?
             .into_iter()
             .map(|listed| SourcedValue { value: listed.value, origin_path: listed.origin_path })
-            .collect(),
-        ),
-        Owner::Run(run) => (
-            bae_store::statement_rows(sql, &RunTextLinesParams { run })?
-                .into_iter()
-                .map(|line| (line.text, line.origin))
-                .collect(),
-            bae_store::statement_rows(sql, &RunBarcodesParams { run })?
-                .into_iter()
-                .map(|listed| SourcedValue { value: listed.value, origin_path: listed.origin_path })
-                .collect(),
-        ),
-    };
+            .collect();
     let pool: Vec<TextLine> = lines
         .into_iter()
-        .map(|(text, origin)| {
+        .map(|line| {
             Ok(TextLine {
-                origin: origin.parse().map_err(|_unknown| {
-                    DbError::unreadable("a stored text line's origin", &origin)
+                origin: line.origin.parse().map_err(|_unknown| {
+                    DbError::unreadable("a stored text line's origin", &line.origin)
                 })?,
-                text,
+                text: line.text,
             })
         })
         .collect::<Result<_, DbError>>()?;

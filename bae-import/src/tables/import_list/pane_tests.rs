@@ -474,7 +474,7 @@ async fn the_pane_of_an_imported_candidate_is_placed_done() {
             },
         })
     );
-    assert!(!done.live.actions.contains(&crate::CandidateAction::Import));
+    assert!(!done.live.row.actions.contains(&crate::CandidateAction::Import));
     assert_eq!(
         done.stage,
         crate::CandidateStage::Imported {
@@ -519,7 +519,7 @@ async fn an_active_import_omits_its_previous_persisted_failure_from_the_detail()
 
     assert!(detail.live.facts.importing());
     assert_eq!(
-        detail.live.actions,
+        detail.live.row.actions,
         vec![crate::CandidateAction::CancelImport, crate::CandidateAction::RevealFolder]
     );
     assert!(detail.failure().is_none());

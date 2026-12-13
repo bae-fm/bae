@@ -85,7 +85,7 @@ mod verdict_failure_rows;
 mod verdict_layout;
 mod verdict_rows;
 
-pub(super) use candidate_rows::{CandidateRows, OneCandidate};
+pub(super) use candidate_rows::CandidateRows;
 pub use cards_read::{first_with_cards, key_verdicts_of, runs_by_key, KeyVerdicts};
 pub(super) use claim_rows::{
     claimed_records_of_json, store_claims_of_albums_on, store_claims_of_releases_on,
@@ -172,13 +172,7 @@ impl ImportTables {
         let content_hash = content_hash.to_string();
         self.store
             .read(move |sql| {
-                Ok((
-                    load_states_rows_on(
-                        &sql,
-                        CandidateRows::One(OneCandidate::Hash(&content_hash)),
-                    )?,
-                    content_hash,
-                ))
+                Ok((load_states_rows_on(&sql, CandidateRows::One(&content_hash))?, content_hash))
             })
             .process(|(process, content_hash)| Ok(process()?.remove(&content_hash)))
             .await

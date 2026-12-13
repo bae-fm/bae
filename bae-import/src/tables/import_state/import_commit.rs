@@ -238,10 +238,10 @@ pub(crate) struct CommittingCandidate {
 }
 
 coven::read!(
-    CandidateRevisions(content_hash: String),
+    CandidateRevisions(content_hash: String) { edit_revision: i64, metadata_revision: i64 },
     r#"
     SELECT state.edit_revision, state.metadata_revision
-    FROM import_candidate_state AS state
+    FROM @crate::tables::import_state::candidate_rows::StoredCandidateRevisions AS state
     WHERE state.content_hash = :content_hash
 "#
 );

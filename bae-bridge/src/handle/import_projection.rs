@@ -292,11 +292,11 @@ mirror_enum! {
 
 impl crate::types::BridgeCandidateLiveState {
     pub(crate) fn from_core(live: bae_import::CandidateLiveState) -> Self {
-        let offers = live.offers();
+        let offers = live.row.offers();
         Self {
             import: live.facts.import.map(crate::types::BridgeImportStep::from_core),
             offers: offers.into_iter().map(crate::types::BridgeSelectionOffer::from_core).collect(),
-            needs_you: live.needs_you.map(crate::types::BridgeNeedsYouReason::from_core),
+            needs_you: live.row.needs_you().map(crate::types::BridgeNeedsYouReason::from_core),
         }
     }
 }
@@ -306,11 +306,13 @@ impl crate::types::BridgeTriageListLiveState {
         Self {
             identifying: live.identifying().map(crate::types::BridgeIdentifyingStep::from_core),
             offers: live
+                .row
                 .offers()
                 .into_iter()
                 .map(crate::types::BridgeSelectionOffer::from_core)
                 .collect(),
             badge: live
+                .row
                 .standing
                 .as_ref()
                 .and_then(bae_import::PendingStanding::badge)

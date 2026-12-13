@@ -46,7 +46,7 @@ async fn an_import_moves_the_open_pane_to_the_release() {
     let pane = services.subscribe_import_candidate_head();
     pane.set(Some(key.clone())).unwrap();
     let drafting =
-        until(&pane, |detail| detail.live.actions.contains(&CandidateAction::Import)).await;
+        until(&pane, |detail| detail.live.row.actions.contains(&CandidateAction::Import)).await;
     assert!(matches!(drafting.stage, CandidateStage::Drafting { .. }));
 
     assert_eq!(services.pane_start_import(&key).await.unwrap(), bae_import::PaneOutcome::Done);
@@ -58,6 +58,6 @@ async fn an_import_moves_the_open_pane_to_the_release() {
         imported.import_status,
         Some(bae_import::CandidateImportStatus::Complete { release: release.clone() })
     );
-    assert_eq!(imported.live.actions, vec![CandidateAction::RevealFolder]);
+    assert_eq!(imported.live.row.actions, vec![CandidateAction::RevealFolder]);
     services.close_for_test().await.unwrap();
 }

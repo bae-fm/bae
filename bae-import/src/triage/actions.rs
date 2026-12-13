@@ -78,59 +78,52 @@ pub struct CandidateActionBasis {
     pub placement: TriagePlacement,
 }
 
-/// What is running for one candidate right now, and the commands its row
-/// offers and the state it is in with it: the part of a row its standing
-/// decides, read with the row from the standings table and the list's
-/// placement, which counts the standing in the row's state.
+/// The commands and standing of a candidate, as its placement and work decide them.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CandidateRowState {
+    /// The commands one row offers, from [`CandidateAction::ROW`].
+    pub actions: Vec<CandidateAction>,
+    /// Where the row stands among Found's states; `None` off Found.
+    pub standing: Option<PendingStanding>,
+}
+
+impl CandidateRowState {
+    /// Why the candidate is waiting for the person, when it is in Needs you.
+    pub fn needs_you(&self) -> Option<NeedsYouReason> {
+        match &self.standing {
+            Some(PendingStanding::NeedsYou { reason }) => Some(*reason),
+            _ => None,
+        }
+    }
+
+    /// The row's own menu: each command the row offers, able to run.
+    pub fn offers(&self) -> Vec<super::SelectionOffer> {
+        self.actions
+            .iter()
+            .map(|&action| super::SelectionOffer { action, count: 1, enabled: true })
+            .collect()
+    }
+}
+
+/// The candidate's commands and standing, and the work the pane shows.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CandidateLiveState {
     pub facts: TriageRuntimeFacts,
-    /// The commands the row offers by itself, apart from the ones a selection
-    /// of several rows offers, from [`CandidateAction::ROW`].
-    pub actions: Vec<CandidateAction>,
-    /// Why the candidate is waiting for the person, when it is in Needs you.
-    pub needs_you: Option<NeedsYouReason>,
+    pub row: CandidateRowState,
 }
 
-impl CandidateLiveState {
-    /// Builds the row's live state from the commands the row offers, the
-    /// work running for it, and the state its placement gives it.
-    pub fn of(
-        actions: Vec<CandidateAction>,
-        facts: TriageRuntimeFacts,
-        standing: Option<PendingStanding>,
-    ) -> Self {
-        let needs_you = match standing {
-            Some(PendingStanding::NeedsYou { reason }) => Some(reason),
-            _ => None,
-        };
-        Self { actions, needs_you, facts }
-    }
-
-    /// What the row's own menu offers: each command the row offers, for that
-    /// one row, each able to run.
-    pub fn offers(&self) -> Vec<super::SelectionOffer> {
-        row_offers(&self.actions)
-    }
-}
-
-/// What can run for a list row and what the row offers while it runs.
+/// The candidate's commands and standing, and the status the list shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TriageListLiveState {
     pub identification: Option<IdentificationStatus>,
-    pub actions: Vec<CandidateAction>,
-    pub standing: Option<PendingStanding>,
+    pub row: CandidateRowState,
     pub status: Option<super::TriageRowStatus>,
 }
 
 impl TriageListLiveState {
-    pub fn offers(&self) -> Vec<super::SelectionOffer> {
-        row_offers(&self.actions)
-    }
-
     /// Only rows counted as Identifying show lookup work.
     pub fn identifying(&self) -> Option<IdentifyingStep> {
-        IdentifyingStep::of(self.standing.as_ref(), self.identification.as_ref())
+        IdentifyingStep::of(self.row.standing.as_ref(), self.identification.as_ref())
     }
 
     #[cfg(test)]
@@ -145,13 +138,6 @@ impl TriageListLiveState {
             _ => None,
         }
     }
-}
-
-fn row_offers(actions: &[CandidateAction]) -> Vec<super::SelectionOffer> {
-    actions
-        .iter()
-        .map(|&action| super::SelectionOffer { action, count: 1, enabled: true })
-        .collect()
 }
 
 /// How far the lookup of a row whose state is Identifying has got, which the

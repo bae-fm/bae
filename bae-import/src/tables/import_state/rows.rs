@@ -87,7 +87,7 @@ pub(crate) fn load_states_rows_on(
             .into_iter()
             .map(|row| (row.state, row.lines))
             .collect(),
-        CandidateRows::One(OneCandidate::Hash(hash)) => {
+        CandidateRows::One(hash) => {
             let request = StatesOfParams { candidate: hash.to_string() };
             statement_rows(sql, &request)?.into_iter().map(|row| (row.state, row.lines)).collect()
         }

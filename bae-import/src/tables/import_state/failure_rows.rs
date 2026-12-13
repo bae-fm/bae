@@ -17,10 +17,10 @@ coven::read!(
 );
 
 coven::read!(
-    CandidateEditRevision(content_hash: String),
+    CandidateEditRevision(content_hash: String) { edit_revision: i64 },
     r#"
     SELECT state.edit_revision
-    FROM import_candidate_state AS state
+    FROM @crate::tables::import_state::candidate_rows::StoredCandidateRevisions AS state
     WHERE state.content_hash = :content_hash
 "#
 );
@@ -29,9 +29,8 @@ coven::read!(
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub(super) fn load_failure_on(
     sql: &ReadContext<'_>,
-    candidate: OneCandidate<'_>,
+    content_hash: &str,
 ) -> Result<Option<ImportFailure>, DbError> {
-    let OneCandidate::Hash(content_hash) = candidate;
     bae_store::statement_optional(
         sql,
         &StoredFailureParams { content_hash: content_hash.to_owned() },
@@ -112,7 +111,7 @@ impl ImportTables {
         content_hash: &str,
     ) -> Result<Option<ImportFailure>, DbError> {
         let content_hash = content_hash.to_string();
-        self.store.read(move |sql| load_failure_on(&sql, OneCandidate::Hash(&content_hash))).await
+        self.store.read(move |sql| load_failure_on(&sql, &content_hash)).await
     }
 
     /// Record that an import of this candidate failed, so the pane still

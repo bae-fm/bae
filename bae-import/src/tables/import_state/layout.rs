@@ -18,7 +18,7 @@ use bae_catalogs::album_links::{self, AlbumLinks, GroupLinks};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::MetadataResult;
 use bae_identify::release_group::{
-    group_results, unranked, AlbumHeading, ReleaseGroup, ReleaseGroupSource, Statement, Statements,
+    group_results, unranked, ReleaseGroup, ReleaseGroupSource, Statement, Statements,
 };
 use bae_store::WriteStatements as _;
 use std::collections::HashMap;
@@ -46,17 +46,8 @@ pub(super) struct Place {
 pub(super) struct CardLayout {
     pub(super) card: u32,
     pub(super) card_order: u32,
-    pub(super) id: String,
     pub(super) cover_ord: Option<u32>,
-    pub(super) year_min: Option<i32>,
-    pub(super) year_max: Option<i32>,
-    pub(super) sources: Vec<ReleaseGroupSource>,
-    /// Each section's album heading, for a card that splits its rows by
-    /// album; `None` for a card of one section.
-    pub(super) headings: Option<Vec<AlbumHeading>>,
-    pub(super) titles: Vec<String>,
-    pub(super) artists: Vec<bae_types::credits::CreditLine>,
-    pub(super) labels: Vec<String>,
+    pub(super) group: ReleaseGroup,
 }
 
 /// What a row lists where its records state a fact.
@@ -84,7 +75,7 @@ impl ListLayout {
     /// numbers the rows in the order their first records appear in the list.
     pub(super) fn of(
         list: &[MetadataResult],
-        groups: &[ReleaseGroup],
+        groups: Vec<ReleaseGroup>,
         listing: &'static str,
     ) -> Self {
         Self::laid_out(list, groups, |_first, rank| rank, |_| listing)
@@ -97,7 +88,7 @@ impl ListLayout {
     /// the set-aside rows each count from their own start.
     pub(super) fn of_verdict(
         list: &[MetadataResult],
-        groups: &[ReleaseGroup],
+        groups: Vec<ReleaseGroup>,
         rows: &[u32],
         offered: usize,
     ) -> Self {
@@ -115,7 +106,7 @@ impl ListLayout {
     /// as from the same place.
     fn laid_out(
         list: &[MetadataResult],
-        groups: &[ReleaseGroup],
+        groups: Vec<ReleaseGroup>,
         number: impl Fn(usize, u32) -> u32,
         listing: impl Fn(usize) -> &'static str,
     ) -> Self {
@@ -181,14 +172,12 @@ impl ListLayout {
                 );
             }
         }
-        let cards = groups
+        let cover_ordinals: Vec<Option<u32>> = groups
             .iter()
             .enumerate()
             .map(|(card, group)| {
-                // The card shows the cover the rules chose from one of its
-                // releases: the first of its releases in the list that carries
-                // that cover.
-                let cover_ord = group.cover_art.as_ref().map(|cover| {
+                // Take the first release in the list carrying the chosen cover.
+                group.cover_art.as_ref().map(|cover| {
                     found
                         .iter()
                         .filter(|row| row.card == card)
@@ -197,23 +186,7 @@ impl ListLayout {
                         .min()
                         .expect("the rules take a card's cover from one of its releases")
                         as u32
-                });
-                let splits = group.sections.iter().any(|section| section.album.is_some());
-                CardLayout {
-                    card: card_first[card] as u32,
-                    card_order: card as u32,
-                    id: group.id.clone(),
-                    cover_ord,
-                    year_min: group.year_min,
-                    year_max: group.year_max,
-                    sources: group.sources.clone(),
-                    headings: splits.then(|| {
-                        group.sections.iter().filter_map(|section| section.album.clone()).collect()
-                    }),
-                    titles: group.titles.clone(),
-                    artists: group.artists.clone(),
-                    labels: group.labels.clone(),
-                }
+                })
             })
             .collect();
         let rows = found
@@ -223,6 +196,17 @@ impl ListLayout {
                 listing: listing(first_of(&found.records)),
                 pressing: pressing_of[row],
                 statements: found.pressing.statements().clone(),
+            })
+            .collect();
+        let cards = groups
+            .into_iter()
+            .zip(cover_ordinals)
+            .enumerate()
+            .map(|(card, (group, cover_ord))| CardLayout {
+                card: card_first[card] as u32,
+                card_order: card as u32,
+                cover_ord,
+                group,
             })
             .collect();
         Self {
@@ -372,38 +356,39 @@ pub(super) fn store_list_text(
         })
     };
     for card in &layout.cards {
-        let sources = serde_json::Value::Array(card.sources.iter().map(source_json).collect());
-        let headings = card.headings.as_ref().map(|headings| {
-            serde_json::Value::Array(
-                headings
-                    .iter()
-                    .map(|heading| {
-                        let mut json = source_json(&heading.source);
-                        json["title"] = serde_json::Value::String(heading.title.clone());
-                        json
-                    })
-                    .collect(),
-            )
-            .to_string()
-        });
+        let sources =
+            serde_json::Value::Array(card.group.sources.iter().map(source_json).collect());
+        let headings: Vec<_> = card
+            .group
+            .sections
+            .iter()
+            .filter_map(|section| section.album.as_ref())
+            .map(|heading| {
+                let mut json = source_json(&heading.source);
+                json["title"] = serde_json::Value::String(heading.title.clone());
+                json
+            })
+            .collect();
+        let headings =
+            (!headings.is_empty()).then(|| serde_json::Value::Array(headings).to_string());
         sql.run(&InsertCardParams {
             list,
             card: card.card,
             card_order: card.card_order,
-            id: &card.id,
+            id: &card.group.id,
             cover_ord: card.cover_ord,
-            year_min: card.year_min,
-            year_max: card.year_max,
+            year_min: card.group.year_min,
+            year_max: card.group.year_max,
             sources: sources.to_string(),
             headings,
         })?;
-        for (ordinal, title) in card.titles.iter().enumerate() {
+        for (ordinal, title) in card.group.titles.iter().enumerate() {
             card_text(card.card, "title", ordinal, title)?;
         }
-        for (ordinal, artist) in card.artists.iter().enumerate() {
+        for (ordinal, artist) in card.group.artists.iter().enumerate() {
             card_text(card.card, "artist", ordinal, &stored_credits::line_json(artist)?)?;
         }
-        for (ordinal, label) in card.labels.iter().enumerate() {
+        for (ordinal, label) in card.group.labels.iter().enumerate() {
             card_text(card.card, "label", ordinal, label)?;
         }
     }
@@ -499,7 +484,7 @@ pub(super) fn lay_out_search_on(
     // A typed search does not compare its results with the candidate's own
     // text, so the rows keep the pressing-year order alone.
     let groups = group_results(unranked(results.clone()), None);
-    let layout = ListLayout::of(&results, &groups, "returned");
+    let layout = ListLayout::of(&results, groups, "returned");
     for ((row, result), place) in rows.iter().zip(&results).zip(&layout.places) {
         let match_id = sql
             .returning_one(&PlaceSearchMatchParams {

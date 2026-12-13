@@ -283,9 +283,8 @@ coven::read!(
 /// when that command did not fail.
 pub(super) fn load_pane_failure_on(
     sql: &ReadContext<'_>,
-    candidate: OneCandidate<'_>,
+    content_hash: &str,
 ) -> Result<Option<PaneFailure>, DbError> {
-    let OneCandidate::Hash(content_hash) = candidate;
     let stored = StoredPaneFailureParams { content_hash: content_hash.to_owned() };
     bae_store::statement_optional(sql, &stored)?
         .map(|failure| pane_failure_of(&failure.command, &failure.category, failure.detail))

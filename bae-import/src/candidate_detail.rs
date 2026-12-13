@@ -7,7 +7,7 @@ use super::cover_art::CoverChoice;
 use super::folder_scanner::FolderCandidate;
 #[cfg(any(test, feature = "test-utils"))]
 use super::mapping::MappingTable;
-use super::triage::{CandidateLiveState, TriageImportStatus};
+use super::triage::{CandidateLiveState, CandidateRowState, TriageImportStatus};
 use super::types::{MetadataProvenance, RawReleaseEdit, ReleaseLink};
 use super::{ImportFailure, ImportedRelease};
 use bae_records::LibraryStatus;
@@ -26,13 +26,7 @@ pub struct LeftOutAudio {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ListedRelease {
     pub basis: crate::CandidateActionBasis,
-    /// The commands the release offers by itself, apart from the ones a
-    /// selection of several rows offers, from its placement and what is
-    /// running for it.
-    pub actions: Vec<crate::CandidateAction>,
-    /// Where it stands among Found's states, what is running for it
-    /// included; `None` off Found.
-    pub standing: Option<crate::PendingStanding>,
+    pub row: CandidateRowState,
 }
 
 /// Where the queue places the candidate a pane shows, with what the pane

@@ -194,10 +194,10 @@ async fn a_row_whose_pick_is_being_read_is_identified() {
     .expect("the row reads as its pick being read");
 
     let live = &page_live(&reading)[&key];
-    assert_eq!(live.standing, Some(crate::PendingStanding::Identified));
+    assert_eq!(live.row.standing, Some(crate::PendingStanding::Identified));
     assert_eq!(live.identifying(), None, "an Identified row shows no lookup at work");
     assert_eq!(
-        live.actions,
+        live.row.actions,
         vec![
             crate::CandidateAction::Import,
             crate::CandidateAction::CancelIdentification,

@@ -38,29 +38,24 @@ impl rusqlite::ToSql for SignalsId {
 pub fn file_evidence_of_json(json: &str) -> Result<Vec<crate::FileEvidence>, DbError> {
     #[derive(serde::Deserialize)]
     struct Stored {
-        list: String,
+        barcode: bool,
         value: String,
         origin_path: String,
     }
     let stored: Vec<Stored> = serde_json::from_str(json).map_err(|error| {
         DbError::unreadable_json("the evidence in a candidate's files", json, error)
     })?;
-    stored
+    Ok(stored
         .into_iter()
-        .map(|Stored { list, value, origin_path: file_id }| {
-            let signal = match list.as_str() {
-                "disc_id" => crate::EvidenceSignal::DiscId,
-                "barcode" => crate::EvidenceSignal::Barcode,
-                other => {
-                    return Err(DbError::unreadable(
-                        "import_candidate_signal_value.list of file evidence",
-                        other,
-                    ))
-                }
+        .map(|Stored { barcode, value, origin_path: file_id }| {
+            let signal = if barcode {
+                crate::EvidenceSignal::Barcode
+            } else {
+                crate::EvidenceSignal::DiscId
             };
-            Ok(crate::FileEvidence { signal, value, file_id })
+            crate::FileEvidence { signal, value, file_id }
         })
-        .collect()
+        .collect())
 }
 
 coven::write!(

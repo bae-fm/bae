@@ -27,7 +27,8 @@ mod selection;
 mod standing;
 
 pub use actions::{
-    CandidateAction, CandidateActionBasis, CandidateLiveState, IdentifyingStep, TriageListLiveState,
+    CandidateAction, CandidateActionBasis, CandidateLiveState, CandidateRowState, IdentifyingStep,
+    TriageListLiveState,
 };
 pub use model::*;
 pub use selection::SelectionOffer;

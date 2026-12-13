@@ -108,7 +108,7 @@ impl ImportCandidateHead {
             actionable,
             skipped: entry.skipped,
             placement,
-            live: CandidateLiveState::of(listed.actions, entry.runtime, listed.standing),
+            live: CandidateLiveState { facts: entry.runtime, row: listed.row },
             import_status,
             not_cd_rate: head_not_cd_rate,
             stage,

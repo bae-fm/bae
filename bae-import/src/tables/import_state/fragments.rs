@@ -34,7 +34,8 @@ coven::fragment!(
     SELECT scan.candidate_key AS file_evidence_key,
            COALESCE(
                (SELECT json_group_array(json_object(
-                           'list', listed.list, 'value', listed.value,
+                           'barcode', json(CASE listed.list WHEN 'barcode' THEN 'true' ELSE 'false' END),
+                           'value', listed.value,
                            'origin_path', listed.origin_path)
                            ORDER BY listed.list = 'barcode', listed.position)
                 FROM import_candidate_signal_value AS listed

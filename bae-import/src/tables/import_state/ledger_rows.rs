@@ -426,7 +426,7 @@ fn store_lookup(
     // same rules as any list, over the releases in the order the cell lists
     // them.
     let list: Vec<MetadataResult> = releases.iter().map(|release| (*release).clone()).collect();
-    let layout = ListLayout::of(&list, &group_results(unranked(list.clone()), None), "answered");
+    let layout = ListLayout::of(&list, group_results(unranked(list.clone()), None), "answered");
     for ((ordinal, release), place) in releases.into_iter().enumerate().zip(&layout.places) {
         let Some((match_position, held)) =
             matches.get(&(release.source, release.release_id.as_str()))

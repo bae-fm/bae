@@ -10,12 +10,13 @@ pub(crate) enum CandidateRows<'a> {
     /// write stored ask for.
     #[cfg(any(test, feature = "test-utils"))]
     All,
-    One(OneCandidate<'a>),
+    One(&'a str),
 }
 
-/// The one candidate a read takes the rows of: the one whose content hash
-/// the caller holds.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum OneCandidate<'a> {
-    Hash(&'a str),
-}
+coven::fragment!(
+    StoredCandidateRevisions { content_hash: sql, edit_revision: sql, metadata_revision: sql },
+    r#"
+    SELECT state.content_hash, state.edit_revision, state.metadata_revision
+    FROM import_candidate_state AS state
+"#
+);

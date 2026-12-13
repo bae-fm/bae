@@ -4,6 +4,7 @@
 //! say the same.
 
 use super::*;
+use crate::triage::CandidateRowState;
 use crate::{
     CandidateActionBasis, ListedRelease, NeedsYouReason, PendingStanding, TriagePlacement,
     TriageTab,
@@ -133,7 +134,10 @@ impl ListedColumns {
                 }
             }),
         };
-        Ok(ListedRelease { basis: placement.basis(key)?, actions: self.actions, standing })
+        Ok(ListedRelease {
+            basis: placement.basis(key)?,
+            row: CandidateRowState { actions: self.actions, standing },
+        })
     }
 }
 

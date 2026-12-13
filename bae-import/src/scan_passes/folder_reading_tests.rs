@@ -262,7 +262,7 @@ async fn offers(db: &Store) -> (Vec<(String, bool)>, Vec<(String, bool)>) {
             crate::ImportListItem::Candidate { row, live, .. } => {
                 rows.push((
                     row.folder_name.clone(),
-                    live.actions.contains(&crate::CandidateAction::Separate),
+                    live.row.actions.contains(&crate::CandidateAction::Separate),
                 ));
             }
             _ => {}

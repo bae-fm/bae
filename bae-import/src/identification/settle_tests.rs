@@ -617,9 +617,9 @@ async fn a_cover_the_host_fails_to_serve_is_stored_as_the_runs_lookup_failure() 
     );
 
     let (_, live) = queue_item(&fixture, &key).await;
-    assert_eq!(live.standing, Some(crate::PendingStanding::LookupError));
+    assert_eq!(live.row.standing, Some(crate::PendingStanding::LookupError));
     assert!(
-        live.actions.contains(&crate::CandidateAction::RetryIdentification),
+        live.row.actions.contains(&crate::CandidateAction::RetryIdentification),
         "a lookup error offers Retry"
     );
     let pane = fixture.pane(&dir).await.expect("the candidate reads back");

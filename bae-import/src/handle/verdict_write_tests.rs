@@ -472,7 +472,7 @@ async fn a_run_reads_as_identifying_until_its_verdict_is_stored() {
     let initial = next_page(&fixture, &list).await;
     let (_, at_rest) = &page_rows(&initial)[&key];
     assert_eq!(at_rest.identification, None);
-    assert_eq!(at_rest.standing, Some(crate::PendingStanding::NotLookedUp));
+    assert_eq!(at_rest.row.standing, Some(crate::PendingStanding::NotLookedUp));
 
     fixture.identification().rerun_identify(key.clone());
     let mut identifying = 0;
@@ -481,8 +481,8 @@ async fn a_run_reads_as_identifying_until_its_verdict_is_stored() {
         let (_, live) = page_rows(&snapshot).remove(&key).expect("the row stays on Found");
         if live.identification.as_ref().is_some_and(crate::IdentificationStatus::in_progress) {
             assert!(
-                live.actions.contains(&crate::CandidateAction::CancelIdentification)
-                    && !live.actions.contains(&crate::CandidateAction::RetryIdentification),
+                live.row.actions.contains(&crate::CandidateAction::CancelIdentification)
+                    && !live.row.actions.contains(&crate::CandidateAction::RetryIdentification),
                 "a delivery offers a stored verdict's commands beside the run still going: \
                  {live:?}"
             );
@@ -493,7 +493,7 @@ async fn a_run_reads_as_identifying_until_its_verdict_is_stored() {
             continue;
         }
         assert_ne!(
-            live.standing,
+            live.row.standing,
             Some(crate::PendingStanding::NotLookedUp),
             "a delivery shows the row neither identifying nor answered: {live:?}"
         );
@@ -501,5 +501,5 @@ async fn a_run_reads_as_identifying_until_its_verdict_is_stored() {
     };
     assert!(identifying > 0, "the run read as identifying");
     assert_eq!(answered.identification, None);
-    assert_eq!(answered.standing, Some(crate::PendingStanding::Identified));
+    assert_eq!(answered.row.standing, Some(crate::PendingStanding::Identified));
 }

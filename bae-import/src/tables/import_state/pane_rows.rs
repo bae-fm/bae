@@ -286,18 +286,17 @@ fn stored_for_test_on(
 /// pane's last command.
 pub(crate) fn load_pane_rows_on(
     sql: &ReadContext<'_>,
-    candidate: OneCandidate<'_>,
+    content_hash: &str,
 ) -> Result<DbCandidatePaneRows, DbError> {
-    let OneCandidate::Hash(content_hash) = candidate;
     let stored = stored_for_test_on(sql, content_hash)?;
-    let (draft_blank, draft_valid) = load_draft_columns_on(sql, candidate)?;
+    let (draft_blank, draft_valid) = load_draft_columns_on(sql, content_hash)?;
     Ok(DbCandidatePaneRows {
         cover: stored.metadata.cover.map(|cover| cover.selection()),
         draft: stored.metadata.draft,
         draft_blank,
         draft_valid,
-        failure: load_failure_on(sql, candidate)?,
-        pane_failure: load_pane_failure_on(sql, candidate)?,
+        failure: load_failure_on(sql, content_hash)?,
+        pane_failure: load_pane_failure_on(sql, content_hash)?,
     })
 }
 
@@ -310,7 +309,7 @@ impl ImportTables {
         content_hash: &str,
     ) -> Result<DbCandidatePaneRows, DbError> {
         let content_hash = content_hash.to_string();
-        self.store.read(move |sql| load_pane_rows_on(&sql, OneCandidate::Hash(&content_hash))).await
+        self.store.read(move |sql| load_pane_rows_on(&sql, &content_hash)).await
     }
 }
 
@@ -338,13 +337,12 @@ coven::read!(
 /// its row stores them beside its fields, in the write that stored them.
 fn load_draft_columns_on(
     sql: &impl bae_store::ReadStatements,
-    candidate: OneCandidate<'_>,
+    content_hash: &str,
 ) -> Result<(bool, bool), DbError> {
-    let OneCandidate::Hash(content_hash) = candidate;
     let stored = DraftColumnsParams { content_hash: content_hash.to_owned() };
     bae_store::statement_optional(sql, &stored)?
         .map(|draft| (draft.draft_blank, draft.draft_valid))
-        .ok_or_else(|| DbError::unreadable("import_candidate_edit of a stored draft", candidate))
+        .ok_or_else(|| DbError::unreadable("import_candidate_edit of a stored draft", content_hash))
 }
 
 /// Whether the candidate `content_hash` holds a draft row.

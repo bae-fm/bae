@@ -706,7 +706,7 @@ async fn a_claimed_import_reaches_its_row_on_the_page() {
     let initial = next_page(&fixture, &list).await;
     let idle = page_live(&initial).remove(&key).expect("the scanned candidate has a row");
     assert!(idle.import_step().is_none());
-    assert!(!idle.actions.is_empty(), "an idle row offers its commands");
+    assert!(!idle.row.actions.is_empty(), "an idle row offers its commands");
     assert_eq!(counted(&initial.pending_filter_entries, crate::PendingFilter::All), Some(1));
     assert_eq!(counted(&initial.pending_filter_entries, crate::PendingFilter::InProgress), Some(0));
 
@@ -718,7 +718,7 @@ async fn a_claimed_import_reaches_its_row_on_the_page() {
         Some(crate::ImportStep::Preparing(crate::PrepareStep::Queued))
     );
     assert_eq!(
-        queued.actions,
+        queued.row.actions,
         vec![crate::CandidateAction::CancelImport, crate::CandidateAction::RevealFolder],
         "a claimed import offers only its cancel, beside showing its folder"
     );
@@ -746,7 +746,7 @@ async fn a_claimed_import_reaches_its_row_on_the_page() {
         Some(crate::ImportStep::Preparing(crate::PrepareStep::ValidatingSourceFiles)),
         "the worker's first report takes the import off the queue"
     );
-    assert_eq!(taken_up.actions, queued.actions);
+    assert_eq!(taken_up.row.actions, queued.row.actions);
 
     // Each step the worker writes reaches the row; a percent within it does
     // not.
@@ -786,7 +786,7 @@ async fn a_claimed_import_reaches_its_row_on_the_page() {
         "the progress tick before it delivered a page of its own"
     );
     assert_eq!(
-        writing_live.actions,
+        writing_live.row.actions,
         vec![crate::CandidateAction::RevealFolder],
         "an import writing its release offers no cancel it would refuse"
     );
