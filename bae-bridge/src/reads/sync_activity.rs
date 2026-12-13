@@ -3,12 +3,11 @@
 //! panel's Syncing changes line, and the Uploading, Pinning and Moving to this
 //! device lines.
 
-use crate::types::{BridgeQueueWait, BridgeUploadQueueWait};
+use crate::types::{BridgeDownloadQueueActivity, BridgeQueueWait, BridgeUploadQueueWait};
 use bae_bridge_shared::BridgeError;
 use bae_records::records::queued_uploads::UploadQueueHeld;
-use bae_store::{DbError, Store};
+use bae_store::{at_most_one, DbError, Store};
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
-use bae_transfers::queue_counts::DownloadQueueHold;
 use bae_transfers::{DownloadKind, QueueWait};
 
 // Whether bytes move and whether a queue is held with its line showing: one
@@ -118,13 +117,7 @@ coven::read!(
 // moves-to-this-device share the queue, so both lines show the same hold, and
 // both end in Resume, not Pause, while the person paused it.
 coven::read!(
-    DownloadLineShown(kind: String)
-    record Option<BridgeDownloadQueueActivity> {
-        batch,
-        wait: Option<crate::types::BridgeQueueWait> =
-            crate::reads::sync_activity::download_wait(held)?,
-        paused: bool = crate::reads::sync_activity::paused(held)?,
-    },
+    DownloadLineShown(kind: String),
     r#"
     SELECT batch.*, held.*
     FROM @crate::reads::sync_activity::ShownDownloadBatch(kind: :kind) AS batch
@@ -144,15 +137,6 @@ pub(crate) fn syncing(current: CurrentSyncStatus) -> Result<bool, DbError> {
 
 pub(crate) fn upload_wait(held: UploadQueueHeld) -> Result<Option<BridgeUploadQueueWait>, DbError> {
     Ok(held.wait()?.map(BridgeUploadQueueWait::from_core))
-}
-
-pub(crate) fn download_wait(held: DownloadQueueHold) -> Result<Option<BridgeQueueWait>, DbError> {
-    Ok(held.wait()?.map(BridgeQueueWait::from_core))
-}
-
-/// Whether the person paused the download queue.
-pub(crate) fn paused(held: DownloadQueueHold) -> Result<bool, DbError> {
-    Ok(held.wait()? == Some(QueueWait::Paused))
 }
 
 /// Follow what the activity indicator shows. Bytes arriving change none of
@@ -189,9 +173,18 @@ pub(crate) fn subscribe_download_line(
     store: &Store,
     kind: DownloadKind,
 ) -> coven::LiveQuery<Option<BridgeDownloadQueueActivity>, DbError> {
-    store
-        .subscribe(DownloadLineShownParams { kind: kind.key().to_string() })
-        .process(|rows| Ok(DownloadLineShownRow::records(rows)?))
+    store.subscribe(DownloadLineShownParams { kind: kind.key().to_string() }).process(|rows| {
+        at_most_one::<DownloadLineShownParams, _>(rows)?
+            .map(|row| {
+                let wait = row.held.wait()?;
+                Ok(BridgeDownloadQueueActivity {
+                    batch: row.batch.record()?,
+                    paused: wait == Some(QueueWait::Paused),
+                    wait: wait.map(BridgeQueueWait::from_core),
+                })
+            })
+            .transpose()
+    })
 }
 
 #[cfg(test)]

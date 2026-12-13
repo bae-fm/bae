@@ -1,6 +1,4 @@
-//! What an artist picker's text finds, ranked, which the apps' interface reads
-//! windows of, and which of the people a catalog found the library doesn't
-//! hold.
+//! Which of the people a catalog found the library does not hold.
 
 use super::*;
 
@@ -55,20 +53,6 @@ coven::fragment!(
 "#
 );
 
-// The first `limit` artists the text finds, in the search's order.
-#[cfg(any(test, feature = "test-utils"))]
-coven::read!(
-    RankedPeopleTop(text: String, pattern: String, excluding: Option<String>, limit: i64),
-    r#"
-    SELECT artist.*
-    FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
-    CROSS JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
-            ON artist.person_id = ranked.ranked_person_id
-    ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
-    LIMIT :limit
-"#
-);
-
 // Of the people a catalog found, `people` (a JSON array of
 // `bae_catalogs::artist_search::CatalogPerson`), each whose record no library
 // artist links, in the array's order.
@@ -89,28 +73,6 @@ coven::read!(
 );
 
 impl LibraryViews {
-    /// Search every stored artist, including artists without an album link,
-    /// reading the first `limit` of what `query` finds.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn search_artists(
-        &self,
-        query: &crate::LibrarySearchQuery,
-        limit: u64,
-    ) -> Result<Vec<DbPerson>, DbError> {
-        let statement = RankedPeopleTopParams {
-            text: query.as_str().to_string(),
-            pattern: search_pattern(query.as_str()),
-            excluding: None,
-            limit: bae_store::list_windows::sql_bound(limit),
-        };
-        self.store
-            .read_rows(statement)
-            .await?
-            .into_iter()
-            .map(|row| row.artist.into_person())
-            .collect()
-    }
-
     /// Follow which of the people a catalog found, the request, no library
     /// artist links the record of, so the artist picker offers no catalog
     /// person the library has. It starts asking about none; the caller moves

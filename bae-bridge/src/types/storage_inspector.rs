@@ -36,6 +36,15 @@ pub enum BridgeFileDownload {
     Done,
 }
 
+/// The release named by an upload or a failed move.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeInspectedRelease {
+    pub id: String,
+    pub title: String,
+    pub file_count: u64,
+    pub total_size: u64,
+}
+
 /// The release's entry in one transfer queue. Pausing a whole queue is the
 /// Storage Manager's footer's, not the release's.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
@@ -53,10 +62,7 @@ pub enum BridgeStorageInspectorTransfer {
     /// album's title and its files' count and total size, which name the
     /// upload while it waits for a missing original.
     Upload {
-        release_id: String,
-        title: String,
-        file_count: u64,
-        total_size: u64,
+        release: BridgeInspectedRelease,
         upload: super::BridgeReleaseUpload,
     },
     /// The release's move to the cloud, which failed because the original of
@@ -64,10 +70,7 @@ pub enum BridgeStorageInspectorTransfer {
     /// and its files' count and total size, and the text of the error behind
     /// the failure when coven kept it.
     MoveFailed {
-        release_id: String,
-        title: String,
-        file_count: u64,
-        total_size: u64,
+        release: BridgeInspectedRelease,
         changed: String,
         detail: Option<String>,
     },

@@ -152,22 +152,31 @@ async fn a_part_is_listed_under_its_parent_with_its_representative_release() {
 async fn the_works_window_lists_each_work_with_its_parts_beneath() {
     let (db, _tmp) = seeded().await;
 
-    let rows: Vec<_> = subscribe_person_works_window(&db, COMPOSER, top_window())
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .rows
-        .into_iter()
-        .map(|(row, _key)| (row.work.work_id, row.part, row.page_work_id))
-        .collect();
-
+    let works = |window| {
+        let db = &db;
+        async move {
+            subscribe_person_works_window(db, COMPOSER, window)
+                .next_inline()
+                .await
+                .expect("the query stays open")
+                .result
+                .unwrap()
+                .rows
+                .into_iter()
+                .map(|(row, _key)| (row.work.work_id, row.part, row.page_work_id))
+                .collect::<Vec<_>>()
+        }
+    };
     let under = |work: &str, part, page: &str| (work.to_string(), part, page.to_string());
-    assert_eq!(
-        rows,
-        [under(PARENT, false, PARENT), under(MOVEMENT, true, PARENT), under(SOLO, false, SOLO)]
-    );
+    let rows =
+        [under(PARENT, false, PARENT), under(MOVEMENT, true, PARENT), under(SOLO, false, SOLO)];
+    assert_eq!(works(top_window()).await, rows);
+    let from = composer_page_key_at(&db, COMPOSER, PageParts::WorksOnly, 1)
+        .await
+        .unwrap()
+        .expect("the part's key");
+    assert_eq!(works(ListWindow { from: Some(from), limit: 1 }).await, rows[1..2]);
+
     // The list's items are the works, not the parts beneath them.
     assert_eq!(length(&db, COMPOSER, PageParts::WorksOnly).await, PageLength { rows: 3, works: 2 });
 }

@@ -721,10 +721,12 @@ extension PreviewData {
         if let upload {
             transfers.append(
                 .upload(
-                    releaseId: upload.releaseId,
-                    title: row.album.title,
-                    fileCount: UInt64(row.release.fileCount),
-                    totalSize: row.release.totalSize,
+                    release: BridgeInspectedRelease(
+                        id: upload.releaseId,
+                        title: row.album.title,
+                        fileCount: UInt64(row.release.fileCount),
+                        totalSize: row.release.totalSize
+                    ),
                     upload: upload.upload
                 )
             )

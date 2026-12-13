@@ -11,6 +11,12 @@ pub enum BridgeDiscogsTokenStatus {
     Rejected,
 }
 
+mirror_enum! {
+    BridgeDiscogsTokenStatus = bae_preferences::DiscogsTokenStatus,
+    from_core: pub(crate) fn,
+    variants: { NotConfigured, Valid, Unvalidated, Rejected },
+}
+
 /// What `save_discogs_token` did with a submitted key. The UI receives the
 /// failure mode as a typed value, not a formatted string, so it can decide
 /// whether to keep the draft (`Rejected`) or clear it. Desktop-only: the import

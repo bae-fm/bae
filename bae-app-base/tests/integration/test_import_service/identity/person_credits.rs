@@ -60,25 +60,6 @@ async fn import_and_wait(
     bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await
 }
 
-/// Every library artist whose name folds to `name`'s.
-async fn people_named(f: &ImportFixture, name: &str) -> Vec<bae_records::DbPerson> {
-    let fold = |text: &str| {
-        use unicode_normalization::UnicodeNormalization;
-        text.nfd()
-            .filter(|c| !unicode_normalization::char::is_combining_mark(*c))
-            .collect::<String>()
-            .to_lowercase()
-    };
-    let query = bae_views::LibrarySearchQuery::parse("rtist").expect("not blank");
-    bae_views::LibraryViews::new(f.library.store().clone())
-        .search_artists(&query, 100)
-        .await
-        .unwrap()
-        .into_iter()
-        .filter(|artist| fold(&artist.name) == fold(name))
-        .collect()
-}
-
 /// The artist the album's first credit names.
 async fn album_person_id(f: &ImportFixture, album_id: &str) -> String {
     f.library
@@ -108,7 +89,7 @@ fn library_person(name: &str, discogs_artist_id: Option<&str>) -> bae_records::D
 /// tagged album import: the catalog one holds the Discogs id, the tagged one
 /// has none, and each album credits its own.
 async fn assert_one_person_each(f: &ImportFixture, catalog_album: &str, tagged_album: &str) {
-    let artists = people_named(f, "Artist Name").await;
+    let artists = f.library.records().people_going_by("Artist Name").await.unwrap();
     assert_eq!(artists.len(), 2, "an artist each, got {artists:?}");
     let catalog_artist = album_person_id(f, catalog_album).await;
     let tagged_artist = album_person_id(f, tagged_album).await;
@@ -201,7 +182,7 @@ async fn a_name_two_library_artists_share_imports_as_a_new_artist() {
     let album_person = album_person_id(&f, &album).await;
     assert_ne!(album_person, first.id);
     assert_ne!(album_person, second.id);
-    assert_eq!(people_named(&f, "Artist Name").await.len(), 3);
+    assert_eq!(f.library.records().people_going_by("Artist Name").await.unwrap().len(), 3);
 }
 
 /// A library artist of the same name that holds a different Discogs id is a
@@ -220,7 +201,7 @@ async fn a_library_artist_with_another_discogs_id_is_not_the_credit() {
     assert_ne!(album_person, other.id);
     let unchanged = f.library.records().find_person_by_id(&other.id).await.unwrap().unwrap();
     assert_eq!(unchanged.discogs_artist_id.as_deref(), Some("discogs-other"));
-    assert_eq!(people_named(&f, "Artist Name").await.len(), 2);
+    assert_eq!(f.library.records().people_going_by("Artist Name").await.unwrap().len(), 2);
 }
 
 #[tokio::test]
@@ -242,7 +223,7 @@ async fn a_credit_never_meets_a_library_artist_by_its_name_however_it_is_cased_o
     assert_ne!(accented_person, existing.id);
     assert_ne!(cased_person, existing.id);
     assert_ne!(accented_person, cased_person, "each import is its own write");
-    assert_eq!(people_named(&f, "Artist Name").await.len(), 3);
+    assert_eq!(f.library.records().people_going_by("Artist Name").await.unwrap().len(), 3);
 }
 
 // ── The pane reads each credit against the library live ─────────────────────
@@ -336,7 +317,7 @@ async fn an_open_pane_suggests_a_library_artist_of_its_name_when_another_import_
     let (_, tagged_album) =
         bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await;
 
-    let artists = people_named(&f, "Artist Name").await;
+    let artists = f.library.records().people_going_by("Artist Name").await.unwrap();
     assert_eq!(artists.len(), 2, "the tagged credit made its own artist, got {artists:?}");
     assert_ne!(album_person_id(&f, &tagged_album).await, catalog_artist);
 }

@@ -36,6 +36,57 @@ impl ArtistSearchRequest {
     }
 }
 
+// Each artist the text `text` finds, with what the search orders it by: its
+// `match_rank`, 0 for a library or provider id or an exact name or sort-name
+// match, 1 for a name or sort name starting with the text and 2 for the rest;
+// and `ranked_name_key`, its name's sort key in the device's language. The
+// text finds by library or provider id, or as library search finds artists,
+// by the search pattern `pattern`. Merged-away artists are never found, nor
+// the artist `excluding` names.
+coven::fragment!(
+    RankedPeople complete(text: String, pattern: String, excluding: Option<String>) {
+        match_rank: sql,
+        ranked_name_key: sql,
+        ranked_person_id: sql
+    },
+    r#"
+    SELECT artist.person_id AS ranked_person_id,
+           CASE
+               WHEN artist.person_id = :text
+                 OR artist.discogs_artist_id = :text
+                 OR artist.musicbrainz_artist_id = :text
+                 OR bae_fold_case(artist.name) = bae_fold_case(:text)
+                 OR bae_fold_case(artist.sort_name) = bae_fold_case(:text) THEN 0
+               WHEN substr(bae_fold_case(artist.name), 1, length(bae_fold_case(:text)))
+                      = bae_fold_case(:text)
+                 OR substr(bae_fold_case(artist.sort_name), 1, length(bae_fold_case(:text)))
+                      = bae_fold_case(:text) THEN 1
+               ELSE 2
+           END AS match_rank,
+           bae_name_key(artist.name, (
+               SELECT sort.language
+               FROM @bae_records::records::name_sort::NameSortLanguage AS sort))
+               AS ranked_name_key
+    FROM @bae_records::records::browse_fragments::PersonRecord AS artist
+    JOIN @bae_records::records::browse_fragments::ShownPerson AS shown
+      ON shown.person_id = artist.person_id AND shown.shown_person_id = artist.person_id
+    WHERE (:excluding IS NULL OR artist.person_id <> :excluding)
+      AND artist.person_id IN (
+              SELECT :text
+              UNION ALL
+              SELECT discogs.person_id
+              FROM @bae_records::records::browse_fragments::PersonRecord AS discogs
+              WHERE discogs.discogs_artist_id = :text
+              UNION ALL
+              SELECT musicbrainz.person_id
+              FROM @bae_records::records::browse_fragments::PersonRecord AS musicbrainz
+              WHERE musicbrainz.musicbrainz_artist_id = :text
+              UNION ALL
+              SELECT found.person_id
+              FROM @bae_views::album_search::ArtistsFound(pattern: :pattern) AS found)
+"#
+);
+
 // An artist as a picker offers it, every stored identity field among them so
 // that artists sharing a name stay apart, with its image's version, what
 // MusicBrainz says of it and the first of its other names that the search
@@ -117,7 +168,7 @@ coven::read!(
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
            found.*
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
-          FROM @bae_views::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+          FROM @crate::reads::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id)
                 >= (:key_rank, :key_name, :key_id)
           ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
@@ -154,7 +205,7 @@ coven::read!(
             WHERE section.section_holder = picked.ranked_person_id) AS sections,
            found.*
     FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
-          FROM @bae_views::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+          FROM @crate::reads::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
           LIMIT :limit) AS picked
     CROSS JOIN @crate::reads::artist_search::FoundPerson(pattern: :pattern) AS found
@@ -175,7 +226,7 @@ coven::read!(
     ) { people_before: u64 },
     r#"
     SELECT COUNT(*) AS people_before
-    FROM @bae_views::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+    FROM @crate::reads::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
     WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id)
           < (:key_rank, :key_name, :key_id)
 "#
@@ -198,11 +249,11 @@ coven::read!(
     r#"
     SELECT ranked.match_rank AS order_rank, ranked.ranked_name_key AS order_name,
            ranked.ranked_person_id AS order_id
-    FROM @bae_views::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+    FROM @crate::reads::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
     ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
     LIMIT 1 OFFSET min(:position, (
         SELECT COUNT(*)
-        FROM @bae_views::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS counted) - 1)
+        FROM @crate::reads::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS counted) - 1)
 "#
 );
 
@@ -213,7 +264,7 @@ coven::read!(
     },
     r#"
     SELECT COUNT(*) AS artists
-    FROM @bae_views::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+    FROM @crate::reads::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
 "#
 );
 

@@ -45,13 +45,11 @@ coven::fragment!(
 "#
 );
 
-// The preferences, beside the library they belong to, bae's directory for it
-// and the most transfers the settings can set, which the caller knows.
+// The settings screens show the preferences with the library's id and path.
 coven::read!(
-    PreferencesShown(library: String, directory: String, transfers: u32) {
+    PreferencesShown(library: String, directory: String) {
         library_id: String,
         library_path: String,
-        max_concurrent_transfers: u32,
         pause_between_sides: bool,
         replay_gain_mode: bae_preferences::ReplayGainMode,
         side_pause_countdown_seconds: Option<bae_preferences::SidePauseCountdown>,
@@ -80,7 +78,8 @@ coven::read!(
             crate::reads::preferences::side_pause_countdown(side_pause_countdown_seconds),
         max_concurrent_uploads,
         max_concurrent_downloads,
-        max_concurrent_transfers,
+        max_concurrent_transfers: u32 =
+            crate::reads::preferences::max_concurrent_transfers(),
         identify_automatically,
         import_when_identified,
         import_destination: bae_bridge_shared::BridgeImportDestination =
@@ -108,7 +107,6 @@ coven::read!(
     },
     r#"
     SELECT :library AS library_id, :directory AS library_path,
-        :transfers AS max_concurrent_transfers,
         stored.pause_between_sides, stored.replay_gain_mode,
         stored.side_pause_countdown_seconds, stored.max_concurrent_uploads,
         stored.max_concurrent_downloads, stored.identify_automatically,
@@ -172,12 +170,11 @@ pub(crate) fn has_source_to_search(
 pub(crate) fn discogs_token_status(
     discogs_key: Option<DiscogsValidation>,
 ) -> BridgeDiscogsTokenStatus {
-    match DiscogsTokenStatus::of(discogs_key) {
-        DiscogsTokenStatus::NotConfigured => BridgeDiscogsTokenStatus::NotConfigured,
-        DiscogsTokenStatus::Valid => BridgeDiscogsTokenStatus::Valid,
-        DiscogsTokenStatus::Unvalidated => BridgeDiscogsTokenStatus::Unvalidated,
-        DiscogsTokenStatus::Rejected => BridgeDiscogsTokenStatus::Rejected,
-    }
+    BridgeDiscogsTokenStatus::from_core(DiscogsTokenStatus::of(discogs_key))
+}
+
+pub(crate) fn max_concurrent_transfers() -> u32 {
+    bae_preferences::MAX_CONCURRENT_TRANSFERS
 }
 
 pub(crate) fn discogs_usable(discogs_key: Option<DiscogsValidation>) -> bool {
@@ -189,7 +186,6 @@ fn read_of(store: &Store, library_path: &std::path::Path) -> PreferencesShownPar
     PreferencesShownParams {
         library: store.store_id().to_string(),
         directory: library_path.to_string_lossy().to_string(),
-        transfers: bae_preferences::MAX_CONCURRENT_TRANSFERS,
     }
 }
 

@@ -265,6 +265,42 @@ async fn a_found_artist_reads_its_image_and_names_in_its_row() {
     assert_eq!(first.found.matched_other_name.as_deref(), Some("Alpha Alias"));
 }
 
+#[tokio::test]
+async fn artist_search_ranks_exact_prefix_and_substring_matches() {
+    let (db, _tmp) = seeded().await;
+    let exact = "0d3d77ce-a3ea-4d31-b5ff-e10facb0cc0b";
+    RecordsFixture::new()
+        .artist(exact, "Artist Search")
+        .catalog_ids(exact, Some("discogs-exact"), Some("mb-exact"))
+        .artist("6b312597-2c63-454e-9341-065704bd5f9f", "Artist Search Alpha")
+        .artist("ef0f40c5-83b9-4e14-be41-210438e73ef1", "Artist Search Beta")
+        .artist("d5cfb57f-0df4-4c99-9a1a-a634161c2e2c", "Name With Artist Search Inside")
+        .sorted_person(
+            "1dd8239d-493b-434a-b0dd-d2838a9b404a",
+            "Displayed Name",
+            "Artist Search Sort",
+        )
+        .write(&test_records(&db))
+        .await;
+
+    let matches = found(&db, "artist search").await;
+    assert_eq!(
+        ids(&matches),
+        vec![
+            "0d3d77ce-a3ea-4d31-b5ff-e10facb0cc0b",
+            "6b312597-2c63-454e-9341-065704bd5f9f",
+            "ef0f40c5-83b9-4e14-be41-210438e73ef1",
+            "1dd8239d-493b-434a-b0dd-d2838a9b404a",
+            "d5cfb57f-0df4-4c99-9a1a-a634161c2e2c",
+        ]
+    );
+    assert_eq!(matches.rows[0].0.found.artist.discogs_artist_id.as_deref(), Some("discogs-exact"));
+    assert_eq!(matches.rows[0].0.found.artist.musicbrainz_artist_id.as_deref(), Some("mb-exact"));
+
+    assert_eq!(ids(&found(&db, "mb-exact").await), [exact]);
+    assert_eq!(ids(&found(&db, exact).await), [exact]);
+}
+
 /// The picker folds case as library search does, past ASCII: a lowercase
 /// accented letter finds the name printing it in capitals, and an exact
 /// match ranks first.

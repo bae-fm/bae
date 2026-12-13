@@ -4,8 +4,9 @@
 //! set to. The inspector's file details are a read of their own.
 
 use crate::types::{
-    BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgePendingWait,
-    BridgeStorageInspector, BridgeStorageInspectorTransfer, BridgeUploadFileState,
+    BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgeInspectedRelease,
+    BridgePendingWait, BridgeStorageInspector, BridgeStorageInspectorTransfer,
+    BridgeUploadFileState,
 };
 use bae_bridge_shared::{BridgeReleaseUpload, BridgeTransferCount};
 use bae_records::release_storage::ReleaseStorage;
@@ -179,9 +180,13 @@ struct InspectedTransfers {
 
 fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedTransfers, DbError> {
     let InspectedReleaseRow { album, storage, download, output, pins } = row;
-    let title = album.into_title();
-    let file_count = file_count(&storage)?;
-    let total_size = storage.total_size()?;
+    let release = BridgeInspectedRelease {
+        id: release_id.to_string(),
+        title: album.into_title(),
+        file_count: file_count(&storage)?,
+        total_size: storage.total_size()?,
+    };
+    let has_files = release.file_count > 0;
     let mut transfers = Vec::new();
     if let Some(download) = download {
         transfers.push(BridgeStorageInspectorTransfer::Download {
@@ -194,10 +199,7 @@ fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedT
     }
     if let Some(upload) = storage.upload()? {
         transfers.push(BridgeStorageInspectorTransfer::Upload {
-            release_id: release_id.to_string(),
-            title: title.clone(),
-            file_count,
-            total_size,
+            release: release.clone(),
             upload: BridgeReleaseUpload::from_core(
                 bae_views::album_detail::ReleaseUpload::from_raw(upload),
             ),
@@ -205,15 +207,12 @@ fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedT
     }
     if let Some((changed, detail)) = storage.failed_move() {
         transfers.push(BridgeStorageInspectorTransfer::MoveFailed {
-            release_id: release_id.to_string(),
-            title,
-            file_count,
-            total_size,
+            release,
             changed: changed.to_string(),
             detail: detail.map(str::to_string),
         });
     }
-    Ok(InspectedTransfers { transfers, has_files: file_count > 0 })
+    Ok(InspectedTransfers { transfers, has_files })
 }
 
 fn file_count(storage: &ReleaseStorage) -> Result<u64, DbError> {

@@ -72,28 +72,15 @@ struct StorageTransferControls: View {
                     run { try await outputs.cancelOutput(operation.releaseId) }
                 }
             }
-        case .upload(
-            let releaseId,
-            let title,
-            let fileCount,
-            let totalSize,
-            let upload
-        ):
-            uploadTransfer(releaseId, title, fileCount, totalSize, upload)
-        case .moveFailed(
-            let releaseId,
-            let title,
-            let fileCount,
-            let totalSize,
-            let changed,
-            let detail
-        ):
+        case .upload(let release, let upload):
+            uploadTransfer(release, upload)
+        case .moveFailed(let release, let changed, let detail):
             moveFailedTransfer(
-                releaseId,
+                release.id,
                 MacFailedTransferRow.Entry.moveFailed(
-                    title: title,
-                    fileCount: fileCount,
-                    totalSize: totalSize,
+                    title: release.title,
+                    fileCount: release.fileCount,
+                    totalSize: release.totalSize,
                     changed: changed,
                     reason: DisplayError(
                         line: String(localized: "Could not move to the cloud"),
@@ -138,22 +125,19 @@ struct StorageTransferControls: View {
     /// file and offers restoring it.
     @ViewBuilder
     private func uploadTransfer(
-        _ releaseId: String,
-        _ title: String,
-        _ fileCount: UInt64,
-        _ totalSize: UInt64,
+        _ release: BridgeInspectedRelease,
         _ upload: BridgeReleaseUpload
     ) -> some View {
         if let missing = upload.missing {
             MacFailedTransferRow(
                 entry: .uploadWaiting(
-                    title: title,
-                    fileCount: fileCount,
-                    totalSize: totalSize,
+                    title: release.title,
+                    fileCount: release.fileCount,
+                    totalSize: release.totalSize,
                     missing: missing
                 )
             ) {
-                run { try await sync.cancelReleaseTransition(releaseId) }
+                run { try await sync.cancelReleaseTransition(release.id) }
             }
         }
         else {
@@ -161,10 +145,10 @@ struct StorageTransferControls: View {
                 MacTransferSummary(
                     kind: .upload,
                     counts: upload.summary,
-                    releaseId: releaseId,
+                    releaseId: release.id,
                     moving: upload.progress.uploading > 0
                 ) {
-                    run { try await sync.cancelReleaseTransition(releaseId) }
+                    run { try await sync.cancelReleaseTransition(release.id) }
                 }
             }
         }

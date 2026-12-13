@@ -24,6 +24,19 @@ coven::read!(
 "#
 );
 
+// The unmerged people who go by `name`.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    PeopleGoingBy(name: String),
+    r#"
+    SELECT artist.*
+    FROM @crate::records::credit_rule::PeopleNamed(
+        names: (SELECT bae_person_name_key(:name))) AS named
+    JOIN @crate::records::browse_fragments::PersonRecord AS artist
+      ON artist.person_id = named.person_id
+"#
+);
+
 impl Records {
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn insert_person(&self, artist: &DbPerson) -> Result<(), DbError> {
@@ -72,6 +85,17 @@ impl Records {
             None => Ok(Vec::new()),
         }
     }
+    /// The unmerged people who go by `name`, for tests of credit identity.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn people_going_by(&self, name: &str) -> Result<Vec<DbPerson>, DbError> {
+        self.store
+            .read_rows(PeopleGoingByParams { name: name.to_string() })
+            .await?
+            .into_iter()
+            .map(|row| row.artist.into_person())
+            .collect()
+    }
+
     /// Find artist by ID. Caller-provided ID — may not exist.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn find_person_by_id(&self, person_id: &str) -> Result<Option<DbPerson>, DbError> {

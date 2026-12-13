@@ -312,7 +312,7 @@ async fn editing_an_imported_candidate_is_refused_and_leaves_its_release() {
 /// A track artist the import of a Discogs pick creates is found by the
 /// library's artist search, with the picture the import fetched and stored.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_imported_artist_is_searchable_with_its_picture() {
+async fn an_imported_artist_has_its_picture() {
     let images = bae_catalogs::test_image_host::RemoteImageHost::start().await;
     let http = bae_util::http::Http::for_test()
         .serve(bae_catalogs::test_image_host::TEST_IMAGE_HOST, images.origin());
@@ -380,17 +380,11 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
 
     fixture.import(&key).await.unwrap_or_else(|error| panic!("import failed: {error}"));
 
-    let found = bae_views::LibraryViews::new(fixture.library.store().clone())
-        .search_artists(
-            &bae_views::LibrarySearchQuery::parse("Track Artist").expect("the text is not blank"),
-            50,
-        )
-        .await
-        .unwrap();
+    let found = fixture.library.records().people_going_by("Track Artist").await.unwrap();
     let artist = found
         .into_iter()
         .find(|artist| artist.discogs_artist_id.as_deref() == Some(&track_person_id.to_string()))
-        .expect("the track artist is searchable");
+        .expect("the library holds the track artist");
     let version = bae_records::test_fixtures::stored_image_version(
         fixture.library.records(),
         bae_records::synced::PERSON_IMAGES_NAMESPACE,

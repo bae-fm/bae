@@ -50,56 +50,6 @@ async fn seeded_db() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-/// The first ten artists `text` finds.
-async fn search(db: &Store, text: &str) -> Vec<DbPerson> {
-    LibraryViews::new(db.clone())
-        .search_artists(&crate::LibrarySearchQuery::parse(text).expect("the text is not blank"), 10)
-        .await
-        .unwrap()
-}
-
-#[tokio::test]
-async fn artist_search_ranks_exact_prefix_and_substring_matches() {
-    let (db, _tmp) = seeded_db().await;
-    let exact = "0d3d77ce-a3ea-4d31-b5ff-e10facb0cc0b";
-    RecordsFixture::new()
-        .artist(exact, "Artist Search")
-        .catalog_ids(exact, Some("discogs-exact"), Some("mb-exact"))
-        .artist("6b312597-2c63-454e-9341-065704bd5f9f", "Artist Search Alpha")
-        .artist("ef0f40c5-83b9-4e14-be41-210438e73ef1", "Artist Search Beta")
-        .artist("d5cfb57f-0df4-4c99-9a1a-a634161c2e2c", "Name With Artist Search Inside")
-        .sorted_person(
-            "1dd8239d-493b-434a-b0dd-d2838a9b404a",
-            "Displayed Name",
-            "Artist Search Sort",
-        )
-        .write(&test_records(&db))
-        .await;
-
-    let matches = search(&db, "artist search").await;
-    let ids = matches.iter().map(|artist| artist.id.as_str()).collect::<Vec<_>>();
-    assert_eq!(
-        ids,
-        vec![
-            "0d3d77ce-a3ea-4d31-b5ff-e10facb0cc0b",
-            "6b312597-2c63-454e-9341-065704bd5f9f",
-            "ef0f40c5-83b9-4e14-be41-210438e73ef1",
-            "1dd8239d-493b-434a-b0dd-d2838a9b404a",
-            "d5cfb57f-0df4-4c99-9a1a-a634161c2e2c",
-        ]
-    );
-    assert_eq!(matches[0].discogs_artist_id.as_deref(), Some("discogs-exact"));
-    assert_eq!(matches[0].musicbrainz_artist_id.as_deref(), Some("mb-exact"));
-
-    let by_musicbrainz_id = search(&db, "mb-exact").await;
-    assert_eq!(by_musicbrainz_id.len(), 1);
-    assert_eq!(by_musicbrainz_id[0].id, "0d3d77ce-a3ea-4d31-b5ff-e10facb0cc0b");
-
-    let by_library_id = search(&db, "0d3d77ce-a3ea-4d31-b5ff-e10facb0cc0b").await;
-    assert_eq!(by_library_id.len(), 1);
-    assert_eq!(by_library_id[0].discogs_artist_id.as_deref(), Some("discogs-exact"));
-}
-
 #[tokio::test]
 async fn artist_page_lists_album_artists_with_distinct_album_counts() {
     let (db, _tmp) = seeded_db().await;

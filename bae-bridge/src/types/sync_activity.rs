@@ -1,6 +1,23 @@
 //! Everything sync is doing on this device, as the activity indicator and
 //! the Activity panel show it.
 
+/// The sync state shown by the Sync page and the status line.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeSyncStatusSnapshot {
+    pub shown: bae_bridge_shared::BridgeSyncShown,
+    pub setup_running: bool,
+    pub has_cloud_home: bool,
+    pub undone_setup: Option<super::BridgeUndoneStorageSetup>,
+}
+
+/// The counts and hold shown by a line that follows the download queue.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeDownloadQueueActivity {
+    pub batch: super::BridgeTransferBatch,
+    pub wait: Option<super::BridgeQueueWait>,
+    pub paused: bool,
+}
+
 /// A transfer line of the Activity panel, as the stream of the Activity bars
 /// keys its bar: under the line's number as decimal text, `"0"` for
 /// Uploading. Each app builds a line's key from its number, so no app spells

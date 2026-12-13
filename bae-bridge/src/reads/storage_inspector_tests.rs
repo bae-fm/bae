@@ -97,9 +97,8 @@ async fn each_queue_shows_the_releases_entry_and_the_upload_names_it() {
 
     let inspector = shown(store, &release.id).await;
 
-    let [BridgeStorageInspectorTransfer::Download { operation: pin, .. }, BridgeStorageInspectorTransfer::Output { operation: export }, BridgeStorageInspectorTransfer::Upload {
-        release_id, title, file_count, total_size, ..
-    }] = inspector.transfers.as_slice()
+    let [BridgeStorageInspectorTransfer::Download { operation: pin, .. }, BridgeStorageInspectorTransfer::Output { operation: export }, BridgeStorageInspectorTransfer::Upload { release: inspected, .. }] =
+        inspector.transfers.as_slice()
     else {
         panic!("each queue holds the release: {:?}", inspector.transfers);
     };
@@ -108,8 +107,11 @@ async fn each_queue_shows_the_releases_entry_and_the_upload_names_it() {
     assert_eq!(export.release_id, release.id);
     assert_eq!(export.target_dir, "/exports");
     assert_eq!(export.kind, BridgeOutputKind::Export);
-    assert_eq!(release_id, &release.id);
-    assert_eq!((title.as_str(), *file_count, *total_size), ("Album Title", 1, 1000));
+    assert_eq!(inspected.id, release.id);
+    assert_eq!(
+        (inspected.title.as_str(), inspected.file_count, inspected.total_size),
+        ("Album Title", 1, 1000)
+    );
     assert!(inspector.has_files);
 }
 
@@ -191,19 +193,16 @@ async fn a_failed_move_shows_with_its_changed_file_until_cancelled() {
 
     let failed = shown_until(&mut inspector, |_| true).await;
 
-    let [BridgeStorageInspectorTransfer::MoveFailed {
-        changed,
-        title,
-        file_count,
-        total_size,
-        detail,
-        ..
-    }] = failed.transfers.as_slice()
+    let [BridgeStorageInspectorTransfer::MoveFailed { changed, release: inspected, detail, .. }] =
+        failed.transfers.as_slice()
     else {
         panic!("the failed move is the release's only transfer: {:?}", failed.transfers);
     };
     assert_eq!(changed, "a.flac");
-    assert_eq!((title.as_str(), *file_count, *total_size), ("Album Title", 1, 1000));
+    assert_eq!(
+        (inspected.title.as_str(), inspected.file_count, inspected.total_size),
+        ("Album Title", 1, 1000)
+    );
     assert!(detail.is_some(), "the move's error is shown");
     assert_eq!(
         failed.files.iter().map(|file| file.problem).collect::<Vec<_>>(),
