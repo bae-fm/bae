@@ -1,12 +1,17 @@
 import AppKit
 import ApplicationServices
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import SwiftUI
 import Testing
 
+@testable import BaeKitViews
 @testable import MacComponents
+@testable import MacServices
 @testable import SettingsWindow
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
 @testable import baeTestSupport
