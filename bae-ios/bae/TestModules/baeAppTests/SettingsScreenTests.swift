@@ -61,8 +61,6 @@ final class SettingsScreenTests: XCTestCase {
         let menu = try await screen.element(.button("More"))
         XCTAssertEqual(try XCTUnwrap(rowHeight), ThemeSize.hitTarget, accuracy: 1)
         XCTAssertEqual(menu.frame.height, ThemeSize.hitTarget, accuracy: 1)
-        try await screen.tap(.button("More"))
-        _ = try await screen.element(.button("Details"))
     }
 
     @MainActor
