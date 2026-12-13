@@ -96,7 +96,7 @@ public struct IosPinField: View {
 
     /// The code as the person types it: ASCII digits, at most as many as the
     /// boxes.
-    var digitsOnly: Binding<String> {
+    private var digitsOnly: Binding<String> {
         Binding(
             get: { code },
             set: { typed in

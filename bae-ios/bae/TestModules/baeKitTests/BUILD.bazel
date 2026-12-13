@@ -2,13 +2,7 @@ load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
 
 bae_ios_swift_test_library(
     name = "baeKitTests",
-    srcs = [
-        "IosPinFieldTests.swift",
-        "LogoWindowTests.swift",
-    ],
+    srcs = ["LogoWindowTests.swift"],
     module_name = "baeKitTests",
-    deps = [
-        "//BaeKit/Sources/BaeKitViews",
-        "//bae-ios/bae/Modules/IosComponents",
-    ],
+    deps = ["//BaeKit/Sources/BaeKitViews"],
 )
