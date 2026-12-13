@@ -209,9 +209,9 @@ coven::fragment!(
 
 // The text lines of each named signal set, in their stored order.
 coven::fragment!(
-    TextLinesForSignals with keys(signals_id INTEGER) { signal_id: sql, text_lines: sql },
+    TextLinesForSignals with keys(signals_id INTEGER) { text_lines: sql },
     r#"
-    SELECT keys.signals_id AS signal_id, (
+    SELECT (
         SELECT json_group_array(json_object('text', line.text, 'origin', line.origin)
                                 ORDER BY line.position)
         FROM import_candidate_text_line AS line
@@ -223,9 +223,9 @@ coven::fragment!(
 
 // The barcode sightings of each named signal set, in their stored order.
 coven::fragment!(
-    BarcodesForSignals with keys(signals_id INTEGER) { signal_id: sql, barcodes: sql },
+    BarcodesForSignals with keys(signals_id INTEGER) { barcodes: sql },
     r#"
-    SELECT keys.signals_id AS signal_id, (
+    SELECT (
         SELECT json_group_array(json_object('value', listed.value, 'origin_path',
             listed.origin_path) ORDER BY listed.position)
         FROM import_candidate_signal_value AS listed

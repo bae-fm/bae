@@ -90,9 +90,8 @@ coven::read!(
     SELECT lines.text_lines, codes.barcodes
     FROM @crate::tables::import_state::state_fragments::TextLinesForSignals(
         keys: (SELECT :signals_id AS signals_id)) AS lines
-    JOIN @crate::tables::import_state::state_fragments::BarcodesForSignals(
+    CROSS JOIN @crate::tables::import_state::state_fragments::BarcodesForSignals(
         keys: (SELECT :signals_id AS signals_id)) AS codes
-      ON codes.signal_id = lines.signal_id
 "#
 );
 
