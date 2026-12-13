@@ -14,8 +14,7 @@ use bae_util::timestamp::StoredTimestamp as _;
 use std::collections::BTreeMap;
 
 /// A source a bio comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PersonSource {
     Wikipedia,
     Discogs,
@@ -47,6 +46,13 @@ impl PersonSource {
             "musicbrainz" => Ok(Self::MusicBrainz),
             _ => Err(DbError::unreadable("a bio's source", format!("{key:?} is no source"))),
         }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for PersonSource {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let key = <String as serde::Deserialize>::deserialize(deserializer)?;
+        Self::from_key(&key).map_err(serde::de::Error::custom)
     }
 }
 
