@@ -261,14 +261,20 @@ async fn a_tree_read_but_not_watched_is_its_own_status() {
 
 #[tokio::test]
 async fn a_scan_refuses_to_record_a_watch_failure_outside_its_root() {
-    let (tables, root, _temp) = watching_music().await;
+    let (db, _temp, heard) =
+        bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
+    let tables = crate::tables::ImportTables::new(db);
+    let root = crate::tables::watched_path::host_root("/music");
+    tables.add_watched_import_folder(&root).await.unwrap();
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let mut reason = watch_refusal(&root, "directory watch refused");
     reason.directory = root.with_file_name("other");
 
     let error = tables.finish_folder_scan_unwatched(&root, generation, &reason).await.unwrap_err();
 
-    assert!(matches!(error, bae_store::DbError::InvalidWrite { .. }), "{error}");
+    assert!(error.to_string().contains("other"), "{error}");
+    let reports = heard.take();
+    assert_eq!(reports.len(), 1, "{reports:?}");
     let scans = tables.load_stored_folder_scans().await.unwrap();
     assert_eq!(scans[0].last_scan.as_ref().unwrap().outcome, crate::StoredScanOutcome::Unfinished);
 }

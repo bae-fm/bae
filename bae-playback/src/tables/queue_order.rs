@@ -40,9 +40,9 @@ impl LaneOrder {
     /// The highest place in an order that must contain entries.
     pub(super) fn required_top_on(self, sql: &impl ReadStatements) -> Result<i64, DbError> {
         self.top_on(sql)?.ok_or_else(|| {
-            DbError::unreadable(
-                format!("the {self:?} order of a populated queue lane"),
-                "no positions",
+            DbError::bug(
+                "read the top of a populated queue lane",
+                format!("the {self:?} queue order has no positions"),
             )
         })
     }

@@ -26,9 +26,9 @@ pub enum DbError {
         #[source]
         source: serde_json::Error,
     },
-    /// A write received input it cannot store.
-    #[error("{detail}")]
-    InvalidWrite { detail: String },
+    /// A read or write found state that breaks a bae invariant.
+    #[error("{}", local_detail.as_deref().unwrap_or(&bug.message))]
+    Bug { bug: Box<coven::task::Bug>, local_detail: Option<String> },
     /// A value to write or bind that does not encode as JSON.
     #[error("{what} does not encode as JSON")]
     Encode {
@@ -65,6 +65,25 @@ impl DbError {
     /// value no writer here produces.
     pub fn unreadable(what: impl Into<String>, stored: impl std::fmt::Debug) -> Self {
         Self::Unreadable { what: what.into(), stored: format!("{stored:?}") }
+    }
+
+    /// A bug a store read or write reports as it returns.
+    #[track_caller]
+    pub fn bug(operation: &'static str, message: impl Into<String>) -> Self {
+        Self::Bug { bug: Box::new(coven::task::Bug::new(operation, message)), local_detail: None }
+    }
+
+    /// A bug with path or other detail intended only for this device.
+    #[track_caller]
+    pub fn bug_with_local_detail(
+        operation: &'static str,
+        message: impl Into<String>,
+        detail: impl std::fmt::Display,
+    ) -> Self {
+        Self::Bug {
+            bug: Box::new(coven::task::Bug::new(operation, message)),
+            local_detail: Some(detail.to_string()),
+        }
     }
 
     /// The JSON `json`, read from `what`, does not decode.
@@ -115,8 +134,7 @@ impl From<coven::DbError> for DbError {
     }
 }
 
-/// A bug a coven call carried back, which the store reported as the call
-/// returned, or one coven repeats; any other failure holds none.
+/// A bug the store reported as a call returned, or one coven repeats.
 impl bae_util::task_failure::ReportedBug for DbError {
     fn reported_bug(&self) -> Option<&coven::task::Bug> {
         match self {
@@ -124,6 +142,7 @@ impl bae_util::task_failure::ReportedBug for DbError {
             Self::FileRead(error) => error.reported_bug(),
             Self::Coven(error) => error.reported_bug(),
             Self::Creation(error) => error.reported_bug(),
+            Self::Bug { bug, .. } => Some(bug),
             Self::Rollback { operation, .. } => operation.reported_bug(),
             Self::FileCleanup { write, failures } => write.reported_bug().or_else(|| {
                 failures.iter().find_map(bae_util::task_failure::ReportedBug::reported_bug)
@@ -131,7 +150,6 @@ impl bae_util::task_failure::ReportedBug for DbError {
             Self::Sqlite(_)
             | Self::Unreadable { .. }
             | Self::UnreadableJson { .. }
-            | Self::InvalidWrite { .. }
             | Self::Encode { .. }
             | Self::OutOfRange { .. }
             | Self::EntryCancelled { .. }
@@ -165,7 +183,7 @@ impl bae_util::database_failure::FailedDatabaseCall for DbError {
                 failed.database_failure()
             }
             Self::Io(_)
-            | Self::InvalidWrite { .. }
+            | Self::Bug { .. }
             | Self::Encode { .. }
             | Self::OutOfRange { .. }
             | Self::StoredPath(_) => DatabaseFailure::Refused,
@@ -188,8 +206,7 @@ fn sqlite_failure(error: &rusqlite::Error) -> bae_util::database_failure::Databa
     }
 }
 
-/// A database failure that carries a bug of coven's work, itself or through
-/// the failure it keeps.
+/// A bug a database call found, itself or through the failure it keeps.
 impl coven::task::CarriesBug for DbError {
     fn bug(&self) -> Option<&coven::task::Bug> {
         match self {
@@ -197,6 +214,7 @@ impl coven::task::CarriesBug for DbError {
             Self::FileRead(error) => error.bug(),
             Self::Coven(error) => error.bug(),
             Self::Creation(error) => error.bug(),
+            Self::Bug { bug, .. } => Some(bug),
             Self::Rollback { operation, .. } => operation.bug(),
             Self::FileCleanup { write, failures } => {
                 write.bug().or_else(|| failures.iter().find_map(coven::task::CarriesBug::bug))
@@ -204,7 +222,6 @@ impl coven::task::CarriesBug for DbError {
             Self::Sqlite(_)
             | Self::Unreadable { .. }
             | Self::UnreadableJson { .. }
-            | Self::InvalidWrite { .. }
             | Self::Encode { .. }
             | Self::OutOfRange { .. }
             | Self::EntryCancelled { .. }

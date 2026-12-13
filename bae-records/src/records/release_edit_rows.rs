@@ -287,9 +287,16 @@ pub struct DbReleaseSaveFacts {
     pub added: Vec<DbAddedSheetFile>,
     /// The release's first medium, which a track the save adds starts on.
     pub first_medium: Option<String>,
-    pub audio: DbReleaseAudio,
+    pub audio: DbReleaseAudio<SaveCarving>,
     /// The release's files, in the order every list of them shows.
     pub files: Vec<DbFile>,
+}
+
+/// A carved track with its sheet's filename, as a release save reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveCarving {
+    pub track: DbCarvedTrack,
+    pub sheet_filename: String,
 }
 
 /// A file a save adds a track for: its id and its name in the release.
@@ -402,7 +409,25 @@ impl ReleaseSaveRows {
                     DbError::unreadable("a release's file", format!("{field}: {reason}"))
                 })
             })
-            .collect::<Result<_, _>>()?;
+            .collect::<Result<Vec<_>, _>>()?;
+        let DbReleaseAudio { formats, segments, carved } = self.audio.decoded()?;
+        let filenames: std::collections::HashMap<_, _> =
+            files.iter().map(|file| (file.id.as_str(), file.original_filename.as_str())).collect();
+        let carved = carved
+            .into_iter()
+            .map(|track| {
+                let sheet = filenames.get(track.sheet_file_id.as_str()).ok_or_else(|| {
+                    DbError::bug(
+                        "read the inputs of a release save",
+                        format!(
+                            "track {} refers to missing CUE sheet {}",
+                            track.track_id, track.sheet_file_id
+                        ),
+                    )
+                })?;
+                Ok(SaveCarving { track, sheet_filename: (*sheet).to_string() })
+            })
+            .collect::<Result<_, DbError>>()?;
         Ok(DbReleaseSaveFacts {
             filed: RecordsTargetAlbum {
                 current_album_id: self.filed.current_album_id,
@@ -411,7 +436,7 @@ impl ReleaseSaveRows {
             dropped: rows_of(&self.changes.dropped, "the tracks a save deletes")?,
             added: rows_of(&self.changes.added, "the files a save adds tracks for")?,
             first_medium: self.changes.first_medium,
-            audio: self.audio.decoded()?,
+            audio: DbReleaseAudio { formats, segments, carved },
             files,
         })
     }
@@ -462,6 +487,16 @@ impl Records {
             .await
     }
 }
+
+#[cfg(test)]
+coven::read!(
+    SaveInputsForTest(release: String, relinked: bool, records: String, edits: String),
+    r#"
+    SELECT saved.*
+    FROM @crate::records::release_edit_rows::ReleaseSaveRows(
+        release: :release, relinked: :relinked, records: :records, edits: :edits) AS saved
+"#
+);
 
 #[cfg(test)]
 #[path = "release_edit_rows_tests.rs"]

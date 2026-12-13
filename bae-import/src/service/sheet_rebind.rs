@@ -12,6 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use bae_records::records::release_edit_rows::SaveCarving;
 use bae_records::records::sheet_files::{DbReleaseAudio, NewTrack, ReboundAudio, SheetFilePick};
 use bae_records::DbFile;
 use bae_types::track_audio::DbAudioSegmentRole;
@@ -90,7 +91,7 @@ pub async fn rebound_sheet_audio(
         }
     }
 
-    let mut to_build = moved_tracks(&tracks, audio, files, &analyses)?;
+    let mut to_build = moved_tracks(&tracks, audio, &analyses)?;
     let moved_count = to_build.len();
     let now = bae_store::utc_now(clock.as_ref());
     let added: Vec<NewTrack> = {
@@ -314,25 +315,17 @@ fn sheet_analysis(
 /// is a damaged release.
 fn moved_tracks(
     tracks: &[bae_records::DbTrack],
-    audio: &DbReleaseAudio,
-    files: &[DbFile],
+    audio: &DbReleaseAudio<SaveCarving>,
     analyses: &[Arc<crate::types::CueFlacAnalysis>],
 ) -> Result<Vec<TrackFile>, ImportError> {
     let mut moved = Vec::new();
     for track in tracks {
-        let Some(carved) = audio.carved.iter().find(|carved| carved.track_id == track.id) else {
+        let Some(carved) = audio.carved.iter().find(|carved| carved.track.track_id == track.id)
+        else {
             continue;
         };
-        let sheet = files.iter().find(|file| file.id == carved.sheet_file_id).ok_or_else(|| {
-            ImportError::Internal {
-                detail: format!(
-                    "track {} refers to missing CUE sheet {}",
-                    track.id, carved.sheet_file_id
-                ),
-            }
-        })?;
         let Some(analysis) =
-            analyses.iter().find(|analysis| analysis.sheet_id == sheet.original_filename)
+            analyses.iter().find(|analysis| analysis.sheet_id == carved.sheet_filename)
         else {
             continue;
         };
@@ -355,7 +348,7 @@ fn moved_tracks(
             .cue_sheet
             .playable_tracks()
             .position(|cue_track| {
-                cue_track.file_reference == carved.file_reference
+                cue_track.file_reference == carved.track.file_reference
                     && crate::cue_sheet::cue_frames_to_samples(
                         cue_track.start_cue_frames,
                         sample_rate,
@@ -383,30 +376,4 @@ fn by_path<'a>(files: &'a [DbFile], path: &std::path::Path) -> Result<&'a DbFile
             ),
         },
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rebind_reports_a_carved_track_whose_sheet_is_missing() {
-        use bae_records::records::sheet_files::DbCarvedTrack;
-
-        let track = bae_records::DbTrack::new_test("release", "track", "Track Title", 1);
-        let audio = DbReleaseAudio {
-            formats: Vec::new(),
-            segments: Vec::new(),
-            carved: vec![DbCarvedTrack {
-                track_id: track.id.clone(),
-                sheet_file_id: "missing-sheet".to_string(),
-                file_reference: "audio.flac".to_string(),
-            }],
-        };
-
-        assert!(matches!(
-            moved_tracks(&[track], &audio, &[], &[]),
-            Err(ImportError::Internal { detail }) if detail.contains("missing-sheet")
-        ));
-    }
 }

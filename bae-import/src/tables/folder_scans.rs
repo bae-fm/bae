@@ -171,8 +171,12 @@ fn store_unwatched(
     generation: i64,
     reason: &crate::WatchRefusal,
 ) -> Result<usize, DbError> {
-    reason.relative_to(watched_folder_path).map_err(|error| DbError::InvalidWrite {
-        detail: format!("bae cannot store the folder's watch failure. {error}"),
+    reason.relative_to(watched_folder_path).map_err(|error| {
+        DbError::bug_with_local_detail(
+            "store a watched folder's scan status",
+            "the watcher returned a directory that does not belong to the watched folder",
+            error,
+        )
     })?;
     Ok(sql.run(&roots::LeaveRootUnwatchedParams {
         watched_folder_path: coven::path_bytes(watched_folder_path),

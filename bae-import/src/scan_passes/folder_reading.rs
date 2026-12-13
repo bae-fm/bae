@@ -195,7 +195,7 @@ async fn store_reading_status(
                 diagnostics,
             );
             Some(match error {
-                bae_store::DbError::InvalidWrite { detail } => detail,
+                bae_store::DbError::Bug { local_detail: Some(detail), .. } => detail,
                 _ => message,
             })
         }

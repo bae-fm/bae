@@ -213,10 +213,10 @@ pub struct DbSheetLine {
 /// files reads it: each track's audio format, every segment of those
 /// formats, and the sheet and line of each track a sheet carves.
 #[derive(Debug, Clone, PartialEq)]
-pub struct DbReleaseAudio {
+pub struct DbReleaseAudio<Carving = DbCarvedTrack> {
     pub formats: Vec<DbAudioFormat>,
     pub segments: Vec<DbAudioSegment>,
-    pub carved: Vec<DbCarvedTrack>,
+    pub carved: Vec<Carving>,
 }
 
 /// A track a CUE sheet carves: the sheet's file id, and the text of the

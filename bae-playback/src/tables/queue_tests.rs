@@ -166,23 +166,30 @@ async fn plant_context_without_rows(db: &Store) {
 
 #[tokio::test]
 async fn queue_changes_reject_shuffle_without_context_positions() {
-    let (db, _tmp, _tracks) = release_db(1).await;
+    let (db, _tmp, heard) =
+        bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
     plant_context_without_rows(&db).await;
     let before = context_head(&db).await;
 
     let result = PlaybackQueueTables::new(db.clone()).set_shuffle(true).await;
 
-    assert!(matches!(result, Err(DbError::Unreadable { .. })), "{result:?}");
+    let error = result.unwrap_err();
+    assert!(error.to_string().contains("Shuffled"), "{error}");
+    let reports = heard.take();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert!(reports[0].message.contains("Shuffled"), "{reports:?}");
     assert_eq!(context_head(&db).await, before);
 }
 
 #[tokio::test]
 async fn queue_changes_reject_a_shift_without_lane_positions() {
-    let (db, _tmp, _tracks) = release_db(1).await;
+    let (db, _tmp, heard) =
+        bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
 
     let result = db.call(|sql| shift_on(sql, LaneOrder::UpNext, 1, 2, 1)).await;
 
-    assert!(matches!(result, Err(DbError::Unreadable { .. })), "{result:?}");
+    assert!(result.unwrap_err().to_string().contains("UpNext"));
+    assert_eq!(heard.take().len(), 1);
 }
 
 /// The context lane's last row leaving takes what it played from with it.

@@ -30,11 +30,18 @@ where
         T: Send + 'static,
         E: From<DbError> + Send + 'static,
     {
+        self.process_db_result(move |rows| Ok(process(rows))).await?
+    }
+
+    /// Process a read off the connection and report a bug the read or
+    /// processing returns as a database error.
+    pub async fn process_db_result<P, T>(self, process: P) -> Result<T, DbError>
+    where
+        P: FnOnce(R) -> Result<T, DbError> + Send + 'static,
+        T: Send + 'static,
+    {
         let bugs = self.bugs;
-        match self.read.process(move |rows| Ok(process(rows))).await {
-            Ok(processed) => processed,
-            Err(error) => Err(coven::task::reported(bugs, error).into()),
-        }
+        self.read.process(process).await.map_err(|error| coven::task::reported(bugs, error))
     }
 }
 

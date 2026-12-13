@@ -16,11 +16,13 @@ use bae_types::pressing::{Medium, StatedFormat, StatedMedia};
 /// links nothing asked for.
 fn album_links_column(release: &SourceRelease) -> Result<Option<&'static str>, DbError> {
     match &release.catalog {
-        CatalogFacts::MusicBrainz { album_links: AlbumLinks::NotAsked, .. } => {
-            Err(DbError::InvalidWrite {
-                detail: format!("bae cannot store MusicBrainz release {} without the result of reading its album links", release.release.key()),
-            })
-        }
+        CatalogFacts::MusicBrainz { album_links: AlbumLinks::NotAsked, .. } => Err(DbError::bug(
+            "store a fetched catalog release",
+            format!(
+                "MusicBrainz release {} has no result from reading its album links",
+                release.release.key()
+            ),
+        )),
         CatalogFacts::MusicBrainz { album_links, .. } => {
             Ok(Some(crate::tables::album_link_rows::album_links_column(album_links)))
         }
@@ -571,11 +573,11 @@ coven::write!(
 mod tests {
     use super::*;
     use crate::tables::source_releases::tests::musicbrainz_documents;
-    use bae_store::test_fixtures::empty_db;
+    use bae_store::test_fixtures::temp_db_hearing_bugs;
 
     #[tokio::test]
     async fn storing_a_release_without_album_link_results_refuses_the_write() {
-        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+        let (db, _tmp, heard) = temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
         let tables = crate::tables::ImportTables::new(db);
         let stored = musicbrainz_documents().extract().unwrap();
         tables.save_source_release(&stored).await.unwrap();
@@ -588,8 +590,10 @@ mod tests {
         incomplete.metadata.album.title = "Revised Title".to_string();
 
         let error = tables.save_source_release(&incomplete).await.unwrap_err();
-        assert!(matches!(error, bae_store::DbError::InvalidWrite { .. }), "{error}");
         assert!(error.to_string().contains("album links"), "{error}");
+        let reports = heard.take();
+        assert_eq!(reports.len(), 1, "{reports:?}");
+        assert!(reports[0].message.contains("album links"), "{reports:?}");
         assert_eq!(tables.source_release(stored.release()).await.unwrap(), Some(stored));
     }
 }

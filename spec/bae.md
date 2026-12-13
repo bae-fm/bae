@@ -3599,9 +3599,11 @@ starts from in one statement: the release as an editor opening then would
 read it, the album a save files it under, its CUE sheets' tracks, its stored
 audio, its files, whether a track the save deletes has a rating, a play in the
 history or a playlist entry, and the person's earlier decisions about its
-sheets. When such a track exists and the person has not accepted losing its
-data, the save refuses and writes nothing before it reads any audio, and the
-editor shows its alert (above). A save that MCP's `release_reidentify` or
+sheets. If a track names a CUE sheet missing from the release's files, bae
+refuses the save and writes nothing. If the save deletes a track with a
+rating, a play in the history or a playlist entry, and the person has not
+accepted losing that data, bae refuses and writes nothing before reading any
+audio. The editor shows its alert (above). A save that MCP's `release_reidentify` or
 `release_album_set` makes accepts the loss, since no alert is there to show it.
 If the
 library no longer holds the release as the form opened on it (another editor

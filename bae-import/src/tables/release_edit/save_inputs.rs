@@ -158,7 +158,7 @@ impl ImportTables {
         let release_id = form.release_id.clone();
         self.store
             .read(move |sql| statement_optional(&sql, &statement))
-            .process(move |row| ReleaseSaveInputs::of(&release_id, row))
+            .process_db_result(move |row| ReleaseSaveInputs::of(&release_id, row))
             .await
     }
 }
