@@ -13,12 +13,9 @@ pub enum BridgeBesideEntry {
 impl BridgeBesideEntry {
     pub(crate) fn into_core(self) -> Result<bae_members::collections::BesideEntry, BridgeError> {
         use bae_members::collections::BesideEntry;
-        let id = |position_id: String| -> Result<_, BridgeError> {
-            position_id.parse().map_err(BridgeError::config)
-        };
         Ok(match self {
-            Self::Before { position_id } => BesideEntry::Before(id(position_id)?),
-            Self::After { position_id } => BesideEntry::After(id(position_id)?),
+            Self::Before { position_id } => BesideEntry::Before(crate::parsed(&position_id)?),
+            Self::After { position_id } => BesideEntry::After(crate::parsed(&position_id)?),
         })
     }
 }

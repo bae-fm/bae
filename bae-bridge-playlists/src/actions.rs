@@ -3,7 +3,7 @@
 use bae_bridge_shared::track_lists::{picked_tracks, PickList, PickedTracksError};
 use bae_bridge_shared::{BridgeError, BridgePlayOutcome, BridgeTrackList};
 
-use crate::{BridgeEntryPlace, BridgeInsertPlace, BridgePlaylists, BridgeSharing};
+use crate::{parsed, BridgeEntryPlace, BridgeInsertPlace, BridgePlaylists, BridgeSharing};
 
 impl BridgePlaylists {
     /// Makes a playlist holding `tracks` in the list's order, from its first
@@ -46,11 +46,6 @@ impl BridgePlaylists {
             .map_err(PickedTracksError::<BridgeError>::Order)
             .map_err(BridgeError::from)
     }
-}
-
-/// The id the app names a playlist or one of its entries by.
-fn parsed(id: &str) -> Result<uuid::Uuid, BridgeError> {
-    id.parse().map_err(BridgeError::config)
 }
 
 forward! { BridgePlaylists: async this => {

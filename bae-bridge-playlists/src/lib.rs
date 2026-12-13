@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use bae_app_base::OpenLibrary;
-use bae_bridge_shared::OperationRuntime;
+use bae_bridge_shared::{BridgeError, OperationRuntime};
 
 uniffi::setup_scaffolding!();
 coven::records!();
@@ -23,6 +23,11 @@ mod types;
 
 pub use screens::*;
 pub use types::*;
+
+/// The id the app names a playlist or one of its entries by.
+pub(crate) fn parsed(id: &str) -> Result<uuid::Uuid, BridgeError> {
+    id.parse().map_err(BridgeError::config)
+}
 
 /// The apps' playlist calls for one open library.
 #[derive(uniffi::Object)]
