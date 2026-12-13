@@ -1,7 +1,7 @@
 # A test that runs past its limit is ended and named, instead of the run waiting
-# for the CI job's own limit. The default limit is 120 s, set from the CI times
-# of the slowest tests (44 s on Windows, the slower host). A test that needs
+# on it. The default limit is 120 s, set from the times of the slowest tests
+# on GitHub's runners (44 s on Windows, the slower host). A test that needs
 # more gets a `[[profile.default.overrides]]` entry with a `filter`, and a
-# comment with its CI time and why it needs it.
+# comment with its time and why it needs it.
 [profile.default]
 slow-timeout = { period = "30s", terminate-after = 4 }

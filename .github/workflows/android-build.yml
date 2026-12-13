@@ -1,9 +1,9 @@
 name: Android build (reusable)
 
-# Shared Android build, called by build.yml (per-commit debug gate) and
-# release-android.yml (signed release). Cross-compiles bae-bridge for the NDK
-# targets, runs the app unit tests, and assembles the APK — debug or, with
-# profile=release, a signed APK uploaded as the `bae-android-release` artifact.
+# The Android build that release-android.yml calls. Cross-compiles bae-bridge
+# for the NDK targets and assembles the APK: with profile=release, a signed APK
+# uploaded as the `bae-android-release` artifact; with profile=debug, the app's
+# unit tests and a debug APK.
 #
 # Runs on Linux: the NDK cross-compiles for Android from a Linux host (the build
 # scripts derive the toolchain's prebuilt/linux-x86_64 dir).
@@ -152,7 +152,7 @@ jobs:
       run: ./scripts/build-libvips-android.sh
 
     - name: Clippy (Android target)
-      # The host clippy in linux.yml never compiles the Android-only code.
+      # A host clippy never compiles the Android-only code.
       run: ./bae-bridge/clippy-android.sh
 
     - name: Set release version + stamps
@@ -205,8 +205,7 @@ jobs:
       # core. Needs the generated bindings from the cross-compile step above to
       # compile the test sources. A release build runs none: the tests over the
       # real core open their library through a debug build's export
-      # (init_app_on_fixture), which the release bindings lack, and the debug
-      # build of every commit runs them.
+      # (init_app_on_fixture), which the release bindings lack.
       if: inputs.profile != 'release'
       run: cd bae-android && ./gradlew "test${GRADLE_FLAVOR}DebugUnitTest" --no-daemon
 

@@ -1,8 +1,9 @@
 # Windows dev VM (UTM on Apple Silicon)
 
 A Windows 11 ARM VM that builds and runs the full bae Windows stack — the
-compile-run-debug loop CI can't provide (CI only compiles the app; it never
-launches it, which is how a launch-blocking bug once shipped).
+compile-run-debug loop GitHub can't provide (the Windows release only builds
+the app; it never launches it, which is how a launch-blocking bug once
+shipped).
 
 ## One-time manual steps (~15 min of clicks)
 
@@ -62,8 +63,8 @@ OS caches, keeping every build cache, and ReTrims so the host qcow2 shrinks.
   `winget install` aborts when any source errors — even after the community
   source already found the package.
 - **Native aarch64, no emulation in the loop**: every build targets
-  `aarch64-pc-windows-msvc` (bae-ffmpeg ships an aarch64 dist; the CI arm lane
-  covers the same target). `cargo test` needs no `--target` — aarch64 is the
+  `aarch64-pc-windows-msvc` (bae-ffmpeg ships an aarch64 dist; the Windows
+  release's arm64 job builds the same target). `cargo test` needs no `--target` — aarch64 is the
   host. The public release lane (release-windows.yml) ships an arm64 installer
   too, so a CI-built installer runs natively here.
 - **Scheduled tasks with `/it` need a logged-in desktop** — hence auto-logon.

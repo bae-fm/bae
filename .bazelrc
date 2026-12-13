@@ -27,7 +27,7 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 # A test or a check build compiles, lints and tests on a cloud box's Linux
 # platform (builds bazel adds this config, whether or not a box is connected):
 # the Rust builds there for Linux. Code that builds only on macOS is left out of
-# these builds by its cfg: the Macs' app builds and CI's Mac jobs cover it. A
+# these builds by its cfg: the Macs' app builds cover it. A
 # test that only a Mac runs builds for the Mac (bazel/mac.bzl). builds bazel adds
 # this config to no app's tests or shots. The platform is the x86-64 box's.
 build:box --//bazel/rust:rust_exec=linux

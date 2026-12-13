@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         # Each arch builds natively on its own runner (the target is the
-        # runner's host arch), mirroring windows.yml's verification matrix.
+        # runner's host arch).
         arch:
           - name: x64
             runner: windows-latest

@@ -354,7 +354,7 @@ schemes:
     archive:
       config: Release
   # The hosted tests' scheme, which bae-ios/test.sh runs in the iPhone app on
-  # this Mac, and in the simulator for CI's run of every test.
+  # this Mac, and in the simulator for a run of every test.
   baeAppTests:
     build:
       targets:

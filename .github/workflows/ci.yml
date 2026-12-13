@@ -153,8 +153,8 @@ jobs:
         periphery scan --strict --skip-build --config .periphery-wrappers.yml \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
 
-    # CI-only by design: adds ~5s to every macOS-touching commit, so
-    # pre-commit isn't worth it; CI is the right gate.
+    # Runs here and not in the pre-commit hook: it adds ~5s to every
+    # macOS-touching commit.
     - name: Missing-environment check (swiftui-environment-audit)
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       env:

@@ -3,7 +3,7 @@
 # hosted tests (baeAppTests), which run inside the started app on the library
 # their bundle carries, of the UI tests (baeUITests), which launch the app as it
 # ships, and of BaeKit's view tests (baeKitTests), which launch no app, all on
-# an iOS simulator: CI's run. With names, only the named Swift test types
+# an iOS simulator. With names, only the named Swift test types
 # (`Type` or `Type/test`) of one bundle, baeUITests unless `--bundle` names
 # another. Fails when a name ran no tests: xcodebuild passes a filter that
 # matches nothing, such as a file name.
@@ -15,8 +15,8 @@
 # bae-macos/bae/Signing.local.xcconfig names, since this Mac installs no
 # unsigned iOS app, and with no entitlements, since the team's wildcard profile
 # signs no iCloud container and a hosted test's launch keeps its keys in an
-# in-memory keychain. CI's Mac has no such team, so CI's run of every test runs
-# the hosted tests in the simulator.
+# in-memory keychain. A run of every test runs the hosted tests in the
+# simulator, so it also runs on a Mac with no such team.
 #
 # `--build-only` compiles the app and its tests and runs nothing: with no
 # `--bundle`, every bundle for the generic simulator destination (`.app-build`'s
@@ -28,7 +28,7 @@
 # (scripts/xcode-trees.sh): the hosted tests on this Mac, and the others on the
 # booted simulator whose id is in BUILDS_SIMULATOR. `builds app-build --test
 # <Class>` sets it to the device that builds sets up on the host (`.app-build`'s
-# `simulator ios` line), and CI to the device it creates. A run with no flag
+# `simulator ios` line). A run with no flag
 # builds and then runs the same way.
 #
 # Every test has a minute to finish (`-test-timeouts-enabled`), as in

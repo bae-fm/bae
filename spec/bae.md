@@ -8100,11 +8100,10 @@ release build counts nothing.
 The iOS app's hosted tests run inside the iPhone app on a Mac ("My Mac
 (Designed for iPad)"), with no simulator, on a library that their bundle
 carries: a hosted test takes tens to hundreds of milliseconds there, and the run
-boots no device. CI's run of every test runs them in the simulator, since CI's
-Mac has no developer team to sign the iPhone app with. The run moves the
-iPhone app's window onto a virtual display that the test script adds, so the
-run never shows on the person's displays. The library names its audio files by paths relative
-to its own folder, and the app's bundle holds the tests' bundle, so the app
+boots no device. A run of every test runs them in the simulator. A run on the Mac
+moves the iPhone app's window onto a virtual display that the test script adds,
+so the run never shows on the person's displays. The library names its audio
+files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its
 sandbox. The tests show the welcome with no camera, as the simulator has none,
@@ -8741,7 +8740,7 @@ each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.
 
 A Mac build is a *release build* or a *dev build*. The release build is the
-notarized release that CI's release workflow builds, and a dev build is every
+notarized release that GitHub's release workflow builds, and a dev build is every
 other build. Debug and Release say how the compiler builds the app, not which
 kind of build it is: a Release build made on a developer's Mac is a dev build. The release build
 updates itself and accepts no `--dev-reset`. A dev build accepts

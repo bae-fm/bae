@@ -2,7 +2,7 @@ name: Release Android
 
 # Cuts a signed Android release: an independent 0.N version line (android-v*
 # tags) and a monotonic versionCode (the run number). The build itself is the
-# shared android-build reusable workflow (same cross-compile + tests as CI) in
+# android-build reusable workflow in
 # release mode; this workflow only computes the version and publishes the result.
 
 on:

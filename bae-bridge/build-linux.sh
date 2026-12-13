@@ -53,7 +53,7 @@ if [[ -z "${BAE_BRIDGE_CSHARP_BINDINGS_DIR:-}" ]]; then
     exit 1
 fi
 
-# The Rust target triple. Defaults to x86_64; ARM64 CI sets aarch64. The host
+# The Rust target triple. Defaults to x86_64; an ARM64 caller sets aarch64. The host
 # arch is irrelevant here — an arm runner builds the aarch64 target natively.
 BAE_BRIDGE_TARGET="${BAE_BRIDGE_TARGET:-x86_64-unknown-linux-gnu}"
 

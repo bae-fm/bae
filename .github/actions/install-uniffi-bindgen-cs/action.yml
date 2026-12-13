@@ -27,7 +27,7 @@ runs:
       run: scripts/csharp-bindgen.sh --install --root "$ROOT"
 
     # Saved as soon as it is built: actions/cache's own post-job save is skipped
-    # when the job is cancelled, which on main is most runs.
+    # when the job is cancelled.
     - name: Save the built generator
       if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5

@@ -6,8 +6,7 @@ usage() {
 Usage: bae-avalonia/smoke-test.sh
 Builds the Avalonia skeleton and runs its smoke test on a macOS host: the full
 bridge as a dylib, the C# bindings generated from it, the app build, and the
-test that loads the bridge through those bindings. The Linux and Windows CI jobs
-run the same gate with build-linux.sh / build-windows.sh.
+test that loads the bridge through those bindings.
 
 Requires dotnet, cargo, and the pinned uniffi-bindgen-cs.
 FFMPEG_DIR selects the FFmpeg distribution (default: bae-ffmpeg/dist).
