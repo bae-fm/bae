@@ -124,7 +124,8 @@ final class ScrollAndDragTests: XCTestCase {
         _ screen: HostedScreen,
         name: String
     ) async throws {
-        let title = try XCTUnwrap(screen.views(of: IosBarSubjectTitleView.self).first)
+        // The page on top, whose bar title comes after those under it.
+        let title = try XCTUnwrap(screen.views(of: IosBarSubjectTitleView.self).last)
         let before = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
         XCTAssertEqual(title.alpha, 0, "the bar shows nothing while the header shows")
         XCTAssertFalse(title.isAccessibilityElement)
@@ -146,6 +147,28 @@ final class ScrollAndDragTests: XCTestCase {
         try await screen.tap(.button("Low Tide Hours, Mara Quill"))
         _ = try await screen.element(.button(containing: "Harbor Lights"))
         try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: "Low Tide Hours")
+    }
+
+    /// A work's page, opened from its composer's, shows the work in the bar
+    /// once its header has scrolled away, and nothing again once a scroll
+    /// back brings the header into view.
+    @MainActor
+    func testAWorksPageShowsTheWorkInTheBarOnlyWhileItsHeaderIsGone() async throws {
+        let screen = try await HostedScreen.library(for: self)
+        try await screen.tap(.button("Albums"))
+        try await screen.tap(.button("Composers"))
+        try await screen.tap(.button(starting: "Wren Calloway"))
+        try await screen.tap(.button(starting: "Salt Meadow Suite"))
+        _ = try await screen.element(.button(containing: "Movement 1"))
+
+        try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: "Salt Meadow Suite")
+        for _ in 0..<4 {
+            try await screen.scroll(-drag(screen), step: -8)
+        }
+
+        let title = try XCTUnwrap(screen.views(of: IosBarSubjectTitleView.self).last)
+        XCTAssertEqual(title.alpha, 0, "the bar shows nothing once the header is back")
+        XCTAssertFalse(title.isAccessibilityElement)
     }
 
     /// A playlist's page shows the playlist in the bar once its header has

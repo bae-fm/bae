@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -76,9 +77,13 @@ public struct AlbumPageContainer: View {
                 )
             }
         }
-        .onAppear { show() }
-        .onChange(of: request) { show() }
-        .onDisappear { reader?.close() }
+        // Another release moves the open reads in place, so only the page
+        // leaving closes them.
+        .task(id: request) { show() }
+        .task {
+            await Task.untilCancelled()
+            reader?.close()
+        }
         .countsLayout(countsBody)
     }
 

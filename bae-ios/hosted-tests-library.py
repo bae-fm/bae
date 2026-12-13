@@ -10,6 +10,8 @@ test reads:
 - 16 albums by each of Ivo Dane and Mara Quill, enough to scroll the grouped
   grid under Ivo Dane's heading, added first, so the newest-first grid shows
   the others on top;
+- Salt Meadow Sessions, whose twelve tracks perform Wren Calloway's Salt Meadow
+  Suite, a work page long enough to scroll its header out of view;
 - Paper Lanterns and Low Tide Hours, which the grid, Search and the album page
   read;
 - Album To Delete, which the album page's test deletes;
@@ -31,6 +33,10 @@ def album(title, artist, tracks):
     return {"title": title, "artists": [artist], "tracks": tracks}
 
 
+# The tracks of the album whose tracks all perform the fixture's one work.
+MOVEMENTS = [f"Movement {number}" for number in range(1, 13)]
+
+
 def main(folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     albums = [
@@ -38,6 +44,7 @@ def main(folder: Path) -> None:
         for artist in ["Ivo Dane", "Mara Quill"]
         for number in range(1, 17)
     ] + [
+        album("Salt Meadow Sessions", "Salt Meadow Ensemble", MOVEMENTS),
         album("Paper Lanterns", "The Cold Assassins", ["First Light", "Lantern Song"]),
         album("Low Tide Hours", "Mara Quill", ["Harbor Lights", "Second Floor"]),
         album("Album To Delete", "Third Artist", ["Only Track"]),
@@ -71,7 +78,15 @@ def main(folder: Path) -> None:
     fixture = {
         "albums": albums,
         "playlists": playlists,
-        "works": [],
+        "works": [
+            {
+                "title": "Salt Meadow Suite",
+                "composers": ["Wren Calloway"],
+                "tracks": [
+                    {"album": "Salt Meadow Sessions", "track": movement} for movement in MOVEMENTS
+                ],
+            }
+        ],
         "playing": {
             "title": "Album Title",
             "artists": ["Playing Artist"],

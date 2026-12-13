@@ -37,14 +37,6 @@ final class LibraryScreenTests: XCTestCase {
         _ = try await screen.element(.button(starting: "Paper Lanterns"))
     }
 
-    @MainActor
-    func testComposersSaysTheLibraryHasNone() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Albums"))
-        try await screen.tap(.button("Composers"))
-        _ = try await screen.element(.text("No composers"))
-    }
-
     /// Grouped by artist, the grid heads each artist's albums, and a heading
     /// opens the artist's page.
     @MainActor
