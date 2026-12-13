@@ -133,8 +133,10 @@ async fn printed(records: &Records, album: &str) -> Vec<String> {
 fn english(bio: &str, source: &str, links: &[&str]) -> LanguageText {
     LanguageText {
         language: "en".to_string(),
-        bio: Some(bio.to_string()),
-        bio_source: Some(source.to_string()),
+        bio: Some(PersonBio {
+            text: bio.to_string(),
+            source: PersonSource::from_key(source).unwrap(),
+        }),
         links_source: None,
         links: links.iter().map(ToString::to_string).collect(),
     }
@@ -192,7 +194,7 @@ async fn each_language_keeps_its_bio_and_links() {
         )
     );
     assert_eq!(kept[1].language, "ru");
-    assert_eq!(kept[1].bio_source.as_deref(), Some("musicbrainz"));
+    assert_eq!(kept[1].bio.as_ref().map(|bio| bio.source), Some(PersonSource::MusicBrainz));
     assert_eq!(kept.len(), 2);
 }
 
@@ -298,7 +300,7 @@ async fn links_stay_without_a_bio() {
         .await
         .unwrap();
     let kept = stored(&records, PERSON).await;
-    assert_eq!((kept[0].bio.as_deref(), kept[0].links.len()), (None, 1));
+    assert_eq!((kept[0].bio.as_ref(), kept[0].links.len()), (None, 1));
 }
 
 /// A tag is stored in its canonical form, so "EN" and "en" are one language.
@@ -656,8 +658,10 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
                     links: &[&str],
                     links_source: Option<&str>| LanguageText {
         language: language.to_string(),
-        bio: bio.map(|(bio, _)| bio.to_string()),
-        bio_source: bio.map(|(_, source)| source.to_string()),
+        bio: bio.map(|(text, source)| PersonBio {
+            text: text.to_string(),
+            source: PersonSource::from_key(source).unwrap(),
+        }),
         links_source: links_source.map(ToString::to_string),
         links: links.iter().map(ToString::to_string).collect(),
     };

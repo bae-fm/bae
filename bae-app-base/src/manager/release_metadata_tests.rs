@@ -422,7 +422,13 @@ async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
     .await;
     let stored: Vec<_> = texts
         .iter()
-        .map(|text| (text.language.as_str(), text.bio.as_deref(), text.links.clone()))
+        .map(|text| {
+            (
+                text.language.as_str(),
+                text.bio.as_ref().map(|bio| bio.text.as_str()),
+                text.links.clone(),
+            )
+        })
         .collect();
     assert_eq!(
         stored,

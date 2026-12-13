@@ -270,8 +270,10 @@ async fn a_save_stores_the_data_fetched_for_the_people_it_creates() {
     let credits = records.get_people_for_album(ALBUM_A).await.unwrap();
     let [credit] = credits.as_slice() else { panic!("one album credit: {credits:?}") };
     let texts = crate::test_fixtures::person_fills::texts_of(&db, &credit.artist.id).await;
-    let bios: Vec<_> =
-        texts.iter().map(|text| (text.language.as_str(), text.bio.as_deref())).collect();
+    let bios: Vec<_> = texts
+        .iter()
+        .map(|text| (text.language.as_str(), text.bio.as_ref().map(|bio| bio.text.as_str())))
+        .collect();
     assert_eq!(bios, [("en", Some("Discogs says so."))]);
 }
 

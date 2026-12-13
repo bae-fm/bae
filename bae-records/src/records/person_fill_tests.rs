@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::records::person_edit::{
-    BioEdit, LanguageText, LanguageTextEdit, LinksEdit, PersonEdit, PersonSource,
+    BioEdit, LanguageText, LanguageTextEdit, LinksEdit, PersonBio, PersonEdit, PersonSource,
 };
 use crate::test_fixtures::library::RecordsFixture;
 use bae_catalogs::person_fill::{BioSource, FilledBio};
@@ -32,8 +32,10 @@ fn filled(language: &str, bio: Option<(&str, BioSource)>, links: &[&str]) -> Fil
 fn stored(language: &str, bio: Option<(&str, &str)>, links: &[&str]) -> LanguageText {
     LanguageText {
         language: language.to_string(),
-        bio: bio.map(|(text, _)| text.to_string()),
-        bio_source: bio.map(|(_, source)| source.to_string()),
+        bio: bio.map(|(text, source)| PersonBio {
+            text: text.to_string(),
+            source: PersonSource::from_key(source).unwrap(),
+        }),
         links_source: None,
         links: links.iter().map(ToString::to_string).collect(),
     }

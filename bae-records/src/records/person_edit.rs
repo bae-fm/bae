@@ -14,7 +14,8 @@ use bae_util::timestamp::StoredTimestamp as _;
 use std::collections::BTreeMap;
 
 /// A source a bio comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum PersonSource {
     Wikipedia,
     Discogs,
@@ -50,7 +51,7 @@ impl PersonSource {
 }
 
 /// A bio and the source it came from.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct PersonBio {
     pub text: String,
     pub source: PersonSource,
@@ -122,8 +123,7 @@ pub struct PersonEdit {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LanguageText {
     pub language: String,
-    pub bio: Option<String>,
-    pub bio_source: Option<String>,
+    pub bio: Option<PersonBio>,
     pub links_source: Option<String>,
     pub links: Vec<String>,
 }
@@ -134,14 +134,14 @@ coven::fragment!(
     ShownPersonText complete {
         text_asked_person: String,
         text_language: String,
-        text_bio: Option<String>,
-        text_bio_source: Option<String>,
+        text_bio: json<Option<crate::records::person_edit::PersonBio>>,
         text_links_source: Option<String>,
         text_links: json<Vec<String>>
     },
     r#"
     SELECT asked.person_id AS text_asked_person, text.language AS text_language,
-           text.bio AS text_bio, text.bio_source AS text_bio_source,
+           CASE WHEN text.bio IS NOT NULL
+                THEN json_object('text', text.bio, 'source', text.bio_source) END AS text_bio,
            text.links_source AS text_links_source,
            (SELECT json_group_array(link.url ORDER BY link.position, link.id)
             FROM person_links AS link
@@ -180,7 +180,6 @@ impl ShownPersonText {
         LanguageText {
             language: self.text_language,
             bio: self.text_bio,
-            bio_source: self.text_bio_source,
             links_source: self.text_links_source,
             links: self.text_links,
         }
@@ -204,26 +203,6 @@ pub struct PersonText {
     pub links_source: Option<PersonSource>,
 }
 
-impl PersonBio {
-    /// The bio stored as its text and its source's key, `None` where the
-    /// person keeps neither.
-    pub fn from_stored(
-        text: Option<String>,
-        source: Option<String>,
-    ) -> Result<Option<Self>, DbError> {
-        match (text, source) {
-            (Some(text), Some(source)) => {
-                Ok(Some(Self { text, source: PersonSource::from_key(&source)? }))
-            }
-            (None, None) => Ok(None),
-            _ => Err(DbError::unreadable(
-                "a person's bio",
-                "the bio and its source are not both there",
-            )),
-        }
-    }
-}
-
 /// The links stored as these addresses, in order, each with its site.
 pub fn person_links(urls: &[String]) -> Result<Vec<PersonLink>, DbError> {
     urls.iter()
@@ -237,10 +216,9 @@ impl LanguageText {
     /// The text as a page shows it. A stored source or link that no write
     /// of bae makes is unreadable.
     pub fn into_text(self) -> Result<PersonText, DbError> {
-        let bio = PersonBio::from_stored(self.bio, self.bio_source)?;
         let links = person_links(&self.links)?;
         let links_source = self.links_source.as_deref().map(PersonSource::from_key).transpose()?;
-        Ok(PersonText { language: self.language, bio, links, links_source })
+        Ok(PersonText { language: self.language, bio: self.bio, links, links_source })
     }
 }
 

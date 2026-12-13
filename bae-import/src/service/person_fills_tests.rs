@@ -428,7 +428,7 @@ async fn the_import_stores_each_new_persons_bio_links_and_bands() {
             bae_records::test_fixtures::person_fills::texts_of(&db, &person)
                 .await
                 .into_iter()
-                .map(|text| (text.language, text.bio, text.bio_source, text.links))
+                .map(|text| (text.language, text.bio, text.links))
                 .collect::<Vec<_>>()
         }
     };
@@ -437,8 +437,10 @@ async fn the_import_stores_each_new_persons_bio_links_and_bands() {
         texts(artist.id.clone()).await,
         [(
             "en".to_string(),
-            Some("A person made up for tests.".to_string()),
-            Some("discogs".to_string()),
+            Some(bae_records::PersonBio {
+                text: "A person made up for tests.".to_string(),
+                source: bae_records::PersonSource::Discogs,
+            }),
             vec!["https://example.test/track-artist".to_string()],
         )]
     );
@@ -449,8 +451,10 @@ async fn the_import_stores_each_new_persons_bio_links_and_bands() {
         texts(band.clone()).await,
         [(
             "en".to_string(),
-            Some("A band made up for tests.".to_string()),
-            Some("discogs".to_string()),
+            Some(bae_records::PersonBio {
+                text: "A band made up for tests.".to_string(),
+                source: bae_records::PersonSource::Discogs,
+            }),
             Vec::<String>::new(),
         )]
     );

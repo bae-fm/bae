@@ -2,8 +2,10 @@
 //! (§2.3), and what their editor shows in the library language its fields
 //! show ("Editing a person"; §5.3).
 
-use crate::types::BridgePersonEditTextRequest;
-use crate::types::{BridgeEditLanguage, BridgePersonBio, BridgePersonSource, BridgeWebLink};
+use crate::types::{
+    BridgeEditLanguage, BridgePersonBio, BridgePersonEditTextRequest, BridgePersonSource,
+    BridgeWebLink,
+};
 use bae_store::{DbError, Store};
 
 // The bio and links the artist `artist` shows as keeps in the language the
@@ -11,15 +13,18 @@ use bae_store::{DbError, Store};
 // with its primary subtag, else the library's first. No row when the person
 // keeps nothing in it.
 coven::read!(
-    PersonShownTextOf(artist: String, device: String) { text_links: json<Vec<String>> }
+    PersonShownTextOf(artist: String, device: String) {
+        text_bio: json<Option<bae_records::PersonBio>>,
+        text_links: json<Vec<String>>,
+    }
     record Option<BridgePersonShownText> {
         bio: Option<crate::types::BridgePersonBio> =
-            crate::reads::person_text::bio(text_bio, text_bio_source)?,
+            crate::reads::person_text::bio(text_bio),
         links: Option<Vec<crate::types::BridgeWebLink>> =
             crate::reads::person_text::shown_links(text_links)?,
     },
     r#"
-    SELECT shown.text_bio, shown.text_bio_source, shown.text_links
+    SELECT shown.text_bio, shown.text_links
     FROM @bae_records::records::person_edit::ShownPersonText AS shown
     WHERE shown.text_asked_person = :artist
       AND shown.text_language = COALESCE(
@@ -52,6 +57,7 @@ coven::read!(
 coven::read!(
     PersonEditTextOf(artist: String, chosen: Option<String>)
     {
+        text_bio: json<Option<bae_records::PersonBio>>,
         text_links: json<Option<Vec<String>>>,
         languages: json<Option<Vec<String>>>,
     }
@@ -62,14 +68,14 @@ coven::read!(
             crate::reads::person_text::source(text_links_source)?,
         language,
         bio: Option<crate::types::BridgePersonBio> =
-            crate::reads::person_text::bio(text_bio, text_bio_source)?,
+            crate::reads::person_text::bio(text_bio),
         links: Vec<crate::types::BridgeWebLink> = crate::reads::person_text::links(text_links)?,
         languages: Option<Vec<crate::types::BridgeEditLanguage>> =
             crate::reads::person_text::edit_languages(languages, language)?,
     },
     r#"
     SELECT named.name_source, chosen.language_code AS language, shown.text_links_source,
-           shown.text_bio, shown.text_bio_source, shown.text_links,
+           shown.text_bio, shown.text_links,
            (SELECT CASE WHEN COUNT(*) > 1
                         THEN json_group_array(listed.language_code
                                               ORDER BY listed.language_position) END
@@ -94,12 +100,9 @@ coven::read!(
 "#
 );
 
-/// The bio kept as its text and the key of its source.
-pub(crate) fn bio(
-    text: Option<String>,
-    source: Option<String>,
-) -> Result<Option<BridgePersonBio>, DbError> {
-    Ok(bae_records::PersonBio::from_stored(text, source)?.map(BridgePersonBio::from_core))
+/// The bio with its source, as the apps read it.
+pub(crate) fn bio(bio: Option<bae_records::PersonBio>) -> Option<BridgePersonBio> {
+    bio.map(BridgePersonBio::from_core)
 }
 
 /// The links kept as these addresses; none for a language the person keeps

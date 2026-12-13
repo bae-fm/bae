@@ -189,7 +189,13 @@ async fn an_artist_that_takes_a_record_stores_what_was_fetched_for_it() {
     let texts = crate::test_fixtures::person_fills::texts_of(&records.store, FIRST).await;
     let stored: Vec<_> = texts
         .iter()
-        .map(|text| (text.language.as_str(), text.bio.as_deref(), text.links.clone()))
+        .map(|text| {
+            (
+                text.language.as_str(),
+                text.bio.as_ref().map(|bio| bio.text.as_str()),
+                text.links.clone(),
+            )
+        })
         .collect();
     assert_eq!(
         stored,
