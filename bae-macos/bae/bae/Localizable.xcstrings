@@ -150182,175 +150182,348 @@
         }
       }
     },
-    "bae has not checked your key yet" : {
-      "comment" : "Import settings: the Discogs key was saved but Discogs could not be reached to check it",
+    "Key not checked" : {
+      "comment" : "Import settings: the notice's title while Discogs has not been asked successfully whether the saved key works",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يتحقق bae من مفتاحك بعد"
+            "value" : "لم يُتحقق من المفتاح"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae още не е проверил ключа ви"
+            "value" : "Ключът не е проверен"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae váš klíč ještě neověřil"
+            "value" : "Klíč není ověřen"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae har ikke tjekket din nøgle endnu"
+            "value" : "Nøglen er ikke tjekket"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae hat deinen Schlüssel noch nicht geprüft"
+            "value" : "Schlüssel nicht geprüft"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το bae δεν έχει ελέγξει ακόμα το κλειδί σας"
+            "value" : "Το κλειδί δεν ελέγχθηκε"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae has not checked your key yet"
+            "value" : "Key not checked"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae aún no ha comprobado tu clave"
+            "value" : "Clave sin comprobar"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae ei ole vielä tarkistanut avaintasi"
+            "value" : "Avainta ei ole tarkistettu"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae n’a pas encore vérifié votre clé"
+            "value" : "Clé non vérifiée"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae עדיין לא בדק את המפתח שלך"
+            "value" : "המפתח לא נבדק"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae još nije provjerio vaš ključ"
+            "value" : "Ključ nije provjeren"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bae még nem ellenőrizte a kulcsodat"
+            "value" : "A kulcs nincs ellenőrizve"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae non ha ancora verificato la tua chiave"
+            "value" : "Chiave non verificata"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae はまだキーを確認していません"
+            "value" : "キーは未確認です"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae가 아직 키를 확인하지 않았습니다"
+            "value" : "키가 확인되지 않음"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae har ikke sjekket nøkkelen din ennå"
+            "value" : "Nøkkelen er ikke sjekket"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae heeft je sleutel nog niet gecontroleerd"
+            "value" : "Sleutel niet gecontroleerd"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae nie sprawdził jeszcze Twojego klucza"
+            "value" : "Klucz niesprawdzony"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae ainda não verificou sua chave"
+            "value" : "Chave não verificada"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae ainda não verificou a sua chave"
+            "value" : "Chave não verificada"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae nu ți-a verificat încă cheia"
+            "value" : "Cheie neverificată"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae váš kľúč ešte neoveril"
+            "value" : "Kľúč nie je overený"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae har inte kontrollerat din nyckel än"
+            "value" : "Nyckeln är inte kontrollerad"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae anahtarınızı henüz denetlemedi"
+            "value" : "Anahtar denetlenmedi"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae ще не перевірив ваш ключ"
+            "value" : "Ключ не перевірено"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 尚未检查你的密钥"
+            "value" : "密钥未检查"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 尚未檢查你的金鑰"
+            "value" : "金鑰未檢查"
+          }
+        }
+      }
+    },
+    "Discogs has not confirmed that it works yet." : {
+      "comment" : "Import settings: the notice's line under \"Key not checked\"",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يؤكد Discogs بعد أنه يعمل."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs още не е потвърдил, че той работи."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs zatím nepotvrdil, že funguje."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs har endnu ikke bekræftet, at den virker."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs hat noch nicht bestätigt, dass er funktioniert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Discogs δεν έχει επιβεβαιώσει ακόμα ότι λειτουργεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs has not confirmed that it works yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs aún no ha confirmado que funcione."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs ei ole vielä vahvistanut, että se toimii."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs n’a pas encore confirmé qu’elle fonctionne."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs עדיין לא אישר שהוא עובד."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs još nije potvrdio da radi."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Discogs még nem erősítette meg, hogy működik."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs non ha ancora confermato che funziona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このキーが使えることを Discogs はまだ確認していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs가 아직 이 키가 작동하는지 확인하지 않았습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs har ikke bekreftet ennå at den virker."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs heeft nog niet bevestigd dat hij werkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs nie potwierdził jeszcze, że działa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Discogs ainda não confirmou que ela funciona."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Discogs ainda não confirmou que funciona."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs nu a confirmat încă faptul că funcționează."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs zatiaľ nepotvrdil, že funguje."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs har inte bekräftat än att den fungerar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs anahtarın çalıştığını henüz onaylamadı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs ще не підтвердив, що він працює."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs 尚未确认它可以使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discogs 尚未確認它可以使用。"
           }
         }
       }

@@ -205,10 +205,11 @@ struct DiscogsSettingsContent: View {
             }
             if isEnabled, status == .unvalidated {
                 MacNotice(
-                    title: String(
-                        localized: "bae has not checked your key yet"
+                    title: String(localized: "Key not checked"),
+                    advice: String(
+                        localized:
+                            "Discogs has not confirmed that it works yet."
                     ),
-                    advice: nil,
                     error: nil,
                     tone: .warning,
                     action: ErrorAction(
