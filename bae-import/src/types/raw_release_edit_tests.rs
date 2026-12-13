@@ -406,21 +406,6 @@ fn a_list_draws_no_row_when_it_holds_none() {
 }
 
 #[test]
-fn removing_a_label_names_the_label_or_its_catalog_number() {
-    let rows = ListRow::of_labels(&[
-        RawLabelEdit {
-            name: "Label Name".to_string(),
-            catalog_number: "R-17".to_string(),
-            ..Default::default()
-        },
-        RawLabelEdit { catalog_number: "R-20".to_string(), ..Default::default() },
-    ]);
-
-    assert_eq!(rows[0].removal_name(), "Label Name");
-    assert_eq!(rows[1].removal_name(), "R-20");
-}
-
-#[test]
 fn a_list_marks_its_first_row_and_its_last_row() {
     let mut pressing = valid_form().pressing;
     pressing.barcodes = vec!["0123".to_string(), String::new(), "4567".to_string()];

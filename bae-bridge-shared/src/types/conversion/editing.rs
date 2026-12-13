@@ -67,7 +67,11 @@ impl BridgeListPlace {
 impl BridgeLabelRow {
     fn from_core(row: bae_import::ListRow<bae_import::RawLabelEdit>) -> Self {
         let place = BridgeListPlace::of_row(&row);
-        let removal_name = row.removal_name().to_owned();
+        let removal_name = if row.row.name.is_empty() {
+            row.row.catalog_number.clone()
+        } else {
+            row.row.name.clone()
+        };
         Self {
             label: BridgeRawLabelEdit {
                 name: row.row.name,
@@ -135,4 +139,24 @@ mirror_struct! {
         pressing: (BridgeRawPressingEdit),
         tracks: (each BridgeRawTrackEdit),
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removing_a_label_names_the_label_or_its_catalog_number() {
+        let rows = bae_import::ListRow::of_labels(&[
+            bae_import::RawLabelEdit {
+                name: "Label Name".to_string(),
+                catalog_number: "R-17".to_string(),
+                ..Default::default()
+            },
+            bae_import::RawLabelEdit { catalog_number: "R-20".to_string(), ..Default::default() },
+        ]);
+        let names: Vec<_> =
+            rows.into_iter().map(|row| BridgeLabelRow::from_core(row).removal_name).collect();
+        assert_eq!(names, ["Label Name", "R-20"]);
+    }
 }
