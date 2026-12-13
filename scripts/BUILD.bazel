@@ -132,7 +132,7 @@ crate_check(
     for step in FRAGMENT_STEPS
 ]
 
-mac_sh_test(
+sh_test(
     name = "sql_only_columns",
     srcs = ["run-check.sh"],
     args = ["$(rootpath //bae-fragments-build:sql-only-columns)"] + [
