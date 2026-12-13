@@ -157,6 +157,7 @@ final class AlbumGridNSView: NSView {
                 )
             )
         document.pass(
+            input,
             area: area,
             metrics: metrics,
             edges: edgeLayers

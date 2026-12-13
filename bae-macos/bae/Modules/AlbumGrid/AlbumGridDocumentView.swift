@@ -210,12 +210,13 @@ extension AlbumGridDocumentView {
     /// places the heading at a collapse and an inset, and the scroll view
     /// under it.
     func pass(
+        _ input: AlbumGridInput,
         area: AlbumGridArea,
         metrics: AlbumGridMetrics,
         edges edgeLayers: [CALayer],
         placeHeading: (_ collapse: CGFloat, _ inset: CGFloat) -> Void
     ) {
-        guard let viewport, let input, let scrollView = enclosingScrollView,
+        guard let viewport, let scrollView = enclosingScrollView,
             !viewport.awaitsInput
         else { return }
         // A pass that waits for its input lays nothing out, so the pane's
