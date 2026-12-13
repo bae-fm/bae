@@ -6,13 +6,10 @@ import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeCacheLimit
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeDiscogsTokenStatus
@@ -42,8 +39,6 @@ import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeSaveExtras
-import uniffi.bae_bridge.BridgeSearchResults
-import uniffi.bae_bridge.BridgeSearchSectionCounts
 import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeSourceAvailability
 import uniffi.bae_bridge.BridgeStorageKind
@@ -52,8 +47,13 @@ import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
 import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_search.BridgeSearchResults
+import uniffi.bae_bridge_search.BridgeSearchSectionCounts
 import uniffi.bae_bridge_shared.BridgeAlbum
+import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
+import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeCountLabel
 import uniffi.bae_bridge_shared.BridgeCreditLine
 import uniffi.bae_bridge_shared.BridgeDurationClock

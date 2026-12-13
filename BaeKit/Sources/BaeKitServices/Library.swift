@@ -213,7 +213,7 @@ extension Library {
             composerList: Self.composerList(handle),
             artistList: Self.artistList(handle),
             librarySearch: {
-                LibrarySearch(handle.subscribeLibrarySearch())
+                LibrarySearch(handle.search().subscribeLibrarySearch())
             },
             releaseGallery: {
                 KeyedDetailQuery(handle.subscribeReleaseGallery())

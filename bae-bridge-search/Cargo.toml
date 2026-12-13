@@ -1,0 +1,19 @@
+[package]
+name = "bae-bridge-search"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[dependencies]
+bae-app-base = { workspace = true }
+bae-bridge-shared = { workspace = true }
+bae-mirror = { workspace = true }
+bae-views = { workspace = true }
+uniffi = { workspace = true, features = ["tokio"] }
+
+[dev-dependencies]
+bae-app-base = { workspace = true, features = ["test-utils"] }
+
+[lints]
+workspace = true

@@ -8,6 +8,7 @@ extern crate bae_bridge_shared;
 
 // The static and shared libraries keep each component's exports.
 bae_bridge_people::uniffi_reexport_scaffolding!();
+bae_bridge_search::uniffi_reexport_scaffolding!();
 bae_bridge_shared::uniffi_reexport_scaffolding!();
 
 // The macro `bae_bridge_records`, which declares for uniffi each record that

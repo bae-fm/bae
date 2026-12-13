@@ -34,6 +34,7 @@ config_setting(
         "bae_bridge",
         "bae_bridge_shared",
         "bae_bridge_people",
+        "bae_bridge_search",
     ]
 ]
 
@@ -43,6 +44,7 @@ filegroup(
         ":bae_bridge_bindings",
         ":bae_bridge_shared_bindings",
         ":bae_bridge_people_bindings",
+        ":bae_bridge_search_bindings",
     ],
     visibility = ["//BaeKit:__pkg__"],
 )
@@ -78,6 +80,7 @@ cc_library(
         "//bazel/bridge:ios/bae_bridgeFFI.h",
         "//bazel/bridge:ios/bae_bridge_sharedFFI.h",
         "//bazel/bridge:ios/bae_bridge_peopleFFI.h",
+        "//bazel/bridge:ios/bae_bridge_searchFFI.h",
     ],
     aspect_hints = [":ffi_module"],
     visibility = ["//BaeKit:__pkg__"],

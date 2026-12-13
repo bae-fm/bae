@@ -353,7 +353,7 @@ class LibraryBrowseTree<Owner : Any>(
 
     suspend fun searchTopPlayable(query: String): BrowseId.Track? {
         checkOpen()
-        val top = reportingFailure(onQueryError) { handle.readSearchTopPlayable(query) }
+        val top = reportingFailure(onQueryError) { handle.search().use { it.readSearchTopPlayable(query) } }
         return top?.let { BrowseId.Track(it.releaseId, it.trackId) }
     }
 

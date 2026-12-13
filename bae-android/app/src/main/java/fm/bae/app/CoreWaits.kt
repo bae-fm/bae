@@ -19,6 +19,9 @@ import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.PeopleListCountSubscription
 import uniffi.bae_bridge_people.PeopleListViewSubscription
 import uniffi.bae_bridge_people.PersonShownTextSubscription
+import uniffi.bae_bridge_search.BridgeSearch
+import uniffi.bae_bridge_search.BridgeTopPlayable
+import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgePreviewTarget
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -32,6 +35,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
 import kotlin.coroutines.intrinsics.intercepted
 import kotlin.coroutines.resumeWithException
+import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
 
 /**
  * What the app waits for core to answer: the reads it asked for that have not answered, the calls on an open
@@ -249,6 +253,22 @@ class BridgeCallsInFlight {
 
         override fun subscribeMember(member: String): MemberSubscription =
             whileRunning("subscribeMember") { handle.subscribeMember(member) }
+
+        override fun search(): BridgeSearch {
+            val search = whileRunning("search") { handle.search() }
+            return object : BridgeSearch(SearchNoHandle) {
+                override fun subscribeLibrarySearch(): LibrarySearchSubscription =
+                    whileRunning("subscribeLibrarySearch") { search.subscribeLibrarySearch() }
+
+                override suspend fun readSearchTopPlayable(query: String): BridgeTopPlayable? =
+                    whileRunning("readSearchTopPlayable") { search.readSearchTopPlayable(query) }
+
+                override fun destroy() {
+                    super.destroy()
+                    search.destroy()
+                }
+            }
+        }
 
         private inline fun <T> whileRunning(
             call: String,

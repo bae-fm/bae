@@ -90,20 +90,6 @@ forward! { AppHandle: async this => {
             .map_err(BridgeError::from)
     }
 
-    /// The track a spoken "play" of the search plays, read once, or `None`
-    /// when the search finds no track to play.
-    fn read_search_top_playable(query: String) -> Option<crate::types::BridgeTopPlayable> {
-        let Some(query) = bae_views::LibrarySearchQuery::parse(&query) else {
-            return Ok(None);
-        };
-        Ok(this
-            .services
-            .search_top_playable(&query)
-            .await
-            .map_err(BridgeError::from)?
-            .map(crate::types::BridgeTopPlayable::from_core))
-    }
-
     /// One album as a browse item shows it, read once; `None` when the album
     /// grid doesn't list it.
     fn read_album_item(album_id: String) -> Option<BridgeAlbum> {

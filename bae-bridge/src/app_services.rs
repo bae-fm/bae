@@ -231,21 +231,6 @@ impl AppServices {
         )
     }
 
-    /// One live library search, pointed at a new query in place as the
-    /// person types; it starts with no query.
-    pub fn subscribe_library_search(&self) -> bae_views::LiveLibrarySearch {
-        let query = self.library.manager().until_closed(
-            self.library.views().subscribe_library_search(None, bae_views::SEARCH_RESULT_LIMIT),
-        );
-        bae_views::LiveLibrarySearch::new(query, |read, projection| {
-            Some(bae_views::LibrarySearchSnapshot {
-                query: read.request.clone(),
-                results: bae_views::resolve_library_search_projection(projection),
-                request_revision: read.revision,
-            })
-        })
-    }
-
     pub fn subscribe_playback_progress(&self) -> bae_playback::PlaybackProgressFeed {
         self.library.playback().subscribe_progress()
     }
@@ -615,8 +600,6 @@ impl AppServices {
     delegate_async!(#[cfg(desktop)] transfers, save_track_suggested_name => save_track_suggested_name(track_id: &str) -> Result<String, bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] release_editor, apply_release_metadata_user_edit => apply_release_metadata_user_edit(release_id: &str, edit: &bae_import::ReleaseMetadataEdit) -> Result<(), bae_import::ReleaseEditError>);
     delegate_async!(#[cfg(desktop)] release_editor, change_release_pressing_fact => change_release_pressing_fact(release_id: &str, edit: bae_import::PressingFactEdit) -> Result<(), bae_import::ReleaseEditError>);
-    delegate_view!(search_library => search_library(query: &bae_views::LibrarySearchQuery) -> bae_views::album_detail::SearchResults);
-    delegate_view!(search_top_playable => search_top_playable(query: &bae_views::LibrarySearchQuery) -> Option<bae_views::DbTopPlayable>);
     delegate_async!(#[cfg(desktop)] transfers, set_outputs_paused => set_outputs_paused(paused: bool) -> Result<(), bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] transfers, cancel_output => cancel_output(release_id: &str) -> Result<(), bae_transfers::TransferError>);
 

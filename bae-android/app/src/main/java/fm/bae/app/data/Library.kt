@@ -9,13 +9,10 @@ import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeArtistSortCriterion
-import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeComposerSortCriterion
-import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
-import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
@@ -28,7 +25,6 @@ import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeTrackCredits
-import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePreview
@@ -45,7 +41,11 @@ import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_search.BridgeLibrarySearchSnapshot
+import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeArtistSummary
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeWorkSummary
@@ -475,7 +475,7 @@ class Library(
         }
 
     /** One live library search, whose text changes on the same live query as the person types. */
-    internal fun librarySearch(): LibrarySearch = BridgeLibrarySearch(handle.subscribeLibrarySearch())
+    internal fun librarySearch(): LibrarySearch = handle.search().use { BridgeLibrarySearch(it.subscribeLibrarySearch()) }
 }
 
 /** A live library search: point it at a query, and each value it is pulled for names the query it answers. */

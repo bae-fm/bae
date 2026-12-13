@@ -6,6 +6,7 @@ members = [
     "bae-audio-http",
     "bae-bridge",
     "bae-bridge-people",
+    "bae-bridge-search",
     "bae-bridge-shared",
     "bae-catalogs",
     "bae-cast",
@@ -114,6 +115,7 @@ bae-records = { path = "bae-records" }
 bae-store = { path = "bae-store" }
 bae-app-desktop = { path = "bae-app-desktop" }
 bae-bridge-people = { path = "bae-bridge-people" }
+bae-bridge-search = { path = "bae-bridge-search" }
 bae-bridge-shared = { path = "bae-bridge-shared" }
 bae-desktop-cfg = { path = "bae-desktop-cfg" }
 bae-fragments-build = { path = "bae-fragments-build" }

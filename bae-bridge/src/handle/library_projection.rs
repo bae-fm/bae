@@ -37,35 +37,6 @@ impl BridgeTrackGroup {
     }
 }
 
-impl BridgeSearchResults {
-    pub(crate) fn from_core(results: bae_views::album_detail::SearchResults) -> Self {
-        let bae_views::album_detail::SearchResults {
-            albums,
-            artists,
-            tracks,
-            composers,
-            works,
-            found,
-            section_counts,
-        } = results;
-        Self {
-            albums: albums.into_iter().map(BridgeAlbumSearchResult::from_core).collect(),
-            artists: artists.into_iter().map(BridgeArtistSummary::from_core).collect(),
-            tracks: tracks.into_iter().map(crate::types::BridgeListedTrack::from_core).collect(),
-            composers: composers.into_iter().map(BridgeComposerSummary::from_core).collect(),
-            works: works.into_iter().map(BridgeWorkSummary::from_core).collect(),
-            found,
-            section_counts: crate::types::BridgeSearchSectionCounts::from_core(section_counts),
-        }
-    }
-}
-
-mirror_struct! {
-    crate::types::BridgeTopPlayable = bae_views::DbTopPlayable,
-    from_core: pub(crate) fn,
-    fields: { release_id, track_id },
-}
-
 /// Not a `mirror_struct`: the media cross worded as well as typed, so a
 /// surface draws them without asking the bridge.
 impl BridgeReleaseSummary {

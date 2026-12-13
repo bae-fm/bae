@@ -43,16 +43,13 @@ import uniffi.bae_bridge.BridgeAlbumReleaseChoicesSnapshot
 import uniffi.bae_bridge.BridgeAlbumReleaseSnapshot
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeAlbumTrackListSnapshot
-import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseDetailsSnapshot
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeReleaseStorageBandSnapshot
-import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeTrackCreditsSnapshot
-import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.ReleaseDetailsSubscription
 import uniffi.bae_bridge.ReleaseStorageBandSubscription
@@ -76,11 +73,15 @@ import uniffi.bae_bridge_people.WorkPartsSubscription
 import uniffi.bae_bridge_people.WorkReleasesSubscription
 import uniffi.bae_bridge_people.WorkSectionsSubscription
 import uniffi.bae_bridge_people.WorkTracksSubscription
+import uniffi.bae_bridge_search.BridgeLibrarySearchSnapshot
+import uniffi.bae_bridge_search.BridgeSearchResults
+import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
+import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -391,7 +392,7 @@ internal class FakeWorkSectionsSubscription(
  */
 internal class FakeLibrarySearchSubscription(
     private val answer: (String) -> Result<BridgeSearchResults>?,
-) : LibrarySearchSubscription(NoHandle) {
+) : LibrarySearchSubscription(SearchNoHandle) {
     private val events = Channel<Result<BridgeLibrarySearchSnapshot>>(Channel.UNLIMITED)
     private var query: String? = null
     private var revision = 0uL

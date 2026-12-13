@@ -1,0 +1,7 @@
+[bindings.swift]
+ffi_module_name = "bae_bridgeFFI"
+ffi_module_filename = "bae_bridge_searchFFI"
+generate_codable_conformance = true
+
+[bindings.kotlin]
+java_8_compatible = true

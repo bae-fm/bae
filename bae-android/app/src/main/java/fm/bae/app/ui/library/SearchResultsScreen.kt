@@ -37,7 +37,7 @@ import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgeSearchResults
+import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_shared.BridgeListedTrack
 
 fun BridgeSearchResults.hasNoResults(): Boolean = !found

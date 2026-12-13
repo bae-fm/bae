@@ -9,10 +9,9 @@ use crate::types::BridgeDiscogsSaveOutcome;
 #[cfg(desktop)]
 use crate::types::BridgeServerStatus;
 use crate::types::{
-    BridgeAlbum, BridgeAlbumSearchResult, BridgeArtistSummary, BridgeComposerSummary, BridgeList,
-    BridgePagedList, BridgeReleaseSummary, BridgeRepeatMode, BridgeSaveSyncConfig,
-    BridgeSearchResults, BridgeSortCriterion, BridgeStorageFilter, BridgeStoreKeyState,
-    BridgeTrack, BridgeTrackGroup, BridgeUploadReleasesOutcome, BridgeWorkSummary,
+    BridgeAlbum, BridgeList, BridgePagedList, BridgeReleaseSummary, BridgeRepeatMode,
+    BridgeSaveSyncConfig, BridgeSortCriterion, BridgeStorageFilter, BridgeStoreKeyState,
+    BridgeTrack, BridgeTrackGroup, BridgeUploadReleasesOutcome,
 };
 #[cfg(desktop)]
 use bae_bridge_shared::BridgeCoverSelection;
@@ -261,6 +260,14 @@ fn end(ending: Ending, closing: impl std::future::Future<Output = Closing>) -> O
 
 #[cfg(desktop)]
 pub use editing_projection::{bridge_validation_reason_key, shape_release_edit};
+
+#[uniffi::export]
+impl AppHandle {
+    /// Library search for the open library.
+    pub fn search(&self) -> std::sync::Arc<bae_bridge_search::BridgeSearch> {
+        bae_bridge_search::BridgeSearch::new(self.library.clone(), self.runtime.clone())
+    }
+}
 
 impl AppHandle {
     /// Start the handle over the library `root` has open for `host`.

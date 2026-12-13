@@ -52,7 +52,6 @@ mod lists;
 #[cfg(desktop)]
 mod release_edit;
 mod release_gallery;
-mod search;
 mod setup;
 mod storage;
 mod streams;
@@ -74,7 +73,6 @@ pub use lists::*;
 #[cfg(desktop)]
 pub use release_edit::*;
 pub use release_gallery::*;
-pub use search::*;
 pub use setup::*;
 pub use storage::*;
 pub(crate) use streams::*;

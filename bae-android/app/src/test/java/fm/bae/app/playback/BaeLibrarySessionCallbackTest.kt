@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeTopPlayable
+import uniffi.bae_bridge_search.BridgeTopPlayable
 import java.util.concurrent.TimeUnit
 
 @RunWith(BaeRobolectricTestRunner::class)

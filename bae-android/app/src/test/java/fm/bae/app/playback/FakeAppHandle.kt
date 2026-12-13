@@ -20,10 +20,8 @@ import uniffi.bae_bridge.BridgeAddDevice
 import uniffi.bae_bridge.BridgeAddDeviceRequest
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
-import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeCopyReset
 import uniffi.bae_bridge.BridgeDeviceCutOff
@@ -57,7 +55,6 @@ import uniffi.bae_bridge.BridgeSaveFolderPiece
 import uniffi.bae_bridge.BridgeSavePreset
 import uniffi.bae_bridge.BridgeSavePresetWrite
 import uniffi.bae_bridge.BridgeSaveSyncConfig
-import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeSetupCancellation
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeStorageFilter
@@ -65,7 +62,6 @@ import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge.BridgeStorageSort
 import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
-import uniffi.bae_bridge.BridgeTopPlayable
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
@@ -75,7 +71,6 @@ import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.InvitesSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
-import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
@@ -99,9 +94,15 @@ import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeWorkChild
+import uniffi.bae_bridge_search.BridgeSearch
+import uniffi.bae_bridge_search.BridgeSearchResults
+import uniffi.bae_bridge_search.BridgeTopPlayable
+import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeAlbum
+import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
@@ -114,6 +115,7 @@ import uniffi.bae_bridge_shared.BridgePreviewTarget
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStars
 import uniffi.bae_bridge_shared.BridgeTrackList
+import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
@@ -336,14 +338,19 @@ internal open class FakeAppHandle(
 
     override fun subscribeTrackCredits(): TrackCreditsSubscription = FakeTrackCreditsSubscription(FakeDetailRead { null })
 
-    override fun subscribeLibrarySearch(): LibrarySearchSubscription =
-        FakeLibrarySearchSubscription { query ->
-            if (!deliverSearchResultsImmediately) {
-                null
-            } else {
-                initialSearchError(query)?.let { Result.failure(it) } ?: Result.success(searchResults(query))
-            }
-        }.also(searchSubscriptions::add)
+    override fun search(): BridgeSearch =
+        object : BridgeSearch(SearchNoHandle) {
+            override fun subscribeLibrarySearch(): LibrarySearchSubscription =
+                FakeLibrarySearchSubscription { query ->
+                    if (!deliverSearchResultsImmediately) {
+                        null
+                    } else {
+                        initialSearchError(query)?.let { Result.failure(it) } ?: Result.success(searchResults(query))
+                    }
+                }.also(searchSubscriptions::add)
+
+            override suspend fun readSearchTopPlayable(query: String): BridgeTopPlayable? = searchTopPlayable(query)
+        }
 
     /** The album [albumId]'s tracks as the bridge lists them, which a test changes and delivers. */
     fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> =
@@ -376,8 +383,6 @@ internal open class FakeAppHandle(
                 BridgeFixtures.browseTrack(it.id, release.id, it.title, release.cover)
             }
         }
-
-    override suspend fun readSearchTopPlayable(query: String): BridgeTopPlayable? = searchTopPlayable(query)
 
     override suspend fun readAlbumItem(albumId: String): BridgeAlbum? = albumDetails[albumId]?.album
 

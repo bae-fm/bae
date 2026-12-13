@@ -1,16 +1,15 @@
-//! This module runs the searches that screens open: the library search, and
-//! whether the releases an import pane offers are already in the library.
-//! Each is one live query while its screen is open, and the screen changes
-//! its text on that query as the person types.
+//! The subscription a screen changes as the person types a query.
 
-use bae_bridge_shared::BridgeError;
+use bae_bridge_shared::{pulled_read, BridgeError};
+
+use crate::BridgeSearchResults;
 
 /// One value a live library search delivered.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeLibrarySearchSnapshot {
     /// The trimmed query these results answer; `None` when there is no search.
     pub query: Option<String>,
-    pub results: crate::types::BridgeSearchResults,
+    pub results: BridgeSearchResults,
     /// The revision of the `set_query` call these results answer.
     pub request_revision: u64,
 }
@@ -19,7 +18,7 @@ impl BridgeLibrarySearchSnapshot {
     fn from_core(snapshot: bae_views::LibrarySearchSnapshot) -> Self {
         Self {
             query: snapshot.query.map(|query| query.as_str().to_string()),
-            results: crate::types::BridgeSearchResults::from_core(snapshot.results),
+            results: BridgeSearchResults::from_core(snapshot.results),
             request_revision: snapshot.request_revision,
         }
     }

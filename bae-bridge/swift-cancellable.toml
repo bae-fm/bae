@@ -93,7 +93,6 @@ every_build = [
     "AppHandle.read_album_item",
     "AppHandle.read_composer_item",
     "AppHandle.read_release_track",
-    "AppHandle.read_search_top_playable",
     "AppHandle.reconnect_sync",
     "AppHandle.release_memory",
     "AppHandle.remove_device",
@@ -185,8 +184,6 @@ every_build = [
     "InvitesSubscription.next",
     "LibraryNameSubscription.cancel",
     "LibraryNameSubscription.next",
-    "LibrarySearchSubscription.cancel",
-    "LibrarySearchSubscription.next",
     "ListCountSubscription.cancel",
     "ListCountSubscription.next",
     "ListPageSubscription.cancel",
@@ -457,4 +454,11 @@ every_build = [
     "WorkSectionsSubscription.next",
     "WorkTracksSubscription.cancel",
     "WorkTracksSubscription.next",
+]
+
+[crates.bae_bridge_search]
+every_build = [
+    "BridgeSearch.read_search_top_playable",
+    "LibrarySearchSubscription.cancel",
+    "LibrarySearchSubscription.next",
 ]

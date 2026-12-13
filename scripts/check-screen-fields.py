@@ -291,7 +291,12 @@ def in_pattern(tokens, dot: int) -> bool:
 
 # The package of each component of the bridge's library, one of which declares
 # a field's type.
-BINDINGS_PACKAGES = ("uniffi/bae_bridge/", "uniffi/bae_bridge_shared/", "uniffi/bae_bridge_people/")
+BINDINGS_PACKAGES = (
+    "uniffi/bae_bridge/",
+    "uniffi/bae_bridge_shared/",
+    "uniffi/bae_bridge_people/",
+    "uniffi/bae_bridge_search/",
+)
 
 
 def kotlin_reads(fields: list[dict], classes: list[Path]) -> set[str]:

@@ -33,6 +33,9 @@ RUST_TARGETS = {
         "bae-bridge-people/build.rs": False,
         "bae-bridge-people/src/lib.rs": False,
     },
+    "bae-bridge-search": {
+        "bae-bridge-search/src/lib.rs": False,
+    },
     "bae-bridge-shared": {
         "bae-bridge-shared/build.rs": False,
         "bae-bridge-shared/src/lib.rs": False,

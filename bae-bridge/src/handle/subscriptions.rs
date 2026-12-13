@@ -158,14 +158,6 @@ impl AppHandle {
         )
     }
 
-    /// A live library search with no query until `set_query`.
-    pub fn subscribe_library_search(&self) -> Arc<crate::LibrarySearchSubscription> {
-        crate::screens::library_search(
-            self.services.subscribe_library_search(),
-            self.runtime.clone(),
-        )
-    }
-
     /// The album page head's read, showing nothing until `set_id`.
     pub fn subscribe_album_head(&self) -> Arc<crate::AlbumHeadSubscription> {
         crate::screens::album_head(self.services.subscribe_album_head(), self.runtime.clone())
@@ -429,7 +421,3 @@ impl AppHandle {
 #[cfg(test)]
 #[path = "artist_search_tests.rs"]
 mod artist_search_tests;
-
-#[cfg(test)]
-#[path = "library_search_tests.rs"]
-mod library_search_tests;

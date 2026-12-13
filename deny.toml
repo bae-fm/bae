@@ -98,7 +98,7 @@ deny = [
     # `wrappers` names the only crates that may depend on it: bae-app-desktop
     # starts MCP and Subsonic, bae-app-base starts bae-cast, and bae-bridge
     # opens libraries through bae-app-desktop.
-    # The bridge and its people area use the shared code of the apps' interface.
+    # The bridge and its areas use the shared code of the apps' interface.
     # A crate that starts calling another interface fails this check at its
     # commit.
     { crate = "bae-mcp", wrappers = ["bae-app-desktop"], reason = "MCP is an interface; only the composition root's bae-app-desktop starts it" },
@@ -106,7 +106,8 @@ deny = [
     { crate = "bae-app-desktop", wrappers = ["bae-bridge"], reason = "bae-app-desktop runs the servers; only bae-bridge opens libraries through it" },
     { crate = "bae-cast", wrappers = ["bae-app-base"], reason = "Only bae-app-base starts the casting interface" },
     { crate = "bae-bridge-people", wrappers = ["bae-bridge"], reason = "bae-bridge gives the apps access to the people interface" },
-    { crate = "bae-bridge-shared", wrappers = ["bae-bridge", "bae-bridge-people"], reason = "bae-bridge-shared is the apps' interface's own code; only the bridge's crates use it" },
+    { crate = "bae-bridge-search", wrappers = ["bae-bridge"], reason = "the apps reach library search through bae-bridge" },
+    { crate = "bae-bridge-shared", wrappers = ["bae-bridge", "bae-bridge-people", "bae-bridge-search"], reason = "bae-bridge-shared is the apps' interface's own code; only the bridge's crates use it" },
 ]
 
 [sources]

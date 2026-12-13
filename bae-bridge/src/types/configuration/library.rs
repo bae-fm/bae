@@ -1,42 +1,5 @@
 use super::super::*;
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeSearchResults {
-    pub albums: Vec<BridgeAlbumSearchResult>,
-    pub artists: Vec<BridgeArtistSummary>,
-    pub tracks: Vec<BridgeListedTrack>,
-    pub composers: Vec<BridgeComposerSummary>,
-    pub works: Vec<BridgeWorkSummary>,
-    /// Whether the search found anything of any kind, which the empty state
-    /// reads.
-    pub found: bool,
-    /// How many rows each section lists; a section with none shows nothing.
-    pub section_counts: BridgeSearchSectionCounts,
-}
-
-/// How many rows each section of a search's results lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSearchSectionCounts {
-    pub albums: u64,
-    pub artists: u64,
-    pub tracks: u64,
-    pub composers: u64,
-    pub works: u64,
-}
-
-mirror_struct! {
-    BridgeSearchSectionCounts = bae_views::SearchSectionCounts,
-    from_core: pub(crate) fn,
-    fields: { albums, artists, tracks, composers, works },
-}
-
-/// A track to play, with the release it is on.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeTopPlayable {
-    pub release_id: String,
-    pub track_id: String,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeComposerSortField {
     Name,

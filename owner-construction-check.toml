@@ -60,6 +60,7 @@ crate_order = [
     "bae-app-desktop",
     "bae-bridge-shared",
     "bae-bridge-people",
+    "bae-bridge-search",
     "bae-bridge",
 ]
 
@@ -347,7 +348,7 @@ task_types = [
     "bae_bridge::screens::detail::InvalidCandidateImagesSubscription",
     "bae_bridge::screens::InvitesSubscription",
     "bae_bridge::screens::LibraryNameSubscription",
-    "bae_bridge::screens::search::LibrarySearchSubscription",
+    "bae_bridge_search::screens::LibrarySearchSubscription",
     "bae_bridge::screens::lists::ListCountSubscription",
     "bae_bridge::screens::lists::ListPageSubscription",
     "bae_bridge::screens::lists::ListViewSubscription",
@@ -604,6 +605,8 @@ task_types = [
 [handles]
 # The app's interface to the open library's people services.
 "bae_bridge_people::BridgePeople" = "bae_bridge_people::app_services::PeopleServices"
+# The open library's search calls, reached through its app handle.
+"bae_bridge_search::BridgeSearch" = "bae_bridge::handle::AppHandle"
 # Where one close or removal writes its steps: the send end of the stream
 # the app pulls from the closing it made.
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"

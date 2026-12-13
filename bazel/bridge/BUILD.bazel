@@ -98,7 +98,7 @@ py_binary(
 # The generator's crate roots: the folder of each component of the library,
 # where it reads that component's uniffi.toml. Each root is relative to the
 # config's own folder, so the config's bytes are the same in every checkout.
-CRATE_ROOTS = "up=$$(echo $(@D) | sed 's|[^/][^/]*|..|g') && printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\nbae_bridge_shared = \"%s/bae-bridge-shared\"\\nbae_bridge_people = \"%s/bae-bridge-people\"\\n' $$up $$up $$up >> $@"
+CRATE_ROOTS = "up=$$(echo $(@D) | sed 's|[^/][^/]*|..|g') && printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\nbae_bridge_shared = \"%s/bae-bridge-shared\"\\nbae_bridge_people = \"%s/bae-bridge-people\"\nbae_bridge_search = \"%s/bae-bridge-search\"\\n' $$up $$up $$up $$up >> $@"
 
 [
     genrule(
@@ -129,6 +129,7 @@ COMPONENTS = [
     "bae_bridge",
     "bae_bridge_shared",
     "bae_bridge_people",
+    "bae_bridge_search",
 ]
 
 # Puts the committed module map, which lists every component's header, in the
@@ -152,6 +153,7 @@ genrule(
         "//bae-bridge:uniffi.toml",
         "//bae-bridge-shared:uniffi.toml",
         "//bae-bridge-people:uniffi.toml",
+        "//bae-bridge-search:uniffi.toml",
         "//bae-bridge:bae_bridgeFFI.modulemap",
     ],
     outs = [
@@ -161,6 +163,8 @@ genrule(
         "bae_bridgeFFI.h",
         "bae_bridge_sharedFFI.h",
         "bae_bridge_peopleFFI.h",
+        "bae_bridge_search.swift",
+        "bae_bridge_searchFFI.h",
         "bae_bridgeFFI.modulemap",
     ],
     cmd = GENERATE.format(
@@ -182,6 +186,7 @@ genrule(
         "//bae-bridge:uniffi.toml",
         "//bae-bridge-shared:uniffi.toml",
         "//bae-bridge-people:uniffi.toml",
+        "//bae-bridge-search:uniffi.toml",
         "//bae-bridge:bae_bridgeFFI.modulemap",
     ],
     outs = [
@@ -191,6 +196,8 @@ genrule(
         "ios/bae_bridgeFFI.h",
         "ios/bae_bridge_sharedFFI.h",
         "ios/bae_bridge_peopleFFI.h",
+        "ios/bae_bridge_search.swift",
+        "ios/bae_bridge_searchFFI.h",
         "ios/bae_bridgeFFI.modulemap",
     ],
     cmd = GENERATE.format(
@@ -212,11 +219,13 @@ genrule(
         "//bae-bridge:uniffi.toml",
         "//bae-bridge-shared:uniffi.toml",
         "//bae-bridge-people:uniffi.toml",
+        "//bae-bridge-search:uniffi.toml",
     ],
     outs = [
         "kotlin/uniffi/bae_bridge/bae_bridge.kt",
         "kotlin/uniffi/bae_bridge_shared/bae_bridge_shared.kt",
         "kotlin/uniffi/bae_bridge_people/bae_bridge_people.kt",
+        "kotlin/uniffi/bae_bridge_search/bae_bridge_search.kt",
     ],
     cmd = GENERATE.format(
         config = ":kotlin_generator_config",
@@ -237,11 +246,13 @@ genrule(
         "//bae-bridge:uniffi.toml",
         "//bae-bridge-shared:uniffi.toml",
         "//bae-bridge-people:uniffi.toml",
+        "//bae-bridge-search:uniffi.toml",
     ],
     outs = [
         "phone-host-kotlin/uniffi/bae_bridge/bae_bridge.kt",
         "phone-host-kotlin/uniffi/bae_bridge_shared/bae_bridge_shared.kt",
         "phone-host-kotlin/uniffi/bae_bridge_people/bae_bridge_people.kt",
+        "phone-host-kotlin/uniffi/bae_bridge_search/bae_bridge_search.kt",
     ],
     cmd = GENERATE.format(
         config = ":kotlin_generator_config",

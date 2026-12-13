@@ -915,6 +915,7 @@ dependencies = [
  "bae-app-desktop",
  "bae-app-dir",
  "bae-bridge-people",
+ "bae-bridge-search",
  "bae-bridge-shared",
  "bae-catalogs",
  "bae-desktop-cfg",
@@ -984,6 +985,17 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "tokio",
+ "uniffi",
+]
+
+[[package]]
+name = "bae-bridge-search"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-bridge-shared",
+ "bae-mirror",
+ "bae-views",
  "uniffi",
 ]
 

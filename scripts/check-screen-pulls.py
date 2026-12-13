@@ -49,10 +49,11 @@ BRIDGE_ROOT = "bae-bridge/src"
 SHARED_ROOT = "bae-bridge-shared/src"
 # The crates whose types the apps pull from.
 PEOPLE_ROOT = "bae-bridge-people/src"
-BRIDGE_ROOTS = (BRIDGE_ROOT, SHARED_ROOT, PEOPLE_ROOT)
+SEARCH_ROOT = "bae-bridge-search/src"
+BRIDGE_ROOTS = (BRIDGE_ROOT, SHARED_ROOT, PEOPLE_ROOT, SEARCH_ROOT)
 # The screens modules: the bridge's, and the shared crate's, whose macros
 # declare the pull objects.
-SCREENS_FILES = ("bae-bridge/src/screens.rs", "bae-bridge-shared/src/screens.rs", "bae-bridge-people/src/screens.rs")
+SCREENS_FILES = tuple(f"{root}/screens.rs" for root in BRIDGE_ROOTS)
 SCREENS_DIR = ("bae-bridge/src/screens/", "bae-bridge-people/src/screens/")
 STREAM_FILE = "bae-bridge-shared/src/fast_value_stream.rs"
 # The apps' library service, its live reads and its lists: Rust values the
