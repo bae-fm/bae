@@ -87,7 +87,7 @@ pub(crate) fn sort_for_picker(devices: &mut [RendererDevice]) {
 /// test reports.
 pub enum RendererDiscovery {
     Builtin(BuiltinDiscovery),
-    #[cfg(any(test, bae_phone, feature = "test-utils"))]
+    #[cfg(any(test, bae_phone, debug_assertions, feature = "test-utils"))]
     Reported(reported::ReportedDiscovery),
 }
 
@@ -99,7 +99,7 @@ impl RendererDiscovery {
 
     /// A test's device source, which lists `services` each time a browse
     /// starts and the services the test reports later, and holds no socket.
-    #[cfg(any(test, bae_phone, feature = "test-utils"))]
+    #[cfg(any(test, bae_phone, debug_assertions, feature = "test-utils"))]
     pub fn reported(services: Vec<reported::ReportedRenderer>) -> Self {
         Self::Reported(reported::ReportedDiscovery::new(services))
     }
@@ -115,7 +115,7 @@ impl RendererDiscovery {
                 watches.push(builtin.airplay.subscribe());
                 watches
             }
-            #[cfg(any(test, bae_phone, feature = "test-utils"))]
+            #[cfg(any(test, bae_phone, debug_assertions, feature = "test-utils"))]
             Self::Reported(reported) => vec![reported.subscribe()],
         }
     }
@@ -130,7 +130,7 @@ impl RendererDiscovery {
                 builtin.dlna.start(diagnostics);
                 builtin.airplay.start(diagnostics);
             }
-            #[cfg(any(test, bae_phone, feature = "test-utils"))]
+            #[cfg(any(test, bae_phone, debug_assertions, feature = "test-utils"))]
             Self::Reported(reported) => reported.start(),
         }
     }
@@ -145,7 +145,7 @@ impl RendererDiscovery {
                 builtin.dlna.stop();
                 builtin.airplay.stop();
             }
-            #[cfg(any(test, bae_phone, feature = "test-utils"))]
+            #[cfg(any(test, bae_phone, debug_assertions, feature = "test-utils"))]
             Self::Reported(reported) => reported.stop(),
         }
     }
@@ -161,7 +161,7 @@ impl RendererDiscovery {
                 sort_for_picker(&mut devices);
                 devices
             }
-            #[cfg(any(test, bae_phone, feature = "test-utils"))]
+            #[cfg(any(test, bae_phone, debug_assertions, feature = "test-utils"))]
             Self::Reported(reported) => reported.devices(),
         }
     }
@@ -186,7 +186,7 @@ impl RendererDiscovery {
     }
 }
 
-#[cfg(any(test, bae_phone, feature = "test-utils"))]
+#[cfg(any(test, bae_phone, debug_assertions, feature = "test-utils"))]
 pub mod reported;
 
 #[cfg(test)]

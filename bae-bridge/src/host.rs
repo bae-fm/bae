@@ -1,7 +1,9 @@
 //! Process registrations and the runtime used before a library is open.
 use crate::handle::{root, AppHandle};
 use crate::{BridgeAppDir, BridgeDiagnostics};
-use bae_app_base::{BootstrapError, LibrarySource, OpenFailure, RegisteredLibrary};
+use bae_app_base::{
+    BootstrapError, LibrarySource, OpenFailure, ReceiverDiscovery, RegisteredLibrary,
+};
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_diagnostics::{AppStartFailureKind, Diagnostics, DiagnosticsError, TelemetryEvent};
 use std::sync::{Arc, Mutex};
@@ -36,6 +38,7 @@ pub struct BridgeHost {
     presenter: Mutex<Option<Arc<dyn coven::OAuthPresenter>>>,
     /// How this platform shares the speaker, for every library's playback.
     audio_focus: bae_playback::AudioFocus,
+    receiver_discovery: ReceiverDiscovery,
     /// The libraries this host has open and the stores still closing, so a
     /// call that names a store reaches its open library, or waits for its
     /// close.
@@ -118,7 +121,7 @@ impl BridgeHost {
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
             bae_app_base::PlaybackOutput::System(self.audio_focus()),
-            bae_app_base::ReceiverDiscovery::App,
+            self.receiver_discovery,
             &self.coven,
             self.diagnostics.clone(),
             self.clock.clone(),
@@ -299,6 +302,7 @@ impl BridgeHost {
         ids: coven::IdSourceRef,
         #[cfg(bae_phone)] memory_locations: Arc<coven::MemoryLocations>,
         audio_focus: bae_playback::AudioFocus,
+        receiver_discovery: ReceiverDiscovery,
     ) -> Result<Arc<Self>, BridgeError> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -323,6 +327,7 @@ impl BridgeHost {
             #[cfg(not(desktop))]
             presenter: Mutex::new(None),
             audio_focus,
+            receiver_discovery,
             library_sessions: LibrarySessions::new(),
         }))
     }
@@ -384,6 +389,10 @@ impl BridgeHost {
             diagnostics.bug_sink(),
             files.clone(),
         );
+        #[cfg(all(debug_assertions, desktop, not(bae_phone)))]
+        let receiver_discovery = ReceiverDiscovery::Empty;
+        #[cfg(not(all(debug_assertions, desktop, not(bae_phone))))]
+        let receiver_discovery = ReceiverDiscovery::App;
         Self::start(
             diagnostics,
             app_dir,
@@ -394,6 +403,7 @@ impl BridgeHost {
             #[cfg(bae_phone)]
             memory_locations,
             audio_focus,
+            receiver_discovery,
         )
     }
 }
@@ -423,6 +433,7 @@ impl BridgeHost {
             #[cfg(bae_phone)]
             memory_locations,
             bae_playback::AudioFocus::Unshared,
+            ReceiverDiscovery::App,
         )
     }
 }
@@ -455,6 +466,7 @@ impl BridgeHost {
             #[cfg(bae_phone)]
             memory_locations,
             bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
+            ReceiverDiscovery::App,
         )
     }
 }

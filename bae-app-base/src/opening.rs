@@ -293,12 +293,13 @@ pub enum LibrarySource {
 }
 
 /// What the cast controller uses to find receivers.
+#[derive(Clone, Copy)]
 pub enum ReceiverDiscovery {
     /// Browse the network on the device. In the phone build that runs on a
     /// desktop, use the receiver services the host test lists instead.
     App,
     /// Use an empty list of receiver services in tests.
-    #[cfg(feature = "test-utils")]
+    #[cfg(any(feature = "test-utils", debug_assertions))]
     Empty,
 }
 
@@ -327,7 +328,7 @@ impl ReceiverDiscovery {
                 };
                 Ok(RendererDiscovery::reported(services))
             }
-            #[cfg(feature = "test-utils")]
+            #[cfg(any(feature = "test-utils", debug_assertions))]
             Self::Empty => Ok(RendererDiscovery::reported(Vec::new())),
         }
     }
