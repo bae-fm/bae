@@ -16,9 +16,6 @@ public struct StatusGlyph: View {
     private let textSize: ThemeText?
     private let name: Text?
 
-    @Environment(\.font)
-    private var inheritedFont
-
     /// `muted` draws the glyph in the grey of the words beside it (secondary
     /// text), for a failure that should not call attention to itself. `name`
     /// is what VoiceOver reads for a glyph with no words beside it; with none,
@@ -41,8 +38,7 @@ public struct StatusGlyph: View {
     public var body: some View {
         Group {
             if let symbol = tone.symbol {
-                let image = Image(systemName: symbol)
-                    .font(textSize?.font ?? inheritedFont)
+                let image = sized(Image(systemName: symbol))
                     .fontWeight(weight)
                     .foregroundStyle(color)
                 if let name {
@@ -54,6 +50,16 @@ public struct StatusGlyph: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private func sized(_ image: Image) -> some View {
+        if let textSize {
+            image.font(textSize.font)
+        }
+        else {
+            image
+        }
     }
 
     /// The glyph carries the tone in both modes: its icon colour, or the
