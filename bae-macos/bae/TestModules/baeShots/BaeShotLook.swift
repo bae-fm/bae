@@ -29,8 +29,7 @@ private final class BaeShotDressing: ShotDressing {
     let rootView: AnyView
     private let suite: String
     private let defaults: UserDefaults
-    // A layer that fades in would be captured partway.
-    private let modals = ModalWindows(fades: false)
+    private let modals: ModalWindows
 
     init(_ view: AnyView, framedAs frame: ShotFrame) {
         // One suite for each render in each process, so a capture that runs
@@ -49,6 +48,8 @@ private final class BaeShotDressing: ShotDressing {
         // The bugs a shot's views report go to the crash reporter, which no
         // shot starts.
         let bugReports = BugReports(CoreBugReporter())
+        // A layer that fades in would be captured partway.
+        modals = ModalWindows(fades: false, bugReporter: bugReports)
         let timed = view.layerEnvironment {
             $0.environment(\.clockNow, ShotClock.now)
                 .environment(bugReports)

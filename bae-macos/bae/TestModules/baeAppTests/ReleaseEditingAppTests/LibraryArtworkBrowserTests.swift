@@ -16,7 +16,7 @@ import Testing
 @MainActor
 struct LibraryArtworkBrowserTests {
     /// The stack the test's window presents its layers on.
-    let modals = ModalWindows()
+    let modals = ModalWindows(bugReporter: BugReports.recording())
 
     /// Space opens the image the grid focuses, the release's cover, in the
     /// lightbox, and Escape brings the grid back with the keyboard on it,

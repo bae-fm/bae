@@ -83,7 +83,9 @@ struct PlaybackSettingsTabTests {
                     )
                     .environment(UiStore())
                     .environment(BugReports.recording())
-                    .modalWindows(ModalWindows()),
+                    .modalWindows(
+                        ModalWindows(bugReporter: BugReports.recording())
+                    ),
                 contentSize: CGSize(width: 500, height: 300),
                 sizing: [],
                 bridging: [],

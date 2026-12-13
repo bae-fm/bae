@@ -16,7 +16,7 @@ import Testing
 @Suite("Alerts over sheets", .serialized)
 struct AlertOverSheetTests {
     /// The stack that every window of the test presents on.
-    let modals = ModalWindows()
+    let modals = ModalWindows(bugReporter: BugReports.recording())
 
     /// A window that can host the shared error alert.
     private struct Window: View {

@@ -35,7 +35,7 @@ struct CoverPickerTests {
     @MainActor
     @Test("Persisted artwork is previewed and saved by library file ID")
     func persistedArtworkUsesLibraryIdentity() async throws {
-        let modals = ModalWindows()
+        let modals = ModalWindows(bugReporter: BugReports.recording())
         let releaseId = "release-test"
         let file = persistedImage()
         let recorder = CoverRecorder()

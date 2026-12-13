@@ -16,7 +16,7 @@ import Testing
 @MainActor
 struct CoverLightboxTests {
     /// The stack the test's window presents its layers on.
-    let modals = ModalWindows()
+    let modals = ModalWindows(bugReporter: BugReports.recording())
 
     enum Opening: CaseIterable {
         case preview, thumbnail, space

@@ -49,18 +49,14 @@ import BaeKitServices
         }
 
         /// The screen frame the layer covers, when `parent` is the window
-        /// it sits over. A layer is withdrawn before the view that presents
-        /// it leaves its window.
-        func frame(over parent: NSWindow) -> NSRect {
+        /// it sits over; nil when the layer covers a view that is in no
+        /// window, which no layer may outlive.
+        func frame(over parent: NSWindow) -> NSRect? {
             switch cover {
             case .window:
                 return parent.frame
             case .presentingView:
-                guard let view, let window = view.window else {
-                    preconditionFailure(
-                        "A layer is up over a view that is in no window"
-                    )
-                }
+                guard let view, let window = view.window else { return nil }
                 return window.convertToScreen(
                     view.convert(view.bounds, to: nil)
                 )
@@ -202,9 +198,15 @@ import BaeKitServices
         /// Whether layers fade in and out. A host that captures a layer
         /// partway through its fade turns this off.
         public let fades: Bool
+        /// Where the stack reports a presentation it cannot show.
+        private let bugReporter: any BridgeBugReporter
 
-        public init(fades: Bool = true) {
+        public init(
+            fades: Bool = true,
+            bugReporter: any BridgeBugReporter
+        ) {
             self.fades = fades
+            self.bugReporter = bugReporter
         }
 
         /// What an entry is.
@@ -275,12 +277,14 @@ import BaeKitServices
             panel.contentView = host
         }
 
+        /// Shows an alert over `window`. Returns false, after reporting the
+        /// bug, when there is no window to show it over.
         func present(
             id: UUID,
             over window: NSWindow?,
             replacementGroup: UUID?,
             content: AlertPanelContent
-        ) {
+        ) -> Bool {
             withdraw(id: id)
             if let replacementGroup,
                 let previous = shown.first(where: {
@@ -290,7 +294,11 @@ import BaeKitServices
                 withdraw(id: previous.id)
             }
             guard let parent = target(over: window) else {
-                preconditionFailure("There is no window to show an alert over")
+                reportBug(
+                    operation: "show an alert",
+                    detail: "there is no window to show it over"
+                )
+                return false
             }
             let host = NSHostingView(rootView: content)
             let panel = AlertPanel(
@@ -338,6 +346,7 @@ import BaeKitServices
             markTopModal()
             place()
             panel.makeKeyAndOrderFront(nil)
+            return true
         }
 
         /// Shows a layer over `window`: a panel over the frame `placement`
@@ -350,14 +359,22 @@ import BaeKitServices
         ) {
             withdraw(id: id)
             guard let parent = target(over: window) else {
-                preconditionFailure("There is no window to show a layer over")
+                reportBug(
+                    operation: "show a layer",
+                    detail: "there is no window to show it over"
+                )
+                return
+            }
+            guard let frame = placement.frame(over: parent) else {
+                reportViewInNoWindow(operation: "show a layer")
+                return
             }
             let host = NSHostingView(
                 rootView: LayerRoot(model: model, modals: self)
             )
             host.sizingOptions = []
             let panel = LayerPanel(
-                contentRect: placement.frame(over: parent),
+                contentRect: frame,
                 styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
                 defer: false
@@ -368,9 +385,14 @@ import BaeKitServices
             panel.clip(to: placement.cornerRadius)
 
             let place: @MainActor () -> Void = {
-                [weak panel, weak parent] in
-                guard let panel, let parent else { return }
-                panel.setFrame(placement.frame(over: parent), display: true)
+                [weak self, weak panel, weak parent] in
+                guard let self, let panel, let parent else { return }
+                guard let frame = placement.frame(over: parent) else {
+                    reportViewInNoWindow(operation: "move a layer")
+                    withdraw(id: id)
+                    return
+                }
+                panel.setFrame(frame, display: true)
             }
             let observers =
                 keepWith(parent: parent, panel: panel, place: place)
@@ -410,28 +432,6 @@ import BaeKitServices
         /// Whether the entry `id` is showing.
         func isShowing(id: UUID) -> Bool {
             shown.contains { $0.id == id }
-        }
-
-        /// Puts the layer `id` over what it covers now, in the light or dark
-        /// appearance its parent has now, after either changed.
-        func refreshLayer(id: UUID, placement: LayerPlacement) {
-            guard let layer = shown.first(where: { $0.id == id }) else {
-                preconditionFailure("The layer \(id) is not showing")
-            }
-            layer.panel.appearance = layer.parent.effectiveAppearance
-            layer.panel.setFrame(
-                placement.frame(over: layer.parent),
-                display: true
-            )
-        }
-
-        /// Draws the alert `id` in the light or dark appearance its parent
-        /// window has now, after the parent's appearance changed.
-        func matchParentAppearance(id: UUID) {
-            guard let alert = shown.first(where: { $0.id == id }) else {
-                return
-            }
-            alert.panel.appearance = alert.parent.effectiveAppearance
         }
 
         /// Withdraws the entry `id` after every entry above it, and gives the
@@ -497,6 +497,53 @@ import BaeKitServices
             var window = self
             while let parent = window.sheetParent { window = parent }
             return window
+        }
+    }
+
+    // MARK: - What changes while an entry is up
+
+    extension ModalWindows {
+        /// Puts the layer `id` over what it covers now, in the light or dark
+        /// appearance its parent has now, after either changed.
+        func refreshLayer(id: UUID, placement: LayerPlacement) {
+            guard let layer = shown.first(where: { $0.id == id }) else {
+                reportBug(
+                    operation: "refresh a layer",
+                    detail: "the layer \(id) is not showing"
+                )
+                return
+            }
+            guard let frame = placement.frame(over: layer.parent) else {
+                reportViewInNoWindow(operation: "refresh a layer")
+                withdraw(id: id)
+                return
+            }
+            layer.panel.appearance = layer.parent.effectiveAppearance
+            layer.panel.setFrame(frame, display: true)
+        }
+
+        private func reportViewInNoWindow(operation: String) {
+            reportBug(
+                operation: operation,
+                detail: "the view it covers is in no window"
+            )
+        }
+
+        private func reportBug(operation: String, detail: String) {
+            logger.reportBug(
+                operation: operation,
+                detail: detail,
+                to: bugReporter
+            )
+        }
+
+        /// Draws the alert `id` in the light or dark appearance its parent
+        /// window has now, after the parent's appearance changed.
+        func matchParentAppearance(id: UUID) {
+            guard let alert = shown.first(where: { $0.id == id }) else {
+                return
+            }
+            alert.panel.appearance = alert.parent.effectiveAppearance
         }
     }
 

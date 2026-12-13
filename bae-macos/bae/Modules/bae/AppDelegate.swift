@@ -136,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The stack of modal panels that every window of the app presents its
     /// alerts and layers on.
     @ObservationIgnored
-    let modalWindows = ModalWindows()
+    let modalWindows: ModalWindows
     /// The main menu's File ▸ Open Library.
     @ObservationIgnored
     let openLibraryMenu = OpenLibraryMenu()
@@ -154,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.runtime = runtime
         let bugReports = BugReports(CoreBugReporter())
         self.bugReports = bugReports
+        modalWindows = ModalWindows(bugReporter: bugReports)
         applicationServices =
             runtime.startsApplicationServices
             ? makeApplicationServices(bugReports)

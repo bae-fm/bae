@@ -497,13 +497,17 @@ import BaeKit
                 finish: finish,
                 look: look
             )
+            let finish = finish
             let show: @MainActor () -> Void = {
-                modals.present(
+                let shown = modals.present(
                     id: id,
                     over: anchor.view?.window,
                     replacementGroup: replacementGroup,
                     content: content
                 )
+                // An alert with no window to show over closes, so that what
+                // asked for it does not wait for an answer nobody can give.
+                if !shown { finish() }
             }
             let canPresent =
                 if replacementGroup != nil {

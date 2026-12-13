@@ -14,7 +14,7 @@ import Testing
 @Suite("Error alert window choice", .serialized)
 struct ErrorAlertWindowTests {
     /// The stack that every window of the test presents on.
-    let modals = ModalWindows()
+    let modals = ModalWindows(bugReporter: BugReports.recording())
 
     /// A window that can host the shared error alert.
     private struct Window: View {

@@ -153,7 +153,7 @@ struct ShotWindowPlacementTests {
     ) -> HostingWindowController {
         HostingWindowController(
             content: Color.clear.frame(width: size.width, height: size.height)
-                .modalWindows(ModalWindows()),
+                .modalWindows(ModalWindows(bugReporter: PlacementBugReporter())),
             contentSize: nil,
             sizing: [.minSize, .maxSize],
             bridging: [],

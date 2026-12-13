@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AlertOverSheetTests.swift",
         "ArtworkHitTestingTests.swift",
         "ImageTileLoadingTests.swift",
+        "LayerFaultTests.swift",
         "MacTextFieldErrorTests.swift",
         "MacThumbnailStripTests.swift",
         "OpensWithoutFieldFocusTests.swift",

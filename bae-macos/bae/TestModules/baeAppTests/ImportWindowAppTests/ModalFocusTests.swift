@@ -21,7 +21,7 @@ import Testing
 @Suite("Modal focus", .serialized)
 struct ModalFocusTests {
     /// The stack the test's window presents on.
-    let modals = ModalWindows()
+    let modals = ModalWindows(bugReporter: BugReports.recording())
 
     private static let underneath: Set<String> = ["Under one", "Under two"]
 

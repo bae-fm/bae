@@ -7,6 +7,7 @@ import Testing
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import bae
+@testable import baeTestSupport
 
 /// A light or dark mode the person chose over the system's reaches the AppKit
 /// controls SwiftUI draws with, in a window the app hosts the way it hosts
@@ -67,7 +68,7 @@ struct ForcedAppearanceTests {
             content:
                 content
                 .appearance(mode: mode, accent: .standard, tone: .standard)
-                .modalWindows(ModalWindows()),
+                .modalWindows(ModalWindows(bugReporter: BugReports.recording())),
             contentSize: CGSize(width: 100, height: 60),
             sizing: [],
             bridging: [],

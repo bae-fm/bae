@@ -134,7 +134,7 @@ struct AppearanceSettingsTabTests {
             }
         )
         let uiStore = UiStore()
-        let modals = ModalWindows()
+        let modals = ModalWindows(bugReporter: BugReports.recording())
         let counter = ViewWorkCounter()
         try await withSettings(
             decorate: { settings in

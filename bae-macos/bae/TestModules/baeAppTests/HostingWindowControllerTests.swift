@@ -6,6 +6,7 @@ import Testing
 
 @testable import ShotsHarness
 @testable import bae
+@testable import baeTestSupport
 
 /// A hosted window's lifetime across opens.
 @MainActor
@@ -17,7 +18,10 @@ struct HostingWindowControllerTests {
         weak var released: HostingWindowController?
         let release = autoreleasepool {
             let controller = HostingWindowController(
-                content: Text(verbatim: "Window").modalWindows(ModalWindows()),
+                content: Text(verbatim: "Window")
+                    .modalWindows(
+                        ModalWindows(bugReporter: BugReports.recording())
+                    ),
                 contentSize: CGSize(width: 200, height: 100),
                 sizing: [],
                 bridging: [],

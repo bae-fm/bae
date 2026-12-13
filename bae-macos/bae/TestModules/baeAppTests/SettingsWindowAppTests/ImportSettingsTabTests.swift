@@ -110,7 +110,7 @@ struct ImportSettingsTabTests {
     @Test("with a key saved, switching Discogs off asks before it writes")
     func switchingDiscogsOffWithAKeyAsksFirst() async throws {
         let recorder = ImportSettingRecorder()
-        let modals = ModalWindows()
+        let modals = ModalWindows(bugReporter: BugReports.recording())
         try await HostedInApp.hosting(
             tab(recorder: recorder, configStore: PreviewData.configStore())
                 .modalWindows(modals),

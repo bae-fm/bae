@@ -16,7 +16,7 @@ import Testing
 @Suite("Scrim window")
 struct ScrimWindowTests {
     /// The stack the test's window presents its alert on.
-    let modals = ModalWindows()
+    let modals = ModalWindows(bugReporter: BugReports.recording())
 
     /// The scrim windows over `window`.
     private func scrims(over window: NSWindow) -> [NSWindow] {
