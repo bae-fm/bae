@@ -81,7 +81,6 @@ import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgePictureName
-import uniffi.bae_bridge_shared.BridgeReleaseGallery
 import uniffi.bae_bridge_shared.BridgeReleaseShown
 import uniffi.bae_bridge_shared.bridgeCoverImageTypeKey
 
@@ -111,20 +110,19 @@ fun AndroidLightboxDialog(
             ),
     ) {
         FullDisplayDialogWindow()
-        AndroidLightbox(releaseId, cover, gallery.read, gallery.focus, onDismiss, typeKey)
+        AndroidLightbox(releaseId, cover, gallery, onDismiss, typeKey)
     }
 }
 
 /**
  * The release's pictures on the dark backdrop, with Close at the top end and the caption and strip at the foot.
- * While [read] waits for the pictures, the viewer opens on the release's copy of [cover].
+ * While [gallery] waits for the pictures, the viewer opens on the release's copy of [cover].
  */
 @Composable
 fun AndroidLightbox(
     releaseId: String,
     cover: BridgeImageRef?,
-    read: () -> LiveValue<BridgeReleaseGallery?>?,
-    onFocus: (BridgeCoverKey) -> Unit,
+    gallery: GalleryAccess,
     onDismiss: () -> Unit,
     typeKey: (BridgeCoverImageType) -> String,
 ) {
@@ -172,26 +170,25 @@ fun AndroidLightbox(
                     },
         ) {
             Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = offsetY }) {
-                GalleryContent(releaseId, cover, read, onFocus, onDismiss, typeKey)
+                GalleryContent(releaseId, cover, gallery, onDismiss, typeKey)
                 GalleryCloseButton(onDismiss = onDismiss)
             }
         }
     }
 }
 
-/** What the viewer shows for what [read] returns: the pictures once core has them, until then the cover's own copy,
+/** What the viewer shows for what [gallery] returns: the pictures once core has them, until then the cover's own copy,
  *  and the failure when core could not read them. */
 @Composable
 private fun BoxScope.GalleryContent(
     releaseId: String,
     cover: BridgeImageRef?,
-    read: () -> LiveValue<BridgeReleaseGallery?>?,
-    onFocus: (BridgeCoverKey) -> Unit,
+    gallery: GalleryAccess,
     onDismiss: () -> Unit,
     typeKey: (BridgeCoverImageType) -> String,
 ) {
     val context = LocalContext.current
-    val result = read()
+    val result = gallery.read()
     val value = (result as? LiveValue.Current)?.value
     val bugs = LocalBugReports.current
     val pictures = remember(value) { value?.let { context.galleryPictures(it, typeKey, bugs) } }
@@ -208,7 +205,7 @@ private fun BoxScope.GalleryContent(
         }
 
         value != null && shown != null && pictures != null -> {
-            GalleryPager(value.showsStrip, shown, pictures, typeKey, onFocus = onFocus)
+            GalleryPager(value.showsStrip, shown, pictures, typeKey, onFocus = gallery.focus)
         }
 
         result is LiveValue.Current -> {

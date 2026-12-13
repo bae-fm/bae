@@ -14,6 +14,7 @@ import fm.bae.app.data.PictureTileStore
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AndroidLightbox
+import fm.bae.app.ui.albumdetail.GalleryAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
@@ -174,8 +175,7 @@ internal fun GalleryScene(
         AndroidLightbox(
             releaseId = GALLERY_RELEASE,
             cover = PreviewData.imageRef(GALLERY_ALBUM),
-            read = { read },
-            onFocus = onFocus,
+            gallery = GalleryAccess(read = { read }, focus = onFocus),
             onDismiss = onDismiss,
             typeKey = ::lowercaseTypeKey,
         )
