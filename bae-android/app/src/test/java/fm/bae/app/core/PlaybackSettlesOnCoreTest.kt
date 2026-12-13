@@ -10,6 +10,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
+import fm.bae.app.ui.work.Interaction
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -36,21 +37,22 @@ class PlaybackSettlesOnCoreTest {
 
     @Test
     fun aPlayIsOnTheBarOnceTheAppSettles() {
-        playTheFirstTrack()
+        val counter = compose.counting { compose.onNodeWithText(FIRST_TRACK).performClick() }
 
         // The fixture's tracks are a second long, so playback may have moved on to a later one.
         compose.onNode(hasContentDescription("Now playing, $TWELVE_DISC_ALBUM Track", substring = true)).assertIsDisplayed()
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        assertWithinBudget(Interaction.PLAY_ALBUM_TRACK, counter)
     }
 
     @Test
     fun aPauseIsOnTheBarOnceTheAppSettles() {
         playTheFirstTrack()
 
-        compose.onNodeWithContentDescription("Pause").performClick()
-        compose.waitForIdle()
+        val counter = compose.counting { compose.onNodeWithContentDescription("Pause").performClick() }
 
         compose.onNodeWithContentDescription("Play").assertIsDisplayed()
+        assertWithinBudget(Interaction.PAUSE_PLAYBACK, counter)
     }
 
     @Test
@@ -59,17 +61,21 @@ class PlaybackSettlesOnCoreTest {
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("Play").performClick()
-        compose.waitForIdle()
+        val counter = compose.counting { compose.onNodeWithContentDescription("Play").performClick() }
 
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        assertWithinBudget(Interaction.RESUME_PLAYBACK, counter)
     }
 
-    /** Plays the album's first track from its page, and returns to the library, where the bar is. */
+    /** Plays the album's first track from its page, and returns to the library. */
     private fun playTheFirstTrack() {
-        compose.onNodeWithText("$TWELVE_DISC_ALBUM Track 1-01").performClick()
+        compose.onNodeWithText(FIRST_TRACK).performClick()
         compose.waitForIdle()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
+    }
+
+    private companion object {
+        const val FIRST_TRACK = "$TWELVE_DISC_ALBUM Track 1-01"
     }
 }

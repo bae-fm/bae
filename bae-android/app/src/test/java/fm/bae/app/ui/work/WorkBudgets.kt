@@ -309,6 +309,15 @@ enum class Interaction {
 
     /** Go to album in a track result's menu opens its album. */
     GO_TO_SEARCH_TRACK_ALBUM,
+
+    /** A tap on a track on an album's page plays the album from it. */
+    PLAY_ALBUM_TRACK,
+
+    /** A tap on Pause in the now-playing bar pauses the playback. */
+    PAUSE_PLAYBACK,
+
+    /** A tap on Play in the now-playing bar resumes the playback. */
+    RESUME_PLAYBACK,
 }
 
 /**
@@ -427,6 +436,7 @@ object WorkBudgets {
             BudgetTable(WelcomeRestoreBudgets.noRootNode, WelcomeRestoreBudgets.exceptions, WelcomeRestoreBudgets.frameExceptions),
             BudgetTable(LibraryBrowseBudgets.noRootNode, LibraryBrowseBudgets.exceptions, LibraryBrowseBudgets.frameExceptions),
             BudgetTable(LibrarySearchBudgets.noRootNode, LibrarySearchBudgets.exceptions, LibrarySearchBudgets.frameExceptions),
+            BudgetTable(PlayerBudgets.noRootNode, PlayerBudgets.exceptions, PlayerBudgets.frameExceptions),
         )
 
     private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)
