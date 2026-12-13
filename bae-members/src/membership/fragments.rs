@@ -61,8 +61,7 @@ coven::fragment!(
            (SELECT COUNT(*) FROM coven_devices AS d
             WHERE d.member = m.member AND d.state = 'active') AS active_device_count,
            (SELECT COUNT(*) FROM coven_devices AS d
-            WHERE d.member = m.member AND d.state <> 'active') AS former_device_count,
-           viewer.*
+            WHERE d.member = m.member AND d.state <> 'active') AS former_device_count
     FROM coven_members AS m
     JOIN @crate::membership::fragments::SelfIsAdmin AS viewer ON 1
 "#

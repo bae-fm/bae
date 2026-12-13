@@ -93,15 +93,6 @@ coven::fragment!(
 "#
 );
 
-// Whether the person using this device is an admin.
-coven::fragment!(
-    Viewer { self_is_admin: bool },
-    r#"
-    SELECT viewer.self_is_admin
-    FROM @bae_members::membership::fragments::SelfIsAdmin AS viewer
-"#
-);
-
 // The language this device orders names in.
 coven::fragment!(
     NameOrder { language: sql },
@@ -116,9 +107,8 @@ coven::fragment!(
 coven::read!(
     CurrentMembers,
     r#"
-    SELECT member.*, viewer.*
+    SELECT member.*
     FROM @crate::reads::members::ListedMember AS member
-    JOIN @crate::reads::members::Viewer AS viewer ON 1
     WHERE NOT member.removed
     ORDER BY member.member_id
 "#
@@ -168,7 +158,7 @@ pub(crate) fn subscribe_members(store: &Store) -> coven::LiveQuery<BridgeMembers
 
 fn membership_of(rows: Vec<CurrentMembersRow>) -> Result<BridgeMembership, DbError> {
     // An admin is a current member, so a read that returns no row has none.
-    let self_is_admin = rows.first().is_some_and(|row| row.viewer.self_is_admin);
+    let self_is_admin = rows.first().is_some_and(|row| row.member.viewer_is_admin);
     let members = rows.into_iter().map(|row| row.member.record()).collect::<Result<_, _>>()?;
     Ok(BridgeMembership { members, self_is_admin })
 }
