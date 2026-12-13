@@ -25,8 +25,8 @@ pub mod session;
 
 pub use cast_output::{BrowsingFor, CastOutput, CastStartError};
 pub use channel::{
-    PolledRenderer, PushedRenderer, ReceiverStatus, RendererChannel, RendererError, RendererLink,
-    RendererMedia, RendererPlayerState,
+    PolledRenderer, PushedRenderer, ReceiverRate, ReceiverStatus, RendererChannel, RendererError,
+    RendererLink, RendererMedia, RendererPlayerState,
 };
 pub use code_prompt::{CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
 pub use format::{RendererFlavor, RendererStreamFormat, TRANSCODE_BITRATE_KBPS};

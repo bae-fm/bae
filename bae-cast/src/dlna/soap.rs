@@ -11,6 +11,7 @@
 
 use std::time::Duration;
 
+use bae_playback::renderer::ReceiverRate;
 use bae_util::xml::xml_escape;
 
 /// The AVTransport service type, named in every AVTransport `SOAPACTION` header
@@ -226,7 +227,7 @@ impl std::fmt::Display for UnreadableSpeed {
 
 /// How fast `GetTransportInfo`'s `CurrentSpeed` says the renderer plays, as a
 /// multiple of real time: a whole number or a fraction, `1` and `1/2`.
-pub(crate) fn parse_transport_speed(body: &str) -> Result<f64, UnreadableSpeed> {
+pub(crate) fn parse_transport_speed(body: &str) -> Result<ReceiverRate, UnreadableSpeed> {
     let text = element_text(body, "CurrentSpeed").ok_or(UnreadableSpeed(None))?;
     let unreadable = || UnreadableSpeed(Some(text.clone()));
     let trimmed = text.trim();
@@ -240,11 +241,7 @@ pub(crate) fn parse_transport_speed(body: &str) -> Result<f64, UnreadableSpeed> 
         }
         None => trimmed.parse::<f64>().map_err(|_not_a_number| unreadable())?,
     };
-    if speed.is_finite() && speed > 0.0 {
-        Ok(speed)
-    } else {
-        Err(unreadable())
-    }
+    ReceiverRate::new(speed).ok_or_else(unreadable)
 }
 
 /// The text of the first element with local name `local_name` anywhere in `xml`,

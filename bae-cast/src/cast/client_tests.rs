@@ -457,7 +457,7 @@ async fn casting_again_after_a_lost_connection_connects_from_scratch_with_a_new_
 async fn the_status_carries_the_rate_the_receiver_stated_when_it_can_be_used() {
     let (client, mut fake) = client_over_a_fake_receiver().await;
     client.load(&media()).await.unwrap();
-    assert_eq!(client.status().rate, Some(1.0));
+    assert_eq!(client.status().rate.map(|rate| rate.get()), Some(1.0));
 
     for (stated, rate) in [
         (json!(0.5), Some(0.5)),
@@ -470,7 +470,7 @@ async fn the_status_carries_the_rate_the_receiver_stated_when_it_can_be_used() {
             "mediaSessionId": 1, "playerState": "PLAYING", "currentTime": 3.0, "playbackRate": stated,
         }));
         heard_everything(&mut fake).await;
-        assert_eq!(client.status().rate, rate, "{stated}");
+        assert_eq!(client.status().rate.map(|rate| rate.get()), rate, "{stated}");
     }
 }
 

@@ -830,6 +830,7 @@ fn transport_speed_reads_a_whole_number_or_a_fraction() {
             "<u:GetTransportInfoResponse xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\">\
              <CurrentSpeed>{value}</CurrentSpeed></u:GetTransportInfoResponse>"
         ))
+        .map(|rate| rate.get())
     };
     assert_eq!(speed("1"), Ok(1.0));
     assert_eq!(speed("1/2"), Ok(0.5));
@@ -864,9 +865,9 @@ fn a_poll_states_the_renderers_speed_or_none_when_it_is_unreadable() {
     let base = runtime.block_on(start_fake_renderer(state.clone()));
     let mut channel = channel_to(&base);
 
-    assert_eq!(channel.poll_status().unwrap().rate, Some(1.0));
+    assert_eq!(channel.poll_status().unwrap().rate.map(|rate| rate.get()), Some(1.0));
     state.lock().unwrap().speed = Some("1/2".to_string());
-    assert_eq!(channel.poll_status().unwrap().rate, Some(0.5));
+    assert_eq!(channel.poll_status().unwrap().rate.map(|rate| rate.get()), Some(0.5));
     state.lock().unwrap().speed = Some("fast".to_string());
     assert_eq!(channel.poll_status().unwrap().rate, None);
 }

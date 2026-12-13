@@ -21,7 +21,7 @@ use std::time::Duration;
 
 use bae_diagnostics::{lock_or_crash, Diagnostics};
 use bae_playback::renderer::{
-    ReceiverStatus, RendererError, RendererMedia, RendererPlayerState, StatusSink,
+    ReceiverRate, ReceiverStatus, RendererError, RendererMedia, RendererPlayerState, StatusSink,
 };
 use bae_playback::Volume;
 use tokio::sync::oneshot;
@@ -64,7 +64,7 @@ pub(crate) struct MediaSessionView {
     pub(crate) current_time: Option<f64>,
     /// How fast the position moves while playing, when the receiver stated a
     /// number.
-    pub(crate) playback_rate: Option<f64>,
+    pub(crate) playback_rate: Option<ReceiverRate>,
     /// Seconds, from the last status that carried the media.
     pub(crate) duration: Option<f64>,
 }
@@ -554,13 +554,15 @@ impl CastClient {
 /// The rate a receiver stated, when it can be used: finite and above zero. One
 /// it stated that cannot be, a number or not, is said with what it was, and
 /// the position holds between statuses.
-fn readable_rate(stated: &StatedRate) -> Option<f64> {
+fn readable_rate(stated: &StatedRate) -> Option<ReceiverRate> {
     match stated {
         StatedRate::Absent => None,
-        StatedRate::Number(rate) if rate.is_finite() && *rate > 0.0 => Some(*rate),
         StatedRate::Number(rate) => {
-            warn!("the Cast receiver stated a playback rate of {rate}; the position holds between statuses");
-            None
+            let readable = ReceiverRate::new(*rate);
+            if readable.is_none() {
+                warn!("the Cast receiver stated a playback rate of {rate}; the position holds between statuses");
+            }
+            readable
         }
         StatedRate::NotANumber(text) => {
             warn!("the Cast receiver stated a playback rate of {text}, which is no number; the position holds between statuses");

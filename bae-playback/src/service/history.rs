@@ -341,7 +341,7 @@ impl PlaybackService {
             return None;
         };
         let ObservedStatus { status, .. } = self.renderer.last_remote_status()?;
-        let rate = status.rate.filter(|rate| *rate > 0.0 && rate.is_finite())?;
+        let rate = status.rate?.get();
         if !matches!(status.player_state, crate::renderer::RendererPlayerState::Playing) {
             return None;
         }

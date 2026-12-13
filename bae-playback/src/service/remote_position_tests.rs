@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use super::*;
-use crate::renderer::{ReceiverStatus, RendererPlayerState, RendererSessionEvent};
+use crate::renderer::{ReceiverRate, ReceiverStatus, RendererPlayerState, RendererSessionEvent};
 use crate::service::tests::*;
 use crate::PlaybackClock;
 
@@ -14,7 +14,7 @@ fn playing_at(seconds: u64, rate: Option<f64>) -> ReceiverStatus {
         position: Some(Duration::from_secs(seconds)),
         duration: None,
         volume: Some(1.0),
-        rate,
+        rate: rate.map(|rate| ReceiverRate::new(rate).unwrap()),
     }
 }
 

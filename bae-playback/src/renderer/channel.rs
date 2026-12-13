@@ -19,6 +19,7 @@
 use std::time::Duration;
 
 use super::session::StatusSink;
+use tracing::{debug, warn};
 
 /// The media a LOAD hands the renderer: the URL it fetches over HTTP and the
 /// metadata it shows on-screen. Both a Cast LOAD and a UPnP `SetAVTransportURI`
@@ -57,6 +58,20 @@ pub enum RendererPlayerState {
     Paused,
 }
 
+/// A finite, positive playback speed as a multiple of real time.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReceiverRate(f64);
+
+impl ReceiverRate {
+    pub fn new(rate: f64) -> Option<Self> {
+        (rate.is_finite() && rate > 0.0).then_some(Self(rate))
+    }
+
+    pub fn get(self) -> f64 {
+        self.0
+    }
+}
+
 /// A snapshot of the renderer's state, as polled or as it said it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ReceiverStatus {
@@ -72,7 +87,7 @@ pub struct ReceiverStatus {
     /// How fast the position moves while playing, as a multiple of real time.
     /// `None` when the renderer stated none that can be read (finite and above
     /// zero): the position then holds until the next status.
-    pub rate: Option<f64>,
+    pub rate: Option<ReceiverRate>,
 }
 
 impl ReceiverStatus {
@@ -90,11 +105,32 @@ impl ReceiverStatus {
         let (RendererPlayerState::Playing, Some(rate)) = (self.player_state, self.rate) else {
             return Some(stated);
         };
-        let elapsed = Duration::try_from(now - observed_at).unwrap_or(Duration::ZERO);
+        let elapsed = now - observed_at;
+        if elapsed.is_negative() {
+            debug!(%observed_at, %now, "the playback clock moved back before the renderer status arrived");
+            return Some(stated);
+        }
+        let rate = rate.get();
+        let moved = match Duration::try_from_secs_f64(elapsed.unsigned_abs().as_secs_f64() * rate) {
+            Ok(moved) => moved,
+            Err(error) => {
+                warn!(rate, %elapsed, %error, "cannot advance the renderer position");
+                return Some(stated);
+            }
+        };
         let moved =
-            Duration::try_from_secs_f64(elapsed.as_secs_f64() * rate).unwrap_or(Duration::ZERO);
-        let reached = stated + moved;
-        Some(self.duration.map_or(reached, |duration| reached.min(duration.max(stated))))
+            self.duration.map_or(moved, |duration| moved.min(duration.saturating_sub(stated)));
+        match stated.checked_add(moved) {
+            Some(reached) => Some(reached),
+            None => {
+                warn!(
+                    ?stated,
+                    ?moved,
+                    "cannot advance the renderer position past the duration limit"
+                );
+                Some(stated)
+            }
+        }
     }
 }
 

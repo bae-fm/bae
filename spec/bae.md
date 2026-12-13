@@ -6841,7 +6841,10 @@ On a Chromecast or UPnP receiver, the position shown moves on at the play rate
 from the last status the receiver gave (§9.4), and a play counts toward history
 the moment the receiver's position, worked out at the speed it stated, reaches
 the threshold, not at the next status. A receiver that states no speed bae can read keeps its position
-where it was until its next status.
+where it was until its next status. bae logs an invalid rate or a position it
+cannot calculate and uses the receiver's last stated position. If the clock
+moves back to before the last status, bae uses its position until the clock
+catches up.
 
 **AirPlay** receivers of both generations play. An AirPlay 2 receiver that asks
 for no PIN or password pairs with the password-less transient pairing. A

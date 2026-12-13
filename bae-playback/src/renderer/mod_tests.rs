@@ -6,8 +6,8 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use super::channel::{
-    fake_status as status, wait_for_state, FakeChannel, ReceiverStatus, RendererError,
-    RendererLink, RendererPlayerState,
+    fake_status as status, wait_for_state, FakeChannel, ReceiverRate, ReceiverStatus,
+    RendererError, RendererLink, RendererPlayerState,
 };
 use super::session::{EventCallback, RendererSession, RendererSessionEvent, SessionId, StatusSink};
 use super::RendererMedia;
@@ -347,7 +347,7 @@ fn position_status(
         position: position.map(Duration::from_secs),
         duration: None,
         volume: None,
-        rate,
+        rate: rate.map(|rate| ReceiverRate::new(rate).unwrap()),
     }
 }
 
@@ -401,4 +401,22 @@ fn a_position_does_not_run_back_or_past_the_media() {
         Some(Duration::from_secs(30)),
         "a duration shorter than the stated position doesn't pull it back"
     );
+}
+
+#[test]
+fn a_receiver_position_reports_an_unrepresentable_advance() {
+    let status = position_status(RendererPlayerState::Playing, Some(30), Some(f64::MAX));
+    let logs = bae_util::test_logs::capture_warn_logs(|| {
+        assert_eq!(status.position_at(after(0), after(4)), Some(Duration::from_secs(30)));
+    });
+    assert!(logs.contains("cannot advance the renderer position"), "{logs}");
+}
+
+#[test]
+fn a_receiver_position_reports_overflow_when_the_advance_is_added() {
+    let status = position_status(RendererPlayerState::Playing, Some(u64::MAX), Some(1.0));
+    let logs = bae_util::test_logs::capture_warn_logs(|| {
+        assert_eq!(status.position_at(after(0), after(4)), status.position);
+    });
+    assert!(logs.contains("cannot advance the renderer position"), "{logs}");
 }
