@@ -6934,8 +6934,8 @@ are:
 - a receiver that can't be reached: "Kitchen did not answer. Check that it is
   on and on this network, then try again."
 
-When bae cannot read the receiver's password challenge, bae reports a pairing
-failure.
+If the receiver sends an unreadable password challenge during pairing, bae
+reports that pairing failed.
 
 A receiver that forgets this device while playing ends the session on this
 device with the playback error "The AirPlay speaker no longer accepts this
@@ -7848,11 +7848,11 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 
 `deny.toml` lets only bae-app-desktop depend on bae-mcp and bae-subsonic,
 which it starts, and only bae-app-base depend on bae-cast, which it starts.
-Only bae-bridge depends on bae-app-desktop. The commit hook checks these
-dependencies. bae-bridge opens and closes each library through one composition
-root, bae-app-desktop in the desktop apps and bae-app-base in the phone apps. The
-apps' Settings screen reads the servers' status through bae-app-desktop, which
-re-exports Subsonic's status types for bae-bridge.
+Only bae-bridge depends on bae-app-desktop. bae-bridge opens and closes each
+library through one composition root, bae-app-desktop in the desktop apps and
+bae-app-base in the phone apps. The apps' Settings screen reads the servers'
+status through bae-app-desktop, which re-exports Subsonic's status types for
+bae-bridge.
 bae-app-base also does domain work for the library manager beside its
 composition root work.
 
