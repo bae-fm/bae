@@ -8,12 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextStyle
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.appearance.ThemeText
 import org.junit.Assert.assertEquals
@@ -79,6 +77,7 @@ class AndroidTextFieldTest {
 
     @Test
     fun aFieldIsAsHighWithAHelperAsWithout() {
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 Column {
@@ -99,9 +98,8 @@ class AndroidTextFieldTest {
             }
         }
 
-        compose.waitUntil(HANG_GUARD_MS) {
-            compose.onAllNodes(hasTestTag("bare") or hasTestTag("helped")).fetchSemanticsNodes().size == 2
-        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
         val bare =
             compose
                 .onNodeWithTag("bare")

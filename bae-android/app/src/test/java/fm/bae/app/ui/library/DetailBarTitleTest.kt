@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -80,6 +79,8 @@ class DetailBarTitleTest {
         subject: BarSubject,
         page: @Composable (LazyListState) -> Unit,
     ) {
+        val listState = LazyListState()
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 Covers {
@@ -88,19 +89,21 @@ class DetailBarTitleTest {
                         backLabel = "Back",
                         nowPlayingBar = {},
                         barSubject = rememberUpdatedState(subject),
+                        listState = listState,
                     ) { state ->
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) { page(state) }
                     }
                 }
             }
         }
+        compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithTag(BAR_SUBJECT_TAG).assert(readByNoOne)
         val composedAtTop = counter.compositions("BarSubjectTitle")
 
         compose.onRoot().performTouchInput { swipeUp(startY = height * 0.9f, endY = 0f) }
-        compose.waitUntil(HANG_GUARD_MS) {
-            compose.onAllNodes(hasTestTag(BAR_SUBJECT_TAG) and !readByNoOne).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeUntil(HANG_GUARD_MS) { !listState.isScrollInProgress }
+        compose.waitForIdle()
 
         compose.onNodeWithTag(BAR_SUBJECT_TAG).assertIsDisplayed().assert(!readByNoOne)
         // The title composes again once, where its strength first passes zero, and not with each frame of the scroll.
