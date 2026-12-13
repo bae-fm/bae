@@ -489,15 +489,5 @@ impl Records {
 }
 
 #[cfg(test)]
-coven::read!(
-    SaveInputsForTest(release: String, relinked: bool, records: String, edits: String),
-    r#"
-    SELECT saved.*
-    FROM @crate::records::release_edit_rows::ReleaseSaveRows(
-        release: :release, relinked: :relinked, records: :records, edits: :edits) AS saved
-"#
-);
-
-#[cfg(test)]
 #[path = "release_edit_rows_tests.rs"]
 mod tests;

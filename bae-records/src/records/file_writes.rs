@@ -189,7 +189,10 @@ coven::write!(
     InsertCarvedTrack(track_id: &'p str, sheet_file_id: &'p str, file_reference: &'p str),
     r#"
     INSERT INTO carved_tracks (track_id, sheet_file_id, file_reference)
-    VALUES (:track_id, :sheet_file_id, :file_reference)
+    SELECT track.id, sheet.id, :file_reference
+    FROM tracks AS track
+    JOIN release_files AS sheet ON sheet.release_id = track.release_id
+    WHERE track.id = :track_id AND sheet.id = :sheet_file_id
 "#
 );
 
@@ -203,8 +206,38 @@ pub fn insert_carved_track_row(
     sheet_file_id: &str,
     file_reference: &str,
 ) -> Result<(), DbError> {
-    conn.run(&InsertCarvedTrackParams { track_id, sheet_file_id, file_reference })?;
+    let inserted =
+        conn.run(&InsertCarvedTrackParams { track_id, sheet_file_id, file_reference })?;
+    if inserted == 0 {
+        return Err(DbError::bug(
+            "store the CUE carving for a track",
+            format!("track {track_id} and CUE sheet {sheet_file_id} do not share a release"),
+        ));
+    }
     Ok(())
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+coven::write!(
+    PlantSheetInAnotherRelease(sheet: &'p str, release: &'p str),
+    "UPDATE release_files SET release_id = :release WHERE id = :sheet"
+);
+
+#[cfg(any(test, feature = "test-utils"))]
+impl Records {
+    /// Plant a sheet in another release while its carvings still refer to it.
+    pub async fn move_sheet_to_another_release_for_test(
+        &self,
+        sheet: String,
+        release: String,
+    ) -> Result<usize, DbError> {
+        self.store
+            .call(move |sql| {
+                Ok(sql
+                    .run(&PlantSheetInAnotherReleaseParams { sheet: &sheet, release: &release })?)
+            })
+            .await
+    }
 }
 
 /// [`to_i64`] of a value that may be absent.

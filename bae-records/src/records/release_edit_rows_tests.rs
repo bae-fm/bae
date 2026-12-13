@@ -1,7 +1,7 @@
 use super::*;
 
 #[tokio::test]
-async fn a_save_refuses_a_track_carved_by_a_sheet_of_another_release() {
+async fn a_carved_track_write_refuses_a_sheet_of_another_release() {
     use crate::test_fixtures::{ALBUM_A, RELEASE_A, RELEASE_B, TEST_SCHEMA, TRACK_A};
     let (db, folder, heard) = bae_store::test_fixtures::temp_db_hearing_bugs(TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
@@ -29,26 +29,21 @@ async fn a_save_refuses_a_track_carved_by_a_sheet_of_another_release() {
     )
     .await;
     let misplaced = sheet.clone();
-    db.call(move |sql| {
-        super::super::file_writes::insert_carved_track_row(sql, TRACK_A, &misplaced, "image.flac")
-    })
-    .await
-    .unwrap();
-
-    let statement = SaveInputsForTestParams {
-        release: RELEASE_A.to_string(),
-        relinked: false,
-        records: "[]".to_string(),
-        edits: UNEDITED.to_string(),
-    };
     let error = db
-        .read(move |sql| Ok(bae_store::statement_row(&sql, &statement)?.saved))
-        .process_db_result(ReleaseSaveRows::decoded)
+        .call(move |sql| {
+            super::super::file_writes::insert_carved_track_row(
+                sql,
+                TRACK_A,
+                &misplaced,
+                "image.flac",
+            )
+        })
         .await
         .unwrap_err();
 
     assert!(error.to_string().contains(&sheet), "{error}");
     assert_eq!(heard.take().len(), 1);
+    assert!(records.get_release_audio(RELEASE_A).await.unwrap().carved.is_empty());
 }
 
 /// A stored value playback can't use is an error naming the track, never a
