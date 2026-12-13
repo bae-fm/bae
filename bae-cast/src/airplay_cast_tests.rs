@@ -14,7 +14,10 @@ use crate::renderer::RendererDiscovery;
 use crate::tests::{
     no_code, set_casting, start_discovery, test_controller, test_controller_timing_replies_with,
 };
-use bae_playback::{PlaybackProgress, RemotePlayback};
+use bae_playback::{
+    renderer::{CastOutput, CastStartError},
+    PlaybackProgress, RemotePlayback,
+};
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -318,14 +321,25 @@ fn a_400_to_the_pin_start_plays_only_from_the_owner() {
 /// naming the receiver.
 #[test]
 fn a_refused_code_pairing_names_the_receiver() {
+    use bae_diagnostics::UiErrorCategory;
+
     let mut receiver = CodeReceiver::new(ReceiverCode::pins(&["4821"]));
     receiver.refusal = Some(CodeRefusal::SetupM2(0x05));
     let casting = Casting::to(receiver, "0x204");
-    let cast = casting.cast(ScriptedPrompt::answering(&["4821"]));
-    assert!(
-        matches!(&cast, Err(CastError::AirPlayLockedOut { receiver }) if receiver == "Kitchen"),
-        "{cast:?}"
-    );
+    let output: &dyn CastOutput = casting.controller.as_ref();
+    let cast = casting.runtime.block_on(async {
+        tokio::time::timeout(
+            HANG_GUARD,
+            output.cast_to(casting.id, ScriptedPrompt::answering(&["4821"])),
+        )
+        .await
+        .expect("the cast ends")
+    });
+    let Err(CastStartError::Failed(error)) = cast else {
+        panic!("expected the receiver's refusal, got {cast:?}");
+    };
+    assert_eq!(error.category, UiErrorCategory::AirPlayLockedOut { receiver: "Kitchen".into() });
+    assert_eq!(error.to_string(), "Kitchen refuses more PIN attempts");
     assert_eq!(casting.kept(), None);
 }
 

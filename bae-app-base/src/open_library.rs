@@ -6,7 +6,7 @@
 use bae_import::IdentificationHandle;
 #[cfg(desktop)]
 use bae_import::ImportServiceHandle;
-use bae_playback::PlaybackHandle;
+use bae_playback::{renderer::CastOutput, PlaybackHandle};
 use std::sync::Arc;
 
 use crate::{ClosingStep, LibraryError, LibraryManager, LibraryRemovalError};
@@ -242,8 +242,8 @@ impl OpenLibrary {
         &self.parts.cast_picker
     }
 
-    pub fn cast(&self) -> &Arc<bae_cast::CastController> {
-        &self.parts.cast
+    pub fn cast_output(&self) -> Arc<dyn CastOutput> {
+        self.parts.cast.clone()
     }
 
     #[cfg(desktop)]

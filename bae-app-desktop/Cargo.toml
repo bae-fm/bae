@@ -16,11 +16,9 @@ bae-diagnostics = { workspace = true }
 # The MCP and Subsonic servers' settings and the preferences they are read from.
 bae-preferences = { workspace = true }
 bae-util = { workspace = true }
-# The receivers a library opens its casting with, the installation it opens
-# from, the clock, ids and open files it reads, and where playback plays: the
-# root's open takes them to hand to the base's.
+# The installation a library opens from, and the clock, IDs and file budget
+# the desktop root passes to the base.
 bae-app-dir = { workspace = true }
-bae-cast = { workspace = true }
 coven = { workspace = true }
 bae-mcp = { workspace = true }
 bae-subsonic = { workspace = true }
@@ -29,10 +27,8 @@ tracing = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-# A test library's services, started through the composition root's own step,
-# and the receivers a test reports in place of a browse.
+# Test libraries open through the composition root.
 bae-app-base = { workspace = true, features = ["test-utils"] }
-bae-cast = { workspace = true, features = ["test-utils"] }
 
 [lints]
 workspace = true

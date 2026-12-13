@@ -24,9 +24,6 @@ bae-fragments-build = { workspace = true }
 
 [dependencies]
 async-trait = { workspace = true }
-# The cast controller the handle's casting calls go to, and the receivers the
-# host opens a library with.
-bae-cast = { workspace = true }
 # The local cache: the tiles the open library's viewer zooms pictures from,
 # and the catalog images a person's sources are fetched through.
 bae-local-cache = { workspace = true }
@@ -146,9 +143,6 @@ bae-local-cache = { workspace = true, features = ["test-utils"] }
 # setting sends events.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
-# The bridge's tests can open the cast picker, which browses the network in a
-# build without this feature, and so could reach a real receiver.
-bae-cast = { workspace = true, features = ["test-utils"] }
 # A test runs a pull on a paused clock, which moves only when every task waits.
 tokio = { workspace = true, features = ["test-util"] }
 # Builds the native keychain refusal coven wraps in `KeychainError`, for the
@@ -168,7 +162,7 @@ cast = ["bae-bridge-shared/cast"]
 # On iOS, finds Cast and AirPlay receivers with bae's own multicast browse and
 # finds UPnP ones too, instead of through the system's Bonjour service. The iOS
 # build turns it on with the multicast entitlement (see bae-cast).
-multicast = ["cast", "bae-cast/multicast"]
+multicast = ["cast", "bae-app-base/multicast"]
 # An in-memory keychain a debug app can start its host with, so UI tests never
 # touch the login keychain, over a bae directory in a temporary folder. Debug
 # macOS builds turn it on. It takes only those two, so a debug app builds none

@@ -7846,15 +7846,11 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 - **Build tool.** A build tool runs while bae builds, and no running app
   calls it.
 
-`deny.toml` bans every dependency on the interface crates (bae-mcp,
-bae-subsonic, bae-cast) and on bae-app-desktop, the desktop's
-composition root, except these, and a commit that adds another fails the hook's
-`cargo deny check`: bae-app-desktop depends on bae-mcp and bae-subsonic,
-which it starts, and on bae-cast, whose receivers its open passes to
-bae-app-base; bae-app-base depends on bae-cast, which it starts; and bae-bridge depends on
-bae-app-desktop and bae-cast, whose casting it passes the apps' calls
-to. bae-bridge opens and closes each library through one composition root,
-bae-app-desktop in the desktop apps and bae-app-base in the phone apps. The
+`deny.toml` lets only bae-app-desktop depend on bae-mcp and bae-subsonic,
+which it starts, and only bae-app-base depend on bae-cast, which it starts.
+Only bae-bridge depends on bae-app-desktop. The commit hook checks these
+dependencies. bae-bridge opens and closes each library through one composition
+root, bae-app-desktop in the desktop apps and bae-app-base in the phone apps. The
 apps' Settings screen reads the servers' status through bae-app-desktop, which
 re-exports Subsonic's status types for bae-bridge.
 bae-app-base also does domain work for the library manager beside its
@@ -7906,9 +7902,12 @@ channel and hears its status as the receiver sends it (Cast) or asks for it
 to. bae-cast implements that channel and that sink for each device it connects,
 and hands them to playback. Its session server serves the audio through
 bae-audio-http, which Subsonic's server calls too, and neither server calls the
-other. bae-app-base starts bae-cast's controller with each library it opens,
-the controller starts the session server with the first cast, and closing the
-library stops both. Nothing in bae-playback depends on a server crate.
+other. bae-app-base starts bae-cast's controller with each library it opens
+and supplies it to bae-bridge through the casting commands bae-playback
+defines. The bridge uses those commands to start and stop discovery and to
+move playback onto or off a receiver. The controller starts the session
+server with the first cast. When the library closes, bae-app-base stops the
+controller and its server. Nothing in bae-playback depends on a server crate.
 
 ### 11.2 Languages, telemetry and failures
 

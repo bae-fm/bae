@@ -843,7 +843,6 @@ version = "0.1.0"
 dependencies = [
  "bae-app-base",
  "bae-app-dir",
- "bae-cast",
  "bae-diagnostics",
  "bae-mcp",
  "bae-preferences",
@@ -916,7 +915,6 @@ dependencies = [
  "bae-app-desktop",
  "bae-app-dir",
  "bae-bridge-shared",
- "bae-cast",
  "bae-catalogs",
  "bae-desktop-cfg",
  "bae-diagnostics",
@@ -1280,6 +1278,7 @@ dependencies = [
 name = "bae-playback"
 version = "0.0.0-dev"
 dependencies = [
+ "async-trait",
  "bae-audio",
  "bae-desktop-cfg",
  "bae-diagnostics",

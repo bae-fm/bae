@@ -165,6 +165,8 @@ required-features = ["test-utils"]
 
 [features]
 default = []
+# On iOS with the multicast entitlement, browse for receivers over multicast.
+multicast = ["bae-cast/multicast"]
 # Enables OAuth cloud providers (Dropbox, OneDrive) through coven. Off
 # by default → S3-only, matching the baeium build; the bae build turns it
 # on. bae-app-base's own oauth call sites (provider sign-in and setup) gate on this,

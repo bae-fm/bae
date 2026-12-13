@@ -14,17 +14,21 @@
 //! one), and the session reports through a callback, so it names no playback
 //! type.
 
+mod cast_output;
 pub mod channel;
+mod code_prompt;
 pub mod format;
 pub mod media_source;
 pub mod picker;
 pub mod receiver;
 pub mod session;
 
+pub use cast_output::{BrowsingFor, CastOutput, CastStartError};
 pub use channel::{
     PolledRenderer, PushedRenderer, ReceiverStatus, RendererChannel, RendererError, RendererLink,
     RendererMedia, RendererPlayerState,
 };
+pub use code_prompt::{CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
 pub use format::{RendererFlavor, RendererStreamFormat, TRANSCODE_BITRATE_KBPS};
 pub use media_source::{CoverUrlProvider, MediaUrlProvider, RendererMediaSource};
 pub use picker::{CastPicker, ListedReceiver};

@@ -45,17 +45,17 @@ forward! {
     AppHandle: sync this => {
         /// Browse for receivers for `asker` (call when it opens).
         fn start_cast_discovery(asker: crate::types::BridgeBrowsingFor) {
-            this.library.cast().start_discovery(asker.into_core());
+            this.library.cast_output().start_discovery(asker.into_core());
         }
 
         /// `asker` no longer needs receivers (call when it closes).
         fn stop_cast_discovery(asker: crate::types::BridgeBrowsingFor) {
-            this.library.cast().stop_discovery(asker.into_core());
+            this.library.cast_output().stop_discovery(asker.into_core());
         }
 
         /// Stop casting and return playback to local output.
         fn stop_casting() {
-            this.library.cast().stop_casting();
+            this.library.cast_output().stop_casting();
         }
     }
 }
@@ -93,9 +93,11 @@ forward! {
                 prompt,
                 this.diagnostics.clone(),
             ));
-            this.library.cast().cast_to(&device_id, prompt).await.map_err(|error| match error {
-                bae_cast::CastError::CalledOff => BridgeError::Cancelled,
-                error => BridgeError::categorized(error.category(), error),
+            use bae_playback::renderer::CastStartError;
+
+            this.library.cast_output().cast_to(&device_id, prompt).await.map_err(|error| match error {
+                CastStartError::CalledOff => BridgeError::Cancelled,
+                CastStartError::Failed(error) => BridgeError::categorized(error.category.clone(), error),
             })
         }
     }

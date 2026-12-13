@@ -1,6 +1,6 @@
 use super::*;
 use crate::types::{BridgeAirPlayCode, BridgeAirPlayCodeAsked};
-use bae_cast::CodePrompt as _;
+use bae_playback::renderer::CodePrompt as _;
 
 /// A sheet that answers with the PIN it was asked for, once it sees the
 /// request core sent.
@@ -24,10 +24,10 @@ impl AirPlayCodePromptCallback for Answering {
     }
 }
 
-fn pin_request() -> bae_cast::CodeRequest {
-    bae_cast::CodeRequest {
-        code: bae_cast::CodeKind::Pin { digits: 4 },
-        why: bae_cast::CodeAsked::PairingLost,
+fn pin_request() -> bae_playback::renderer::CodeRequest {
+    bae_playback::renderer::CodeRequest {
+        code: bae_playback::renderer::CodeKind::Pin { digits: 4 },
+        why: bae_playback::renderer::CodeAsked::PairingLost,
         last_try: None,
     }
 }

@@ -29,13 +29,12 @@ use crate::airplay::rtsp::RtspConnection;
 use crate::airplay::session::{asks_for_verification, password_accepted, raop_sender, RaopError};
 use crate::airplay::sink::{Ap2Sink, RaopSink};
 use crate::airplay::{AirPlayCapabilities, UnreadableSetting};
-use crate::code_prompt::{
-    CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest, AIRPLAY_PIN_DIGITS,
-};
 use crate::{CastController, CastError};
+use bae_playback::renderer::{CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
 
 /// The PIN every AirPlay receiver that shows one asks for.
-const AIRPLAY_PIN: CodeKind = CodeKind::Pin { digits: AIRPLAY_PIN_DIGITS };
+/// pyatv pads AirPlay PINs to four digits, and tvOS logs `passcodeLength=4`.
+const AIRPLAY_PIN: CodeKind = CodeKind::Pin { digits: 4 };
 
 /// An AirPlay receiver bae pairs with, as each pairing step reaches it: an
 /// AirPlay 2 receiver at its AirPlay port, or an AirPlay 1 receiver that

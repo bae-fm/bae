@@ -21,7 +21,6 @@ mod airplay;
 mod airplay_cast;
 mod cast;
 mod cast_error;
-mod code_prompt;
 mod dlna;
 pub mod renderer;
 mod session_server;
@@ -39,9 +38,14 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use bae_diagnostics::{lock_or_crash, Diagnostics, ReportedTask, Unfinished};
+use bae_diagnostics::{lock_or_crash, CategorizedError, Diagnostics, ReportedTask, Unfinished};
 use bae_members::Membership;
-use bae_playback::renderer::{CastPicker, RendererFlavor, RendererLink, RendererMediaSource};
+#[cfg(test)]
+use bae_playback::renderer::CodeRequest;
+use bae_playback::renderer::{
+    BrowsingFor, CastOutput, CastPicker, CastStartError, CodePrompt, RendererFlavor, RendererLink,
+    RendererMediaSource,
+};
 use bae_playback::{PlaybackHandle, PlaybackProgress, RemotePlayback};
 use bae_records::Records;
 use bae_store::live_query::LiveValues;
@@ -54,8 +58,7 @@ use tracing::{debug, warn};
 
 use airplay::owner_wait::{ReplyTimer, SocketTimer};
 use cast::{CastChannel, CastClient};
-pub use cast_error::CastError;
-pub use code_prompt::{CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
+use cast_error::CastError;
 use dlna::DlnaChannel;
 #[cfg(test)]
 use renderer::discovery::reported::ReportedRenderer;
@@ -63,15 +66,6 @@ use renderer::discovery::reported::ReportedRenderer;
 use renderer::discovery::RendererServiceType;
 use renderer::{RendererConnection, RendererDevice, RendererDiscovery};
 use session_server::{ServingNetwork, SessionServer};
-
-/// A place that lists the receivers bae finds, and so asks it to browse.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BrowsingFor {
-    /// The picker, while it is open.
-    Picker,
-    /// The Casting settings page, while it is open with casting on.
-    SettingsPage,
-}
 
 /// Owns everything casting needs: device discovery and the session server
 /// (lazily started on the first cast, stopped when casting ends). A background
@@ -453,29 +447,6 @@ impl CastController {
         });
     }
 
-    /// `asker` opened: browse for it. Idempotent, and a place that opens while
-    /// a browse runs joins it. The setting is read off the caller's thread;
-    /// browsing starts once it is, unless every place closed meanwhile.
-    pub fn start_discovery(self: &Arc<Self>, asker: BrowsingFor) {
-        self.browsing_asked().insert(asker);
-        let controller = self.clone();
-        self.start_task(async move {
-            controller.decide_browsing().await;
-            #[cfg(test)]
-            controller.browsing_decided.send_modify(|decided| *decided += 1);
-        });
-    }
-
-    /// `asker` closed: the browse ends with the last place open.
-    pub fn stop_discovery(&self, asker: BrowsingFor) {
-        self.browsing_asked().remove(&asker);
-        self.with_discovery(|discovery| {
-            if self.browsing_asked().is_empty() {
-                discovery.stop();
-            }
-        });
-    }
-
     /// Take a renderer service a test reports, as a host's browser would
     /// resolve it. The device source ignores it while bae is not browsing,
     /// which it never is while casting is off.
@@ -500,7 +471,7 @@ impl CastController {
 
     /// The current merged device list — Cast, UPnP, and AirPlay devices in one
     /// list, sorted by name for a stable picker.
-    pub fn devices(&self) -> Vec<RendererDevice> {
+    fn devices(&self) -> Vec<RendererDevice> {
         self.with_discovery(|discovery| discovery.devices())
     }
 
@@ -513,11 +484,7 @@ impl CastController {
     /// off, or a newer cast calls this one off while it connects, which drops
     /// a prompt still waiting, and it ends with [`CastError::CalledOff`]
     /// without moving playback. A closed controller calls every cast off.
-    pub async fn cast_to(
-        &self,
-        device_id: &str,
-        prompt: Arc<dyn CodePrompt>,
-    ) -> Result<(), CastError> {
+    async fn cast_to(&self, device_id: &str, prompt: Arc<dyn CodePrompt>) -> Result<(), CastError> {
         let mut asked = self.asked.subscribe();
         let mut number = 0;
         self.asked.send_modify(|count| {
@@ -635,17 +602,6 @@ impl CastController {
         })
     }
 
-    /// Stop casting: call off a cast still connecting, and tell the playback
-    /// service, which ends the session and announces the return to local; the
-    /// status follower then stops the server. Under the lock a cast moves
-    /// playback under, so no cast asked for before the stop lands after it.
-    pub fn stop_casting(&self) {
-        self.asked.send_modify(|count| {
-            *count += 1;
-            self.playback.stop_remote();
-        });
-    }
-
     /// Where a receiver of `flavor` fetches from the session server, which
     /// starts here unless one is serving. The source is read under the lock
     /// that finds or installs the server: the end of an earlier cast takes
@@ -721,6 +677,54 @@ impl CastController {
         if let Some(server) = server {
             server.stop().await;
         }
+    }
+}
+
+#[async_trait::async_trait]
+impl CastOutput for CastController {
+    /// `asker` opened: browse for it. Idempotent, and a place that opens while
+    /// a browse runs joins it. The setting is read off the caller's thread;
+    /// browsing starts once it is, unless every place closed meanwhile.
+    fn start_discovery(self: Arc<Self>, asker: BrowsingFor) {
+        self.browsing_asked().insert(asker);
+        let controller = self.clone();
+        self.start_task(async move {
+            controller.decide_browsing().await;
+            #[cfg(test)]
+            controller.browsing_decided.send_modify(|decided| *decided += 1);
+        });
+    }
+
+    /// `asker` closed: the browse ends with the last place open.
+    fn stop_discovery(&self, asker: BrowsingFor) {
+        self.browsing_asked().remove(&asker);
+        self.with_discovery(|discovery| {
+            if self.browsing_asked().is_empty() {
+                discovery.stop();
+            }
+        });
+    }
+
+    /// Stop casting: call off a cast still connecting, and tell the playback
+    /// service, which ends the session and announces the return to local; the
+    /// status follower then stops the server. Under the lock a cast moves
+    /// playback under, so no cast asked for before the stop lands after it.
+    fn stop_casting(&self) {
+        self.asked.send_modify(|count| {
+            *count += 1;
+            self.playback.stop_remote();
+        });
+    }
+
+    async fn cast_to(
+        &self,
+        device_id: &str,
+        prompt: Arc<dyn CodePrompt>,
+    ) -> Result<(), CastStartError> {
+        CastController::cast_to(self, device_id, prompt).await.map_err(|error| match error {
+            CastError::CalledOff => CastStartError::CalledOff,
+            error => CastStartError::Failed(CategorizedError::new(error.category(), error)),
+        })
     }
 }
 

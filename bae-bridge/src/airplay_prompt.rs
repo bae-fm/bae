@@ -37,8 +37,8 @@ impl NativeCodePrompt {
 }
 
 #[async_trait::async_trait]
-impl bae_cast::CodePrompt for NativeCodePrompt {
-    async fn code(&self, request: bae_cast::CodeRequest) -> Result<String, Bug> {
+impl bae_playback::renderer::CodePrompt for NativeCodePrompt {
+    async fn code(&self, request: bae_playback::renderer::CodeRequest) -> Result<String, Bug> {
         bae_bridge_shared::host_calls::host_call_async(
             |bug| self.diagnostics.panicked(bug),
             "ask for an AirPlay receiver's code",

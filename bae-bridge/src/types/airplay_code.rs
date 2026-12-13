@@ -11,7 +11,7 @@ pub enum BridgeAirPlayCode {
 }
 
 mirror_enum! {
-    BridgeAirPlayCode = bae_cast::CodeKind,
+    BridgeAirPlayCode = bae_playback::renderer::CodeKind,
     from_core: fn,
     variants: { Pin { digits }, Password },
 }
@@ -28,7 +28,7 @@ pub enum BridgeAirPlayCodeAsked {
 }
 
 mirror_enum! {
-    BridgeAirPlayCodeAsked = bae_cast::CodeAsked,
+    BridgeAirPlayCodeAsked = bae_playback::renderer::CodeAsked,
     from_core: fn,
     variants: { FirstPairing, EveryCast, PairingLost },
 }
@@ -44,7 +44,7 @@ pub enum BridgeAirPlayCodeRefused {
 }
 
 mirror_enum! {
-    BridgeAirPlayCodeRefused = bae_cast::CodeRefused,
+    BridgeAirPlayCodeRefused = bae_playback::renderer::CodeRefused,
     from_core: fn,
     variants: { WrongCode, WrongShape },
 }
@@ -58,7 +58,7 @@ pub struct BridgeAirPlayCodeRequest {
 }
 
 mirror_struct! {
-    BridgeAirPlayCodeRequest = bae_cast::CodeRequest,
+    BridgeAirPlayCodeRequest = bae_playback::renderer::CodeRequest,
     from_core: pub(crate) fn,
     fields: {
         code: (BridgeAirPlayCode),

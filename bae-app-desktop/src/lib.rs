@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use bae_app_base::{
     BootstrapError, ClosingStep, LibraryError, LibraryRemovalError, LibrarySource, OpenFailure,
-    OpenLibrary, PlaybackOutput,
+    OpenLibrary, PlaybackOutput, ReceiverDiscovery,
 };
 use bae_diagnostics::Diagnostics;
 use bae_util::task_failure::caught;
@@ -35,7 +35,7 @@ pub fn bootstrap<T, F>(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
-    discovery: bae_cast::renderer::RendererDiscovery,
+    discovery: ReceiverDiscovery,
     installation: &coven::Coven,
     diagnostics: Diagnostics,
     clock: coven::ClockRef,

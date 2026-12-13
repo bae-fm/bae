@@ -7,7 +7,7 @@ use crate::airplay::UnreadableSetting;
 /// A failure starting a cast session. Each AirPlay receiver's refusal names
 /// the receiver, as discovery found it, for the line that tells the person.
 #[derive(Debug, thiserror::Error)]
-pub enum CastError {
+pub(crate) enum CastError {
     /// Casting is turned off in settings, so no session may be started.
     #[error("casting is turned off in settings")]
     Disabled,
@@ -94,7 +94,7 @@ impl CastError {
     /// the keychain's; a setting or name that couldn't be read is the
     /// library's database; anything else is a fault the person can only
     /// report.
-    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+    pub(crate) fn category(&self) -> bae_diagnostics::UiErrorCategory {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
             Self::AirPlayEncryptionUnsupported => C::AirPlayUnsupported,

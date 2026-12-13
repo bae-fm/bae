@@ -309,7 +309,7 @@ pub enum BridgeBrowsingFor {
 
 mirror_enum! {
     #[cfg(feature = "cast")]
-    BridgeBrowsingFor = bae_cast::BrowsingFor,
+    BridgeBrowsingFor = bae_playback::renderer::BrowsingFor,
     into_core: pub(crate) fn,
     variants: { Picker, SettingsPage },
 }

@@ -85,6 +85,7 @@ capability_types = [
     "tokio_util::sync::CancellationToken",
     "bae_import::candidate_runtime::CandidateRuntime",
     "bae_cast::CastController",
+    "bae_playback::renderer::cast_output::CastOutput",
     "bae_playback::renderer::media_source::CoverUrlProvider",
     # This app's stores on this device: the keychain and the network watch
     # every store opens with.
@@ -694,7 +695,7 @@ task_types = [
     "OpenLibrary::views",
     "OpenLibrary::playback",
     "OpenLibrary::cast_picker",
-    "OpenLibrary::cast",
+    "OpenLibrary::cast_output",
     "OpenLibrary::import",
     "OpenLibrary::identification",
     "OpenLibrary::catalogs",
@@ -704,6 +705,7 @@ task_types = [
 ]
 "bae-app-base/src/opening.rs" = [
     "RegisteredLibrary::located",
+    "ReceiverDiscovery::resolve",
     "bootstrap",
     "bootstrap_opening",
     "bootstrap_inner",
@@ -733,7 +735,6 @@ task_types = [
     "BridgeHost::create_library",
     "BridgeHost::open_app",
     "BridgeHost::open_app_on_fixture",
-    "BridgeHost::receiver_discovery",
     "BridgeHost::new",
     "BridgeHost::start",
     "BridgeHost::with_test_keyring",

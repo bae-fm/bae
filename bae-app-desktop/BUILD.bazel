@@ -53,7 +53,6 @@ rust_library(
         "//bazel/config:dev": [
             "//bae-app-base:bae-app-base",
             "//bae-app-dir:bae-app-dir",
-            "//bae-cast:bae-cast",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
@@ -68,7 +67,6 @@ rust_library(
         "//bazel/config:dev_linux": [
             "//bae-app-base:bae-app-base",
             "//bae-app-dir:bae-app-dir",
-            "//bae-cast:bae-cast",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
@@ -83,7 +81,6 @@ rust_library(
         "//bazel/config:macos": [
             "//bae-app-base:bae-app-base",
             "//bae-app-dir:bae-app-dir",
-            "//bae-cast:bae-cast",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
@@ -98,7 +95,6 @@ rust_library(
         "//bazel/config:macos_opt": [
             "//bae-app-base:bae-app-base",
             "//bae-app-dir:bae-app-dir",
-            "//bae-cast:bae-cast",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
@@ -113,7 +109,6 @@ rust_library(
         "//bazel/config:app_lint": [
             "//bae-app-base:bae-app-base",
             "//bae-app-dir:bae-app-dir",
-            "//bae-cast:bae-cast",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-mcp:bae-mcp",
             "//bae-preferences:bae-preferences",
@@ -165,11 +160,9 @@ rust_test(
     deps = select({
         "//bazel/config:dev": [
             "//bae-app-base:bae-app-base",
-            "//bae-cast:bae-cast",
         ],
         "//bazel/config:dev_linux": [
             "//bae-app-base:bae-app-base",
-            "//bae-cast:bae-cast",
         ],
         "//conditions:default": [],
     }),
@@ -186,7 +179,6 @@ rust_test(
     data = [
         "//bae-app-base:files",
         "//bae-app-dir:files",
-        "//bae-cast:files",
         "//bae-diagnostics:files",
         "//bae-mcp:files",
         "//bae-preferences:files",

@@ -4,10 +4,6 @@
 
 use bae_util::task_failure::Bug;
 
-/// How many digits every AirPlay PIN has (pyatv pads to four, and tvOS logs
-/// `passcodeLength=4`).
-pub(crate) const AIRPLAY_PIN_DIGITS: u8 = 4;
-
 /// The code a receiver asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeKind {
@@ -20,7 +16,7 @@ pub enum CodeKind {
 impl CodeKind {
     /// Whether `code` has this kind's shape: exactly `digits` ASCII digits,
     /// leading zeros kept, or a password with a character.
-    pub(crate) fn fits(self, code: &str) -> bool {
+    pub fn fits(self, code: &str) -> bool {
         match self {
             CodeKind::Pin { digits } => {
                 code.len() == usize::from(digits) && code.bytes().all(|byte| byte.is_ascii_digit())

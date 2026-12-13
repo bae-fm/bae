@@ -36,12 +36,14 @@ cargo_build_script(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
@@ -77,6 +79,7 @@ cargo_build_script(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
@@ -277,12 +280,14 @@ rust_library(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
@@ -318,6 +323,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
@@ -671,12 +677,14 @@ rust_test(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
@@ -804,12 +812,14 @@ rust_test(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
@@ -973,12 +983,14 @@ rust_test(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "multicast",
             "oauth-providers",
             "test-utils",
         ],

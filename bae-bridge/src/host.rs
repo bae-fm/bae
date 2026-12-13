@@ -112,17 +112,13 @@ impl BridgeHost {
         source: LibrarySource,
         restore_playback: bool,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let discovery = match self.receiver_discovery() {
-            Ok(discovery) => discovery,
-            Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
-        };
         self.opened(root::bootstrap(
             source,
             self.app_dir.clone(),
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
             bae_app_base::PlaybackOutput::System(self.audio_focus()),
-            discovery,
+            bae_app_base::ReceiverDiscovery::App,
             &self.coven,
             self.diagnostics.clone(),
             self.clock.clone(),
@@ -292,31 +288,6 @@ impl BridgeHost {
                 None => builder,
             }
         }
-    }
-
-    /// Where this host's cast picker gets its receivers: bae's own browse of
-    /// the network, except in the phones' build on a desktop host
-    /// (`bae_phone`), which lists the receivers its test wrote in the app
-    /// directory and browses nothing.
-    pub(crate) fn receiver_discovery(
-        &self,
-    ) -> Result<bae_cast::renderer::RendererDiscovery, BootstrapError> {
-        #[cfg(bae_phone)]
-        {
-            let internal = |error: &dyn std::fmt::Display| {
-                BootstrapError::Internal(format!("the host test's receivers: {error}"))
-            };
-            let listed = match self.app_dir.host_test_receivers().map_err(|e| internal(&e))? {
-                Some(json) => {
-                    bae_cast::renderer::discovery::reported::ReportedRenderer::list_from_json(&json)
-                        .map_err(|e| internal(&e))?
-                }
-                None => Vec::new(),
-            };
-            Ok(bae_cast::renderer::RendererDiscovery::reported(listed))
-        }
-        #[cfg(not(bae_phone))]
-        Ok(bae_cast::renderer::RendererDiscovery::builtin())
     }
 
     fn start(

@@ -37,7 +37,7 @@ fn opening_a_library_with_a_migration_to_run_reports_migrating_it() {
         bae_app_base::PlaybackOutput::Device(Box::new(
             bae_playback::audio_output::FailingAudioDevice,
         )),
-        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        bae_app_base::ReceiverDiscovery::Empty,
         &installation,
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),

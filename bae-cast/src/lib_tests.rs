@@ -29,7 +29,7 @@ fn start_discovery_for(
 ) {
     let mut decided = controller.browsing_decided.subscribe();
     decided.mark_unchanged();
-    controller.start_discovery(asker);
+    controller.clone().start_discovery(asker);
     runtime.block_on(decided.changed()).expect("the controller is alive");
 }
 
@@ -175,7 +175,7 @@ fn a_stop_before_the_setting_is_read_wins() {
 
     let mut decided = controller.browsing_decided.subscribe();
     decided.mark_unchanged();
-    controller.start_discovery(BrowsingFor::Picker);
+    controller.clone().start_discovery(BrowsingFor::Picker);
     controller.stop_discovery(BrowsingFor::Picker);
     runtime.block_on(decided.changed()).expect("the controller is alive");
     assert!(!browsing(&controller), "the picker closed: nothing browses");
@@ -714,8 +714,9 @@ fn a_closed_controller_serves_nothing_and_takes_no_cast() {
     let cast = ended_after_letting_go(&runtime, call, connection);
     assert!(matches!(cast, Err(CastError::CalledOff)), "{cast:?}");
     assert!(controller.server.lock().unwrap().is_none());
-    let later = runtime.block_on(controller.cast_to("cast-1", no_code()));
-    assert!(matches!(later, Err(CastError::CalledOff)), "{later:?}");
+    let output: &dyn CastOutput = controller.as_ref();
+    let later = runtime.block_on(output.cast_to("cast-1", no_code()));
+    assert!(matches!(later, Err(CastStartError::CalledOff)), "{later:?}");
 }
 
 #[test]

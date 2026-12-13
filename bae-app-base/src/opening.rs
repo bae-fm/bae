@@ -292,6 +292,47 @@ pub enum LibrarySource {
     },
 }
 
+/// What the cast controller uses to find receivers.
+pub enum ReceiverDiscovery {
+    /// Browse the network on the device. In the phone build that runs on a
+    /// desktop, use the receiver services the host test lists instead.
+    App,
+    /// Use an empty list of receiver services in tests.
+    #[cfg(feature = "test-utils")]
+    Empty,
+}
+
+impl ReceiverDiscovery {
+    fn resolve(
+        self,
+        _app_dir: &bae_app_dir::AppDir,
+    ) -> Result<bae_cast::renderer::RendererDiscovery, BootstrapError> {
+        use bae_cast::renderer::RendererDiscovery;
+
+        match self {
+            #[cfg(not(bae_phone))]
+            Self::App => Ok(RendererDiscovery::builtin()),
+            #[cfg(bae_phone)]
+            Self::App => {
+                use bae_cast::renderer::discovery::reported::ReportedRenderer;
+
+                let internal = |error: &dyn std::fmt::Display| {
+                    BootstrapError::Internal(format!("the host test's receivers: {error}"))
+                };
+                let services = match _app_dir.host_test_receivers().map_err(|e| internal(&e))? {
+                    Some(json) => {
+                        ReportedRenderer::list_from_json(&json).map_err(|e| internal(&e))?
+                    }
+                    None => Vec::new(),
+                };
+                Ok(RendererDiscovery::reported(services))
+            }
+            #[cfg(feature = "test-utils")]
+            Self::Empty => Ok(RendererDiscovery::reported(Vec::new())),
+        }
+    }
+}
+
 /// Build and start the application over the library `source` names, one
 /// registered under `app_dir`.
 ///
@@ -325,7 +366,7 @@ pub fn bootstrap<T, F>(
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_output: PlaybackOutput,
-    discovery: bae_cast::renderer::RendererDiscovery,
+    discovery: ReceiverDiscovery,
     installation: &coven::Coven,
     diagnostics: Diagnostics,
     clock: ClockRef,
@@ -337,6 +378,7 @@ where
     T: Send + 'static,
     F: FnOnce(OpenLibrary, tokio::runtime::Runtime) -> Result<T, BootstrapError> + Send + 'static,
 {
+    let discovery = discovery.resolve(&app_dir)?;
     // What to bring up, the store to open, and where a registered library's
     // storage is read from when its open fails.
     let (opening, (library_id, store, registered_dir)) = match source {
