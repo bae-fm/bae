@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import Combine
 import SwiftUI
@@ -43,78 +44,72 @@ extension ShotScene {
 
     /// What a search for "low tide" finds: an album, an artist and two
     /// tracks.
-    private static let lowTideResults = SearchResults(
-        bridge: BridgeSearchResults(
-            albums: [
-                BridgeAlbumSearchResult(
-                    id: "board-0",
-                    title: "Low Tide Hours",
-                    year: 1992,
-                    artistLine: .named("Mara Quill"),
-                    cover: cover("Low Tide Hours")
-                )
-            ],
-            artists: [
-                BridgeArtistSummary(
-                    personId: "artist-mara-quill",
-                    name: "Mara Quill",
-                    countLine: BridgeCountLabel(
-                        key: "core.library.album_count",
-                        count: 4
-                    ),
-                    image: BridgeImageRef(
-                        id: "Mara Quill",
-                        version: "1",
-                        imageType: .artist
-                    )
-                )
-            ],
-            tracks: [
-                searchTrack(
-                    "Harbor Lights",
-                    artist: "Mara Quill",
-                    album: "Low Tide Hours",
-                    seconds: 272
-                ),
-                searchTrack(
-                    "Low Tide",
-                    artist: "Odile Fen",
-                    album: "Copper Sky",
-                    seconds: 238
-                ),
-            ],
-            composers: [],
-            works: [],
-            found: true,
-            sectionCounts: BridgeSearchSectionCounts(
-                albums: 1,
-                artists: 1,
-                tracks: 2,
-                composers: 0,
-                works: 0
+    private static let lowTideResults = BridgeSearchResults(
+        albums: [
+            BridgeAlbumSearchResult(
+                id: "board-0",
+                title: "Low Tide Hours",
+                year: 1992,
+                artistLine: .named("Mara Quill"),
+                cover: cover("Low Tide Hours")
             )
-        ),
-        query: "low tide"
+        ],
+        artists: [
+            BridgeArtistSummary(
+                personId: "artist-mara-quill",
+                name: "Mara Quill",
+                countLine: BridgeCountLabel(
+                    key: "core.library.album_count",
+                    count: 4
+                ),
+                image: BridgeImageRef(
+                    id: "Mara Quill",
+                    version: "1",
+                    imageType: .artist
+                )
+            )
+        ],
+        tracks: [
+            searchTrack(
+                "Harbor Lights",
+                artist: "Mara Quill",
+                album: "Low Tide Hours",
+                seconds: 272
+            ),
+            searchTrack(
+                "Low Tide",
+                artist: "Odile Fen",
+                album: "Copper Sky",
+                seconds: 238
+            ),
+        ],
+        composers: [],
+        works: [],
+        found: true,
+        sectionCounts: BridgeSearchSectionCounts(
+            albums: 1,
+            artists: 1,
+            tracks: 2,
+            composers: 0,
+            works: 0
+        )
     )
 
     /// What a search for "zzz" finds: nothing.
-    private static let noResults = SearchResults(
-        bridge: BridgeSearchResults(
-            albums: [],
-            artists: [],
-            tracks: [],
-            composers: [],
-            works: [],
-            found: false,
-            sectionCounts: BridgeSearchSectionCounts(
-                albums: 0,
-                artists: 0,
-                tracks: 0,
-                composers: 0,
-                works: 0
-            )
-        ),
-        query: "zzz"
+    private static let noResults = BridgeSearchResults(
+        albums: [],
+        artists: [],
+        tracks: [],
+        composers: [],
+        works: [],
+        found: false,
+        sectionCounts: BridgeSearchSectionCounts(
+            albums: 0,
+            artists: 0,
+            tracks: 0,
+            composers: 0,
+            works: 0
+        )
     )
 
     private static func searchTrack(
@@ -150,13 +145,25 @@ extension ShotScene {
     /// open at `menuAt` when it is given.
     private static func searchWindow(
         query: String,
-        results: SearchResults,
+        results: BridgeSearchResults,
         menuAt: CGPoint? = nil
     ) -> ShotStage {
         let uiStore = UiStore()
-        uiStore.searchResults = results
-        uiStore.showSearchPopover = true
-        let backing = boardLibraryBacking(uiStore: uiStore)
+        let backing = boardLibraryBacking(
+            uiStore: uiStore,
+            librarySearch: {
+                LibrarySearch(
+                    setQuery: { _ in },
+                    values: .fixed(
+                        BridgeLibrarySearchSnapshot(
+                            query: query,
+                            results: results,
+                            requestRevision: 1
+                        )
+                    )
+                )
+            }
+        )
         let images = coverStore()
         let focus = SearchFocus()
         let window = ShotScenes.libraryWindow(
@@ -165,7 +172,7 @@ extension ShotScene {
             playbackStore: boardPlayback(),
             images: images,
             size: CGSize(width: 1200, height: 760),
-            window: AnyView(MacMainWindowContainer(searchText: query))
+            window: AnyView(MacMainWindowContainer())
         )
         let focused = window.environment(\.searchFocusRequests, focus.requests)
         return ShotStage(
@@ -175,10 +182,11 @@ extension ShotScene {
             isReady: { (backing.session.albums.list?.positionCount ?? 0) > 0 },
             // The title bar focuses the field when it hears a request, which
             // it can hear only once it is in the window, so the request goes
-            // out at each read of the tree, until the field has the keyboard.
+            // out at each read of the tree, until the field has the keyboard
+            // and takes the query, and the card shows what it found.
             isDrawn: { host in
                 focus.requests.send()
-                return focus.fieldHasKeyboard(in: host)
+                return focus.types(query, in: host) && uiStore.showSearchPopover
             }
         )
     }

@@ -48,7 +48,7 @@ struct MacMainWindowContainer: View {
     @Environment(CastStart.self)
     var castStart
     @State
-    private var searchText: String
+    private var searchText = ""
     private let initialHoveredQueueEntry: String?
     /// The lightbox's image as it loads.
     @State
@@ -64,14 +64,11 @@ struct MacMainWindowContainer: View {
     @State
     private var searchFieldPlace: SearchFieldPlace?
 
-    /// The window with `searchText` typed in the search field, whose lightbox
-    /// loads its image in `lightboxLoad`.
+    /// The window whose lightbox loads its image in `lightboxLoad`.
     init(
-        searchText: String = "",
         initialHoveredQueueEntry: String? = nil,
         lightboxLoad: LightboxImageLoad = LightboxImageLoad()
     ) {
-        _searchText = State(initialValue: searchText)
         _lightboxLoad = State(initialValue: lightboxLoad)
         self.initialHoveredQueueEntry = initialHoveredQueueEntry
     }

@@ -186,7 +186,9 @@ extension ShotScene {
         composers: [BridgeComposerSummary] = [],
         personReads: PersonReads = PersonReads(),
         personEditorReads: PersonEditorReads = PersonEditorReads(),
-        personSources: PersonSources = PersonSources()
+        personSources: PersonSources = PersonSources(),
+        librarySearch: @escaping @Sendable () -> LibrarySearch =
+            unansweringSearch
     ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
         let shown = [detail] + otherDetails
@@ -199,7 +201,7 @@ extension ShotScene {
             artistList: { _ in
                 .fixed(artists, answers: UnansweredCount())
             },
-            librarySearch: unansweringSearch,
+            librarySearch: librarySearch,
             historyList: { person in
                 .fixed(
                     history.filter {

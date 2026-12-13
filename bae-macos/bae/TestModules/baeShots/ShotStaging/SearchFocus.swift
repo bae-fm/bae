@@ -30,6 +30,24 @@ final class SearchFocus {
         return window.firstResponder is NSText
     }
 
+    /// Types `text` into the search field of `host` as a person would, once
+    /// the field has the keyboard; false until it has.
+    func types(_ text: String, in host: NSView) -> Bool {
+        guard fieldHasKeyboard(in: host),
+            let editor = host.window?.firstResponder as? NSTextView
+        else { return false }
+        if editor.string != text {
+            editor.insertText(
+                text,
+                replacementRange: NSRange(
+                    location: 0,
+                    length: editor.string.utf16.count
+                )
+            )
+        }
+        return true
+    }
+
     private static func textFields(in view: NSView) -> [NSTextField] {
         view.subviews.flatMap { subview in
             (subview as? NSTextField).map { [$0] } ?? []
