@@ -100,11 +100,25 @@ extension GridWindow {
         subject: String,
         named matches: (String) -> Bool
     ) throws -> AccessibilityTree.Node? {
-        try AccessibilityTree.read(of: window, subject: subject).nodes
-            .first {
-                $0.role == role.rawValue && $0.enabled
-                    && names($0).contains(where: matches)
-            }
+        enabledControl(
+            of: role,
+            among: try AccessibilityTree.read(of: window, subject: subject)
+                .nodes,
+            named: matches
+        )
+    }
+
+    /// The first enabled control of `role` among `nodes`, for which `matches`
+    /// holds of one of its names.
+    func enabledControl(
+        of role: Role,
+        among nodes: [AccessibilityTree.Node],
+        named matches: (String) -> Bool
+    ) -> AccessibilityTree.Node? {
+        nodes.first {
+            $0.role == role.rawValue && $0.enabled
+                && names($0).contains(where: matches)
+        }
     }
 
     /// Clicks the middle of `node`.
