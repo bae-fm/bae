@@ -51,14 +51,7 @@ struct StorageManagerNoLibrary: View {
             maxHeight: .infinity
         )
         .windowBackground()
-        .modifier(
-            MacStorageToolbar(
-                filter: .constant(.all),
-                search: .constant(""),
-                inspectorPresented: .constant(false),
-                off: true
-            )
-        )
+        .modifier(MacStorageToolbar(controls: .unavailable))
         .countsLayout(countsBody)
     }
 }

@@ -4,25 +4,28 @@ import MacComponents
 import SwiftUI
 
 /// The Storage Manager window's toolbar: the All / Local / Cloud control,
-/// the Filter field and the Inspector button. `off` draws each in its own off
-/// state, for the window with no library open, where none of them does
-/// anything.
+/// the Filter field and the Inspector button.
 public struct MacStorageToolbar: ViewModifier {
-    let filter: Binding<BridgeStorageFilter>
-    let search: Binding<String>
-    let inspectorPresented: Binding<Bool>
-    var off = false
+    /// What the toolbar's controls act on.
+    public enum Controls {
+        /// No library is open: each control draws its off state and does
+        /// nothing.
+        case unavailable
+        /// The open library's list: which storage it shows, what narrows it
+        /// and whether the inspector shows beside it. `unknownSegment` takes
+        /// a segment of the control that names no filter, which is a bug.
+        case active(
+            filter: Binding<BridgeStorageFilter>,
+            search: Binding<String>,
+            inspectorPresented: Binding<Bool>,
+            unknownSegment: (Int) -> Void
+        )
+    }
 
-    public init(
-        filter: Binding<BridgeStorageFilter>,
-        search: Binding<String>,
-        inspectorPresented: Binding<Bool>,
-        off: Bool = false
-    ) {
-        self.filter = filter
-        self.search = search
-        self.inspectorPresented = inspectorPresented
-        self.off = off
+    let controls: Controls
+
+    public init(controls: Controls) {
+        self.controls = controls
     }
 
     public func body(content: Content) -> some View {
@@ -30,12 +33,7 @@ public struct MacStorageToolbar: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     MacSegmentedControl(
-                        selectedIndex: Binding(
-                            get: { filter.wrappedValue.segmentIndex },
-                            set: {
-                                filter.wrappedValue = .init(segmentIndex: $0)
-                            }
-                        ),
+                        selectedIndex: controls.selectedSegment,
                         segments: [
                             .init(
                                 label: String(localized: "All"),
@@ -50,27 +48,27 @@ public struct MacStorageToolbar: ViewModifier {
                                 systemImage: nil
                             ),
                         ],
-                        off: off
+                        off: controls.isUnavailable
                     )
                 }
                 .unboxed()
                 ToolbarItem(placement: .primaryAction) {
-                    StorageFilterField(text: search)
-                        .disabled(off)
+                    StorageFilterField(text: controls.search)
+                        .disabled(controls.isUnavailable)
                 }
                 .unboxed()
                 ToolbarItem(placement: .primaryAction) {
                     MacIconButton(
                         symbol: "sidebar.trailing",
                         label: "Inspector",
-                        active: inspectorPresented.wrappedValue,
+                        active: controls.inspectorPresented.wrappedValue,
                         iconSize: .medium
                     ) {
-                        inspectorPresented.wrappedValue.toggle()
+                        controls.inspectorPresented.wrappedValue.toggle()
                     }
                     .frame(width: 28, height: 28)
                     .fixedSize()
-                    .disabled(off)
+                    .disabled(controls.isUnavailable)
                 }
                 .unboxed()
             }
@@ -100,6 +98,52 @@ private struct StorageFilterField: View {
     }
 }
 
+extension MacStorageToolbar.Controls {
+    var isUnavailable: Bool {
+        if case .unavailable = self {
+            true
+        }
+        else {
+            false
+        }
+    }
+
+    /// The segment of the filter shown, All while unavailable. Choosing one
+    /// that names no filter leaves the filter as it was.
+    var selectedSegment: Binding<Int> {
+        switch self {
+        case .unavailable:
+            .constant(BridgeStorageFilter.all.segmentIndex)
+        case .active(let filter, _, _, let unknownSegment):
+            Binding(
+                get: { filter.wrappedValue.segmentIndex },
+                set: { index in
+                    if let chosen = BridgeStorageFilter(segmentIndex: index) {
+                        filter.wrappedValue = chosen
+                    }
+                    else {
+                        unknownSegment(index)
+                    }
+                }
+            )
+        }
+    }
+
+    var search: Binding<String> {
+        switch self {
+        case .unavailable: .constant("")
+        case .active(_, let search, _, _): search
+        }
+    }
+
+    var inspectorPresented: Binding<Bool> {
+        switch self {
+        case .unavailable: .constant(false)
+        case .active(_, _, let inspectorPresented, _): inspectorPresented
+        }
+    }
+}
+
 extension BridgeStorageFilter {
     /// The place of this filter among the All / Local / Cloud segments.
     fileprivate var segmentIndex: Int {
@@ -110,13 +154,14 @@ extension BridgeStorageFilter {
         }
     }
 
-    /// The filter of the segment at `segmentIndex`.
-    fileprivate init(segmentIndex: Int) {
+    /// The filter of the segment at `segmentIndex`; nil for a place the
+    /// control has no segment.
+    fileprivate init?(segmentIndex: Int) {
         switch segmentIndex {
         case 0: self = .all
         case 1: self = .local
         case 2: self = .remote
-        default: preconditionFailure("the control has three segments")
+        default: return nil
         }
     }
 }

@@ -6,6 +6,9 @@ import MacServices
 import ReleaseEditing
 import StorageCells
 import SwiftUI
+import os.log
+
+private let storageWindowLogger = Logger.bae("MacStorageWindow")
 
 /// The Storage Manager window's least size, which its list and inspector
 /// fit, and which the window keeps while no library is open. The height is
@@ -36,6 +39,8 @@ public struct MacStorageWindow<Inspector: View>: View {
     private var configStore
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(BugReports.self)
+    private var bugReports
 
     @State
     private var filter: BridgeStorageFilter
@@ -82,6 +87,20 @@ public struct MacStorageWindow<Inspector: View>: View {
         self.inspector = inspector
     }
 
+    /// The filter control chose a segment that names no filter: the filter
+    /// stays as it was.
+    private func reportUnknownSegment(_ index: Int) {
+        let detail =
+            "the storage filter control chose segment \(index), which names no filter"
+        storageWindowLogger.error("\(detail)")
+        bugReports.report(operation: "choose a storage filter", detail: detail)
+        uiStore.showError(
+            DisplayError(
+                line: localizedCoreString("core.error.category.internal")
+            )
+        )
+    }
+
     public var body: some View {
         HSplitView {
             releaseList
@@ -98,9 +117,12 @@ public struct MacStorageWindow<Inspector: View>: View {
         .windowBackground()
         .modifier(
             MacStorageToolbar(
-                filter: $filter,
-                search: $search,
-                inspectorPresented: $inspectorPresented
+                controls: .active(
+                    filter: $filter,
+                    search: $search,
+                    inspectorPresented: $inspectorPresented,
+                    unknownSegment: reportUnknownSegment
+                )
             )
         )
         .onAppear {
