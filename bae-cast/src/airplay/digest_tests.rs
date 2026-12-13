@@ -43,7 +43,7 @@ fn a_challenge_reads_and_answers_escaped_quotes_and_backslashes() {
 
 #[test]
 fn a_challenge_rejects_a_parameter_without_an_equals_sign() {
-    let header = r#"Digest realm="airplay", nonce="abc", extension"#;
+    let header = r#"Digest realm="airplay", nonce="abc", extension, algorithm=MD5"#;
     assert_eq!(DigestChallenge::from_header(header), None);
 }
 
@@ -78,6 +78,27 @@ fn a_challenge_followed_by_another_scheme_keeps_its_own_parameters() {
         DigestChallenge::from_header(header),
         Some(DigestChallenge { realm: "airplay".into(), nonce: "abc".into() })
     );
+}
+
+#[test]
+fn a_challenge_followed_by_a_bare_scheme_keeps_its_own_parameters() {
+    let header = r#"Digest realm="airplay", nonce="abc", Negotiate"#;
+    assert_eq!(
+        DigestChallenge::from_header(header),
+        Some(DigestChallenge { realm: "airplay".into(), nonce: "abc".into() })
+    );
+}
+
+#[test]
+fn a_challenge_followed_by_a_scheme_with_token_credentials_is_readable() {
+    let header = r#"Digest realm="airplay", nonce="abc", Negotiate YWJjZA=="#;
+    assert!(DigestChallenge::from_header(header).is_some());
+}
+
+#[test]
+fn a_challenge_rejects_malformed_trailing_credentials() {
+    let header = r#"Digest realm="airplay", nonce="abc", nonce abc:def"#;
+    assert_eq!(DigestChallenge::from_header(header), None);
 }
 
 /// The answer is RFC 2617's response without `qop` and with an empty

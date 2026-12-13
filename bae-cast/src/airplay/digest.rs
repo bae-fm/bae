@@ -7,7 +7,7 @@
 //! ":" uri))`, with an empty username and lowercase hex, except for a
 //! first-generation AirPort Express ([`DigestStyle::AirPortExpress`]).
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use md5::{Digest, Md5};
 
@@ -108,52 +108,19 @@ pub(crate) struct DigestChallenge {
 }
 
 impl DigestChallenge {
-    /// Read one Digest challenge from a WWW-Authenticate value. Missing
-    /// required parameters or malformed parameters make it unreadable.
+    /// Read a WWW-Authenticate value whose first challenge is Digest.
     pub(crate) fn from_header(value: &str) -> Option<Self> {
-        let (scheme, mut params) = value.trim_start_matches([' ', '\t']).split_once([' ', '\t'])?;
-        if !scheme.eq_ignore_ascii_case("Digest") {
+        let (mut challenge, mut rest) = read_challenge(value.trim_start_matches([' ', '\t', ',']))?;
+        if !challenge.scheme.eq_ignore_ascii_case("Digest") {
             return None;
         }
-        let mut realm = None;
-        let mut nonce = None;
-        let mut names = HashSet::new();
-        loop {
-            // HTTP lists permit recipients to ignore empty list elements.
-            params = params.trim_start_matches([' ', '\t', ',']);
-            if params.is_empty() {
-                break;
-            }
-            let (name, rest) = token(params);
-            if name.is_empty() {
-                return None;
-            }
-            let rest = rest.trim_start_matches([' ', '\t']);
-            let Some(value) = rest.strip_prefix('=') else {
-                // A token followed by space and credentials starts another
-                // scheme. A bare name here cannot supply a parameter value.
-                if !token(rest).0.is_empty() {
-                    break;
-                }
-                return None;
-            };
-            let name = name.to_ascii_lowercase();
-            let (value, rest) = parameter_value(value.trim_start_matches([' ', '\t']))?;
-            match name.as_str() {
-                "realm" => realm = Some(value),
-                "nonce" => nonce = Some(value),
-                _ => {}
-            }
-            if !names.insert(name) {
-                return None;
-            }
-            let rest = rest.trim_start_matches([' ', '\t']);
-            if rest.is_empty() {
-                break;
-            }
-            params = rest.strip_prefix(',')?;
+        while !rest.is_empty() {
+            (_, rest) = read_challenge(rest)?;
         }
-        Some(DigestChallenge { realm: realm?, nonce: nonce? })
+        Some(DigestChallenge {
+            realm: challenge.parameters.remove("realm")?,
+            nonce: challenge.parameters.remove("nonce")?,
+        })
     }
 
     /// The `Authorization` value that answers this challenge with `password`
@@ -176,6 +143,72 @@ impl DigestChallenge {
             quote(&self.realm), quote(&self.nonce), quote(uri)
         )
     }
+}
+
+struct Challenge<'a> {
+    scheme: &'a str,
+    parameters: HashMap<String, String>,
+}
+
+/// A scheme may stand alone, carry token68 credentials, or list parameters.
+/// RFC 9110 §11.3 describes these three forms.
+fn read_challenge(input: &str) -> Option<(Challenge<'_>, &str)> {
+    let (scheme, after_scheme) = token(input);
+    if scheme.is_empty() {
+        return None;
+    }
+    let (parameters, rest) = if let Some(rest) = next_list_item(after_scheme) {
+        (HashMap::new(), rest)
+    } else {
+        let credentials = after_scheme.strip_prefix([' ', '\t'])?.trim_start_matches([' ', '\t']);
+        if let Some(rest) = token68(credentials) {
+            (HashMap::new(), rest)
+        } else {
+            read_parameters(credentials)?
+        }
+    };
+    Some((Challenge { scheme, parameters }, rest))
+}
+
+/// A name followed by '=' belongs to this challenge. When the next item
+/// starts without '=', the caller reads it as another challenge.
+fn read_parameters(mut input: &str) -> Option<(HashMap<String, String>, &str)> {
+    let mut parameters = HashMap::new();
+    while !input.is_empty() {
+        let (name, rest) = token(input);
+        let Some(value) = rest.trim_start_matches([' ', '\t']).strip_prefix('=') else {
+            break;
+        };
+        if name.is_empty() {
+            return None;
+        }
+        let (value, rest) = parameter_value(value.trim_start_matches([' ', '\t']))?;
+        if parameters.insert(name.to_ascii_lowercase(), value).is_some() {
+            return None;
+        }
+        input = next_list_item(rest)?;
+    }
+    (!parameters.is_empty()).then_some((parameters, input))
+}
+
+fn token68(input: &str) -> Option<&str> {
+    let length = input
+        .bytes()
+        .take_while(|byte| byte.is_ascii_alphanumeric() || b"-._~+/".contains(byte))
+        .count();
+    if length == 0 {
+        return None;
+    }
+    next_list_item(input[length..].trim_start_matches('='))
+}
+
+fn next_list_item(input: &str) -> Option<&str> {
+    let input = input.trim_start_matches([' ', '\t']);
+    if input.is_empty() {
+        return Some(input);
+    }
+    // HTTP lists permit empty elements.
+    Some(input.strip_prefix(',')?.trim_start_matches([' ', '\t', ',']))
 }
 
 fn token(input: &str) -> (&str, &str) {
