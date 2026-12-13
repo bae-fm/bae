@@ -21401,7 +21401,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "識別されたら自動で読み込む"
+            "value" : "識別されたら自動で取り込む"
           }
         },
         "ko" : {
@@ -86208,7 +86208,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読み込みリストを読み取れませんでした"
+            "value" : "取り込みリストを読み取れませんでした"
           }
         },
         "ko" : {
@@ -102862,7 +102862,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読み込み時にあった場所にファイルを戻してから、再試行してください。"
+            "value" : "取り込み時にあった場所にファイルを戻してから、再試行してください。"
           }
         },
         "ko" : {
@@ -105076,7 +105076,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Osoba stratí prístup ku knižnici. Jej súkromná história a súkromné playlisty sa vymažú; čo zdieľala, zostane."
+            "value" : "Osoba stratí prístup ku knižnici. Jej súkromná história a súkromné zoznamy skladieb sa vymažú; čo zdieľala, zostane."
           }
         },
         "sv" : {
@@ -122688,7 +122688,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Playlist"
+            "value" : "Zoznam skladieb"
           }
         },
         "sv" : {
@@ -149926,7 +149926,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読み込み先"
+            "value" : "取り込み先"
           }
         },
         "ko" : {
@@ -176139,7 +176139,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ は読み込んだ場所にもうありません。"
+            "value" : "%@ は取り込んだ場所にもうありません。"
           }
         },
         "ko" : {
@@ -180127,7 +180127,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ は読み込み後に変更されました。"
+            "value" : "%@ は取り込み後に変更されました。"
           }
         },
         "ko" : {
@@ -184109,7 +184109,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このリリースにはこのファイルに一致するトラックがないため、ライブラリには追加されません。読み込むには、別のリリースを選んでください。"
+            "value" : "このリリースにはこのファイルに一致するトラックがないため、ライブラリには追加されません。取り込むには、別のリリースを選んでください。"
           }
         },
         "ko" : {
@@ -184283,7 +184283,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このリリースにはこれらのファイルに一致するトラックがないため、ライブラリには追加されません。読み込むには、別のリリースを選んでください。"
+            "value" : "このリリースにはこれらのファイルに一致するトラックがないため、ライブラリには追加されません。取り込むには、別のリリースを選んでください。"
           }
         },
         "ko" : {

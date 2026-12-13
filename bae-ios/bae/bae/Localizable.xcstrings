@@ -34418,7 +34418,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par album conserve les morceaux doux et forts d’un album tels que l’artiste les a réglés et égalise un album par rapport à un autre, et par piste égalise chaque piste, pour la lecture aléatoire et les playlists."
+            "value" : "Par album conserve les morceaux doux et forts d’un album tels que l’artiste les a réglés et égalise un album par rapport à un autre, et par piste égalise chaque piste, pour la lecture aléatoire et les listes de lecture."
           }
         },
         "he" : {
@@ -34496,7 +34496,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Podľa albumu zachová tiché a hlasné skladby albumu tak, ako ich nastavil umelec, a vyrovná jeden album voči druhému, podľa skladby vyrovná každú skladbu, pre náhodné prehrávanie a playlisty."
+            "value" : "Podľa albumu zachová tiché a hlasné skladby albumu tak, ako ich nastavil umelec, a vyrovná jeden album voči druhému, podľa skladby vyrovná každú skladbu, pre náhodné prehrávanie a zoznamy skladieb."
           }
         },
         "sv" : {
@@ -37603,7 +37603,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Playlist"
+            "value" : "Zoznam skladieb"
           }
         },
         "sv" : {
@@ -82614,7 +82614,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette personne perd l’accès à cette bibliothèque. Son historique et ses playlists privés sont supprimés ; ce qu’elle a partagé avec le foyer reste."
+            "value" : "Cette personne perd l’accès à cette bibliothèque. Son historique et ses listes de lecture privés sont supprimés ; ce qu’elle a partagé avec le foyer reste."
           }
         },
         "he" : {
@@ -82692,7 +82692,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stratí prístup k tejto knižnici. Súkromná história a playlisty sa odstránia; čo zdieľal s domácnosťou, zostane."
+            "value" : "Stratí prístup k tejto knižnici. Súkromná história a zoznamy skladieb sa odstránia; čo zdieľal s domácnosťou, zostane."
           }
         },
         "sv" : {

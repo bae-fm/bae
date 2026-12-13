@@ -143,7 +143,7 @@
     <string name="settings_loudness_off">Vypnuté</string>
     <string name="settings_loudness_track">Podľa skladby</string>
     <string name="settings_loudness_album">Podľa albumu</string>
-    <string name="settings_loudness_help">Podľa albumu zachová tiché a hlasné skladby albumu tak, ako ich nastavil umelec, a vyrovná jeden album voči druhému, podľa skladby vyrovná každú skladbu, pre náhodné prehrávanie a playlisty.</string>
+    <string name="settings_loudness_help">Podľa albumu zachová tiché a hlasné skladby albumu tak, ako ich nastavil umelec, a vyrovná jeden album voči druhému, podľa skladby vyrovná každú skladbu, pre náhodné prehrávanie a zoznamy skladieb.</string>
     <string name="settings_restore_on_launch">Obnoviť pri spustení</string>
     <string name="settings_restore_on_launch_help">Pri otvorení aplikácie obnoví skladbu, pozíciu, poradie a hlasitosť z poslednej relácie.</string>
     <string name="settings_playback">Prehrávanie</string>
@@ -384,7 +384,7 @@
     <string name="members_make_member">Nastaviť ako člena</string>
     <string name="members_remove_person">Odstrániť z knižnice</string>
     <string name="members_remove_person_confirm_title">Odstrániť osobu %1$s?</string>
-    <string name="members_remove_person_confirm_body">Stratí prístup k tejto knižnici. Súkromná história a playlisty sa odstránia; čo zdieľal s domácnosťou, zostane.</string>
+    <string name="members_remove_person_confirm_body">Stratí prístup k tejto knižnici. Súkromná história a zoznamy skladieb sa odstránia; čo zdieľal s domácnosťou, zostane.</string>
     <string name="device_state_removed">Odstránené</string>
     <string name="device_state_replaced">Nahradené</string>
     <plurals name="members_former_devices">
