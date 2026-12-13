@@ -24,6 +24,8 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
     private let library: @MainActor () -> MainAppMenuTarget?
     /// View ▸ Search's requests, which the title bar's field takes focus on.
     private let searchFocusRequests: PassthroughSubject<Void, Never>
+    /// Applies each change of the size limits that the content sends.
+    private var limitsSubscription: AnyCancellable?
 
     init(
         appDelegate: AppDelegate,
@@ -35,14 +37,14 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         self.library = library
         let searchFocusRequests = PassthroughSubject<Void, Never>()
         self.searchFocusRequests = searchFocusRequests
-        let limited = LimitedWindow()
+        let limitChanges = PassthroughSubject<MainWindowLimits, Never>()
         let limits = MainWindowRoot.windowLimits(of: appDelegate)
         super
             .init(
                 content: MainWindowRoot(
                     appDelegate: appDelegate,
                     searchFocusRequests: searchFocusRequests,
-                    showLimits: limited.show
+                    showLimits: { limitChanges.send($0) }
                 )
                 .stoppingAlignmentQuestions()
                 // The recorder reaches the root's own views and every
@@ -64,8 +66,10 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         // The content reaches under the title bar, which shows only the
         // window buttons.
         window.showOnlyWindowButtons()
-        limited.window = window
-        limits.apply(to: window)
+        apply(limits)
+        limitsSubscription = limitChanges.sink { [unowned self] limits in
+            apply(limits)
+        }
         // The window has no title; AppKit's default is "Untitled".
         window.title = ""
         window.identifier = ErrorAlertWindow.main.identifier
@@ -330,13 +334,12 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
     }
 }
 
-/// The primary window, which takes the size limits of what its content
-/// shows as they change.
-@MainActor
-private final class LimitedWindow {
-    weak var window: NSWindow?
-
-    func show(_ limits: MainWindowLimits) {
-        window.map(limits.apply(to:))
+extension MainWindowController {
+    /// Gives the window the size limits of what its content shows.
+    private func apply(_ limits: MainWindowLimits) {
+        guard let window else {
+            preconditionFailure("the primary window controller has its window")
+        }
+        limits.apply(to: window)
     }
 }
