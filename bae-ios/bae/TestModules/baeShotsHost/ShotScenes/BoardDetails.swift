@@ -10,6 +10,15 @@ enum BoardDetails {
     /// them.
     static func releaseDetails(credits: Bool = true) -> BridgeReleaseDetails {
         let album = BoardAlbum.lowTideHours
+        let edition = BridgeFactLine(
+            separator: .localized(key: "core.audio.list_separator"),
+            terms: [
+                .labels(labels: [
+                    BridgeEditionLabel(name: "Harbor Records", catalogNumbers: ["HR-1042"])
+                ]),
+                .worded(label: .localized(key: "core.pressing.country.us")),
+            ]
+        )
         return BridgeReleaseDetails(
             releaseId: album.shownRelease.id,
             albumId: album.album.id,
@@ -18,13 +27,35 @@ enum BoardDetails {
             cover: nil,
             head: BridgeReleaseHead(
                 year: nil,
-                editionYear: nil,
-                edition: nil,
-                copy: nil,
-                audio: nil,
-                catalogs: []
+                edition: edition,
+                phoneEdition: edition,
+                copy: BridgeCopyLine(
+                    medium: line(["CD"]),
+                    length: .minutesOnly(minutes: 52)
+                ),
+                audio: .uniform(
+                    descriptor: BridgeSourceAudioDescriptor(
+                        layout: .file,
+                        format: BridgeAudioFormat(
+                            codec: "FLAC",
+                            sampleRateHz: 44_100,
+                            bitsPerSample: 16,
+                            bitrateKbps: nil,
+                            channels: 2
+                        )
+                    )
+                ),
+                catalogs: [
+                    BridgeReleaseRecord(
+                        catalog: .musicBrainz,
+                        url: url("https://example.com/musicbrainz/low-tide-hours")
+                    ),
+                    BridgeReleaseRecord(
+                        catalog: .discogs,
+                        url: url("https://example.com/discogs/low-tide-hours")
+                    ),
+                ]
             ),
-            releaseSections: releaseSections,
             creditSections: credits ? creditSections : []
         )
     }
@@ -67,47 +98,6 @@ enum BoardDetails {
                 ),
             ]
         )
-    }
-
-    private static var releaseSections: [BridgeReleaseSection] {
-        [
-            .release(
-                facts: [
-                    .label(line: line(["Harbor Records"])),
-                    .catalogNumber(line: line(["HR-1042"])),
-                    .country(line: line(["US"])),
-                    .released(year: 1992),
-                    .medium(line: line(["CD"])),
-                    .length(duration: .minutesOnly(minutes: 52)),
-                    .audio(
-                        audio: .uniform(
-                            descriptor: BridgeSourceAudioDescriptor(
-                                layout: .file,
-                                format: BridgeAudioFormat(
-                                    codec: "FLAC",
-                                    sampleRateHz: 44_100,
-                                    bitsPerSample: 16,
-                                    bitrateKbps: nil,
-                                    channels: 2
-                                )
-                            )
-                        )
-                    ),
-                ]
-            ),
-            .catalogs(
-                records: [
-                    BridgeReleaseRecord(
-                        catalog: .musicBrainz,
-                        url: url("https://example.com/musicbrainz/low-tide-hours")
-                    ),
-                    BridgeReleaseRecord(
-                        catalog: .discogs,
-                        url: url("https://example.com/discogs/low-tide-hours")
-                    ),
-                ]
-            ),
-        ]
     }
 
     private static var creditSections: [BridgeCreditsSection] {

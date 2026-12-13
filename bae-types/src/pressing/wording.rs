@@ -2,7 +2,9 @@
 //! worded through the string catalog or printed as it is, and the parts of a
 //! line that a surface joins.
 
-use super::{EditionLabel, MediaCount, Medium};
+use super::{
+    DiscogsDetail, EditionLabel, MediaCount, Medium, Packaging, Region, ReleaseArea, ReleaseStatus,
+};
 
 /// How a surface words one vocabulary value: through its string catalog, or
 /// as the term is printed — a proper name, a size, a file type — which reads
@@ -109,5 +111,72 @@ pub fn media_terms(media: &[MediaCount]) -> Vec<FactTerm> {
                 count => FactTerm::Counted { count, label },
             }
         })
+        .collect()
+}
+
+/// The year, paired labels and numbers, and area, in edition line order.
+pub fn edition_terms(
+    year: Option<FactTerm>,
+    labels: Vec<EditionLabel>,
+    area: Option<FactTerm>,
+) -> Vec<FactTerm> {
+    let labels = (!labels.is_empty()).then_some(FactTerm::Labels { labels });
+    year.into_iter().chain(labels).chain(area).collect()
+}
+
+/// The country or region in an edition line.
+pub fn area_term(area: ReleaseArea) -> FactTerm {
+    match area {
+        ReleaseArea::Country(country) => country_term(country.code().to_owned()),
+        ReleaseArea::Region(region) => FactTerm::Worded { label: localized(&region_key(region)) },
+    }
+}
+
+/// The short name for the US or UK, or a country code the app localizes.
+pub fn country_term(code: String) -> FactTerm {
+    let key = match code.as_str() {
+        "US" => "core.pressing.country.us",
+        "GB" => "core.pressing.country.uk",
+        _ => return FactTerm::Country { code },
+    };
+    FactTerm::Worded { label: localized(key) }
+}
+
+pub fn region_key(region: Region) -> String {
+    format!("core.pressing.region.{}", region.key())
+}
+
+pub fn status_key(status: ReleaseStatus) -> String {
+    format!("core.pressing.status.{}", status.key())
+}
+
+pub fn packaging_key(packaging: Packaging) -> String {
+    format!("core.pressing.packaging.{}", packaging.key())
+}
+
+/// The label the catalog or Discogs gives a pressing detail.
+pub fn discogs_detail_label(detail: DiscogsDetail) -> TermLabel {
+    match detail.wording() {
+        super::discogs_detail::Wording::Word => {
+            localized(&format!("core.pressing.discogs.{}", detail.key()))
+        }
+        super::discogs_detail::Wording::Term => verbatim(detail.term()),
+    }
+}
+
+/// The named status, packaging and Discogs details in display order.
+pub fn pressing_details(
+    status: Option<ReleaseStatus>,
+    packaging: Option<Packaging>,
+    details: impl IntoIterator<Item = DiscogsDetail>,
+) -> Vec<FactTerm> {
+    let status =
+        status.filter(|status| status.is_named()).map(|status| localized(&status_key(status)));
+    let packaging = packaging.map(|packaging| localized(&packaging_key(packaging)));
+    status
+        .into_iter()
+        .chain(packaging)
+        .chain(details.into_iter().map(discogs_detail_label))
+        .map(|label| FactTerm::Worded { label })
         .collect()
 }

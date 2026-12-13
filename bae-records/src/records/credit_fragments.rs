@@ -68,8 +68,8 @@ impl WorkComposerNames {
     }
 }
 
-// The credits the details of the releases `of_releases` names list, each with
-// the release it is on: the release's own (`part` 0), each track's own, and the credits in a role other
+// The credits the details of the releases `of_releases` names list: each release's
+// own (`part` 0), each track's own, and the credits in a role other
 // than a writing one (a work's writing credits are its composers, named with
 // the work) of the works each track performs (`part` 1). `kind` is 0 for a
 // track's own credits and 1 for a work's, and `track_position` and the two
@@ -80,7 +80,6 @@ coven::fragment!(
     ReleaseCreditLines
     with of_releases(id TEXT)
     {
-        release_id: sql,
         part: sql,
         track_id: sql,
         track_position: sql,
@@ -95,7 +94,7 @@ coven::fragment!(
         qualifiers: sql
     },
     r#"
-    SELECT credit.release_id AS release_id, 0 AS part, NULL AS track_id,
+    SELECT 0 AS part, NULL AS track_id,
            0 AS track_position, 0 AS kind, credit.position AS first_position,
            0 AS second_position, credit.id AS credit_id, shown.id AS person_id,
            COALESCE(printed.name, shown.name) AS printed, credit.role AS role,
@@ -108,7 +107,7 @@ coven::fragment!(
     LEFT JOIN person_names AS printed
            ON printed.person_id = credit.person_id AND printed.name_key = credit.credit_key
     UNION ALL
-    SELECT track.release_id, 1, credit.track_id, track.position, 0, credit.position, 0,
+    SELECT 1, credit.track_id, track.position, 0, credit.position, 0,
            credit.id, shown.id, COALESCE(printed.name, shown.name), credit.role,
            credit.role_words, credit.qualifiers
     FROM of_releases
@@ -120,7 +119,7 @@ coven::fragment!(
     LEFT JOIN person_names AS printed
            ON printed.person_id = credit.person_id AND printed.name_key = credit.credit_key
     UNION ALL
-    SELECT track.release_id, 1, performed.track_id, track.position, 1, performed.position,
+    SELECT 1, performed.track_id, track.position, 1, performed.position,
            credit.position, credit.id, shown.id, COALESCE(printed.name, shown.name),
            credit.role, credit.role_words, credit.qualifiers
     FROM of_releases
@@ -254,5 +253,17 @@ coven::fragment!(
                                     WHERE sections.section <> 'other')),
         placed: (SELECT NULL, NULL, NULL, NULL, NULL WHERE 0),
         pages: (SELECT * FROM pages)) AS grouped
+"#
+);
+
+// The release's credit rows without any page or picture data from the views.
+#[cfg(test)]
+coven::read!(
+    CreditRowsOf(release: String) { credit_rows: String },
+    r#"
+    SELECT credits.credit_rows
+    FROM @crate::records::credit_fragments::ReleaseCredits(
+        release: :release,
+        pages: (SELECT NULL, NULL, NULL WHERE 0)) AS credits
 "#
 );

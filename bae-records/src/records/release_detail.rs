@@ -98,12 +98,22 @@ impl ReleaseDetail {
 }
 
 // What a release's Details state of the release itself, a row for each
-// release: its row's columns, how long its tracks play, the audio of its
+// release: its pressing facts, how long its tracks play, the audio of its
 // files, its records and its cover.
 coven::fragment!(
-    ReleasePressing complete { audio_summary: Option<String> },
+    ReleasePressing complete {
+        year: Option<i32>,
+        labels: String,
+        media: String,
+        discogs_details: String,
+        audio_summary: Option<String>,
+        records: String,
+        cover_version: Option<String>,
+    },
     r#"
-    SELECT rel.id AS pressing_release_id, held.*,
+    SELECT rel.id AS pressing_release_id, held.album_id, held.year, held.country,
+           held.region, held.status, held.packaging, held.labels, held.media,
+           held.discogs_details,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
                AS total_duration,
            (SELECT summed.files_audio
@@ -115,8 +125,7 @@ coven::fragment!(
                                file.source_audio_bitrate_kbps, file.source_audio_channels
                         FROM release_files AS file
                         WHERE file.release_id = rel.id)) AS summed) AS audio_summary,
-           described.*,
-           cover.*
+           described.records, cover.version AS cover_version
     FROM releases AS rel
     JOIN @crate::records::read::ReleaseColumns AS held ON held.columns_release_id = rel.id
     JOIN @crate::records::fragments::ReleaseRecords AS described
@@ -124,6 +133,44 @@ coven::fragment!(
     LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = rel.id
 "#
 );
+
+/// The release facts needed to word a Details header.
+pub struct DbReleasePressing {
+    pub year: Option<i32>,
+    pub labels: Vec<bae_types::pressing::ReleaseLabel>,
+    pub facts: bae_types::pressing::PressingFacts,
+    pub duration_ms: u64,
+    pub audio: Option<crate::source_audio::SourceAudioSummary>,
+    pub catalogs: Vec<bae_catalogs::records::ReleaseRecord>,
+}
+
+impl ReleasePressing {
+    /// Decode the stored release facts.
+    pub fn decoded(self) -> Result<DbReleasePressing, DbError> {
+        let facts = super::pressing_columns::facts_of_columns(
+            self.country,
+            self.region,
+            self.status.as_deref(),
+            self.packaging.as_deref(),
+            &self.discogs_details,
+            &self.media,
+        )?;
+        let audio = self
+            .audio_summary
+            .as_deref()
+            .map(crate::source_audio::SourceAudioSummary::of_stored_json)
+            .transpose()
+            .map_err(|reason| DbError::unreadable("a release's audio", reason))?;
+        Ok(DbReleasePressing {
+            year: self.year,
+            labels: super::pressing_columns::labels_of_json(&self.labels)?,
+            facts,
+            duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
+            audio,
+            catalogs: super::read::records_of_json(&self.records)?,
+        })
+    }
+}
 
 // What the album page shows of the release it shows, a row for each release:
 // its row's columns, how long its tracks play, its number in its album, how
@@ -442,3 +489,7 @@ coven::read!(
 #[cfg(test)]
 #[path = "release_detail_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "release_read_tests.rs"]
+mod release_read_tests;

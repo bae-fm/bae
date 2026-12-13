@@ -34,7 +34,11 @@ pub use medium::{CdAudio, Medium};
 pub use packaging::Packaging;
 pub use stated_media::{StatedFormat, StatedMedia};
 pub use status::ReleaseStatus;
-pub use wording::{localized, media_terms, medium_label, verbatim, FactTerm, TermLabel};
+pub use wording::{
+    area_term, country_term, discogs_detail_label, edition_terms, localized, media_terms,
+    medium_label, packaging_key, pressing_details, region_key, status_key, verbatim, FactTerm,
+    TermLabel,
+};
 
 /// A closed vocabulary: an enum whose every variant has the key bae stores
 /// and serializes it as. The key never changes once written — it is what the

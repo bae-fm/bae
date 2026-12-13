@@ -5,10 +5,9 @@
 use super::{subscribe_release_details, subscribe_track_credits};
 use crate::types::{
     BridgeCoveredTracks, BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork,
-    BridgeNameLink, BridgeReleaseDetails, BridgeReleaseFact, BridgeReleaseSection,
-    BridgeTrackCredits, BridgeWorksHeading,
+    BridgeNameLink, BridgeReleaseDetails, BridgeTrackCredits, BridgeWorksHeading,
 };
-use bae_bridge_shared::BridgePersonLink;
+use bae_bridge_shared::{BridgeFactTerm, BridgePersonLink, BridgeTermLabel};
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::long_release::{write_long_release, MANY_CREDITS_RELEASE};
@@ -215,12 +214,12 @@ async fn every_name_links_to_a_page() {
     let BridgeCreditsSection::Musicians { credits: musicians } = &details.credit_sections[0] else {
         panic!("the first section is Musicians");
     };
-    assert_eq!(musicians[0].people[0].link, BridgePersonLink::Artist { id: id(PIA) });
+    assert_eq!(musicians[0].people[0].link, Some(BridgePersonLink::Artist { id: id(PIA) }));
     let BridgeCreditsSection::Production { credits: production } = &details.credit_sections[2]
     else {
         panic!("the third section is Production");
     };
-    assert_eq!(production[0].people[0].link, BridgePersonLink::Artist { id: id(PRO) });
+    assert_eq!(production[0].people[0].link, Some(BridgePersonLink::Artist { id: id(PRO) }));
     let BridgeCreditsSection::Works { works, .. } = &details.credit_sections[1] else {
         panic!("the second section is Works");
     };
@@ -228,7 +227,7 @@ async fn every_name_links_to_a_page() {
         works[0].composers.as_ref().unwrap().people,
         vec![BridgeNameLink {
             name: "Com Poser".to_string(),
-            link: BridgePersonLink::Composer { id: id(COM) },
+            link: Some(BridgePersonLink::Composer { id: id(COM) }),
             picture: None,
         }]
     );
@@ -406,8 +405,8 @@ async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
             pressing.facts.area = Some(ReleaseArea::Country(
                 bae_types::pressing::Country::from_code("US").expect("a country code"),
             ));
-            pressing.facts.media = vec![MediaCount { medium: Medium::Cd, count: 1 }];
-            pressing.facts.status = Some(ReleaseStatus::Official);
+            pressing.facts.media = vec![MediaCount { medium: Medium::Cd, count: 2 }];
+            pressing.facts.status = Some(ReleaseStatus::Promotion);
         })
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
@@ -421,65 +420,29 @@ async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
         details.artist_line.names.iter().map(|credited| credited.link.clone()).collect::<Vec<_>>(),
         vec![Some(BridgePersonLink::Artist { id: id(PIA) })]
     );
-    let [BridgeReleaseSection::Release { facts }] = details.release_sections.as_slice() else {
-        panic!("only Release has rows: {:?}", details.release_sections);
-    };
-    let kinds: Vec<&str> = facts
-        .iter()
-        .map(|fact| match fact {
-            BridgeReleaseFact::Label { .. } => "label",
-            BridgeReleaseFact::CatalogNumber { .. } => "catalog number",
-            BridgeReleaseFact::Country { .. } => "country",
-            BridgeReleaseFact::Released { .. } => "released",
-            BridgeReleaseFact::Medium { .. } => "medium",
-            BridgeReleaseFact::Length { .. } => "length",
-            BridgeReleaseFact::Audio { .. } => "audio",
-        })
-        .collect();
-    assert_eq!(kinds, vec!["label", "catalog number", "country", "released", "medium", "length"]);
-    assert_eq!(line_texts(&facts[0]), ["Label One", "Label Two"]);
-    assert_eq!(line_texts(&facts[1]), ["CAT-1"]);
-    assert!(matches!(facts[3], BridgeReleaseFact::Released { year: 2001 }));
-}
-
-/// The words of a fact that is a line of names.
-fn line_texts(fact: &BridgeReleaseFact) -> Vec<String> {
-    let (BridgeReleaseFact::Label { line } | BridgeReleaseFact::CatalogNumber { line }) = fact
-    else {
-        panic!("{fact:?} is no line of names");
-    };
-    line.terms
-        .iter()
-        .map(|term| match term {
-            bae_bridge_shared::BridgeFactTerm::Worded {
-                label: bae_bridge_shared::BridgeTermLabel::Verbatim { text },
-            } => text.clone(),
-            other => panic!("{other:?} is no name"),
-        })
-        .collect()
-}
-
-/// A release that states nothing shows the album's year, and no Release,
-/// Catalogs section beyond what it has.
-#[tokio::test]
-async fn a_release_that_states_no_year_shows_the_albums() {
-    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    fixture().write(&bae_records::test_fixtures::test_records(&db)).await;
-
-    let details = details_of(&db).await;
-    let [BridgeReleaseSection::Release { facts }] = details.release_sections.as_slice() else {
-        panic!("only Release has rows: {:?}", details.release_sections);
-    };
-    assert!(facts.iter().any(|fact| matches!(fact, BridgeReleaseFact::Released { year: 1992 })));
-    assert!(!facts.iter().any(|fact| matches!(
-        fact,
-        BridgeReleaseFact::Label { .. }
-            | BridgeReleaseFact::CatalogNumber { .. }
-            | BridgeReleaseFact::Country { .. }
-            | BridgeReleaseFact::Medium { .. }
-            | BridgeReleaseFact::Audio { .. }
-    )));
-    assert!(details.credit_sections.is_empty());
+    assert_eq!(details.head.year, Some(2001));
+    let edition = details.head.edition.expect("the edition line");
+    assert!(matches!(
+        edition.terms.as_slice(),
+        [BridgeFactTerm::Labels { .. }, BridgeFactTerm::Worded { label: BridgeTermLabel::Localized { key } }]
+            if key == "core.pressing.country.us"
+    ));
+    let copy = details.head.copy.expect("the copy line");
+    let medium = copy.medium.expect("the medium");
+    assert_eq!(
+        medium.terms,
+        [
+            BridgeFactTerm::Counted {
+                count: 2,
+                label: BridgeTermLabel::Verbatim { text: "CD".into() }
+            },
+            BridgeFactTerm::Worded {
+                label: BridgeTermLabel::Localized { key: "core.pressing.status.promotion".into() },
+            },
+        ]
+    );
+    assert!(copy.length.is_some());
+    assert!(details.head.audio.is_none());
 }
 
 /// A release or a track the library does not hold has no Details or Credits.
@@ -505,13 +468,13 @@ async fn details_carry_the_releases_own_cover() {
     assert_eq!((cover.id, cover.version), (release(), version));
 }
 
-/// A name carries the main picture of the artist it names.
+/// A musician carries their picture even when neither library list shows them.
 #[tokio::test]
-async fn a_name_carries_the_artists_main_picture() {
+async fn a_musician_carries_their_picture_without_an_artist_listing() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
     fixture()
-        .release_role(&id(41), &release(), &id(PIA), (Catalog::MusicBrainz, performer()))
+        .release_role(&id(41), &release(), &id(SAM), (Catalog::MusicBrainz, performer()))
         .write(&records)
         .await;
     let musician = |details: &BridgeReleaseDetails| {
@@ -524,12 +487,47 @@ async fn a_name_carries_the_artists_main_picture() {
 
     let version = bae_records::test_fixtures::live_query::write_person_image(
         &records,
-        &id(PIA),
+        &id(SAM),
         "artist image bytes",
     )
     .await;
     let picture = musician(&details_of(&db).await).picture.expect("the artist's picture");
-    assert_eq!((picture.id, picture.version), (id(PIA), version));
+    assert_eq!((picture.id, picture.version), (id(SAM), version));
+}
+
+#[tokio::test]
+async fn the_edition_line_keeps_each_label_with_its_own_numbers() {
+    use bae_types::pressing::{EditionLabel, FactTerm};
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    fixture()
+        .edit(|rows| {
+            rows.releases[0].pressing.typed.labels = vec![
+                ReleaseLabel::of(Some("Label One"), Some("ONE-1")),
+                ReleaseLabel::of(None, Some("FREE-1")),
+                ReleaseLabel::of(Some("Label Two"), Some("TWO-1")),
+                ReleaseLabel::of(Some("Label One"), Some("ONE-2")),
+            ];
+        })
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+
+    let edition = details_of(&db).await.head.edition.expect("the edition line");
+    assert_eq!(
+        edition.terms,
+        [FactTerm::Labels {
+            labels: vec![
+                EditionLabel {
+                    name: Some("Label One".into()),
+                    catalog_numbers: vec!["ONE-1".into(), "ONE-2".into()],
+                },
+                EditionLabel { name: None, catalog_numbers: vec!["FREE-1".into()] },
+                EditionLabel {
+                    name: Some("Label Two".into()),
+                    catalog_numbers: vec!["TWO-1".into()],
+                },
+            ],
+        }]
+    );
 }
 
 /// The head says what the release states, and has no line for a line it
@@ -537,10 +535,14 @@ async fn a_name_carries_the_artists_main_picture() {
 #[tokio::test]
 async fn the_head_has_a_line_only_when_the_release_states_a_value_of_it() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    fixture().write(&bae_records::test_fixtures::test_records(&db)).await;
+    fixture()
+        .edit(|rows| rows.releases[0].pressing.facts.status = Some(ReleaseStatus::Official))
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
     let head = details_of(&db).await.head;
     assert_eq!(head.year, Some(1992));
-    assert!(head.edition.is_none() && head.audio.is_none());
+    assert!(head.edition.is_none() && head.phone_edition.is_none() && head.audio.is_none());
+    assert!(head.copy.expect("the copy line").medium.is_none());
     assert!(head.catalogs.is_empty());
 }
 
@@ -553,7 +555,12 @@ async fn the_edition_line_has_the_releases_own_year_when_it_is_not_the_albums() 
         .edit(|rows| rows.releases[0].pressing.typed.year = Some(2001))
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
-    assert_eq!(details_of(&db).await.head.edition_year, Some(2001));
+    let head = details_of(&db).await.head;
+    assert!(head.edition.is_none());
+    assert_eq!(
+        head.phone_edition.expect("the phone edition line").terms,
+        [BridgeFactTerm::Year { year: 2001 }]
+    );
 }
 
 /// The edition line leaves out a year that is the album's.
@@ -564,7 +571,7 @@ async fn the_edition_line_leaves_out_a_year_that_is_the_albums() {
         .edit(|rows| rows.releases[0].pressing.typed.year = Some(1992))
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
-    assert_eq!(details_of(&db).await.head.edition_year, None);
+    assert_eq!(details_of(&db).await.head.phone_edition, None);
 }
 
 /// A credit row draws the picture of the first of its people who has one.

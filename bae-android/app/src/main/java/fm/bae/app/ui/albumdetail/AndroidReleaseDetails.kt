@@ -23,7 +23,6 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.SiteLinkRow
 import fm.bae.app.ui.credits.DetailsOpens
 import fm.bae.app.ui.work.countsLayout
-import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseHead
 import uniffi.bae_bridge.bridgeAudioChannelsKey
@@ -100,19 +99,11 @@ private fun BridgeReleaseHead.lines(
     audioChannelsKey: (Long) -> String?,
 ): List<String> {
     val separator = context.factSeparator()
-    val edition =
-        listOfNotNull(
-            editionYear?.let(context::yearText),
-            listOfNotNull(edition?.label, edition?.catalogNumber)
-                .joinToString(" ") { line -> line.text(context) }
-                .ifEmpty { null },
-            edition?.country?.text(context),
-        ).joinToString(separator)
     val copy =
         copy?.let {
             listOfNotNull(it.medium?.text(context), it.length?.let(context::durationUnitsText)).joinToString(separator)
         }
-    return listOfNotNull(edition, copy, audio?.text(context, audioChannelsKey)).filter { it.isNotEmpty() }
+    return listOfNotNull(phoneEdition?.text(context), copy, audio?.text(context, audioChannelsKey))
 }
 
 @Composable

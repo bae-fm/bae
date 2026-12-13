@@ -23,8 +23,15 @@ public struct MacNameText: View {
     }
 
     public var body: some View {
-        MacLinkText(text: person.name, tint: linkTint) { onOpen(person.link) }
-            .countsLayout(countsBody)
+        Group {
+            if let link = person.link {
+                MacLinkText(text: person.name, tint: linkTint) { onOpen(link) }
+            }
+            else {
+                Text(verbatim: person.name)
+            }
+        }
+        .countsLayout(countsBody)
     }
 }
 

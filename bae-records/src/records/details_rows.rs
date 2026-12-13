@@ -26,7 +26,7 @@ pub struct DbNamedPerson {
     /// `None` when the library has no page for the artist.
     pub page: Option<DbPersonPage>,
     /// The version of the artist's main picture; `None` when the library has
-    /// no page for the artist or the artist has no picture.
+    /// no picture for the artist or the row shows text only.
     pub picture_version: Option<String>,
 }
 
@@ -72,6 +72,8 @@ pub struct DbDetailsWork {
     pub title: String,
     /// How many works it is a part of, among those listed.
     pub depth: u32,
+    /// The work this row opens, its listed parent for a part.
+    pub page_work_id: String,
     pub composers: Vec<DbNamedPerson>,
     /// The tracks that perform it, in playing order; empty when they are
     /// every track.
@@ -117,6 +119,7 @@ struct WorkJson {
     work_id: String,
     title: String,
     depth: u32,
+    page_work_id: String,
     composers: Vec<NamedPersonJson>,
     tracks: Vec<PlaceJson>,
 }
@@ -223,6 +226,7 @@ pub fn details_works_of_json(json: &str) -> Result<Vec<DbDetailsWork>, DbError> 
                 work_id: work.work_id,
                 title: work.title,
                 depth: work.depth,
+                page_work_id: work.page_work_id,
                 composers: persons_of(DOCUMENT, work.composers)?,
                 tracks: runs_of(&places_of(DOCUMENT, work.tracks)?),
             })

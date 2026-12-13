@@ -14,7 +14,6 @@ import uniffi.bae_bridge.BridgeCoveredTracks
 import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit
 import uniffi.bae_bridge.BridgeDetailsWork
-import uniffi.bae_bridge.BridgeEditionLine
 import uniffi.bae_bridge.BridgeFactLine
 import uniffi.bae_bridge.BridgeNameLink
 import uniffi.bae_bridge.BridgePeopleLine
@@ -27,6 +26,7 @@ import uniffi.bae_bridge_shared.BridgeAudioFormat
 import uniffi.bae_bridge_shared.BridgeCatalog
 import uniffi.bae_bridge_shared.BridgeCreditRole
 import uniffi.bae_bridge_shared.BridgeDurationUnits
+import uniffi.bae_bridge_shared.BridgeEditionLabel
 import uniffi.bae_bridge_shared.BridgeFactTerm
 import uniffi.bae_bridge_shared.BridgePersonLink
 import uniffi.bae_bridge_shared.BridgeReleaseRecord
@@ -139,6 +139,14 @@ private fun line(
 internal fun releaseDetails(): BridgeReleaseDetails {
     val detail = boardAlbum()
     val flac = BridgeAudioFormat(codec = "FLAC", sampleRateHz = 44_100, bitsPerSample = 16, bitrateKbps = null, channels = 2)
+    val edition =
+        BridgeFactLine(
+            BridgeTermLabel.Localized("core.audio.list_separator"),
+            listOf(
+                BridgeFactTerm.Labels(listOf(BridgeEditionLabel("Harbor Records", listOf("HR-1042")))),
+                BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.country.us")),
+            ),
+        )
     return BridgeReleaseDetails(
         releaseId = detail.shownRelease.id,
         albumId = detail.album.id,
@@ -148,13 +156,8 @@ internal fun releaseDetails(): BridgeReleaseDetails {
         head =
             BridgeReleaseHead(
                 year = 1992,
-                editionYear = null,
-                edition =
-                    BridgeEditionLine(
-                        label = line("core.label.list_separator", "Harbor Records"),
-                        catalogNumber = line("core.label.list_separator", "HR-1042"),
-                        country = line("core.audio.list_separator", "US"),
-                    ),
+                edition = edition,
+                phoneEdition = edition,
                 copy =
                     BridgeCopyLine(
                         medium = line("core.audio.list_separator", "CD"),
@@ -168,7 +171,6 @@ internal fun releaseDetails(): BridgeReleaseDetails {
                         BridgeReleaseRecord(BridgeCatalog.DISCOGS, Uri.parse("https://example.com/discogs")),
                     ),
             ),
-        releaseSections = emptyList(),
         creditSections = emptyList(),
     )
 }

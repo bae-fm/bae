@@ -8,32 +8,12 @@ extension BridgeReleaseDetails {
     /// country), the copy line (the medium and its length) and the audio line,
     /// each left out when the release states none of its values.
     var lines: [String] {
-        var label: String?
-        var catalogNumber: String?
-        var country: String?
-        var medium: String?
-        var length: String?
-        var audio: String?
-        for case .release(let facts) in releaseSections {
-            for fact in facts {
-                switch fact {
-                case .label(let line): label = line.text
-                case .catalogNumber(let line): catalogNumber = line.text
-                case .country(let line): country = line.text
-                case .medium(let line): medium = line.text
-                case .length(let duration): length = duration.text
-                case .audio(let summary): audio = summary.text
-                case .released: break
-                }
-            }
-        }
-        let edition = [label, catalogNumber].compactMap { $0 }.joined(separator: " ")
-        return [
-            FactList.joined([edition, country].compactMap { $0 }.filter { !$0.isEmpty }),
-            FactList.joined([medium, length].compactMap { $0 }),
-            audio ?? "",
+        [
+            head.phoneEdition?.text,
+            head.copy.map { FactList.joined([$0.medium?.text, $0.length?.text]) },
+            head.audio?.text,
         ]
-        .filter { !$0.isEmpty }
+        .compactMap { $0 }
     }
 
     /// The credits under the lines, each section with the rows it has, as
@@ -44,15 +24,12 @@ extension BridgeReleaseDetails {
 
     /// One link for each catalog that describes the release.
     var links: [IosReleaseLink] {
-        releaseSections.flatMap { section -> [IosReleaseLink] in
-            guard case .catalogs(let records) = section else { return [] }
-            return records.map {
-                IosReleaseLink(
-                    name: bridgeCatalogName(catalog: $0.catalog),
-                    site: bridgeCatalogSite(catalog: $0.catalog),
-                    url: $0.url
-                )
-            }
+        head.catalogs.map {
+            IosReleaseLink(
+                name: bridgeCatalogName(catalog: $0.catalog),
+                site: bridgeCatalogSite(catalog: $0.catalog),
+                url: $0.url
+            )
         }
     }
 }

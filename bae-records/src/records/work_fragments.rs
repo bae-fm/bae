@@ -6,13 +6,12 @@
 // order of its first credit, with the page `pages` gives it (none when it has no
 // row there). `[]` for a work with no composer.
 coven::fragment!(
-    WorkComposerPeople on works with pages(person_id TEXT, page TEXT, picture TEXT) { composers: sql },
+    WorkComposerPeople on works with pages(person_id TEXT, page TEXT) { composers: sql },
     r#"
     SELECT COALESCE((
         SELECT json_group_array(json_object(
                    'id', composer.id, 'name', composer.name,
-                   'page', (SELECT page.page FROM pages AS page WHERE page.person_id = composer.id),
-                   'picture', (SELECT page.picture FROM pages AS page WHERE page.person_id = composer.id))
+                   'page', (SELECT page.page FROM pages AS page WHERE page.person_id = composer.id))
                    ORDER BY composer.position)
         FROM (
             SELECT shown.id, shown.name, MIN(writing.position) AS position
@@ -35,7 +34,7 @@ coven::fragment!(
 // them, and none when they are every track: a work performed only through its
 // parts has none. Its composers are [`WorkComposerPeople`].
 coven::fragment!(
-    ReleaseWorks(release: String) with pages(person_id TEXT, page TEXT, picture TEXT)
+    ReleaseWorks(release: String) with pages(person_id TEXT, page TEXT)
     { work_rows: sql },
     r#"
     WITH RECURSIVE placed AS (
@@ -68,8 +67,8 @@ coven::fragment!(
         SELECT reach.ancestor_id, MIN(performed.track_position)
         FROM reach JOIN performed ON performed.work_id = reach.work_id
         GROUP BY reach.ancestor_id),
-    tree(work_id, depth, sort_path) AS (
-        SELECT listed.work_id, 0,
+    tree(work_id, page_work_id, depth, sort_path) AS (
+        SELECT listed.work_id, listed.work_id, 0,
                printf('%012d', first_track.track_position) || '/' || listed.work_id
         FROM listed
         JOIN first_track ON first_track.work_id = listed.work_id
@@ -77,7 +76,7 @@ coven::fragment!(
                           WHERE above.child_work_id = listed.work_id
                             AND above.parent_work_id IN (SELECT work_id FROM listed))
         UNION ALL
-        SELECT part.child_work_id, tree.depth + 1,
+        SELECT part.child_work_id, tree.work_id, tree.depth + 1,
                tree.sort_path || '/' || printf('%012d', part.position) || '/' || part.child_work_id
         FROM tree
         JOIN work_parts AS part ON part.parent_work_id = tree.work_id
@@ -85,6 +84,7 @@ coven::fragment!(
           AND instr(tree.sort_path, part.child_work_id) = 0)
     SELECT COALESCE(json_group_array(json_object(
                'work_id', work.id, 'title', work.title, 'depth', tree.depth,
+               'page_work_id', tree.page_work_id,
                'composers', json(@crate::records::work_fragments::WorkComposerPeople(
                    parent: work, pages: (SELECT * FROM pages))),
                'tracks', json(CASE WHEN covering.covers_all THEN '[]'
@@ -103,7 +103,7 @@ coven::fragment!(
 // The works a track performs, as a JSON array of rows in the order the track
 // performs them, each with its composers ([`WorkComposerPeople`]).
 coven::fragment!(
-    TrackWorkRows complete on tracks with pages(person_id TEXT, page TEXT, picture TEXT) { work_rows: String },
+    TrackWorkRows complete on tracks with pages(person_id TEXT, page TEXT) { work_rows: String },
     r#"
     SELECT COALESCE(json_group_array(json_object(
                'work_id', work.id, 'title', work.title,
@@ -132,7 +132,7 @@ coven::fragment!(
     JOIN @crate::records::credit_fragments::ReleaseCredits(
         release: :release, pages: (SELECT * FROM pages)) AS credited ON 1
     JOIN @crate::records::work_fragments::ReleaseWorks(
-        release: :release, pages: (SELECT * FROM pages)) AS worked ON 1
+        release: :release, pages: (SELECT person_id, page FROM pages)) AS worked ON 1
     WHERE rel.id = :release
 "#
 );
@@ -185,7 +185,7 @@ coven::fragment!(
            @crate::records::credit_fragments::TrackCreditsCovering(
                parent: track, pages: (SELECT * FROM pages)) AS credit_rows,
            @crate::records::work_fragments::TrackWorkRows(
-               parent: track, pages: (SELECT * FROM pages)) AS work_rows
+               parent: track, pages: (SELECT person_id, page FROM pages)) AS work_rows
     FROM tracks AS track
 "#
 );

@@ -52,13 +52,6 @@ extension ShotScene {
         )
     }
 
-    static func names(_ names: String...) -> BridgeFactLine {
-        BridgeFactLine(
-            separator: .localized(key: "core.label.list_separator"),
-            terms: names.map { .worded(label: .verbatim(text: $0)) }
-        )
-    }
-
     /// A release's Details with its facts and catalogs, and no credits or
     /// works.
     static func boardDetails() -> BridgeReleaseDetails {
@@ -70,9 +63,17 @@ extension ShotScene {
             packaging: nil,
             discogsDetails: []
         )
-        let country = BridgeFactLine(
+        let edition = BridgeFactLine(
             separator: .localized(key: "core.audio.list_separator"),
-            terms: bridgeEditionTerms(year: nil, labels: [], area: facts.area)
+            terms: [
+                .labels(labels: [
+                    BridgeEditionLabel(
+                        name: "Harbor Records",
+                        catalogNumbers: ["HR-1042"]
+                    )
+                ]),
+                .worded(label: .localized(key: "core.pressing.country.us")),
+            ]
         )
         let medium = BridgeFactLine(
             separator: .localized(key: "core.audio.list_separator"),
@@ -98,12 +99,8 @@ extension ShotScene {
             cover: detail.shownRelease.cover,
             head: BridgeReleaseHead(
                 year: 1992,
-                editionYear: nil,
-                edition: BridgeEditionLine(
-                    label: names("Harbor Records"),
-                    catalogNumber: names("HR-1042"),
-                    country: country
-                ),
+                edition: edition,
+                phoneEdition: edition,
                 copy: BridgeCopyLine(
                     medium: medium,
                     length: .minutesOnly(minutes: 52)
@@ -111,8 +108,6 @@ extension ShotScene {
                 audio: audio,
                 catalogs: catalogs
             ),
-            // The Mac sheet draws the head, and no file or phone section.
-            releaseSections: [],
             creditSections: []
         )
     }

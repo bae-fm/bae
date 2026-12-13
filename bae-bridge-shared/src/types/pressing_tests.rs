@@ -1,4 +1,5 @@
 use super::*;
+use bae_types::pressing::{localized, verbatim};
 
 fn japan_cd() -> BridgePressingFacts {
     BridgePressingFacts {

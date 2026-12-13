@@ -6,39 +6,27 @@
 //! and pick no fallback.
 
 use super::{BridgeCreditRole, BridgeImageRef, BridgeReleaseRecord};
-use crate::reads::release_details::StatedRelease;
 use bae_bridge_shared::BridgePersonLink;
-use bae_records::records::details_rows::{
-    DbDetailsCredit, DbDetailsWork, DbNamedPerson, DbPersonPage, DbTrackRun, DbTrackWork,
-};
+use bae_records::records::release_detail::ReleasePressing;
 use bae_store::DbError;
-use bae_types::credit_role::CreditSection;
-use bae_types::pressing::{localized, verbatim, PressingFacts, ReleaseArea, ReleaseLabel};
+use bae_views::credits_section::{
+    CoveredTracks, CreditsSection, DetailsCredit, DetailsWork, NameLink, PeopleLine, TrackRun,
+    WorksHeading,
+};
+use bae_views::release_head::{CopyLine, FactLine, ReleaseHead};
 
-/// A name a list shows. It opens the page of the person it names: every
-/// credited person has one, the artist's unless only the composer list shows
-/// them.
+/// A person's credited name and the page it opens, when the library has one.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeNameLink {
     pub name: String,
-    pub link: BridgePersonLink,
-    /// The person's main picture; `None` when they have none or no list shows
-    /// them.
+    pub link: Option<BridgePersonLink>,
+    /// The person's main picture, when the row shows one.
     pub picture: Option<BridgeImageRef>,
 }
 
-impl BridgeNameLink {
-    fn of(named: DbNamedPerson) -> Self {
-        let link = match named.page {
-            Some(DbPersonPage::Composer) => {
-                BridgePersonLink::Composer { id: named.person_id.clone() }
-            }
-            Some(DbPersonPage::Artist) | None => {
-                BridgePersonLink::Artist { id: named.person_id.clone() }
-            }
-        };
-        let picture = bae_records::person_image_ref(&named.person_id, named.picture_version);
-        Self { name: named.name, link, picture }
+impl From<NameLink> for BridgeNameLink {
+    fn from(value: NameLink) -> Self {
+        Self { name: value.name, link: value.link, picture: value.picture }
     }
 }
 
@@ -48,11 +36,9 @@ pub struct BridgePeopleLine {
     pub people: Vec<BridgeNameLink>,
 }
 
-impl BridgePeopleLine {
-    /// The names `people` hold, or `None` for none.
-    fn of(people: Vec<DbNamedPerson>) -> Option<Self> {
-        (!people.is_empty())
-            .then(|| Self { people: people.into_iter().map(BridgeNameLink::of).collect() })
+impl From<PeopleLine> for BridgePeopleLine {
+    fn from(value: PeopleLine) -> Self {
+        Self { people: value.people.into_iter().map(BridgeNameLink::from).collect() }
     }
 }
 
@@ -76,21 +62,19 @@ pub enum BridgeCoveredTracks {
     Runs { runs: Vec<BridgeTrackRun> },
 }
 
-impl BridgeCoveredTracks {
-    /// The tracks `runs` hold, or `None` for none: a row covering every track.
-    fn of(runs: Vec<DbTrackRun>) -> Option<Self> {
-        let mut runs: Vec<BridgeTrackRun> = runs
-            .into_iter()
-            .map(|run| BridgeTrackRun {
-                first: run.first.text(),
-                last: run.last.text(),
-                count: run.count,
-            })
-            .collect();
-        match runs.as_slice() {
-            [] => None,
-            [run] if run.count == 1 => Some(Self::One { position: runs.remove(0).first }),
-            _ => Some(Self::Runs { runs }),
+impl From<TrackRun> for BridgeTrackRun {
+    fn from(value: TrackRun) -> Self {
+        Self { first: value.first, last: value.last, count: value.count }
+    }
+}
+
+impl From<CoveredTracks> for BridgeCoveredTracks {
+    fn from(value: CoveredTracks) -> Self {
+        match value {
+            CoveredTracks::One { position } => Self::One { position },
+            CoveredTracks::Runs { runs } => {
+                Self::Runs { runs: runs.into_iter().map(BridgeTrackRun::from).collect() }
+            }
         }
     }
 }
@@ -107,17 +91,13 @@ pub struct BridgeDetailsCredit {
     pub tracks: Option<BridgeCoveredTracks>,
 }
 
-impl BridgeDetailsCredit {
-    fn of(credit: DbDetailsCredit) -> Self {
-        let tracks = BridgeCoveredTracks::of(credit.runs());
-        let people: Vec<BridgeNameLink> =
-            credit.people.into_iter().map(BridgeNameLink::of).collect();
+impl From<DetailsCredit> for BridgeDetailsCredit {
+    fn from(value: DetailsCredit) -> Self {
         Self {
-            role: BridgeCreditRole::from_core(credit.role),
-            // The picture of the first of the people who has one.
-            picture: people.iter().find_map(|person| person.picture.clone()),
-            people,
-            tracks,
+            role: BridgeCreditRole::from_core(value.role),
+            people: value.people.into_iter().map(BridgeNameLink::from).collect(),
+            picture: value.picture,
+            tracks: value.tracks.map(BridgeCoveredTracks::from),
         }
     }
 }
@@ -138,46 +118,15 @@ pub struct BridgeDetailsWork {
     pub tracks: Option<BridgeCoveredTracks>,
 }
 
-impl BridgeDetailsWork {
-    fn of(work: DbDetailsWork) -> Self {
+impl From<DetailsWork> for BridgeDetailsWork {
+    fn from(value: DetailsWork) -> Self {
         Self {
-            page_work_id: work.work_id.clone(),
-            work_id: work.work_id,
-            title: work.title,
-            depth: work.depth,
-            composers: BridgePeopleLine::of(work.composers),
-            tracks: BridgeCoveredTracks::of(work.tracks),
-        }
-    }
-
-    /// The works of a release in the order they are listed: each part opens
-    /// the page of the work above it that it is listed under.
-    fn listed(works: Vec<DbDetailsWork>) -> Vec<Self> {
-        let mut open: Vec<String> = Vec::new();
-        works
-            .into_iter()
-            .map(|work| {
-                open.truncate(work.depth as usize);
-                let page_work_id = open.last().cloned();
-                open.push(work.work_id.clone());
-                let mut listed = Self::of(work);
-                if let Some(page_work_id) = page_work_id {
-                    listed.page_work_id = page_work_id;
-                }
-                listed
-            })
-            .collect()
-    }
-
-    /// A work a track performs: no part of another, and no tracks to name.
-    fn of_track(work: DbTrackWork) -> Self {
-        Self {
-            page_work_id: work.work_id.clone(),
-            work_id: work.work_id,
-            title: work.title,
-            depth: 0,
-            composers: BridgePeopleLine::of(work.composers),
-            tracks: None,
+            work_id: value.work_id,
+            title: value.title,
+            depth: value.depth,
+            page_work_id: value.page_work_id,
+            composers: value.composers.map(BridgePeopleLine::from),
+            tracks: value.tracks.map(BridgeCoveredTracks::from),
         }
     }
 }
@@ -200,84 +149,53 @@ pub enum BridgeCreditsSection {
     Other { credits: Vec<BridgeDetailsCredit> },
 }
 
-/// Where a screen lists the works among its sections.
-#[derive(Clone, Copy)]
-enum WorksPlace {
-    /// After the Musicians, as Details lists them.
-    AfterMusicians,
-    /// First, as a track's Credits list them.
-    First,
-}
-
-/// The credit rows `credits` and the works `works` as sections, each only
-/// when it has rows, in the order the screen lists them.
-fn sections_of(
-    credits: Vec<DbDetailsCredit>,
-    works: Vec<BridgeDetailsWork>,
-    place: WorksPlace,
-    heading: BridgeWorksHeading,
-) -> Vec<BridgeCreditsSection> {
-    let mut musicians = Vec::new();
-    let mut production = Vec::new();
-    let mut other = Vec::new();
-    for row in credits {
-        let section = row.section;
-        let credit = BridgeDetailsCredit::of(row);
-        match section {
-            CreditSection::Musicians => musicians.push(credit),
-            CreditSection::Production => production.push(credit),
-            CreditSection::Other => other.push(credit),
+impl From<WorksHeading> for BridgeWorksHeading {
+    fn from(value: WorksHeading) -> Self {
+        match value {
+            WorksHeading::Work => Self::Work,
+            WorksHeading::Works => Self::Works,
         }
     }
-    let musicians =
-        (!musicians.is_empty()).then_some(BridgeCreditsSection::Musicians { credits: musicians });
-    let works = (!works.is_empty()).then_some(BridgeCreditsSection::Works { heading, works });
-    let ordered = match place {
-        WorksPlace::AfterMusicians => [musicians, works],
-        WorksPlace::First => [works, musicians],
-    };
-    ordered
-        .into_iter()
-        .chain([
-            (!production.is_empty())
-                .then_some(BridgeCreditsSection::Production { credits: production }),
-            (!other.is_empty()).then_some(BridgeCreditsSection::Other { credits: other }),
-        ])
-        .flatten()
-        .collect()
 }
 
-/// A release's Details sections of credits and works, from the documents of
-/// its credit rows and its work rows.
+impl From<CreditsSection> for BridgeCreditsSection {
+    fn from(value: CreditsSection) -> Self {
+        match value {
+            CreditsSection::Musicians { credits } => Self::Musicians {
+                credits: credits.into_iter().map(BridgeDetailsCredit::from).collect(),
+            },
+            CreditsSection::Works { heading, works } => Self::Works {
+                heading: heading.into(),
+                works: works.into_iter().map(BridgeDetailsWork::from).collect(),
+            },
+            CreditsSection::Production { credits } => Self::Production {
+                credits: credits.into_iter().map(BridgeDetailsCredit::from).collect(),
+            },
+            CreditsSection::Other { credits } => Self::Other {
+                credits: credits.into_iter().map(BridgeDetailsCredit::from).collect(),
+            },
+        }
+    }
+}
+
 pub(crate) fn release_credit_sections(
     credit_rows: String,
     work_rows: String,
 ) -> Result<Vec<BridgeCreditsSection>, DbError> {
-    use bae_records::records::details_rows::{details_credits_of_json, details_works_of_json};
-    Ok(sections_of(
-        details_credits_of_json(&credit_rows)?,
-        BridgeDetailsWork::listed(details_works_of_json(&work_rows)?),
-        WorksPlace::AfterMusicians,
-        BridgeWorksHeading::Works,
-    ))
+    Ok(CreditsSection::of_release(&credit_rows, &work_rows)?
+        .into_iter()
+        .map(BridgeCreditsSection::from)
+        .collect())
 }
 
-/// A track's Credits: the works it performs, then the Musicians and
-/// Production credits that cover it. No row names tracks.
 pub(crate) fn track_credit_sections(
     credit_rows: String,
     work_rows: String,
 ) -> Result<Vec<BridgeCreditsSection>, DbError> {
-    use bae_records::records::details_rows::{details_credits_of_json, track_works_of_json};
-    let works = track_works_of_json(&work_rows)?;
-    let heading =
-        if works.len() == 1 { BridgeWorksHeading::Work } else { BridgeWorksHeading::Works };
-    Ok(sections_of(
-        details_credits_of_json(&credit_rows)?,
-        works.into_iter().map(BridgeDetailsWork::of_track).collect(),
-        WorksPlace::First,
-        heading,
-    ))
+    Ok(CreditsSection::of_track(&credit_rows, &work_rows)?
+        .into_iter()
+        .map(BridgeCreditsSection::from)
+        .collect())
 }
 
 /// Parts a surface joins with `separator`, in order, to draw one line.
@@ -287,87 +205,10 @@ pub struct BridgeFactLine {
     pub terms: Vec<bae_bridge_shared::BridgeFactTerm>,
 }
 
-/// The catalog's separator for a list of names.
-const NAMES_SEPARATOR: &str = "core.label.list_separator";
-/// The catalog's separator for the parts of a pressing's line.
-const FACTS_SEPARATOR: &str = "core.audio.list_separator";
-
-impl BridgeFactLine {
-    fn names(names: Vec<String>) -> Self {
-        Self {
-            separator: localized(NAMES_SEPARATOR),
-            terms: names
-                .iter()
-                .map(|name| super::BridgeFactTerm::Worded { label: verbatim(name) })
-                .collect(),
-        }
+impl From<FactLine> for BridgeFactLine {
+    fn from(line: FactLine) -> Self {
+        Self { separator: line.separator, terms: line.terms }
     }
-
-    fn facts(terms: Vec<super::BridgeFactTerm>) -> Self {
-        Self { separator: localized(FACTS_SEPARATOR), terms }
-    }
-
-    fn area(area: ReleaseArea) -> Self {
-        Self::facts(vec![super::bridge_area_term(super::BridgeReleaseArea::from_core(area))])
-    }
-
-    /// The pressing's media with their counts, then its details.
-    fn medium(facts: PressingFacts) -> Self {
-        let facts = super::BridgePressingFacts::from_core(facts);
-        let mut terms = super::bridge_media_terms(facts.media.clone());
-        terms.extend(super::bridge_pressing_details(facts));
-        Self::facts(terms)
-    }
-}
-
-/// A fact of the release itself, which the release states.
-#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
-pub enum BridgeReleaseFact {
-    Label {
-        line: BridgeFactLine,
-    },
-    CatalogNumber {
-        line: BridgeFactLine,
-    },
-    Country {
-        line: BridgeFactLine,
-    },
-    /// The year Details shows: the release's own, else the album's.
-    Released {
-        year: i32,
-    },
-    /// Its media with their counts, then its details.
-    Medium {
-        line: BridgeFactLine,
-    },
-    Length {
-        duration: bae_bridge_shared::BridgeDurationUnits,
-    },
-    Audio {
-        audio: bae_bridge_shared::BridgeSourceAudioSummary,
-    },
-}
-
-/// A section of what Details says of the release itself, with the rows it
-/// has.
-#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
-pub enum BridgeReleaseSection {
-    Release {
-        facts: Vec<BridgeReleaseFact>,
-    },
-    /// One link for each catalog that describes the release.
-    Catalogs {
-        records: Vec<BridgeReleaseRecord>,
-    },
-}
-
-/// The Mac sheet's edition line: the release's label and catalog number, then
-/// its country, each only when the release states it.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeEditionLine {
-    pub label: Option<BridgeFactLine>,
-    pub catalog_number: Option<BridgeFactLine>,
-    pub country: Option<BridgeFactLine>,
 }
 
 /// The Mac sheet's copy line: the release's medium, then its length, each
@@ -384,138 +225,40 @@ pub struct BridgeCopyLine {
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeReleaseHead {
     pub year: Option<i32>,
-    /// The year a phone's edition line starts with: the release's own, left
-    /// out where it is the album's year.
-    pub edition_year: Option<i32>,
-    pub edition: Option<BridgeEditionLine>,
+    pub edition: Option<BridgeFactLine>,
+    /// The edition line for a phone, with the release year when it differs
+    /// from the album's.
+    pub phone_edition: Option<BridgeFactLine>,
     pub copy: Option<BridgeCopyLine>,
     pub audio: Option<bae_bridge_shared::BridgeSourceAudioSummary>,
     pub catalogs: Vec<BridgeReleaseRecord>,
 }
 
-/// What a release states of itself, each value only when it states it.
-struct StatedValues {
-    label_names: Vec<String>,
-    catalog_numbers: Vec<String>,
-    area: Option<ReleaseArea>,
-    /// The year Details shows: the release's own, else the album's.
-    year: Option<i32>,
-    /// The release's own year, left out where it is the album's year.
-    edition_year: Option<i32>,
-    /// Its media with their counts and its details, at least one of them.
-    medium: Option<PressingFacts>,
-    length: Option<super::BridgeDurationUnits>,
-    audio: Option<super::BridgeSourceAudioSummary>,
-    catalogs: Vec<BridgeReleaseRecord>,
-}
-
-impl StatedValues {
-    fn of(stated: StatedRelease, album_year: Option<i32>) -> Result<Self, DbError> {
-        use bae_records::records::pressing_columns::{facts_of_columns, labels_of_json};
-        let facts = facts_of_columns(
-            stated.country,
-            stated.region,
-            stated.status.as_deref(),
-            stated.packaging.as_deref(),
-            &stated.discogs_details,
-            &stated.media,
-        )?;
-        let labels: Vec<ReleaseLabel> = labels_of_json(&stated.labels)?;
-        let lines = bae_types::pressing::label_lines(&labels);
-        let total_duration_ms =
-            bae_records::records::release_detail::total_duration_ms_of(stated.total_duration)?;
-        let audio = stated
-            .audio_summary
-            .as_deref()
-            .map(bae_records::source_audio::SourceAudioSummary::of_stored_json)
-            .transpose()
-            .map_err(|reason| DbError::unreadable("a release's audio", reason))?;
-        Ok(Self {
-            label_names: lines.iter().flat_map(|line| line.names.clone()).collect(),
-            catalog_numbers: lines.iter().flat_map(|line| line.catalog_numbers.clone()).collect(),
-            area: facts.area,
-            year: stated.year.or(album_year),
-            edition_year: stated.year.filter(|year| Some(*year) != album_year),
-            medium: (!facts.media.is_empty() || facts.has_details()).then_some(facts),
-            length: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
-                .map(super::BridgeDurationUnits::from_core),
-            audio: audio.map(super::BridgeSourceAudioSummary::from_core),
-            catalogs: bae_records::records::read::records_of_json(&stated.records)?
-                .into_iter()
-                .map(BridgeReleaseRecord::from_core)
-                .collect(),
-        })
-    }
-
-    /// What the Mac sheet's head and left column say of the release.
-    fn head(self) -> BridgeReleaseHead {
-        let label = (!self.label_names.is_empty()).then(|| BridgeFactLine::names(self.label_names));
-        let catalog_number =
-            (!self.catalog_numbers.is_empty()).then(|| BridgeFactLine::names(self.catalog_numbers));
-        let country = self.area.map(BridgeFactLine::area);
-        let medium = self.medium.map(BridgeFactLine::medium);
-        let length = self.length;
-        BridgeReleaseHead {
-            year: self.year,
-            edition_year: self.edition_year,
-            edition: (label.is_some() || catalog_number.is_some() || country.is_some())
-                .then_some(BridgeEditionLine { label, catalog_number, country }),
-            copy: (medium.is_some() || length.is_some())
-                .then_some(BridgeCopyLine { medium, length }),
-            audio: self.audio,
-            catalogs: self.catalogs,
+impl From<CopyLine> for BridgeCopyLine {
+    fn from(line: CopyLine) -> Self {
+        Self {
+            medium: line.medium.map(BridgeFactLine::from),
+            length: line.length.map(super::BridgeDurationUnits::from_core),
         }
     }
+}
 
-    /// The sections of what Details says of the release itself, with the rows
-    /// each has.
-    fn sections(self) -> Vec<BridgeReleaseSection> {
-        let facts: Vec<BridgeReleaseFact> = [
-            (!self.label_names.is_empty()).then(|| BridgeReleaseFact::Label {
-                line: BridgeFactLine::names(self.label_names),
-            }),
-            (!self.catalog_numbers.is_empty()).then(|| BridgeReleaseFact::CatalogNumber {
-                line: BridgeFactLine::names(self.catalog_numbers),
-            }),
-            self.area.map(|area| BridgeReleaseFact::Country { line: BridgeFactLine::area(area) }),
-            self.year.map(|year| BridgeReleaseFact::Released { year }),
-            self.medium
-                .map(|facts| BridgeReleaseFact::Medium { line: BridgeFactLine::medium(facts) }),
-            self.length.map(|duration| BridgeReleaseFact::Length { duration }),
-            self.audio.map(|audio| BridgeReleaseFact::Audio { audio }),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
-        [
-            (!facts.is_empty()).then_some(BridgeReleaseSection::Release { facts }),
-            (!self.catalogs.is_empty())
-                .then_some(BridgeReleaseSection::Catalogs { records: self.catalogs }),
-        ]
-        .into_iter()
-        .flatten()
-        .collect()
+impl From<ReleaseHead> for BridgeReleaseHead {
+    fn from(head: ReleaseHead) -> Self {
+        Self {
+            year: head.year,
+            edition: head.edition.map(BridgeFactLine::from),
+            phone_edition: head.phone_edition.map(BridgeFactLine::from),
+            copy: head.copy.map(BridgeCopyLine::from),
+            audio: head.audio.map(super::BridgeSourceAudioSummary::from_core),
+            catalogs: head.catalogs.into_iter().map(BridgeReleaseRecord::from_core).collect(),
+        }
     }
 }
 
-/// The head of the Details of the release `stated`, of an album of
-/// `album_year`.
 pub(crate) fn release_head(
-    stated: StatedRelease,
+    pressing: ReleasePressing,
     album_year: Option<i32>,
 ) -> Result<BridgeReleaseHead, DbError> {
-    Ok(StatedValues::of(stated, album_year)?.head())
+    Ok(ReleaseHead::of(pressing.decoded()?, album_year).into())
 }
-
-/// The Release and Catalogs sections of the release `stated`, of an album of
-/// `album_year`.
-pub(crate) fn release_fact_sections(
-    stated: StatedRelease,
-    album_year: Option<i32>,
-) -> Result<Vec<BridgeReleaseSection>, DbError> {
-    Ok(StatedValues::of(stated, album_year)?.sections())
-}
-
-#[cfg(test)]
-#[path = "release_details_tests.rs"]
-mod tests;

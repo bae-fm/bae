@@ -1,5 +1,3 @@
-use bae_types::pressing::{localized, verbatim};
-
 /// Where a pressing was released. Mirrors `bae_types::pressing::ReleaseArea`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum BridgeReleaseArea {
@@ -529,26 +527,25 @@ pub fn bridge_edition_terms(
     labels: Vec<BridgeEditionLabel>,
     area: Option<BridgeReleaseArea>,
 ) -> Vec<BridgeFactTerm> {
-    let labels = (!labels.is_empty()).then_some(BridgeFactTerm::Labels { labels });
-    year.into_iter().chain(labels).chain(area.map(bridge_area_term)).collect()
+    bae_types::pressing::edition_terms(year, labels, area.map(bridge_area_term))
 }
 
 /// The catalog key naming a region.
 #[uniffi::export]
 pub fn bridge_region_key(region: BridgeRegion) -> String {
-    format!("core.pressing.region.{}", region.into_core().key())
+    bae_types::pressing::region_key(region.into_core())
 }
 
 /// The catalog key naming a release status.
 #[uniffi::export]
 pub fn bridge_release_status_key(status: BridgeReleaseStatus) -> String {
-    format!("core.pressing.status.{}", status.into_core().key())
+    bae_types::pressing::status_key(status.into_core())
 }
 
 /// The catalog key naming a packaging.
 #[uniffi::export]
 pub fn bridge_packaging_key(packaging: BridgePackaging) -> String {
-    format!("core.pressing.packaging.{}", packaging.into_core().key())
+    bae_types::pressing::packaging_key(packaging.into_core())
 }
 
 /// How a medium is worded: a family a person has a word for ("vinyl",
@@ -563,28 +560,16 @@ pub fn bridge_medium_label(medium: BridgeMedium) -> BridgeTermLabel {
 /// term ("12\"", "FLAC") as Discogs prints it.
 #[uniffi::export]
 pub fn bridge_discogs_detail_label(detail: BridgeDiscogsDetail) -> BridgeTermLabel {
-    let detail = detail.into_core();
-    match detail.wording() {
-        bae_types::pressing::discogs_detail::Wording::Word => {
-            BridgeTermLabel::Localized { key: format!("core.pressing.discogs.{}", detail.key()) }
-        }
-        bae_types::pressing::discogs_detail::Wording::Term => verbatim(detail.term()),
-    }
+    bae_types::pressing::discogs_detail_label(detail.into_core())
 }
 
-/// Where a pressing was released, as one part of a line. A country with a short
-/// form its language commonly uses (US, UK) is worded through the catalog; any
-/// other country is named in full by the app from its code.
+/// Where a pressing was released, as one term in a line.
 pub fn bridge_area_term(area: BridgeReleaseArea) -> BridgeFactTerm {
     match area {
-        BridgeReleaseArea::Country { code } => match code.as_str() {
-            "US" => BridgeFactTerm::Worded { label: localized("core.pressing.country.us") },
-            "GB" => BridgeFactTerm::Worded { label: localized("core.pressing.country.uk") },
-            _ => BridgeFactTerm::Country { code },
-        },
-        BridgeReleaseArea::Region { region } => {
-            BridgeFactTerm::Worded { label: localized(&bridge_region_key(region)) }
-        }
+        BridgeReleaseArea::Country { code } => bae_types::pressing::country_term(code),
+        BridgeReleaseArea::Region { region } => bae_types::pressing::area_term(
+            bae_types::pressing::ReleaseArea::Region(region.into_core()),
+        ),
     }
 }
 
@@ -593,17 +578,11 @@ pub fn bridge_area_term(area: BridgeReleaseArea) -> BridgeFactTerm {
 /// Discogs states — "Promotion · Reissue".
 #[uniffi::export]
 pub fn bridge_pressing_details(facts: BridgePressingFacts) -> Vec<BridgeFactTerm> {
-    let status = facts
-        .status
-        .filter(|status| status.into_core().is_named())
-        .map(|status| localized(&bridge_release_status_key(status)));
-    let packaging = facts.packaging.map(|packaging| localized(&bridge_packaging_key(packaging)));
-    status
-        .into_iter()
-        .chain(packaging)
-        .chain(facts.discogs_details.into_iter().map(bridge_discogs_detail_label))
-        .map(|label| BridgeFactTerm::Worded { label })
-        .collect()
+    bae_types::pressing::pressing_details(
+        facts.status.map(BridgeReleaseStatus::into_core),
+        facts.packaging.map(BridgePackaging::into_core),
+        facts.discogs_details.into_iter().map(BridgeDiscogsDetail::into_core),
+    )
 }
 
 /// Media as a line's parts, each carrier once with its count — "2×CD",

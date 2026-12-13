@@ -1,10 +1,11 @@
 //! The release detail: its track artists, its files and its number among its
 //! album's releases.
 
-use crate::*;
-use bae_records::test_fixtures::aggregate_ordering::*;
-use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::*;
+use crate::records::credit_fragments::CreditRowsOfParams;
+use crate::test_fixtures::aggregate_ordering::*;
+use crate::test_fixtures::library::RecordsFixture;
+use crate::test_fixtures::*;
+use crate::NewReleaseFile;
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 
@@ -12,8 +13,8 @@ use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 async fn editor_release(
     db: &bae_store::Store,
     release: &str,
-) -> bae_records::records::EditorReleaseFacts {
-    bae_records::test_fixtures::test_records(db)
+) -> crate::records::EditorReleaseFacts {
+    crate::test_fixtures::test_records(db)
         .find_editor_release(release)
         .await
         .unwrap()
@@ -22,11 +23,11 @@ async fn editor_release(
 
 #[tokio::test]
 async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() {
-    let (db, _tmp) = release_detail_db(crate::TEST_SCHEMA).await;
-    let records = bae_records::test_fixtures::test_records(&db);
+    let (db, _tmp) = release_detail_db(TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
     let editor = editor_release(&db, RELEASE_A).await;
     let (detail, track_groups) = (editor.detail, editor.track_groups);
-    let tracks: Vec<&bae_records::DbTrackWithPeople> =
+    let tracks: Vec<&crate::DbTrackWithPeople> =
         track_groups.iter().flat_map(|group| &group.tracks).collect();
     let track_ids: Vec<&str> = tracks.iter().map(|track| track.id.as_str()).collect();
     assert_eq!(track_ids, vec![TRACK_A, TRACK_B]);
@@ -38,7 +39,7 @@ async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() 
 
     // Each track shows its own credits, and one with none its album's: the
     // detail and every other reader take that from the one SQL rule.
-    let names = |credits: &[bae_records::credits::LibraryCredit]| {
+    let names = |credits: &[crate::credits::LibraryCredit]| {
         credits.iter().map(|credit| credit.artist.name.clone()).collect::<Vec<_>>()
     };
     let album_people = records.get_people_for_album(&detail.release.album_id).await.unwrap();
@@ -56,7 +57,7 @@ async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() 
 /// aside.
 #[tokio::test]
 async fn release_detail_files_are_in_case_insensitive_natural_order() {
-    let (db, tmp) = release_detail_db(crate::TEST_SCHEMA).await;
+    let (db, tmp) = release_detail_db(TEST_SCHEMA).await;
     insert_files_out_of_natural_order(&db, &tmp).await;
 
     let detail = editor_release(&db, RELEASE_A).await.detail;
@@ -88,7 +89,7 @@ const CREDIT_TRACKS: [&str; 6] = [
 /// row naming them, and a work's composer is not among them.
 #[tokio::test]
 async fn a_release_lists_its_credits_by_role_and_artist_with_the_tracks_each_covers() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let source = bae_catalogs::catalog::Catalog::MusicBrainz;
     RecordsFixture::new()
         .artist(PRODUCER_ONE, "Producer Name One")
@@ -137,7 +138,7 @@ async fn a_release_lists_its_credits_by_role_and_artist_with_the_tracks_each_cov
         .composer(CREDITED_WORK, COMPOSER_OF_WORK)
         .work_credit(CREDITED_WORK, ARRANGER_OF_WORK, CreditedAs::of(CreditRoleKind::Arranger))
         .performs(CREDIT_TRACKS[2], CREDITED_WORK)
-        .write(&bae_records::test_fixtures::test_records(&db))
+        .write(&crate::test_fixtures::test_records(&db))
         .await;
 
     assert_eq!(
@@ -169,21 +170,13 @@ type Runs = Vec<(String, String)>;
 /// of each run it covers.
 type CreditRowRead = (CreditedAs, Vec<String>, Runs);
 
-/// The credit rows of the release's Details, in the order records gives them
-/// within each section: Musicians, then Production, then Other.
+/// The credit rows of the release's Details in the order records gives them.
 async fn credit_rows(db: &bae_store::Store, release: &str) -> Vec<CreditRowRead> {
-    use bae_types::credit_role::CreditSection;
-    let rows =
-        db.read_rows(super::CreditRowsOfParams { release: release.to_string() }).await.unwrap();
-    let mut credits = bae_records::records::details_rows::details_credits_of_json(
+    let rows = db.read_rows(CreditRowsOfParams { release: release.to_string() }).await.unwrap();
+    let credits = crate::records::details_rows::details_credits_of_json(
         &rows.first().expect("the release").credit_rows,
     )
     .unwrap();
-    credits.sort_by_key(|credit| match credit.section {
-        CreditSection::Musicians => 0,
-        CreditSection::Production => 1,
-        CreditSection::Other => 2,
-    });
     credits
         .into_iter()
         .map(|credit| {
@@ -213,10 +206,10 @@ const SIDED_TRACKS: [&str; 5] = [
 async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
     use bae_types::mediums::{ReleaseMedium, TrackSide};
     use bae_types::pressing::Medium;
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let release = SIDED_RELEASE;
     let medium = |position: u16, carrier, sides: u8| {
-        let mut row = bae_records::DbReleaseMedium::new_test(release);
+        let mut row = crate::DbReleaseMedium::new_test(release);
         row.id = format!("{release}-medium-{position}");
         row.position = std::num::NonZeroU16::new(position).unwrap();
         row.medium = ReleaseMedium {
@@ -269,7 +262,7 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
                 track.duration_ms = duration_ms;
             }
         })
-        .write(&bae_records::test_fixtures::test_records(&db))
+        .write(&crate::test_fixtures::test_records(&db))
         .await;
 
     let editor = editor_release(&db, release).await;
@@ -315,15 +308,15 @@ const FILED_RELEASE: &str = "c9e3a7f4-5d61-4e8a-9f20-3b4c5d6e7f02";
 /// and the files' count and total size, counting each file once.
 #[tokio::test]
 async fn a_release_lists_its_files_with_the_images_the_gallery_shows_among_them() {
-    use bae_records::source_audio::{SourceAudioFile, SourceAudioLayout};
-    use bae_records::ReleaseFileRole::{Artwork, Audio, Document, TrackSheet};
+    use crate::source_audio::{SourceAudioFile, SourceAudioLayout};
+    use crate::ReleaseFileRole::{Artwork, Audio, Document, TrackSheet};
     use bae_util::content_type::ContentType;
-    let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, tmp) = temp_db(TEST_SCHEMA).await;
     RecordsFixture::new()
         .artist(SIDED_ENGINEER, "Artist Name")
         .album(FILED_ALBUM, "Album Title", None, &[SIDED_ENGINEER])
         .release(FILED_ALBUM, FILED_RELEASE)
-        .write(&bae_records::test_fixtures::test_records(&db))
+        .write(&crate::test_fixtures::test_records(&db))
         .await;
     let source = |layout| SourceAudioFile {
         layout,
@@ -342,7 +335,7 @@ async fn a_release_lists_its_files_with_the_images_the_gallery_shows_among_them(
         ("disc.flac", "audio/flac", Audio, Some(Some(SourceAudioLayout::Cue)), 1_000),
         ("odd.flac", "audio/flac", Audio, Some(None), 2_000),
         ("disc.cue", "application/x-cue", TrackSheet, None, 3_000),
-        ("rip.log", "text/plain", Document(bae_records::DocumentKind::RipLog), None, 4_000),
+        ("rip.log", "text/plain", Document(crate::DocumentKind::RipLog), None, 4_000),
         ("cover.jpg", "image/jpeg", Artwork, None, 5_000),
         ("back.png", "image/png", Artwork, None, 6_000),
         ("scan.bmp", "image/bmp", Artwork, None, 7_000),
@@ -364,7 +357,7 @@ async fn a_release_lists_its_files_with_the_images_the_gallery_shows_among_them(
 
     let files = editor_release(&db, FILED_RELEASE).await.detail.files;
 
-    let names = |files: &[bae_records::DbFile]| -> Vec<String> {
+    let names = |files: &[crate::DbFile]| -> Vec<String> {
         files.iter().map(|file| file.original_filename.clone()).collect()
     };
     assert_eq!(
@@ -388,7 +381,7 @@ const ONE_GROUP_RELEASE: &str = "d0f4b8a5-6e72-4f9b-8a31-4c5d6e7f8a02";
 #[tokio::test]
 async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier() {
     use bae_types::credit_role::RoleQualifier;
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let source = bae_catalogs::catalog::Catalog::MusicBrainz;
     let mut assistant = CreditedAs::of(CreditRoleKind::Engineer);
     assistant.qualifiers = vec![RoleQualifier::Stated("assistant".to_string())];
@@ -409,7 +402,7 @@ async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier
             (source, CreditedAs::of(CreditRoleKind::Engineer)),
         )
         .release_role(&ids(33), ONE_GROUP_RELEASE, &ids(12), (source, assistant.clone()))
-        .write(&bae_records::test_fixtures::test_records(&db))
+        .write(&crate::test_fixtures::test_records(&db))
         .await;
 
     let track_groups = editor_release(&db, ONE_GROUP_RELEASE).await.track_groups;
@@ -438,7 +431,7 @@ const LONG_RELEASE: &str = "e1a5c9b6-7f83-4a0c-9b42-5d6e7f8a9b02";
 /// them, rounded up, and a release with no credit says it has none.
 #[tokio::test]
 async fn a_long_group_splits_its_tracks_across_two_columns() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let ids = |n: u32| format!("e1a5c9b6-7f83-4a0c-9b42-5d6e7f8a9b{n:02}");
     let tracks: Vec<(String, String)> =
         (20..29).map(|n| (ids(n), format!("Track Title {n}"))).collect();
@@ -449,7 +442,7 @@ async fn a_long_group_splits_its_tracks_across_two_columns() {
         .album(&ids(1), "Album Title", None, &[ids(10).as_str()])
         .release(&ids(1), LONG_RELEASE)
         .tracks(LONG_RELEASE, &track_refs)
-        .write(&bae_records::test_fixtures::test_records(&db))
+        .write(&crate::test_fixtures::test_records(&db))
         .await;
 
     let track_groups = editor_release(&db, LONG_RELEASE).await.track_groups;

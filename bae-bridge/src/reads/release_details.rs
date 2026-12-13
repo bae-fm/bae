@@ -4,58 +4,37 @@
 
 use bae_store::{DbError, Store};
 
-// What the Details of a release say of the release itself: its pressing, how
-// long its tracks play, the audio of its files, its catalogs and its cover.
-coven::fragment!(
-    StatedRelease {
-        year: Option<i32>,
-        labels: String,
-        media: String,
-        discogs_details: String,
-        total_duration: i64,
-        audio_summary: Option<String>,
-        records: String,
-        cover_version: Option<String>,
-    },
-    r#"
-    SELECT pressing.pressing_release_id, pressing.album_id, pressing.year, pressing.country,
-           pressing.region, pressing.status, pressing.packaging, pressing.labels, pressing.media,
-           pressing.discogs_details, pressing.total_duration, pressing.audio_summary,
-           pressing.records, pressing.version AS cover_version
-    FROM @bae_records::records::release_detail::ReleasePressing AS pressing
-"#
-);
-
 // The Details of the release `release`: what it states of itself beside its
 // album's title and credits and the release's credit and work lists; no row
 // for a release the library does not hold.
 coven::read!(
     ReleaseDetailsOf(release: String) {
+        release_id: String,
+        album_id: String,
         album_year: Option<i32>,
-        album_credits: Option<String>,
+        album_credits: String,
+        cover_version: Option<String>,
         credit_rows: String,
         work_rows: String,
     }
     record Option<BridgeReleaseDetails> {
-        release_id = stated.pressing_release_id,
-        album_id = stated.album_id,
+        release_id,
+        album_id,
         title,
         artist_line: bae_bridge_shared::BridgeCreditLine =
-            crate::reads::release_details::artist_line(release_album_id, album_credits)?,
+            crate::reads::release_details::artist_line(album_credits)?,
         cover: Option<bae_bridge_shared::BridgeImageRef> =
-            crate::reads::release_details::cover(stated),
+            crate::reads::release_details::cover(release_id, cover_version),
         head: crate::types::BridgeReleaseHead =
             crate::types::release_head(stated, album_year)?,
-        release_sections: Vec<crate::types::BridgeReleaseSection> =
-            crate::types::release_fact_sections(stated, album_year)?,
         credit_sections: Vec<crate::types::BridgeCreditsSection> =
             crate::types::release_credit_sections(credit_rows, work_rows)?,
     },
     r#"
-    SELECT stated.*, album.row_album_id AS release_album_id, album.title,
-           album.year AS album_year, detailed.album_credits, sections.credit_rows,
+    SELECT stated.*, stated.pressing_release_id AS release_id, stated.album_id AS album_id,
+           stated.cover_version AS cover_version, album.title, album.year AS album_year, detailed.album_credits, sections.credit_rows,
            sections.work_rows
-    FROM @crate::reads::release_details::StatedRelease AS stated
+    FROM @bae_records::records::release_detail::ReleasePressing AS stated
     JOIN @bae_records::records::fragments::AlbumRow AS album
       ON album.row_album_id = stated.album_id
     JOIN @bae_records::records::fragments::DetailedAlbum AS detailed
@@ -96,23 +75,19 @@ coven::read!(
 "#
 );
 
-/// The album `album`'s credit line, with each name linked, from the document of
-/// its credits.
-pub(crate) fn artist_line(
-    album: String,
-    credits: Option<String>,
-) -> Result<bae_bridge_shared::BridgeCreditLine, DbError> {
-    let credits = credits.ok_or_else(|| {
-        DbError::unreadable(format!("the credits of album {album}"), None::<String>)
-    })?;
+/// The album's credit line, with each name linked.
+pub(crate) fn artist_line(credits: String) -> Result<bae_bridge_shared::BridgeCreditLine, DbError> {
     Ok(bae_records::credits::linked_library_line(&bae_records::records::read::credits_from_json(
         &credits,
     )?))
 }
 
-/// The release's own cover; `None` when it has none.
-pub(crate) fn cover(stated: StatedRelease) -> Option<bae_bridge_shared::BridgeImageRef> {
-    bae_records::cover_ref(&stated.pressing_release_id, stated.cover_version)
+/// The release's own cover, if any.
+pub(crate) fn cover(
+    release: String,
+    version: Option<String>,
+) -> Option<bae_bridge_shared::BridgeImageRef> {
+    bae_records::cover_ref(&release, version)
 }
 
 /// The track `track`'s position label on its release, "A1" or its number,

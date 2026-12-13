@@ -20,7 +20,7 @@ class AndroidReleaseDetailsShots : BaeBoardShot() {
             val details = creditedDetails()
             Details(
                 details.copy(
-                    head = details.head.copy(edition = null, catalogs = emptyList()),
+                    head = details.head.copy(phoneEdition = null, catalogs = emptyList()),
                     creditSections =
                         listOf(
                             BridgeCreditsSection.Musicians(listOf(credit("Piano", "Juno Vale"))),

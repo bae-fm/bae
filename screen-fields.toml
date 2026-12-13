@@ -62,7 +62,6 @@ unread = [
     "BridgePreviewState::Playing.duration_ms",
     "BridgeRefusedInvite.refusal",
     "BridgeReleaseDetails.album_id",
-    "BridgeReleaseFact::Released.year",
     "BridgeReleaseGallery.cover",
     "BridgeReleaseLink::Pressing.link",
     "BridgeReleaseRoleSummary.release_id",
@@ -125,7 +124,7 @@ android = [
     "BridgeRelease.gallery_item_count",
     "BridgeRelease.offers_playback",
     "BridgeReleaseDetails.release_id",
-    "BridgeReleaseHead.edition_year",
+    "BridgeReleaseHead.phone_edition",
     "BridgeReleaseRoleSummary.album_id",
     "BridgeReleaseRoleSummary.album_title",
     "BridgeReleaseStorageBand.shows_transfer_lines",
@@ -138,14 +137,6 @@ android = [
 ]
 
 ios = [
-    "BridgeReleaseDetails.release_sections",
-    "BridgeReleaseFact::Audio.audio",
-    "BridgeReleaseFact::CatalogNumber.line",
-    "BridgeReleaseFact::Country.line",
-    "BridgeReleaseFact::Label.line",
-    "BridgeReleaseFact::Length.duration",
-    "BridgeReleaseFact::Medium.line",
-    "BridgeReleaseSection::Catalogs.records",
-    "BridgeReleaseSection::Release.facts",
+    "BridgeReleaseHead.phone_edition",
     "BridgeReleaseStorageBand.shows_transfer_lines",
 ]

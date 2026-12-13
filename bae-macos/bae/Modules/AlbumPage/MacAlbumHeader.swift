@@ -186,13 +186,7 @@ private struct MacReleaseLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
             if let edition = release.edition {
-                Text(
-                    verbatim: FactList.joined([
-                        [edition.label?.text, edition.catalogNumber?.text]
-                            .compactMap { $0 }.joined(separator: " "),
-                        edition.country?.text,
-                    ])
-                )
+                Text(verbatim: edition.text)
             }
             if let copy = release.copy {
                 Text(
