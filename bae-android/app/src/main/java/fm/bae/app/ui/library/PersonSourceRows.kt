@@ -1,13 +1,21 @@
 package fm.bae.app.ui.library
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.ui.LocalPrimaryFill
+import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidMenuEntry
@@ -83,7 +91,7 @@ internal fun EditField.noneText(): String =
         },
     )
 
-/** One source's row: its name, with a ✓ when its value is the field's, over what it says. */
+/** One source's row: its name, with a ✓ and the selection fill when its value is the field's, over what it says. */
 @Composable
 private fun SourceRow(
     title: String,
@@ -97,11 +105,21 @@ private fun SourceRow(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
                 Text(text = if (checked) "✓ $title" else title, style = ThemeText.heading.style)
-                says()
+                val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+                CompositionLocalProvider(LocalContentColor provides secondary) { says() }
             }
         },
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.padding(vertical = ThemeSpace.compact).countsLayout("SourceRow"),
+        modifier =
+            modifier
+                .padding(vertical = ThemeSpace.compact)
+                .then(
+                    if (checked) {
+                        Modifier.clip(RoundedCornerShape(ThemeRadius.control)).background(LocalPrimaryFill.current)
+                    } else {
+                        Modifier
+                    },
+                ).countsLayout("SourceRow"),
     )
 }
