@@ -81,8 +81,9 @@ struct MacMainWindowContainer: View {
     }
 
     /// What the window shows over its content, each over the one before: the
-    /// lightbox, the audio preview, each modal, and the document
-    /// viewer, over the modal it may have been opened from.
+    /// lightbox, the audio preview and the document viewer. Each sits over
+    /// the top sheet when a sheet is open, as the document viewer does over
+    /// the release editor that opened it.
     private var layers: [MacLayer] {
         var layers: [MacLayer] = []
         if let lightbox = uiStore.lightbox {
@@ -102,17 +103,6 @@ struct MacMainWindowContainer: View {
                     PreviewOverlay(
                         name: preview.target.name,
                         isPlaying: preview.isPlaying
-                    )
-                }
-            )
-        }
-        for (index, modal) in uiStore.modalStack.enumerated() {
-            layers.append(
-                MacLayer(id: "modal \(index)") {
-                    MacModal(
-                        onDismiss: { uiStore.dismissModal() },
-                        size: modal.size,
-                        content: modal.content
                     )
                 }
             )

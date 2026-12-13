@@ -15,9 +15,9 @@ public enum SheetFaceMetrics {
 }
 
 extension View {
-    /// The face every Mac sheet shares: the raised colour, the panel's
-    /// corners and a shadow below, with no edge. `MacAlert`, `MacSidePause`
-    /// and the album sheets in `MacModal` draw it. The face and its shadow
+    /// The face of what bae draws over a window: the raised colour, the
+    /// panel's corners and a shadow below, with no edge. `MacAlert`,
+    /// `MacSidePause` and the app's `MacModal` draw it. The face and its shadow
     /// are rasterized together, because a macOS window reverses the vertical
     /// offset of a layer shadow (`ShadowedFace`).
     public func sheetFace() -> some View {

@@ -4,8 +4,8 @@ import BaeKit
     import AppKit
     import SwiftUI
 
-    /// A modal presentation that bae draws itself over a view: a sheet, the
-    /// document viewer or a lightbox. It is a window over the presenting view
+    /// A modal presentation that bae draws itself over a view: the document
+    /// viewer, the audio preview or a lightbox. It is a window over the presenting view
     /// (`ModalWindows`), so Tab, VoiceOver and the pointer reach only what it
     /// holds.
     public struct MacLayer {

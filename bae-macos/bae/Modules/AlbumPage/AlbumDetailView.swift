@@ -207,7 +207,6 @@ public struct AlbumDetailView: View, Equatable {
         .onDisappear {
             uiStore.pickedTracks.clear()
             pageReader.close()
-            uiStore.dismissAllModals()
             uiStore.dismissAllSheets()
             exportTask?.cancel()
             storageTask?.cancel()

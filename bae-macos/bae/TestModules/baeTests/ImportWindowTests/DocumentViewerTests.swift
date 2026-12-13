@@ -27,35 +27,20 @@ struct DocumentViewerTests {
         #expect(store.document == nil)
     }
 
-    /// The release editor is a modal; a document it opens shows over it and
+    /// The release editor is a sheet; a document it opens shows over it and
     /// closes back to it.
-    @Test("A document opened from a modal leaves the modal open")
-    func documentOverModal() {
+    @Test("A document opened from a sheet leaves the sheet open")
+    func documentOverSheet() {
         let store = UiStore()
-        store.presentModal { Text(verbatim: "Edit release") }
+        store.presentSheet { _ in Text(verbatim: "Edit release") }
         store.presentDocument(name: "rip.log", text: "Extraction log")
-        #expect(!store.modalStack.isEmpty)
+        #expect(!store.sheets.isEmpty)
         #expect(
             store.document
                 == OpenDocument(name: "rip.log", text: "Extraction log")
         )
         store.dismissDocument()
-        #expect(!store.modalStack.isEmpty)
-    }
-
-    /// Change cover opens over the release editor; closing it leaves the
-    /// editor, and closing the editor closes every modal.
-    @Test("A modal opened from a modal stacks over it")
-    func modalsStack() {
-        let store = UiStore()
-        store.presentModal { Text(verbatim: "Edit release") }
-        store.presentModal { Text(verbatim: "Change cover") }
-        #expect(store.modalStack.count == 2)
-        store.dismissModal()
-        #expect(store.modalStack.count == 1)
-        store.presentModal { Text(verbatim: "Change cover") }
-        store.dismissAllModals()
-        #expect(store.modalStack.isEmpty)
+        #expect(!store.sheets.isEmpty)
     }
 
     /// Change cover hangs from the release editor. Closing it leaves the

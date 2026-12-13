@@ -6669,7 +6669,7 @@ window its decode reads first.
 
 The seek bar never leaves the player. On a Mac, VoiceOver reads the window's
 title bar, then its content, then the side pane when it is open, then the
-player. While a modal, the document viewer or a lightbox is open, VoiceOver
+player. While a sheet, the document viewer or a lightbox is open, VoiceOver
 reads only the one opened last (§9.6), as it does for an alert. In the player it reads the track, the transport, the
 seek bar, then Play on, Queue, Mute and Volume when those controls are present.
 VoiceOver reads Volume as a slider. On iOS it reads the volume's value as a
@@ -7696,13 +7696,16 @@ keyboard and VoiceOver inside them in the same way, until the person closes
 them. The keyboard shortcuts of the window under one stop answering, and the
 main menu's commands answer as before. A click on the window of one of them
 brings bae forward.
-A Mac alert dims the whole window behind it, title bar included, and so does a
-sheet that bae draws, such as a modal, and the side pause. An alert
-raised from a sheet, such as Unpin's from Storage, sits at the top of the
-window, as every alert does, and dims the window and the sheet. A
-sheet that macOS presents as a system sheet, such as Enter code on the welcome
-window, adds no dimming of its own: the window behind it shows only the
-dimming macOS draws.
+A Mac alert dims the whole window behind it, title bar included, and so do the
+side pause, the document viewer and a file's audio preview. An alert raised
+from a sheet, such as Unpin's from Storage, sits at the top of the window, as
+every alert does, and dims the window and the sheet. Every Mac sheet is
+a system sheet, which macOS hangs from the window or from the sheet it opens
+from, such as Change cover from the release editor, and adds no dimming of its
+own: what the sheet hangs from shows only the dimming macOS draws. A sheet that
+sizes itself to its window, such as the release editor, takes its size from
+the window, also when it hangs from another sheet, as Pictures does from the
+person editor, and follows the window as it resizes.
 The first button is the default. Return presses it and Escape presses
 Cancel. A category whose line
 names the whole fault, with the counts, discs or folder it carries, shows the
