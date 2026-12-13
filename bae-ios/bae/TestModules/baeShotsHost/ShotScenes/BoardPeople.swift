@@ -31,6 +31,7 @@ enum BoardPeople {
                 access: nil,
                 isSelf: true,
                 canRemove: false,
+                roleChangeTo: nil,
                 activeDevices: [
                     BridgeActiveDevice(id: 1, name: "iPhone", isSelf: true, canRemove: false),
                     BridgeActiveDevice(id: 2, name: "Laptop", isSelf: false, canRemove: true),
@@ -63,6 +64,7 @@ enum BoardPeople {
                 access: keyId.map { .s3AccessKey(accessKeyId: $0) },
                 isSelf: false,
                 canRemove: true,
+                roleChangeTo: role == .admin ? .member : .admin,
                 activeDevices: [
                     BridgeActiveDevice(id: 5, name: "Tablet", isSelf: false, canRemove: true)
                 ],

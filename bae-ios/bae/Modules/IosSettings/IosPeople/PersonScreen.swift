@@ -79,8 +79,6 @@ private struct PersonPage: View {
     let removal: DeviceRemoval
     let onRemove: () -> Void
 
-    @Environment(MembershipStore.self)
-    private var membership
     @Environment(Sync.self)
     private var sync
     @Environment(SessionMessages.self)
@@ -94,8 +92,8 @@ private struct PersonPage: View {
             IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
                 IosList {
                     IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {
-                        if membership.selfIsAdmin, !member.isSelf {
-                            roleButton
+                        if let role = member.roleChangeTo {
+                            roleButton(role)
                         }
                     }
                     if member.canRemove {
@@ -118,14 +116,13 @@ private struct PersonPage: View {
     }
 
     /// Makes an admin a member, or a member an admin.
-    private var roleButton: some View {
-        let next: BridgeMemberRole = member.role == .admin ? .member : .admin
-        return IosButton(
-            member.role == .admin ? Text("Make member") : Text("Make admin"),
+    private func roleButton(_ role: BridgeMemberRole) -> some View {
+        IosButton(
+            role == .admin ? Text("Make admin") : Text("Make member"),
             kind: .plain
         ) {
             messages.perform("set member role") {
-                try await sync.setMemberRole(member.id, next)
+                try await sync.setMemberRole(member.id, role)
             }
         }
     }

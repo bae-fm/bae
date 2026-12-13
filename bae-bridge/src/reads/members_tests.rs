@@ -60,6 +60,7 @@ fn a_former_devices_state_reads_by_coven_s_name() {
 /// people and two devices, and a person's page reads one by member id. Robin,
 /// an admin, may remove Rowan and Rowan's device; Rowan may remove neither
 /// Robin nor Robin's device; neither may remove themself or this device.
+/// Robin can make Rowan an admin, while Rowan has no role action.
 #[test]
 fn a_joined_library_lists_its_two_people_and_who_may_remove_whom() {
     on_app_runtime(async {
@@ -96,6 +97,8 @@ fn a_joined_library_lists_its_two_people_and_who_may_remove_whom() {
         assert!(own.membership.is_self && !own.membership.can_remove);
         assert!(!own.membership.active_devices[0].can_remove);
         assert_eq!(other.profile.as_ref().map(|profile| profile.name.as_str()), Some("Rowan"));
+        assert_eq!(own.membership.role_change_to, None);
+        assert_eq!(other.membership.role_change_to, Some(BridgeMemberRole::Admin));
         assert!(other.membership.can_remove);
         assert!(other.membership.active_devices[0].can_remove);
 
@@ -108,6 +111,12 @@ fn a_joined_library_lists_its_two_people_and_who_may_remove_whom() {
         let page = query_matching(&mut page, Option::is_some).await.unwrap();
         assert_eq!(page.membership.id, rowans_other.membership.id);
         assert!(!page.membership.is_self);
+        assert_eq!(page.membership.role_change_to, None);
+
+        let id: coven::MemberId = other.membership.id.parse().unwrap();
+        let mut page = subscribe_member(owner.store(), id);
+        let page = query_matching(&mut page, Option::is_some).await.unwrap();
+        assert_eq!(page.membership.role_change_to, Some(BridgeMemberRole::Admin));
 
         let mut members = subscribe_members(owner.store());
         let members = query_matching(&mut members, |members| members.members.len() == 2).await;
