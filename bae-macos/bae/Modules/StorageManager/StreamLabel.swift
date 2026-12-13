@@ -52,29 +52,16 @@ final class StreamLabelNSView: TickingLabel {
             ofSize: ThemeText.body.nsFont.pointSize,
             weight: ThemeText.body.platformWeight
         )
-        let color = NSColor(Theme.textSecondary)
         super
             .init(
                 font: font,
-                color: color,
+                color: NSColor(Theme.textSecondary),
                 alignment: .left,
                 width: .widest(kind.widestText),
                 height: .line,
                 horizontalInset: StreamLabel.inset
             )
-        // The text sits `StreamLabel.inset` in from each side, where the
-        // label's size leaves room for it.
-        let inset = InsetTextFieldCell(textCell: "")
-        inset.insets = NSSize(width: StreamLabel.inset, height: 0)
-        cell = inset
-        isEditable = false
-        isSelectable = false
-        isBordered = false
-        drawsBackground = false
-        alignment = .left
         lineBreakMode = .byClipping
-        textColor = color
-        self.font = font
     }
 
     // periphery:ignore - Swift requires a subclass of TickingLabel to declare it.

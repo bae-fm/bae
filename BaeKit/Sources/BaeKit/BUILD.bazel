@@ -125,6 +125,7 @@ baekit_swift_library(
         "ImageDecodeQueue.swift",
         "ImageLoader.swift",
         "ImageTurn.swift",
+        "InsetTextFieldCell.swift",
         "LineClock.swift",
         "NameSentence.swift",
         "PickedTracksCommand.swift",

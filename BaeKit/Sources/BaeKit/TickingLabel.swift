@@ -57,6 +57,13 @@
             self.height = height
             self.horizontalInset = horizontalInset
             super.init(frame: .zero)
+            // The inset is the cell's, so it comes before what the label
+            // sets on its cell.
+            if horizontalInset > 0 {
+                let inset = InsetTextFieldCell(textCell: "")
+                inset.insets = NSSize(width: horizontalInset, height: 0)
+                cell = inset
+            }
             isEditable = false
             isSelectable = false
             isBordered = false
