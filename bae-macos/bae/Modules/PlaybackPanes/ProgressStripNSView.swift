@@ -22,9 +22,6 @@ final class ProgressStripNSView: NSView {
     private let elapsedField: TickingLabel
     /// The label's text, which renders again only when its clock changes.
     private var elapsedText = ShownText.clock()
-    /// What the label was last worked out from; it changes again only when
-    /// the clock's seconds do.
-    private var labelSeconds: ClockSeconds?
 
     init(accent: NSColor, clock: any LineClock) {
         self.clock = clock
@@ -93,19 +90,11 @@ final class ProgressStripNSView: NSView {
     /// Sets the label to where the line is now, or empties it.
     private func updateLabel() {
         guard let line else {
-            labelSeconds = nil
             elapsedField.show("")
             return
         }
-        let positionMs = line.positionMs(at: clock.now)
-        let seconds = ClockSeconds(
-            positionMs: positionMs,
-            durationMs: line.durationMs
-        )
-        guard seconds != labelSeconds else { return }
-        labelSeconds = seconds
         let clocks = bridgeSeekBar(
-            positionMs: positionMs,
+            positionMs: line.positionMs(at: clock.now),
             durationMs: line.durationMs,
             showRemaining: false
         )

@@ -2,16 +2,6 @@ import AppKit
 import BaeKit
 import BaeKitStore
 
-/// What the time labels are worked out from: the seconds their clocks read,
-/// or none while nothing plays, and the two settings that change the words.
-private struct LabelsShown: Equatable {
-    // periphery:ignore - compared to tell changed labels, never read.
-    let seconds: ClockSeconds?
-    let showsRemaining: Bool
-    // periphery:ignore - compared to tell changed labels, never read.
-    let showsIdleClock: Bool
-}
-
 /// A seek slider between its time labels, moving along a playback line: the
 /// render server runs the fill, and a timer changes the labels at each second
 /// they show.
@@ -22,9 +12,6 @@ public final class SeekBarNSView: NSView {
     /// Each label's text, which renders again only when its clock changes.
     private var elapsedText = ShownText.clock()
     private var durationText = ShownText.clock()
-    /// What the labels were last worked out from; the labels change again only
-    /// when this does.
-    private var labelsShown: LabelsShown?
     /// Whether clicking the leading label switches it between elapsed and
     /// remaining time, which makes room in it for the minus sign.
     private let showsRemainingTimeToggle: Bool
@@ -219,15 +206,6 @@ public final class SeekBarNSView: NSView {
             draggingPositionMs ?? drop?.positionMs
                 ?? $0.positionMs(at: clock.now)
         }
-        let key = LabelsShown(
-            seconds: positionMs.map {
-                ClockSeconds(positionMs: $0, durationMs: line?.durationMs)
-            },
-            showsRemaining: showsRemaining,
-            showsIdleClock: showsIdleClock
-        )
-        guard key != labelsShown else { return }
-        labelsShown = key
         guard let positionMs else {
             let idle =
                 showsIdleClock
@@ -248,7 +226,7 @@ public final class SeekBarNSView: NSView {
         let clocks = bridgeSeekBar(
             positionMs: positionMs,
             durationMs: line?.durationMs,
-            showRemaining: key.showsRemaining
+            showRemaining: showsRemaining
         )
         elapsedField.show(elapsedText.text(for: clocks.leading))
         durationField.show(durationText.text(for: clocks.trailing))

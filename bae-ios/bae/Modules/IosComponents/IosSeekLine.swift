@@ -76,11 +76,6 @@ final class IosSeekLineView: UIView {
     /// Each time's text, which renders again only when its clock changes.
     private var playedText = ShownText.clock()
     private var remainingText = ShownText.clock()
-    private struct ClockWords {
-        let seconds: ClockSeconds
-        let played: String
-    }
-
     private struct Seeking {
         let durationMs: UInt64
         var dragging: Double?
@@ -97,7 +92,8 @@ final class IosSeekLineView: UIView {
         var seeking: Seeking?
     }
 
-    private var clockWords: ClockWords?
+    /// The time played as the label and the slider element show it.
+    private var shownPlayed: String?
     private let clock: any LineClock
     private let ticker: LineTicker
     private var following: Following?
@@ -238,7 +234,7 @@ final class IosSeekLineView: UIView {
     /// change. A track whose length is unknown has no time left to show.
     private func showTimes() {
         guard let following else {
-            clockWords = nil
+            shownPlayed = nil
             elapsed.show("")
             left.show("")
             slider.value = 0
@@ -247,19 +243,14 @@ final class IosSeekLineView: UIView {
         }
         let line = following.line
         let positionMs = following.seeking?.positionMs ?? line.positionMs(at: clock.now)
-        let seconds = ClockSeconds(positionMs: positionMs, durationMs: line.durationMs)
-        guard clockWords?.seconds != seconds else { return }
         let clocks = bridgeElapsedAndRemaining(positionMs: positionMs, durationMs: line.durationMs)
-        let words = ClockWords(
-            seconds: seconds,
-            played: playedText.text(for: clocks.elapsed)
-        )
-        if clockWords?.played != words.played {
+        let played = playedText.text(for: clocks.elapsed)
+        if shownPlayed != played {
+            shownPlayed = played
             slider.value = Float(bar.share ?? 0)
-            slider.accessibilityValue = words.played
-            elapsed.show(words.played)
+            slider.accessibilityValue = played
+            elapsed.show(played)
         }
-        clockWords = words
         left.show(remainingText.text(for: clocks.remaining))
     }
 
