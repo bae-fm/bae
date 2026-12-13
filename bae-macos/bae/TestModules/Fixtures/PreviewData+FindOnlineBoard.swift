@@ -77,12 +77,47 @@ extension PreviewData {
         signals: settledSignals
     )
 
-    /// Low Tide Hours with its US pressing offered and its European one set
-    /// aside when `setAsideEurope`, and its US pressing the run's own pick
-    /// being read when `usIsBeingRead`.
-    static func pressingBoardGroup(
-        setAsideEurope: Bool,
-        usIsBeingRead: Bool = false
+    /// A pressing the board's run can set aside.
+    public enum PressingBoardExclusion {
+        case europe
+        case japan
+        case vinylReissue
+
+        fileprivate var pressing: BridgePressing {
+            switch self {
+            case .europe:
+                lowTideHoursRunPressing(
+                    id: "run-cd-eu",
+                    year: 1992,
+                    catalog: "HR-1042",
+                    facts: pressingFacts(region: .europe, media: media(.cd))
+                )
+            case .japan:
+                lowTideHoursRunPressing(
+                    id: "run-cd-jp",
+                    year: 1992,
+                    catalog: "HRJ-1042",
+                    facts: pressingFacts(country: "JP", media: media(.cd))
+                )
+            case .vinylReissue:
+                lowTideHoursRunPressing(
+                    id: "run-vinyl",
+                    year: 2014,
+                    catalog: "HRLP-1042",
+                    facts: pressingFacts(
+                        media: media(.vinyl),
+                        discogsDetails: [.reissue]
+                    )
+                )
+            }
+        }
+    }
+
+    /// The run offers the US pressing and sets aside `excluded`. While
+    /// `usIsBeingRead`, the run reads its own pick of the US pressing.
+    private static func pressingBoardGroup(
+        excluded: [PressingBoardExclusion],
+        usIsBeingRead: Bool
     ) throws -> ReleaseGroup {
         var us = lowTideHoursRunPressing(
             id: "run-cd-us",
@@ -94,16 +129,10 @@ extension PreviewData {
             us.chosen = true
             us.pickBeingRead = true
         }
-        let europe = lowTideHoursRunPressing(
-            id: "run-cd-eu",
-            year: 1992,
-            catalog: "HR-1042",
-            facts: pressingFacts(region: .europe, media: media(.cd))
-        )
         return ReleaseGroup(
             bridge: try lowTideHoursRunGroup(
                 pressings: [us],
-                narrowedOut: setAsideEurope ? [europe] : []
+                narrowedOut: excluded.map(\.pressing)
             )
         )
     }
@@ -131,25 +160,25 @@ extension PreviewData {
 
     /// The pane over the pressing boards' album.
     public static func searchStatePressingBoard(
-        setAsideEurope: Bool,
+        excluded: [PressingBoardExclusion] = [],
         usIsBeingRead: Bool = false,
-        narrowedOutCount: UInt32 = 0,
         folderCheck: BridgeFolderCheck? = nil
     ) throws -> ImportSearchState {
-        searchState(
+        let group = try pressingBoardGroup(
+            excluded: excluded,
+            usIsBeingRead: usIsBeingRead
+        )
+        return searchState(
             identifyState: .found(
                 run: identifyRunPressingBoard(),
                 trackCount: 11,
-                narrowedOutCount: narrowedOutCount,
+                narrowedOutCount: UInt32(
+                    group.sections.reduce(0) { $0 + $1.narrowedOut.count }
+                ),
                 folderCheck: folderCheck,
                 offersSharedAlbum: false
             ),
-            groups: [
-                try pressingBoardGroup(
-                    setAsideEurope: setAsideEurope,
-                    usIsBeingRead: usIsBeingRead
-                )
-            ],
+            groups: [group],
             agreements: pressingBoardAgreements,
             signals: settledSignals
         )

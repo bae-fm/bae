@@ -12,6 +12,17 @@ import Testing
 @MainActor
 @Suite("Find online pane")
 struct FindOnlinePaneTests {
+    @Test("The collapsed preview counts each pressing it sets aside")
+    func collapsedPreviewCountsItsExcludedPressings() throws {
+        let state = try PreviewData.searchStatePressingBoard(
+            excluded: [.europe, .japan, .vinylReissue]
+        )
+        let excluded = state.identifiedGroups.flatMap(\.sections)
+            .flatMap(\.narrowedOut)
+        #expect(excluded.count == 3)
+        #expect(state.narrowedOutCount == UInt32(excluded.count))
+    }
+
     /// Nothing to list means nothing to scroll: a folder nobody has looked
     /// up yet offers the Identify button and the collapsed search alone.
     @Test("a pane with nothing to offer has no results scroller")

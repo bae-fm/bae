@@ -217,16 +217,14 @@ extension ShotScene {
             "mac.component.find-online.set-aside-closed",
             height: 293,
             state: try PreviewData.searchStatePressingBoard(
-                setAsideEurope: true,
-                narrowedOutCount: 3
+                excluded: [.europe, .japan, .vinylReissue]
             )
         ),
         findOnlineScene(
             "mac.component.find-online.set-aside-shown",
             height: 323,
             state: try PreviewData.searchStatePressingBoard(
-                setAsideEurope: true,
-                narrowedOutCount: 1
+                excluded: [.europe]
             ),
             showsNarrowedOut: true
         ),
@@ -234,7 +232,6 @@ extension ShotScene {
             "mac.component.find-online.sole-match-no-tracks",
             height: 291,
             state: try PreviewData.searchStatePressingBoard(
-                setAsideEurope: false,
                 folderCheck: .sourceTracksUnknown
             )
         ),
@@ -242,7 +239,6 @@ extension ShotScene {
             "mac.component.find-online.sole-match-being-read",
             height: 287,
             state: try PreviewData.searchStatePressingBoard(
-                setAsideEurope: false,
                 usIsBeingRead: true
             )
         ),
