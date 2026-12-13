@@ -69,7 +69,6 @@ extension ShotScene {
         component(id, width: 484, height: height) {
             ShotBox {
                 MacSyncStatus(
-                    location: nil,
                     actions: SyncFixActions(
                         onResetDevice: {},
                         onRestoreFromCode: {},

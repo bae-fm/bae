@@ -195,17 +195,13 @@ impl SyncStatusSnapshot {
         self.location.as_ref().map(coven::StorageConfig::provider)
     }
 
-    /// Whether the recorded location has a folder the person can open in a
-    /// browser: a Dropbox shared folder or a OneDrive folder whose label the
-    /// latest connection read.
-    pub fn has_folder_to_open(&self) -> bool {
-        matches!(
-            self.location,
-            Some(
-                coven::StorageConfig::Dropbox { folder_label: Some(_), .. }
-                    | coven::StorageConfig::OneDrive { folder_label: Some(_), .. }
-            )
-        )
+    /// The folder label the latest connection read, when the recorded provider has one.
+    pub(crate) fn folder_to_open(&self) -> Option<&coven::FolderLabel> {
+        match self.location.as_ref()? {
+            coven::StorageConfig::Dropbox { folder_label, .. }
+            | coven::StorageConfig::OneDrive { folder_label, .. } => folder_label.as_ref(),
+            coven::StorageConfig::S3 { .. } | coven::StorageConfig::CloudKit { .. } => None,
+        }
     }
 
     /// Storage is set up on this device: a location is recorded and this

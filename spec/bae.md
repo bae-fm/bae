@@ -5983,7 +5983,9 @@ storage* where the line names the place the library is kept.
     in System Settings.*; on Android, *in Settings*.
   - Cloud full: *Changes, new music and covers cannot upload until there is
     space in Dropbox.*, with *Open in browser* for a Dropbox or OneDrive library whose folder has a
-    label to open, and *Open System Settings…* for iCloud. An S3 library reads *Your S3 service
+    label to open, and *Open System Settings…* for iCloud. *Open in browser*
+    opens the folder from the same storage location bae used to show that
+    sync status. An S3 library reads *Your S3 service
     has no space left for this library.* / *Ask whoever manages it for more.*,
     with no button.
   - Sync failed, for any failure with no state of its own, always with a

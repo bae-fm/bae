@@ -65,7 +65,6 @@ public struct SyncScreen: View {
             ScrollView {
                 VStack(spacing: 0) {
                     IosSyncStatusContainer(
-                        location: configStore.storage,
                         keyReplacement: keyReplacement,
                         signIns: signIns,
                         failure: $failure

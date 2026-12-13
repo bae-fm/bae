@@ -91,7 +91,9 @@ pub enum BridgeSyncFix {
     /// another of their devices made it.
     EnterRestoreCode,
     RemoveFromThisDevice,
-    OpenInBrowser,
+    OpenInBrowser {
+        folder: BridgeFolderLabel,
+    },
 }
 
 /// The top block of the Sync page.
@@ -247,7 +249,9 @@ impl BridgeSyncFix {
             F::ResetDevice => Self::ResetDevice,
             F::EnterRestoreCode => Self::EnterRestoreCode,
             F::RemoveFromThisDevice => Self::RemoveFromThisDevice,
-            F::OpenInBrowser => Self::OpenInBrowser,
+            F::OpenInBrowser(folder) => {
+                Self::OpenInBrowser { folder: BridgeFolderLabel::from_core(folder) }
+            }
         }
     }
 }

@@ -32,7 +32,6 @@ import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.SyncLine
-import fm.bae.app.data.browserFolder
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.OpenLibrary
@@ -141,8 +140,12 @@ private class SyncFixRunner(
                 actions.restoreFromCode()
             }
 
-            BridgeSyncFix.ResetDevice, BridgeSyncFix.RemoveFromThisDevice, BridgeSyncFix.OpenInBrowser -> {
+            BridgeSyncFix.ResetDevice, BridgeSyncFix.RemoveFromThisDevice -> {
                 runDeviceFix(fix)
+            }
+
+            is BridgeSyncFix.OpenInBrowser -> {
+                error = openInBrowser(context, fix.folder.webUrl)
             }
 
             // iCloud isn't reachable from Android, so no library here is signed out of it.
@@ -163,13 +166,6 @@ private class SyncFixRunner(
 
             BridgeSyncFix.RemoveFromThisDevice -> {
                 actions.leaveLibrary(null)
-            }
-
-            BridgeSyncFix.OpenInBrowser -> {
-                val folder =
-                    session.configStore.recordedStorage.value.location
-                        ?.browserFolder
-                error = folder?.let { openInBrowser(context, it.webUrl) }
             }
 
             else -> {
@@ -482,7 +478,7 @@ private fun syncFixLabel(fix: BridgeSyncFix): String? {
 
         BridgeSyncFix.RemoveFromThisDevice -> stringResource(R.string.sync_fix_remove)
 
-        BridgeSyncFix.OpenInBrowser -> stringResource(R.string.settings_open_in_browser)
+        is BridgeSyncFix.OpenInBrowser -> stringResource(R.string.settings_open_in_browser)
 
         // iCloud signs in from the system's settings, which no Android library is on.
         BridgeSyncFix.OpenSystemSettings -> null

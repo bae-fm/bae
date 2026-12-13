@@ -139,6 +139,7 @@ COMPOSITION_ONLY = {
     "ui/settings/SettingsStoragePage.kt:CacheSection": SEVERAL,
     "ui/settings/SettingsStoragePage.kt:PinnedSection": SEVERAL,
     "ui/settings/SyncStorageRows.kt:AndroidCloudHome": SEVERAL,
+    "ui/settings/SyncStorageRows.kt:CloudFolderRows": SEVERAL,
     "ui/settings/SyncStorageRows.kt:OpenFolderRow": SEVERAL,
     "ui/settings/TransfersScreen.kt:WifiOnlyRows": SEVERAL,
     "ui/tracks/AddToPlaylist.kt:PlaylistAddRows": SEVERAL,

@@ -225,7 +225,14 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         W::StorageFull,
         T::Danger,
         Some(C::FreeStorageSpace),
-        Some(F::OpenInBrowser),
+        Some(F::OpenInBrowser(folder_label())),
+    );
+    check(
+        shown_on(P::OneDrive, full.clone()),
+        W::StorageFull,
+        T::Danger,
+        Some(C::FreeStorageSpace),
+        Some(F::OpenInBrowser(folder_label())),
     );
     check(
         shown_on(P::S3, full.clone()),

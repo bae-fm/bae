@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.R
-import fm.bae.app.data.browserFolder
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidNotice
@@ -53,12 +52,11 @@ fun StorageSection(
     ) {
         AndroidSection(text = stringResource(R.string.sync_cloud_home))
         AndroidCard {
-            AndroidCloudHome(location)
+            AndroidCloudHome(location) { OpenFolderRow(it) }
             if (location is BridgeStorageLocation.S3 && access is BridgeMemberAccess.S3AccessKey) {
                 AndroidRow(title = stringResource(R.string.s3_access_key_id), subtitle = access.accessKeyId)
                 AndroidRow(title = stringResource(R.string.s3_replace_key), onClick = onReplaceKey)
             }
-            location.browserFolder?.let { OpenFolderRow(it) }
         }
         keyLine()?.let { S3KeyLineNotice(it, onDismiss = onDismissKeyLine) }
     }
@@ -97,9 +95,12 @@ private fun S3KeyLineNotice(
     }
 }
 
-/** The rows of [StorageSection]'s card, which the welcome's library details sheet shows too, as they are. */
+/** The provider's storage rows. [folderActions] adds controls below the folder when it has a label. */
 @Composable
-fun AndroidCloudHome(location: BridgeStorageLocation) {
+fun AndroidCloudHome(
+    location: BridgeStorageLocation,
+    folderActions: @Composable (BridgeFolderLabel) -> Unit = {},
+) {
     AndroidRow(
         title = stringResource(R.string.settings_provider),
         subtitle = cloudProviderLabel(storageProvider(location)),
@@ -112,18 +113,30 @@ fun AndroidCloudHome(location: BridgeStorageLocation) {
         }
 
         is BridgeStorageLocation.Dropbox -> {
-            location.accountLabel?.let { AndroidRow(title = stringResource(R.string.settings_account), subtitle = it) }
+            CloudFolderRows(location.accountLabel, location.folderLabel, folderActions)
         }
 
         is BridgeStorageLocation.OneDrive -> {
-            location.accountLabel?.let { AndroidRow(title = stringResource(R.string.settings_account), subtitle = it) }
+            CloudFolderRows(location.accountLabel, location.folderLabel, folderActions)
         }
 
         is BridgeStorageLocation.CloudKit -> {
             Unit
         }
     }
-    location.browserFolder?.let { FolderRow(it) }
+}
+
+@Composable
+private fun CloudFolderRows(
+    account: String?,
+    folder: BridgeFolderLabel?,
+    folderActions: @Composable (BridgeFolderLabel) -> Unit,
+) {
+    account?.let { AndroidRow(title = stringResource(R.string.settings_account), subtitle = it) }
+    folder?.let {
+        FolderRow(it)
+        folderActions(it)
+    }
 }
 
 @Composable

@@ -120,7 +120,7 @@ pub enum SyncFix {
     /// another of their devices made it.
     EnterRestoreCode,
     RemoveFromThisDevice,
-    OpenInBrowser,
+    OpenInBrowser(coven::FolderLabel),
 }
 
 /// The top block of the Sync page.
@@ -202,8 +202,8 @@ impl SyncStatusSnapshot {
             SyncState::StorageFull(_) => {
                 let shown = SyncShown::new(W::StorageFull, T::Danger)
                     .because(SyncCauseLine::FreeStorageSpace);
-                if self.has_folder_to_open() {
-                    shown.fixed_by(SyncFix::OpenInBrowser)
+                if let Some(folder) = self.folder_to_open() {
+                    shown.fixed_by(SyncFix::OpenInBrowser(folder.clone()))
                 } else {
                     shown
                 }

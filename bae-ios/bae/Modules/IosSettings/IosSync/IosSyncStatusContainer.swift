@@ -18,8 +18,6 @@ struct IosSyncStatusContainer: View {
     @CountsBody(IosSyncStatusContainer.self)
     private var countsBody
 
-    /// The library's storage, whose folder a fix opens.
-    let location: BridgeStorageLocation?
     /// The S3 key sheet, which Sign in to S3 opens.
     let keyReplacement: S3KeyReplacement
     /// The sign-in to Dropbox or OneDrive a fix runs.
@@ -115,9 +113,9 @@ struct IosSyncStatusContainer: View {
             )
         case .removeFromThisDevice:
             row(Text("Remove from this device"), actions.leaveLibrary)
-        case .openInBrowser:
+        case .openInBrowser(let folder):
             row(Text("Open in browser")) {
-                OpenFolderPage.open(of: location, openURL: openURL, bugReports: bugReports) {
+                OpenFolderPage.open(folder, openURL: openURL, bugReports: bugReports) {
                     failure = $0
                 }
             }

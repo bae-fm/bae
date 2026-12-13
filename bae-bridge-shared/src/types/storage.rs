@@ -114,7 +114,7 @@ pub struct BridgeFolderLabel {
 }
 
 impl BridgeFolderLabel {
-    fn from_core(label: coven::FolderLabel) -> Self {
+    pub(crate) fn from_core(label: coven::FolderLabel) -> Self {
         let coven::FolderLabel { name, web_url } = label;
         Self { name, web_url: web_url.into() }
     }

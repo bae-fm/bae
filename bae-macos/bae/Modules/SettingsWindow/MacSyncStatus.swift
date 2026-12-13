@@ -33,8 +33,6 @@ struct MacSyncStatus: View {
     @CountsBody(MacSyncStatus.self)
     private var countsBody
 
-    /// The library's storage, whose folder a fix opens.
-    let location: BridgeStorageLocation?
     let actions: SyncFixActions
 
     @Environment(SyncStatusStore.self)
@@ -92,7 +90,6 @@ struct MacSyncStatus: View {
                         if let fix = shown.fix {
                             SyncFixButton(
                                 fix: fix,
-                                location: location,
                                 actions: actions
                             )
                         }
@@ -128,7 +125,6 @@ struct SyncFixButton: View {
     private var countsBody
 
     let fix: BridgeSyncFix
-    let location: BridgeStorageLocation?
     let actions: SyncFixActions
 
     @Environment(Sync.self)
@@ -216,8 +212,14 @@ struct SyncFixButton: View {
             actions.onRestoreFromCode()
         case .removeFromThisDevice:
             actions.onRemoveLibrary()
-        case .openInBrowser:
-            openFolder()
+        case .openInBrowser(let folder):
+            OpenFolderPage.open(
+                folder,
+                openURL: openURL,
+                bugReports: bugReports
+            ) {
+                error = $0
+            }
         }
     }
 
@@ -248,15 +250,5 @@ struct SyncFixButton: View {
                 try await cloudSyncSetup.useCloudKit($0)
             }
         #endif
-    }
-
-    private func openFolder() {
-        OpenFolderPage.open(
-            of: location,
-            openURL: openURL,
-            bugReports: bugReports
-        ) {
-            error = $0
-        }
     }
 }

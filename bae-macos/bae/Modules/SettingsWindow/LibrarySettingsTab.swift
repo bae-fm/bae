@@ -255,7 +255,6 @@ private struct SyncSettingsPage: View {
             MacSection {
                 UndoneSetupLine()
                 MacSyncStatus(
-                    location: configStore.storage,
                     actions: SyncFixActions(
                         onResetDevice: onResetDevice,
                         onRestoreFromCode: onRestoreFromCode,
