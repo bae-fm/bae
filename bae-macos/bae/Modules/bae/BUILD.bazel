@@ -33,6 +33,7 @@ bae_swift_library(
         "MainMenu+View.swift",
         "MainWindowChrome.swift",
         "MainWindowController.swift",
+        "MainWindowLimits.swift",
         "MainWindowRoot.swift",
         "NSScreen+DisplayNumber.swift",
         "OpenLibraryMenu.swift",
