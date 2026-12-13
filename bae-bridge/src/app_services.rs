@@ -40,17 +40,6 @@ macro_rules! delegate_async {
     };
 }
 
-/// A read the library's views answer as it is, its failure told as a
-/// library error.
-macro_rules! delegate_view {
-    ($(#[$meta:meta])* $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ok:ty) => {
-        $(#[$meta])*
-        pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_app_base::LibraryError> {
-            Ok(self.library.views().$target($($arg),*).await?)
-        }
-    };
-}
-
 /// A call to one of the library's parts, its failure told as a library error.
 macro_rules! delegate_lib {
     ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ok:ty) => {
