@@ -1,6 +1,5 @@
 package fm.bae.app.data
 
-import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeMergeCandidate
@@ -8,6 +7,7 @@ import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonMember
 import uniffi.bae_bridge_people.BridgePersonWork
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 
 /** The album grid's rows, as its view or a page of it delivers them. */
 internal fun albumRows(rows: BridgeListRows): List<BridgeAlbumAppearance> =

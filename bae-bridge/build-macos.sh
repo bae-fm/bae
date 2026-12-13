@@ -198,15 +198,15 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_shared.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_people.swift" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_search.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_sharedFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_peopleFFI.h" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_searchFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" ]] ||
        [[ ! -f "$INSTALLED_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SHARED_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_PEOPLE_BINDINGS" ]] ||
-       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_search.swift" ]] ||
-       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_searchFFI.h" ]] ||
        [[ ! -f "$INSTALLED_SEARCH_BINDINGS" ]] ||
        ! "$PYTHON" "$XCFRAMEWORK_TOOL" has macos "$XCFRAMEWORK"; then
         NEEDS_GENERATION=1

@@ -4,9 +4,7 @@ import fm.bae.app.OpenLibraryHandle
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
-import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeComposerSortCriterion
-import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePagedList
@@ -16,6 +14,8 @@ import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePeoplePagedList
 import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
+import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeListedTrack
 
 /**
