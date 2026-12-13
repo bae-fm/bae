@@ -79,7 +79,7 @@ public final class SessionMessages {
 
     /// Start a command that takes effect even if its view closes. A receiver
     /// returns whether it handled the answer. The session shows an error
-    /// the receiver leaves for it. Commands with no receiver can offer Retry.
+    /// the receiver leaves for it, with Retry when the failure allows it.
     public func perform(
         _ operation: String,
         receive: (@MainActor (Result<Void, any Error>) -> Bool)? = nil,
@@ -96,7 +96,7 @@ public final class SessionMessages {
                     let displayed = DisplayError(error)
                 else { return }
                 let retry: (() -> Void)? =
-                    receive == nil && displayed.offersRetry
+                    displayed.offersRetry
                     ? { [weak self] in self?.perform(operation, work) } : nil
                 send(.failure(displayed, retry: retry))
             }
