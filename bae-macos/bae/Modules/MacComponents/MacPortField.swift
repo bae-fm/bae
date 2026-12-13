@@ -39,7 +39,7 @@ public struct MacPortField: View {
 
     /// What typing leaves of the text: the first five digits.
     public static func digitsOnly(_ text: String) -> String {
-        String(text.filter(\.isASCII).filter(\.isNumber).prefix(digits))
+        text.asciiDigits(upTo: digits)
     }
 
     public var body: some View {

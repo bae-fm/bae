@@ -100,7 +100,7 @@ public struct IosPinField: View {
         Binding(
             get: { code },
             set: { typed in
-                code = airPlayPinText(typed, digits: digits)
+                code = typed.asciiDigits(upTo: digits)
             }
         )
     }
