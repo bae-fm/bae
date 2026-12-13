@@ -1,6 +1,6 @@
 //! The library's lists and values the app pulls, each from a live query.
 
-use super::super::tests::{fresh_bridge_handle, pull_until};
+use super::super::tests::pull_until;
 
 /// Each answers the library as it stands at once, the creator's profile
 /// among them from the library's creation.
@@ -189,30 +189,18 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     );
     let playlists = handle.subscribe_playlists();
     assert!(pull_until(&handle, || Box::pin(playlists.clone().next()), |_| true).is_empty());
+    let playlist_count = handle.subscribe_playlist_count(false);
+    assert_eq!(pull_until(&handle, || Box::pin(playlist_count.clone().next()), |_| true), 0);
     let targets = handle.subscribe_playlist_add_targets();
     assert!(pull_until(&handle, || Box::pin(targets.clone().next()), |_| true).is_empty());
+    let target_count = handle.subscribe_playlist_count(true);
+    assert_eq!(pull_until(&handle, || Box::pin(target_count.clone().next()), |_| true), 0);
 
     handle.runtime.block_on(name.clone().cancel()).unwrap();
     assert!(matches!(
         handle.runtime.block_on(name.clone().next()),
         Err(bae_bridge_shared::BridgeError::Cancelled)
     ));
-}
-
-#[test]
-fn playlist_count_starts_at_zero_for_the_playlists_list() {
-    let started = fresh_bridge_handle();
-    let handle = started.handle();
-    let count = handle.subscribe_playlist_count(false);
-    assert_eq!(pull_until(handle, || Box::pin(count.clone().next()), |_| true), 0);
-}
-
-#[test]
-fn playlist_count_starts_at_zero_for_add_to_playlist() {
-    let started = fresh_bridge_handle();
-    let handle = started.handle();
-    let count = handle.subscribe_playlist_count(true);
-    assert_eq!(pull_until(handle, || Box::pin(count.clone().next()), |_| true), 0);
 }
 
 /// The sync status answers at once that this device has no storage set up,

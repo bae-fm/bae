@@ -190,14 +190,7 @@ object BridgeFixtures {
         cover: BridgePlaylistCover = BridgePlaylistCover.Single(cover = null),
     ): BridgePlaylistSummary =
         BridgePlaylistSummary(
-            card =
-                BridgePlaylistCard(
-                    id = id,
-                    name = name,
-                    sharing = sharing,
-                    trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),
-                    cover = cover,
-                ),
+            card = playlistCard(id, name, sharing, cover),
             owner = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null),
             yours = true,
             headerSharing = sharing,
@@ -242,15 +235,22 @@ object BridgeFixtures {
         sharing: BridgeSharing = BridgeSharing.PRIVATE,
     ): BridgePlaylistListRow =
         BridgePlaylistListRow(
-            playlist =
-                BridgePlaylistCard(
-                    id = id,
-                    name = name,
-                    sharing = sharing,
-                    trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),
-                    cover = BridgePlaylistCover.Single(cover = null),
-                ),
+            playlist = playlistCard(id, name, sharing),
             yours = true,
+        )
+
+    private fun playlistCard(
+        id: String,
+        name: String,
+        sharing: BridgeSharing,
+        cover: BridgePlaylistCover = BridgePlaylistCover.Single(cover = null),
+    ): BridgePlaylistCard =
+        BridgePlaylistCard(
+            id = id,
+            name = name,
+            sharing = sharing,
+            trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),
+            cover = cover,
         )
 
     fun playlistHead(
