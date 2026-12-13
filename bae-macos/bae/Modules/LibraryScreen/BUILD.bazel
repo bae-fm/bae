@@ -2,7 +2,10 @@ load("//bazel/macos:swift.bzl", "bae_swift_library")
 
 bae_swift_library(
     name = "LibraryScreen",
-    srcs = ["LibraryView.swift"],
+    srcs = [
+        "LibraryHeadingControls.swift",
+        "LibraryView.swift",
+    ],
     module_name = "LibraryScreen",
     visibility = ["//visibility:public"],
     deps = [

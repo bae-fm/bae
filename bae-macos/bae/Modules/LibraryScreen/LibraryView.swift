@@ -8,7 +8,6 @@ import LibraryBrowse
 import LibraryKit
 import MacServices
 import PageHeading
-import SortPills
 import SwiftUI
 
 public struct LibraryView: View {
@@ -157,42 +156,7 @@ extension LibraryView {
         LibraryHeadingContent(
             back: AnyView(MacLibraryBack()),
             controls: uiStore.libraryPages.isEmpty
-                ? AnyView(headingControls) : nil
-        )
-    }
-
-    /// The controls at the heading's end: the shown view's sorting, and the
-    /// albums' grouping.
-    @ViewBuilder
-    private var headingControls: some View {
-        switch uiStore.libraryBrowserMode {
-        case .albums:
-            MacCheckbox(
-                "Group by artist",
-                isOn: Binding(
-                    get: { session.albumGrouping.byArtist },
-                    set: { session.setGroupAlbumsByArtist($0) }
-                )
-            )
-            sortControls(session.albums)
-        case .composers:
-            sortControls(session.composers)
-        case .artists:
-            sortControls(session.artists)
-        }
-    }
-
-    private func sortControls<
-        List: WarmList,
-        Criterion: SortCriterionRepresentable & Codable
-    >(
-        _ slot: BrowseListSlot<List, Criterion>
-    ) -> some View {
-        MacSortCriteria(
-            criteria: Binding(
-                get: { slot.sortCriteria },
-                set: { slot.setSortCriteria($0) }
-            )
+                ? AnyView(LibraryHeadingControls()) : nil
         )
     }
 

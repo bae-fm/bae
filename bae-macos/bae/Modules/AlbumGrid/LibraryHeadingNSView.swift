@@ -7,7 +7,9 @@ import SwiftUI
 
 /// What the library's heading shows: Back, when the Library has somewhere to
 /// go back to, then the view's name and the view's controls, which a page
-/// opened in place leaves out.
+/// opened in place leaves out. The heading keeps the views it was first given,
+/// so what Back and the controls show that changes, they read from observable
+/// stores.
 public struct LibraryHeadingContent {
     /// The Back the heading shows first. The Library passes `MacLibraryBack`,
     /// which shows nothing while there is nowhere to go back to.
@@ -62,8 +64,23 @@ public final class LibraryHeadingNSView: NSView {
     /// Where the controls' line stands from their top, which their root
     /// reports as it measures them.
     private let trailingLine = TrailingLine.Mark()
-    /// What the heading shows, nil for a grid with no heading.
-    private var content: LibraryHeadingContent?
+    /// What the heading gave its hosting views their roots for, nil before
+    /// the first.
+    private var drawn: (shape: Shape, hosted: HostedEnvironment)?
+
+    /// Which parts the heading shows: none for a grid with no heading, Back
+    /// alone over a page opened in place, or Back, the name and the controls.
+    private enum Shape {
+        case hidden, backAlone, full
+
+        init(_ content: LibraryHeadingContent?) {
+            guard let content else {
+                self = .hidden
+                return
+            }
+            self = content.controls == nil ? .backAlone : .full
+        }
+    }
 
     #if DEBUG
         /// The recording of a UI test, which reads where the row stands on
@@ -90,12 +107,20 @@ public final class LibraryHeadingNSView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// Shows `content`, drawn with `hosted`, or no heading for nil.
+    /// Shows `content`, drawn with `hosted`, or no heading for nil. The
+    /// hosting views take new roots only when the heading shows other parts or
+    /// its environment changes.
     public func show(
         _ content: LibraryHeadingContent?,
         hosted: HostedEnvironment
     ) {
-        self.content = content
+        let shape = Shape(content)
+        if let drawn, drawn.shape == shape,
+            drawn.hosted.installsTheSame(as: hosted)
+        {
+            return
+        }
+        drawn = (shape, hosted)
         defer { contentResized() }
         guard let content else {
             row.isHidden = true
@@ -140,7 +165,7 @@ public final class LibraryHeadingNSView: NSView {
 
     /// The heading's height at `collapse`: its paddings and its row.
     public func height(collapse: CGFloat) -> CGFloat {
-        guard content != nil else { return 0 }
+        guard shows(.backAlone) || shows(.full) else { return 0 }
         return top(collapse) + lineUp(collapse: collapse).height
             + bottom(collapse)
     }
@@ -152,7 +177,7 @@ public final class LibraryHeadingNSView: NSView {
 
     public override func layout() {
         super.layout()
-        guard content != nil else { return }
+        guard shows(.backAlone) || shows(.full) else { return }
         let scale = window?.backingScaleFactor
         let line = lineUp(collapse: collapse)
         let width = max(0, bounds.width - 2 * inset)
@@ -217,7 +242,7 @@ public final class LibraryHeadingNSView: NSView {
         let backSize = back.intrinsicContentSize
         let shownBack = backSize.width > 0 ? backSize : nil
         var mode: RowLine.Mode?
-        if content?.controls != nil {
+        if shows(.full) {
             let titleSize = words.size(collapse: collapse, scale: scale)
             let titleBaseline = words.baseline(
                 collapse: collapse,
@@ -248,7 +273,10 @@ public final class LibraryHeadingNSView: NSView {
     /// Whether the heading shows Back alone, over a page opened in place.
     /// Such a heading keeps its compact paddings at every collapse, and lines
     /// Back up with the page's card, a section gap in from the column's edge.
-    private var backAlone: Bool { content?.controls == nil }
+    private var backAlone: Bool { !shows(.full) }
+
+    /// Whether the heading's parts are those of `shape`.
+    private func shows(_ shape: Shape) -> Bool { drawn?.shape == shape }
 
     /// The row's inset from each side.
     private var inset: CGFloat {

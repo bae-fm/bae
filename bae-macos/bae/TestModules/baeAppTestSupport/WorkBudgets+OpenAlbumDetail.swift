@@ -75,12 +75,6 @@ extension WorkBudgets {
                     "MacAlbumGrid": [.body: 3]
                 ]
             ),
-            (
-                "the library heading gives each of its hosted views a new root each time the grid draws",
-                [
-                    "ModalHosted": [.body: 10]
-                ]
-            ),
         ]
     )
 
