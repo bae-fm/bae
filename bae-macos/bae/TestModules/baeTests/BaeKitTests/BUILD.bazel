@@ -57,6 +57,7 @@ bae_swift_test_library(
         "ScreenSubscriptionTests.swift",
         "SidePauseCountdownTests.swift",
         "StillLayerTests.swift",
+        "StoppingAlignmentQuestionsTests.swift",
         "StorageManagerStoreTests.swift",
         "StorageReconnectionTests.swift",
         "StorageUsageTests.swift",

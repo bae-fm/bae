@@ -11,15 +11,23 @@ extension View {
     }
 }
 
-/// Gives its one view the proposal and the place it gets, and no alignment
-/// guide.
+/// Gives each view it wraps the proposal and the place it gets, and no
+/// alignment guide. It wraps one view in the usual case, none when its content
+/// is empty, and several, which it lays over one another, when its content is a
+/// group.
 private struct UnguidedLayout: GuidelessLayout {
     func sizeThatFits(
         proposal: ProposedViewSize,
         subviews: Subviews,
         cache: inout ()
     ) -> CGSize {
-        only(subviews).sizeThatFits(proposal)
+        subviews.reduce(.zero) { size, subview in
+            let next = subview.sizeThatFits(proposal)
+            return CGSize(
+                width: max(size.width, next.width),
+                height: max(size.height, next.height)
+            )
+        }
     }
 
     func placeSubviews(
@@ -28,15 +36,8 @@ private struct UnguidedLayout: GuidelessLayout {
         subviews: Subviews,
         cache: inout ()
     ) {
-        only(subviews).place(at: bounds.origin, proposal: proposal)
-    }
-
-    /// The one view the layout wraps.
-    private func only(_ subviews: Subviews) -> LayoutSubview {
-        precondition(
-            subviews.count == 1,
-            "a layout without guides has \(subviews.count) views"
-        )
-        return subviews[0]
+        for subview in subviews {
+            subview.place(at: bounds.origin, proposal: proposal)
+        }
     }
 }
