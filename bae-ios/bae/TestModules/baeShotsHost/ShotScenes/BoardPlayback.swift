@@ -41,7 +41,7 @@ enum BoardPlayback {
     /// A first pairing with a receiver that shows a four-digit PIN, as its
     /// last try went.
     static func pinRequest(lastTry: BridgeAirPlayCodeRefused? = nil) -> BridgeAirPlayCodeRequest {
-        BridgeAirPlayCodeRequest(code: .pin(digits: 4), why: .firstPairing, lastTry: lastTry)
+        BridgeAirPlayCodeRequest(code: .pin, why: .firstPairing, lastTry: lastTry)
     }
 
     /// A first pairing with a receiver that wants a password.

@@ -4,7 +4,7 @@ use super::*;
 /// with any character.
 #[test]
 fn a_code_fits_its_kind() {
-    let pin = CodeKind::Pin { digits: 4 };
+    let pin = CodeKind::Pin;
     assert!(pin.fits("0482"));
     for wrong in ["", "482", "04821", "04a2", "０４８２"] {
         assert!(!pin.fits(wrong), "{wrong:?}");

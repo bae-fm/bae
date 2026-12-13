@@ -30,11 +30,7 @@ use crate::airplay::session::{asks_for_verification, password_accepted, raop_sen
 use crate::airplay::sink::{Ap2Sink, RaopSink};
 use crate::airplay::{AirPlayCapabilities, UnreadableSetting};
 use crate::{CastController, CastError};
-use bae_playback::renderer::{CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
-
-/// The PIN every AirPlay receiver that shows one asks for.
-/// pyatv pads AirPlay PINs to four digits, and tvOS logs `passcodeLength=4`.
-const AIRPLAY_PIN: CodeKind = CodeKind::Pin { digits: 4 };
+use bae_playback::renderer::{CodeAnswer, CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
 
 /// An AirPlay receiver bae pairs with, as each pairing step reaches it: an
 /// AirPlay 2 receiver at its AirPlay port, or an AirPlay 1 receiver that
@@ -250,14 +246,14 @@ impl CastController {
             Ap2Pairing::Transient => match self.pair_with(&target.0, Ap2Auth::Transient).await? {
                 Ok(()) => return Ok(Ap2Auth::Transient),
                 Err(Ap2Error::Rejected { step: PAIR_SETUP_M1, status: 470 }) => {
-                    self.kept_or_new_pairing(&target, AIRPLAY_PIN).await?
+                    self.kept_or_new_pairing(&target, CodeKind::Pin).await?
                 }
                 Err(error) => return Err(airplay_pairing_failure(error, &target.0.receiver.name)),
             },
-            Ap2Pairing::PinOnce => self.kept_or_new_pairing(&target, AIRPLAY_PIN).await?,
+            Ap2Pairing::PinOnce => self.kept_or_new_pairing(&target, CodeKind::Pin).await?,
             Ap2Pairing::Password => self.kept_or_new_pairing(&target, CodeKind::Password).await?,
             Ap2Pairing::PinEveryCast => {
-                self.pair_by_code(&target, AIRPLAY_PIN, CodeAsked::EveryCast, KeptFor::ThisCast)
+                self.pair_by_code(&target, CodeKind::Pin, CodeAsked::EveryCast, KeptFor::ThisCast)
                     .await?
             }
         };
@@ -297,9 +293,9 @@ impl CastController {
         };
         let target = RaopReceiver(target.clone());
         let key = match asked {
-            DeviceVerification::Once => self.kept_or_new_pairing(&target, AIRPLAY_PIN).await?,
+            DeviceVerification::Once => self.kept_or_new_pairing(&target, CodeKind::Pin).await?,
             DeviceVerification::EveryCast => {
-                self.pair_by_code(&target, AIRPLAY_PIN, CodeAsked::EveryCast, KeptFor::ThisCast)
+                self.pair_by_code(&target, CodeKind::Pin, CodeAsked::EveryCast, KeptFor::ThisCast)
                     .await?
             }
         };
@@ -414,16 +410,19 @@ impl CastController {
         let mut pin_shown = false;
         let mut not_before = None;
         loop {
-            if matches!(code, CodeKind::Pin { .. }) && !pin_shown {
+            if matches!(code, CodeKind::Pin) && !pin_shown {
                 target.show_pin(self).await?;
                 pin_shown = true;
             }
-            let entered = target
+            let answer = target
                 .target()
                 .prompt
                 .code(CodeRequest { code, why, last_try })
                 .await
                 .map_err(|bug| CastError::Internal(TaskFailed::Panicked(bug)))?;
+            let CodeAnswer::Entered { code: entered } = answer else {
+                return Err(CastError::CalledOff);
+            };
             if !code.fits(&entered) {
                 last_try = Some(CodeRefused::WrongShape);
                 continue;
@@ -517,7 +516,7 @@ impl PairsByCode for Ap2Receiver {
             };
             let password = match code {
                 CodeKind::Password => Some(entered),
-                CodeKind::Pin { .. } => None,
+                CodeKind::Pin => None,
             };
             let kept = KeptPairing { keys, password };
             keep(&secrets, &entry, &kept.encode(), kept_for)?;

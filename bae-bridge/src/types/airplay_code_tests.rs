@@ -16,7 +16,7 @@ fn request(
 fn the_message_says_why_bae_asks_and_what_to_enter() {
     use BridgeAirPlayCodeAsked as Asked;
     use BridgeAirPlayCodeRefused as Refused;
-    let pin = BridgeAirPlayCode::Pin { digits: 4 };
+    let pin = BridgeAirPlayCode::Pin;
     let password = BridgeAirPlayCode::Password;
     for (request, key) in [
         (request(pin, Asked::FirstPairing, None), "pin_first"),
@@ -42,7 +42,7 @@ fn the_message_says_why_bae_asks_and_what_to_enter() {
 fn the_field_line_says_what_was_wrong_with_the_last_code() {
     use BridgeAirPlayCodeAsked as Asked;
     use BridgeAirPlayCodeRefused as Refused;
-    let pin = BridgeAirPlayCode::Pin { digits: 4 };
+    let pin = BridgeAirPlayCode::Pin;
     let password = BridgeAirPlayCode::Password;
     assert_eq!(bridge_airplay_code_field_key(request(pin, Asked::FirstPairing, None)), None);
     for (request, key) in [

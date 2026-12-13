@@ -219,7 +219,7 @@ extension ShotScene {
         lastTry: BridgeAirPlayCodeRefused? = nil
     ) -> BridgeAirPlayCodeRequest {
         BridgeAirPlayCodeRequest(
-            code: .pin(digits: 4),
+            code: .pin,
             why: .firstPairing,
             lastTry: lastTry
         )

@@ -25,9 +25,9 @@ import fm.bae.app.ui.components.TextFieldKind
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeAirPlayCode
-import uniffi.bae_bridge.BridgeAirPlayCodeRequest
+import uniffi.bae_bridge.bridgeAirplayCodeDigits
 import uniffi.bae_bridge.bridgeAirplayCodeFieldKey
+import uniffi.bae_bridge.bridgeAirplayCodeFits
 import uniffi.bae_bridge.bridgeAirplayCodeMessageKey
 
 /**
@@ -47,13 +47,14 @@ fun CastCodeDialog(
     var code by remember(sheet.attempt) { mutableStateOf("") }
     // Core asks again once the code it was sent fails.
     var editedSinceAsked by remember(sheet.attempt, sheet.pairing) { mutableStateOf(false) }
+    val digits = bridgeAirplayCodeDigits(sheet.request.code)?.toInt()
     val fieldLine =
         if (editedSinceAsked || sheet.pairing) {
             null
         } else {
             bridgeAirplayCodeFieldKey(sheet.request)?.let { key ->
                 // Only a PIN's line counts its digits.
-                context.coreString(key, sheet.request.digits?.let { mapOf("digits" to it) } ?: emptyMap())
+                context.coreString(key, digits?.let { mapOf("digits" to it) } ?: emptyMap())
             }
         }
     AndroidDialog(
@@ -62,7 +63,8 @@ fun CastCodeDialog(
             castCodeDialogParts(
                 receiver = receiver,
                 message = context.coreString(bridgeAirplayCodeMessageKey(sheet.request), mapOf("receiver" to receiver)),
-                request = sheet.request,
+                digits = digits,
+                canPair = !sheet.pairing && bridgeAirplayCodeFits(sheet.request.code, code),
                 pairing = sheet.pairing,
                 code = code,
                 fieldLine = fieldLine,
@@ -77,10 +79,6 @@ fun CastCodeDialog(
     )
 }
 
-/** How many digits the PIN has, or null for a password. */
-internal val BridgeAirPlayCodeRequest.digits: Int?
-    get() = (code as? BridgeAirPlayCode.Pin)?.digits?.toInt()
-
 /**
  * The pairing dialog's parts: titled with the [receiver], core's [message] under the title, the PIN's boxes or a
  * password field holding [code] with [fieldLine] under it, and Pairing… with the field and Pair off while [pairing].
@@ -90,18 +88,16 @@ internal val BridgeAirPlayCodeRequest.digits: Int?
 fun castCodeDialogParts(
     receiver: String,
     message: String,
-    request: BridgeAirPlayCodeRequest,
+    digits: Int?,
+    canPair: Boolean,
     pairing: Boolean,
     code: String,
     fieldLine: String?,
     onCodeChange: (String) -> Unit,
     onPair: () -> Unit,
     onCancel: () -> Unit,
-): DialogParts {
-    val digits = request.digits
-    val full = if (digits != null) code.length == digits else code.isNotEmpty()
-    val canPair = !pairing && full
-    return DialogParts(
+): DialogParts =
+    DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = stringResource(R.string.cast_pair_with, receiver),
         message = message,
@@ -142,4 +138,3 @@ fun castCodeDialogParts(
         action = DialogAction(stringResource(R.string.cast_pair), onPair, enabled = canPair),
         dismiss = DialogAction(stringResource(R.string.cancel), onCancel),
     )
-}

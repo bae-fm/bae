@@ -4,8 +4,8 @@
 /// The code an AirPlay receiver asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAirPlayCode {
-    /// The PIN the receiver shows, `digits` digits long.
-    Pin { digits: u8 },
+    /// The four-digit PIN the receiver shows.
+    Pin,
     /// The password set on the receiver.
     Password,
 }
@@ -13,7 +13,33 @@ pub enum BridgeAirPlayCode {
 mirror_enum! {
     BridgeAirPlayCode = bae_playback::renderer::CodeKind,
     from_core: fn,
-    variants: { Pin { digits }, Password },
+    into_core: fn,
+    variants: { Pin, Password },
+}
+
+/// How many digits the PIN has, or none for a password.
+#[uniffi::export]
+pub fn bridge_airplay_code_digits(code: BridgeAirPlayCode) -> Option<u8> {
+    code.into_core().pin_digits()
+}
+
+/// Whether the entered code has the required shape.
+#[uniffi::export]
+pub fn bridge_airplay_code_fits(code: BridgeAirPlayCode, entered: String) -> bool {
+    code.into_core().fits(&entered)
+}
+
+/// How the app answered a request for a receiver's code.
+#[derive(Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeAirPlayCodeAnswer {
+    Entered { code: String },
+    Cancelled,
+}
+
+mirror_enum! {
+    BridgeAirPlayCodeAnswer = bae_playback::renderer::CodeAnswer,
+    into_core: pub(crate) fn,
+    variants: { Entered { code }, Cancelled },
 }
 
 /// Why bae asks for the code now.
@@ -76,14 +102,10 @@ pub fn bridge_airplay_code_message_key(request: BridgeAirPlayCodeRequest) -> Str
     let wrong = request.last_try == Some(BridgeAirPlayCodeRefused::WrongCode);
     match (request.code, request.why) {
         // A wrong PIN makes the receiver show a new one.
-        (BridgeAirPlayCode::Pin { .. }, _) if wrong => "core.airplay.code.message.pin_after_wrong",
-        (BridgeAirPlayCode::Pin { .. }, Asked::FirstPairing) => {
-            "core.airplay.code.message.pin_first"
-        }
-        (BridgeAirPlayCode::Pin { .. }, Asked::EveryCast) => {
-            "core.airplay.code.message.pin_every_cast"
-        }
-        (BridgeAirPlayCode::Pin { .. }, Asked::PairingLost) => {
+        (BridgeAirPlayCode::Pin, _) if wrong => "core.airplay.code.message.pin_after_wrong",
+        (BridgeAirPlayCode::Pin, Asked::FirstPairing) => "core.airplay.code.message.pin_first",
+        (BridgeAirPlayCode::Pin, Asked::EveryCast) => "core.airplay.code.message.pin_every_cast",
+        (BridgeAirPlayCode::Pin, Asked::PairingLost) => {
             "core.airplay.code.message.pin_pairing_lost"
         }
         (BridgeAirPlayCode::Password, Asked::PairingLost) if !wrong => {
@@ -100,13 +122,13 @@ pub fn bridge_airplay_code_message_key(request: BridgeAirPlayCodeRequest) -> Str
 #[uniffi::export]
 pub fn bridge_airplay_code_field_key(request: BridgeAirPlayCodeRequest) -> Option<String> {
     let key = match (request.last_try?, request.code) {
-        (BridgeAirPlayCodeRefused::WrongCode, BridgeAirPlayCode::Pin { .. }) => {
+        (BridgeAirPlayCodeRefused::WrongCode, BridgeAirPlayCode::Pin) => {
             "core.airplay.code.field.pin_wrong"
         }
         (BridgeAirPlayCodeRefused::WrongCode, BridgeAirPlayCode::Password) => {
             "core.airplay.code.field.password_wrong"
         }
-        (BridgeAirPlayCodeRefused::WrongShape, BridgeAirPlayCode::Pin { .. }) => {
+        (BridgeAirPlayCodeRefused::WrongShape, BridgeAirPlayCode::Pin) => {
             "core.airplay.code.field.pin_shape"
         }
         (BridgeAirPlayCodeRefused::WrongShape, BridgeAirPlayCode::Password) => {

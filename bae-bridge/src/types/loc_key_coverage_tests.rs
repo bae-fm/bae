@@ -549,7 +549,7 @@ fn produced_keys() -> Vec<String> {
     // bridge_airplay_code_message_key and bridge_airplay_code_field_key, over
     // every request.
     #[cfg(feature = "cast")]
-    for code in [BridgeAirPlayCode::Pin { digits: 4 }, BridgeAirPlayCode::Password] {
+    for code in [BridgeAirPlayCode::Pin, BridgeAirPlayCode::Password] {
         for why in [
             BridgeAirPlayCodeAsked::FirstPairing,
             BridgeAirPlayCodeAsked::EveryCast,

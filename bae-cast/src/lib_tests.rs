@@ -2,6 +2,7 @@ use super::*;
 use crate::airplay::UnreadableSetting;
 use crate::airplay_cast::airplay_pairing_failure;
 use crate::test_library::{CastLibrary, ImportedRelease};
+use bae_playback::renderer::{CodeAnswer, CodeRequest};
 use bae_util::test_channels::HANG_GUARD;
 
 /// Whether a browse is live right now — the gate the `cast_enabled` setting
@@ -89,7 +90,7 @@ struct NoCodeAsked;
 
 #[async_trait::async_trait]
 impl CodePrompt for NoCodeAsked {
-    async fn code(&self, request: CodeRequest) -> Result<String, bae_util::task_failure::Bug> {
+    async fn code(&self, request: CodeRequest) -> Result<CodeAnswer, bae_util::task_failure::Bug> {
         panic!("the cast asked for a code: {request:?}")
     }
 

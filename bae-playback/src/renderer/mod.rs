@@ -28,7 +28,7 @@ pub use channel::{
     PolledRenderer, PushedRenderer, ReceiverRate, ReceiverStatus, RendererChannel, RendererError,
     RendererLink, RendererMedia, RendererPlayerState,
 };
-pub use code_prompt::{CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
+pub use code_prompt::{CodeAnswer, CodeAsked, CodeKind, CodePrompt, CodeRefused, CodeRequest};
 pub use format::{RendererFlavor, RendererStreamFormat, TRANSCODE_BITRATE_KBPS};
 pub use media_source::{CoverUrlProvider, MediaUrlProvider, RendererMediaSource};
 pub use picker::{CastPicker, ListedReceiver};

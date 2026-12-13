@@ -122,11 +122,7 @@ struct IosPlaybackCastPin: View {
     /// Pair is on once the PIN has every digit, or the password a
     /// character, and bae is not pairing.
     private var canPair: Bool {
-        guard !sheet.pairing else { return false }
-        if let digits = sheet.request.digits {
-            return code.count == Int(digits)
-        }
-        return !code.isEmpty
+        !sheet.pairing && bridgeAirplayCodeFits(code: sheet.request.code, entered: code)
     }
 }
 

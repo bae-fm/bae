@@ -25,10 +25,6 @@ import fm.bae.app.ui.playback.castCodeDialogParts
 import fm.bae.app.ui.playback.castPickerHeading
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAirPlayCode
-import uniffi.bae_bridge.BridgeAirPlayCodeAsked
-import uniffi.bae_bridge.BridgeAirPlayCodeRefused
-import uniffi.bae_bridge.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge.BridgeAudioOutputProblem
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeListedCastReceiver
@@ -47,13 +43,6 @@ class CastPinBoardShots : BaeBoardShot() {
     private val receivers = BridgeFixtures.listedReceivers(found = listOf(livingRoom, kitchen, den))
 
     private val playingReceivers = BridgeFixtures.listedReceivers(casting = livingRoom, found = listOf(kitchen, den))
-
-    private val pin =
-        BridgeAirPlayCodeRequest(
-            code = BridgeAirPlayCode.Pin(digits = 4u),
-            why = BridgeAirPlayCodeAsked.FIRST_PAIRING,
-            lastTry = null,
-        )
 
     /** The Play on picker with Living Room playing and the other receivers available. */
     @Test
@@ -76,7 +65,7 @@ class CastPinBoardShots : BaeBoardShot() {
     fun androidPlaybackCastPin() =
         shot("android.playback.cast-pin") {
             InPlaceDialogScene(behind = { Picker() }) {
-                dialog(pin, "core.airplay.code.message.pin_first", typed = "48")
+                dialog("core.airplay.code.message.pin_first", typed = "48", canPair = false)
             }
         }
 
@@ -84,7 +73,7 @@ class CastPinBoardShots : BaeBoardShot() {
     fun androidPlaybackCastPinOverApp() =
         shot("android.playback.cast-pin.over-app") {
             InPlaceDialogScene(behind = { PlayingLibraryScreen() }) {
-                dialog(pin, "core.airplay.code.message.pin_first", typed = "48")
+                dialog("core.airplay.code.message.pin_first", typed = "48", canPair = false)
             }
         }
 
@@ -92,7 +81,7 @@ class CastPinBoardShots : BaeBoardShot() {
     fun androidPlaybackCastPinPairing() =
         shot("android.playback.cast-pin.pairing") {
             InPlaceDialogScene(behind = { Picker() }) {
-                dialog(pin, "core.airplay.code.message.pin_first", typed = "4821", pairing = true)
+                dialog("core.airplay.code.message.pin_first", typed = "4821", canPair = false, pairing = true)
             }
         }
 
@@ -101,9 +90,9 @@ class CastPinBoardShots : BaeBoardShot() {
         shot("android.playback.cast-pin.wrong-code") {
             InPlaceDialogScene(behind = { Picker() }) {
                 dialog(
-                    pin.copy(lastTry = BridgeAirPlayCodeRefused.WRONG_CODE),
                     "core.airplay.code.message.pin_after_wrong",
                     typed = "4821",
+                    canPair = true,
                     fieldKey = "core.airplay.code.field.pin_wrong",
                 )
             }
@@ -114,9 +103,10 @@ class CastPinBoardShots : BaeBoardShot() {
         shot("android.playback.cast-pin.password") {
             InPlaceDialogScene(behind = { Picker() }) {
                 dialog(
-                    pin.copy(code = BridgeAirPlayCode.Password),
                     "core.airplay.code.message.password",
                     typed = "gardenwall",
+                    canPair = true,
+                    digits = null,
                 )
             }
         }
@@ -213,12 +203,13 @@ class CastPinBoardShots : BaeBoardShot() {
         }
     }
 
-    /** The pairing dialog asking [request] of Kitchen with core's line [messageKey], its field holding [typed]. */
+    /** The pairing dialog for Kitchen with core's line [messageKey], its field holding [typed]. */
     @Composable
     private fun dialog(
-        request: BridgeAirPlayCodeRequest,
         messageKey: String,
         typed: String,
+        canPair: Boolean,
+        digits: Int? = 4,
         pairing: Boolean = false,
         fieldKey: String? = null,
     ): DialogParts {
@@ -226,7 +217,8 @@ class CastPinBoardShots : BaeBoardShot() {
         return castCodeDialogParts(
             receiver = "Kitchen",
             message = context.coreString(messageKey),
-            request = request,
+            digits = digits,
+            canPair = canPair,
             pairing = pairing,
             code = typed,
             fieldLine = fieldKey?.let { context.coreString(it) },

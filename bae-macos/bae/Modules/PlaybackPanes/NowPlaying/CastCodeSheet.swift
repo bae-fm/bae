@@ -113,10 +113,7 @@ public struct CastCodeSheet: View {
 
     /// A PIN with all its digits, or any password, while no code is out.
     private var canPair: Bool {
-        guard !sheet.pairing else { return false }
-        if let digits = sheet.request.digits {
-            return code.count == Int(digits)
-        }
-        return !code.isEmpty
+        !sheet.pairing
+            && bridgeAirplayCodeFits(code: sheet.request.code, entered: code)
     }
 }

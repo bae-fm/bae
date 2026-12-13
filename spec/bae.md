@@ -6891,12 +6891,12 @@ settings if one is open, and elsewhere in the app otherwise. On iOS the
 sheet opens over the Play on sheet while it is open, over the full player
 while it is open, and over the library otherwise. Closing the
 picker or settings leaves the dialog open. Cancel closes it, plays nothing, and leaves the receiver showing its PIN
-until the receiver ends it.
+until the receiver ends it. When the person cancels a prompt or starts another
+cast, bae stops asking for the earlier cast's code.
 
 The sheet's title gives *Pair with* and the receiver's name. The sheet
 says why it asks and what to enter, and offers a field, Cancel and Pair. A PIN field accepts
-only digits, keeps leading zeros and takes the number of digits the
-receiver requires. The password field masks its text. Pair stays off until
+four ASCII digits and keeps leading zeros. The password field masks its text. Pair stays off until
 the PIN has all its digits or the password has a character. On a phone the
 field takes the keyboard as the sheet or dialog opens, the number pad for a
 PIN.

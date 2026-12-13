@@ -5,9 +5,10 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeAirPlayCode
+import uniffi.bae_bridge.BridgeAirPlayCodeAnswer
 import uniffi.bae_bridge.BridgeAirPlayCodeAsked
 import uniffi.bae_bridge.BridgeAirPlayCodeRefused
 import uniffi.bae_bridge.BridgeAirPlayCodeRequest
@@ -175,14 +177,14 @@ class CastStartTest {
 
     private val pinRequest =
         BridgeAirPlayCodeRequest(
-            code = BridgeAirPlayCode.Pin(digits = 4u),
+            code = BridgeAirPlayCode.PIN,
             why = BridgeAirPlayCodeAsked.FIRST_PAIRING,
             lastTry = null,
         )
 
     @Test
     fun aReceiversAskOpensTheDialogAndPairHandsBackTheCode() {
-        val entered = mutableListOf<String>()
+        val entered = mutableListOf<BridgeAirPlayCodeAnswer>()
         val wrong = pinRequest.copy(lastTry = BridgeAirPlayCodeRefused.WRONG_CODE)
         val finish = CompletableDeferred<Unit>()
         val start =
@@ -207,7 +209,7 @@ class CastStartTest {
         assertFalse(start.codeSheet.value!!.pairing)
         start.pair("1234")
         assertTrue(start.codeSheet.value!!.pairing)
-        assertEquals(listOf("0482", "1234"), entered)
+        assertEquals(listOf(BridgeAirPlayCodeAnswer.Entered("0482"), BridgeAirPlayCodeAnswer.Entered("1234")), entered)
 
         finish.complete(Unit)
         assertNull(start.codeSheet.value)
@@ -216,12 +218,12 @@ class CastStartTest {
 
     @Test
     fun cancelClosesTheDialogAndCallsTheCastOff() {
+        val answer = CompletableDeferred<BridgeAirPlayCodeAnswer>()
         val start =
             CastStart(
                 scope = scope,
                 castTo = { _, prompt ->
-                    prompt.code(pinRequest)
-                    awaitCancellation()
+                    withContext(NonCancellable) { answer.complete(prompt.code(pinRequest)) }
                 },
                 failureOf = { null },
                 pickerOpen = { true },
@@ -231,6 +233,7 @@ class CastStartTest {
         val asked = start.cast(kitchen)
         start.cancelCode()
 
+        assertEquals(BridgeAirPlayCodeAnswer.Cancelled, answer.getCompleted())
         assertNull(start.codeSheet.value)
         assertNull(start.attemptState.value)
         assertFalse(start.didStart(asked))

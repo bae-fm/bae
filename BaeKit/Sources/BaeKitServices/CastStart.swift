@@ -96,7 +96,10 @@ public final class CastStart {
     private enum CodeState {
         /// The sheet waits for the person's code, which `answer` takes to
         /// core.
-        case asking(Asked, answer: CheckedContinuation<String, Never>)
+        case asking(
+            Asked,
+            answer: CheckedContinuation<BridgeAirPlayCodeAnswer, Never>
+        )
         /// The person's code is out, and the sheet shows Pairing… until core
         /// asks again or the cast ends.
         case pairing(Asked)
@@ -169,7 +172,7 @@ public final class CastStart {
     public func pair(code entered: String) {
         guard case .asking(let asked, let answer) = code else { return }
         code = .pairing(asked)
-        answer.resume(returning: entered)
+        answer.resume(returning: .entered(code: entered))
     }
 
     /// The person cancelled the open sheet: close it and call off the cast
@@ -196,12 +199,12 @@ public final class CastStart {
         switch ask {
         case .ask(let request, let answer):
             // A cast another start replaced asks nothing more.
-            guard attempt.number == attempts else {
-                answer.resume(returning: "")
+            guard attempt.number == attempts, connecting != nil else {
+                answer.resume(returning: .cancelled)
                 return
             }
             if case .asking(_, let unanswered) = code {
-                unanswered.resume(returning: "")
+                unanswered.resume(returning: .cancelled)
             }
             code = .asking(
                 Asked(receiver: receiver, request: request, attempt: attempt),
@@ -216,14 +219,14 @@ public final class CastStart {
         }
     }
 
-    /// Close the sheet, or only the sheet of `attempt`, answering a request
-    /// still open with nothing: whatever asked has stopped waiting.
+    /// Close the sheet, or only the sheet of `attempt`, cancelling any
+    /// request still open.
     private func closeCodeSheet(of attempt: Attempt? = nil) {
         guard let open = code else { return }
         if let attempt, open.asked.attempt != attempt { return }
         code = nil
         if case .asking(_, let answer) = open {
-            answer.resume(returning: "")
+            answer.resume(returning: .cancelled)
         }
     }
 
@@ -317,7 +320,7 @@ public final class CastStart {
 private enum CodeAsk: Sendable {
     case ask(
         BridgeAirPlayCodeRequest,
-        answer: CheckedContinuation<String, Never>
+        answer: CheckedContinuation<BridgeAirPlayCodeAnswer, Never>
     )
     case ownerDeciding(Bool)
     case withdrawn
@@ -332,7 +335,9 @@ private final class CastCodePrompt: AirPlayCodePromptCallback {
         self.asks = asks
     }
 
-    func code(request: BridgeAirPlayCodeRequest) async -> String {
+    func code(request: BridgeAirPlayCodeRequest) async
+        -> BridgeAirPlayCodeAnswer
+    {
         await withTaskCancellationHandler {
             await withCheckedContinuation { answer in
                 // A cast already called off, or one whose start stopped
@@ -340,7 +345,7 @@ private final class CastCodePrompt: AirPlayCodePromptCallback {
                 guard !Task.isCancelled,
                     case .enqueued = asks.yield(.ask(request, answer: answer))
                 else {
-                    answer.resume(returning: "")
+                    answer.resume(returning: .cancelled)
                     return
                 }
             }

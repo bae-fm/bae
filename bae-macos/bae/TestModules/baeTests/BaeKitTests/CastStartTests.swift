@@ -131,7 +131,7 @@ struct CastStartTests {
         _ lastTry: BridgeAirPlayCodeRefused? = nil
     ) -> BridgeAirPlayCodeRequest {
         BridgeAirPlayCodeRequest(
-            code: .pin(digits: 4),
+            code: .pin,
             why: .firstPairing,
             lastTry: lastTry
         )
@@ -139,7 +139,9 @@ struct CastStartTests {
 
     @Test("a receiver's ask opens the sheet, and Pair hands back the code")
     func askOpensTheSheetAndPairAnswers() async throws {
-        let (codes, entered) = AsyncStream.makeStream(of: String.self)
+        let (codes, entered) = AsyncStream.makeStream(
+            of: BridgeAirPlayCodeAnswer.self
+        )
         let (answers, answer) = AsyncStream.makeStream(of: Void.self)
         let request = pinRequest()
         let wrong = pinRequest(.wrongCode)
@@ -161,12 +163,12 @@ struct CastStartTests {
         start.pair(code: "0482")
         #expect(start.codeSheet?.pairing == true)
         var typed = codes.makeAsyncIterator()
-        #expect(await typed.next() == "0482")
+        #expect(await typed.next() == .entered(code: "0482"))
 
         try await Wait.until { start.codeSheet?.request == wrong }
         #expect(start.codeSheet?.pairing == false)
         start.pair(code: "1234")
-        #expect(await typed.next() == "1234")
+        #expect(await typed.next() == .entered(code: "1234"))
 
         answer.yield(())
         try await Wait.until { start.connecting == nil }
@@ -175,11 +177,12 @@ struct CastStartTests {
 
     @Test("Cancel closes the sheet and calls the cast off")
     func cancelCallsTheCastOff() async throws {
-        let (ends, ended) = AsyncStream.makeStream(of: Bool.self)
+        let (ends, ended) = AsyncStream.makeStream(
+            of: BridgeAirPlayCodeAnswer.self
+        )
         let request = pinRequest()
         let cast = Cast(castTo: { _, prompt in
-            _ = await prompt.code(request: request)
-            ended.yield(Task.isCancelled)
+            ended.yield(await prompt.code(request: request))
             throw CancellationError()
         })
         let start = CastStart(
@@ -194,7 +197,7 @@ struct CastStartTests {
         #expect(start.codeSheet == nil)
         #expect(start.connecting == nil)
         var endings = ends.makeAsyncIterator()
-        #expect(await endings.next() == true)
+        #expect(await endings.next() == .cancelled)
         #expect(start.started == nil)
     }
 

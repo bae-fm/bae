@@ -1,22 +1,22 @@
 use super::*;
 use crate::types::{BridgeAirPlayCode, BridgeAirPlayCodeAsked};
-use bae_playback::renderer::CodePrompt as _;
+use bae_playback::renderer::{CodeAsked, CodeKind};
 
 /// A sheet that answers with the PIN it was asked for, once it sees the
 /// request core sent.
 struct Answering;
 #[async_trait::async_trait]
 impl AirPlayCodePromptCallback for Answering {
-    async fn code(&self, request: BridgeAirPlayCodeRequest) -> String {
+    async fn code(&self, request: BridgeAirPlayCodeRequest) -> BridgeAirPlayCodeAnswer {
         assert_eq!(
             request,
             BridgeAirPlayCodeRequest {
-                code: BridgeAirPlayCode::Pin { digits: 4 },
+                code: BridgeAirPlayCode::Pin,
                 why: BridgeAirPlayCodeAsked::PairingLost,
                 last_try: None,
             }
         );
-        "0482".into()
+        BridgeAirPlayCodeAnswer::Entered { code: "0482".into() }
     }
 
     async fn owner_deciding(&self, deciding: bool) {
@@ -24,10 +24,10 @@ impl AirPlayCodePromptCallback for Answering {
     }
 }
 
-fn pin_request() -> bae_playback::renderer::CodeRequest {
-    bae_playback::renderer::CodeRequest {
-        code: bae_playback::renderer::CodeKind::Pin { digits: 4 },
-        why: bae_playback::renderer::CodeAsked::PairingLost,
+fn pin_request() -> CodeRequest {
+    CodeRequest {
+        code: CodeKind::Pin,
+        why: CodeAsked::PairingLost,
         last_try: None,
     }
 }
@@ -36,7 +36,10 @@ fn pin_request() -> bae_playback::renderer::CodeRequest {
 #[tokio::test]
 async fn the_sheet_answers_the_request_core_sent() {
     let prompt = NativeCodePrompt::new(Box::new(Answering), bae_diagnostics::Diagnostics::noop());
-    assert_eq!(prompt.code(pin_request()).await.unwrap(), "0482");
+    assert_eq!(
+        prompt.code(pin_request()).await.unwrap(),
+        CodeAnswer::Entered { code: "0482".into() }
+    );
 }
 
 /// The app hears that the receiver's owner is deciding.
@@ -51,7 +54,7 @@ async fn the_sheet_hears_that_an_owner_is_deciding() {
 struct Throwing;
 #[async_trait::async_trait]
 impl AirPlayCodePromptCallback for Throwing {
-    async fn code(&self, _: BridgeAirPlayCodeRequest) -> String {
+    async fn code(&self, _: BridgeAirPlayCodeRequest) -> BridgeAirPlayCodeAnswer {
         panic!("Callback interface failure: the host threw");
     }
 

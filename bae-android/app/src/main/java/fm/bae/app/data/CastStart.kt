@@ -7,11 +7,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.AirPlayCodePromptCallback
+import uniffi.bae_bridge.BridgeAirPlayCodeAnswer
 import uniffi.bae_bridge.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge_shared.BridgeException
@@ -120,7 +123,7 @@ class CastStart(
         /** The dialog waits for the person's code, which [answer] takes to core. */
         class Asking(
             override val asked: Asked,
-            val answer: CompletableDeferred<String>,
+            val answer: CompletableDeferred<BridgeAirPlayCodeAnswer>,
         ) : CodeState
 
         /** The person's code is out, and the dialog shows Pairing… until core asks again or the cast ends. */
@@ -158,16 +161,25 @@ class CastStart(
         val attempt = Attempt(number)
         _attemptState.value = Connecting(receiver, ownerDeciding = false)
         // Core holds the prompt for the whole cast, so the prompt holds only the sending end of the channel this
-        // start reads its requests from. A request the start never shows gets nothing back.
-        val asks = Channel<CodeAsk>(Channel.UNLIMITED) { (it as? CodeAsk.Ask)?.answer?.complete("") }
+        // start reads its requests from. The channel cancels requests the start never shows.
+        val asks =
+            Channel<CodeAsk>(Channel.UNLIMITED) { request ->
+                (request as? CodeAsk.Ask)?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
+            }
         val showing = scope.launch { for (ask in asks) take(ask, receiver, number) }
         job =
             scope.launch {
                 try {
                     castTo(receiver.id, CodePrompt(asks))
+                    currentCoroutineContext().ensureActive()
                     _attemptState.value = null
                     _started.value = attempt
+                } catch (e: BridgeException.Cancelled) {
+                    currentCoroutineContext().ensureActive()
+                    logger.debug("Cancelled cast to ${receiver.id}", e)
+                    _attemptState.value = null
                 } catch (e: BridgeException) {
+                    currentCoroutineContext().ensureActive()
                     logger.error("Failed to cast to ${receiver.id}", e)
                     val failure = failureOf(e)
                     if (failure != null && pickerOpen()) {
@@ -178,7 +190,7 @@ class CastStart(
                     }
                 } finally {
                     // However the cast ended, its dialog closes with it.
-                    asks.close()
+                    asks.cancel()
                     showing.cancel()
                     closeCodeSheet(number)
                 }
@@ -190,7 +202,7 @@ class CastStart(
     fun pair(code: String) {
         val asking = codeState as? CodeState.Asking ?: return
         codeState = CodeState.Pairing(asking.asked)
-        asking.answer.complete(code)
+        asking.answer.complete(BridgeAirPlayCodeAnswer.Entered(code))
     }
 
     /** The person cancelled the open dialog: close it and call off the cast it asks for, which casts nothing. */
@@ -211,11 +223,11 @@ class CastStart(
         when (ask) {
             is CodeAsk.Ask -> {
                 // A cast another start replaced asks nothing more.
-                if (attempt != attempts) {
-                    ask.answer.complete("")
+                if (attempt != attempts || _attemptState.value !is Connecting) {
+                    ask.answer.complete(BridgeAirPlayCodeAnswer.Cancelled)
                     return
                 }
-                (codeState as? CodeState.Asking)?.answer?.complete("")
+                (codeState as? CodeState.Asking)?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
                 codeState = CodeState.Asking(Asked(receiver, ask.request, attempt), ask.answer)
             }
 
@@ -234,12 +246,12 @@ class CastStart(
         }
     }
 
-    /** Close the dialog, or only the dialog of [attempt], answering a request still open with nothing. */
+    /** Close the dialog, or only the dialog of [attempt], cancelling any request still open. */
     private fun closeCodeSheet(attempt: Int? = null) {
         val open = codeState ?: return
         if (attempt != null && open.asked.attempt != attempt) return
         codeState = null
-        (open as? CodeState.Asking)?.answer?.complete("")
+        (open as? CodeState.Asking)?.answer?.complete(BridgeAirPlayCodeAnswer.Cancelled)
     }
 
     /** The picker closed: what it showed of a failure goes with it. */
@@ -253,7 +265,7 @@ class CastStart(
 private sealed interface CodeAsk {
     class Ask(
         val request: BridgeAirPlayCodeRequest,
-        val answer: CompletableDeferred<String>,
+        val answer: CompletableDeferred<BridgeAirPlayCodeAnswer>,
     ) : CodeAsk
 
     class OwnerDeciding(
@@ -268,10 +280,10 @@ private sealed interface CodeAsk {
 private class CodePrompt(
     private val asks: SendChannel<CodeAsk>,
 ) : AirPlayCodePromptCallback {
-    override suspend fun code(request: BridgeAirPlayCodeRequest): String {
-        val answer = CompletableDeferred<String>()
+    override suspend fun code(request: BridgeAirPlayCodeRequest): BridgeAirPlayCodeAnswer {
+        val answer = CompletableDeferred<BridgeAirPlayCodeAnswer>()
         // A start that stopped reading asks nothing more.
-        if (asks.trySend(CodeAsk.Ask(request, answer)).isFailure) return ""
+        if (asks.trySend(CodeAsk.Ask(request, answer)).isFailure) return BridgeAirPlayCodeAnswer.Cancelled
         try {
             return answer.await()
         } finally {

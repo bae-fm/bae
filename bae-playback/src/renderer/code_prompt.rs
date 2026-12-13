@@ -4,22 +4,35 @@
 
 use bae_util::task_failure::Bug;
 
+/// How many digits every AirPlay PIN has (pyatv pads to four, and tvOS logs
+/// `passcodeLength=4`).
+const AIRPLAY_PIN_DIGITS: u8 = 4;
+
 /// The code a receiver asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeKind {
-    /// The PIN the receiver shows, `digits` digits long.
-    Pin { digits: u8 },
+    /// The four-digit PIN the receiver shows.
+    Pin,
     /// The password set on the receiver.
     Password,
 }
 
 impl CodeKind {
-    /// Whether `code` has this kind's shape: exactly `digits` ASCII digits,
+    /// How many digits the PIN has, or none for a password.
+    pub fn pin_digits(self) -> Option<u8> {
+        match self {
+            Self::Pin => Some(AIRPLAY_PIN_DIGITS),
+            Self::Password => None,
+        }
+    }
+
+    /// Whether `code` has this kind's shape: exactly four ASCII digits,
     /// leading zeros kept, or a password with a character.
     pub fn fits(self, code: &str) -> bool {
         match self {
-            CodeKind::Pin { digits } => {
-                code.len() == usize::from(digits) && code.bytes().all(|byte| byte.is_ascii_digit())
+            CodeKind::Pin => {
+                code.len() == usize::from(AIRPLAY_PIN_DIGITS)
+                    && code.bytes().all(|byte| byte.is_ascii_digit())
             }
             CodeKind::Password => !code.is_empty(),
         }
@@ -55,13 +68,20 @@ pub struct CodeRequest {
     pub last_try: Option<CodeRefused>,
 }
 
+/// How the person answered a request for a receiver's code.
+#[derive(Debug, PartialEq, Eq)]
+pub enum CodeAnswer {
+    Entered { code: String },
+    Cancelled,
+}
+
 /// Asks the person who cast for the code a receiver wants.
 #[async_trait::async_trait]
 pub trait CodePrompt: Send + Sync {
-    /// The code the person entered for `request`. A cast that ends while
+    /// The person's answer to `request`. A cast that ends while
     /// this waits drops the future, which closes what asks. An `Err` is a
     /// bug in the prompt, reported where it was caught.
-    async fn code(&self, request: CodeRequest) -> Result<String, Bug>;
+    async fn code(&self, request: CodeRequest) -> Result<CodeAnswer, Bug>;
 
     /// Tell the person whether the receiver holds the cast while its owner
     /// decides whether to accept bae: `true` once it has held bae's request

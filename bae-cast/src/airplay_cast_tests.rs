@@ -30,14 +30,18 @@ const RECEIVER: &str = "AA02";
 /// A prompt that answers each request with the next of its codes, and keeps
 /// every request it was asked.
 struct ScriptedPrompt {
-    codes: Mutex<VecDeque<&'static str>>,
+    codes: Mutex<VecDeque<Option<&'static str>>>,
     asked: Mutex<Vec<CodeRequest>>,
 }
 
 impl ScriptedPrompt {
     fn answering(codes: &[&'static str]) -> Arc<Self> {
+        Self::with_answers(codes.iter().copied().map(Some))
+    }
+
+    fn with_answers(answers: impl IntoIterator<Item = Option<&'static str>>) -> Arc<Self> {
         Arc::new(ScriptedPrompt {
-            codes: Mutex::new(codes.iter().copied().collect()),
+            codes: Mutex::new(answers.into_iter().collect()),
             asked: Mutex::new(Vec::new()),
         })
     }
@@ -49,10 +53,13 @@ impl ScriptedPrompt {
 
 #[async_trait::async_trait]
 impl CodePrompt for ScriptedPrompt {
-    async fn code(&self, request: CodeRequest) -> Result<String, bae_util::task_failure::Bug> {
+    async fn code(&self, request: CodeRequest) -> Result<CodeAnswer, bae_util::task_failure::Bug> {
         self.asked.lock().unwrap().push(request);
         let code = self.codes.lock().unwrap().pop_front();
-        Ok(code.expect("the test scripted a code for every ask").to_string())
+        Ok(match code.expect("the test scripted an answer for every ask") {
+            Some(code) => CodeAnswer::Entered { code: code.to_string() },
+            None => CodeAnswer::Cancelled,
+        })
     }
 
     async fn owner_deciding(&self, deciding: bool) -> Result<(), bae_util::task_failure::Bug> {
@@ -153,7 +160,7 @@ impl Casting<CodeReceiver> {
 }
 
 fn first_pin(why: CodeAsked) -> CodeRequest {
-    CodeRequest { code: AIRPLAY_PIN, why, last_try: None }
+    CodeRequest { code: CodeKind::Pin, why, last_try: None }
 }
 
 /// A receiver that asks for a PIN once: the first cast asks for it, pairs,
@@ -259,7 +266,7 @@ fn a_wrong_pin_or_a_wrong_shape_asks_again() {
     let prompt = ScriptedPrompt::answering(&["9999", "22", "2222"]);
     casting.cast(prompt.clone()).expect("the second PIN pairs");
     let request = |last_try| CodeRequest {
-        code: AIRPLAY_PIN,
+        code: CodeKind::Pin,
         why: CodeAsked::FirstPairing,
         last_try: Some(last_try),
     };
@@ -278,6 +285,19 @@ fn a_wrong_pin_or_a_wrong_shape_asks_again() {
         5,
         "M1 and M3 of the wrong PIN, M1, M3 and M5 of the right one: {requests:?}"
     );
+}
+
+#[test]
+fn a_cancelled_prompt_ends_the_cast_without_sending_a_code() {
+    let casting = Casting::to(CodeReceiver::new(ReceiverCode::pins(&["0482"])), "0x204");
+    let prompt = ScriptedPrompt::with_answers([None]);
+
+    let result = casting.cast(prompt.clone());
+
+    assert!(matches!(result, Err(CastError::CalledOff)), "{result:?}");
+    assert_eq!(prompt.asked(), [first_pin(CodeAsked::FirstPairing)]);
+    assert!(!casting.requests().iter().any(|uri| uri == "/pair-setup"));
+    assert_eq!(casting.kept(), None);
 }
 
 /// After a wrong PIN whose reply asks to wait, bae sends the next PIN only
@@ -355,7 +375,7 @@ impl Drop for SetOnDrop {
 
 #[async_trait::async_trait]
 impl CodePrompt for WaitingPrompt {
-    async fn code(&self, _request: CodeRequest) -> Result<String, bae_util::task_failure::Bug> {
+    async fn code(&self, _request: CodeRequest) -> Result<CodeAnswer, bae_util::task_failure::Bug> {
         let _dropped = SetOnDrop(self.dropped.clone());
         self.asked.notify_one();
         std::future::pending().await
@@ -399,7 +419,7 @@ struct OwnerWatching {
 
 #[async_trait::async_trait]
 impl CodePrompt for OwnerWatching {
-    async fn code(&self, request: CodeRequest) -> Result<String, bae_util::task_failure::Bug> {
+    async fn code(&self, request: CodeRequest) -> Result<CodeAnswer, bae_util::task_failure::Bug> {
         panic!("the cast asked for a code: {request:?}")
     }
 
@@ -589,7 +609,7 @@ fn a_wrong_airplay1_pin_asks_again_after_a_new_pin() {
         [
             first_pin(CodeAsked::FirstPairing),
             CodeRequest {
-                code: AIRPLAY_PIN,
+                code: CodeKind::Pin,
                 why: CodeAsked::FirstPairing,
                 last_try: Some(CodeRefused::WrongCode),
             },

@@ -23,7 +23,6 @@ extension BridgeAirPlayCodeRequest {
 
     /// How many digits the PIN has, or `nil` for a password.
     public var digits: UInt8? {
-        if case .pin(let digits) = code { return digits }
-        return nil
+        bridgeAirplayCodeDigits(code: code)
     }
 }
