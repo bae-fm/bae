@@ -2,18 +2,20 @@ package fm.bae.app.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.data.ImageContent
@@ -21,6 +23,7 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
+import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
@@ -29,6 +32,7 @@ import fm.bae.app.ui.components.ButtonAlign
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.ButtonTone
 import fm.bae.app.ui.components.IconTone
+import fm.bae.app.ui.components.ImageSlot
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeFetchedSource
@@ -36,7 +40,6 @@ import uniffi.bae_bridge_people.BridgePersonPicture
 
 /** The viewer's controls sit 48 points from its top and bottom edges. */
 private val VIEWER_INSET = 48.dp
-private val VIEWER_CONTROL_HEIGHT = 48.dp
 
 /** A picture opened over the pictures screen: a kept one, or one a source shows. */
 sealed interface ViewedPicture {
@@ -95,66 +98,80 @@ fun PersonPictureViewer(
     onClose: () -> Unit,
     onAct: (PictureAct) -> Unit,
 ) {
-    BoxWithConstraints(
+    val actionsArrangement = if (viewed is ViewedPicture.Kept) Arrangement.SpaceBetween else Arrangement.Center
+    Layout(
+        content = {
+            AndroidIconButton(
+                SymbolIcons.Close,
+                stringResource(R.string.close),
+                onClick = onClose,
+                modifier = Modifier.padding(start = ThemeSpace.related, top = VIEWER_INSET),
+                tone = IconTone.ON_FILL,
+            )
+            ViewerPicture(viewed)
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = VIEWER_INSET),
+                horizontalArrangement = actionsArrangement,
+            ) {
+                ViewerActions(viewed, kept, onRetryKept, onAct)
+            }
+        },
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(BaeTheme.colors.imageViewer)
+                .verticalScroll(rememberScrollState())
                 .countsLayout("PersonPictureViewer"),
-    ) {
-        val controlSpace = VIEWER_INSET + VIEWER_CONTROL_HEIGHT
-        val pictureSize = minOf(maxWidth, (maxHeight - controlSpace * 2 - ThemeSpace.page).coerceAtLeast(0.dp))
-        AndroidIconButton(
-            SymbolIcons.Close,
-            stringResource(R.string.close),
-            onClick = onClose,
-            modifier = Modifier.align(Alignment.TopStart).padding(start = ThemeSpace.group, top = VIEWER_INSET),
-            tone = IconTone.ON_FILL,
-        )
-        ViewerPicture(
-            viewed = viewed,
-            size = pictureSize,
-            modifier = Modifier.align(Alignment.Center).fillMaxWidth(),
-        )
-        Row(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = VIEWER_INSET),
-            horizontalArrangement = if (viewed is ViewedPicture.Kept) Arrangement.SpaceBetween else Arrangement.Center,
-        ) {
-            ViewerActions(viewed, kept, onRetryKept, onAct)
+    ) { (close, picture, footer), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val closeArea = close.measure(loose)
+        val pictureArea = picture.measure(loose)
+        val footerArea = footer.measure(loose)
+        val width = maxOf(constraints.minWidth, closeArea.width, pictureArea.width, footerArea.width)
+        val height = maxOf(constraints.minHeight, closeArea.height + pictureArea.height + footerArea.height)
+        val footerTop = height - footerArea.height
+        val pictureTop = ((height - pictureArea.height) / 2).coerceIn(closeArea.height, footerTop - pictureArea.height)
+        layout(width, height) {
+            closeArea.placeRelative(0, 0)
+            pictureArea.placeRelative(0, pictureTop)
+            footerArea.placeRelative(0, footerTop)
         }
     }
 }
 
 /** The picture and its source caption stay together at the center of the viewer. */
 @Composable
-private fun ViewerPicture(
-    viewed: ViewedPicture,
-    size: Dp,
-    modifier: Modifier,
-) {
+private fun ViewerPicture(viewed: ViewedPicture) {
     Column(
-        modifier = modifier.countsLayout("ViewerPicture"),
+        modifier = Modifier.fillMaxWidth().countsLayout("ViewerPicture"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
     ) {
-        val caption =
-            when (viewed) {
-                is ViewedPicture.Kept -> {
-                    PictureTile(picture = viewed.picture.image, size = size)
-                    stringResource(R.string.person_pictures_kept_where)
-                }
-
-                is ViewedPicture.Source -> {
-                    PictureTile(content = ImageContent.SourcePicture(viewed.address), size = size)
-                    stringResource(R.string.person_pictures_from, viewed.source.siteName())
-                }
-            }
+        ImageSlot(
+            content =
+                when (viewed) {
+                    is ViewedPicture.Kept -> viewed.picture.image?.let { ImageContent.LibraryImage(it) }
+                    is ViewedPicture.Source -> ImageContent.SourcePicture(viewed.address)
+                },
+            cornerRadius = ThemeRadius.artwork,
+            iconPadding = ThemeSpace.edge,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+        )
         Text(
-            text = caption,
+            text =
+                when (viewed) {
+                    is ViewedPicture.Kept -> {
+                        stringResource(R.string.person_pictures_kept_where)
+                    }
+
+                    is ViewedPicture.Source -> {
+                        val source = viewed.source.siteName()
+                        stringResource(R.string.person_pictures_from, source)
+                    }
+                },
             style = ThemeText.detail.style,
             color = BaeTheme.colors.onFillSecondary,
             modifier =

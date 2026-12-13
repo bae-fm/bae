@@ -1037,6 +1037,8 @@ the library, and shows *Kept*, off, once the library holds a copy; the copy
 is the kept picture that names the source picture's address, and a Keep from
 another source's address, or a picture added from a file, leaves a source
 picture unkept. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
+On Android, the person can scroll the picture viewer when the picture and
+its controls need more room.
 **Add picture…** opens the system's file or photo picker, and the picked file
 joins the kept pictures; a file that can't be read as an image shows "Could not
 read that picture." A release's pictures never change.
