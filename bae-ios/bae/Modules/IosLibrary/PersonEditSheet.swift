@@ -290,17 +290,13 @@ extension PersonEditSheet {
     /// Open a linked record's catalog page. An address core handed over that
     /// is no address is a bug.
     private func open(_ record: BridgeLinkedRecord) {
-        guard let url = URL(string: record.url) else {
-            BugReports.reportAndTell(
-                "open a person's linked record",
-                detail: "core handed over a record whose address is no URL",
-                reporter: bugReports,
-                messages: messages,
-                logger: logger
-            )
-            return
-        }
-        openURL(url)
+        CoreAddress.open(
+            record.url,
+            operation: "open a person's linked record",
+            reporting: (logger, bugReports),
+            showFailure: { messages.show($0) },
+            using: { openURL($0) }
+        )
     }
 }
 

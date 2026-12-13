@@ -147,17 +147,13 @@ private struct PersonPage: View {
     /// Open the address `link` goes to. An address core handed over that is no
     /// address is a bug.
     private func visit(_ link: BridgeWebLink) {
-        guard let url = URL(string: link.url) else {
-            BugReports.reportAndTell(
-                "open a person's link",
-                detail: "core handed over a link whose address is no URL",
-                reporter: bugReports,
-                messages: messages,
-                logger: logger
-            )
-            return
-        }
-        openURL(url)
+        CoreAddress.open(
+            link.url,
+            operation: "open a person's link",
+            reporting: (logger, bugReports),
+            showFailure: { messages.show($0) },
+            using: { openURL($0) }
+        )
     }
 
     private func open(_ link: BridgeWebLink) {

@@ -9,7 +9,6 @@ bae_swift_library(
         "BrowseList.swift",
         "BrowseSummaryDisplay.swift",
         "ComposerDetailPane.swift",
-        "CoreAddress.swift",
         "ListScreenFit.swift",
         "MacArtistAlbumGrid.swift",
         "MacArtistAlbumTile.swift",

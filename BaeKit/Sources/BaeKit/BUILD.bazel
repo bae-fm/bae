@@ -115,6 +115,7 @@ baekit_swift_library(
         "BuildInfo.swift",
         "Bundle+BaeKit.swift",
         "ClockSeconds.swift",
+        "CoreAddress.swift",
         "CoreStrings.swift",
         "CoverPictureName.swift",
         "DisplayError.swift",

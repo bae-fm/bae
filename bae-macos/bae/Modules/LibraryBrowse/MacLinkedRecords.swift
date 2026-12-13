@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import BaeKitViews
 import MacServices
@@ -92,9 +93,9 @@ struct MacLinkedRecords: View {
         CoreAddress.open(
             record.url,
             operation: "open a person's linked record",
-            logger: logger,
-            uiStore: uiStore,
-            bugReports: bugReports
+            reporting: (logger, bugReports),
+            showFailure: { uiStore.showError($0) },
+            using: { NSWorkspace.shared.open($0) }
         )
     }
 }

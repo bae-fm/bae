@@ -239,9 +239,9 @@ public struct MacPersonPage: View {
         CoreAddress.open(
             link.url,
             operation: "open a person's link",
-            logger: Logger.bae("MacPersonPage"),
-            uiStore: uiStore,
-            bugReports: bugReports
+            reporting: (Logger.bae("MacPersonPage"), bugReports),
+            showFailure: { uiStore.showError($0) },
+            using: { NSWorkspace.shared.open($0) }
         )
     }
 }
