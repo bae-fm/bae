@@ -19,7 +19,6 @@ fn every_failure_class_reads_back_as_itself() {
         C::ImportData,
         C::CandidateImportInProgress,
         C::CandidateBeingIdentified,
-        C::NoCatalogAsked,
         C::FilesAlreadyImported,
         C::AlbumGone,
         C::MetadataTrackCount { folder_tracks: 12, release_tracks: 10 },
@@ -100,4 +99,10 @@ fn every_failure_class_reads_back_as_itself() {
     }
     assert!(category_of("grouping_blocked.nowhere").is_err());
     assert!(category_of("nothing").is_err());
+}
+
+#[test]
+fn the_no_catalog_asked_class_reads_back_as_itself() {
+    let class = UiErrorCategory::NoCatalogAsked;
+    assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
 }

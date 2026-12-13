@@ -789,16 +789,12 @@ pub(super) async fn standing(
     key: &crate::CandidateKey,
 ) -> PendingStanding {
     let request = crate::ImportListRequest::of(crate::ImportListView::default());
-    let window = handle
-        .services
-        .tables
-        .read_import_window(request, bae_store::ListWindow::top(50))
+    handle
+        .load_list(request)
         .await
-        .unwrap();
-    window
-        .rows
+        .unwrap()
         .into_iter()
-        .find_map(|(item, _)| match item {
+        .find_map(|item| match item {
             crate::ImportListItem::Candidate { row, live, .. } if &row.candidate_key == key => {
                 live.standing
             }
