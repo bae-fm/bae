@@ -34,7 +34,11 @@ struct MacSearchSourceLine: View {
                 }
             case .failed(let reason):
                 HStack(spacing: ThemeSpace.compact) {
-                    StatusGlyph(.warning, name: Text("Failed"))
+                    StatusGlyph(
+                        .warning,
+                        textSize: .detail,
+                        name: Text("Failed")
+                    )
                     Text(catalog)
                         .themeText(.detail)
                         .foregroundStyle(Theme.textTertiary)

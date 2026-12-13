@@ -13,22 +13,28 @@ public struct StatusGlyph: View {
     private let tone: StatusTone
     private let muted: Bool
     private let weight: Font.Weight?
+    private let textSize: ThemeText?
     private let name: Text?
+
+    @Environment(\.font)
+    private var inheritedFont
 
     /// `muted` draws the glyph in the grey of the words beside it (secondary
     /// text), for a failure that should not call attention to itself. `name`
     /// is what VoiceOver reads for a glyph with no words beside it; with none,
     /// VoiceOver skips the glyph. `weight` draws the glyph at that weight in
-    /// place of its font's.
+    /// place of its font's. `textSize` sizes it to the named text role.
     public init(
         _ tone: StatusTone,
         muted: Bool = false,
         weight: Font.Weight? = nil,
+        textSize: ThemeText? = nil,
         name: Text? = nil
     ) {
         self.tone = tone
         self.muted = muted
         self.weight = weight
+        self.textSize = textSize
         self.name = name
     }
 
@@ -36,6 +42,7 @@ public struct StatusGlyph: View {
         Group {
             if let symbol = tone.symbol {
                 let image = Image(systemName: symbol)
+                    .font(textSize?.font ?? inheritedFont)
                     .fontWeight(weight)
                     .foregroundStyle(color)
                 if let name {
