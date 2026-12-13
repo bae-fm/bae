@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import IosComponents
+import IosSettings
 import SwiftUI
 import os.log
 
@@ -15,11 +16,7 @@ struct YourNameSheet: View {
     @CountsBody(YourNameSheet.self)
     private var countsBody
 
-    @State
-    private var draft: String
-    /// The save under way, which closing the sheet cancels.
-    @State
-    private var saving: Task<Void, Never>?
+    private let current: String
     @State
     private var failure: DisplayError?
     /// The cause of the failure, while its Details show.
@@ -28,13 +25,9 @@ struct YourNameSheet: View {
 
     @Environment(Sync.self)
     private var sync
-    @Environment(\.dismiss)
-    private var dismiss
-    @FocusState
-    private var isFocused: Bool
 
     init(current: String) {
-        _draft = State(initialValue: current)
+        self.current = current
     }
 
     #if DEBUG
@@ -42,31 +35,27 @@ struct YourNameSheet: View {
     /// The sheet holding `typed`, after a save of it failed with `failure`
     /// when it has one.
     init(typed: String, failure: DisplayError?) {
-        _draft = State(initialValue: typed)
+        current = typed
         _failure = State(initialValue: failure)
     }
     #endif
 
     var body: some View {
-        IosSheet(
+        IosNameSheet(
             Text("Your name"),
-            end: .action(
-                Text("Save"),
-                off: saving != nil || enteredNameIsBlank(text: draft),
-                run: save
-            ),
-            height: .ofContent(aboveKeyboard: true)
-        ) {
-            IosSection(note: Text("Everyone in the library sees this name.")) {
-                IosList {
-                    IosTextField(
-                        text: $draft,
-                        placeholder: Text(verbatim: ""),
-                        label: Text("Name")
-                    )
-                    .focused($isFocused)
-                }
+            action: Text("Save"),
+            current: current,
+            placeholder: Text(verbatim: ""),
+            label: Text("Name"),
+            onSave: { name in
+                failure = nil
+                try await sync.renameProfile(name)
+            },
+            onFailure: { error in
+                logger.error("Failed to rename the profile: \(String(reflecting: error))")
+                failure = DisplayError(error)
             }
+        ) {
             if let failure {
                 IosNotice(
                     Text("Could not save the name."),
@@ -83,25 +72,6 @@ struct YourNameSheet: View {
             Color.clear.frame(height: ThemeSpace.section)
         }
         .failureAlert($details)
-        .onAppear { isFocused = true }
-        .onDisappear { saving?.cancel() }
         .countsLayout(countsBody)
-    }
-
-    private func save() {
-        failure = nil
-        let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        saving = Task {
-            defer { saving = nil }
-            do {
-                try await sync.renameProfile(name)
-                dismiss()
-            }
-            catch {
-                logger.error("Failed to rename the profile: \(String(reflecting: error))")
-                // A save cancelled with its sheet shows nothing.
-                failure = DisplayError(error)
-            }
-        }
     }
 }

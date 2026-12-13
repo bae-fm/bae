@@ -14,6 +14,7 @@ bae_ios_swift_library(
         "JoinRequestAlert.swift",
         "JoinRequestAlertContainer.swift",
         "ListeningHistoryScreen.swift",
+        "MembershipFailure.swift",
         "PeopleReads.swift",
         "PeopleScreen.swift",
         "PersonScreen.swift",

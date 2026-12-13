@@ -223,41 +223,33 @@ private struct RenameLibrarySheet: View {
     @CountsBody(RenameLibrarySheet.self)
     private var countsBody
 
-    @State
-    private var draft: String
-    /// The rename under way, which closing the sheet cancels.
-    @State
-    private var renaming: Task<Void, Never>?
+    let current: String
+
     @State
     private var failure: DisplayError?
 
     @Environment(Sync.self)
     private var sync
-    @Environment(\.dismiss)
-    private var dismiss
-    @FocusState
-    private var isFocused: Bool
 
     init(current: String) {
-        _draft = State(initialValue: current)
+        self.current = current
     }
 
     var body: some View {
-        IosSheet(
+        IosNameSheet(
             Text("Rename library"),
-            end: .action(
-                Text("Rename"),
-                off: renaming != nil || enteredNameIsBlank(text: draft),
-                run: rename
-            ),
-            height: .ofContent(aboveKeyboard: true)
-        ) {
-            IosSection(note: Text("Everyone in the library sees this name.")) {
-                IosList {
-                    IosTextField(text: $draft, placeholder: Text("New name"))
-                        .focused($isFocused)
-                }
+            action: Text("Rename"),
+            current: current,
+            placeholder: Text("New name"),
+            onSave: { name in
+                failure = nil
+                try await sync.renameLibrary(name)
+            },
+            onFailure: { error in
+                logger.error("Failed to rename the library: \(String(reflecting: error))")
+                failure = DisplayError(error)
             }
+        ) {
             if let failure {
                 IosNotice(
                     Text(verbatim: failure.line),
@@ -268,25 +260,6 @@ private struct RenameLibrarySheet: View {
                 .padding(.horizontal, ThemeSpace.edge)
             }
         }
-        .onAppear { isFocused = true }
-        .onDisappear { renaming?.cancel() }
         .countsLayout(countsBody)
-    }
-
-    private func rename() {
-        failure = nil
-        let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        renaming = Task {
-            defer { renaming = nil }
-            do {
-                try await sync.renameLibrary(name)
-                dismiss()
-            }
-            catch {
-                logger.error("Failed to rename the library: \(String(reflecting: error))")
-                // A rename cancelled with its sheet shows nothing.
-                failure = DisplayError(error)
-            }
-        }
     }
 }

@@ -122,16 +122,9 @@ struct AddDeviceSheet: View {
                     // it asks for none.
                     IosScanCode(
                         Text("Scan or enter the code on the new device."),
-                        qr: adding.qrText
-                    ) {
-                        IosButton(Text("Copy code"), icon: "doc.on.doc", kind: .plain) {
-                            Pasteboard.copy(adding.code)
-                        }
-                        ShareLink(item: adding.code) {
-                            IosButtonLabel(Text("Share"), icon: "square.and.arrow.up")
-                        }
-                        .iosButtonStyle(.plain)
-                    }
+                        qr: adding.qrText,
+                        code: adding.code
+                    )
                     .padding(.vertical, ThemeSpace.section)
                     .padding(.horizontal, ThemeSpace.edge)
                 }

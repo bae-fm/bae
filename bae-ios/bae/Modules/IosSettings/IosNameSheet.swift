@@ -1,0 +1,84 @@
+import BaeKit
+import BaeKitViews
+import IosComponents
+import SwiftUI
+
+/// A name field with the keyboard up. The action stays off while the name is
+/// blank or a write is running. The sheet closes when the write succeeds.
+public struct IosNameSheet<Failure: View>: View {
+    @CountsBody(IosNameSheet.self)
+    private var countsBody
+
+    private let title: Text
+    private let action: Text
+    private let placeholder: Text
+    private let label: Text?
+    private let onSave: @MainActor (String) async throws -> Void
+    private let onFailure: @MainActor (any Error) -> Void
+    private let notice: Failure
+
+    @State
+    private var draft: String
+    @State
+    private var saving: Task<Void, Never>?
+    @Environment(\.dismiss)
+    private var dismiss
+    @FocusState
+    private var isFocused: Bool
+
+    public init(
+        _ title: Text,
+        action: Text,
+        current: String,
+        placeholder: Text,
+        label: Text? = nil,
+        onSave: @escaping @MainActor (String) async throws -> Void,
+        onFailure: @escaping @MainActor (any Error) -> Void,
+        @ViewBuilder notice: () -> Failure
+    ) {
+        self.title = title
+        self.action = action
+        self.placeholder = placeholder
+        self.label = label
+        self.onSave = onSave
+        self.onFailure = onFailure
+        self.notice = notice()
+        _draft = State(initialValue: current)
+    }
+
+    public var body: some View {
+        IosSheet(
+            title,
+            end: .action(action, off: saving != nil || enteredNameIsBlank(text: draft), run: save),
+            height: .ofContent(aboveKeyboard: true)
+        ) {
+            IosSection(note: Text("Everyone in the library sees this name.")) {
+                IosList {
+                    IosTextField(text: $draft, placeholder: placeholder, label: label)
+                        .focused($isFocused)
+                }
+            }
+            notice
+        }
+        .onAppear { isFocused = true }
+        .onDisappear { saving?.cancel() }
+        .countsLayout(countsBody)
+    }
+
+    private func save() {
+        guard saving == nil else { return }
+        let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        saving = Task {
+            defer { saving = nil }
+            do {
+                try await onSave(name)
+                guard !Task.isCancelled else { return }
+                dismiss()
+            }
+            catch {
+                guard !Task.isCancelled else { return }
+                onFailure(error)
+            }
+        }
+    }
+}

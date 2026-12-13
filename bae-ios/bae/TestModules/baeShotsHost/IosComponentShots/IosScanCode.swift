@@ -10,11 +10,9 @@ extension ShotScene {
         component("ios.component.scan-code.default") {
             IosScanCode(
                 Text(verbatim: "Scan or enter the code on their device."),
-                qr: "CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-            ) {
-                IosButton(Text("Copy code"), icon: "doc.on.doc", kind: .plain) {}
-                IosButton(Text("Share"), icon: "square.and.arrow.up", kind: .plain) {}
-            }
+                qr: "CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+                code: "CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+            )
         }
     ]
 }

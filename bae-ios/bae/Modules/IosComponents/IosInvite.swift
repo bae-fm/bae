@@ -76,15 +76,7 @@ public struct IosInvite<Extra: View>: View {
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)
         case .code(let code):
-            IosScanCode(Text("Scan or enter the code on their device."), qr: code) {
-                IosButton(Text("Copy code"), icon: "doc.on.doc", kind: .plain) {
-                    Pasteboard.copy(code)
-                }
-                ShareLink(item: code) {
-                    IosButtonLabel(Text("Share"), icon: "square.and.arrow.up")
-                }
-                .iosButtonStyle(.plain)
-            }
+            IosScanCode(Text("Scan or enter the code on their device."), qr: code, code: code)
         }
     }
 }
