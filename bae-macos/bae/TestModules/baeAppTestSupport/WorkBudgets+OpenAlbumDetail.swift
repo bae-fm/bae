@@ -6,7 +6,7 @@ extension WorkBudgets {
         interaction: .openAlbumDetail,
         turns: 3,
         reason:
-            "the pilot records one turn for the click, one for the first layout of the full detail and one for the decoded cover"
+            "the click, the first layout of the full detail and the decoded cover each lay out in a turn of their own"
     )
 
     /// Each view type over its default as the detail opens, by why.
@@ -14,16 +14,24 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the grid draws when the click selects the card and again when it places the detail at its measured height",
+                "the click changes selection and the detail's first answers change which rows the grid draws",
                 [
                     "MacAlbumGrid": [.body: 2]
                 ]
             ),
             (
-                "the pilot records four placements each for the hosted detail and its slot, and eight alignment questions for the slot, across the opening and cover update",
+                "the detail host measures and places the panel at the opening and updates its layout when the decoded cover arrives",
                 [
                     "AlbumDetailView": [.placement: 4],
                     "AlbumExpansionSlot": [.placement: 4, .alignment: 8],
+                    "MacAlbumPanel": [.placement: 4],
+                ]
+            ),
+            (
+                "the header measures the linked artist names at their natural width before placing their line",
+                [
+                    "LinkedNamesText": [.size: 8],
+                    "MacHeadArtists": [.size: 8],
                 ]
             ),
             (
@@ -33,7 +41,7 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the pilot records repeated size, placement and alignment requests in the SwiftUI hosting transactions that lay out the window and the library",
+                "the window and library hosts ask their SwiftUI roots for sizes and alignment guides and place them during the transactions for selection and opening",
                 [
                     "LibraryView": [.size: 8, .placement: 8, .alignment: 16],
                     "MacAlbumGrid": [

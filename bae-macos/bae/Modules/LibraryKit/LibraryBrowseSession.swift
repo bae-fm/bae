@@ -311,8 +311,8 @@ public final class LibraryBrowseSession {
         if pages.count >= 2 {
             return .page(pages[pages.count - 2])
         }
-        if mode == .albums, let albumId = uiStore.selectedAlbumId,
-            pages.count == 1
+        if pages.count == 1, mode == .albums,
+            let albumId = uiStore.selectedAlbumId
         {
             return .album(albumId)
         }

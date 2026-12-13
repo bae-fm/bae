@@ -131,7 +131,7 @@ struct AlbumGridRevealTests {
                 onAddNext: { _ in },
                 onDeleteAlbum: { _ in },
                 state: state,
-                expansionContent: .immediate { albumId in
+                expansionContent: { albumId, _ in
                     TrackRows(albumId: albumId, stage: stage)
                 }
             )

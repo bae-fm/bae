@@ -276,6 +276,10 @@ public class UiStore: @unchecked Sendable {
         selectedAlbumId = nil
     }
 
+    public func closeAlbumDetail(ifSelected albumId: String) {
+        if selectedAlbumId == albumId { closeAlbumDetail() }
+    }
+
     public func selectRelease(_ releaseId: String, inAlbum albumId: String) {
         selectedReleaseIdByAlbum[albumId] = releaseId
     }

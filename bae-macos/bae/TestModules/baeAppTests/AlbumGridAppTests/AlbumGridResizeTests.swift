@@ -153,7 +153,7 @@ struct AlbumGridResizeTests {
                     onAddToQueue: { _ in },
                     onAddNext: { _ in },
                     onDeleteAlbum: { _ in },
-                    expansionContent: .immediate { albumId in
+                    expansionContent: { albumId, _ in
                         Text(verbatim: "Detail \(albumId)")
                             .frame(maxWidth: .infinity, minHeight: 240)
                     }

@@ -33,32 +33,45 @@ final class AlbumGridSlotView: NSView {
     @MainActor
     private enum Host {
         case heading(Hosting)
-        case detail(NSHostingController<AnyView>)
+        case detail(DetailHost)
 
         var view: NSView {
             switch self {
             case .heading(let view): view
-            case .detail(let controller): controller.view
+            case .detail(let detail): detail.controller.view
             }
+        }
+    }
+
+    @MainActor
+    final class DetailHost {
+        let controller: NSHostingController<AnyView>
+        var reveal = AlbumGridDetailReveal(fullHeight: 0)
+        let onPanelFrame: () -> Void
+
+        init(root: AnyView, onPanelFrame: @escaping () -> Void) {
+            controller = NSHostingController(rootView: root)
+            controller.sizingOptions = []
+            controller.safeAreaRegions = []
+            self.onPanelFrame = onPanelFrame
+        }
+
+        /// Measures the content at the width of its grid row.
+        func height(at width: CGFloat) -> CGFloat {
+            controller.sizeThatFits(in: CGSize(width: width, height: 0)).height
         }
     }
 
     private let host: Host
 
-    /// Whether a click that makes the window active also reaches the slot:
-    /// the artist headings'.
-    var takesFirstClick: Bool {
-        get {
-            if case .heading(let hosting) = host {
-                return hosting.takesFirstClick
-            }
-            return false
-        }
-        set {
-            if case .heading(let hosting) = host {
-                hosting.takesFirstClick = newValue
-            }
-        }
+    var detailHost: DetailHost? {
+        if case .detail(let detail) = host { return detail }
+        return nil
+    }
+
+    /// Lets an artist heading take the click that activates the window.
+    func takeFirstClick() {
+        if case .heading(let hosting) = host { hosting.takesFirstClick = true }
     }
 
     /// The width the slot's view lays out at, when it is not the slot's own:
@@ -69,14 +82,15 @@ final class AlbumGridSlotView: NSView {
         }
     }
 
-    /// Set for the detail's slot, which shows only what its frame covers, in
-    /// the shape of the panel's frame; nil for every other slot.
-    var reveal: AlbumGridDetailReveal? {
-        didSet {
-            guard reveal != oldValue else { return }
-            shapeLayer()
-            placeHosting()
+    /// The frame and height the detail's slot uses to reveal its content.
+    var reveal: AlbumGridDetailReveal? { detailHost?.reveal }
+
+    func setDetailHeight(_ height: CGFloat) {
+        guard let detailHost, detailHost.reveal.fullHeight != height else {
+            return
         }
+        detailHost.reveal.fullHeight = height
+        placeHosting()
     }
 
     /// Set for the pinned strip, which stands over the cards and headings.
@@ -90,27 +104,16 @@ final class AlbumGridSlotView: NSView {
     /// pinned strip's.
     var drawn: (shows: AlbumGridSlotContent.Shows, hosted: HostedEnvironment?)?
 
-    var rootView: AnyView {
-        get {
-            switch host {
-            case .heading(let view): view.rootView
-            case .detail(let controller): controller.rootView
-            }
-        }
-        set {
-            switch host {
-            case .heading(let view): view.rootView = newValue
-            case .detail(let controller): controller.rootView = newValue
-            }
+    func setRoot(_ root: AnyView) {
+        switch host {
+        case .heading(let view): view.rootView = root
+        case .detail(let detail): detail.controller.rootView = root
         }
     }
 
-    init(root: AnyView, isDetail: Bool = false) {
-        if isDetail {
-            let controller = NSHostingController(rootView: root)
-            controller.sizingOptions = []
-            controller.safeAreaRegions = []
-            host = .detail(controller)
+    init(root: AnyView, onPanelFrame: (() -> Void)? = nil) {
+        if let onPanelFrame {
+            host = .detail(DetailHost(root: root, onPanelFrame: onPanelFrame))
         }
         else {
             let view = Hosting(rootView: root)
@@ -121,15 +124,7 @@ final class AlbumGridSlotView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         addSubview(host.view)
-    }
-
-    /// Measures the detail at its row's width before the grid places it.
-    func detailHeight(at width: CGFloat) -> CGFloat {
-        guard case .detail(let controller) = host else {
-            preconditionFailure("Only a detail needs a measured height")
-        }
-        return controller.sizeThatFits(in: CGSize(width: width, height: 0))
-            .height
+        if detailHost != nil { shapeLayer() }
     }
 
     /// Gives the slot's layer the shape, fill and border of the panel's
@@ -145,16 +140,16 @@ final class AlbumGridSlotView: NSView {
         layer.backgroundColor = reveal?.frame?.fill
     }
 
-    /// Runs when the panel starts or stops reporting its frame, which no
-    /// layout pass of the grid follows.
-    var onPanelFrame: (() -> Void)?
-
-    /// `root` with a report of the panel's frame to this slot.
+    /// Reports a change of the panel's frame to the slot and its shadow.
     func reportingFrame(of root: AnyView) -> some View {
         root.onPreferenceChange(MacAlbumPanelFrameKey.self) {
             [weak self] frame in
-            self?.reveal?.frame = frame
-            self?.onPanelFrame?()
+            guard let self, let detailHost = self.detailHost else { return }
+            if frame != detailHost.reveal.frame {
+                detailHost.reveal.frame = frame
+                self.shapeLayer()
+            }
+            detailHost.onPanelFrame()
         }
     }
 
@@ -177,12 +172,14 @@ final class AlbumGridSlotView: NSView {
     /// pass as the slot's frame: the slot's own height, unless the slot
     /// reveals a view that lays out at its full height.
     private func placeHosting() {
-        host.view.frame = CGRect(
+        let view = host.view
+        let frame = CGRect(
             x: 0,
             y: 0,
             width: contentWidth ?? bounds.width,
             height: reveal?.fullHeight ?? bounds.height
         )
+        if view.frame != frame { view.frame = frame }
     }
 
     @available(*, unavailable)

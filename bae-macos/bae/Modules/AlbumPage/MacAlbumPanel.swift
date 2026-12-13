@@ -143,6 +143,7 @@ struct MacAlbumPanel: View {
         .modifier(MacAlbumPanelFraming(drawsFrame: drawsFrame))
         .overlay(alignment: .topTrailing) {
             MacCloseButton(onClose: onClose)
+                .stoppingAlignmentQuestions()
                 .padding(ThemeSpace.edge)
                 // VoiceOver would read the button after the album title,
                 // which stands level with it; the board reads Close first.

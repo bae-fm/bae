@@ -102,6 +102,13 @@ extension GridWindow {
     ) async throws -> RecordedChange {
         let roots = recorder.count(of: .windowRoots)
         let time = CACurrentMediaTime()
+        try await clickAndSettle(card: title, then: end)
+        if pictures { try await recording.picturesCatchUp() }
+        return try await recorded(since: time, roots: roots)
+    }
+
+    /// Clicks a card and waits until the app has settled with the requested detail.
+    func clickAndSettle(card title: String, then end: DetailEnd) async throws {
         try await click(card: title)
         let id = try albumId(of: title)
         try await settled(
@@ -111,8 +118,6 @@ extension GridWindow {
         ) {
             showsDetail(of: end == .open ? id : nil)
         }
-        if pictures { try await recording.picturesCatchUp() }
-        return try await recorded(since: time, roots: roots)
     }
 
     /// Whether the album `albumId` is the open one, with one detail drawn

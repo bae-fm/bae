@@ -41,7 +41,7 @@ extension ShotScene {
                     onAddToQueue: { _ in },
                     onAddNext: { _ in },
                     onDeleteAlbum: { _ in },
-                    expansionContent: .immediate { _ in EmptyView() }
+                    expansionContent: { _, _ in EmptyView() }
                 )
                 .hostedAsMainContent()
                 // The shot's art store goes in under the preview

@@ -182,14 +182,21 @@ struct AlbumGridLayout: RandomAccessCollection {
             else { return nil }
             return startSlot(ofGroup: group) + headingSlots + local
         case .detail(let albumId):
-            for group in opened {
-                if let local = group.cells.detailIndex(of: albumId) {
-                    return startSlot(ofGroup: group.group) + headingSlots
-                        + local
-                }
-            }
-            return nil
+            return detailSlot(of: albumId)?.index
         }
+    }
+
+    /// The index and identity of the slot showing the album's detail.
+    func detailSlot(of albumId: String) -> (index: Int, key: String)? {
+        for group in opened {
+            if let slot = group.cells.detailSlot(of: albumId) {
+                return (
+                    startSlot(ofGroup: group.group) + headingSlots + slot.index,
+                    slot.key
+                )
+            }
+        }
+        return nil
     }
 
     /// The index of the slot that shows what `cell` shows, nil when no slot
@@ -358,8 +365,9 @@ struct AlbumGridCells: RandomAccessCollection {
 
     /// The index of the detail that shows the album `albumId`, when these
     /// slots hold it.
-    func detailIndex(of albumId: String) -> Int? {
-        detailSlots.first { $0.expansion.albumId == albumId }?.index
+    func detailSlot(of albumId: String) -> (index: Int, key: String)? {
+        detailSlots.first { $0.expansion.albumId == albumId }
+            .map { ($0.index, $0.expansion.key) }
     }
 
     /// The index of each detail these slots hold, with its key, in order.

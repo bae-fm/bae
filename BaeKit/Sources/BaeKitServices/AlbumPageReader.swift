@@ -18,12 +18,16 @@ public final class AlbumPageReader {
     /// page until the new one is read.
     public private(set) var state = LibraryProjectionState<AlbumPageValue>()
 
+    /// Whether the detail has a page or an error to draw.
+    public var hasContent: Bool { state.value != nil || state.error != nil }
+
     @ObservationIgnored
     private let library: Library
     @ObservationIgnored
     private var request: BridgeAlbumDetailRequest?
     @ObservationIgnored
-    private var onFirstPage: ((AlbumPageReader) -> Void)?
+    private var onFirstAnswer:
+        ((BridgeAlbumDetailRequest, AlbumPageReader) -> Void)?
     /// Each read's last answer, with the item it answered.
     @ObservationIgnored
     private var head: DetailDelivery<BridgeAlbumHead>?
@@ -53,13 +57,14 @@ public final class AlbumPageReader {
     private var trackListReader:
         KeyedDetailReader<BridgeAlbumTrackList, BridgeAlbumDetailRequest>?
 
-    /// `onFirstPage` runs once, when the reader has a page or an error to show.
+    /// `onFirstAnswer` runs when the reads first settle, even for a missing page.
     public init(
         library: Library,
-        onFirstPage: ((AlbumPageReader) -> Void)? = nil
+        onFirstAnswer: ((BridgeAlbumDetailRequest, AlbumPageReader) -> Void)? =
+            nil
     ) {
         self.library = library
-        self.onFirstPage = onFirstPage
+        self.onFirstAnswer = onFirstAnswer
     }
 
     /// Show the album and release `request` names, opening the reads on first
@@ -132,8 +137,9 @@ public final class AlbumPageReader {
         refresh()
     }
 
-    /// Stop showing anything and end the reads.
+    /// Ends the live reads. The last answer can still draw a closing detail.
     public func close() {
+        onFirstAnswer = nil
         headReader?.close()
         choicesReader?.close()
         releaseReader?.close()
@@ -171,9 +177,9 @@ public final class AlbumPageReader {
         if let next = state.settled(failure: failure, answered: answeredPage())
         {
             state = next
-            if let onFirstPage, next.value != nil || next.error != nil {
-                self.onFirstPage = nil
-                onFirstPage(self)
+            if let onFirstAnswer, let request {
+                self.onFirstAnswer = nil
+                onFirstAnswer(request, self)
             }
         }
     }

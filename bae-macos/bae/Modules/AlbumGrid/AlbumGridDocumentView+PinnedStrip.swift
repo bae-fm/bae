@@ -146,7 +146,7 @@ extension AlbumGridDocumentView {
         if pinned.sectionId != group.section.id
             || pinned.input != drawnInput
         {
-            strip.rootView = hosted.installed(on: input.strip(group.section))
+            strip.setRoot(hosted.installed(on: input.strip(group.section)))
             pinned.sectionId = group.section.id
             pinned.input = drawnInput
         }
@@ -225,7 +225,7 @@ extension AlbumGridDocumentView {
     private func makePinnedStrip() -> AlbumGridSlotView {
         let strip = AlbumGridSlotView(root: AnyView(EmptyView()))
         strip.pinsHeading = true
-        strip.takesFirstClick = true
+        strip.takeFirstClick()
         addSubview(strip)
         pinned.view = strip
         return strip

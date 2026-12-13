@@ -5,6 +5,7 @@ import BaeKitViews
 import MacComponents
 import MacServices
 import SwiftUI
+import os.log
 
 /// What the grid's SwiftUI side gives its document: the slots at any column
 /// count, what each card shows and the views that draw the other slots, and
@@ -15,9 +16,13 @@ struct AlbumGridInput {
     /// read it.
     let layout: (_ columnCount: Int) -> AlbumGridLayout
     /// The card whose detail has its page and can open now.
-    let open: AlbumGridOpenCard?
-    /// Gives the grid the key of the slot where the detail opened.
-    let detailPlaced: (AlbumGridOpenCard) -> Void
+    let open: OpenDetail?
+
+    struct OpenDetail {
+        let card: AlbumGridOpenCard
+        let reader: ObjectIdentifier
+        let placed: (AlbumGridOpenCard) -> Void
+    }
     /// Whether the columns span the grid's whole width, not the capped column.
     let fullWidth: Bool
     /// What the library's heading above the grid shows, nil for a grid with
@@ -35,7 +40,7 @@ struct AlbumGridInput {
         )?
     /// What a heading's, a filler's or the detail's `cell` shows, and the
     /// view that draws it.
-    let slot: (AlbumGridCell) -> AlbumGridSlotContent
+    let slot: (AlbumGridCell) -> AlbumGridSlotContent?
     /// The pinned strip of an artist's group, which the grid keeps under the
     /// library's heading while that artist's albums scroll.
     let strip: (BridgeLibraryBrowseSection) -> AnyView
@@ -69,6 +74,7 @@ struct AlbumGridSlotContent {
         let openCount: Int
         /// The track the detail reveals, if any.
         let revealedTrackId: String?
+        let reader: ObjectIdentifier
     }
 
     let shows: Shows
@@ -114,6 +120,8 @@ final class AlbumGridDocumentView: NSView {
     var drawnInput = -1
     /// The slots of the last input at the last column count.
     private var built: (input: Int, layout: AlbumGridLayout)?
+    private var placedDetail:
+        (card: AlbumGridOpenCard, reader: ObjectIdentifier)?
     /// How many toggles of the side pane the grid has seen, nil before its
     /// first pass.
     private var seenToggles: Int?
@@ -190,9 +198,9 @@ final class AlbumGridDocumentView: NSView {
     override func mouseDown(with event: NSEvent) {
         input?.onBackgroundClick()
     }
+}
 
-    // MARK: Layout pass
-
+extension AlbumGridDocumentView {
     /// The grid's pass, in the grid view's layout pass: `area` is the grid's
     /// area with the heading at its top, `metrics` the columns of the width
     /// the grid has, `edges` the heading's and the scroll view's layers,
@@ -312,29 +320,54 @@ final class AlbumGridDocumentView: NSView {
         input: AlbumGridInput,
         viewport: AlbumGridViewport
     ) -> AlbumGridLayout {
-        guard width > 0, let card = input.open,
-            let index = layout.index(of: .detail(albumId: card.albumId)),
-            let key = layout.detailKey(atSlot: index)
-        else { return layout }
+        guard width > 0, let open = input.open else {
+            if layout.details.isEmpty { placedDetail = nil }
+            return layout
+        }
+        let card = open.card
+        guard let slot = layout.detailSlot(of: card.albumId) else {
+            albumGridMotionLogger.debug(
+                "The grid cannot place detail of \(card.albumId) at position \(card.position)"
+            )
+            return layout
+        }
+        let previous = placedDetail
+        let sameDetail =
+            previous?.card.albumId == card.albumId
+            && previous?.reader == open.reader
+        let key = sameDetail ? previous?.card.key ?? slot.key : slot.key
         let placed = AlbumGridOpenCard(
             albumId: card.albumId,
             position: card.position,
             key: key
         )
-        if viewport.heights.details[key] == nil
-            || viewport.layout?.index(of: .detail(albumId: card.albumId)) == nil
-        {
+        if !sameDetail || viewport.heights.details[key] == nil {
+            // Capture the old frames before making or changing the detail's host.
+            viewport.detailOpensDuringLayout()
             let id = AlbumGridCell.Identity.detail(key)
-            let cell = layout[index]
-            // Capture every slot's old frame before preparing the new one.
-            viewport.animated(.own, armed: true) {}
-            let view = slots[id]?.hosted ?? newSlot(for: cell, input: input)
+            guard
+                let view = hostedSlot(
+                    for: layout[slot.index],
+                    id: id,
+                    input: input,
+                    redraw: true
+                ),
+                let detail = view.detailHost
+            else {
+                reportBug(
+                    operation: "measure a detail",
+                    detail: "The slot for \(card.albumId) has no detail host"
+                )
+                return layout
+            }
             view.contentWidth = width
-            draw(cell, in: view, input: input)
-            _ = adding(.hosted(view), as: id)
-            viewport.heights.details = [key: view.detailHeight(at: width)]
+            viewport.heights.details = [key: detail.height(at: width)]
         }
-        input.detailPlaced(placed)
+        if previous?.card != placed || previous?.reader != open.reader {
+            placedDetail = (placed, open.reader)
+            open.placed(placed)
+        }
+        if layout.details.count == 1, key == slot.key { return layout }
         return layout.showingOnly(placed)
     }
 
@@ -367,7 +400,7 @@ final class AlbumGridDocumentView: NSView {
                 card.modelFrame = to
             case .hosted(let hosted):
                 hosted.contentWidth = slot.cell.spansRow ? to.width : nil
-                hosted.reveal?.fullHeight = to.height
+                hosted.setDetailHeight(to.height)
             }
             place(view, slot, at: to, isNew: existing !== view.view)
         }
@@ -441,17 +474,42 @@ extension AlbumGridDocumentView {
             else { return nil }
             return adding(.card(card, albumId: albumId), as: slot.id)
         case .heading, .sectionFiller, .detail, .filler:
-            if let existing = slots[slot.id]?.hosted {
-                if redraw {
-                    draw(slot.cell, in: existing, input: input)
-                }
-                return .hosted(existing)
-            }
-            return adding(
-                .hosted(newSlot(for: slot.cell, input: input)),
-                as: slot.id
+            return hostedSlot(
+                for: slot.cell,
+                id: slot.id,
+                input: input,
+                redraw: redraw
             )
+            .map(AlbumGridBuiltSlot.hosted)
         }
+    }
+
+    /// Takes the host of a slot, building it if it is new and updating its
+    /// content when the input changes.
+    private func hostedSlot(
+        for cell: AlbumGridCell,
+        id: AlbumGridCell.Identity,
+        input: AlbumGridInput,
+        redraw: Bool
+    ) -> AlbumGridSlotView? {
+        if let existing = slots[id]?.hosted {
+            if redraw, !draw(cell, in: existing, input: input) { return nil }
+            return existing
+        }
+        let root = AnyView(EmptyView())
+        let view: AlbumGridSlotView
+        if cell.isDetail {
+            view = AlbumGridSlotView(root: root) { [weak self] in
+                self?.placeShadow()
+            }
+        }
+        else {
+            view = AlbumGridSlotView(root: root)
+            if cell.spansRow { view.takeFirstClick() }
+        }
+        guard draw(cell, in: view, input: input) else { return nil }
+        _ = adding(.hosted(view), as: id)
+        return view
     }
 
     /// `slot`, in the document as the slot `id`.
@@ -467,41 +525,28 @@ extension AlbumGridDocumentView {
         return slot
     }
 
-    /// A hosted view for `slot`.
-    private func newSlot(
-        for cell: AlbumGridCell,
-        input: AlbumGridInput
-    ) -> AlbumGridSlotView {
-        let view = AlbumGridSlotView(
-            root: AnyView(EmptyView()),
-            isDetail: cell.isDetail
-        )
-        view.takesFirstClick = !cell.isDetail && cell.spansRow
-        // The detail's slot takes a reveal before its view can report the
-        // panel's frame into it.
-        if cell.isDetail {
-            view.reveal = AlbumGridDetailReveal(fullHeight: 0)
-            view.onPanelFrame = { [weak self] in self?.placeShadow() }
-        }
-        draw(cell, in: view, input: input)
-        return view
-    }
-
     /// Gives `view` the view of `cell`, unless it shows that already in the
     /// same environment.
     private func draw(
         _ cell: AlbumGridCell,
         in view: AlbumGridSlotView,
         input: AlbumGridInput
-    ) {
-        let content = input.slot(cell)
+    ) -> Bool {
+        guard let content = input.slot(cell) else {
+            reportBug(
+                operation: "draw a grid slot",
+                detail: "The grid input gives no view for \(cell)"
+            )
+            return false
+        }
         if let drawn = view.drawn, drawn.shows == content.shows,
             drawn.hosted?.installsTheSame(as: hosted) ?? (hosted == nil)
         {
-            return
+            return true
         }
-        view.rootView = root(content.view(), in: cell.isDetail ? view : nil)
+        view.setRoot(root(content.view(), in: cell.isDetail ? view : nil))
         view.drawn = (content.shows, hosted)
+        return true
     }
 
     /// `view` in the grid's environment. A detail's slot also takes the

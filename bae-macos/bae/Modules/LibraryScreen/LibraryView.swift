@@ -228,7 +228,7 @@ extension LibraryView {
                     },
                     state: session.albumGrid,
                     heading: headingContent,
-                    expansionContent: .albumPage { albumId, reader in
+                    expansionContent: { albumId, reader in
                         AlbumDetailView(
                             albumId: albumId,
                             library: library,

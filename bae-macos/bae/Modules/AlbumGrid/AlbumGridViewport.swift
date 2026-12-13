@@ -495,6 +495,18 @@ extension AlbumGridViewport {
             return
         }
         startMotion(kind, armed: armed, change)
+        requestLayout()
+    }
+
+    /// Keeps the top slot in place while the current pass opens a detail.
+    func detailOpensDuringLayout() {
+        if animatesChanges {
+            startMotion(.own, armed: true) {}
+        }
+        else {
+            if state.anchor == nil { state.anchor = topSlot() }
+            applyPending = true
+        }
     }
 
     /// Starts the motion of a change of the columns' width that a layout
@@ -503,6 +515,7 @@ extension AlbumGridViewport {
     /// animations off.
     func widthMoves(_ kind: AlbumGridMotion.Kind) {
         startMotion(kind, armed: true) {}
+        requestLayout()
     }
 
     private func startMotion(
@@ -519,7 +532,6 @@ extension AlbumGridViewport {
         if armed {
             armMotion()
         }
-        requestLayout()
     }
 
     /// The first layout pass of the animated change that began has run:

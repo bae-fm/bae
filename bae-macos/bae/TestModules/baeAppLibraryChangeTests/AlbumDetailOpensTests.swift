@@ -33,13 +33,9 @@ struct AlbumDetailOpensTests {
             try await run.focus()
             try await run.settled("the app to be active") { NSApp.isActive }
             let counter = run.recorder.viewWork
-            let id = try run.albumId(of: Self.album)
             let before = run.recording.passes().count
             counter.startInteraction()
-            try await run.click(card: Self.album)
-            try await run.settled("the detail of \(Self.album) to open") {
-                run.showsDetail(of: id)
-            }
+            try await run.clickAndSettle(card: Self.album, then: .open)
             // The interaction ends when the app settles. Reading the
             // accessibility tree starts SwiftUI transactions of its own.
             let over = WorkBudgets.overBudget(

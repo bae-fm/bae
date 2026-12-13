@@ -9,12 +9,6 @@ import os.log
 
 private let albumGridLogger = Logger.bae("MacAlbumGrid")
 
-/// The detail's content, either available directly or drawn from live reads.
-public enum AlbumGridExpansion<Content: View> {
-    case immediate((String) -> Content)
-    case albumPage((String, AlbumPageReader) -> Content)
-}
-
 public struct MacAlbumGrid<ExpansionContent: View>: View {
     @CountsBody(MacAlbumGrid.self)
     private var countsBody
@@ -54,7 +48,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     /// The open album's detail. The detail's slot keeps the view this gave
     /// it until the slot shows another album or reveals another track, so
     /// what the view shows that changes, it reads from observable stores.
-    let expansionContent: AlbumGridExpansion<ExpansionContent>
+    let expansionContent: (String, AlbumPageReader) -> ExpansionContent
 
     public init(
         source: AlbumGridSource,
@@ -66,7 +60,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         onDeleteAlbum: @escaping (String) -> Void,
         state: AlbumGridState? = nil,
         heading: LibraryHeadingContent? = nil,
-        expansionContent: AlbumGridExpansion<ExpansionContent>
+        @ViewBuilder expansionContent:
+            @escaping (String, AlbumPageReader) -> ExpansionContent
     ) {
         self.source = source
         self.fullWidth = fullWidth
@@ -108,96 +103,29 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     private var sortCriteria: [BridgeSortCriterion] { drawn.sortCriteria }
     private var groupByArtist: Bool { drawn.groupByArtist }
 
-    /// The open album's card: the one the person opened, else its first.
-    private var openAlbumCard: AlbumGridCard? {
-        guard let albumId = uiStore.selectedAlbumId else { return nil }
-        return AlbumGridCard(
-            albumId: albumId,
-            sectionId: openedCard?.albumId == albumId
-                ? openedCard?.sectionId : nil
-        )
-    }
-
-    /// What the grid asks core to place: the open album under the drawn
-    /// list's order, in the group the person opened it under.
-    private var placeRequest: AlbumPlaceRequest? {
-        openAlbumCard.map(drawn.placeRequest(of:))
-    }
-
-    /// Where core places the open album's card, while that album is open.
-    private var openPlace: BridgeAlbumPlace? {
-        guard let request = placeRequest,
-            case .some(let place?) = lists.openPlaces.place(request)
-        else { return nil }
-        return place
-    }
-
-    /// The reveal and what core answered for where its album's card is: a
-    /// reveal names the open album, so the open album's place is the card the
-    /// grid scrolls to. The reveal starts again each time core places the
-    /// card elsewhere before the grid has shown it.
-    private var revealTarget: RevealTarget? {
-        guard let reveal else { return nil }
-        guard let request = placeRequest, request.albumId == reveal.albumId,
-            let place = lists.openPlaces.place(request)
-        else { return RevealTarget(reveal: reveal, place: .waiting) }
-        return RevealTarget(
-            reveal: reveal,
-            place: place.map(RevealPlace.card) ?? .noCard
-        )
-    }
-
-    /// The open album's card at the position core places it, once core has
-    /// placed it: the detail that opens stands under it. Its slot is the
-    /// slot of the detail that stands in its row, which shows the album in
-    /// place.
-    private var openCard: AlbumGridOpenCard? {
-        guard let request = placeRequest, canShowPage(request.albumId),
-            case .some(let place?) = lists.openPlaces.place(request)
-        else { return nil }
-        // The detail that stands for this album keeps its slot's name.
-        return AlbumGridOpenCard(
-            albumId: request.albumId,
-            position: Int(place.position),
-            key: detailCard?.albumId == request.albumId
-                ? detailCard?.key : nil
-        )
-    }
-
-    /// The card of the detail that closes while another album's detail
-    /// opens in another row: it keeps drawing its album under its card until
-    /// the new detail has what it shows, and then closes as that one opens.
-    private var closingCard: AlbumGridOpenCard? {
-        guard let albumId = uiStore.selectedAlbumId, let card = detailCard,
-            card.albumId != albumId
-        else { return nil }
-        return card
-    }
-
-    private var expandedSectionId: String? {
-        openPlace?.sectionId
-    }
-
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
-        let open = openCard
-        let cards = [closingCard, open].compactMap { $0 }
-        let pages = held.pages(for: cards)
+        let open = openDetail
+        let cards = [closingCard, open?.card].compactMap { $0 }
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
             input: AlbumGridInput(
                 layout: cells(with: cards),
-                open: open,
-                detailPlaced: { card in
-                    held.placeDetail(card, page: pages[card.albumId])
+                open: open.map { detail in
+                    AlbumGridInput.OpenDetail(
+                        card: detail.card,
+                        reader: ObjectIdentifier(detail.page.reader)
+                    ) { card in
+                        held.placeDetail(card, page: detail.page)
+                    }
                 },
                 fullWidth: fullWidth,
                 heading: heading,
                 albumPlace: { keptPlace },
                 card: { cell in card(cell) },
-                slot: { cell in slotContent(cell, pages: pages) },
+                slot: { cell in slotContent(cell, opening: open?.page) },
                 strip: { section in
                     AnyView(
                         MacArtistGroupHeading(
@@ -279,8 +207,13 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 return
             }
             await lists.openPlaces.follow(request, in: library) { place in
-                if place == nil, placeRequest == request {
-                    uiStore.closeAlbumDetail()
+                let card = AlbumGridCard(
+                    albumId: request.albumId,
+                    sectionId: openedCard?.albumId == request.albumId
+                        ? openedCard?.sectionId : nil
+                )
+                if place == nil, drawn.placeRequest(of: card) == request {
+                    uiStore.closeAlbumDetail(ifSelected: request.albumId)
                 }
             } showError: { error in
                 // The grid cannot show the album without its place.
@@ -289,6 +222,14 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             }
         }
         .modifier(AlbumGridPageChoice(read: readPage))
+        .onDisappear {
+            if state == nil {
+                held.closeDetail()
+            }
+            else {
+                held.cancelUnplacedDetail()
+            }
+        }
         .onChange(of: uiStore.selectedAlbumId, initial: true) {
             closed,
             albumId in
@@ -335,6 +276,82 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             await show(target.reveal, at: target.place)
         }
         .countsLayout(countsBody)
+    }
+}
+
+extension MacAlbumGrid {
+    /// The open album's card: the one the person opened, else its first.
+    private var openAlbumCard: AlbumGridCard? {
+        guard let albumId = uiStore.selectedAlbumId else { return nil }
+        return AlbumGridCard(
+            albumId: albumId,
+            sectionId: openedCard?.albumId == albumId
+                ? openedCard?.sectionId : nil
+        )
+    }
+
+    /// What the grid asks core to place: the open album under the drawn
+    /// list's order, in the group the person opened it under.
+    private var placeRequest: AlbumPlaceRequest? {
+        openAlbumCard.map(drawn.placeRequest(of:))
+    }
+
+    /// Where core places the open album's card, while that album is open.
+    private var openPlace: BridgeAlbumPlace? {
+        guard let request = placeRequest,
+            case .some(let place?) = lists.openPlaces.place(request)
+        else { return nil }
+        return place
+    }
+
+    /// The reveal and what core answered for where its album's card is: a
+    /// reveal names the open album, so the open album's place is the card the
+    /// grid scrolls to. The reveal starts again each time core places the
+    /// card elsewhere before the grid has shown it.
+    private var revealTarget: RevealTarget? {
+        guard let reveal else { return nil }
+        guard let request = placeRequest, request.albumId == reveal.albumId,
+            let place = lists.openPlaces.place(request)
+        else { return RevealTarget(reveal: reveal, place: .waiting) }
+        return RevealTarget(
+            reveal: reveal,
+            place: place.map(RevealPlace.card) ?? .noCard
+        )
+    }
+
+    /// The open album's card at the position core places it, once core has
+    /// placed it: the detail that opens stands under it. Its slot is the
+    /// slot of the detail that stands in its row, which shows the album in
+    /// place.
+    private var openDetail:
+        (card: AlbumGridOpenCard, page: AlbumGridState.Page)?
+    {
+        guard let request = placeRequest,
+            let page = held.page(for: request.albumId),
+            case .some(let place?) = lists.openPlaces.place(request)
+        else { return nil }
+        // The detail that stands for this album keeps its slot's name.
+        let card = AlbumGridOpenCard(
+            albumId: request.albumId,
+            position: Int(place.position),
+            key: detailCard?.albumId == request.albumId
+                ? detailCard?.key : nil
+        )
+        return (card, page)
+    }
+
+    /// The card of the detail that closes while another album's detail
+    /// opens in another row: it keeps drawing its album under its card until
+    /// the new detail has what it shows, and then closes as that one opens.
+    private var closingCard: AlbumGridOpenCard? {
+        guard let albumId = uiStore.selectedAlbumId, let card = detailCard,
+            card.albumId != albumId
+        else { return nil }
+        return card
+    }
+
+    private var expandedSectionId: String? {
+        openPlace?.sectionId
     }
 }
 
@@ -463,51 +480,46 @@ extension MacAlbumGrid {
     /// What the slot of a heading's, a filler's or the detail's `cell` shows.
     private func slotContent(
         _ cell: AlbumGridCell,
-        pages: [String: AlbumGridState.Page]
-    ) -> AlbumGridSlotContent {
+        opening: AlbumGridState.Page?
+    ) -> AlbumGridSlotContent? {
         var shows = AlbumGridSlotContent.Shows(cell: cell)
-        if cell.isDetail {
+        switch cell {
+        case .detail(let albumId):
+            guard
+                let page = opening?.albumId == albumId
+                    ? opening : held.page(for: albumId)
+            else { return nil }
             shows.detail = AlbumGridSlotContent.Detail(
                 openCount: openCount,
-                revealedTrackId: reveal?.trackId
+                revealedTrackId: reveal?.trackId,
+                reader: ObjectIdentifier(page.reader)
             )
-        }
-        return AlbumGridSlotContent(shows: shows) {
-            AnyView(slot(cell, pages: pages))
-        }
-    }
-
-    /// The hosted view of a heading's, a filler's or the detail's slot.
-    @ViewBuilder
-    private func slot(
-        _ cell: AlbumGridCell,
-        pages: [String: AlbumGridState.Page]
-    ) -> some View {
-        switch cell {
+            return AlbumGridSlotContent(shows: shows) {
+                AnyView(detailSlot(albumId, reader: page.reader))
+            }
         case .heading(let section):
-            MacArtistGroupHeading(
-                name: section.title,
-                picture: section.image,
-                open: { uiStore.openPerson(section.id) }
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-        case .detail(let albumId):
-            detailSlot(albumId, reader: pages[albumId]?.reader)
+            return AlbumGridSlotContent(shows: shows) {
+                AnyView(
+                    MacArtistGroupHeading(
+                        name: section.title,
+                        picture: section.image,
+                        open: { uiStore.openPerson(section.id) }
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                )
+            }
         case .album, .placeholder, .filler, .sectionFiller:
-            EmptyView()
+            return nil
         }
     }
 
-    private func detailSlot(_ albumId: String, reader: AlbumPageReader?)
+    private func detailSlot(_ albumId: String, reader: AlbumPageReader)
         -> some View
     {
         AlbumExpansionSlot(
-            content: expansion(albumId, reader: reader)
+            content: expansionContent(albumId, reader)
         ) { height in
-            if let reader, reader.state.value == nil, reader.state.error == nil
-            {
-                return
-            }
+            guard reader.hasContent else { return }
             detailReported(albumId, height: height)
         }
         .id(openCount)
@@ -527,30 +539,10 @@ extension MacAlbumGrid {
         .stoppingAlignmentQuestions()
     }
 
-    private func canShowPage(_ albumId: String) -> Bool {
-        switch expansionContent {
-        case .immediate: true
-        case .albumPage: held.pageReader(for: albumId) != nil
-        }
-    }
-
-    private func expansion(_ albumId: String, reader: AlbumPageReader?)
-        -> ExpansionContent
-    {
-        switch expansionContent {
-        case .immediate(let content):
-            return content(albumId)
-        case .albumPage(let content):
-            guard let reader else {
-                preconditionFailure("A detail slot requires an answered read")
-            }
-            return content(albumId, reader)
-        }
-    }
-
     private func readPage(_ request: BridgeAlbumDetailRequest) {
-        guard case .albumPage = expansionContent else { return }
-        held.readPage(request, in: library)
+        held.readPage(request, in: library) { [uiStore] albumId in
+            uiStore.closeAlbumDetail(ifSelected: albumId)
+        }
     }
 
     /// What the tile of an album's `cell` shows, from the row the grid's

@@ -115,7 +115,8 @@ struct HostedAlbumGrid {
             albumPlaceReads: { _, albumId, groupByArtist, sectionId in
                 onPlaceRead(sectionId)
                 return .fixed(place(albumId, groupByArtist))
-            }
+            },
+            albumPageReads: Self.albumPages(for: rows.map(\.album))
         )
         let view = Self.installed(
             grid(list),
@@ -200,6 +201,65 @@ struct HostedAlbumGrid {
 }
 
 extension HostedAlbumGrid {
+    /// The page of each fixture album, with one release and no tracks.
+    private static func albumPages(for albums: [BridgeAlbum]) -> AlbumPageReads
+    {
+        let pages = Dictionary(
+            albums.map { album in
+                let release = makeBridgeRelease(
+                    id: album.primaryReleaseId,
+                    albumId: album.id
+                )
+                return (
+                    album.id,
+                    AlbumPageValue(
+                        head: BridgeAlbumHead(
+                            album: album,
+                            rating: .stars(mine: nil, raters: nil)
+                        ),
+                        choices: BridgeAlbumReleaseChoices(
+                            releases: [
+                                BridgeReleaseChoice(
+                                    id: release.id,
+                                    name: release.name
+                                )
+                            ],
+                            shownReleaseIndex: 0,
+                            shownReleaseCanBecomePrimary: false,
+                            showsReleaseChoices: false
+                        ),
+                        release: release,
+                        trackList: BridgeAlbumTrackList(
+                            trackGroups: [],
+                            revealedItemIndex: nil
+                        )
+                    )
+                )
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return AlbumPageReads(
+            albumHead: {
+                .fixed(answers: UnansweredCount()) { pages[$0]?.head }
+            },
+            albumReleaseChoices: {
+                .fixed(answers: UnansweredCount()) {
+                    pages[$0.albumId]?.choices
+                }
+            },
+            albumRelease: {
+                .fixed(answers: UnansweredCount()) {
+                    pages[$0.albumId]?.release
+                }
+            },
+            albumTrackList: {
+                .fixed(answers: UnansweredCount()) {
+                    pages[$0.albumId]?.trackList
+                }
+            }
+        )
+    }
+
     /// Where core places an album's card among `albums`: each album has one
     /// card, in the section whose albums include its position when the grid
     /// groups by artist.
