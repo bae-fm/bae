@@ -354,7 +354,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "6af155b66e72c6689d97cc13e3806979a6b37588",
+    commit = "ee7d4888345b248a5a6bff04eddbe7da85370a36",
     remote = "https://github.com/bae-fm/coven",
 )
 
