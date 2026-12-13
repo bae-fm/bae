@@ -180,8 +180,8 @@ struct MacMainWindowContainer: View {
                     results: uiStore.searchResults,
                     onSelectAlbum: selectAlbum,
                     onSelectTrack: selectTrack,
-                    onSelectArtist: selectArtist,
-                    onSelectComposer: selectComposer,
+                    onSelectArtist: selectPerson,
+                    onSelectComposer: selectPerson,
                     onSelectWork: selectWork,
                 )
                 .onGeometryChange(for: CGFloat.self) {
@@ -335,12 +335,7 @@ extension MacMainWindowContainer {
         )
     }
 
-    private func selectArtist(_ personId: String) {
-        closeSearchPopover()
-        uiStore.openPerson(personId)
-    }
-
-    private func selectComposer(_ personId: String) {
+    private func selectPerson(_ personId: String) {
         closeSearchPopover()
         uiStore.openPerson(personId)
     }
