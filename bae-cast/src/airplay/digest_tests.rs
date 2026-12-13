@@ -13,6 +13,47 @@ fn a_challenge_without_a_nonce_or_of_another_scheme_is_not_digest() {
     assert_eq!(DigestChallenge::from_header(r#"Basic realm="airplay""#), None);
 }
 
+#[test]
+fn a_challenge_preserves_quoted_punctuation() {
+    let challenge = DigestChallenge::from_header(
+        r#"Digest realm="Living Room, West", nonce="abc=123", algorithm=MD5"#,
+    )
+    .unwrap();
+    assert_eq!(
+        challenge,
+        DigestChallenge { realm: "Living Room, West".into(), nonce: "abc=123".into() }
+    );
+}
+
+#[test]
+fn a_challenge_reads_and_answers_escaped_quotes_and_backslashes() {
+    let challenge =
+        DigestChallenge::from_header(r#"digest Realm="Living \"Room\"", NONCE="abc\\123""#)
+            .unwrap();
+    assert_eq!(
+        challenge,
+        DigestChallenge { realm: "Living \"Room\"".into(), nonce: r"abc\123".into() }
+    );
+    let answer = challenge.authorization(DigestStyle::Standard, "hunter2", "OPTIONS", "*");
+    assert!(
+        answer.starts_with(r#"Digest username="", realm="Living \"Room\"", nonce="abc\\123","#),
+        "{answer}"
+    );
+}
+
+#[test]
+fn a_challenge_rejects_malformed_parameters() {
+    for header in [
+        r#"Digest realm="airplay", extension, nonce="abc""#,
+        r#"Digest realm="airplay", nonce="abc"#,
+        r#"Digest realm="airplay" nonce="abc", nonce="def""#,
+        r#"Digest realm="airplay", nonce="abc", extension="#,
+        r#"Digest realm="airplay", nonce="abc", nonce="def""#,
+    ] {
+        assert_eq!(DigestChallenge::from_header(header), None, "{header}");
+    }
+}
+
 /// The answer is RFC 2617's response without `qop` and with an empty
 /// username. The expected response is a fixed value, its MD5s computed apart
 /// from this code (Python's hashlib):

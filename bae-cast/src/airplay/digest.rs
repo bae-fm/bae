@@ -7,6 +7,8 @@
 //! ":" uri))`, with an empty username and lowercase hex, except for a
 //! first-generation AirPort Express ([`DigestStyle::AirPortExpress`]).
 
+use std::collections::HashSet;
+
 use md5::{Digest, Md5};
 
 /// How a receiver wants its Digest answer written: the username and the case
@@ -106,22 +108,42 @@ pub(crate) struct DigestChallenge {
 }
 
 impl DigestChallenge {
-    /// Read a `WWW-Authenticate` value. `None` for a scheme other than
-    /// Digest, or one without a realm and a nonce.
+    /// Read one Digest challenge from a WWW-Authenticate value. Missing
+    /// required parameters or malformed parameters make it unreadable.
     pub(crate) fn from_header(value: &str) -> Option<Self> {
-        let params = value.trim().strip_prefix("Digest")?;
+        let (scheme, mut params) = value.trim_start_matches([' ', '\t']).split_once([' ', '\t'])?;
+        if !scheme.eq_ignore_ascii_case("Digest") {
+            return None;
+        }
         let mut realm = None;
         let mut nonce = None;
-        for param in params.split(',') {
-            let Some((key, value)) = param.split_once('=') else {
-                continue;
-            };
-            let value = value.trim().trim_matches('"').to_string();
-            match key.trim() {
+        let mut names = HashSet::new();
+        loop {
+            // HTTP lists permit recipients to ignore empty list elements.
+            params = params.trim_start_matches([' ', '\t', ',']);
+            if params.is_empty() {
+                break;
+            }
+            let (name, value) = params.split_once('=')?;
+            let name = name.trim_end_matches([' ', '\t']);
+            if !is_token(name) {
+                return None;
+            }
+            let name = name.to_ascii_lowercase();
+            let (value, rest) = parameter_value(value.trim_start_matches([' ', '\t']))?;
+            match name.as_str() {
                 "realm" => realm = Some(value),
                 "nonce" => nonce = Some(value),
                 _ => {}
             }
+            if !names.insert(name) {
+                return None;
+            }
+            let rest = rest.trim_start_matches([' ', '\t']);
+            if rest.is_empty() {
+                break;
+            }
+            params = rest.strip_prefix(',')?;
         }
         Some(DigestChallenge { realm: realm?, nonce: nonce? })
     }
@@ -140,11 +162,43 @@ impl DigestChallenge {
         let credentials = md5_hex(&format!("{user}:{}:{password}", self.realm));
         let request = md5_hex(&format!("{method}:{uri}"));
         let response = md5_hex(&format!("{credentials}:{}:{request}", self.nonce));
+        let quote = |value: &str| value.replace('\\', "\\\\").replace('"', "\\\"");
         format!(
-            "Digest username=\"{user}\", realm=\"{}\", nonce=\"{}\", uri=\"{uri}\", response=\"{response}\"",
-            self.realm, self.nonce
+            "Digest username=\"{user}\", realm=\"{}\", nonce=\"{}\", uri=\"{}\", response=\"{response}\"",
+            quote(&self.realm), quote(&self.nonce), quote(uri)
         )
     }
+}
+
+fn is_token(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_\x60|~".contains(&byte))
+}
+
+/// Read one HTTP auth parameter value and leave its separator to the caller.
+fn parameter_value(input: &str) -> Option<(String, &str)> {
+    let Some(quoted) = input.strip_prefix('"') else {
+        let end = input.find(',').unwrap_or(input.len());
+        let value = input[..end].trim_end_matches([' ', '\t']);
+        return is_token(value).then(|| (value.to_string(), &input[end..]));
+    };
+
+    let mut chars = quoted.chars();
+    let mut value = String::new();
+    while let Some(ch) = chars.next() {
+        let ch = match ch {
+            '"' => return Some((value, chars.as_str())),
+            '\\' => chars.next()?,
+            ch => ch,
+        };
+        if ch != '\t' && (ch < ' ' || ch == '\x7f') {
+            return None;
+        }
+        value.push(ch);
+    }
+    None
 }
 
 #[cfg(test)]

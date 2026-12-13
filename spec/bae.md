@@ -6934,6 +6934,9 @@ are:
 - a receiver that can't be reached: "Kitchen did not answer. Check that it is
   on and on this network, then try again."
 
+When bae cannot read the receiver's password challenge, bae reports a pairing
+failure.
+
 A receiver that forgets this device while playing ends the session on this
 device with the playback error "The AirPlay speaker no longer accepts this
 device.": on macOS and iOS in an alert titled "Could not play on the receiver",
