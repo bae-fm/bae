@@ -1,7 +1,7 @@
 use super::{BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeMediaCount};
 use bae_bridge_shared::{
-    BridgeDurationClock, BridgeDurationUnits, BridgeImageRef, BridgeReleaseUpload, BridgeReplacedBy,
-    BridgeSideHeading,
+    BridgeDurationClock, BridgeDurationUnits, BridgeImageRef, BridgeReleaseUpload,
+    BridgeReplacedBy, BridgeSideHeading,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
