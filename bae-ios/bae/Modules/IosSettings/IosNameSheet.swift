@@ -75,8 +75,10 @@ public struct IosNameSheet<Failure: View>: View {
                 guard !Task.isCancelled else { return }
                 dismiss()
             }
+            catch is CancellationError {
+                return
+            }
             catch {
-                guard !Task.isCancelled else { return }
                 onFailure(error)
             }
         }
