@@ -204,7 +204,7 @@ extension SnapshotTestSupport {
     public static func untilWindows(
         file: StaticString = #filePath,
         line: UInt = #line,
-        _ condition: @MainActor () -> Bool
+        _ condition: @MainActor () throws -> Bool
     ) async throws {
         try await Wait.untilIdle(
             before: ContinuousClock.now.advanced(by: HangGuard.duration),
@@ -212,6 +212,20 @@ extension SnapshotTestSupport {
             line: line,
             condition
         )
+    }
+
+    /// Whether `condition` holds before the window wait times out.
+    @MainActor
+    public static func windowsHold(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () -> Bool
+    ) async -> Bool {
+        do {
+            try await untilWindows(file: file, line: line, condition)
+            return true
+        }
+        catch { return false }
     }
 
     /// Return once `window` has a sheet attached, or none, as `attached`

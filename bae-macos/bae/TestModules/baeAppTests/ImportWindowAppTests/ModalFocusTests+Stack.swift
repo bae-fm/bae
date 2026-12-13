@@ -16,13 +16,19 @@ extension ModalFocusTests {
     func panelFollowsAndKeepsKey() async throws {
         try await withHost { window, _, presented in
             autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
-            #expect(await holds { NSApp.isActive }, "the app is active")
+            #expect(
+                await SnapshotTestSupport.windowsHold { NSApp.isActive },
+                "the app is active"
+            )
             presented.layers = [modalLayer()]
             let panel = try await LayerPanels.top(modals)
             #expect(modals.parent(of: panel) === window)
             #expect(panel.frame == window.frame)
             #expect(!panel.hidesOnDeactivate)
-            #expect(await holds { panel.isKeyWindow }, "the layer is key")
+            #expect(
+                await SnapshotTestSupport.windowsHold { panel.isKeyWindow },
+                "the layer is key"
+            )
 
             autoreleasepool {
                 window.setFrame(
@@ -30,15 +36,23 @@ extension ModalFocusTests {
                     display: true
                 )
             }
-            #expect(await holds { panel.frame == window.frame })
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    panel.frame == window.frame
+                }
+            )
             autoreleasepool {
                 window.setContentSize(NSSize(width: 500, height: 350))
             }
-            #expect(await holds { panel.frame == window.frame })
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    panel.frame == window.frame
+                }
+            )
 
             autoreleasepool { window.makeKey() }
             #expect(
-                await holds { panel.isKeyWindow },
+                await SnapshotTestSupport.windowsHold { panel.isKeyWindow },
                 "the key came back to the layer"
             )
         }
@@ -81,15 +95,17 @@ extension ModalFocusTests {
             }
             let alert = try #require(modals.panels.last)
             #expect(modals.parent(of: alert) === panels[1])
-            #expect(await holds { alert.isKeyWindow })
+            #expect(await SnapshotTestSupport.windowsHold { alert.isKeyWindow })
 
             presented.layers = [modalLayer()]
             #expect(
-                await holds { modals.panels == [panels[0]] },
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels == [panels[0]]
+                },
                 "the alert and the layer over it are withdrawn"
             )
             #expect(
-                await holds { panels[0].isKeyWindow },
+                await SnapshotTestSupport.windowsHold { panels[0].isKeyWindow },
                 "the key went back to the window under them"
             )
             presented.layers = []
@@ -110,7 +126,7 @@ extension ModalFocusTests {
             }
             autoreleasepool { window.close() }
             #expect(
-                await holds { modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
                 "the stack still holds \(modals.panels.count) entries of the closed window"
             )
         }
@@ -245,7 +261,10 @@ extension ModalFocusTests {
                 }
             ]
             let panel = try await LayerPanels.top(modals)
-            #expect(await holds { panel.isKeyWindow }, "the layer is key")
+            #expect(
+                await SnapshotTestSupport.windowsHold { panel.isKeyWindow },
+                "the layer is key"
+            )
             let pasteboard = NSPasteboard.general
             let saved = pasteboard.string(forType: .string)
             defer {

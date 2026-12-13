@@ -122,12 +122,6 @@ struct ModalFocusTests {
         }
     }
 
-    /// The window that holds the keyboard: the top panel, or the sheet
-    /// attached to `window`.
-    private func keyed(_ window: NSWindow) -> NSWindow {
-        modals.panels.last ?? window.attachedSheet ?? window
-    }
-
     /// Whether `window` holds a focused element named one of `names`.
     private func focused(in window: NSWindow) throws -> Set<String> {
         let tree = try AccessibilityTree.read(of: window, subject: "a window")
@@ -138,32 +132,30 @@ struct ModalFocusTests {
 
     /// Checks what Tab and VoiceOver reach with the layer open.
     private func checkFocusInside(
-        _ window: NSWindow,
-        host: NSView,
+        _ panel: NSPanel,
+        over window: NSWindow,
         layer: String
     ) async throws {
-        let top = keyed(window)
-        #expect(top !== window, "\(layer): something is over the window")
+        let content = try LayerPanels.content(of: panel)
         #expect(
-            autoreleasepool { top.isAccessibilityModal() },
-            "\(layer): the key window is accessibility-modal"
+            autoreleasepool { panel.isAccessibilityModal() },
+            "\(layer) is accessibility-modal"
         )
-        let tree = try AccessibilityTree.read(of: top, subject: layer)
+        let tree = try AccessibilityTree.read(of: panel, subject: layer)
         #expect(
             tree.nodes.contains { $0.controlName != nil },
-            "\(layer): the key window holds its own controls"
+            "\(layer) has its own controls"
         )
         #expect(
             Set(tree.nodes.compactMap(\.controlName))
                 .isDisjoint(with: Self.underneath),
             "\(layer): VoiceOver's tree holds a control of the window under it"
         )
-        let content = top.contentView ?? host
         for _ in 0..<12 {
-            HostedInput.selectNextKey(in: top)
+            HostedInput.selectNextKey(in: panel)
             try await SnapshotTestSupport.settle(content)
             #expect(
-                try focused(in: top).isDisjoint(with: Self.underneath),
+                try focused(in: panel).isDisjoint(with: Self.underneath),
                 "\(layer): Tab reached a control of the window under it"
             )
             #expect(
@@ -242,61 +234,47 @@ struct ModalFocusTests {
 
     @Test("The document viewer keeps Tab and VoiceOver inside")
     func document() async throws {
-        try await withHost { window, host, presented in
+        try await withHost { window, _, presented in
             presented.layers = [documentLayer()]
-            _ = try await LayerPanels.top(modals)
-            try await checkFocusInside(window, host: host, layer: "document")
+            let panel = try await LayerPanels.top(modals)
+            try await checkFocusInside(panel, over: window, layer: "document")
         }
     }
 
     @Test("The folder lightbox keeps Tab and VoiceOver inside")
     func folderLightbox() async throws {
-        try await withHost { window, host, presented in
+        try await withHost { window, _, presented in
             presented.layers = [folderLightboxLayer()]
-            _ = try await LayerPanels.top(modals)
-            try await checkFocusInside(window, host: host, layer: "lightbox")
+            let panel = try await LayerPanels.top(modals)
+            try await checkFocusInside(panel, over: window, layer: "lightbox")
         }
     }
 
     @Test("The Change cover sheet's lightbox keeps Tab and VoiceOver inside")
     func changeCoverLightbox() async throws {
-        try await withHost { window, host, presented in
+        try await withHost { window, _, presented in
             presented.changeCover = changeCoverOnLightbox()
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
-            _ = try await LayerPanels.top(modals)
+            let sheet = try #require(window.attachedSheet)
+            let panel = try await LayerPanels.top(modals)
+            #expect(modals.parent(of: panel) === sheet)
             try await checkFocusInside(
-                window,
-                host: host,
+                panel,
+                over: window,
                 layer: "cover lightbox"
             )
-            let sheet = window.attachedSheet
             presented.changeCover = nil
             try await SnapshotTestSupport.untilSheet(
                 on: window,
                 attached: false
             )
             #expect(
-                await holds { modals.layerPanels.isEmpty },
+                await SnapshotTestSupport.windowsHold {
+                    modals.layerPanels.isEmpty
+                },
                 "the lightbox outlived its sheet: \(left(over: sheet))"
             )
         }
-    }
-
-    /// Whether `condition` holds within the hang guard.
-    func holds(
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        _ condition: @MainActor () -> Bool
-    ) async -> Bool {
-        do {
-            try await SnapshotTestSupport.untilWindows(
-                file: file,
-                line: line,
-                condition
-            )
-            return true
-        }
-        catch { return false }
     }
 }
 

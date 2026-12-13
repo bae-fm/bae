@@ -49,24 +49,6 @@ struct AlertOverSheetTests {
         return sheet
     }
 
-    /// Whether `condition` holds within the hang guard, read as the windows
-    /// change (`SnapshotTestSupport.untilWindows`).
-    private func holds(
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        _ condition: @MainActor () -> Bool
-    ) async -> Bool {
-        do {
-            try await SnapshotTestSupport.untilWindows(
-                file: file,
-                line: line,
-                condition
-            )
-            return true
-        }
-        catch { return false }
-    }
-
     /// What stops the window and the sheet below the alert from being
     /// reached: by pointer, keyboard and VoiceOver.
     private func blocksTheSheet(
@@ -93,14 +75,17 @@ struct AlertOverSheetTests {
         // The keyboard: making the sheet key hands the key back to the
         // alert.
         autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
-        #expect(await holds { NSApp.isActive }, "the app is active")
         #expect(
-            await holds { alert.isKeyWindow },
+            await SnapshotTestSupport.windowsHold { NSApp.isActive },
+            "the app is active"
+        )
+        #expect(
+            await SnapshotTestSupport.windowsHold { alert.isKeyWindow },
             "the raised alert is key"
         )
         autoreleasepool { sheet.makeKey() }
         #expect(
-            await holds { alert.isKeyWindow },
+            await SnapshotTestSupport.windowsHold { alert.isKeyWindow },
             "the key came back to the alert"
         )
 
@@ -127,6 +112,12 @@ struct AlertOverSheetTests {
         }
     }
 
+    /// The error the alert over the sheet shows.
+    private static let unreachable = DisplayError(
+        line: "Could not reach the cloud.",
+        detail: "dns error"
+    )
+
     /// The test over the app's own store of the error the alerts show.
     private func theErrorAlertShowsOverTheSheet(in uiStore: UiStore)
         async throws
@@ -141,14 +132,11 @@ struct AlertOverSheetTests {
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             #expect(autoreleasepool { window.attachedSheet } === sheet)
 
-            uiStore.showError(
-                DisplayError(
-                    line: "Could not reach the cloud.",
-                    detail: "dns error"
-                )
-            )
+            uiStore.showError(Self.unreachable)
             #expect(
-                await holds { !modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold {
+                    !modals.panels.isEmpty
+                },
                 "the alert is raised"
             )
 
@@ -179,14 +167,14 @@ struct AlertOverSheetTests {
 
             uiStore.clearError()
             #expect(
-                await holds { modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
                 "the alert is withdrawn"
             )
             #expect(modals.shields.isEmpty)
             #expect(autoreleasepool { sheet.childWindows?.isEmpty } ?? true)
             // The keyboard returns to the sheet the alert was over.
             #expect(
-                await holds { sheet.isKeyWindow },
+                await SnapshotTestSupport.windowsHold { sheet.isKeyWindow },
                 "the key returned to the sheet"
             )
             autoreleasepool {
@@ -259,22 +247,26 @@ struct AlertOverSheetTests {
 
             asked.send(true)
             #expect(
-                await holds { modals.panels.count == 1 },
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.count == 1
+                },
                 "the alert is raised"
             )
             asked.send(false)
             #expect(
-                await holds { modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
                 "the alert is withdrawn"
             )
             named.send("Named")
             #expect(
-                await holds { modals.panels.count == 1 },
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.count == 1
+                },
                 "the item's alert is raised"
             )
             named.send(nil)
             #expect(
-                await holds { modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
                 "the item's alert is withdrawn"
             )
 
@@ -298,7 +290,9 @@ struct AlertOverSheetTests {
             size: NSSize(width: 600, height: 400)
         ) { window, _ in
             #expect(
-                await holds { modals.panels.count == 1 },
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.count == 1
+                },
                 "the alert is raised"
             )
             let alert = try #require(modals.panels.first)

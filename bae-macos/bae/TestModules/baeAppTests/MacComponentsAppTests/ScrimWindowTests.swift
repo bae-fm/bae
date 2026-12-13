@@ -6,6 +6,7 @@ import Testing
 
 @testable import MacComponents
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// An alert dims the whole window behind it, title bar included: one scrim
@@ -23,22 +24,6 @@ struct ScrimWindowTests {
             (window.childWindows ?? [])
                 .filter { $0 is ScrimWindow }
         }
-    }
-
-    private func holds(
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        _ condition: @MainActor () -> Bool
-    ) async -> Bool {
-        do {
-            try await SnapshotTestSupport.untilWindows(
-                file: file,
-                line: line,
-                condition
-            )
-            return true
-        }
-        catch { return false }
     }
 
     @Test("an alert dims the window it sits over until it closes")
@@ -61,7 +46,9 @@ struct ScrimWindowTests {
                     .modalWindows(modals)
             )
             #expect(
-                await holds { scrims(over: window).count == 1 },
+                await SnapshotTestSupport.windowsHold {
+                    scrims(over: window).count == 1
+                },
                 "the alert dims the window"
             )
             let scrim = try #require(scrims(over: window).first)
@@ -69,7 +56,9 @@ struct ScrimWindowTests {
 
             host.rootView = AnyView(Color.clear)
             #expect(
-                await holds { scrims(over: window).isEmpty },
+                await SnapshotTestSupport.windowsHold {
+                    scrims(over: window).isEmpty
+                },
                 "the scrim goes with the alert"
             )
         }

@@ -25,8 +25,8 @@ enum LayerPanels {
     /// content takes as it appears.
     static func focused(_ panel: NSPanel) async throws {
         try await SnapshotTestSupport.untilWindows {
-            let tree = try? AccessibilityTree.read(of: panel, subject: "layer")
-            return tree?.nodes.contains { $0.focused == true } ?? false
+            try AccessibilityTree.read(of: panel, subject: "layer").nodes
+                .contains { $0.focused == true }
         }
     }
 
