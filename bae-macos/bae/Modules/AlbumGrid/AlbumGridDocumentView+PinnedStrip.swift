@@ -36,21 +36,13 @@ extension AlbumGridRows {
             }
             return top
         }
-        var lower = 0
-        var upper = sections.count
-        while lower < upper {
-            let middle = (lower + upper) / 2
-            if let top = headingTop(ofGroup: middle), top < line - 0.5 {
-                lower = middle + 1
-            }
-            else {
-                upper = middle
-            }
+        let passed = sections.indices.partitionPoint { group in
+            headingTop(ofGroup: group).map { $0 < line - 0.5 } ?? false
         }
-        guard lower > 0 else { return nil }
+        guard passed > 0 else { return nil }
         return AlbumGridPinnedGroup(
-            section: sections[lower - 1],
-            next: lower < sections.count ? sections[lower] : nil
+            section: sections[passed - 1],
+            next: passed < sections.count ? sections[passed] : nil
         )
     }
 }

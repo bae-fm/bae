@@ -579,6 +579,21 @@ extension AlbumGridAnchorTests {
         #expect(placed.offset == albumGridRingReach + pitch * 4 + 10)
     }
 
+    @Test("the partition point is the first index past the leading run")
+    func partitionPointAtItsBoundaries() {
+        let values = [0, 2, 2, 5]
+        func first(atLeast value: Int) -> Int {
+            values.indices.partitionPoint { values[$0] < value }
+        }
+        #expect(first(atLeast: -1) == 0)
+        #expect(first(atLeast: 0) == 0)
+        #expect(first(atLeast: 2) == 1)
+        #expect(first(atLeast: 3) == 3)
+        #expect(first(atLeast: 5) == 3)
+        #expect(first(atLeast: 6) == 4)
+        #expect((3..<3).partitionPoint { _ in true } == 3)
+    }
+
     @Test("the built span covers the visible area with a margin")
     func builtSpanCoversVisibleArea() {
         for offset in stride(from: CGFloat(0), to: 3000, by: 37) {

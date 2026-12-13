@@ -150,18 +150,11 @@ struct AlbumGridLayout: RandomAccessCollection {
 
     /// The group whose slots include slot `index`.
     private func group(containing index: Int) -> Int {
-        var lower = 0
-        var upper = shape.groupCount
-        while lower + 1 < upper {
-            let middle = (lower + upper) / 2
-            if startSlot(ofGroup: middle) <= index {
-                lower = middle
+        let begun = (0..<shape.groupCount)
+            .partitionPoint {
+                startSlot(ofGroup: $0) <= index
             }
-            else {
-                upper = middle
-            }
-        }
-        return lower
+        return Swift.max(0, begun - 1)
     }
 
     /// The slots of group `group`'s cards and details.

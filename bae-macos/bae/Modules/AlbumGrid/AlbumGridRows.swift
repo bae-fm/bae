@@ -261,18 +261,8 @@ struct AlbumGridRows: Equatable {
     /// end, and the first one above the start.
     func rowIndex(at y: CGFloat) -> Int? {
         guard rowCount > 0 else { return nil }
-        var lower = 0
-        var upper = rowCount
-        while lower + 1 < upper {
-            let middle = (lower + upper) / 2
-            if top(ofRow: middle) <= y {
-                lower = middle
-            }
-            else {
-                upper = middle
-            }
-        }
-        return lower
+        let begun = (0..<rowCount).partitionPoint { top(ofRow: $0) <= y }
+        return max(0, begun - 1)
     }
 
     /// The rows that reach into `span`.

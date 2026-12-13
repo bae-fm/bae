@@ -139,7 +139,9 @@ struct AlbumGridShape {
     /// artist headings.
     func headingRows(before row: Int) -> Int {
         guard case .sections(let groups) = groups else { return 0 }
-        return Self.count(of: groups.firstRows, below: row)
+        return groups.firstRows.indices.partitionPoint {
+            groups.firstRows[$0] < row
+        }
     }
 
     /// How many of the first `cardRows` card rows show an artist line.
@@ -150,22 +152,6 @@ struct AlbumGridShape {
         case .sections(let groups):
             Int(groups.artistLineRowsBefore[cardRows])
         }
-    }
-
-    /// How many of `sorted`'s values are less than `value`.
-    static func count(of sorted: [Int], below value: Int) -> Int {
-        var lower = 0
-        var upper = sorted.count
-        while lower < upper {
-            let middle = (lower + upper) / 2
-            if sorted[middle] < value {
-                lower = middle + 1
-            }
-            else {
-                upper = middle
-            }
-        }
-        return lower
     }
 }
 
@@ -194,19 +180,11 @@ extension AlbumGridShape {
         case .flat:
             return (0..<totalCount).contains(position) ? 0 : nil
         case .sections(let groups):
-            var lower = 0
-            var upper = groups.sections.count
-            while lower < upper {
-                let middle = (lower + upper) / 2
-                if Int(groups.sections[middle].firstPosition) <= position {
-                    lower = middle + 1
-                }
-                else {
-                    upper = middle
-                }
+            let begun = groups.sections.indices.partitionPoint {
+                Int(groups.sections[$0].firstPosition) <= position
             }
-            guard lower > 0 else { return nil }
-            let group = lower - 1
+            guard begun > 0 else { return nil }
+            let group = begun - 1
             return positions(ofGroup: group).contains(position) ? group : nil
         }
     }
@@ -297,5 +275,25 @@ final class AlbumGridShapes {
         )
         last = shape
         return shape
+    }
+}
+
+extension Range<Int> {
+    /// The first index of the range where `isBefore` no longer holds, or its
+    /// upper bound when it holds throughout; `isBefore` holds for a leading
+    /// run of the range.
+    func partitionPoint(_ isBefore: (Int) -> Bool) -> Int {
+        var lower = lowerBound
+        var upper = upperBound
+        while lower < upper {
+            let middle = (lower + upper) / 2
+            if isBefore(middle) {
+                lower = middle + 1
+            }
+            else {
+                upper = middle
+            }
+        }
+        return lower
     }
 }
