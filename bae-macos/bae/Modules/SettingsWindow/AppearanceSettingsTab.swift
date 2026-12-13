@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitViews
 import MacComponents
 import MacServices
+import Observation
 import SwiftUI
 
 struct AppearanceSettingsTab: View {
@@ -37,6 +38,35 @@ private struct AlbumDetailChoice: View {
     private var library
     @Environment(UiStore.self)
     private var uiStore
+
+    @State
+    private var write = AlbumDetailWrite()
+
+    var body: some View {
+        MacPictureChoice(
+            label: String(localized: "Detail"),
+            values: [BridgeAlbumHeadDetail.less, .more],
+            selected: write.selection ?? configStore.config.albumHeadDetail,
+            title: { $0.title },
+            onSelect: setDetail,
+            picture: { MacAlbumSketch(level: $0) }
+        )
+        .onDisappear { write.cancel() }
+        .countsLayout(countsBody)
+    }
+
+    private func setDetail(_ detail: BridgeAlbumHeadDetail) {
+        write.select(detail, save: library.setAlbumHeadDetail) { error in
+            uiStore.showError(error, in: .settings)
+        }
+    }
+}
+
+/// The Detail choice's pending write. A replacement waits for the previous
+/// call to return before it starts its own write.
+@MainActor
+@Observable
+final class AlbumDetailWrite {
     private enum Write {
         case pending(BridgeAlbumHeadDetail, Task<Void, Never>)
         case cancelled(Task<Void, Never>)
@@ -57,46 +87,42 @@ private struct AlbumDetailChoice: View {
         }
     }
 
-    @State
     private var write: Write?
 
-    var body: some View {
-        MacPictureChoice(
-            label: String(localized: "Detail"),
-            values: [BridgeAlbumHeadDetail.less, .more],
-            selected: write?.selection ?? configStore.config.albumHeadDetail,
-            title: { $0.title },
-            onSelect: setDetail,
-            picture: { MacAlbumSketch(level: $0) }
-        )
-        .onDisappear {
-            if let task = write?.task {
-                task.cancel()
-                write = .cancelled(task)
-            }
+    var selection: BridgeAlbumHeadDetail? { write?.selection }
+
+    func cancel() {
+        if let task = write?.task {
+            task.cancel()
+            write = .cancelled(task)
         }
-        .countsLayout(countsBody)
     }
 
-    private func setDetail(_ detail: BridgeAlbumHeadDetail) {
+    @discardableResult
+    func select(
+        _ detail: BridgeAlbumHeadDetail,
+        save: @escaping (BridgeAlbumHeadDetail) async throws -> Void,
+        report: @escaping (any Error) -> Void
+    ) -> Task<Void, Never> {
         let previous = write?.task
         previous?.cancel()
-        let task = Task {
+        let task = Task { [weak self] in
             await previous?.value
             guard !Task.isCancelled else { return }
             do {
-                try await library.setAlbumHeadDetail(detail)
+                try await save(detail)
             }
             catch is CancellationError {
                 // The view stops drawing the pending value below.
             }
             catch {
-                uiStore.showError(error, in: .settings)
+                report(error)
             }
             guard !Task.isCancelled else { return }
-            write = nil
+            self?.write = nil
         }
         write = .pending(detail, task)
+        return task
     }
 }
 
