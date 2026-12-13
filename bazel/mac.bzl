@@ -41,8 +41,13 @@ def mac_toolchain_sh_test(name, **kwargs):
 # Mac's Rust toolchain for the cargo and rustc it calls. Every command takes the
 # box's config (.bazelrc), so the program says itself that it builds for the Mac,
 # and a run shares Bazel's analysis with the checks and tests around it.
+# Put the Mac execution platform first for its tools too: multirun takes its
+# Python runner in the exec configuration and calls it on this Mac.
 _mac_sh_binary, _mac_sh_binary_internal = with_cfg(sh_binary).set(
     "platforms",
+    [Label("@bazel_tools//tools:host_platform")],
+).set(
+    "extra_execution_platforms",
     [Label("@bazel_tools//tools:host_platform")],
 ).set(Label("//bazel/config:bridge"), "dev").set(Label("//bazel/rust:rust_exec"), "macos").build()
 
