@@ -53,13 +53,23 @@ class PlaylistBoardShots : BaeBoardShot() {
 
     private val head =
         BridgeFixtures.playlistHead(
-            BridgeFixtures.playlistSummary(name = "Late night", sharing = BridgeSharing.HOUSEHOLD).copy(
-                owner = BridgeMemberRef(member = "person-ana", name = "Ana", initials = "A", avatarVersion = null),
-                cover =
-                    BridgePlaylistCover.Grid(
-                        covers = listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns").map { PreviewData.imageRef(it) },
-                    ),
-            ),
+            BridgeFixtures
+                .playlistSummary(
+                    name = "Late night",
+                    sharing = BridgeSharing.HOUSEHOLD,
+                    cover =
+                        BridgePlaylistCover.Grid(
+                            covers =
+                                listOf(
+                                    "Low Tide Hours",
+                                    "Copper Sky",
+                                    "Small Hours",
+                                    "Paper Lanterns",
+                                ).map { PreviewData.imageRef(it) },
+                        ),
+                ).copy(
+                    owner = BridgeMemberRef(member = "person-ana", name = "Ana", initials = "A", avatarVersion = null),
+                ),
         )
 
     private val actions =

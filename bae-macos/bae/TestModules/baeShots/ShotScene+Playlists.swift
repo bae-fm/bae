@@ -98,7 +98,7 @@ extension ShotScene {
                 AnyView(
                     OverWindow.alert(
                         DeletePlaylistConfirmation.alert(
-                            name: boardPlaylistListing[0].name
+                            name: boardPlaylistListing[0].card.name
                         ) {},
                         over: window
                     )
@@ -187,6 +187,7 @@ extension ShotScene {
                     ? projections.playlistHead.delivered
                         && projections.playlistEntries.delivered
                     : projections.playlists.delivered
+                        && projections.playlistCount.delivered
                         && projections.canCreatePlaylist.delivered)
         }
     }

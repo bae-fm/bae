@@ -28,13 +28,15 @@ private fun Header(summary: BridgePlaylistSummary) = Covers { AndroidPlaylistHea
 
 /** The preview's playlist, whose rows change only what they are named for. */
 private fun playlistHeaderSummary(name: String) =
-    BridgeFixtures.playlistSummary(name = name, sharing = BridgeSharing.HOUSEHOLD).copy(
-        owner = BridgeMemberRef(member = "person-1", name = "Ana", initials = "A", avatarVersion = null),
-        cover =
-            BridgePlaylistCover.Grid(
-                covers =
-                    listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns").map {
-                        PreviewData.imageRef(it)
-                    },
-            ),
-    )
+    BridgeFixtures
+        .playlistSummary(
+            name = name,
+            sharing = BridgeSharing.HOUSEHOLD,
+            cover =
+                BridgePlaylistCover.Grid(
+                    covers =
+                        listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns").map {
+                            PreviewData.imageRef(it)
+                        },
+                ),
+        ).copy(owner = BridgeMemberRef(member = "person-1", name = "Ana", initials = "A", avatarVersion = null))

@@ -187,6 +187,7 @@ object BridgeFixtures {
         id: String = "playlist-1",
         name: String = "Late night",
         sharing: BridgeSharing = BridgeSharing.PRIVATE,
+        cover: BridgePlaylistCover = BridgePlaylistCover.Single(cover = null),
     ): BridgePlaylistSummary =
         BridgePlaylistSummary(
             card =
@@ -195,7 +196,7 @@ object BridgeFixtures {
                     name = name,
                     sharing = sharing,
                     trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),
-                    cover = BridgePlaylistCover.Single(cover = null),
+                    cover = cover,
                 ),
             owner = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null),
             yours = true,

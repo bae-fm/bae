@@ -192,9 +192,8 @@ class DetailBarBoardShots : BaeBoardShot() {
         val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
         val state = rememberLazyListState(initialFirstVisibleItemIndex = 0, initialFirstVisibleItemScrollOffset = offset)
         val summary =
-            BridgeFixtures.playlistSummary(name = name, sharing = BridgeSharing.HOUSEHOLD).copy(
+            BridgeFixtures.playlistSummary(name = name, sharing = BridgeSharing.HOUSEHOLD, cover = cover).copy(
                 owner = BridgeMemberRef(member = "person-ana", name = "Ana", initials = "A", avatarVersion = null),
-                cover = cover,
             )
         val entries =
             tracks.mapIndexed { index, track ->
