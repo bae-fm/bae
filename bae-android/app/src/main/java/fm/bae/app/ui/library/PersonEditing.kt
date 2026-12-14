@@ -169,10 +169,14 @@ private fun rememberEditReads(
 ): EditReads {
     val texts = session.libraryQueries.personEditText
     val text by texts.state.collectAsState()
+    // The read closes only when the editor leaves, so a change of language keeps the text shown until the new one's
+    // answers.
     DisposableEffect(personId, language, session) {
-        val request = BridgePersonEditTextRequest(personId, language)
-        texts.activate(request)
-        onDispose { texts.deactivate(request) }
+        texts.activate(BridgePersonEditTextRequest(personId, language))
+        onDispose {}
+    }
+    DisposableEffect(personId, session) {
+        onDispose { texts.deactivate(BridgePersonEditTextRequest(personId, null)) }
     }
     val context = LocalContext.current
     return EditReads(
