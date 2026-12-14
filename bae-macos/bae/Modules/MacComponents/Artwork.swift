@@ -37,6 +37,8 @@ public struct Artwork: View {
     let ring: Bool
     let shadow: Shadow?
     let dimmed: Bool
+    /// Whether the plain tile pulses while the picture downloads.
+    let pulsesWhileLoading: Bool
     /// `.focused` for the picture the person looks at among the several its
     /// screen shows.
     let turn: BridgePictureTurn
@@ -66,7 +68,8 @@ public struct Artwork: View {
         ring: Bool = false,
         shadow: Shadow? = nil,
         dimmed: Bool = false,
-        turn: BridgePictureTurn = .visible
+        turn: BridgePictureTurn = .visible,
+        pulsesWhileLoading: Bool = false
     ) {
         self.content = content
         self.contentMode = contentMode
@@ -77,14 +80,15 @@ public struct Artwork: View {
         self.shadow = shadow
         self.dimmed = dimmed
         self.turn = turn
+        self.pulsesWhileLoading = pulsesWhileLoading
         _imageTurn = State(initialValue: ImageTurn(turn))
         _lastLoad = State(
-            initialValue: SlotLoad(content: content, state: .pending(.empty))
+            initialValue: SlotLoad.starting(content)
         )
     }
 
     private var loadState: ImageLoadState {
-        lastLoad.content == content ? lastLoad.state : .pending(.empty)
+        (lastLoad.content == content ? lastLoad : .starting(content)).state
     }
 
     public var body: some View {
@@ -224,6 +228,7 @@ public struct Artwork: View {
         if case .pending(let reason) = loadState {
             ImagePlaceholderView(
                 reason: reason,
+                pulses: pulsesWhileLoading && displayedImage == nil,
                 pointSize: pointSize,
                 retry: { attempt += 1 }
             )
@@ -232,7 +237,7 @@ public struct Artwork: View {
 
     private func load() async {
         let requested = content
-        lastLoad = SlotLoad(content: requested, state: .pending(.empty))
+        lastLoad = .starting(requested)
         guard let requested else {
             return
         }
@@ -280,6 +285,15 @@ private struct LoadRequest: Equatable {
 private struct SlotLoad {
     let content: ImageContent?
     let state: ImageLoadState
+
+    /// A slot whose load has yet to answer; with no content, there is none to
+    /// wait for.
+    static func starting(_ content: ImageContent?) -> SlotLoad {
+        SlotLoad(
+            content: content,
+            state: .pending(content == nil ? .empty : .loading)
+        )
+    }
 }
 
 enum ImageLoadState {
@@ -288,7 +302,9 @@ enum ImageLoadState {
 }
 
 enum PlaceholderReason {
-    /// No image to draw yet, or none to load: a plain tile either way.
+    /// The picture's bytes are on their way.
+    case loading
+    /// There is no picture to draw.
     case empty
     case failed
 }
@@ -298,6 +314,8 @@ public struct ImagePlaceholderView: View {
     private var countsBody
 
     let reason: PlaceholderReason
+    /// Whether the tile of a loading picture pulses.
+    let pulses: Bool
     let pointSize: CGFloat
     /// Asks for a failed load again.
     let retry: () -> Void
@@ -307,11 +325,13 @@ public struct ImagePlaceholderView: View {
             .countsLayout(countsBody)
     }
 
-    /// The empty art, or the failed load's retry.
+    /// The empty or loading art, or the failed load's retry.
     @ViewBuilder
     private var placeholder: some View {
         switch reason {
-        case .empty:
+        case .loading where pulses:
+            PulsingTile()
+        case .loading, .empty:
             Rectangle().fill(Theme.missingArt)
         case .failed:
             Button(action: retry) {

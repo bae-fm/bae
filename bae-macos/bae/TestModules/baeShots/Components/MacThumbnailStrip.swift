@@ -81,7 +81,8 @@ extension ShotScene {
                     pointSize: 2 * MacThumbnailStripLayout.thumbnailHeight,
                     cornerRadius: nil,
                     turn: item.id == groups[0].items[0].id
-                        ? .focused : .visible
+                        ? .focused : .visible,
+                    pulsesWhileLoading: true
                 )
             }
             // The board's strip sits at the top of its cell.

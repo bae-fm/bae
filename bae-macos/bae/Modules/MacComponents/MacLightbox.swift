@@ -118,7 +118,8 @@ public struct MacLightbox<Item: LightboxImage>: View {
                                 * MacThumbnailStripLayout.thumbnailHeight,
                             cornerRadius: nil,
                             turn: item.id == place.current.id
-                                ? .focused : .visible
+                                ? .focused : .visible,
+                            pulsesWhileLoading: true
                         )
                     }
                     .padding(.bottom, ThemeSpace.group)

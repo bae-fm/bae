@@ -94,6 +94,7 @@ bae_swift_library(
         "PictureTile.swift",
         "PlaylistPicture.swift",
         "ProgressTrack.swift",
+        "PulsingTile.swift",
         "ReleaseProgressSource.swift",
         "ResizeReportingHostingView.swift",
         "SaveFormatPicker.swift",
