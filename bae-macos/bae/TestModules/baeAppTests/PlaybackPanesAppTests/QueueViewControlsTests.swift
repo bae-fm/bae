@@ -79,7 +79,6 @@ struct QueueViewControlsTests {
                     QueueTabContent(
                         rowHover: QueueRowHover(),
                         manual: store.manualQueue,
-                        upNextCount: store.upNextCount,
                         isEmpty: store.queueIsEmpty,
                         context: store.queueContext,
                         shuffled: store.shuffled,
