@@ -18,3 +18,57 @@ internal const val RUNS_FOR_EACH_PERSON_READ =
 
 /** Why a page that reads several answers itself may run more often than the default. */
 internal const val RUNS_FOR_EACH_ANSWER = "the page reads the answers of its reads itself, so it runs again for each answer"
+
+/** Why a composable with two forms of one name may run for both. */
+internal const val TWO_FORMS = "the composable has two forms under one name, one calling the other, and both count"
+
+/** Why what shows playback may run once for each state. */
+internal const val VARIES_WITH_THE_FRAMES =
+    "playback sends its loading and playing states on its own time; the count when each state takes a frame of its own"
+
+/** Why a list's rows may run again as their order changes. */
+internal const val NEW_ROW_VALUES = "each row of the new order arrives as a new value, and both forms of the row run for it"
+
+/** Why the grid's cards may run again as their order changes. */
+internal const val ANOTHER_ALBUM_AT_EACH_PLACE = "the new order puts another album in each card's place"
+
+/** Why more cards may compose than the grid shows. */
+internal const val CARD_FOR_EACH_SQUARE =
+    "the count answers before the rows, so the grid composes a card for each square it showed first, " +
+        "and fewer cards than squares fit the screen"
+
+/** Why a menu may run twice in one interaction. */
+internal const val MENU_OPENS_AND_CLOSES = "the menu opens and then closes, and runs once for each"
+
+/** Why the library's heading may run twice as it switches views. */
+internal const val MENU_CLOSES_ON_NEW_VIEW = "the heading runs as its menu opens and again as the view it names changes"
+
+/** Why a menu's items may run again after a choice. */
+internal const val ITEM_SHOWS_CHOICE =
+    "each item runs as the menu opens, and an item that the choice changes runs again while the menu closes"
+
+/** Why menus may run three times as a track's menu opens its album. */
+internal const val TRACK_MENU_AND_PAGE_MENU =
+    "the track's menu closes, and the album page's menu runs with the page and again as the storage answers"
+
+/** Why a screen may run again for its read's answer. */
+internal const val OPENS_READ_THEN_ANSWER = "the screen runs as it opens its read and again for the read's answer"
+
+/** Why a pull's retry may run twice. */
+internal const val RETRY_STARTS_AND_ENDS = "the retry's spinner and status line show as it starts and go as it ends"
+
+/** Why the screens around the library may run twice for a shortcut. */
+internal const val TAKES_SHORTCUT_THEN_RETURNS =
+    "runs as the shortcut's request arrives and again as the screen returns to the library"
+
+/** Why what shows a release's storage may run again. */
+internal const val RUNS_AS_STORAGE_ANSWERS = "shows what the release's storage read answers, which arrives after the page"
+
+/** Why what shows a release's details may run again. */
+internal const val RUNS_AS_DETAILS_ANSWER = "shows what the release's details read answers, which arrives after the page"
+
+/** Why a page's section headings may run again. */
+internal const val LIST_BUILT_FOR_EACH_ANSWER = "the page builds its list again for each answer, and the section headings with it"
+
+/** Why the window may lay out in more frames as the heading shrinks. */
+internal const val HEADING_SHRINKS = "the heading shrinks into the slim bar over 150 ms as the grid scrolls"
