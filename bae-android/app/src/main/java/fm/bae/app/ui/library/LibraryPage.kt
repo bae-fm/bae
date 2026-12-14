@@ -33,10 +33,11 @@ internal fun rememberLibraryPage(
 ): AlbumPageStore {
     val page = session.browserPages.albums
     val screenSlots = rememberScreenSlots()
-    DisposableEffect(page, sortCriterion, groupByArtist) {
+    // The list closes only when the screen leaves: another order or grouping opens beside the one the page draws.
+    DisposableEffect(page) { onDispose(page::deactivate) }
+    LaunchedEffect(page, sortCriterion, groupByArtist) {
         page.screenRows = screenSlots
         page.activate(sortCriterion, groupByArtist)
-        onDispose(page::deactivate)
     }
     LaunchedEffect(page, gridState, sortCriterion, groupByArtist) {
         snapshotFlow {

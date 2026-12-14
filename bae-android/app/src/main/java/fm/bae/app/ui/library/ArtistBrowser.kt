@@ -28,10 +28,11 @@ internal fun rememberArtistPage(
 ): ArtistPageStore {
     val page = session.browserPages.artists
     val screenRows = rememberScreenRows()
-    DisposableEffect(page, sortCriterion) {
+    // The list closes only when the screen leaves: another order opens beside the one the page draws.
+    DisposableEffect(page) { onDispose(page::deactivate) }
+    LaunchedEffect(page, sortCriterion) {
         page.screenRows = screenRows
         page.activate(sortCriterion)
-        onDispose(page::deactivate)
     }
     return page
 }

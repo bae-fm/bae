@@ -94,11 +94,6 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         reads.start(0, maxOf(screenRows, 1) - 1)
     }
 
-    /** Stop reading [parameter]'s list, unless the caller has activated another list since. */
-    fun deactivate(parameter: Parameter) {
-        if (pages.current?.let { it.parameter == parameter } == true) deactivate()
-    }
-
     fun deactivate() = pages.close()
 
     fun reportVisibleRange(

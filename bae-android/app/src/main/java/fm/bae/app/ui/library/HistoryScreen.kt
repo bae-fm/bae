@@ -110,10 +110,11 @@ private fun rememberHistoryPage(
 ): HistoryPageStore {
     val page = session.browserPages.history
     val screenRows = rememberScreenRows()
-    DisposableEffect(page, of) {
+    // The list closes only when the screen leaves: another person's plays open beside the ones the page draws.
+    DisposableEffect(page) { onDispose(page::deactivate) }
+    LaunchedEffect(page, of) {
         page.screenRows = screenRows
         page.activate(of)
-        onDispose { page.deactivate(of) }
     }
     return page
 }
