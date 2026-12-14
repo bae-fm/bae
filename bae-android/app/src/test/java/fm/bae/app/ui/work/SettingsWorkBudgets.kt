@@ -220,6 +220,34 @@ internal val settingsNoRootNode: List<WorkBudgets.NoRootNode> =
         WorkBudgets.NoRootNode("TransfersScreen", Interaction.TOGGLE_WIFI_ONLY, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("WifiOnlyRows", Interaction.TOGGLE_WIFI_ONLY, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("cardRowSurface", Interaction.TOGGLE_WIFI_ONLY, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("LoadedStorage", Interaction.CANCEL_CACHE_LIMIT, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("SyncDialogs", Interaction.CANCEL_S3_KEY_REPLACEMENT, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("AndroidSegmentedControl", Interaction.FILTER_ALL_RELEASES, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("AndroidStorageReleases", Interaction.FILTER_ALL_RELEASES, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("StorageReleasesScreen", Interaction.FILTER_ALL_RELEASES, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("rememberByteFormat", Interaction.FILTER_ALL_RELEASES, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("rememberScreenRows", Interaction.FILTER_ALL_RELEASES, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("words", Interaction.FILTER_ALL_RELEASES, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("AndroidSegmentedControl", Interaction.FILTER_PINNED_RELEASES, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("AndroidStorageReleases", Interaction.FILTER_PINNED_RELEASES, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("StorageReleasesScreen", Interaction.FILTER_PINNED_RELEASES, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("rememberByteFormat", Interaction.FILTER_PINNED_RELEASES, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("rememberScreenRows", Interaction.FILTER_PINNED_RELEASES, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("AndroidS3KeyFields", Interaction.OPEN_S3_KEY_REPLACEMENT, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("DialogScrim", Interaction.OPEN_S3_KEY_REPLACEMENT, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("RaisedLabelOnItsLinesTop", Interaction.OPEN_S3_KEY_REPLACEMENT, 2, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("SyncDialogs", Interaction.OPEN_S3_KEY_REPLACEMENT, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("disabledContent", Interaction.OPEN_S3_KEY_REPLACEMENT, 2, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("focusOnShow", Interaction.OPEN_S3_KEY_REPLACEMENT, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("s3KeyDialogParts", Interaction.OPEN_S3_KEY_REPLACEMENT, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("textColors", Interaction.OPEN_S3_KEY_REPLACEMENT, 2, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("AndroidButton", Interaction.SAVE_S3_KEY, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("DialogActionButton", Interaction.SAVE_S3_KEY, 1, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("SyncDialogs", Interaction.SAVE_S3_KEY, 2, INSIDE_CALLER),
+        WorkBudgets.NoRootNode("disabledContent", Interaction.SAVE_S3_KEY, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("glyphTint", Interaction.SAVE_S3_KEY, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("s3KeyDialogParts", Interaction.SAVE_S3_KEY, 1, VALUE_OR_MODIFIER),
+        WorkBudgets.NoRootNode("textColors", Interaction.SAVE_S3_KEY, 1, VALUE_OR_MODIFIER),
     )
 
 internal val settingsExceptions: List<WorkBudgets.Exception> =
@@ -270,6 +298,7 @@ internal val settingsExceptions: List<WorkBudgets.Exception> =
         WorkBudgets.Exception("AndroidIconButton", Interaction.TOGGLE_PLAY_ON, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidRow", Interaction.TOGGLE_PLAY_ON, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.Exception("AndroidRow", Interaction.TOGGLE_RESTORE_ON_LAUNCH, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+        WorkBudgets.Exception("AndroidLibraryRow", Interaction.FILTER_ALL_RELEASES, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
     )
 
 internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =
@@ -284,4 +313,5 @@ internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =
         WorkBudgets.FrameException(Interaction.SET_THEME, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.FrameException(Interaction.SET_TONE, 4, MEASURED_OVER_DEFAULT),
         WorkBudgets.FrameException(Interaction.TOGGLE_PLAY_ON, 4, MEASURED_OVER_DEFAULT),
+        WorkBudgets.FrameException(Interaction.OPEN_S3_KEY_REPLACEMENT, 4, MEASURED_OVER_DEFAULT),
     )

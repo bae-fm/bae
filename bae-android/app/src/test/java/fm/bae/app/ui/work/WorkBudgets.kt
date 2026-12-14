@@ -148,6 +148,27 @@ enum class Interaction {
     /** Hide on the Sync page masks the restore code again. */
     HIDE_RESTORE_CODE,
 
+    /** Replace key on the Sync page opens the S3 key dialog. */
+    OPEN_S3_KEY_REPLACEMENT,
+
+    /** Cancel closes the S3 key dialog on the Sync page. */
+    CANCEL_S3_KEY_REPLACEMENT,
+
+    /** Save on the S3 key dialog of the Sync page uses the new key and says so. */
+    SAVE_S3_KEY,
+
+    /** Dismiss on the saved key's line removes it from the Sync page. */
+    DISMISS_S3_KEY_LINE,
+
+    /** Cancel closes the Keep up to dialog. */
+    CANCEL_CACHE_LIMIT,
+
+    /** The Pinned filter lists the releases this phone keeps whole. */
+    FILTER_PINNED_RELEASES,
+
+    /** The All filter lists every release again. */
+    FILTER_ALL_RELEASES,
+
     /** Choosing Libraries in the library screen's ⋮ menu opens the Libraries screen. */
     OPEN_LIBRARIES,
 

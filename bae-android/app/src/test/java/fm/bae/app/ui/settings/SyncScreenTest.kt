@@ -5,8 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -69,36 +67,6 @@ class SyncScreenTest {
         compose.onNodeWithText("Your changes stay on this device.").assertExists()
         compose.onNodeWithText("Sign in to S3").performClick()
         compose.onNodeWithText(KEY_MESSAGE).assertExists()
-    }
-
-    /**
-     * The Cloud home of an S3 library shows the key the library records for the person, and Replace key opens the S3
-     * key dialog, whose Save stays off until both fields hold text; Cancel closes it.
-     */
-    @Test
-    fun replaceKeyOpensTheKeyDialog() {
-        val session = s3Session(synced)
-        compose.setContent {
-            TestTheme {
-                CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(), onBack = {})
-                }
-            }
-        }
-
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Replace key"))
-        compose.onNodeWithText("AKIA4EXAMPLEOLD").assertIsDisplayed()
-        compose.onNodeWithText("Replace key").performClick()
-        compose.onNodeWithText(KEY_MESSAGE).assertExists()
-        compose.onNodeWithText("Save").assertIsNotEnabled()
-
-        compose.onNode(hasSetTextAction() and hasText("Access key ID")).performTextInput("AKIA4EXAMPLENEW")
-        compose.onNodeWithText("Save").assertIsNotEnabled()
-        compose.onNode(hasSetTextAction() and hasText("Secret access key")).performTextInput("abcdefghijkl")
-        compose.onNodeWithText("Save").assertIsEnabled()
-
-        compose.onNodeWithText("Cancel").performClick()
-        compose.onNodeWithText(KEY_MESSAGE).assertDoesNotExist()
     }
 
     /** A refused key shows the fields again as the person typed them, under why bae could not use the key. */

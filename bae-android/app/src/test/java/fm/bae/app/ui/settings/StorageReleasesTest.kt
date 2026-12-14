@@ -6,13 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.TestTheme
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,30 +43,18 @@ class StorageReleasesTest {
         compose.onNodeWithText("No releases").assertExists()
     }
 
-    @Test
-    fun theControlAsksForTheFilterTheChosenSegmentNames() {
-        val chosen = mutableListOf<Int>()
-        compose.setContent { TestTheme { Page(emptyList(), onSelect = chosen::add) } }
-
-        compose.onNodeWithText("Not pinned").performClick()
-
-        assertEquals(listOf(2), chosen)
-    }
-
     @Composable
-    private fun Page(
-        releases: List<BridgePhoneReleaseRow>,
-        onSelect: (Int) -> Unit = {},
-    ) = CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
-        AndroidStorageReleases(selected = 0, onSelect = onSelect, onBack = {}) {
-            AndroidReleaseList(
-                count = releases.size,
-                totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
-                row = releases::getOrNull,
-                listState = rememberLazyListState(),
-            )
+    private fun Page(releases: List<BridgePhoneReleaseRow>) =
+        CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
+            AndroidStorageReleases(selected = 0, onSelect = {}, onBack = {}) {
+                AndroidReleaseList(
+                    count = releases.size,
+                    totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
+                    row = releases::getOrNull,
+                    listState = rememberLazyListState(),
+                )
+            }
         }
-    }
 
     private fun row(
         title: String,

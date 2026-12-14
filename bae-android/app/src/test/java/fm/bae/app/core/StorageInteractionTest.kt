@@ -113,4 +113,49 @@ class StorageInteractionTest {
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertIsDisplayed()
         assertWithinBudget(Interaction.FILTER_RELEASES, counter)
     }
+
+    @Test
+    fun cancelClosesTheKeepUpToDialog() {
+        openStorage()
+        compose.clickText("Keep up to")
+
+        val counter = compose.counting { compose.clickText("Cancel") }
+
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        assertWithinBudget(Interaction.CANCEL_CACHE_LIMIT, counter)
+    }
+
+    @Test
+    fun thePinnedFilterListsNoReleaseWhileNoneIsPinned() {
+        openStorage()
+        compose.clickText("Releases")
+        compose.waitForText(TWELVE_DISC_ALBUM)
+
+        val counter =
+            compose.counting {
+                compose.clickText("Pinned")
+                compose.waitForText("No releases")
+            }
+
+        compose.onNodeWithText(TWELVE_DISC_ALBUM).assertDoesNotExist()
+        assertWithinBudget(Interaction.FILTER_PINNED_RELEASES, counter)
+    }
+
+    @Test
+    fun theAllFilterListsEveryReleaseAgain() {
+        openStorage()
+        compose.clickText("Releases")
+        compose.waitForText(TWELVE_DISC_ALBUM)
+        compose.clickText("Pinned")
+        compose.waitForText("No releases")
+
+        val counter =
+            compose.counting {
+                compose.clickText("All")
+                compose.waitForText(TWELVE_DISC_ALBUM)
+            }
+
+        compose.onNodeWithText("No releases").assertDoesNotExist()
+        assertWithinBudget(Interaction.FILTER_ALL_RELEASES, counter)
+    }
 }
