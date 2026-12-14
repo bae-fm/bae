@@ -12,7 +12,9 @@ extension BaeLogger {
             reporter.report(operation: operation, detail: detail)
         }
         else {
-            error("\(operation) failed, with no bug reporter to tell: \(detail)")
+            error(
+                "\(operation) failed, with no bug reporter to tell: \(detail)"
+            )
         }
         return .Diagnostic(
             category: .internal,
