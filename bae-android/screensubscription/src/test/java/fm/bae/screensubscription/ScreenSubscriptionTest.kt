@@ -20,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import kotlin.concurrent.thread
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScreenSubscriptionTest {
@@ -188,7 +189,7 @@ class ScreenSubscriptionTest {
         }
 
     @Test
-    fun heldAnswersReachTheScreenOneAtATimeInTheOrderTheAppAsked() =
+    fun heldAnswersReachTheScreenOneAtATimeInTheOrderTheAppOpenedThem() =
         runTest(main) {
             val reads = UnansweredReads()
             reads.holdAnswers()
@@ -201,8 +202,6 @@ class ScreenSubscriptionTest {
 
             secondSource.deliver("second")
             runCurrent()
-            assertEquals("the read asked first has not answered", false, reads.releaseAnswer())
-
             firstSource.deliver("first")
             runCurrent()
             assertEquals("no answer reaches the screen before its turn", emptyList<String>(), values)
@@ -214,6 +213,73 @@ class ScreenSubscriptionTest {
             runCurrent()
 
             assertEquals(listOf("first", "second"), values)
+            assertEquals(0, reads.count)
+        }
+
+    @Test
+    fun aChangeTakesItsTurnInTheOrderTheAppOpenedItsRead() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            reads.holdAnswers()
+            val firstSource = Pulls<String>()
+            val secondSource = Pulls<String>()
+            val values = mutableListOf<String>()
+            ScreenSubscription.ofChanges(firstSource, screenScope() + reads, values::add, {})
+            ScreenSubscription.ofChanges(secondSource, screenScope() + reads, values::add, {})
+            runCurrent()
+
+            secondSource.deliver("second changed")
+            runCurrent()
+            firstSource.deliver("first changed")
+            runCurrent()
+            assertTrue(reads.releaseAnswer())
+            assertTrue(reads.releaseAnswer())
+            runCurrent()
+
+            assertEquals(listOf("first changed", "second changed"), values)
+        }
+
+    @Test
+    fun aCallIsUnansweredUntilItsAnswerArrives() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            reads.holdAnswers()
+            val written = CompletableDeferred<Unit>()
+            val save = async { reads.whileAnswering { written.await() } }
+            runCurrent()
+            assertEquals(1, reads.unansweredCalls)
+
+            written.complete(Unit)
+            runCurrent()
+            assertEquals("its answer waits for its turn", 0, reads.unansweredCalls)
+
+            assertTrue(reads.releaseAnswer())
+            save.await()
+            assertEquals(0, reads.count)
+        }
+
+    @Test
+    fun aReadOpenedOffTheMainThreadWhileAnswersAreHeldFails() {
+        val reads = UnansweredReads()
+        reads.holdAnswers()
+
+        var failure: Throwable? = null
+        thread { failure = runCatching { ReadAnswerWait(reads) }.exceptionOrNull() }.join()
+
+        assertTrue("$failure", failure is IllegalStateException)
+    }
+
+    @Test
+    fun aStartedReadsFirstValueTakesNoTurn() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            reads.holdAnswers()
+            val source = Pulls<String>()
+            source.deliver("first")
+
+            val started = async(reads) { source.start() }
+
+            assertEquals("first", started.await().first)
             assertEquals(0, reads.count)
         }
 

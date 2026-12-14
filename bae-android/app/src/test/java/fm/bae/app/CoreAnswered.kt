@@ -9,10 +9,9 @@ import fm.bae.app.ui.work.WorkCounter
  * and each motion with an end.
  *
  * It also paces what core sends: [waits] holds each answer and each change that arrives, and the rule, which asks
- * this resource only once the app has nothing left to compose or lay out, has the next one handed on. So the app takes
- * them one at a time, in the order it asked, and does the same work in every run, however its threads are scheduled.
- * It hands on none while the app lists, opens, closes or removes a library: how long such a call takes would otherwise
- * decide whether a value reaches the screen that the call shows before or after that screen first composes.
+ * this resource only once the app has nothing left to compose or lay out, has the next one handed on once nothing else
+ * can arrive before it ([CoreWaits.releaseHeld]). So the app takes them one at a time, in the order it opened their
+ * reads and calls, and does the same work in every run, however its threads are scheduled.
  */
 internal class CoreAnswered(
     private val waits: CoreWaits,
@@ -23,7 +22,7 @@ internal class CoreAnswered(
 
     override val isIdleNow: Boolean
         get() {
-            val handedOn = waits.lifecycle.running.isEmpty() && waits.reads.releaseAnswer()
+            val handedOn = waits.releaseHeld()
             if (handedOn) WorkCounter.running?.handedOnValue()
             return !handedOn && waits.isEmpty
         }

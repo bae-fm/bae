@@ -50,10 +50,11 @@ class StartedSubscription<Value>(
 
 /**
  * Wait for the first value of these pulls, which the calling coroutine's [UnansweredReads] counts meanwhile. A first
- * read that fails throws its failure.
+ * read that fails throws its failure. The value takes no turn: a library's open waits for it, nothing shows it until
+ * the open has every one, and held answers are handed on only once no open runs.
  */
 suspend fun <Value> PulledSubscription<Value>.start(): StartedSubscription<Value> {
-    val first = ReadAnswerWait(currentCoroutineContext()[UnansweredReads])
+    val first = ReadAnswerWait.takingNoTurn(currentCoroutineContext()[UnansweredReads])
     first.ask()
     return try {
         StartedSubscription(next(), this)
@@ -139,6 +140,15 @@ class ScreenSubscription<Value> private constructor(
 
     private var stopped = false
 
+    /** This read's wait, whose place among the app's reads each of its changes takes its turn in. */
+    private val read: ReadAnswerWait? =
+        when (answers) {
+            Answers.Changes -> ReadAnswerWait(reads)
+            Answers.FastValues -> null
+            is Answers.FirstValue -> answers.wait
+            is Answers.Requests -> answers.wait
+        }
+
     private val pulls: Job =
         scope
             .launch(Dispatchers.Main.immediate) {
@@ -181,7 +191,13 @@ class ScreenSubscription<Value> private constructor(
 
     /** Count a change until its turn comes. */
     private suspend fun changeTurn() {
-        reads.whileAnswering {}
+        val change = checkNotNull(read) { "a stream of fast values takes no turn" }.anotherOfTheRead()
+        change.ask()
+        try {
+            change.turn()
+        } finally {
+            change.answer()
+        }
     }
 
     private fun ended() {

@@ -2,6 +2,7 @@ package fm.bae.app
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import fm.bae.app.uitest.coreUndeliveredChanges
+import fm.bae.app.uitest.coreWorks
 import fm.bae.screensubscription.UnansweredReads
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeLibraryClosing
@@ -49,15 +50,30 @@ import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
  * for the run ([fm.bae.app.session.BaeApp.coreWaits]), and an interaction test waits until the app waits for nothing;
  * a release build keeps none.
  */
-class CoreWaits {
+class CoreWaits(
+    val changes: UndeliveredChanges = UndeliveredChanges(),
+) {
     /** The reads, which each scope that reads carries in its coroutine context. */
     val reads = UnansweredReads()
     val calls = BridgeCallsInFlight()
-    val changes = UndeliveredChanges()
     val lifecycle = LifecycleCallsInFlight()
 
     /** Whether the app waits for no answer from core. */
     val isEmpty: Boolean get() = reads.count == 0 && calls.count == 0 && changes.none && lifecycle.running.isEmpty()
+
+    /**
+     * Hands on the held answer of the read or call the app opened first ([UnansweredReads.releaseAnswer]), and returns
+     * whether it did. It hands on none while anything may still change what the app takes next: while core works on
+     * something that will change what an open library shows, while the app runs a call on core or lists, opens, closes
+     * or removes a library, or while a one-shot call has yet to answer. The values then reach the app in the same order
+     * in every run, however long core and the calls take.
+     */
+    fun releaseHeld(): Boolean =
+        changes.coreIdle &&
+            calls.count == 0 &&
+            lifecycle.running.isEmpty() &&
+            reads.unansweredCalls == 0 &&
+            reads.releaseAnswer()
 
     override fun toString(): String {
         val unanswered = "${reads.count} reads unanswered, calls: ${calls.running}"
@@ -130,15 +146,23 @@ val LocalCoreWaits = staticCompositionLocalOf<CoreWaits?> { null }
  * The changes of the open libraries' live queries that core has not delivered to the reads that pull them, with the
  * changes playback has yet to write: a write's call returns before core runs the queries it changed, a playback call
  * returns before playback writes what it asked for, and a screen shows a change only once its query's result reaches
- * its read. Core counts them in a debug build ([coreUndeliveredChanges]).
+ * its read. Core counts them in a debug build ([coreUndeliveredChanges]), and counts apart the ones it still works on
+ * without the app ([coreWorks]).
  */
-class UndeliveredChanges {
+class UndeliveredChanges(
+    private val undelivered: (AppHandle) -> ULong = ::coreUndeliveredChanges,
+    private val works: (AppHandle) -> ULong = ::coreWorks,
+) {
     /** Each library a session holds open, from its open until the session closes its handle. */
     private val libraries = mutableListOf<AppHandle>()
 
     /** Whether core has delivered every change of every open library. */
     val none: Boolean
-        @Synchronized get() = libraries.all { coreUndeliveredChanges(it) == 0uL }
+        @Synchronized get() = libraries.all { undelivered(it) == 0uL }
+
+    /** Whether core works on nothing that will change what an open library shows: what is left waits for the app. */
+    val coreIdle: Boolean
+        @Synchronized get() = libraries.all { works(it) == 0uL }
 
     /**
      * [counted], the handle of [library] as its session holds it, with [library]'s changes counted here until the
@@ -158,7 +182,8 @@ class UndeliveredChanges {
     }
 
     @Synchronized
-    override fun toString(): String = libraries.map(::coreUndeliveredChanges).toString()
+    override fun toString(): String =
+        libraries.joinToString(prefix = "[", postfix = "]") { "core works ${works(it)} of ${undelivered(it)}" }
 }
 
 /** The calls on an open library's handle that have not returned yet. */

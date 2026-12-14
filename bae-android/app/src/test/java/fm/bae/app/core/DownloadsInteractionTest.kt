@@ -94,7 +94,7 @@ class DownloadsInteractionTest {
     fun cancelTakesThePinOutOfTheQueue() {
         openPinning()
         val session = checkNotNull(AppSessionHolder.currentSession()) { "the app has opened no library" }
-        val reads = checkNotNull((compose.activity.application as BaeApp).coreWaits).reads
+        val waits = checkNotNull((compose.activity.application as BaeApp).coreWaits)
 
         // Core sends the queue's counts and the rows' count in either order. The clock stands still until both have
         // arrived and been handed on, so one frame shows both and the screen's work does not depend on which came first.
@@ -103,7 +103,7 @@ class DownloadsInteractionTest {
                 compose.mainClock.autoAdvance = false
                 compose.onNodeWithContentDescription("Cancel").performClick()
                 compose.waitUntil(HANG_GUARD_MS) {
-                    reads.releaseAnswer()
+                    waits.releaseHeld()
                     shadowOf(Looper.getMainLooper()).idle()
                     (session.downloadStore.state.value as? LiveValue.Current)?.value?.hasEntries == false &&
                         session.browserPages.downloads.state == ListPageState.Counted(0)

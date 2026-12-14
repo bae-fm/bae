@@ -2,6 +2,7 @@ package fm.bae.app
 
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakePlaylists
+import fm.bae.screensubscription.ReadAnswerWait
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -12,6 +13,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeLibraryClosing
+import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_people.BridgePeople
 import uniffi.bae_bridge_playback.BridgePlayback
 import uniffi.bae_bridge_playlists.BridgePlaylists
@@ -118,6 +120,39 @@ class CoreWaitsTest {
             playing.cancelAndJoin()
 
             assertEquals(0, waits.calls.count)
+        }
+
+    /**
+     * A held value waits while core works or a call runs, and reaches its caller once nothing else can arrive first.
+     */
+    @Test
+    fun aHeldValueIsHandedOnOnlyOnceCoreAndTheCallsAreDone() =
+        runBlocking {
+            var works = 1uL
+            val changes = UndeliveredChanges(undelivered = { 1uL }, works = { works })
+            val waiting = CoreWaits(changes)
+            changes.following(AppHandle(NoHandle), handle)
+            waiting.reads.holdAnswers()
+            val read = ReadAnswerWait(waiting.reads)
+            read.ask()
+            val handedOn = async(start = CoroutineStart.UNDISPATCHED) { read.turn() }
+
+            assertEquals("core works on something", false, waiting.releaseHeld())
+            works = 0uL
+
+            val playing =
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    waiting.calls
+                        .counting(handle)
+                        .playlistsArea
+                        .playPlaylist("playlist-1", null, false)
+                }
+            assertEquals("a call runs", false, waiting.releaseHeld())
+            handle.outcome.complete(BridgePlayOutcome.Playing)
+            playing.await()
+
+            assertEquals(true, waiting.releaseHeld())
+            handedOn.await()
         }
 
     /** Plays once a test completes [outcome], and fails each deletion with [failure]. */

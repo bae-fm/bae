@@ -8128,14 +8128,18 @@ on one, so how many values arrive between two frames, and so how often a screen
 redraws, would depend on how busy the machine is. An interaction test therefore
 has the app hold each value that arrives, a live read's first value or a later
 change of it, a save's, a picture's, a pull's retry's or one of the welcome's
-two calls', and take them one at a time, in the order they were asked for or
-arrived, each once the app has nothing left to compose, lay out or animate. It
-takes none while it lists, opens, closes or removes a library, since how long
-that call takes would otherwise decide whether a value arrives before or after
-the screen that the call shows first composes. The
-app takes no value of a fast stream, such as a library close's steps, while a
-test counts this way: how many values core sends depends on how long the call
-that sends them takes.
+two calls', and take them one at a time, each once the app has nothing left to
+compose, lay out or animate. The app takes one only once nothing else can
+arrive before it: core works on nothing that would change what the app sees
+(the first of core's two counts, below), the app runs no call of the open
+library and none that lists, opens, closes or removes libraries, and each
+save, picture load, pull's retry and welcome's call has answered. The app takes
+the held values in the order it opened their reads and calls, which it does on
+its main thread, so that order is the same in every run. The first values that
+a library's open waits for are not held, since no screen shows them until the
+open has all of them. The app takes no value of a fast stream, such as a
+library close's steps, while a test counts this way: how many values core sends
+depends on how long the call that sends them takes.
 
 A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts, in each open library, what is still on its way to
