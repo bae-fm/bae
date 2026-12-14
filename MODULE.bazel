@@ -697,6 +697,12 @@ git_repository(
     strip_prefix = "scripts/shots/harness",
 )
 
+# The environment that a shots run's tests ask of their worker
+# (bazel/shots.bzl).
+shots_environment = use_repo_rule("//bazel:shots_environment.bzl", "shots_environment")
+
+shots_environment(name = "shots_environment")
+
 # ---- bae's checks (BUILD.bazel's //:format, scripts/BUILD.bazel, tools/lint) ----
 
 # The formatters' runner, //:format.

@@ -1,13 +1,9 @@
 """The shots test targets, which `builds shots take` runs: each is tagged
-`shots-<platform>`, and runs on the worker of the host that
-`--//bazel:shots_host` names, so that a branch's pictures and its merge
-base's are drawn on one Mac."""
+`shots-<platform>`, and asks for a worker that draws in the environment the
+run names (bazel/shots_environment.bzl), so that a branch's pictures and its
+merge base's are drawn in one environment."""
 
-# builds' names of the hosts (`builds host list`).
-SHOTS_HOSTS = [
-    "local",
-    "m1",
-]
+load("@shots_environment//:properties.bzl", "SHOTS_PROPERTIES")
 
 def shots_tags(platform):
     """The tags of the shots test target of `platform`.
@@ -17,8 +13,8 @@ def shots_tags(platform):
     return ["shots-" + platform, "manual"]
 
 def shots_properties(properties):
-    """`properties`, with the test action's host when a shots run names one."""
-    return select({
-        "//bazel:shots_on_" + host: properties | {"test.host": host}
-        for host in SHOTS_HOSTS
-    } | {"//conditions:default": properties})
+    """`properties`, with what the test action asks for a shots run's environment."""
+    return properties | {
+        "test." + name: value
+        for name, value in SHOTS_PROPERTIES.items()
+    }
