@@ -229,12 +229,22 @@ public struct Artwork: View {
     @ViewBuilder
     private var placeholderView: some View {
         if case .pending(let reason) = loadState {
-            ImagePlaceholderView(
-                reason: reason,
-                pulses: pulsesWhileLoading && displayedImage == nil,
-                pointSize: pointSize,
-                retry: { attempt += 1 }
-            )
+            ImagePlaceholderView(tile: placeholderTile(for: reason))
+        }
+    }
+
+    private func placeholderTile(
+        for reason: PlaceholderReason
+    ) -> PlaceholderTile {
+        switch reason {
+        // A loading slot that already draws its cached picture runs no pulse
+        // behind it.
+        case .loading where pulsesWhileLoading && displayedImage == nil:
+            .pulsing
+        case .loading, .empty:
+            .plain
+        case .failed:
+            .retry(pointSize: pointSize, action: { attempt += 1 })
         }
     }
 
@@ -312,36 +322,41 @@ enum PlaceholderReason {
     case failed
 }
 
+/// What a slot draws while its load has no picture.
+enum PlaceholderTile {
+    /// The missing art's plain tile.
+    case plain
+    /// The plain tile, pulsing while the picture downloads.
+    case pulsing
+    /// A failed load's retry, in art of `pointSize` points, whose `action`
+    /// asks for the load again.
+    case retry(pointSize: CGFloat, action: () -> Void)
+}
+
 public struct ImagePlaceholderView: View {
     @CountsBody(ImagePlaceholderView.self)
     private var countsBody
 
-    let reason: PlaceholderReason
-    /// Whether the tile of a loading picture pulses.
-    let pulses: Bool
-    let pointSize: CGFloat
-    /// Asks for a failed load again.
-    let retry: () -> Void
+    let tile: PlaceholderTile
 
     public var body: some View {
         placeholder
             .countsLayout(countsBody)
     }
 
-    /// The empty or loading art, or the failed load's retry.
     @ViewBuilder
     private var placeholder: some View {
-        switch reason {
-        case .loading where pulses:
-            PulsingTile()
-        case .loading, .empty:
+        switch tile {
+        case .plain:
             Rectangle().fill(Theme.missingArt)
-        case .failed:
-            Button(action: retry) {
+        case .pulsing:
+            PulsingTile()
+        case .retry(let pointSize, let action):
+            Button(action: action) {
                 Theme.accentSoft
                     .overlay {
                         Image(systemName: "arrow.clockwise.circle.fill")
-                            .font(retryIconFont)
+                            .font(Self.retryIconFont(pointSize: pointSize))
                             .foregroundStyle(Theme.accent)
                     }
                     .contentShape(Rectangle())
@@ -366,8 +381,8 @@ public struct ImagePlaceholderView: View {
         pointSize < 56
     }
 
-    private var retryIconFont: Font {
-        (Self.usesCompactChrome(pointSize: pointSize)
+    private static func retryIconFont(pointSize: CGFloat) -> Font {
+        (usesCompactChrome(pointSize: pointSize)
             ? ThemeIcon.medium : ThemeIcon.large)
             .font
     }
