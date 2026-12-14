@@ -53,12 +53,17 @@ extension WorkBudgets {
                 "in the whole Settings window, the window measures its sidebar and pane again as the choice changes",
                 [
                     "MacSettingsSidebar": [.size: 36, .alignment: 24],
-                    "MacSettingsWindow": [
-                        .size: 12, .placement: 6, .alignment: 12,
-                    ],
                     "SettingsWindowLayout": [
                         .size: 6, .placement: 6, .alignment: 12,
                     ],
+                ]
+            ),
+            (
+                "the window measures itself again as the choice changes, and once more when a refused write's alert sheet attaches to it",
+                [
+                    "MacSettingsWindow": [
+                        .size: 15, .placement: 6, .alignment: 15,
+                    ]
                 ]
             ),
         ]

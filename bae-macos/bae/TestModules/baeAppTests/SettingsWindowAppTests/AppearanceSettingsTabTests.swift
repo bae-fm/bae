@@ -174,24 +174,21 @@ struct AppearanceSettingsTabTests {
                 await gate.open()
 
                 #expect(uiStore.error(in: .settings) == nil)
-                try await checkRestored(
+                try await waitUntilRestored(
                     original,
-                    uiStore: uiStore,
-                    modals: modals,
                     window: window,
                     host: host
                 )
                 expectWorkWithinBudget(counter)
+                try await dismissAlert(uiStore: uiStore, window: window)
             }
         )
     }
 
     /// Wait until Appearance shows `original` again and the failure's alert
-    /// is up over `window`, then dismiss it.
-    private func checkRestored(
+    /// is a sheet on `window`.
+    private func waitUntilRestored(
         _ original: BridgeAlbumHeadDetail,
-        uiStore: UiStore,
-        modals: ModalWindows,
         window: NSWindow,
         host: NSView
     ) async throws {
@@ -200,14 +197,14 @@ struct AppearanceSettingsTabTests {
             window: window,
             core: nil
         ) {
-            let selected = detailRadio(original, in: host)
-            return selected?.isAccessibilitySelected() == true
-                && modals.panels.contains {
-                    $0.isVisible && modals.parent(of: $0) === window
-                }
+            detailRadio(original, in: host)?.isAccessibilitySelected() == true
+                && window.attachedSheet != nil
         }
-        if let shown = uiStore.error(in: .settings) {
-            uiStore.dismissError(shown.id)
-        }
+    }
+
+    private func dismissAlert(uiStore: UiStore, window: NSWindow) async throws {
+        let shown = try #require(uiStore.error(in: .settings))
+        uiStore.dismissError(shown.id)
+        try await SnapshotTestSupport.untilSheet(on: window, attached: false)
     }
 }
