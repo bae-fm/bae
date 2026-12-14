@@ -202,6 +202,37 @@ final class AlbumGridDocumentView: NSView {
     }
 }
 
+/// The order VoiceOver reads the grid in: the pinned strip, then the
+/// headings, the cards and the detail row by row, each row from the left. The
+/// grid adds and stacks its views in other orders. The document is a group of
+/// its own, because AppKit orders the views of an ignored one itself.
+extension AlbumGridDocumentView {
+    override func isAccessibilityElement() -> Bool { true }
+
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+
+    override func accessibilityChildren() -> [Any]? {
+        // The heading under the pinned strip is unseen, and the strip reads
+        // in its place.
+        let shown = subviews.filter { !$0.isHidden && $0.alphaValue > 0 }
+        let ordered = shown.sorted { first, second in
+            let firstPinned = first === pinned.view
+            let secondPinned = second === pinned.view
+            if firstPinned != secondPinned { return firstPinned }
+            return (first.frame.minY, first.frame.minX)
+                < (second.frame.minY, second.frame.minX)
+        }
+        return NSAccessibility.unignoredChildren(from: ordered)
+    }
+
+    override func accessibilityChildrenInNavigationOrder()
+        -> [any NSAccessibilityElementProtocol]?
+    {
+        accessibilityChildren()?
+            .compactMap { $0 as? any NSAccessibilityElementProtocol }
+    }
+}
+
 extension AlbumGridDocumentView {
     /// The grid's pass, in the grid view's layout pass: `area` is the grid's
     /// area with the heading at its top, `metrics` the columns of the width

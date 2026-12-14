@@ -376,8 +376,10 @@ one year by title.
 
 On macOS, VoiceOver reads each tile's title, artist line and year in that
 order, then offers the tile's *Album options* button, which opens the tile's
-menu, before moving to the next tile. Each artist heading, the pinned strip
-included, is one button named by the artist. The tile's ⋯ button shows over its cover while
+menu, before moving to the next tile. VoiceOver reads the grid row by row,
+each row from the left, and reads the pinned artist strip before the cards.
+Each artist heading, the pinned strip included, is one button named by the
+artist. The tile's ⋯ button shows over its cover while
 the pointer is over the tile, and stays while its menu is open.
 VoiceOver reads library search's results card (§2.3) after the rest of the window,
 and each track in it as one button, named by the track's title, artist and album,
