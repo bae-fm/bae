@@ -27,7 +27,8 @@ pub use profiles::own_profile;
 pub(crate) use records::insert_local_release_in_album;
 pub use records::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
-    test_album, test_release, TEST_RELEASE_FOLDER,
+    seeded_artist_id, seeded_release_library, test_album, test_release, SeededReleaseLibrary,
+    SEEDED_RELEASE_ID, TEST_RELEASE_FOLDER,
 };
 #[cfg(test)]
 pub(crate) use storage::download_queue_until;

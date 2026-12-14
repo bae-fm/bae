@@ -1,64 +1,19 @@
 use super::*;
-use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
-use bae_store::Store;
+use bae_app_base::test_libraries::{SeededReleaseLibrary, SEEDED_RELEASE_ID};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
-use std::sync::Arc;
 
 /// Build a real `AppServices` — library manager, actor-backed playback,
 /// and (natively) the import/identify/extraction trio — through the step
 /// `bootstrap` starts them with on desktop, seeded with one release of
 /// `track_count` tracks, none with an audio file.
 async fn seeded_app_services(track_count: usize) -> (AppServices, TestFolder) {
-    let catalogs = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
-    let temp_dir = TestFolder::new();
-    let db =
-        Store::new_test(bae_app_base::SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
-    let records = bae_records::test_fixtures::test_records(&db);
-
-    let artist = DbPerson {
-        id: bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf"),
-        name: "Test Artist".to_string(),
-        sort_name: None,
-        discogs_artist_id: None,
-        musicbrainz_artist_id: None,
-        created_at: time::UtcDateTime::now(),
-    };
-    records.insert_person(&artist).await.unwrap();
-    let album = DbAlbum::new_test("Album Title", &coven::UuidIds);
-    let release = DbRelease::new_test(&album.id, "c61a9e19-f3ba-4728-842c-c59dbc82e238");
-    records.insert_album(&album).await.unwrap();
-    records
-        .insert_album_person(&bae_records::DbAlbumPerson::new_test(&album.id, &artist.id))
-        .await
-        .unwrap();
-    records.insert_release(&release).await.unwrap();
-    records
-        .insert_release_medium(&bae_records::DbReleaseMedium::new_test(&release.id))
-        .await
-        .unwrap();
-    for i in 0..track_count {
-        let track_id = bae_util::test_ids::test_uuid(&format!("track-{i}"));
-        let track = DbTrack::new_test(
-            &release.id,
-            &track_id,
-            &format!("Track {i}"),
-            u32::try_from(i + 1).expect("a test track number fits u32"),
-        );
-        records.insert_track(&track).await.unwrap();
-    }
-
-    let library = bae_app_base::test_libraries::TestLibrary::open(
-        db,
-        bae_app_dir::AppDir::under_home(temp_dir.path()).unwrap(),
-        catalogs.providers(),
-        bae_util::http::Http::for_test(),
-    )
-    .await;
+    let SeededReleaseLibrary { library, folder, .. } =
+        bae_app_base::test_libraries::seeded_release_library(track_count).await;
     let services =
         crate::test_services::start_services(&library).await.expect("the services start");
 
-    (services, temp_dir)
+    (services, folder)
 }
 
 /// The transfers area's service over `services`' library.
@@ -101,7 +56,7 @@ async fn inspected_export_until(
 #[tokio::test(flavor = "multi_thread")]
 async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     let (services, temp_dir) = seeded_app_services(1).await;
-    let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
+    let release_id = SEEDED_RELEASE_ID;
     let transfers = services.library.transfers();
     let editor = &services.library.release_editor();
     transfers.set_outputs_paused(true).await.unwrap();
@@ -124,9 +79,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
                     bae_import::PersonAssignment::Picked {
                         credit_name: None,
                         artist: bae_records::ExistingPerson {
-                            person_id: bae_util::test_ids::test_uuid(
-                                "e36744a5-1a36-460f-891c-e7e558034edf",
-                            ),
+                            person_id: bae_app_base::test_libraries::seeded_artist_id(),
                             name: "Test Artist".to_string(),
                             sort_name: None,
                             musicbrainz_artist_id: None,
@@ -165,7 +118,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
 async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     use bae_bridge_transfers::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     let (services, temp_dir) = seeded_app_services(1).await;
-    let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
+    let release_id = SEEDED_RELEASE_ID;
     let transfers = services.library.transfers();
     transfers.set_outputs_paused(true).await.unwrap();
     transfers.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
@@ -228,7 +181,7 @@ async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
     let (services, _temp_dir) = seeded_app_services(3).await;
     let head =
         bae_bridge_albums::AlbumsServices::new(services.library.clone()).subscribe_album_head();
-    head.set(Some("c61a9e19-f3ba-4728-842c-c59dbc82e238".to_string())).unwrap();
+    head.set(Some(SEEDED_RELEASE_ID.to_string())).unwrap();
     tokio::time::timeout(HANG_GUARD, head.next())
         .await
         .expect("the album head delivers")
@@ -280,7 +233,7 @@ async fn the_release_files_read_answers_the_request_it_is_set_to() {
             .expect("the read answers the request")
         }
     };
-    let held = answer(request("c61a9e19-f3ba-4728-842c-c59dbc82e238")).await;
+    let held = answer(request(SEEDED_RELEASE_ID)).await;
     assert_eq!(held.map(|files| files.len()), Some(0), "the release holds no files");
     assert!(answer(request("no-such-release")).await.is_none());
 }
