@@ -70,12 +70,13 @@ public struct LoadError: Equatable {
     }
 
     /// Whether the welcome's notice of this failure offers Retry: making
-    /// the same call again can get past it, and the step is one the welcome
-    /// runs again, listing this Mac's libraries or resetting the library.
+    /// the same call again can get past it, and no Reset from cloud takes its
+    /// place.
     public var offersRetry: Bool {
         switch step {
         case .libraryList, .deviceReset: return error.offersRetry
-        case .libraryOpen: return false
+        case .libraryOpen(_, let offersReset):
+            return !offersReset && error.offersRetry
         #if BAE_DEV_RESET
             case .devReset: return false
         #endif

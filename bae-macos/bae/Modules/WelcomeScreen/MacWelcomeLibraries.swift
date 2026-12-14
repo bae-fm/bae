@@ -77,6 +77,8 @@ struct MacWelcomeLibraries: View {
                     {
                         OpenFailureNotice(
                             failure: openFailure,
+                            disabled: disabled,
+                            onRetry: { onOpen(library) },
                             onResetFromCloud: { onResetFromCloud(library) }
                         )
                     }
@@ -153,12 +155,15 @@ private struct UnreadableInstallationRow: View {
 /// them (the row names the library): the title and Details, and, when core
 /// says a reset from the cloud can load the library again (bae can't use
 /// this Mac's copy of its data, and the library has storage), what is wrong
-/// and Reset from cloud….
+/// and Reset from cloud…; else Retry when opening again can get past the
+/// failure.
 private struct OpenFailureNotice: View {
     @CountsBody(OpenFailureNotice.self)
     private var countsBody
 
     let failure: LoadError
+    let disabled: Bool
+    let onRetry: () -> Void
     let onResetFromCloud: () -> Void
 
     private var offersReset: Bool {
@@ -180,7 +185,10 @@ private struct OpenFailureNotice: View {
             error: failure.error,
             action: offersReset
                 ? ErrorAction("Reset from cloud…", perform: onResetFromCloud)
-                : nil,
+                : failure.error.retryAction(
+                    isDisabled: disabled,
+                    perform: onRetry
+                ),
             buttons: .below
         )
         .padding(.horizontal, ThemeSpace.group)

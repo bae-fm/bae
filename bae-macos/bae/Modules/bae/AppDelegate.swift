@@ -421,16 +421,21 @@ extension AppDelegate {
     }
 
     /// Run again the step whose failure the welcome shows with Retry:
-    /// list this Mac's libraries, as launch does, or reset the library.
+    /// list this Mac's libraries, as launch does, or open or reset the
+    /// library.
     func retry(_ failure: LoadError) {
         switch failure.step {
         case .libraryList:
             loadError = nil
             loadInitialState()
+        case .libraryOpen(let libraryId, _):
+            openLocalLibrary(id: libraryId)
         case .deviceReset(let libraryId, let notice, _):
             resetDevice(libraryId: libraryId, notice: notice)
-        default:
-            preconditionFailure("only a listing or a reset offers Retry here")
+        #if BAE_DEV_RESET
+            case .devReset:
+                preconditionFailure("a dev reset offers no Retry")
+        #endif
         }
     }
 

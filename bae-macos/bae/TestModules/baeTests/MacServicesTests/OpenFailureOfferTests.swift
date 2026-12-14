@@ -34,6 +34,24 @@ struct OpenFailureOfferTests {
         )
     }
 
+    @Test("an open that met a busy database offers Retry")
+    func busy() throws {
+        let busy = BridgeError.Diagnostic(category: .databaseBusy, detail: "x")
+
+        let failure = try openFailure(.Failed(error: busy))
+
+        #expect(failure.offersRetry)
+    }
+
+    @Test("an open that Reset from cloud answers offers no Retry")
+    func resetInPlaceOfRetry() throws {
+        let busy = BridgeError.Diagnostic(category: .databaseBusy, detail: "x")
+
+        let failure = try openFailure(.ResetFromCloud(error: busy))
+
+        #expect(!failure.offersRetry)
+    }
+
     @Test("a cancelled open shows nothing")
     func cancelled() {
         #expect(
