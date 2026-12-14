@@ -86,7 +86,7 @@ async fn a_fixture_work_is_composed_and_performed() {
     manager.write_fixture(&fixture).await.unwrap();
 
     assert_eq!(
-        bae_views::test_fixtures::named_works(&manager.store).await,
+        bae_records::test_fixtures::library_rows::named_works(&manager.store).await,
         [("Work Title".to_string(), Some("Composer C".to_string()))],
         "the fixture makes one work"
     );

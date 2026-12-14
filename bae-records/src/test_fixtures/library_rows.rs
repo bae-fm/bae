@@ -44,6 +44,16 @@ coven::read!(
 // Every work's id.
 coven::read!(EveryWork, "SELECT work.id FROM works AS work");
 
+// Each work, by title, with its composers' names joined in credit order.
+coven::read!(
+    NamedWorks { composers: Option<String> },
+    r#"
+    SELECT work.title, work.composers
+    FROM @crate::records::browse_fragments::WorkSummary AS work
+    ORDER BY work.title, work.work_id
+"#
+);
+
 // How many tracks the library holds.
 coven::read!(TrackCount { tracks: u64 }, "SELECT COUNT(*) AS tracks FROM tracks AS track");
 
@@ -175,6 +185,13 @@ pub async fn album_ids(store: &Store) -> Vec<String> {
 pub async fn work_ids(store: &Store) -> Vec<String> {
     let rows = store.read_rows(EveryWorkParams {}).await.unwrap();
     rows.into_iter().map(|row| row.id).collect()
+}
+
+/// Each work of `store`, by title, with its composers' names joined in credit
+/// order.
+pub async fn named_works(store: &Store) -> Vec<(String, Option<String>)> {
+    let rows = store.read_rows(NamedWorksParams {}).await.unwrap();
+    rows.into_iter().map(|row| (row.title, row.composers)).collect()
 }
 
 /// How many tracks `store` holds.

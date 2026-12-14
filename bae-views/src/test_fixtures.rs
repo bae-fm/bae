@@ -1,5 +1,5 @@
-//! What tests of other crates read of the albums, composers and works the
-//! library lists.
+//! What tests of other crates read of the albums and composers the library
+//! lists.
 
 use bae_records::DbAlbum;
 use bae_store::Store;
@@ -39,21 +39,4 @@ coven::read!(
 pub async fn listed_composers(store: &Store) -> Vec<(String, i64)> {
     let rows = store.read_rows(ListedComposerWorksParams {}).await.unwrap();
     rows.into_iter().map(|row| (row.name, row.work_count)).collect()
-}
-
-// Each work, by title, with its composers' names joined in credit order.
-coven::read!(
-    NamedWorks { composers: Option<String> },
-    r#"
-    SELECT work.title, work.composers
-    FROM @bae_records::records::browse_fragments::WorkSummary AS work
-    ORDER BY work.title, work.work_id
-"#
-);
-
-/// Each work of `store`, by title, with its composers' names joined in credit
-/// order.
-pub async fn named_works(store: &Store) -> Vec<(String, Option<String>)> {
-    let rows = store.read_rows(NamedWorksParams {}).await.unwrap();
-    rows.into_iter().map(|row| (row.title, row.composers)).collect()
 }
