@@ -48,7 +48,7 @@ pub fn track_side_of(kind: &str, ordinal: u32) -> Result<TrackSide, String> {
     if kind == "flat" {
         return Ok(TrackSide::Flat);
     }
-    Ok(side_from_heading(Some(&track_heading_of(kind, ordinal)?)))
+    Ok(side_of_heading(&track_heading_of(kind, ordinal)?))
 }
 
 fn track_heading_of(kind: &str, ordinal: u32) -> Result<SideHeading, String> {
@@ -59,14 +59,16 @@ fn track_heading_of(kind: &str, ordinal: u32) -> Result<SideHeading, String> {
     }
 }
 
-fn side_from_heading(heading: Option<&SideHeading>) -> TrackSide {
+fn side_of_heading(heading: &SideHeading) -> TrackSide {
     match heading {
-        Some(SideHeading::Sided { side_letter }) => {
-            TrackSide::Sided { side_letter: side_letter.clone() }
-        }
-        Some(SideHeading::Disc { disc }) => TrackSide::Disc { disc: *disc },
-        None => TrackSide::Flat,
+        SideHeading::Sided { side_letter } => TrackSide::Sided { side_letter: side_letter.clone() },
+        SideHeading::Disc { disc } => TrackSide::Disc { disc: *disc },
     }
+}
+
+/// The side of a group under `heading`; a flat side has no heading.
+fn side_from_heading(heading: Option<&SideHeading>) -> TrackSide {
+    heading.map_or(TrackSide::Flat, side_of_heading)
 }
 
 fn position_on_side(side: &TrackSide, number: u32) -> TrackPosition {
