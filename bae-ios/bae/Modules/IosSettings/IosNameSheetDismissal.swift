@@ -7,22 +7,21 @@ import UIKit
 final class IosNameSheetDismissal {
     private enum Phase {
         case shown
-        case closing
+        /// With the continuation of `waitForOutcome`, once one waits.
+        case closing(CheckedContinuation<Bool, Never>?)
         case closed
     }
 
     private var phase = Phase.shown
-    private var waiting: CheckedContinuation<Bool, Never>?
 
     func begin() {
-        if phase == .shown { phase = .closing }
+        if case .shown = phase { phase = .closing(nil) }
     }
 
     func finished(closed: Bool) {
+        let ended = phase
         phase = closed ? .closed : .shown
-        let pending = waiting
-        waiting = nil
-        pending?.resume(returning: closed)
+        if case .closing(let waiting) = ended { waiting?.resume(returning: closed) }
     }
 
     /// Wait for a swipe in progress to finish or reverse. A result that
@@ -31,7 +30,7 @@ final class IosNameSheetDismissal {
         switch phase {
         case .shown: false
         case .closed: true
-        case .closing: await withCheckedContinuation { waiting = $0 }
+        case .closing: await withCheckedContinuation { phase = .closing($0) }
         }
     }
 
