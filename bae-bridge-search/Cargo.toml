@@ -14,7 +14,6 @@ bae-fragments-build = { workspace = true }
 [dependencies]
 bae-app-base = { workspace = true }
 bae-bridge-shared = { workspace = true }
-bae-members = { workspace = true }
 bae-records = { workspace = true }
 bae-store = { workspace = true }
 bae-util = { workspace = true }

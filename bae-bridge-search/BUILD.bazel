@@ -43,7 +43,6 @@ cargo_build_script(
     link_deps = [
         "//bae-app-base:bae-app-base",
         "//bae-bridge-shared:bae-bridge-shared",
-        "//bae-members:bae-members",
         "//bae-records:bae-records",
         "//bae-store:bae-store",
         "//bae-views:bae-views",
@@ -119,7 +118,6 @@ rust_library(
         "//bazel/config:dev": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -131,7 +129,6 @@ rust_library(
         "//bazel/config:dev_linux": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -143,7 +140,6 @@ rust_library(
         "//bazel/config:macos": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -155,7 +151,6 @@ rust_library(
         "//bazel/config:macos_opt": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -167,7 +162,6 @@ rust_library(
         "//bazel/config:ios": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -179,7 +173,6 @@ rust_library(
         "//bazel/config:ios_opt": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -191,7 +184,6 @@ rust_library(
         "//bazel/config:android": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -203,7 +195,6 @@ rust_library(
         "//bazel/config:phone_host": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -215,7 +206,6 @@ rust_library(
         "//bazel/config:phone_host_linux": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -227,7 +217,6 @@ rust_library(
         "//bazel/config:app_lint": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-members:bae-members",
             "//bae-records:bae-records",
             "//bae-store:bae-store",
             "//bae-util:bae-util",
@@ -285,7 +274,6 @@ rust_test(
     data = [
         "//bae-app-base:files",
         "//bae-bridge-shared:files",
-        "//bae-members:files",
         "//bae-records:files",
         "//bae-store:files",
         "//bae-types:files",
