@@ -32,7 +32,6 @@ mod host;
 mod init;
 pub mod lists;
 mod oauth;
-pub mod reads;
 mod screens;
 mod setup;
 #[cfg(desktop)]
