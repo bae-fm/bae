@@ -10,14 +10,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BrowseTestApp
 import fm.bae.app.HARBOR_ARTIST
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.data.TestImages
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertTrue
@@ -107,10 +105,11 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
                     val picker = activity.nextStartedActivityForResult.intent
                     activity.receiveResult(picker, Activity.RESULT_OK, Intent().setData(uri))
                 }
-                // The app reads the picked file on a thread of its own, which the app's waits don't count.
-                compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodes(hasText("Main")).fetchSemanticsNodes().isNotEmpty() }
             },
-            shows = { compose.onAllNodes(tile).assertCountEquals(1) },
+            shows = {
+                compose.onNodeWithText("Main").assertIsDisplayed()
+                compose.onAllNodes(tile).assertCountEquals(1)
+            },
         )
     }
 

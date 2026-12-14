@@ -40,6 +40,8 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
+import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_people.BridgePersonPicture
 import uniffi.bae_bridge_people.BridgePersonPictures
@@ -66,14 +68,17 @@ internal fun rememberPictureAdder(
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
-                try {
-                    val bytes = readPickedImage(context, uri)
-                    session.messages.perform("keep a picture of $personId") {
-                        session.appHandle.peopleArea.keepPersonPicture(personId, bytes, null)
+                // Counted as one answer from the file's read until the keep ends, so a test's wait covers both.
+                scope.coroutineContext[UnansweredReads].whileAnswering {
+                    try {
+                        val bytes = readPickedImage(context, uri)
+                        session.messages.performAndWait("keep a picture of $personId") {
+                            session.appHandle.peopleArea.keepPersonPicture(personId, bytes, null)
+                        }
+                    } catch (e: IOException) {
+                        logger.error("could not read the picked picture", e)
+                        session.messages.show(DisplayError(line = unreadable, detail = e.message))
                     }
-                } catch (e: IOException) {
-                    logger.error("could not read the picked picture", e)
-                    session.messages.show(DisplayError(line = unreadable, detail = e.message))
                 }
             }
         }
