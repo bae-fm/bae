@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -191,11 +192,16 @@ private fun HistoryContent(
     zone: TimeZone,
     listState: LazyListState,
 ) {
-    val shown = (page.countExtra as? BridgeListCountExtra.History)?.shown
+    // Only one person's name changes the empty line, so the list opening its reads and everyone's plays answering
+    // run nothing here.
+    val member by
+        remember(page) {
+            derivedStateOf { (page.countExtra as? BridgeListCountExtra.History)?.shown as? BridgeHistoryShown.Member }
+        }
     LibraryPageContent(
         session = session,
         page = page,
-        emptyMessage = historyEmptyText(shown),
+        emptyMessage = historyEmptyText(member),
         modifier = Modifier.countsLayout("HistoryContent"),
     ) {
         LaunchedEffect(page, listState) {
