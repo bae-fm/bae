@@ -4,16 +4,33 @@
 use crate::types::{BridgeCandidateImages, BridgeInvalidCandidate, BridgeInvalidCandidateFiles};
 use bae_bridge_shared::{BridgeMappingFile, BridgeMappingImage};
 use bae_import::folder_scanner::FileVersion;
-use bae_import::tables::folder_scans::invalid::invalid_row_of;
+use bae_import::tables::folder_scans::invalid::InvalidFolderColumns;
 use bae_import::{CandidateKey, FileAudition, MappingFile, MappingImage, MappingRole};
 use bae_store::{DbError, Store};
 use bae_track_audio::PreviewTarget;
 
+// The folder that failed validation at `key`, with the columns its pane's head
+// shows; no row for no key, or a key of any other folder.
+coven::fragment!(
+    InvalidHeadFolder(key: Option<bae_import::CandidateKey>) {
+        separable: bool,
+        listed_invalid_tags: Option<String>,
+        listed_invalid_cover: Option<String>
+    },
+    r#"
+    SELECT folder.listed_key, folder.listed_name, folder.listed_root, folder.listed_folder,
+        folder.listed_grouping_key IS NOT NULL AS separable, folder.listed_invalid_reason,
+        folder.listed_invalid_file_name, folder.listed_damaged_audio, folder.listed_audio_bits,
+        folder.listed_invalid_tags, folder.listed_invalid_cover
+    FROM @bae_import::tables::folder_scans::invalid::InvalidFolderAt(key: :key) AS folder
+"#
+);
+
 coven::read!(
     InvalidHead(key: Option<bae_import::CandidateKey>),
     r#"
-    SELECT folder.*
-    FROM @bae_import::tables::folder_scans::invalid::InvalidFolderAt(key: :key) AS folder
+    SELECT head.*
+    FROM @crate::reads::invalid_folder::InvalidHeadFolder(key: :key) AS head
 "#
 );
 
@@ -90,7 +107,23 @@ coven::read!(
 /// folder that failed validation.
 fn head_of(rows: Vec<InvalidHeadRow>) -> Result<Option<BridgeInvalidCandidate>, DbError> {
     bae_store::at_most_one::<InvalidHeadParams, _>(rows)?
-        .map(|row| Ok(BridgeInvalidCandidate::from_core(invalid_row_of(row.folder)?)))
+        .map(|row| {
+            let head = row.head;
+            let columns = InvalidFolderColumns {
+                key: head.listed_key,
+                name: head.listed_name,
+                watched_folder: head.listed_root,
+                folder: head.listed_folder,
+                separable: head.separable,
+                reason: Some(head.listed_invalid_reason),
+                file_name: head.listed_invalid_file_name,
+                damaged_audio: head.listed_damaged_audio,
+                audio_bits: head.listed_audio_bits,
+                tags: head.listed_invalid_tags,
+                cover: head.listed_invalid_cover,
+            };
+            Ok(BridgeInvalidCandidate::from_core(columns.row()?))
+        })
         .transpose()
 }
 

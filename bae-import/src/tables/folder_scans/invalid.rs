@@ -29,11 +29,8 @@ fn stored_json<T: serde::de::DeserializeOwned>(
     .transpose()
 }
 
-/// The image a statement's [`super::fragments::LeadingImage`] gives.
-fn leading_image(
-    spread: Option<&super::fragments::LeadingImage>,
-) -> Result<Option<StoredImage>, DbError> {
-    let json = spread.map(|spread| spread.leading_image.clone());
+/// The image in the JSON of a [`super::fragments::LeadingImage`].
+fn leading_image(json: Option<String>) -> Result<Option<StoredImage>, DbError> {
     Ok(stored_json::<Option<StoredImage>>("a skipped folder's image", json)?.flatten())
 }
 
@@ -92,7 +89,8 @@ impl InvalidColumns {
         let Some(reason) = scan.invalid_reason.clone() else {
             return Ok(None);
         };
-        let cover = leading_image(scan.invalid_cover.as_ref())?;
+        let cover =
+            leading_image(scan.invalid_cover.as_ref().map(|image| image.leading_image.clone()))?;
         let tags = scan
             .invalid_album_title
             .clone()
@@ -201,32 +199,81 @@ pub(crate) fn load_invalid_row(
     key: &CandidateKey,
 ) -> Result<Option<InvalidRow>, DbError> {
     let request = InvalidScanParams { key: Some(key.clone()) };
-    bae_store::statement_optional(sql, &request)?.map(|row| invalid_row_of(row.folder)).transpose()
+    bae_store::statement_optional(sql, &request)?
+        .map(|row| {
+            let scan = row.folder.listed;
+            InvalidFolderColumns {
+                key: scan.listed_key,
+                name: scan.listed_name,
+                watched_folder: scan.listed_root,
+                folder: scan.listed_folder,
+                separable: scan.listed_grouping_key.is_some(),
+                reason: scan.listed_invalid_reason,
+                file_name: scan.listed_invalid_file_name,
+                damaged_audio: scan.listed_damaged_audio,
+                audio_bits: scan.listed_audio_bits,
+                tags: scan.listed_invalid_tags,
+                cover: scan.listed_invalid_cover.map(|image| image.leading_image),
+            }
+            .row()
+        })
+        .transpose()
 }
 
-/// The folder that failed validation as [`InvalidFolderAt`] states it.
-pub fn invalid_row_of(folder: InvalidFolderAt) -> Result<InvalidRow, DbError> {
-    let scan = folder.listed;
-    let key = CandidateKey::from(scan.listed_key);
-    // The statement keeps the rows that store a reason.
-    let reason = scan.listed_invalid_reason.ok_or_else(|| {
-        DbError::unreadable(format!("the reason folder {key} failed validation"), None::<String>)
-    })?;
-    let tags = stored_json("a skipped folder's tags", scan.listed_invalid_tags)?;
-    let cover = leading_image(scan.listed_invalid_cover.as_ref())?;
-    let columns = InvalidColumns::new(
-        path_column::decode(scan.listed_folder)?,
-        scan.listed_grouping_key.is_some(),
-        StoredReason {
-            kind: reason,
-            file_name: scan.listed_invalid_file_name,
-            damaged_audio: scan.listed_damaged_audio,
-            audio_bits: scan.listed_audio_bits,
-        },
-        tags,
-        cover,
-    )?;
-    columns.row(key, scan.listed_name, path_column::decode(scan.listed_root)?)
+/// The columns of [`InvalidFolderAt`] that a folder's [`InvalidRow`] is built
+/// from.
+pub struct InvalidFolderColumns {
+    /// `listed_key`.
+    pub key: Vec<u8>,
+    /// `listed_name`.
+    pub name: String,
+    /// `listed_root`.
+    pub watched_folder: Vec<u8>,
+    /// `listed_folder`.
+    pub folder: Vec<u8>,
+    /// Whether `listed_grouping_key` holds a key.
+    pub separable: bool,
+    /// `listed_invalid_reason`.
+    pub reason: Option<String>,
+    /// `listed_invalid_file_name`.
+    pub file_name: Option<String>,
+    /// `listed_damaged_audio`.
+    pub damaged_audio: Option<i64>,
+    /// `listed_audio_bits`.
+    pub audio_bits: Option<i64>,
+    /// `listed_invalid_tags`.
+    pub tags: Option<String>,
+    /// The JSON of `listed_invalid_cover`.
+    pub cover: Option<String>,
+}
+
+impl InvalidFolderColumns {
+    /// The folder's row.
+    pub fn row(self) -> Result<InvalidRow, DbError> {
+        let key = CandidateKey::from(self.key);
+        // The statement keeps the rows that store a reason.
+        let reason = self.reason.ok_or_else(|| {
+            DbError::unreadable(
+                format!("the reason folder {key} failed validation"),
+                None::<String>,
+            )
+        })?;
+        let tags = stored_json("a skipped folder's tags", self.tags)?;
+        let cover = leading_image(self.cover)?;
+        let columns = InvalidColumns::new(
+            path_column::decode(self.folder)?,
+            self.separable,
+            StoredReason {
+                kind: reason,
+                file_name: self.file_name,
+                damaged_audio: self.damaged_audio,
+                audio_bits: self.audio_bits,
+            },
+            tags,
+            cover,
+        )?;
+        columns.row(key, self.name, path_column::decode(self.watched_folder)?)
+    }
 }
 
 /// What a skipped folder's file is, from the columns its scan row stores of
