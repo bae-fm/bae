@@ -82,10 +82,8 @@ struct GroupedGridInteractionTests {
         try await GridWindow.open(.landscape) { run in
             let uiStore = run.target.uiStore
             try await run.groupByArtist()
-            // The artists after the first have few albums, so their pages
-            // show every row they build.
-            try await run.scroll(to: .end)
-            let heading = try run.middle(of: "Guest Two")
+            // The first artist has more albums than their page shows.
+            let heading = try run.middle(of: "Artist")
 
             let over = try await run.overBudget(
                 .openArtistFromGridHeading,
@@ -95,7 +93,7 @@ struct GroupedGridInteractionTests {
                 try run.click(at: heading)
             }
 
-            try run.expectPage(of: "Guest Two")
+            try run.expectPage(of: "Artist")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -105,17 +103,13 @@ struct GroupedGridInteractionTests {
         try await GridWindow.open(.landscape) { run in
             let uiStore = run.target.uiStore
             try await run.groupByArtist()
-            try await run.scroll(to: .end)
+            // The first artist's heading scrolls off and their strip pins.
+            try await run.scroll(by: 300)
             try await run.settled("the strip to show") {
                 run.recording.passes().last?.pinned != nil
             }
             let strip = try #require(run.recording.passes().last?.pinned)
             let point = CGPoint(x: strip.midX, y: strip.midY)
-            // VoiceOver reads the strip before the headings.
-            let artist = try #require(
-                run.buttonNames().first { Self.shortArtists.contains($0) },
-                "no artist's strip shows: \(run.buttonNames())"
-            )
 
             let over = try await run.overBudget(
                 .openArtistFromPinnedStrip,
@@ -125,13 +119,8 @@ struct GroupedGridInteractionTests {
                 try run.click(at: point)
             }
 
-            try run.expectPage(of: artist)
+            try run.expectPage(of: "Artist")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
-
-    /// The artists of few albums, whose groups are at the grid's end.
-    private static let shortArtists = [
-        "Guest One", "Guest Two", "Guest Three", "Guest Four", "Singer",
-    ]
 }

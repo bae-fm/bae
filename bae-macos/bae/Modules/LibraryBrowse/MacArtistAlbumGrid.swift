@@ -65,7 +65,10 @@ struct MacArtistAlbumGrid: View {
             spacing: ThemeSpace.group
         ) {
             ForEach(0..<positions, id: \.self) { index in
-                Group {
+                // One view for the position, whichever it shows: a modifier
+                // on a `Group` goes to each branch, and SwiftUI leaves the
+                // read of a branch it never shows unstarted.
+                ZStack {
                     if let entry = entry(index) {
                         MacArtistAlbumTile(
                             entry: entry,
