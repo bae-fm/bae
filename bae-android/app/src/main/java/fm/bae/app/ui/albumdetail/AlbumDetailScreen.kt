@@ -225,6 +225,8 @@ private fun AlbumLoaded(
 ) {
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     val isPlaying = session.playback.isPlaying.collectAsState()
+    // Taken out of [loaded], so the rating line's read stays the same lambda as the page changes.
+    val shownRating = loaded.shownRating
     AlbumDetailPage(
         detail = loaded.detail,
         cover = loaded.detail.shownRelease.cover,
@@ -235,7 +237,7 @@ private fun AlbumLoaded(
             ReleaseTransferLines(session = session, releaseId = loaded.detail.shownRelease.id, storage = storage)
         },
         gallery = { releaseId -> rememberReleaseGalleryModel(session, releaseId).access },
-        shownRating = { loaded.shownRating.value },
+        shownRating = { shownRating.value },
         details = reads.details,
         detailsOpens = detailsOpens,
         modifier = Modifier.countsLayout("AlbumLoaded"),
