@@ -10,6 +10,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,16 +100,23 @@ fun AlbumDetailScreen(
     detailsOpens: DetailsOpens,
 ) {
     val queries = session.libraryQueries
-    val head by queries.albumHead.state.collectAsState()
-    val choices by queries.albumChoices.state.collectAsState()
-    val release by queries.albumRelease.state.collectAsState()
-    val trackList by queries.albumTrackList.state.collectAsState()
+    val head = queries.albumHead.state.collectAsState()
+    val choices = queries.albumChoices.state.collectAsState()
+    val release = queries.albumRelease.state.collectAsState()
+    val trackList = queries.albumTrackList.state.collectAsState()
     var selectedReleaseId by remember(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
     // The page scrolls to the track it opened at, not to it again on the release the person picks.
     var requestedTrackId by remember(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
     val request =
         BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
-    val query = albumPageState(request, head, choices, release, trackList)
+    // The screen reads what the four reads answer together, so it runs again when that changes and not for each.
+    val together =
+        remember(request, head, choices, release, trackList) {
+            derivedStateOf {
+                albumPageState(request, head.value, choices.value, release.value, trackList.value)
+            }
+        }
+    val query = together.value
     val detail = rememberShownPage(albumId, query)
     val heart = rememberAlbumHeart(session, albumId)
     val deletion =
