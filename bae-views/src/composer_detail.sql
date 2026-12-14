@@ -179,14 +179,28 @@ BEGIN
 END;
 
 -- A part joining a work moves the part on every page it is credited on, and
--- the work's heading there. No write takes a part out of a work or changes
--- which work it is part of: its row's id is made of the two works.
+-- the work's heading there. No write changes which work a part is of: its
+-- row's id is made of the two works.
 CREATE TRIGGER IF NOT EXISTS composer_detail_part_added AFTER INSERT ON work_parts
 BEGIN
     INSERT INTO composer_detail_work_refresh (person_id, work_id)
     SELECT person_id, NEW.child_work_id FROM composer_work WHERE work_id = NEW.child_work_id
     UNION ALL
     SELECT person_id, NEW.parent_work_id FROM composer_work WHERE work_id = NEW.child_work_id;
+END;
+
+-- A part leaves a work only when a write deletes one of the two, which moves
+-- the part and the heading on every page it is credited on. SQLite deletes a
+-- deleted work's parts and credits one table after the other: where the
+-- credits go first, `composer_detail_work_uncredited` still reads the part's
+-- row and refreshes its heading, and where the parts go first, this trigger
+-- still finds the part credited.
+CREATE TRIGGER IF NOT EXISTS composer_detail_part_removed AFTER DELETE ON work_parts
+BEGIN
+    INSERT INTO composer_detail_work_refresh (person_id, work_id)
+    SELECT person_id, OLD.child_work_id FROM composer_work WHERE work_id = OLD.child_work_id
+    UNION ALL
+    SELECT person_id, OLD.parent_work_id FROM composer_work WHERE work_id = OLD.child_work_id;
 END;
 
 -- A work retitled changes every row that shows its title: its own on the

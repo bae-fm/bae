@@ -224,12 +224,19 @@ BEGIN
 END;
 
 -- A work's credited artist arriving changes its rows and those of every
--- release performing it. No write takes an artist off a work or changes the
--- credit: its row's id is made of the work, the artist and the place.
+-- release performing it. No write changes a credit: its row's id is made of
+-- the work, the artist and the place.
 CREATE TRIGGER IF NOT EXISTS work_person_added AFTER INSERT ON work_people
 BEGIN
     INSERT INTO composer_work_refresh (work_id) VALUES (NEW.work_id);
     INSERT INTO composer_release_refresh (release_id) SELECT release_id FROM work_releases WHERE work_id = NEW.work_id;
+END;
+
+-- A credit leaves only with its work, which a write deletes once nothing
+-- performs it: the work's rows go, and no release's rows depend on it.
+CREATE TRIGGER IF NOT EXISTS work_person_removed AFTER DELETE ON work_people
+BEGIN
+    INSERT INTO composer_work_refresh (work_id) VALUES (OLD.work_id);
 END;
 
 -- What a track performs changes its release's rows. Deleting a track deletes

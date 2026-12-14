@@ -5,7 +5,7 @@
 use crate::*;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::test_records;
+use bae_records::test_fixtures::{delete_release, test_records};
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 
@@ -23,6 +23,8 @@ const GAMMA_WORK: &str = "2d3e8b5f-1c2e-4d4f-9a6b-7c8d9e0f1b05";
 const PART_OF_GAMMA: &str = "2d3e8b5f-1c2e-4d4f-9a6b-7c8d9e0f1b06";
 /// A credited work part of none, with no parts.
 const DELTA_SOLO: &str = "2d3e8b5f-1c2e-4d4f-9a6b-7c8d9e0f1b07";
+/// A part of Alpha Parent's that the composer isn't credited on.
+const UNCREDITED_PART: &str = "2d3e8b5f-1c2e-4d4f-9a6b-7c8d9e0f1b08";
 const CREDIT_ON_FIRST: &str = "6b7c2f9d-5a6c-4b8d-9e0f-1a2b3c4d5f01";
 const CREDIT_ON_SECOND: &str = "6b7c2f9d-5a6c-4b8d-9e0f-1a2b3c4d5f02";
 const CREDIT_ON_TRACK_ZERO: &str = "6b7c2f9d-5a6c-4b8d-9e0f-1a2b3c4d5f03";
@@ -132,6 +134,48 @@ async fn a_composer_page_lists_each_work_under_every_work_it_is_part_of_then_its
     // credited and heading a credited part, shows once.
     assert_eq!(page(&db, COMPOSER).await, whole_page());
     assert_eq!(page(&db, OTHER_COMPOSER).await, vec![(0, DELTA_SOLO)]);
+}
+
+/// Deleting the release that alone performs the composer's parts takes the
+/// works heading them off the page: one deleted with its part, and one that
+/// another release keeps through a part the composer isn't credited on.
+#[tokio::test]
+async fn deleting_a_parts_last_release_takes_its_headings_off_the_page() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let records = test_records(&db);
+    RecordsFixture::new()
+        .artist(COMPOSER, "Composer Name")
+        .work(ALPHA_PARENT, "Alpha Parent")
+        .work(MOVEMENT_ONE, "Movement One")
+        .work(UNCREDITED_PART, "Uncredited Part")
+        .part(ALPHA_PARENT, MOVEMENT_ONE)
+        .part(ALPHA_PARENT, UNCREDITED_PART)
+        .composer(MOVEMENT_ONE, COMPOSER)
+        .work(BETA_PARENT, "Beta Parent")
+        .work(MOVEMENT_TWO, "Movement Two")
+        .part(BETA_PARENT, MOVEMENT_TWO)
+        .composer(MOVEMENT_TWO, COMPOSER)
+        .work(DELTA_SOLO, "Delta Solo")
+        .composer(DELTA_SOLO, COMPOSER)
+        .album(ALBUM_FIRST, "Album First", None, &[])
+        .release(ALBUM_FIRST, RELEASE_FIRST)
+        .tracks(RELEASE_FIRST, &[(TRACK_ZERO, "Track Title Zero")])
+        .album(ALBUM_SECOND, "Album Second", None, &[])
+        .release(ALBUM_SECOND, RELEASE_SECOND)
+        .tracks(RELEASE_SECOND, &[(TRACK_ONE, "Track Title One")])
+        .performs(TRACK_ZERO, MOVEMENT_ONE)
+        .performs(TRACK_ZERO, MOVEMENT_TWO)
+        .performs(TRACK_ONE, UNCREDITED_PART)
+        .performs(TRACK_ONE, DELTA_SOLO)
+        .write(&records)
+        .await;
+
+    delete_release(&records, RELEASE_FIRST).await;
+
+    assert_eq!(
+        crate::test_people::composer_page_items(&db, COMPOSER).await,
+        [(0, DELTA_SOLO.to_string())]
+    );
 }
 
 /// A range or a pick among a composer's credited tracks comes in the order its

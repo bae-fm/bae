@@ -285,3 +285,30 @@ async fn deleting_the_release_performing_a_composers_work_removes_the_composer()
     assert_eq!(listed_composers(&db).await, vec![(LISTED_ABSORBED.to_string(), 1, 1)]);
     assert_eq!(crate::test_people::composer_page_items(&db, LISTED_SURVIVOR).await, []);
 }
+
+/// A composer's work that only one release performs leaves their page and
+/// their work count with that release, though they stay for another work.
+#[tokio::test]
+async fn deleting_a_works_last_release_takes_it_off_its_composers_page() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let records = test_records(&db);
+    listed_releases()
+        .artist(LISTED_SURVIVOR, "Composer Name One")
+        .work(LISTED_WORK_ONE, "Work Title One")
+        .composer(LISTED_WORK_ONE, LISTED_SURVIVOR)
+        .work(LISTED_WORK_TWO, "Work Title Two")
+        .composer(LISTED_WORK_TWO, LISTED_SURVIVOR)
+        .performs(LISTED_TRACK_ONE, LISTED_WORK_ONE)
+        .performs(LISTED_TRACK_TWO, LISTED_WORK_TWO)
+        .write(&records)
+        .await;
+    assert_eq!(listed_composers(&db).await, vec![(LISTED_SURVIVOR.to_string(), 2, 2)]);
+
+    delete_release(&records, LISTED_RELEASE_ONE).await;
+
+    assert_eq!(listed_composers(&db).await, vec![(LISTED_SURVIVOR.to_string(), 1, 1)]);
+    assert_eq!(
+        crate::test_people::composer_page_items(&db, LISTED_SURVIVOR).await,
+        [(0, LISTED_WORK_TWO.to_string())]
+    );
+}
