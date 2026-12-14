@@ -103,7 +103,6 @@ COMPOSITION_ONLY = {
     "ui/library/LibraryMoreMenu.kt:LibraryMoreMenuItems": SEVERAL,
     "ui/library/LibraryMoreMenu.kt:SortItems": SEVERAL,
     "ui/library/LibraryMoreMenu.kt:ViewSortItems": SEVERAL,
-    "ui/library/PersonEditing.kt:TextFields": SEVERAL,
     "ui/library/PersonLinking.kt:SearchAnswer": SEVERAL,
     "ui/library/PersonMenu.kt:PersonMenuItems": SEVERAL,
     "ui/library/PersonPictureViewer.kt:ViewerActions": SEVERAL,
