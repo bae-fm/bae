@@ -1,5 +1,6 @@
 package fm.bae.app.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -58,12 +61,17 @@ internal fun SiteMark(
     )
 }
 
-/** A row that opens a site: the [site]'s mark and its [name] in the accent, with the link named by [tag]. */
+/**
+ * Marks a node that is one link as a whole. Compose has no link role, so the shots harness reads this property, by its
+ * name, to list the node as a link.
+ */
+private val IsLink = SemanticsPropertyKey<Unit>("IsLink")
+
+/** A row that opens a site from a tap anywhere on it: the [site]'s mark and its [name] in the accent. */
 @Composable
 fun SiteLinkRow(
     site: BridgeLinkSite,
     name: String,
-    tag: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -71,6 +79,8 @@ fun SiteLinkRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .semantics { this[IsLink] = Unit }
                 .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.compact)
                 .countsLayout("SiteLinkRow"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
@@ -78,7 +88,7 @@ fun SiteLinkRow(
     ) {
         SiteMark(site = site, size = 18.dp)
         Text(
-            text = plainLink(name, tag = tag, onClick = onClick),
+            text = name,
             style = ThemeText.body.style,
             color = MaterialTheme.colorScheme.primary,
         )

@@ -1005,8 +1005,9 @@ rows under it. On a Mac the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.
 Each link shows its site's mark and no web address. Each link is a row with the
 mark, then the site's name in the accent, and on a Mac the links have no label
-over them. bae tells the site by the
-link's host: Wikipedia, Wikidata, Discogs, MusicBrainz, AllMusic, Bandcamp,
+over them. On iOS and Android a tap anywhere on the row opens the link. bae
+tells the site by the link's host: Wikipedia, Wikidata, Discogs, MusicBrainz,
+AllMusic, Bandcamp,
 YouTube, Instagram, SoundCloud or Facebook, and any other address is a website.
 Every site but MusicBrainz draws its own mark, the same visual size for all, on
 every platform. MusicBrainz draws the globe, since its logo is a music note. A

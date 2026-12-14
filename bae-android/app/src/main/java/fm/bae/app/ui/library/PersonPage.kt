@@ -285,7 +285,6 @@ private fun PersonLinkRow(
     SiteLinkRow(
         site = link.site,
         name = link.site.name(),
-        tag = link.url,
         onClick = onClick,
         modifier = Modifier.countsLayout("PersonLinkRow"),
     )

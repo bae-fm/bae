@@ -1,10 +1,14 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
@@ -127,13 +131,23 @@ class PersonPageInteractionTest : InteractionOnCore() {
         compose.waitForIdle()
     }
 
+    /** Taps the page's right edge, level with [text]. */
+    private fun ComposeTestRule.tapEndOfRow(text: String) {
+        val height =
+            onNodeWithText(text)
+                .fetchSemanticsNode()
+                .boundsInRoot.center.y
+        onRoot().performTouchInput { click(Offset(right - 1f, height)) }
+    }
+
     @Test
     fun aWikipediaLinkOpensAtOnce() {
         openDescribedArtist()
         scrollToLink("Wikipedia")
         perform(
             Interaction.OPEN_SITE_LINK,
-            action = { compose.onNodeWithText("Wikipedia").performClick() },
+            // At the row's far end, well past the site's name: the whole row is the link.
+            action = { compose.tapEndOfRow("Wikipedia") },
             shows = {
                 assertEquals(WIKIPEDIA_LINK, compose.openedAddress())
                 compose.onNodeWithText("Open link?").assertDoesNotExist()

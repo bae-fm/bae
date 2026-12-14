@@ -83,7 +83,6 @@ fun AndroidReleaseDetails(
                 SiteLinkRow(
                     site = wording.catalogSite(record.catalog),
                     name = wording.catalogName(record.catalog),
-                    tag = record.url.toString(),
                     onClick = { opens.catalog(record) },
                 )
             }
