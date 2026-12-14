@@ -573,8 +573,6 @@ export interface AndroidVolumeSliderProps { value?: number | string }
 export declare function AndroidVolumeSlider(props: AndroidVolumeSliderProps): React.ReactElement;
 export interface AndroidPlaceholderLineProps { width: number | string; height: number | string; radius?: number | string; fixed?: boolean }
 export declare function AndroidPlaceholderLine(props: AndroidPlaceholderLineProps): React.ReactElement;
-export interface AndroidArtistOtherNamesProps { names: string }
-export declare function AndroidArtistOtherNames(props: AndroidArtistOtherNamesProps): React.ReactElement;
 export interface AndroidPlaylistHeaderProps { name: string; facts?: string; covers?: string }
 export declare function AndroidPlaylistHeader(props: AndroidPlaylistHeaderProps): React.ReactElement;
 export interface AndroidPinsAtOnceProps { selected?: number | string; limit?: number | string }

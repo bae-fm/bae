@@ -17,7 +17,6 @@
     IosListHeading: IosListHeading,
     IosLibraryRow: IosLibraryRow,
     IosQueueSection: IosQueueSection,
-    IosArtistOtherNames: IosArtistOtherNames,
     IosErrorDetails: IosErrorDetails,
     IosTransferLine: IosTransferLine,
     IosActivity: IosActivity,

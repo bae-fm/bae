@@ -1,6 +1,3 @@
-.bae-a-othernames { padding: 0 var(--space-edge) var(--space-related); }
-.bae-a-othernames-head { padding: 0 0 var(--space-inline); }
-.bae-a-othernames-list { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-plhead { display: flex; flex-direction: column; align-items: center; gap: var(--space-inline); padding: var(--space-edge); text-align: center; }
 .bae-a-plhead-picture { display: flex; margin-bottom: var(--space-group); }
 .bae-a-plhead-name { font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; text-wrap: balance; }

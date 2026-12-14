@@ -11,12 +11,6 @@
       h('div', { className: 'bae-a-trackcred' }, h(CreditSections, Object.assign({}, props, { platform: 'android' }))));
   }
 
-  // The other names an artist's tracks credit them by, under the artist's row: the Also credited as eyebrow over the names (`names`, comma separated), joined by middle dots in secondary text.
-  function AndroidArtistOtherNames(props) {
-    return h('div', { className: 'bae-a-othernames' }, h('div', { className: 'bae-a-othernames-head' }, h(AndroidEyebrow, null, 'Also credited as')),
-      h('div', { className: 'bae-a-othernames-list' }, list(props.names).join(' · ')));
-  }
-
   // A playlist page's head, stacked and centred as the album page's: the 240dp picture (`covers`), the name, the owner (`owner`) on a line of their own, the facts (`facts`: track count and who sees it) under it, and Play across the page. The playlist's options are the ⋮ of the screen's top bar.
   function AndroidPlaylistHeader(props) {
     return h('div', { className: 'bae-a-plhead' },

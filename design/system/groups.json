@@ -1041,7 +1041,6 @@
             "about": "The artist list's headings, and the other names an artist is credited by.",
             "components": [
               "AndroidArtistGroupHeading",
-              "AndroidArtistOtherNames",
               "AndroidPersonPage",
               "AndroidSourceField",
               "AndroidKeptPictures",
@@ -1305,7 +1304,6 @@
           "IosAlbumGrid",
           "IosAlbumTile",
           "IosArtistGroupHeading",
-          "IosArtistOtherNames",
           "IosLibraryRow",
           "IosListHeading",
           "IosPersonPage",
