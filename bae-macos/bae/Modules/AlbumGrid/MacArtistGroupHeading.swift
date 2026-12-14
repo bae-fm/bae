@@ -41,6 +41,10 @@ struct MacArtistGroupHeading: View {
         .accessibilityLabel(Text(verbatim: name))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, open)
+        // The covers start `ThemeSpace.edge` closer than the grid's row gap.
+        // The padding is outside the button, whose frame keeps the whole
+        // picture.
+        .padding(.bottom, pinned ? 0 : -ThemeSpace.edge)
         .countsLayout(countsBody)
     }
 
@@ -61,8 +65,7 @@ struct MacArtistGroupHeading: View {
                 .lineLimit(1)
         }
         .padding(.horizontal, ThemeSpace.compact)
-        // The covers start `ThemeSpace.edge` closer than the grid's row gap.
-        .padding(.bottom, -ThemeSpace.edge)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var strip: some View {
