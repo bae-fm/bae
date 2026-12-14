@@ -235,6 +235,7 @@ final class GridWindow {
 
     private func close() async {
         await recorder.stop()
+        await closeSheetsAndViewer()
         window.close()
         // The views leave with the content, so that no grid of a closed
         // window lays out or reports again.
@@ -247,6 +248,23 @@ final class GridWindow {
         }
         for restore in cleanups.reversed() { restore() }
         await Self.putBack(target)
+    }
+
+    /// Closes the sheets and the picture viewer a test left open: the session
+    /// keeps them, and the next window would show them.
+    private func closeSheetsAndViewer() async {
+        let uiStore = target.uiStore
+        uiStore.dismissAllSheets()
+        uiStore.newPlaylistSheet = nil
+        uiStore.closeLightbox()
+        do {
+            try await Wait.until("the window's sheet to close", within: 5) {
+                window.attachedSheet == nil
+            }
+        }
+        catch {
+            Issue.record(error, "the window's sheet did not close within 5 s")
+        }
     }
 
     /// Puts back what a test touched of the app's view state that the

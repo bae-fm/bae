@@ -86,6 +86,97 @@ enum Interaction {
     case openSearchComposer
     /// A click on a work the search found opens its page.
     case openSearchWork
+    /// A click on Play on an album's page plays the album.
+    case playAlbum
+    /// Shuffle in the album's menu plays the album shuffled.
+    case shuffleAlbum
+    /// Play next in the album's menu puts the album's tracks at the front of Up
+    /// next.
+    case playAlbumNext
+    /// Add to queue in the album's menu puts the album's tracks at the end of
+    /// Up next.
+    case addAlbumToQueue
+    /// A double click on a track's row plays the album from the track.
+    case playFromTrack
+    /// Play in a track's menu plays the album from the track.
+    case playTrackFromMenu
+    /// Play next in a track's menu puts the track at the front of Up next.
+    case playTrackNext
+    /// Add to queue in a track's menu puts the track at the end of Up next.
+    case addTrackToQueue
+    /// Play in the menu of picked tracks plays them.
+    case playPickedTracks
+    /// Play next in the menu of picked tracks puts them at the front of Up
+    /// next.
+    case playPickedNext
+    /// Add to queue in the menu of picked tracks puts them at the end of Up
+    /// next.
+    case addPickedToQueue
+    /// A playlist in a track menu's Add to playlist adds the track to it.
+    case addTrackToPlaylist
+    /// A playlist in the Add to playlist of picked tracks adds them to it.
+    case addPickedToPlaylist
+    /// New playlist… in a track menu's Add to playlist opens the New playlist
+    /// sheet.
+    case newPlaylistWithTrack
+    /// Stars chosen in the album menu's Rate rate the album.
+    case rateAlbum
+    /// Clear rating in the album menu's Rate clears the album's rating.
+    case clearAlbumRating
+    /// Add heart in the album's menu hearts the album.
+    case heartAlbum
+    /// Remove heart in the album's menu takes the album's heart away.
+    case unheartAlbum
+    /// Stars chosen in a track menu's Rate rate the track.
+    case rateTrack
+    /// Clear rating in a track menu's Rate clears the track's rating.
+    case clearTrackRating
+    /// Add heart in a track's menu hearts the track.
+    case heartTrack
+    /// Remove heart in a track's menu takes the track's heart away.
+    case unheartTrack
+    /// A Command-click on a track's row picks the track.
+    case pickTrack
+    /// A Shift-click on a track's row picks the tracks from the last pick to
+    /// it.
+    case pickTrackRange
+    /// A plain click on a track's row clears the picks.
+    case clearPickedTracks
+    /// A click on a release in the release picker shows that release.
+    case chooseRelease
+    /// Set as primary release in the album's menu makes the shown release the
+    /// primary one.
+    case setPrimaryRelease
+    /// Delete release in the album's menu, then Delete, deletes the shown
+    /// release.
+    case deleteRelease
+    /// Delete album… in the album's menu, then Delete, deletes the album.
+    case deleteAlbumFromPage
+    /// Credits in a track's menu opens the track's credits.
+    case showTrackCredits
+    /// A click on a name in a track's credits opens its page.
+    case openFromTrackCredits
+    /// Save as… in a track's menu opens the save panel.
+    case saveTrackAs
+    /// Save as… in the album's menu opens the folder panel.
+    case saveAlbumAs
+    /// Export… in the album's menu opens the folder panel.
+    case exportRelease
+    /// Manage storage… in the album's menu opens the release's Storage sheet.
+    case manageStorage
+    /// A click on Details opens the release's Details sheet.
+    case openDetails
+    /// A click on Done closes the Details sheet.
+    case closeDetails
+    /// A click on the artist's name in Details opens the artist's page.
+    case openArtistFromDetails
+    /// A click on a work's title in Details opens the work's page.
+    case openWorkFromDetails
+    /// A click on the artist's name on the album's page opens the artist's
+    /// page.
+    case openArtistFromAlbum
+    /// A click on the cover opens the release's pictures.
+    case browseImages
 }
 
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -126,6 +217,44 @@ enum WorkBudgets: WorkBudgetTable {
         typeSearchTurns,
         typeSearchWithNoMatchesTurns,
         ungroupAlbumsTurns,
+        addAlbumToQueueTurns,
+        addPickedToPlaylistTurns,
+        addPickedToQueueTurns,
+        addTrackToPlaylistTurns,
+        addTrackToQueueTurns,
+        browseImagesTurns,
+        chooseReleaseTurns,
+        clearAlbumRatingTurns,
+        clearTrackRatingTurns,
+        closeDetailsTurns,
+        deleteAlbumFromPageTurns,
+        deleteReleaseTurns,
+        exportReleaseTurns,
+        heartAlbumTurns,
+        heartTrackTurns,
+        manageStorageTurns,
+        newPlaylistWithTrackTurns,
+        openArtistFromAlbumTurns,
+        openArtistFromDetailsTurns,
+        openDetailsTurns,
+        openFromTrackCreditsTurns,
+        openWorkFromDetailsTurns,
+        playAlbumTurns,
+        playAlbumNextTurns,
+        playFromTrackTurns,
+        playPickedNextTurns,
+        playPickedTracksTurns,
+        playTrackFromMenuTurns,
+        playTrackNextTurns,
+        rateAlbumTurns,
+        rateTrackTurns,
+        saveAlbumAsTurns,
+        saveTrackAsTurns,
+        setPrimaryReleaseTurns,
+        showTrackCreditsTurns,
+        shuffleAlbumTurns,
+        unheartAlbumTurns,
+        unheartTrackTurns,
     ]
 
     static let exceptions: [Exception] = [
@@ -169,6 +298,47 @@ enum WorkBudgets: WorkBudgetTable {
         typeSearchWithNoMatchesExceptions,
         ungroupAlbumsExceptions,
         unpickAlbumCardExceptions,
+        addAlbumToQueueExceptions,
+        addPickedToPlaylistExceptions,
+        addPickedToQueueExceptions,
+        addTrackToPlaylistExceptions,
+        addTrackToQueueExceptions,
+        browseImagesExceptions,
+        chooseReleaseExceptions,
+        clearAlbumRatingExceptions,
+        clearPickedTracksExceptions,
+        clearTrackRatingExceptions,
+        closeDetailsExceptions,
+        deleteAlbumFromPageExceptions,
+        deleteReleaseExceptions,
+        exportReleaseExceptions,
+        heartAlbumExceptions,
+        heartTrackExceptions,
+        manageStorageExceptions,
+        newPlaylistWithTrackExceptions,
+        openArtistFromAlbumExceptions,
+        openArtistFromDetailsExceptions,
+        openDetailsExceptions,
+        openFromTrackCreditsExceptions,
+        openWorkFromDetailsExceptions,
+        pickTrackExceptions,
+        pickTrackRangeExceptions,
+        playAlbumExceptions,
+        playAlbumNextExceptions,
+        playFromTrackExceptions,
+        playPickedNextExceptions,
+        playPickedTracksExceptions,
+        playTrackFromMenuExceptions,
+        playTrackNextExceptions,
+        rateAlbumExceptions,
+        rateTrackExceptions,
+        saveAlbumAsExceptions,
+        saveTrackAsExceptions,
+        setPrimaryReleaseExceptions,
+        showTrackCreditsExceptions,
+        shuffleAlbumExceptions,
+        unheartAlbumExceptions,
+        unheartTrackExceptions,
     ]
     .flatMap { $0 }
 }

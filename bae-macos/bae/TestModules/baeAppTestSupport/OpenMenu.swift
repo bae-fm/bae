@@ -16,4 +16,23 @@ enum OpenMenu {
         }
         return nil
     }
+
+    /// The line titled `title` of the open menus, a menu's submenu included.
+    static func line(_ title: String) -> NSAccessibilityElement? {
+        allLines().first { $0.accessibilityLabel() == title }
+    }
+
+    /// The titles of the open menus' lines, for a failure to say what they
+    /// list.
+    static func titles() -> [String] {
+        allLines().compactMap { $0.accessibilityLabel() }
+    }
+
+    private static func allLines() -> [NSAccessibilityElement] {
+        NSApp.windows.filter(\.isVisible)
+            .compactMap(\.contentView)
+            .filter { $0.accessibilityRole() == .menu }
+            .flatMap { $0.accessibilityChildren() as? [Any] ?? [] }
+            .compactMap { $0 as? NSAccessibilityElement }
+    }
 }

@@ -12,7 +12,9 @@ the 38th, which has two seconds of pregap and follows a track of three. The
 short library's bundle keeps the first six albums alone, two rows of cards at
 each window size of the grid tests. The library-change bundle credits one album
 to three artists and four albums to a fourth, and adds an album of twelve
-discs, 147 tracks in all, older than the 40. Every bundle but the playing one
+discs, 147 tracks in all, older than the 40, and the albums and playlists of
+the album page's tests. The window tests' bundle gives one album a second
+release and a work. Every bundle but the playing one
 adds a watched folder of 200 import candidates, each stored state in turn.
 The storage bundle's library has storage.
 
@@ -149,6 +151,42 @@ works = [
 if bundle not in ("baeAppTests", "baeAppLibraryChangeTests"):
     works = []
 fixture = {"albums": albums, "watched_folders": [], "playlists": [], "works": works}
+if bundle == "baeAppTests":
+    # A second release and a work for an album no other test reads: the album
+    # page's release picker, credits and Details.
+    fixture["releases"] = [
+        {"album": "Album 30", "tracks": [f"Album 30 Other {track}" for track in range(1, 4)]}
+    ]
+    works += [
+        {
+            "title": "Work Title",
+            "composers": ["Composer"],
+            "tracks": [{"album": "Album 30", "track": "Album 30 Track 1"}],
+        }
+    ]
+if bundle == "baeAppLibraryChangeTests":
+    # The albums of the album page's tests, each read by one of them or by
+    # tests that leave it as it was: added just above the oldest, so that the
+    # cards at the grid's top stay. Their tracks outlast a test that plays one.
+    page = [
+        {
+            "title": f"Album {index}",
+            "cover": cover(index),
+            "artists": ["Artist"],
+            "tracks": [f"Album {index} Track {track}" for track in range(1, 5)],
+        }
+        for index in range(41, 50)
+    ]
+    albums[1:1] = page
+    fixture["releases"] = [
+        {"album": title, "tracks": [f"{title} Other {track}" for track in range(1, 3)]}
+        for title in ["Album 47", "Album 48"]
+    ]
+    fixture["playlists"] = [
+        {"name": "Row Playlist", "tracks": []},
+        {"name": "Picked Playlist", "tracks": []},
+    ]
+    fixture["track_seconds"] = 30
 
 if bundle == "baeAppPlayingTests":
     # (title, seconds, pregap seconds) of each track of the playing album.
