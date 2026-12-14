@@ -172,3 +172,10 @@ internal const val PICTURE_ARRIVES = "the picture's bytes arrive after the page,
 /** Why the library's person menu may run twice as a library opens. */
 internal const val VARIES_WITH_THE_PERSONS_READ =
     "the person's read answers on its own time; the count when its answer takes a frame of its own"
+
+/** Why opening a dialog from a menu takes more frames. */
+internal const val MENU_THEN_DIALOG = "the menu opens over two frames, and then the dialog shows over two"
+
+/** Why picking from a setting's menu takes more frames. */
+internal const val MENU_THEN_STORED_CHOICE =
+    "the tap lays out the row, the menu opens and closes over several frames, and then the stored choice shows"

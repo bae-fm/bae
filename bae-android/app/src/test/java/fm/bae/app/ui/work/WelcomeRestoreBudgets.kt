@@ -186,7 +186,7 @@ internal object WelcomeRestoreBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.ENTER_RESTORE_CODE, 3, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.ADD_DEVICE_WITH_RESTORE_CODE, 10, MEASURED_OVER_DEFAULT),
-            WorkBudgets.FrameException(Interaction.DELETE_SAVED_CODE_ASKED, 3, MEASURED_OVER_DEFAULT),
+            WorkBudgets.FrameException(Interaction.DELETE_SAVED_CODE_ASKED, 4, MENU_THEN_DIALOG),
             WorkBudgets.FrameException(Interaction.RESTORE_SAVED_CODE, 10, MEASURED_OVER_DEFAULT),
         )
 }

@@ -71,6 +71,7 @@ internal object LibraryScreenBudgets {
             WorkBudgets.NoRootNode("filledColors", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("outlineColor", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("outlinedColors", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.OPEN_ADD_LIBRARY, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidMenu", Interaction.CONFIRM_LIBRARY_REMOVAL, 2, SHOWS_SAVED_CODE),
             WorkBudgets.NoRootNode("LibraryRemovalDialogs", Interaction.CONFIRM_LIBRARY_REMOVAL, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("RowContent", Interaction.CONFIRM_LIBRARY_REMOVAL, 3, SHOWS_SAVED_CODE),
@@ -168,6 +169,7 @@ internal object LibraryScreenBudgets {
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
+            WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_ADD_LIBRARY, Work.COMPOSITIONS, 2, TWO_FORMS),
             WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_LIBRARY_DETAILS, Work.COMPOSITIONS, 2, TWO_FORMS),
             WorkBudgets.Exception("PersonMenu", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 2, VARIES_WITH_THE_PERSONS_READ),
             WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 6, TWO_FORMS),
