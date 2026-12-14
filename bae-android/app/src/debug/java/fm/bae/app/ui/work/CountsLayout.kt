@@ -1,6 +1,8 @@
 package fm.bae.app.ui.work
 
 import android.view.View
+import android.view.ViewParent
+import android.view.WindowManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -10,11 +12,15 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.window.DialogWindowProvider
 
 /**
  * Counts each measure, placement and intrinsic size question of the node this modifier ends, under [name], the
@@ -45,13 +51,24 @@ fun Modifier.countsOnGloballyPositioned(
 
 /** Counts a measure of [view] under its class's name, in the counter that runs. */
 fun countsViewMeasure(view: View) {
-    WorkCounter.running?.measured(view.javaClass.simpleName, view)
+    val counter = WorkCounter.running ?: return
+    counter.measured(view.javaClass.simpleName, view)
+    if (view.isInDialog()) counter.inDialog(view.javaClass.simpleName, view)
 }
 
 /** Counts a layout of [view] under its class's name, in the counter that runs. */
 fun countsViewLayout(view: View) {
     WorkCounter.running?.placed(view.javaClass.simpleName, view)
 }
+
+/**
+ * Whether this view is in a dialog's window, which sizes itself to what it shows, so Android measures that more than
+ * once in a frame. A sheet's window fills the screen and is no such window.
+ */
+private fun View.isInDialog(): Boolean =
+    generateSequence(this as? ViewParent ?: parent) { it.parent }
+        .filterIsInstance<DialogWindowProvider>()
+        .any { it.window.attributes.height == WindowManager.LayoutParams.WRAP_CONTENT }
 
 private data class CountsLayoutElement(
     val name: String,
@@ -71,12 +88,16 @@ private data class CountsLayoutElement(
 private class CountsLayoutNode(
     var name: String,
 ) : Modifier.Node(),
-    LayoutModifierNode {
+    LayoutModifierNode,
+    CompositionLocalConsumerModifierNode {
     override fun MeasureScope.measure(
         measurable: Measurable,
         constraints: Constraints,
     ): MeasureResult {
-        WorkCounter.running?.measured(name, this@CountsLayoutNode)
+        WorkCounter.running?.let { counter ->
+            counter.measured(name, this@CountsLayoutNode)
+            if (currentValueOf(LocalView).isInDialog()) counter.inDialog(name, this@CountsLayoutNode)
+        }
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             WorkCounter.running?.placed(name, this@CountsLayoutNode)

@@ -11,14 +11,16 @@ import java.util.IdentityHashMap
  *
  * A test starts one with [start] and stops it with [stop]; while it runs, it counts:
  * - each run of one of our composable functions (a function under `fm.bae.`) that Compose did not skip, which
- *   Compose's composition tracer reports;
+ *   Compose's composition tracer reports, and apart from those, the runs that started on their own, inside no run of
+ *   our code; a function's two forms under one name, one calling the other, count as one run;
+ * - the values an interaction test handed on to the app ([handedOnValue]);
  * - each measure, placement and intrinsic question of a composable's root node, which [countsLayout] reports;
  * - each `onMeasure` and `onLayout` of one of our View classes, which [countsViewMeasure] and [countsViewLayout] report;
  * - each run of an action our code passes to `onSizeChanged` or `onGloballyPositioned`;
  * - the layout frames: the frames of Compose's clock, read through [frameTime], in which a counted node or View
  *   measured or placed;
  * - the instances of each composable and View class: the distinct root nodes and Views that measured, placed or
- *   answered an intrinsic question under its name.
+ *   answered an intrinsic question under its name, and apart from those, the instances in a dialog's window.
  *
  * Only debug builds have the counter. A release build's [countsLayout] and the other counting calls do nothing.
  */
@@ -26,6 +28,12 @@ class WorkCounter private constructor(
     private val frameTime: () -> Long,
 ) {
     private val compositions = HashMap<String, Int>()
+    private val ownCompositions = HashMap<String, Int>()
+
+    /** Each run the tracer has started and not ended: a composable's name, "" for a lambda of ours, null for others. */
+    private val runs = ArrayList<String?>()
+    private var handedOn = 0
+    private val dialogNodes = HashMap<String, MutableSet<Any>>()
     private val measures = HashMap<String, Int>()
     private val placements = HashMap<String, Int>()
     private val intrinsics = HashMap<String, Int>()
@@ -36,6 +44,23 @@ class WorkCounter private constructor(
     /** The runs of the composable function [name] that Compose did not skip. */
     @Synchronized
     fun compositions(name: String): Int = compositions[name] ?: 0
+
+    /** The runs of [name] that started on their own: inside no run of a composable or composable lambda of ours. */
+    @Synchronized
+    fun ownCompositions(name: String): Int = ownCompositions[name] ?: 0
+
+    /** The instances of [name] in a dialog's window. */
+    @Synchronized
+    fun dialogInstances(name: String): Int = dialogNodes[name]?.size ?: 0
+
+    /** The values from core that the test handed on to the app while this counter ran. */
+    @Synchronized
+    fun handedOnValues(): Int = handedOn
+
+    @Synchronized
+    fun handedOnValue() {
+        handedOn += 1
+    }
 
     /** Every composable function that ran, with its runs. */
     @Synchronized
@@ -73,9 +98,30 @@ class WorkCounter private constructor(
     @Synchronized
     fun layoutFrames(): Int = frames.size
 
+    /** A run of the traced function or lambda that [info] names starts. */
     @Synchronized
-    fun composed(name: String) {
-        compositions.merge(name, 1, Int::plus)
+    private fun started(info: String) {
+        val name = functionName(info)
+        if (name != null && name != runs.lastOrNull()) {
+            compositions.merge(name, 1, Int::plus)
+            if (runs.all { it == null }) ownCompositions.merge(name, 1, Int::plus)
+        }
+        runs += name ?: "".takeIf { info.startsWith("fm.bae.") }
+    }
+
+    @Synchronized
+    private fun ended() {
+        // A counter started during a run hears that run end and never heard it start.
+        runs.removeLastOrNull()
+    }
+
+    /** [node] is in a dialog's window. */
+    @Synchronized
+    internal fun inDialog(
+        name: String,
+        node: Any,
+    ) {
+        dialogNodes.getOrPut(name) { Collections.newSetFromMap(IdentityHashMap()) } += node
     }
 
     @Synchronized
@@ -130,11 +176,12 @@ class WorkCounter private constructor(
             dirty2: Int,
             info: String,
         ) {
-            val counter = running ?: return
-            functionName(info)?.let(counter::composed)
+            running?.started(info)
         }
 
-        override fun traceEventEnd() = Unit
+        override fun traceEventEnd() {
+            running?.ended()
+        }
     }
 
     companion object {

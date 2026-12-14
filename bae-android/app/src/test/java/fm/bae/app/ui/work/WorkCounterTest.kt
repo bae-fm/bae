@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.AndroidEyebrow
@@ -85,6 +87,43 @@ class WorkCounterTest {
     }
 
     @Test
+    fun aRunInsideAnotherOfOursIsNotOneThatStartedOnItsOwn() {
+        var read by mutableStateOf(0)
+        compose.setContent { ReadsItself { read } }
+        compose.waitForIdle()
+        assertEquals(0, counter.ownCompositions("ReadsItself"))
+        assertEquals(1, counter.compositions("ReadsItself"))
+
+        read = 1
+        compose.waitForIdle()
+
+        assertEquals(2, counter.compositions("ReadsItself"))
+        assertEquals(1, counter.ownCompositions("ReadsItself"))
+    }
+
+    @Test
+    fun aFormThatCallsTheOtherFormOfItsNameIsOneRun() {
+        compose.setContent { TwoForms() }
+        compose.waitForIdle()
+
+        assertEquals(1, counter.compositions("TwoForms"))
+    }
+
+    @Test
+    fun aNodeInADialogsWindowIsADialogInstance() {
+        compose.setContent {
+            TestTheme {
+                AndroidEyebrow(text = "Side A")
+                Dialog(onDismissRequest = {}) { AndroidEyebrow(text = "Side B") }
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals(2, counter.instances("AndroidEyebrow"))
+        assertEquals(1, counter.dialogInstances("AndroidEyebrow"))
+    }
+
+    @Test
     fun aCountedPositionCallbackReportsEachRun() {
         var runs = 0
         compose.setContent {
@@ -94,4 +133,19 @@ class WorkCounterTest {
         assertEquals(1, runs)
         assertEquals(1, counter.positionCallbacks("Probe"))
     }
+}
+
+@Composable
+private fun ReadsItself(value: () -> Int) {
+    value()
+}
+
+@Composable
+private fun TwoForms() {
+    TwoForms(width = 1)
+}
+
+@Composable
+private fun TwoForms(width: Int) {
+    Box(Modifier.size(width.dp))
 }

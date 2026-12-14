@@ -1,6 +1,7 @@
 package fm.bae.app
 
 import androidx.compose.ui.test.IdlingResource
+import fm.bae.app.ui.work.WorkCounter
 
 /**
  * An interaction test's wait for core, as the compose rule's idling resource: idle once [waits] counts no read
@@ -18,7 +19,12 @@ internal class CoreAnswered(
         waits.reads.holdAnswers()
     }
 
-    override val isIdleNow: Boolean get() = !waits.reads.releaseAnswer() && waits.isEmpty
+    override val isIdleNow: Boolean
+        get() {
+            val handedOn = waits.reads.releaseAnswer()
+            if (handedOn) WorkCounter.running?.handedOnValue()
+            return !handedOn && waits.isEmpty
+        }
 
     override fun getDiagnosticMessageIfBusy(): String = "the app waits for core: $waits"
 }
