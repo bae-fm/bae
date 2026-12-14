@@ -73,6 +73,8 @@
 	<string>bae uses the camera to scan restore codes and invitations.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>bae searches your local network for receivers, such as speakers and TVs, to play your music on.</string>
+	<key>NSAccentColorName</key>
+	<string>AccentColor</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>OSLogPreferences</key>
