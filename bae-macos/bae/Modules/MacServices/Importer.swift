@@ -132,7 +132,12 @@ extension ImportOperations {
                         apply: $2
                     )
             },
-            catalogApply: { handle.import().catalogApply() },
+            catalogApply: {
+                let calls = handle.import()
+                return BridgedCatalogApply(calls.catalogApply()) {
+                    calls.subscribeCatalogApplyStep(apply: $0)
+                }
+            },
             applyCandidateFileMetadata: {
                 try await handle.import()
                     .readCandidateFileTags(candidateKey: $0)

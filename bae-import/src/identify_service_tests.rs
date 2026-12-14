@@ -36,8 +36,12 @@ pub(super) async fn setup_inner_reporting_to(
         bae_diagnostics::Diagnostics::noop(),
         tokio::runtime::Handle::current(),
     );
-    let release_reads =
-        crate::ReleaseReads::new(crate::tables::ImportTables::new(db.clone()), catalogs.clone());
+    let release_reads = crate::ReleaseReads::new(
+        crate::tables::ImportTables::new(db.clone()),
+        catalogs.clone(),
+        bae_diagnostics::Diagnostics::noop(),
+        tokio::runtime::Handle::current(),
+    );
     let candidates = CandidateRuntime::for_test().await;
     let event_tx = ImportEventBus::new(candidates.clone());
     let handle = IdentifyService::new(

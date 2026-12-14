@@ -2,12 +2,11 @@
 //! writes the read to its row in `import_catalog_apply_step` while it waits,
 //! and the screen that started the apply reads the row.
 
+#[cfg(any(test, feature = "test-utils"))]
 use std::sync::Arc;
 
 use bae_catalogs::catalog::Catalog;
-use bae_store::live_query::{LiveValues, UndeliveredChanges};
 use bae_store::DbError;
-use tokio_util::sync::CancellationToken;
 
 /// A network read an apply of a catalog release waits on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,7 +21,7 @@ pub enum CatalogApplyStep {
 /// The id of one apply of a catalog release that a screen shows: the key of
 /// the apply's row. Each apply gets a new one as it starts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) struct CatalogApplyId(String);
+pub struct CatalogApplyId(String);
 
 impl CatalogApplyId {
     /// A new id from `ids`, which no other apply has.
@@ -49,36 +48,18 @@ enum StepsWritten {
     /// Nowhere: nothing reads the apply's steps.
     Unread,
     /// The apply's row, which a screen reads.
-    Row(Arc<ShownApply>),
+    Row(CatalogApplyId),
     /// A test's record of each step as it starts, and `None` as it ends, for
     /// a test of which steps an apply runs.
     #[cfg(any(test, feature = "test-utils"))]
     Recorded(Arc<dyn Fn(Option<CatalogApplyStep>) + Send + Sync>),
 }
 
-/// An apply a screen shows: its row's key, and the tables the apply writes
-/// its row to.
-struct ShownApply {
-    id: CatalogApplyId,
-    tables: crate::tables::ImportTables,
-    diagnostics: bae_diagnostics::Diagnostics,
-    runtime: tokio::runtime::Handle,
-}
-
 impl CatalogApplySteps {
-    /// The steps of the apply `id` names, which the apply writes to its row
-    /// in `tables`. When the caller drops the apply mid-step, a task on
-    /// `runtime` deletes the row, and `diagnostics` reports a delete that
-    /// fails.
-    pub(crate) fn shown(
-        id: CatalogApplyId,
-        tables: crate::tables::ImportTables,
-        diagnostics: bae_diagnostics::Diagnostics,
-        runtime: tokio::runtime::Handle,
-    ) -> Self {
-        Self {
-            written: StepsWritten::Row(Arc::new(ShownApply { id, tables, diagnostics, runtime })),
-        }
+    /// The steps of the apply `id` names, which import writes to the apply's
+    /// row.
+    pub fn shown(id: CatalogApplyId) -> Self {
+        Self { written: StepsWritten::Row(id) }
     }
 
     /// The steps of an apply that nothing reads, so the apply writes none.
@@ -92,11 +73,33 @@ impl CatalogApplySteps {
     pub fn recorded(record: impl Fn(Option<CatalogApplyStep>) + Send + Sync + 'static) -> Self {
         Self { written: StepsWritten::Recorded(Arc::new(record)) }
     }
+}
 
-    /// Run `work` while its apply's row holds `step`. The apply writes the
-    /// row before `work` starts, replacing any step the row holds, and
-    /// deletes it once `work` ends. When the caller drops this mid-step, a
-    /// task deletes the row.
+/// Import's writes of each shown apply's step to the apply's row.
+#[derive(Clone)]
+pub(crate) struct ApplyStepRows {
+    tables: crate::tables::ImportTables,
+    diagnostics: bae_diagnostics::Diagnostics,
+    /// Where a dropped step's row is deleted.
+    runtime: tokio::runtime::Handle,
+}
+
+impl ApplyStepRows {
+    /// The rows in `tables`. When a caller drops an apply mid-step, a task on
+    /// `runtime` deletes the row, and `diagnostics` reports a delete that
+    /// fails.
+    pub(crate) fn new(
+        tables: crate::tables::ImportTables,
+        diagnostics: bae_diagnostics::Diagnostics,
+        runtime: tokio::runtime::Handle,
+    ) -> Self {
+        Self { tables, diagnostics, runtime }
+    }
+
+    /// Run `work` while its apply's row holds `step`, when `steps` names a
+    /// row. The row is written before `work` starts, replacing any step it
+    /// holds, and deleted once `work` ends. When the caller drops this
+    /// mid-step, a task deletes the row.
     ///
     /// A failed write of the row is a failed local write, and fails the
     /// apply with its error: a failed start before `work` runs, a failed
@@ -106,26 +109,31 @@ impl CatalogApplySteps {
     /// holds a copy of it in this future.
     pub(crate) async fn during<T, E: From<DbError>>(
         &self,
+        steps: &CatalogApplySteps,
         step: CatalogApplyStep,
         work: impl std::future::Future<Output = Result<T, E>>,
     ) -> Result<T, E> {
-        let started = self.start(step).await?;
+        let started = self.start(steps, step).await?;
         let done = work.await;
         started.end().await?;
         done
     }
 
-    /// Tell `step` where this apply's steps go, as its work starts.
-    async fn start(&self, step: CatalogApplyStep) -> Result<StartedStep<'_>, DbError> {
-        match &self.written {
+    /// Tell `step` where `steps` go, as its work starts.
+    async fn start<'a>(
+        &'a self,
+        steps: &'a CatalogApplySteps,
+        step: CatalogApplyStep,
+    ) -> Result<StartedStep<'a>, DbError> {
+        match &steps.written {
             StepsWritten::Unread => Ok(StartedStep::Unread),
-            StepsWritten::Row(shown) => {
+            StepsWritten::Row(apply) => {
                 // The guard exists before the write starts, so a drop during
                 // the write deletes the row after the write commits: coven
                 // commits a write whose caller is gone, and runs the
                 // library's writes in the order the callers asked for them.
-                let mut running = RunningStep { shown, ended: false };
-                if let Err(error) = shown.tables.start_catalog_apply_step(&shown.id, step).await {
+                let mut running = RunningStep { rows: self, apply, ended: false };
+                if let Err(error) = self.tables.start_catalog_apply_step(apply, step).await {
                     // The failed write rolled back, so the row holds no step.
                     running.ended = true;
                     return Err(error);
@@ -141,62 +149,8 @@ impl CatalogApplySteps {
     }
 }
 
-/// One apply of a catalog release that a screen shows, under an id of its
-/// own: it gives where the apply writes its steps, and the screen's read of
-/// them.
-pub struct ShownCatalogApply {
-    /// The key of the apply's row.
-    id: CatalogApplyId,
-    tables: crate::tables::ImportTables,
-    diagnostics: bae_diagnostics::Diagnostics,
-    /// Where a dropped step's row is deleted.
-    runtime: tokio::runtime::Handle,
-    /// Closing the library ends the read.
-    closing: CancellationToken,
-    /// Where the read notes a change it has not delivered.
-    undelivered: UndeliveredChanges,
-}
-
-impl ShownCatalogApply {
-    /// A new apply with an id from `ids`, which writes its row in `tables`.
-    /// A task on `runtime` deletes the row of a dropped step.
-    pub(crate) fn new(
-        ids: &dyn coven::IdSource,
-        tables: crate::tables::ImportTables,
-        diagnostics: bae_diagnostics::Diagnostics,
-        runtime: tokio::runtime::Handle,
-        closing: CancellationToken,
-        undelivered: UndeliveredChanges,
-    ) -> Self {
-        let id = CatalogApplyId::new(ids);
-        Self { id, tables, diagnostics, runtime, closing, undelivered }
-    }
-
-    /// Where the apply writes its steps.
-    pub fn steps(&self) -> CatalogApplySteps {
-        CatalogApplySteps::shown(
-            self.id.clone(),
-            self.tables.clone(),
-            self.diagnostics.clone(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The network read the apply waits on. It sends the first value at once
-    /// and a new value after each write that changes it, and `None` while the
-    /// apply waits on no read. Closing the library ends it.
-    pub fn subscribe_step(&self) -> LiveValues<Option<CatalogApplyStep>> {
-        LiveValues::new(
-            self.tables.subscribe_catalog_apply_step(&self.id),
-            self.closing.child_token(),
-            self.diagnostics.bug_sink(),
-            self.undelivered.clone(),
-        )
-    }
-}
-
-/// A step [`CatalogApplySteps::start`] told where the apply's steps go,
-/// which its end tells there too.
+/// A step [`ApplyStepRows::start`] told where the apply's steps go, which
+/// its end tells there too.
 enum StartedStep<'a> {
     Unread,
     Row(RunningStep<'a>),
@@ -213,7 +167,7 @@ impl StartedStep<'_> {
                 // Coven commits the delete even when the caller drops this
                 // while it waits, so the guard has nothing left to delete.
                 running.ended = true;
-                running.shown.tables.end_catalog_apply_step(&running.shown.id).await
+                running.rows.tables.end_catalog_apply_step(running.apply).await
             }
             #[cfg(any(test, feature = "test-utils"))]
             StartedStep::Recorded(record) => {
@@ -226,7 +180,8 @@ impl StartedStep<'_> {
 
 /// A step whose row the apply has not deleted yet.
 struct RunningStep<'a> {
-    shown: &'a Arc<ShownApply>,
+    rows: &'a ApplyStepRows,
+    apply: &'a CatalogApplyId,
     ended: bool,
 }
 
@@ -235,15 +190,16 @@ impl Drop for RunningStep<'_> {
         if self.ended {
             return;
         }
-        let shown = self.shown.clone();
+        let rows = self.rows.clone();
+        let apply = self.apply.clone();
         // No caller waits on the delete, so the panic callback has no
         // waiter to fail and does nothing; the panic hook reports the panic.
-        let _task = self.shown.diagnostics.spawn_reported(
-            &self.shown.runtime,
+        let _task = self.rows.diagnostics.spawn_reported(
+            &self.rows.runtime,
             "delete a dropped apply's step",
             async move {
-                if let Err(error) = shown.tables.end_catalog_apply_step(&shown.id).await {
-                    shown.diagnostics.report_bug("delete a dropped apply's step", &error);
+                if let Err(error) = rows.tables.end_catalog_apply_step(&apply).await {
+                    rows.diagnostics.report_bug("delete a dropped apply's step", &error);
                 }
             },
             |_panic| {},

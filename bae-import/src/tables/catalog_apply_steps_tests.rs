@@ -5,16 +5,16 @@ use bae_store::test_fixtures::empty_db;
 use bae_store::DbError;
 use bae_util::test_channels::HANG_GUARD;
 
+use crate::apply_steps::ApplyStepRows;
 use crate::tables::ImportTables;
 use crate::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps};
 
 type StepQuery = coven::LiveQuery<Option<CatalogApplyStep>, bae_store::DbError>;
 
-/// The steps of the apply `id` names, over `tables`.
+/// The writes of each apply's step row in `tables`.
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
-fn shown(id: &CatalogApplyId, tables: &ImportTables) -> CatalogApplySteps {
-    CatalogApplySteps::shown(
-        id.clone(),
+fn rows(tables: &ImportTables) -> ApplyStepRows {
+    ApplyStepRows::new(
         tables.clone(),
         bae_diagnostics::Diagnostics::noop(),
         tokio::runtime::Handle::current(),
@@ -43,7 +43,8 @@ async fn the_row_holds_each_step_while_its_read_runs() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = ImportTables::new(db);
     let apply = CatalogApplyId::new(&coven::UuidIds);
-    let steps = shown(&apply, &tables);
+    let rows = rows(&tables);
+    let steps = CatalogApplySteps::shown(apply.clone());
     let mut query = tables.subscribe_catalog_apply_step(&apply);
     step_until(&mut query, None).await;
 
@@ -57,12 +58,12 @@ async fn the_row_holds_each_step_while_its_read_runs() {
         finished.await.expect("the test tells the read to end");
         Ok::<_, DbError>(())
     };
-    let (read, ()) = tokio::join!(steps.during(reading, read), watch);
+    let (read, ()) = tokio::join!(rows.during(&steps, reading, read), watch);
     read.expect("the apply writes and deletes the step's row");
     step_until(&mut query, None).await;
 
     let cover = CatalogApplyStep::FetchingCover(Catalog::MusicBrainz);
-    let fetched = steps.during(cover, async { Ok::<_, DbError>("the cover") }).await;
+    let fetched = rows.during(&steps, cover, async { Ok::<_, DbError>("the cover") }).await;
     assert_eq!(fetched.expect("the apply writes and deletes the step's row"), "the cover");
     // The query may never see a step this short, so a new one reads the row
     // as the step left it.
@@ -76,11 +77,12 @@ async fn a_dropped_apply_leaves_no_step() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = ImportTables::new(db);
     let apply = CatalogApplyId::new(&coven::UuidIds);
-    let steps = shown(&apply, &tables);
+    let rows = rows(&tables);
+    let steps = CatalogApplySteps::shown(apply.clone());
     let mut query = tables.subscribe_catalog_apply_step(&apply);
     let reading = CatalogApplyStep::ReadingRelease(Catalog::MusicBrainz);
 
-    let read = steps.during(reading, std::future::pending::<Result<(), DbError>>());
+    let read = rows.during(&steps, reading, std::future::pending::<Result<(), DbError>>());
     tokio::select! {
         _ = read => unreachable!("the read never ends"),
         () = step_until(&mut query, Some(reading)) => {}

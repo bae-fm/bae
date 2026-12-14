@@ -39,8 +39,19 @@ impl BridgeImport {
     /// The app subscribes to its step, then passes it as `apply` to
     /// `select_candidate_release`.
     pub fn catalog_apply(&self) -> std::sync::Arc<bae_bridge_shared::BridgeCatalogApply> {
-        let apply = self.services.new_shown_catalog_apply();
-        bae_bridge_shared::BridgeCatalogApply::new(apply, self.runtime.clone())
+        bae_bridge_shared::BridgeCatalogApply::new(self.services.new_catalog_apply())
+    }
+
+    /// The network read `apply` waits on, now and as it changes; `None`
+    /// before it starts one, between reads, and once it ends.
+    pub fn subscribe_catalog_apply_step(
+        &self,
+        apply: std::sync::Arc<bae_bridge_shared::BridgeCatalogApply>,
+    ) -> std::sync::Arc<bae_bridge_shared::CatalogApplyStepSubscription> {
+        bae_bridge_shared::CatalogApplyStepSubscription::new(
+            self.services.subscribe_catalog_apply_step(apply.id()),
+            self.runtime.clone(),
+        )
     }
 
     /// The match cards of the identify state one candidate's pane shows, now

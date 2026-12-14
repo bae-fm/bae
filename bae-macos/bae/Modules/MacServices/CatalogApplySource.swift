@@ -15,10 +15,26 @@ public protocol CatalogApplySource: AnyObject, Sendable {
     func stepValues() -> PulledValues<BridgeCatalogApplyStep?>
 }
 
-extension BridgeCatalogApply: CatalogApplySource {
-    public var bridgeApply: BridgeCatalogApply? { self }
+/// The bridge's apply, and the call that reads its step from the object that
+/// made the apply.
+public final class BridgedCatalogApply: CatalogApplySource {
+    private let apply: BridgeCatalogApply
+    private let subscribe:
+        @Sendable (BridgeCatalogApply) -> CatalogApplyStepSubscription
+
+    public init(
+        _ apply: BridgeCatalogApply,
+        subscribe:
+            @escaping @Sendable (BridgeCatalogApply) ->
+            CatalogApplyStepSubscription
+    ) {
+        self.apply = apply
+        self.subscribe = subscribe
+    }
+
+    public var bridgeApply: BridgeCatalogApply? { apply }
 
     public func stepValues() -> PulledValues<BridgeCatalogApplyStep?> {
-        PulledValues(subscribeStep())
+        PulledValues(subscribe(apply))
     }
 }

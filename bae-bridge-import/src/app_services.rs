@@ -32,9 +32,17 @@ impl ImportServices {
         deliver_until(&self.library, diagnostics, stop, async move { writes(&services).await });
     }
 
-    /// A catalog apply that the app follows.
-    pub(crate) fn new_shown_catalog_apply(&self) -> bae_import::ShownCatalogApply {
-        self.library.import().new_shown_catalog_apply()
+    /// The id of a catalog apply that the app follows.
+    pub(crate) fn new_catalog_apply(&self) -> bae_import::CatalogApplyId {
+        self.library.import().new_catalog_apply()
+    }
+
+    /// The network read `apply` waits on, live.
+    pub(crate) fn subscribe_catalog_apply_step(
+        &self,
+        apply: &bae_import::CatalogApplyId,
+    ) -> bae_store::live_query::LiveValues<Option<bae_import::CatalogApplyStep>> {
+        self.library.import().subscribe_catalog_apply_step(apply)
     }
 
     /// Close the library these calls go to, as the composition root closes

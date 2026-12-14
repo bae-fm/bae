@@ -12,7 +12,17 @@ async fn a_release_read_fails_when_the_preferences_cannot_be_read() {
         bae_preferences::plant_unknown_replay_gain_mode_for_test(&directory)
     })
     .await;
-    let reads = ReleaseReads::new(crate::tables::ImportTables::new(database), sessions);
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
+    let runtime = tokio::runtime::Handle::current();
+    let reads = ReleaseReads::new(
+        crate::tables::ImportTables::new(database),
+        sessions,
+        bae_diagnostics::Diagnostics::noop(),
+        runtime,
+    );
 
     let error = reads
         .release(

@@ -134,7 +134,12 @@ pub(crate) async fn setup_import_service() -> TestService {
             event_tx,
             runtime,
             records: bae_records::test_fixtures::test_records(&db),
-            release_reads: crate::ReleaseReads::new(tables.clone(), catalogs.clone()),
+            release_reads: crate::ReleaseReads::new(
+                tables.clone(),
+                catalogs.clone(),
+                bae_diagnostics::Diagnostics::noop(),
+                tokio::runtime::Handle::current(),
+            ),
             tables,
             catalogs,
             remote_images: bae_local_cache::images::RemoteImageCache::for_test(

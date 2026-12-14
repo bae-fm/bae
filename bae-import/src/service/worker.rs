@@ -132,8 +132,12 @@ impl ImportService {
                 run_watcher(watcher_rx, fs_rx, watched, folder_watcher);
             });
 
-        let release_reads =
-            crate::ReleaseReads::new(services.tables.clone(), services.catalogs.clone());
+        let release_reads = crate::ReleaseReads::new(
+            services.tables.clone(),
+            services.catalogs.clone(),
+            diagnostics.clone(),
+            runtime_handle.clone(),
+        );
         let release_reads_for_worker = release_reads.clone();
         #[expect(
             clippy::disallowed_methods,

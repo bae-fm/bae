@@ -309,7 +309,12 @@ pub(crate) fn release_editor(
         records.clone(),
         profiles.clone(),
         import_tables.clone(),
-        bae_import::ReleaseReads::new(import_tables.clone(), catalogs.clone()),
+        bae_import::ReleaseReads::new(
+            import_tables.clone(),
+            catalogs.clone(),
+            diagnostics.clone(),
+            runtime_handle.clone(),
+        ),
         catalogs.clone(),
         remote_images.clone(),
         files.clone(),

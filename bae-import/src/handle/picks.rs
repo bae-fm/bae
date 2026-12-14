@@ -5,16 +5,25 @@
 use super::*;
 use crate::preparations::StoredPreparation;
 use bae_catalogs::rate_limiter::CallClass;
+use bae_store::live_query::LiveValues;
 
 impl ImportServiceHandle {
-    /// A new apply of a catalog release that a screen shows.
-    pub fn new_shown_catalog_apply(&self) -> crate::ShownCatalogApply {
-        crate::ShownCatalogApply::new(
-            self.services.ids.as_ref(),
-            self.services.tables.clone(),
-            self.services.diagnostics.clone(),
-            self.runtime_handle.clone(),
-            self.services.closing.clone(),
+    /// The id of a new apply of a catalog release that a screen shows.
+    pub fn new_catalog_apply(&self) -> crate::CatalogApplyId {
+        crate::CatalogApplyId::new(self.services.ids.as_ref())
+    }
+
+    /// The network read `apply` waits on. It sends the first value at once
+    /// and a new value after each write that changes it, and `None` while the
+    /// apply waits on no read. Closing the library ends it.
+    pub fn subscribe_catalog_apply_step(
+        &self,
+        apply: &crate::CatalogApplyId,
+    ) -> LiveValues<Option<crate::CatalogApplyStep>> {
+        LiveValues::new(
+            self.services.tables.subscribe_catalog_apply_step(apply),
+            self.services.closing.child_token(),
+            self.services.diagnostics.bug_sink(),
             self.services.store.undelivered_changes(),
         )
     }
@@ -181,8 +190,8 @@ impl ImportServiceHandle {
                 .await
                 .map_err(|error| CoverFetchFailure::Fetch { source: remote.source, error })
         };
-        let image =
-            steps.during(crate::CatalogApplyStep::FetchingCover(remote.source), fetch).await?;
+        let step = crate::CatalogApplyStep::FetchingCover(remote.source);
+        let image = self.release_reads.step_rows.during(steps, step, fetch).await?;
         Ok(image.map(|fetched| crate::cover_art::PreparedCover::Remote {
             image: remote.image,
             source: remote.source,

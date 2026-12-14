@@ -90,7 +90,18 @@ impl BridgeEditing {
     /// subscribes to its step, then passes it as `apply` to
     /// `apply_release_edit_catalog`.
     pub fn catalog_apply(&self) -> std::sync::Arc<bae_bridge_shared::BridgeCatalogApply> {
-        let apply = self.library.import().new_shown_catalog_apply();
-        bae_bridge_shared::BridgeCatalogApply::new(apply, self.runtime.clone())
+        bae_bridge_shared::BridgeCatalogApply::new(self.library.import().new_catalog_apply())
+    }
+
+    /// The network read `apply` waits on, now and as it changes; `None`
+    /// before it starts one, between reads, and once it ends.
+    pub fn subscribe_catalog_apply_step(
+        &self,
+        apply: std::sync::Arc<bae_bridge_shared::BridgeCatalogApply>,
+    ) -> std::sync::Arc<bae_bridge_shared::CatalogApplyStepSubscription> {
+        bae_bridge_shared::CatalogApplyStepSubscription::new(
+            self.library.import().subscribe_catalog_apply_step(apply.id()),
+            self.runtime.clone(),
+        )
     }
 }

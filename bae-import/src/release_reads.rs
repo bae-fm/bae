@@ -1,6 +1,7 @@
 //! Reading a catalog release for import: from the release stored when
 //! something last read it, or fetched from its catalog.
 
+use crate::apply_steps::ApplyStepRows;
 use crate::{CatalogApplyStep, CatalogApplySteps, CatalogSessions, ImportError};
 use bae_catalogs::payloads::{DiscIdRelease, ReadDepth, ReleasePayloads};
 use bae_catalogs::rate_limiter::CallClass;
@@ -21,11 +22,21 @@ type CatalogRead<'a> =
 pub struct ReleaseReads {
     tables: crate::tables::ImportTables,
     catalogs: CatalogSessions,
+    /// Where a fetch an apply waits on writes its step.
+    pub(crate) step_rows: ApplyStepRows,
 }
 
 impl ReleaseReads {
-    pub fn new(tables: crate::tables::ImportTables, catalogs: CatalogSessions) -> Self {
-        Self { tables, catalogs }
+    /// Reads over `tables` and `catalogs`. A task on `runtime` deletes the
+    /// step of a dropped apply, and `diagnostics` reports a delete that fails.
+    pub fn new(
+        tables: crate::tables::ImportTables,
+        catalogs: CatalogSessions,
+        diagnostics: bae_diagnostics::Diagnostics,
+        runtime: tokio::runtime::Handle,
+    ) -> Self {
+        let step_rows = ApplyStepRows::new(tables.clone(), diagnostics, runtime);
+        Self { tables, catalogs, step_rows }
     }
 
     /// The release `release_ref` names, read to `depth`, from storage or
@@ -189,9 +200,8 @@ impl ReleaseReads {
                 return Ok(stored);
             }
         }
-        let payloads = steps
-            .during(CatalogApplyStep::ReadingRelease(release_ref.catalog().catalog()), read)
-            .await?;
+        let step = CatalogApplyStep::ReadingRelease(release_ref.catalog().catalog());
+        let payloads = self.step_rows.during(steps, step, read).await?;
         Ok(self.tables.prepared_release(payloads.extract()?).await?)
     }
 }

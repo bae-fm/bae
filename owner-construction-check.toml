@@ -465,12 +465,8 @@ task_types = [
     "bae_app_base::activity_bars::DownloadBarWatch",
     # The bridge's object a release editor's form is in, which the app holds.
     "bae_bridge_editing::form::BridgeReleaseEditForm",
-    # One apply of a catalog release that a screen shows: where it writes the
-    # step it waits on, and the step it started and the step's row while one
-    # read runs.
-    "bae_import::apply_steps::CatalogApplySteps",
-    "bae_import::apply_steps::StepsWritten",
-    "bae_import::apply_steps::ShownApply",
+    # The step one apply of a catalog release started, and the step's row
+    # while one read runs.
     "bae_import::apply_steps::StartedStep",
     "bae_import::apply_steps::RunningStep",
     # One operation's view of the catalogs.
@@ -682,9 +678,6 @@ task_types = [
 # and password it adds.
 "bae_util::server::ServerWatch" = "bae_util::server::ServerController"
 "bae_subsonic::status::SubsonicWatch" = "bae_subsonic::controller::SubsonicServerController"
-# One apply of a catalog release that a screen shows: it writes the apply's
-# row and reads it.
-"bae_import::apply_steps::ShownCatalogApply" = "bae_import::handle::ImportServiceHandle"
 # Import events off the bus, the percents of the running imports, and the
 # snapshots of the extraction feeding one identify run.
 "bae_import::event_bus::ImportEvents" = "bae_import::event_bus::ImportEventBus"

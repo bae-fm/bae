@@ -164,7 +164,12 @@ public final class ReleaseEditor: Observable {
             releaseGallery: {
                 KeyedDetailQuery(handle.albums().subscribeReleaseGallery())
             },
-            catalogApply: { handle.editing().catalogApply() },
+            catalogApply: {
+                let editing = handle.editing()
+                return BridgedCatalogApply(editing.catalogApply()) {
+                    editing.subscribeCatalogApplyStep(apply: $0)
+                }
+            },
             albumSearch: Self.albumSearch(handle)
         )
     }
