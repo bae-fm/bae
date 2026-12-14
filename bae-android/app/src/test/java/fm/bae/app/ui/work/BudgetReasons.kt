@@ -1,16 +1,7 @@
 package fm.bae.app.ui.work
 
-/** Why a composable that emits no node in an interaction may run as often as its table says. */
-internal const val EMITS_NO_NODE = "emits no node that laid out in this interaction; the count measured as it ran"
-
 /** Why a count is over the default when no reason for it is known. */
 internal const val MEASURED = "the count measured as the interaction ran; no reason for work over the default is known"
-
-/** Why a composable that returns something to its caller may run as often as its table says. */
-internal const val VALUE_OR_MODIFIER = "returns a value or a modifier and emits no node; it runs with each run of its caller"
-
-/** Why a composable with no root node of its own that counts layout may run as often as its table says. */
-internal const val INSIDE_CALLER = "has no root node that counts layout in this interaction; no reason for work over the default is known"
 
 /** Why a person's page may run more often than the default. */
 internal const val RUNS_FOR_EACH_PERSON_READ =
@@ -25,9 +16,6 @@ internal const val TWO_FORMS = "the composable has two forms under one name, one
 /** Why what shows playback may run once for each state. */
 internal const val VARIES_WITH_THE_FRAMES =
     "playback sends its loading and playing states on its own time; the count when each state takes a frame of its own"
-
-/** Why a list's rows may run again as their order changes. */
-internal const val NEW_ROW_VALUES = "each row of the new order arrives as a new value, and both forms of the row run for it"
 
 /** Why the grid's cards may run again as their order changes. */
 internal const val ANOTHER_ALBUM_AT_EACH_PLACE = "the new order puts another album in each card's place"
@@ -66,9 +54,6 @@ internal const val RUNS_AS_STORAGE_ANSWERS = "shows what the release's storage r
 
 /** Why what shows a release's details may run again. */
 internal const val RUNS_AS_DETAILS_ANSWER = "shows what the release's details read answers, which arrives after the page"
-
-/** Why a page's section headings may run again. */
-internal const val LIST_BUILT_FOR_EACH_ANSWER = "the page builds its list again for each answer, and the section headings with it"
 
 /** Why the window may lay out in more frames as the heading shrinks. */
 internal const val HEADING_SHRINKS = "the heading shrinks into the slim bar over 150 ms as the grid scrolls"
@@ -114,13 +99,6 @@ internal const val FLING_FRAMES = "the swipe scrolls over several frames, and ea
 /** Why a page's reads may each lay out in a frame. */
 internal const val EACH_ANSWER_A_FRAME = "each of the page's reads answers on its own, and each answer lays out in a frame"
 
-/** Why the library may lay out in more frames as a page closes over it. */
-internal const val LIBRARY_THEN_ROWS = "the library returns with its heading first, and its list and rows in later frames"
-
-/** Why opening a page may lay out in more frames. */
-internal const val PRESS_THEN_PAGE_ANSWERS =
-    "the pressed row lays out, then the new page, and then what each later answer of its reads shows"
-
 /** Why playing from a menu may lay out in more frames. */
 internal const val MENU_THEN_PLAYBACK_STATES =
     "the menu closes, and the now-playing bar lays out as each of playback's states arrives"
@@ -144,12 +122,6 @@ internal const val BUTTONS_FOR_EACH_STEP =
 
 /** Why the details sheet may run again. */
 internal const val STANDING_ANSWERS = "the sheet opens before core says how the library stands, and runs again to show the answer"
-
-/** Why switching libraries may take more frames. */
-internal const val SCREENS_OF_A_SWITCH = "the window shows the closing screen, the opening screen and then the library's page"
-
-/** Why going back may take more frames. */
-internal const val PAGE_RETURNS = "the library's page returns and then shows what its reads answer"
 
 /** Why a dialog may run again. */
 internal const val DIALOG_STATES =

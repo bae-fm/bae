@@ -8083,13 +8083,20 @@ and an optimized build counts nothing.
 
 A test also reads each name's instances: the distinct nodes or Views that did
 layout work under it. An interaction test fails when a composable or View class
-does more than its budget in the interaction. By default, a budget allows one
-composition run for each instance, and for each instance in each layout frame
-one measure, one placement and two intrinsic size questions. The window may lay
-out in at most two frames. A composable that emits no node in an interaction
-has no instances there, and the tests' budget table gives it a number of runs
-with the reason it emits none. The table names each exception to a default:
-the composable or the window, the interaction, the number and the reason.
+does more than its budget in the interaction. By default, a budget is what
+Compose itself does with a composable that has no work of its own in the same
+place, which a test of the counter measures: one composition run for each
+instance, and for each instance in each layout frame one measure, one placement
+and two intrinsic size questions. An instance in a dialog's window, which sizes
+itself to what it shows and so is measured more than once in a frame, may be
+measured three times and placed twice in each frame. A composable with no
+instances in an interaction may run as often as the runs of the app's own code
+that call it, and once on its own. A composable's two forms under one name, one
+calling the other, count as one run. The window may lay out in at most one frame
+for the person's input and one for each value the app takes from core. The
+tests' budget table names each exception to a default: the composable or the
+window, the interaction, the number and the reason, which says what the app's
+code does that takes more work.
 
 ### 11.5 What the Android app waits for
 

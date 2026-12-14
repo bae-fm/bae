@@ -9,25 +9,23 @@ enum class Work {
 }
 
 /**
- * The work each composable and View class may do in one interaction. By default, for each of its instances (the root
- * nodes or Views that did layout work, [WorkCounter.instances]): one composition run, and in each layout frame one
- * measure, one placement and two intrinsic questions. The window lays out in at most [LAYOUT_FRAMES] frames.
+ * The work each composable and View class may do in one interaction. By default it may do what Compose itself does
+ * with a composable that has no work of its own in the same place, as [WorkBaselineTest] measures: for each of its
+ * instances (the root nodes or Views that did layout work, [WorkCounter.instances]), one composition run, and in each
+ * layout frame one measure, one placement and two intrinsic questions; [DIALOG_MEASURES] measures and
+ * [DIALOG_PLACEMENTS] placements for an instance in a dialog's window. A composable with no instances in an
+ * interaction may run as often as the runs that call it do, and once on its own. The window lays out in at most one
+ * frame for the person's input and one for each value the app takes from core.
  *
- * A composable that emits no node in an interaction has no instances there, so its budget in that interaction is a
- * number of composition runs in [noRootNode], with why it emits none. A composable or interaction that needs more than
- * its default has an entry in [exceptions] or [frameExceptions], with why it needs it.
+ * A composable or interaction that needs more than its default has an entry in [exceptions] or [frameExceptions],
+ * with why it needs it.
  */
 object WorkBudgets {
-    /** The frames in which the window may lay out in one interaction. */
-    const val LAYOUT_FRAMES = 2
+    /** The measures of an instance in a dialog's window in one frame. */
+    const val DIALOG_MEASURES = 3
 
-    /** [name] emits no node in [interaction], where it may run [compositions] times, for [reason]. */
-    class NoRootNode(
-        val name: String,
-        val interaction: Interaction,
-        val compositions: Int,
-        val reason: String,
-    )
+    /** The placements of an instance in a dialog's window in one frame. */
+    const val DIALOG_PLACEMENTS = 2
 
     /** [name] may do [number] of [work] in [interaction], for [reason]. */
     class Exception(
@@ -45,98 +43,46 @@ object WorkBudgets {
         val reason: String,
     )
 
-    private const val RETURNS_A_VALUE = "returns a value and emits no node; it runs with each run of its caller"
-    private const val RETURNS_A_MODIFIER = "returns a modifier and emits no node; it runs with each run of its caller"
-    private const val SHOWS_NOTHING = "emits a node only while it has something to show, and shows nothing as the detail opens"
-    private const val MEASURED_OVER_DEFAULT = "the count measured as the detail opens; no reason for work over the default is known"
-
-    private val noRootNode: List<NoRootNode> =
-        Interaction.OPEN_ALBUM_DETAIL.let { open ->
-            listOf(
-                NoRootNode("ActivateAlbumQueries", open, 5, "runs the page's effects and emits no node"),
-                NoRootNode("AlbumPageOverlays", open, 1, "emits the page's dialogs, and none shows as the detail opens"),
-                NoRootNode("AlbumDetailPlaceholderBox", open, 1, SHOWS_NOTHING),
-                NoRootNode("AndroidMenu", open, 7, "a closed menu emits no node"),
-                NoRootNode("AndroidNowPlayingBarContainer", open, 1, SHOWS_NOTHING),
-                NoRootNode("PageDeletionShown", open, 1, SHOWS_NOTHING),
-                NoRootNode("BarSubjectSlot", open, 2, "emits the bar's title once the page's head answers, and none before"),
-                NoRootNode("ReleaseUnpinShown", open, 1, SHOWS_NOTHING),
-                NoRootNode("TrackPlaylistAddShown", open, 1, SHOWS_NOTHING),
-                NoRootNode("TransferLinesBlock", open, 2, SHOWS_NOTHING),
-                NoRootNode("androidMenuColor", open, 7, RETURNS_A_VALUE),
-                NoRootNode("color", open, 2, RETURNS_A_VALUE),
-                NoRootNode("disabledContainer", open, 1, RETURNS_A_VALUE),
-                NoRootNode("disabledContent", open, 1, RETURNS_A_VALUE),
-                NoRootNode("filledColors", open, 1, RETURNS_A_VALUE),
-                NoRootNode("loadedAlbum", open, 1, RETURNS_A_VALUE),
-                NoRootNode("releaseDetails", open, 2, RETURNS_A_VALUE),
-                NoRootNode("releaseReads", open, 2, RETURNS_A_VALUE),
-                NoRootNode("releaseStorage", open, 2, RETURNS_A_VALUE),
-                NoRootNode("rememberAlbumHeart", open, 2, RETURNS_A_VALUE),
-                NoRootNode("rememberCanCreatePlaylist", open, 2, RETURNS_A_VALUE),
-                NoRootNode("rememberDetailsOpens", open, 3, RETURNS_A_VALUE),
-                NoRootNode("rememberHeaderGone", open, 1, RETURNS_A_VALUE),
-                NoRootNode("rememberPageDeletion", open, 2, RETURNS_A_VALUE),
-                NoRootNode("rememberPositionColumnWidth", open, 1, RETURNS_A_VALUE),
-                NoRootNode("rememberReleaseUnpin", open, 2, RETURNS_A_VALUE),
-                NoRootNode("rememberScreenScope", open, 6, RETURNS_A_VALUE),
-                NoRootNode("rememberShownPage", open, 2, RETURNS_A_VALUE),
-                NoRootNode("rememberShownRating", open, 1, RETURNS_A_VALUE),
-                NoRootNode("rememberTrackActions", open, 2, RETURNS_A_VALUE),
-                NoRootNode("rememberTrackPlaylistAdd", open, 2, RETURNS_A_VALUE),
-                NoRootNode("heldForMenu", open, 6, RETURNS_A_MODIFIER),
-                NoRootNode("menuActionsForScreenReaders", open, 6, RETURNS_A_MODIFIER),
-                NoRootNode("opensMenuOnLongPress", open, 6, RETURNS_A_MODIFIER),
-            )
-        }
-
     private val exceptions: List<Exception> =
-        Interaction.OPEN_ALBUM_DETAIL.let { open ->
-            listOf(
-                Exception("AlbumBarActions", open, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE),
-                Exception("AlbumDetailScreen", open, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-                Exception("AlbumOptionsMenu", open, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE),
-                Exception("AlbumPageBody", open, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-                Exception("AndroidIconButton", open, Work.COMPOSITIONS, 4, TWO_FORMS),
-                Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, TWO_FORMS),
-            )
-        }
+        listOf(
+            Exception("AlbumBarActions", Interaction.OPEN_ALBUM_DETAIL, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE),
+            Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_DETAIL, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            Exception("AlbumOptionsMenu", Interaction.OPEN_ALBUM_DETAIL, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE),
+            Exception("AlbumPageBody", Interaction.OPEN_ALBUM_DETAIL, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+        )
 
     private val frameExceptions: List<FrameException> =
-        listOf(FrameException(Interaction.OPEN_ALBUM_DETAIL, 4, MEASURED_OVER_DEFAULT))
+        emptyList()
 
     private class BudgetTable(
-        val noRootNode: List<NoRootNode>,
         val exceptions: List<Exception>,
         val frameExceptions: List<FrameException>,
     )
 
     private val tables =
         listOf(
-            BudgetTable(noRootNode, exceptions, frameExceptions),
-            BudgetTable(settingsNoRootNode, settingsExceptions, settingsFrameExceptions),
-            BudgetTable(pinningNoRootNode, pinningExceptions, pinningFrameExceptions),
-            BudgetTable(LibraryScreenBudgets.noRootNode, LibraryScreenBudgets.exceptions, LibraryScreenBudgets.frameExceptions),
-            BudgetTable(LibraryMembersBudgets.noRootNode, LibraryMembersBudgets.exceptions, LibraryMembersBudgets.frameExceptions),
-            BudgetTable(MemberChangesBudgets.noRootNode, MemberChangesBudgets.exceptions, MemberChangesBudgets.frameExceptions),
-            BudgetTable(WelcomeRestoreBudgets.noRootNode, WelcomeRestoreBudgets.exceptions, WelcomeRestoreBudgets.frameExceptions),
-            BudgetTable(LibraryBrowseBudgets.noRootNode, LibraryBrowseBudgets.exceptions, LibraryBrowseBudgets.frameExceptions),
-            BudgetTable(LibrarySearchBudgets.noRootNode, LibrarySearchBudgets.exceptions, LibrarySearchBudgets.frameExceptions),
-            BudgetTable(PlayerBudgets.noRootNode, PlayerBudgets.exceptions, PlayerBudgets.frameExceptions),
-            BudgetTable(PlaylistBudgets.noRootNode, PlaylistBudgets.exceptions, PlaylistBudgets.frameExceptions),
-            BudgetTable(HistoryBudgets.noRootNode, HistoryBudgets.exceptions, HistoryBudgets.frameExceptions),
-            BudgetTable(PersonPageBudgets.noRootNode, PersonPageBudgets.exceptions, PersonPageBudgets.frameExceptions),
-            BudgetTable(AlbumDetailBudgets.noRootNode, AlbumDetailBudgets.exceptions, AlbumDetailBudgets.frameExceptions),
-            BudgetTable(ComposerBudgets.noRootNode, ComposerBudgets.exceptions, ComposerBudgets.frameExceptions),
-            BudgetTable(WorkPageBudgets.noRootNode, WorkPageBudgets.exceptions, WorkPageBudgets.frameExceptions),
+            BudgetTable(exceptions, frameExceptions),
+            BudgetTable(settingsExceptions, settingsFrameExceptions),
+            BudgetTable(pinningExceptions, pinningFrameExceptions),
+            BudgetTable(LibraryScreenBudgets.exceptions, LibraryScreenBudgets.frameExceptions),
+            BudgetTable(LibraryMembersBudgets.exceptions, LibraryMembersBudgets.frameExceptions),
+            BudgetTable(MemberChangesBudgets.exceptions, MemberChangesBudgets.frameExceptions),
+            BudgetTable(WelcomeRestoreBudgets.exceptions, WelcomeRestoreBudgets.frameExceptions),
+            BudgetTable(LibraryBrowseBudgets.exceptions, LibraryBrowseBudgets.frameExceptions),
+            BudgetTable(LibrarySearchBudgets.exceptions, LibrarySearchBudgets.frameExceptions),
+            BudgetTable(PlayerBudgets.exceptions, PlayerBudgets.frameExceptions),
+            BudgetTable(PlaylistBudgets.exceptions, PlaylistBudgets.frameExceptions),
+            BudgetTable(HistoryBudgets.exceptions, HistoryBudgets.frameExceptions),
+            BudgetTable(PersonPageBudgets.exceptions, PersonPageBudgets.frameExceptions),
+            BudgetTable(AlbumDetailBudgets.exceptions, AlbumDetailBudgets.frameExceptions),
+            BudgetTable(ComposerBudgets.exceptions, ComposerBudgets.frameExceptions),
+            BudgetTable(WorkPageBudgets.exceptions, WorkPageBudgets.frameExceptions),
             BudgetTable(
-                LifecycleScreenBudgets.noRootNode,
                 LifecycleScreenBudgets.exceptions,
                 LifecycleScreenBudgets.frameExceptions,
             ),
         )
 
-    private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)
     private val allExceptions = tables.flatMap(BudgetTable::exceptions)
     private val allFrameExceptions = tables.flatMap(BudgetTable::frameExceptions)
 
@@ -147,21 +93,23 @@ object WorkBudgets {
     ): List<String> {
         val frames = counter.layoutFrames()
         val over = mutableListOf<String>()
-        val frameBudget = allFrameExceptions.firstOrNull { it.interaction == interaction }?.frames ?: LAYOUT_FRAMES
+        val frameBudget =
+            allFrameExceptions.firstOrNull { it.interaction == interaction }?.frames ?: (1 + counter.handedOnValues())
         if (frames > frameBudget) over += "the window laid out in $frames frames, over its budget of $frameBudget"
         for (name in (counter.compositions().keys + counter.laidOut()).sorted()) {
+            val instances = counter.instances(name)
             val counts =
                 mapOf(
-                    Work.COMPOSITIONS to counter.compositions(name),
+                    Work.COMPOSITIONS to if (instances == 0) counter.ownCompositions(name) else counter.compositions(name),
                     Work.MEASURES to counter.measures(name),
                     Work.PLACEMENTS to counter.placements(name),
                     Work.INTRINSICS to counter.intrinsics(name),
                 )
-            val budgets = budgets(name, interaction, counter.instances(name), frames)
+            val budgets = budgets(name, interaction, instances, counter.dialogInstances(name), frames)
             val exceeded = Work.entries.filter { counts.getValue(it) > budgets.getValue(it) }
             if (exceeded.isNotEmpty()) {
                 over +=
-                    "$name (${counter.instances(name)} instances): " +
+                    "$name ($instances instances): " +
                     exceeded.joinToString { "${it.name.lowercase()} ${counts.getValue(it)}, budget ${budgets.getValue(it)}" }
             }
         }
@@ -172,14 +120,16 @@ object WorkBudgets {
         name: String,
         interaction: Interaction,
         instances: Int,
+        dialogInstances: Int,
         frames: Int,
     ): Map<Work, Int> {
+        val measures = instances + (DIALOG_MEASURES - 1) * dialogInstances
+        val placements = instances + (DIALOG_PLACEMENTS - 1) * dialogInstances
         val defaults =
             mapOf(
-                Work.COMPOSITIONS to
-                    (allNoRootNode.firstOrNull { it.name == name && it.interaction == interaction }?.compositions ?: instances),
-                Work.MEASURES to instances * frames,
-                Work.PLACEMENTS to instances * frames,
+                Work.COMPOSITIONS to maxOf(instances, 1),
+                Work.MEASURES to measures * frames,
+                Work.PLACEMENTS to placements * frames,
                 Work.INTRINSICS to 2 * instances * frames,
             )
         val excepted =
