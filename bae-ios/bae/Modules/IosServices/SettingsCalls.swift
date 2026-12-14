@@ -56,8 +56,8 @@ public final class SettingsCalls: Sendable, Observable {
             libraryName: { PulledValues(handle.settings().subscribeLibraryName()) },
             ratingSystems: { PulledValues(handle.settings().subscribeRatingSystems()) },
             setRatingSystem: { try await handle.settings().setRatingSystem(items: $0, system: $1) },
-            unmeteredOnly: { PulledValues(handle.subscribeUnmeteredOnly()) },
-            setUnmeteredOnly: { try await handle.setUnmeteredOnly(unmeteredOnly: $0) },
+            unmeteredOnly: { PulledValues(handle.sync().subscribeUnmeteredOnly()) },
+            setUnmeteredOnly: { try await handle.sync().setUnmeteredOnly(unmeteredOnly: $0) },
             downloadCounts: { PulledValues(handle.transfers().subscribeDownloadCounts()) },
             downloadList: {
                 BridgeListQueries(

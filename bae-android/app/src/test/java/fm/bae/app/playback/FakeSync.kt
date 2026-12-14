@@ -1,0 +1,88 @@
+package fm.bae.app.playback
+
+import kotlinx.coroutines.awaitCancellation
+import uniffi.bae_bridge_shared.BridgeCancellation
+import uniffi.bae_bridge_sync.BridgeAccessKeyOutcome
+import uniffi.bae_bridge_sync.BridgeCopyReset
+import uniffi.bae_bridge_sync.BridgeSaveSyncConfig
+import uniffi.bae_bridge_sync.BridgeSetupCancellation
+import uniffi.bae_bridge_sync.BridgeStorageSetup
+import uniffi.bae_bridge_sync.BridgeStorageSetupRun
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_sync.MovingToThisDeviceLineSubscription
+
+/** The bridge handle's sync calls, over the values a test delivers to. */
+internal class FakeSync : EditionFakeSync() {
+    /** The sync status the handle answers, which a test delivers to. */
+    val syncStatus = FakeSyncStatusSubscription()
+
+    val syncIndicator = FakeSyncIndicatorSubscription()
+
+    val uploadingLine = FakeUploadingLineSubscription()
+
+    /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
+    val unmeteredOnly = FakeUnmeteredOnlySubscription()
+
+    override fun subscribeSyncStatus() = syncStatus
+
+    override fun subscribeSyncIndicator() = syncIndicator
+
+    override fun subscribeSyncing() = FakeSyncingSubscription()
+
+    override fun subscribeUploadingLine() = uploadingLine
+
+    override fun subscribePinningLine() = FakePinningLineSubscription()
+
+    override fun subscribeMovingToThisDeviceLine(): MovingToThisDeviceLineSubscription = unfaked("subscribeMovingToThisDeviceLine")
+
+    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
+
+    override fun subscribeUnmeteredOnly() = unmeteredOnly
+
+    override fun triggerSync() {}
+
+    override suspend fun cancelReleaseTransition(releaseId: String) {
+        unfaked("cancelReleaseTransition")
+    }
+
+    override suspend fun getUploadsPaused(): Boolean = unfaked("getUploadsPaused")
+
+    override suspend fun reconnectSync() {
+        unfaked("reconnectSync")
+    }
+
+    override suspend fun retryNow(): BridgeSyncRetryOutcome = unfaked("retryNow")
+
+    override suspend fun useAccessKey(
+        accessKeyId: String,
+        secretAccessKey: String,
+        cancellation: BridgeCancellation,
+    ): BridgeAccessKeyOutcome = unfaked("useAccessKey")
+
+    /**
+     * A session waits for a copy reset from its start, and this copy is never behind: the wait ends only when the
+     * session cancels it.
+     */
+    override suspend fun copyReset(): BridgeCopyReset = awaitCancellation()
+
+    override suspend fun retryOutbox() {
+        unfaked("retryOutbox")
+    }
+
+    override fun cancelStorageSetup(): BridgeSetupCancellation = unfaked("cancelStorageSetup")
+
+    override suspend fun dismissUndoneStorageSetup(operation: Long) {
+        unfaked("dismissUndoneStorageSetup")
+    }
+
+    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean): Unit = unfaked("setUnmeteredOnly")
+
+    override suspend fun setSyncPaused(paused: Boolean): Unit = unfaked("setSyncPaused")
+
+    override suspend fun saveSyncConfig(
+        configData: BridgeSaveSyncConfig,
+        setup: BridgeStorageSetupRun?,
+    ): BridgeStorageSetup = unfaked("saveSyncConfig")
+
+    override fun newStorageSetupRun(): BridgeStorageSetupRun = unfaked("newStorageSetupRun")
+}

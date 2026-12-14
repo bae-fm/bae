@@ -241,6 +241,7 @@ EXTRA = {
     "bae-bridge-people": 'exports_files(["uniffi.toml"])',
     "bae-bridge-playback": 'exports_files(["uniffi.toml"])',
     "bae-bridge-playlists": 'exports_files(["uniffi.toml"])',
+    "bae-bridge-sync": 'exports_files(["uniffi.toml"])',
     "bae-bridge-search": """
 exports_files(["uniffi.toml"])
 """,

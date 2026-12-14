@@ -14,11 +14,12 @@ import BaeKitServices
         /// location needs, and reconnect that location under this device's
         /// name.
         public let signInAgain:
-            @Sendable (BridgeLibrarySetup) async throws -> BridgeStorageSetup
+            @Sendable (BridgeStorageSetupRun) async throws -> BridgeStorageSetup
         /// Connect a signed-in provider location, registering this device under
         /// its name.
         public let connect:
-            @Sendable (BridgeStorageLocation, BridgeLibrarySetup) async throws
+            @Sendable (BridgeStorageLocation, BridgeStorageSetupRun)
+                async throws
                 ->
                 BridgeStorageSetup
         let oneDriveRoot: @Sendable () async throws -> BridgeStorageFolder
@@ -35,33 +36,39 @@ import BaeKitServices
         #if BAE_CLOUDKIT
             /// Use the signed-in Apple account's iCloud.
             public let useCloudKit:
-                @Sendable (BridgeLibrarySetup) async throws ->
+                @Sendable (BridgeStorageSetupRun) async throws ->
                     BridgeStorageSetup
         #endif
 
         public init(handle: any AppHandleProtocol) {
-            signIn = { try await handle.signIn(provider: $0) }
+            signIn = { try await handle.sync().signIn(provider: $0) }
             signInAgain = {
-                try await handle.signInAgain(setup: $0)
+                try await handle.sync().signInAgain(setup: $0)
             }
             connect = {
-                try await handle.setupOauthStorage(
-                    location: $0,
-                    setup: $1
-                )
+                try await handle.sync()
+                    .setupOauthStorage(
+                        location: $0,
+                        setup: $1
+                    )
             }
-            oneDriveRoot = { try await handle.onedriveRoot() }
-            oneDriveFolders = { try await handle.onedriveFolders(parent: $0) }
+            oneDriveRoot = { try await handle.sync().onedriveRoot() }
+            oneDriveFolders = {
+                try await handle.sync().onedriveFolders(parent: $0)
+            }
             createOneDriveFolder = {
-                try await handle.createOnedriveFolder(parent: $0, name: $1)
+                try await handle.sync()
+                    .createOnedriveFolder(parent: $0, name: $1)
             }
-            dropboxSharedFolders = { try await handle.dropboxSharedFolders() }
+            dropboxSharedFolders = {
+                try await handle.sync().dropboxSharedFolders()
+            }
             createDropboxSharedFolder = {
-                try await handle.createDropboxSharedFolder(name: $0)
+                try await handle.sync().createDropboxSharedFolder(name: $0)
             }
             #if BAE_CLOUDKIT
                 useCloudKit = {
-                    try await handle.useCloudkit(setup: $0)
+                    try await handle.sync().useCloudkit(setup: $0)
                 }
             #endif
         }

@@ -8,7 +8,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 
 /**
  * Waits until a sync pass of [handle]'s library that starts after this call has ended, which a test does before it
@@ -17,7 +17,7 @@ import uniffi.bae_bridge.BridgeSyncRetryOutcome
  */
 internal fun awaitSync(handle: AppHandleInterface) {
     val scope = MainScope()
-    val outcome = finishOnMain(scope, "a sync pass") { handle.retryNow() }
+    val outcome = finishOnMain(scope, "a sync pass") { handle.sync().retryNow() }
     scope.cancel()
     assertEquals(BridgeSyncRetryOutcome.Synced, outcome)
 }

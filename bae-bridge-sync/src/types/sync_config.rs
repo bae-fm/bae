@@ -1,4 +1,6 @@
-use super::super::*;
+//! The S3 store a person enters.
+
+use bae_bridge_shared::{BridgeError, BridgeS3Profile};
 
 /// Fields entered for an S3 store; provider credentials remain in coven custody.
 #[derive(Clone, uniffi::Record)]

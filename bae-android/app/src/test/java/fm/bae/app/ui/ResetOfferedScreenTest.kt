@@ -21,11 +21,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 
 /** The screen that offers a device reset says why, and Back leaves it without resetting. */
 @RunWith(BaeRobolectricTestRunner::class)

@@ -13,11 +13,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeAccessKeyOutcome
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.NoHandle
+import uniffi.bae_bridge_sync.BridgeAccessKeyOutcome
 
 /**
  * Replacing the S3 key from the Sync page: the dialog shows each way the call ends, Cancel stops the check, and a

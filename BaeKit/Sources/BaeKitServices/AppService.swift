@@ -261,7 +261,7 @@ open class AppService: @unchecked Sendable, Observable {
     /// found that another installation uses this device's id and this copy
     /// is the one behind. Fails as cancelled when the library closes first.
     public func copyReset() async throws -> BridgeCopyReset {
-        try await appHandle.copyReset()
+        try await appHandle.sync().copyReset()
     }
 
     /// Report that a host UI screen was opened, as a typed telemetry event,

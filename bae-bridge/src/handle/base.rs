@@ -39,13 +39,6 @@ forward! { AppHandle: async this => {
             .map_err(BridgeError::from)
     }
 
-    /// Set S3 up as the library's storage, each step coven runs written into
-    /// `setup`'s stream when the app shows the setup.
-    fn save_sync_config(config_data: BridgeSaveSyncConfig, setup: Option<std::sync::Arc<crate::BridgeLibrarySetup>>) -> crate::types::BridgeStorageSetup {
-        let steps = crate::screens::SetupFeed::new(setup).steps();
-        this.save_storage(config_data, &steps).await
-    }
-
 } }
 
 #[cfg(test)]

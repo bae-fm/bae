@@ -2,8 +2,6 @@ package fm.bae.app.playback
 
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.UnmeteredOnlySubscription
-import uniffi.bae_bridge.UploadsPausedSubscription
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergePreview
 import uniffi.bae_bridge_people.BridgePersonPicture
@@ -42,11 +40,14 @@ import uniffi.bae_bridge_settings.MembersSubscription
 import uniffi.bae_bridge_settings.MembersViewSubscription
 import uniffi.bae_bridge_settings.OpenInviteSubscription
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_sync.UnmeteredOnlySubscription
+import uniffi.bae_bridge_sync.UploadsPausedSubscription
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.DownloadCountsSubscription
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
+import uniffi.bae_bridge_sync.NoHandle as SyncNoHandle
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
 /**
@@ -300,7 +301,7 @@ internal class FakeDownloadCountsSubscription : DownloadCountsSubscription(Trans
 }
 
 /** Whether files move only on unmetered networks: a pull waits until a test delivers or the app cancels. */
-internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(NoHandle) {
+internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(SyncNoHandle) {
     val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()
@@ -311,7 +312,7 @@ internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(NoHandl
 }
 
 /** Whether uploads are paused, which nothing delivers: each pull waits until cancelled. */
-internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(NoHandle) {
+internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(SyncNoHandle) {
     private val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()

@@ -14,26 +14,15 @@
 
 [crates.bae_bridge]
 every_build = [
-    "AppHandle.cancel_release_transition",
-    "AppHandle.copy_reset",
-    "AppHandle.dismiss_undone_storage_setup",
     "AppHandle.fetch_library_image_bytes",
     "AppHandle.fetch_release_image_bytes",
-    "AppHandle.get_uploads_paused",
     "AppHandle.picture_tile",
     "AppHandle.picture_tiles",
-    "AppHandle.reconnect_sync",
     "AppHandle.release_memory",
     "AppHandle.remove_library",
-    "AppHandle.retry_now",
-    "AppHandle.retry_outbox",
-    "AppHandle.save_sync_config",
-    "AppHandle.set_sync_paused",
-    "AppHandle.set_unmetered_only",
     "AppHandle.picked_tracks_in_order",
     "AppHandle.track_ids_between",
     "AppHandle.track_ids_of_choices",
-    "AppHandle.use_access_key",
     "BridgeDeviceReset.confirm",
     "BridgeHost.create_library",
     "BridgeHost.discard_unfinished_installation",
@@ -92,18 +81,9 @@ every_build = [
 ]
 
 'feature = "oauth-providers"' = [
-    "AppHandle.create_dropbox_shared_folder",
-    "AppHandle.create_onedrive_folder",
-    "AppHandle.dropbox_shared_folders",
-    "AppHandle.onedrive_folders",
-    "AppHandle.onedrive_root",
-    "AppHandle.setup_oauth_storage",
-    "AppHandle.sign_in",
-    "AppHandle.sign_in_again",
 ]
 
 'feature = "cloudkit"' = [
-    "AppHandle.use_cloudkit",
 ]
 
 [crates.bae_bridge_people]
@@ -536,4 +516,53 @@ every_build = []
     "InvalidCandidateImagesSubscription.next",
     "ScanningFoldersSubscription.cancel",
     "ScanningFoldersSubscription.next",
+]
+
+[crates.bae_bridge_sync]
+every_build = [
+    "BridgeStorageSetupStream.next",
+    "BridgeSync.cancel_release_transition",
+    "BridgeSync.copy_reset",
+    "BridgeSync.dismiss_undone_storage_setup",
+    "BridgeSync.get_uploads_paused",
+    "BridgeSync.reconnect_sync",
+    "BridgeSync.retry_now",
+    "BridgeSync.retry_outbox",
+    "BridgeSync.save_sync_config",
+    "BridgeSync.set_sync_paused",
+    "BridgeSync.set_unmetered_only",
+    "BridgeSync.use_access_key",
+    "MovingToThisDeviceLineSubscription.cancel",
+    "MovingToThisDeviceLineSubscription.next",
+    "PinningLineSubscription.cancel",
+    "PinningLineSubscription.next",
+    "StorageSetupFinishingSubscription.cancel",
+    "StorageSetupFinishingSubscription.next",
+    "SyncIndicatorSubscription.cancel",
+    "SyncIndicatorSubscription.next",
+    "SyncStatusSubscription.cancel",
+    "SyncStatusSubscription.next",
+    "SyncingSubscription.cancel",
+    "SyncingSubscription.next",
+    "UnmeteredOnlySubscription.cancel",
+    "UnmeteredOnlySubscription.next",
+    "UploadingLineSubscription.cancel",
+    "UploadingLineSubscription.next",
+    "UploadsPausedSubscription.cancel",
+    "UploadsPausedSubscription.next",
+]
+
+[crates.bae_bridge_sync.cfg]
+'feature = "oauth-providers"' = [
+    "BridgeSync.create_dropbox_shared_folder",
+    "BridgeSync.create_onedrive_folder",
+    "BridgeSync.dropbox_shared_folders",
+    "BridgeSync.onedrive_folders",
+    "BridgeSync.onedrive_root",
+    "BridgeSync.setup_oauth_storage",
+    "BridgeSync.sign_in",
+    "BridgeSync.sign_in_again",
+]
+'feature = "cloudkit"' = [
+    "BridgeSync.use_cloudkit",
 ]

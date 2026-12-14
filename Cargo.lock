@@ -923,6 +923,7 @@ dependencies = [
  "bae-bridge-search",
  "bae-bridge-settings",
  "bae-bridge-shared",
+ "bae-bridge-sync",
  "bae-bridge-transfers",
  "bae-catalogs",
  "bae-desktop-cfg",
@@ -1178,6 +1179,29 @@ dependencies = [
  "tracing",
  "uniffi",
  "url",
+]
+
+[[package]]
+name = "bae-bridge-sync"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-app-dir",
+ "bae-bridge-shared",
+ "bae-catalogs",
+ "bae-desktop-cfg",
+ "bae-diagnostics",
+ "bae-fragments-build",
+ "bae-mirror",
+ "bae-records",
+ "bae-store",
+ "bae-sync-status",
+ "bae-transfers",
+ "bae-util",
+ "bae-views",
+ "coven",
+ "tokio",
+ "uniffi",
 ]
 
 [[package]]

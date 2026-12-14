@@ -53,14 +53,14 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_sync.BridgeStorageSetup
+import uniffi.bae_bridge_sync.BridgeStorageSetupRun
 import java.time.Instant
 
 private val logger = BaeLogger("bae.SyncScreen")
@@ -89,13 +89,13 @@ private class SyncFixRunner(
     var error by mutableStateOf<DisplayError?>(null)
 
     /** Runs the reconnect a sign-in asks for, with its steps while it runs. */
-    val signIns = StorageSetupRunner(context, session, scope, onError = { error = it })
+    val signIns = StorageSetupRunner(session, scope, onError = { error = it })
 
     /** The S3 key dialog, which an S3 sign-in opens as Replace key does. */
     val keyReplacement =
         S3KeyReplacement(
             scope = scope,
-            useAccessKey = session.appHandle::useAccessKey,
+            useAccessKey = session.appHandle.syncArea::useAccessKey,
             display = session.errors::display,
         )
 
@@ -117,11 +117,11 @@ private class SyncFixRunner(
         val handle = session.appHandle
         when (fix) {
             BridgeSyncFix.RetryNow -> {
-                session.messages.startRetrySync(handle::retryNow)
+                session.messages.startRetrySync(handle.syncArea::retryNow)
             }
 
             BridgeSyncFix.Reconnect -> {
-                perform("reconnect sync") { handle.reconnectSync() }
+                perform("reconnect sync") { handle.syncArea.reconnectSync() }
             }
 
             BridgeSyncFix.CheckForUpdates -> {
@@ -188,14 +188,14 @@ private class SyncFixRunner(
             error = DisplayError(context.getString(R.string.oauth_unconfigured))
         } else {
             setUp("sign in to $provider again") { setup ->
-                providers.signInAgain(session.appHandle, setup)
+                providers.signInAgain(session.appHandle.syncArea, setup)
             }
         }
     }
 
     private fun setUp(
         operation: String,
-        setUp: suspend (setup: BridgeLibrarySetup) -> BridgeStorageSetup,
+        setUp: suspend (setup: BridgeStorageSetupRun) -> BridgeStorageSetup,
     ) {
         error = null
         scope.launch { signIns.run(operation, setUp) }
@@ -337,7 +337,7 @@ private fun UndoneSetupNotice(session: OpenLibrary) {
                             session.errors,
                             { error = it },
                         ) {
-                            session.appHandle.dismissUndoneStorageSetup(setup.operation)
+                            session.appHandle.syncArea.dismissUndoneStorageSetup(setup.operation)
                         }
                         dismissing = false
                     }

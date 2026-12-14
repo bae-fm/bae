@@ -35,7 +35,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_settings.BridgeRestoreCodeShare
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeMessage
@@ -45,6 +44,7 @@ import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncShown
 import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import java.time.Instant
 
 /** The Sync page runs its status's fix as the library's storage takes it. */

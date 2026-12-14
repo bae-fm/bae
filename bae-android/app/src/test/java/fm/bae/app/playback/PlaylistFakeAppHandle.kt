@@ -1,5 +1,6 @@
 package fm.bae.app.playback
 
+import fm.bae.app.OpenLibraryHandle
 import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgeInsertPlace
 import uniffi.bae_bridge_playlists.BridgePlaylists
@@ -15,7 +16,7 @@ import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeTrackList
 
 /** The bridge handle's playlist calls, which go to the [FakePlaylists] a test gives it. */
-internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
+internal abstract class PlaylistFakeAppHandle : OpenLibraryHandle {
     private val playlists = FakePlaylists()
 
     override fun playlists(): BridgePlaylists = playlists

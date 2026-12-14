@@ -58,6 +58,7 @@ PACKAGES = {
     "bae-bridge-search": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-settings": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-shared": ["any", "bazel", "cargo", "rs", "toml"],
+    "bae-bridge-sync": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-transfers": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-cast": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-catalogs": ["any", "bazel", "cargo", "json", "rs", "toml"],

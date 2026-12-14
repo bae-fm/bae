@@ -21,7 +21,7 @@ public struct SessionActions {
     public let leaveLibrary: () -> Void
     /// Sign in again to the open library's Dropbox or OneDrive, with the
     /// setup that shows its steps; nil in an edition with no providers.
-    public let signInAgain: ((BridgeLibrarySetup) async throws -> BridgeStorageSetup)?
+    public let signInAgain: ((BridgeStorageSetupRun) async throws -> BridgeStorageSetup)?
 
     public init(
         listLibraries: @escaping () async throws -> [BridgeLibrary],
@@ -30,7 +30,7 @@ public struct SessionActions {
         resetDevice: @escaping (BridgeDeviceReset) -> Void,
         restoreFromCode: @escaping () -> Void,
         leaveLibrary: @escaping () -> Void,
-        signInAgain: ((BridgeLibrarySetup) async throws -> BridgeStorageSetup)?
+        signInAgain: ((BridgeStorageSetupRun) async throws -> BridgeStorageSetup)?
     ) {
         self.listLibraries = listLibraries
         self.switchLibrary = switchLibrary

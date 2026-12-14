@@ -4,9 +4,6 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
-import uniffi.bae_bridge.BridgeSyncStatusSnapshot
-import uniffi.bae_bridge.BridgeUndoneStorageSetup
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
@@ -15,6 +12,9 @@ import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncShown
 import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
+import uniffi.bae_bridge_sync.BridgeUndoneStorageSetup
 
 class SyncStatusStoreTest {
     private val errors =

@@ -6,7 +6,7 @@ use bae_bridge_transfers::{BridgeTransfers, TransfersServices};
 use std::sync::PoisonError;
 use tracing::info;
 
-use crate::types::{BridgeList, BridgePagedList, BridgeSaveSyncConfig};
+use crate::types::{BridgeList, BridgePagedList};
 use bae_bridge_shared::{BridgeError, BridgeGallerySource};
 
 #[derive(uniffi::Object)]
@@ -40,7 +40,6 @@ mod live;
 mod memory;
 pub(crate) mod root;
 mod subscriptions;
-mod sync_status;
 
 /// The runtime every task of an open library runs on, and whether the library
 /// is still open on it. A library ends before its runtime does: closing the
@@ -264,6 +263,11 @@ impl AppHandle {
         )
     }
 
+    /// The open library's sync status and storage setup.
+    pub fn sync(&self) -> std::sync::Arc<bae_bridge_sync::BridgeSync> {
+        bae_bridge_sync::BridgeSync::new(self.library.clone(), self.runtime.clone())
+    }
+
     /// The open library's playlist lists and page, and the calls that change them.
     pub fn playlists(&self) -> std::sync::Arc<bae_bridge_playlists::BridgePlaylists> {
         bae_bridge_playlists::BridgePlaylists::new(self.library.clone(), self.runtime.clone())
@@ -298,21 +302,6 @@ impl AppHandle {
             session: Session(std::sync::Mutex::new(SessionState::Open { runtime, record })),
             host,
         }
-    }
-
-    /// Set S3 up as the library's storage, writing each step coven runs into
-    /// `steps`: the exported `save_sync_config` and the dev reset both set
-    /// storage up through it.
-    pub(crate) async fn save_storage(
-        &self,
-        config: BridgeSaveSyncConfig,
-        steps: &crate::screens::SetupSteps,
-    ) -> Result<crate::types::BridgeStorageSetup, BridgeError> {
-        Ok(self
-            .services
-            .save_s3_config(config.into_core()?, &|progress| steps.storage(progress))
-            .await
-            .map(crate::types::BridgeStorageSetup::from_core)?)
     }
 
     /// Closing the library, as its runtime runs it: the composition root's

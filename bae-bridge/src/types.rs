@@ -2,8 +2,7 @@ pub(crate) use bae_bridge_settings::BridgeSavePreset;
 use bae_bridge_shared::*;
 pub(crate) use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeAlbumSearchResult, BridgeArtistSummary, BridgeComposerSummary,
-    BridgeListedTrack, BridgeQueueWait, BridgeReleaseName, BridgeUploadQueueWait,
-    BridgeWorkSummary,
+    BridgeListedTrack, BridgeReleaseName, BridgeWorkSummary,
 };
 use url::Url;
 
@@ -32,19 +31,14 @@ mod library_playback;
 mod live_results;
 mod picture_tiles;
 mod pressing;
-mod storage;
-mod sync_activity;
 mod track_choice;
 
-pub use configuration::*;
 pub use events_and_transfers::*;
 pub use generated::*;
 pub use library_playback::*;
 pub use live_results::*;
 pub use picture_tiles::*;
 pub use pressing::*;
-pub use storage::*;
-pub use sync_activity::*;
 pub use track_choice::*;
 
 #[cfg(all(test, desktop))]

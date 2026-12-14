@@ -5,7 +5,7 @@ public final class Sync: Sendable, Observable {
     /// Connect an S3 bucket as this library's storage, registering this
     /// device under its name, each step written into the setup's stream.
     public let saveSyncConfig:
-        @Sendable (BridgeSaveSyncConfig, BridgeLibrarySetup) async throws ->
+        @Sendable (BridgeSaveSyncConfig, BridgeStorageSetupRun) async throws ->
             BridgeStorageSetup
     /// Check a new S3 key, its id then its secret, with the library's S3
     /// storage and, once the check passes, use it in place of the one the
@@ -73,7 +73,7 @@ public final class Sync: Sendable, Observable {
 
     public init(
         saveSyncConfig:
-            @escaping @Sendable (BridgeSaveSyncConfig, BridgeLibrarySetup)
+            @escaping @Sendable (BridgeSaveSyncConfig, BridgeStorageSetupRun)
             async throws -> BridgeStorageSetup = { _, _ in
                 throw StubError.notImplemented
             },
@@ -198,29 +198,28 @@ public final class Sync: Sendable, Observable {
 
     /// Makes each storage setup the app follows.
     private static func following(
-        _ host: BridgeHost,
+        _ sync: BridgeSync,
         _ bugReporter: any BridgeBugReporter
     ) -> @MainActor @Sendable () -> StorageSetupFollowing {
-        { StorageSetupFollowing(host: host, bugReporter: bugReporter) }
+        { StorageSetupFollowing(sync: sync, bugReporter: bugReporter) }
     }
 
     /// The production wiring over the open library's handle; a storage
-    /// setup's steps are pulled on `host`'s runtime, and its bugs go to
-    /// `bugReporter`. It has one closure for
-    /// each of the handle's calls, so it grows with them.
+    /// setup's bugs go to `bugReporter`. It has one closure for each of the
+    /// handle's calls, so it grows with them.
     public convenience init(
         handle: any AppHandleProtocol,
-        host: BridgeHost,
         bugReporter: any BridgeBugReporter
     ) {
         let settings = { @Sendable in handle.settings() }
+        let sync = handle.sync()
         self.init(
-            saveSyncConfig: Self.savingSyncConfig(handle),
-            useAccessKey: Self.usingAccessKey(handle),
-            followStorageSetup: Self.following(host, bugReporter),
-            cancelStorageSetup: { handle.cancelStorageSetup() },
+            saveSyncConfig: Self.savingSyncConfig(sync),
+            useAccessKey: Self.usingAccessKey(sync),
+            followStorageSetup: Self.following(sync, bugReporter),
+            cancelStorageSetup: { sync.cancelStorageSetup() },
             dismissUndoneStorageSetup: {
-                try await handle.dismissUndoneStorageSetup(operation: $0)
+                try await sync.dismissUndoneStorageSetup(operation: $0)
             },
             generateRestoreCode: { try await settings().generateRestoreCode() },
             addDevice: AddDeviceCalls(handle: handle),
@@ -254,13 +253,13 @@ public final class Sync: Sendable, Observable {
             },
             renameProfile: { try await settings().renameProfile(name: $0) },
             setAvatar: { try await settings().setAvatar(bytes: $0) },
-            retryOutbox: { try await handle.retryOutbox() },
+            retryOutbox: { try await sync.retryOutbox() },
             renameLibrary: { try await settings().renameLibrary(name: $0) },
             cancelReleaseTransition: {
-                try await handle.cancelReleaseTransition(releaseId: $0)
+                try await sync.cancelReleaseTransition(releaseId: $0)
             },
-            setSyncPaused: { try await handle.setSyncPaused(paused: $0) },
-            reconnectSync: { try await handle.reconnectSync() },
+            setSyncPaused: { try await sync.setSyncPaused(paused: $0) },
+            reconnectSync: { try await sync.reconnectSync() },
             setMaxConcurrentUploads: {
                 try await settings().setMaxConcurrentUploads(n: $0)
             },
@@ -273,25 +272,26 @@ public final class Sync: Sendable, Observable {
     #endif
 }
 
-/// The S3 storage's calls on the open library's handle.
+/// The S3 storage's calls on the open library's sync object.
 extension Sync {
     private static func savingSyncConfig(
-        _ handle: any AppHandleProtocol
+        _ sync: BridgeSync
     )
-        -> @Sendable (BridgeSaveSyncConfig, BridgeLibrarySetup) async throws ->
+        -> @Sendable (BridgeSaveSyncConfig, BridgeStorageSetupRun) async throws
+        ->
         BridgeStorageSetup
     {
-        { try await handle.saveSyncConfig(configData: $0, setup: $1) }
+        { try await sync.saveSyncConfig(configData: $0, setup: $1) }
     }
 
     private static func usingAccessKey(
-        _ handle: any AppHandleProtocol
+        _ sync: BridgeSync
     )
         -> @Sendable (String, String, BridgeCancellation) async throws ->
         BridgeAccessKeyOutcome
     {
         {
-            try await handle.useAccessKey(
+            try await sync.useAccessKey(
                 accessKeyId: $0,
                 secretAccessKey: $1,
                 cancellation: $2
@@ -323,8 +323,8 @@ public struct SyncNudges: Sendable {
 
     public init(handle: any AppHandleProtocol) {
         self.init(
-            triggerSync: { handle.triggerSync() },
-            retryNow: { try await handle.retryNow() }
+            triggerSync: { handle.sync().triggerSync() },
+            retryNow: { try await handle.sync().retryNow() }
         )
     }
 }

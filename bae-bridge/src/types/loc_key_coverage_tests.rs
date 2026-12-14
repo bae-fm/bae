@@ -19,6 +19,7 @@ use bae_bridge_playback::{
     BridgeCastReceiver, BridgePlaybackErrorReason, BridgeRendererKind,
 };
 use bae_bridge_settings::{bridge_provider_sign_out_key, BridgeProviderSignOut};
+use bae_bridge_sync::{bridge_sync_retry_outcome_key, BridgeSyncRetryOutcome};
 use bae_types::credit_role::part::{Instrument, Voice};
 use bae_types::credit_role::{CreditRoleKind, QualifierKind};
 

@@ -1,14 +1,15 @@
 package fm.bae.app.playback
 
-import fm.bae.app.OpenLibraryHandle
-import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeStorageFolder
-import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_sync.BridgeStorageFolder
+import uniffi.bae_bridge_sync.BridgeStorageSetup
+import uniffi.bae_bridge_sync.BridgeStorageSetupRun
+import uniffi.bae_bridge_sync.BridgeSync
+import uniffi.bae_bridge_sync.NoHandle
 
-/** The calls only the full edition's bridge has (its cloud provider sign-in), which no test fakes. */
-internal abstract class EditionFakeAppHandle : OpenLibraryHandle {
+/** The sync calls only the full edition's bridge has (its cloud provider sign-in), which no test fakes. */
+internal abstract class EditionFakeSync : BridgeSync(NoHandle) {
     override suspend fun createOnedriveFolder(
         parent: BridgeStorageLocation,
         name: String,
@@ -24,12 +25,12 @@ internal abstract class EditionFakeAppHandle : OpenLibraryHandle {
 
     override suspend fun setupOauthStorage(
         location: BridgeStorageLocation,
-        setup: BridgeLibrarySetup?,
+        setup: BridgeStorageSetupRun?,
     ): BridgeStorageSetup = unfaked("setupOauthStorage")
 
     override suspend fun signIn(provider: BridgeCloudProvider) {
         unfaked("signIn")
     }
 
-    override suspend fun signInAgain(setup: BridgeLibrarySetup?): BridgeStorageSetup = unfaked("signInAgain")
+    override suspend fun signInAgain(setup: BridgeStorageSetupRun?): BridgeStorageSetup = unfaked("signInAgain")
 }

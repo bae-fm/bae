@@ -21,24 +21,24 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     let started = super::super::tests::start_test_handle(runtime, library, root);
     let handle = started.handle().clone();
 
-    let paused = handle.subscribe_uploads_paused();
+    let paused = handle.sync().subscribe_uploads_paused();
     pull_until(&handle, || Box::pin(paused.clone().next()), |_| true);
-    let unmetered_only = handle.subscribe_unmetered_only();
+    let unmetered_only = handle.sync().subscribe_unmetered_only();
     assert!(!pull_until(&handle, || Box::pin(unmetered_only.clone().next()), |_| true));
-    handle.runtime.block_on(handle.clone().set_unmetered_only(true)).unwrap();
+    handle.runtime.block_on(handle.sync().set_unmetered_only(true)).unwrap();
     assert!(pull_until(&handle, || Box::pin(unmetered_only.clone().next()), |on| *on));
     let counts = handle.transfers().subscribe_download_counts();
     pull_until(&handle, || Box::pin(counts.clone().next()), |_| true);
-    let indicator = handle.subscribe_sync_indicator();
+    let indicator = handle.sync().subscribe_sync_indicator();
     let quiet = pull_until(&handle, || Box::pin(indicator.clone().next()), |_| true);
     assert!(!quiet.moving && !quiet.held, "{quiet:?}");
-    let uploading = handle.subscribe_uploading_line();
+    let uploading = handle.sync().subscribe_uploading_line();
     assert!(pull_until(&handle, || Box::pin(uploading.clone().next()), |_| true).is_none());
-    let pinning = handle.subscribe_pinning_line();
+    let pinning = handle.sync().subscribe_pinning_line();
     assert!(pull_until(&handle, || Box::pin(pinning.clone().next()), |_| true).is_none());
-    let moving = handle.subscribe_moving_to_this_device_line();
+    let moving = handle.sync().subscribe_moving_to_this_device_line();
     assert!(pull_until(&handle, || Box::pin(moving.clone().next()), |_| true).is_none());
-    let syncing = handle.subscribe_syncing();
+    let syncing = handle.sync().subscribe_syncing();
     pull_until(&handle, || Box::pin(syncing.clone().next()), |_| true);
     let people = handle.settings().subscribe_members_view();
     let alone = pull_until(&handle, || Box::pin(people.clone().next()), |_| true);
@@ -223,7 +223,7 @@ fn the_sync_status_follows_storage_being_set_up() {
     let started = super::super::tests::start_test_handle(runtime, library, root);
     let handle = started.handle().clone();
 
-    let status = handle.subscribe_sync_status();
+    let status = handle.sync().subscribe_sync_status();
     let unset = handle.runtime.block_on(status.clone().next()).unwrap();
     assert_eq!(unset.shown.status, bae_bridge_shared::BridgeSyncStatusWord::NotSynced, "{unset:?}");
 
@@ -235,7 +235,7 @@ fn the_sync_status_follows_storage_being_set_up() {
     pull_until(
         &handle,
         || Box::pin(status.clone().next()),
-        |status: &crate::types::BridgeSyncStatusSnapshot| {
+        |status: &bae_bridge_sync::BridgeSyncStatusSnapshot| {
             status.shown.status != bae_bridge_shared::BridgeSyncStatusWord::NotSynced
         },
     );

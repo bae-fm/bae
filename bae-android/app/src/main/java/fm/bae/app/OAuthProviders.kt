@@ -1,9 +1,9 @@
 package fm.bae.app
 
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeHost
-import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeStorageSetup
+import uniffi.bae_bridge_sync.BridgeStorageSetup
+import uniffi.bae_bridge_sync.BridgeStorageSetupRun
+import uniffi.bae_bridge_sync.BridgeSyncInterface
 
 /**
  * Sign-in to the account providers (Dropbox, OneDrive), named without
@@ -28,7 +28,7 @@ interface OAuthProviders {
      * access its location needs, and reconnect that location, each step written into [setup]'s stream.
      */
     suspend fun signInAgain(
-        handle: AppHandleInterface,
-        setup: BridgeLibrarySetup,
+        sync: BridgeSyncInterface,
+        setup: BridgeStorageSetupRun,
     ): BridgeStorageSetup
 }

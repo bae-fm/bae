@@ -14,8 +14,8 @@ import fm.bae.app.ui.sync.activityProblems
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeDownloadQueueActivity
-import uniffi.bae_bridge.BridgeTransferBatch
+import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeTransferBatch
 
 /** The component shots of `AndroidActivity`, one for each row of its preview. */
 class AndroidActivityShots : BaeBoardShot() {

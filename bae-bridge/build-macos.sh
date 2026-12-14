@@ -164,6 +164,7 @@ INSTALLED_ALBUMS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_albums_macos.swif
 INSTALLED_TRANSFERS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_transfers_macos.swift"
 INSTALLED_SEARCH_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_search_macos.swift"
 INSTALLED_SETTINGS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_settings_macos.swift"
+INSTALLED_SYNC_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_sync_macos.swift"
 # The module map that lists every component's header.
 MODULE_MAP="bae-bridge/bae_bridgeFFI.modulemap"
 XCFRAMEWORK="BaeKit/Frameworks/BaeBridgeFFI.xcframework"
@@ -182,6 +183,7 @@ ALBUMS_UNIFFI_CONFIG="bae-bridge-albums/uniffi.toml"
 TRANSFERS_UNIFFI_CONFIG="bae-bridge-transfers/uniffi.toml"
 SEARCH_UNIFFI_CONFIG="bae-bridge-search/uniffi.toml"
 SETTINGS_UNIFFI_CONFIG="bae-bridge-settings/uniffi.toml"
+SYNC_UNIFFI_CONFIG="bae-bridge-sync/uniffi.toml"
 CANCELLABLE_GROUPS="bae-bridge/swift-cancellable.toml"
 CANCELLABLE_TOOL="bae-bridge/swift-cancellable.py"
 INSTALL_BINDINGS="bae-bridge/install-swift-bindings.sh"
@@ -210,6 +212,7 @@ else
        [[ "$TRANSFERS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$SEARCH_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$SETTINGS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
+       [[ "$SYNC_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$MODULE_MAP" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$CANCELLABLE_GROUPS" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$CANCELLABLE_TOOL" -nt "$COMPLETION_STAMP" ]] ||
@@ -227,6 +230,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfers.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_search.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_settings.swift" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_sync.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_sharedFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_editingFFI.h" ]] ||
@@ -238,6 +242,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfersFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_searchFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_settingsFFI.h" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_syncFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" ]] ||
        [[ ! -f "$INSTALLED_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SHARED_BINDINGS" ]] ||
@@ -250,6 +255,7 @@ else
        [[ ! -f "$INSTALLED_TRANSFERS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SEARCH_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SETTINGS_BINDINGS" ]] ||
+       [[ ! -f "$INSTALLED_SYNC_BINDINGS" ]] ||
        ! "$PYTHON" "$XCFRAMEWORK_TOOL" has macos "$XCFRAMEWORK"; then
         NEEDS_GENERATION=1
     fi
@@ -288,6 +294,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
         "$GENERATED_BINDINGS/bae_bridge_albumsFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_settingsFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_transfersFFI.h" \
+        "$GENERATED_BINDINGS/bae_bridge_syncFFI.h" \
         "$GENERATED_BINDINGS/headers/"
     cp "$MODULE_MAP" "$GENERATED_BINDINGS/headers/module.modulemap"
 

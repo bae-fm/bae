@@ -13,14 +13,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
-import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeHost
-import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeOAuthClients
 import uniffi.bae_bridge.BridgeOAuthPresentationException
 import uniffi.bae_bridge.BridgeOAuthRedirects
-import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge.OAuthPresenterCallback
+import uniffi.bae_bridge_sync.BridgeStorageSetup
+import uniffi.bae_bridge_sync.BridgeStorageSetupRun
+import uniffi.bae_bridge_sync.BridgeSyncInterface
 import java.io.FileNotFoundException
 import java.io.IOException
 
@@ -83,9 +83,9 @@ class OAuthSignIn private constructor(
         }
 
     override suspend fun signInAgain(
-        handle: AppHandleInterface,
-        setup: BridgeLibrarySetup,
-    ): BridgeStorageSetup = handle.signInAgain(setup)
+        sync: BridgeSyncInterface,
+        setup: BridgeStorageSetupRun,
+    ): BridgeStorageSetup = sync.signInAgain(setup)
 
     companion object {
         /**

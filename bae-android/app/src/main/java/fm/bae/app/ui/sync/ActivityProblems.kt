@@ -3,7 +3,7 @@ package fm.bae.app.ui.sync
 import fm.bae.app.DisplayError
 import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
-import uniffi.bae_bridge.BridgeSyncIndicator
+import uniffi.bae_bridge_sync.BridgeSyncIndicator
 
 /**
  * The problems the Activity sheet lists, in the order it lists them: [listed] is every one there is,

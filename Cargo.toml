@@ -13,6 +13,7 @@ members = [
     "bae-bridge-albums",
     "bae-bridge-search",
     "bae-bridge-settings",
+    "bae-bridge-sync",
     "bae-bridge-shared",
     "bae-bridge-transfers",
     "bae-catalogs",
@@ -130,6 +131,7 @@ bae-bridge-albums = { path = "bae-bridge-albums" }
 bae-bridge-transfers = { path = "bae-bridge-transfers" }
 bae-bridge-search = { path = "bae-bridge-search" }
 bae-bridge-settings = { path = "bae-bridge-settings" }
+bae-bridge-sync = { path = "bae-bridge-sync" }
 bae-bridge-shared = { path = "bae-bridge-shared" }
 bae-desktop-cfg = { path = "bae-desktop-cfg" }
 bae-fragments-build = { path = "bae-fragments-build" }

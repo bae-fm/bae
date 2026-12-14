@@ -23,10 +23,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 
 /**
  * Unpin on a pinned release asks first while "Ask before unpinning" is on, and unpins at once while

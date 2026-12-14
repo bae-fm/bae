@@ -2,7 +2,7 @@ package fm.bae.app
 
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeSaveSyncConfig
+import uniffi.bae_bridge_sync.BridgeSaveSyncConfig
 
 /** The S3 key every test library's storage and every invite to it carry. */
 internal const val TEST_ACCESS_KEY = "test-access"
@@ -23,7 +23,7 @@ internal suspend fun createLibraryOnMemoryStorage(
     host.createLibrary(name, creator, device, BridgeLibrarySetup(host)).use { library ->
         val handle = library.open(false)
         try {
-            handle.saveSyncConfig(
+            handle.sync().saveSyncConfig(
                 BridgeSaveSyncConfig(
                     bucket = bucket,
                     region = "us-east-1",

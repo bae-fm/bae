@@ -57,6 +57,7 @@ PLAYLISTS_ROOT = "bae-bridge-playlists/src"
 SEARCH_ROOT = "bae-bridge-search/src"
 SETTINGS_ROOT = "bae-bridge-settings/src"
 TRANSFERS_ROOT = "bae-bridge-transfers/src"
+SYNC_ROOT = "bae-bridge-sync/src"
 BRIDGE_ROOTS = (
     BRIDGE_ROOT,
     SHARED_ROOT,
@@ -69,6 +70,7 @@ BRIDGE_ROOTS = (
     ALBUMS_ROOT,
     SETTINGS_ROOT,
     TRANSFERS_ROOT,
+    SYNC_ROOT,
 )
 # The screens modules: the bridge's, and the shared crate's, whose macros
 # declare the pull objects.

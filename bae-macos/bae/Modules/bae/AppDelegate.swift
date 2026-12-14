@@ -630,7 +630,7 @@ extension AppDelegate {
                     )
                     self.bugReports
                         .report(
-                            operation: "AppHandle.copyReset",
+                            operation: "BridgeSync.copyReset",
                             detail: detail
                         )
                 }

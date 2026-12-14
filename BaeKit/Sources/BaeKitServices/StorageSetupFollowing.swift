@@ -10,7 +10,7 @@ private let logger = Logger.bae("StorageSetupFollowing")
 /// setup call is handed, its steps, for the view that draws them each display
 /// frame, and whether it is past its point of no return, pulled as that
 /// changes. Make one for each call; it stops reading once it is released. Its
-/// stream and its pulls run on `host`'s runtime.
+/// stream and its pulls run on the library's runtime.
 @MainActor
 @Observable
 public final class StorageSetupFollowing {
@@ -20,7 +20,7 @@ public final class StorageSetupFollowing {
     public private(set) var finishing = false
     /// The setup the call is handed.
     @ObservationIgnored
-    public let setup: BridgeLibrarySetup
+    public let setup: BridgeStorageSetupRun
     @ObservationIgnored
     public let steps: LatestSource<BridgeStorageSetupProgress>
     /// What feeds `steps`; nil for a staged setup, which nothing feeds.
@@ -32,18 +32,18 @@ public final class StorageSetupFollowing {
         ScreenSubscription<StorageSetupFinishingSubscription>?
 
     public convenience init(
-        host: BridgeHost,
+        sync: BridgeSync,
         bugReporter: any BridgeBugReporter
     ) {
         self.init(
-            setup: BridgeLibrarySetup(host: host),
+            setup: sync.newStorageSetupRun(),
             bugReporter: bugReporter
         )
     }
 
     /// Follow `setup`, made for this one call.
     public init(
-        setup: BridgeLibrarySetup,
+        setup: BridgeStorageSetupRun,
         bugReporter: any BridgeBugReporter
     ) {
         self.setup = setup
@@ -77,7 +77,9 @@ public final class StorageSetupFollowing {
             staging progress: BridgeStorageSetupProgress,
             finishing: Bool
         ) {
-            setup = BridgeLibrarySetup(noHandle: BridgeLibrarySetup.NoHandle())
+            setup = BridgeStorageSetupRun(
+                noHandle: BridgeStorageSetupRun.NoHandle()
+            )
             steps = LatestStream.storageSetupProgress(holding: progress).only
             feed = nil
             self.finishing = finishing

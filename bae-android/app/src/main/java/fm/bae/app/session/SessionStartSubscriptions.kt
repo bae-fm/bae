@@ -54,7 +54,11 @@ class SessionStartSubscriptions(
                         .subscribeDownloadCounts()
                         .let { pulled(it::next, it::cancel) }
                         .start(),
-                unmeteredOnly = handle.subscribeUnmeteredOnly().let { pulled(it::next, it::cancel) }.start(),
+                unmeteredOnly =
+                    handle.syncArea
+                        .subscribeUnmeteredOnly()
+                        .let { pulled(it::next, it::cancel) }
+                        .start(),
             )
     }
 }

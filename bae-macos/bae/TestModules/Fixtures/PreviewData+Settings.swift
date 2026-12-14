@@ -200,8 +200,14 @@ extension PreviewData {
         Sync(
             followStorageSetup: {
                 StorageSetupFollowing(
-                    host: BaeHost.inTemporaryFolder(),
-                    bugReporter: CoreBugReporter()
+                    staging: BridgeStorageSetupProgress(
+                        step: .connecting,
+                        key: "core.library.storage_setup_step.connecting",
+                        done: 0,
+                        total: 1,
+                        fraction: nil
+                    ),
+                    finishing: false
                 )
             },
             generateRestoreCode: { restoreCodeShare },

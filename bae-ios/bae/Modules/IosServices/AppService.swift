@@ -27,7 +27,7 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     private var actions: SessionActions?
     /// Sign in again to the library's Dropbox or OneDrive, with the setup
     /// that shows its steps; nil in an edition with no providers.
-    public let signInAgain: ((BridgeLibrarySetup) async throws -> BridgeStorageSetup)?
+    public let signInAgain: ((BridgeStorageSetupRun) async throws -> BridgeStorageSetup)?
 
     // This is the composition root: every retained capability is constructed
     // here and assigned directly to its owner before the superclass starts.
@@ -71,14 +71,14 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
                 confirmAdded: { messages.showAdded($0) }
             ),
             imageStore: ImageStore(handle: appHandle),
-            sync: Sync(handle: appHandle, host: host, bugReporter: bugReports),
+            sync: Sync(handle: appHandle, bugReporter: bugReports),
             downloads: Downloads(handle: appHandle),
             cast: cast,
             castStart: CastStart(cast: cast, report: { messages.show($0) })
         )
         self.messages = messages
         #if BAE_OAUTH_PROVIDERS
-        signInAgain = { try await appHandle.signInAgain(setup: $0) }
+        signInAgain = { try await appHandle.sync().signInAgain(setup: $0) }
         #else
         signInAgain = nil
         #endif

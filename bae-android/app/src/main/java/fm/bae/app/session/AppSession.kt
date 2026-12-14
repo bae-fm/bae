@@ -186,7 +186,7 @@ class OpenLibrary(
             )
         screenSubscriptions +=
             ScreenSubscription(
-                appHandle.subscribeSyncStatus().let { pulled(it::next, it::cancel) },
+                appHandle.syncArea.subscribeSyncStatus().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { value -> stores.syncStatus.apply(value, runtime.errors) },
                 onError = { error -> subscriptionFailed("sync status", error)?.let { stores.syncStatus.fail() } },
@@ -226,28 +226,28 @@ class OpenLibrary(
         val activity = stores.syncActivity
         screenSubscriptions +=
             ScreenSubscription(
-                appHandle.subscribeSyncIndicator().let { pulled(it::next, it::cancel) },
+                appHandle.syncArea.subscribeSyncIndicator().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = activity::applyIndicator,
                 onError = { error -> failedActivityRead("sync indicator", SyncActivityStore.Read.INDICATOR, error) },
             )
         screenSubscriptions +=
             ScreenSubscription(
-                appHandle.subscribeSyncing().let { pulled(it::next, it::cancel) },
+                appHandle.syncArea.subscribeSyncing().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { activity.applySyncing(it.syncing) },
                 onError = { error -> failedActivityRead("syncing", SyncActivityStore.Read.SYNCING, error) },
             )
         screenSubscriptions +=
             ScreenSubscription(
-                appHandle.subscribeUploadingLine().let { pulled(it::next, it::cancel) },
+                appHandle.syncArea.subscribeUploadingLine().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = activity::applyUploads,
                 onError = { error -> failedActivityRead("Uploading line", SyncActivityStore.Read.UPLOADS, error) },
             )
         screenSubscriptions +=
             ScreenSubscription(
-                appHandle.subscribePinningLine().let { pulled(it::next, it::cancel) },
+                appHandle.syncArea.subscribePinningLine().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = activity::applyPins,
                 onError = { error -> failedActivityRead("Pinning line", SyncActivityStore.Read.PINS, error) },

@@ -609,60 +609,23 @@ private final class SilentTransfers: BridgeTransfers, @unchecked Sendable {
     }
 }
 
-/// A handle-less `AppHandle` that answers the reads the macOS `AppService`
-/// constructor and its subscriptions make, so a test can build the real
-/// service without a live core.
-private final class FakeAppHandle: AppHandle, @unchecked Sendable {
-    private let player = FakePlayback()
-    private let syncStatus = FakeSyncStatus()
-    private let syncIndicator = FakeSyncIndicator()
-    private let uploadingLine = FakeUploadingLine()
-    let fakeSettings = FakeSettings()
-
-    func deliverSyncIndicator(_ indicator: BridgeSyncIndicator) {
-        syncIndicator.values.deliver(indicator)
-    }
-
-    func deliverUploadingLine(_ line: BridgeUploadQueueActivity?) {
-        uploadingLine.values.deliver(line)
-    }
-
-    func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
-        syncStatus.values.deliver(status)
-    }
-
-    func failSyncStatusRead(_ error: BridgeError) {
-        syncStatus.values.fail(error)
-    }
+/// The sync calls of a `FakeAppHandle`, answering the reads the macOS
+/// `AppService` opens.
+private final class FakeSync: BridgeSync, @unchecked Sendable {
+    let syncStatus = FakeSyncStatus()
+    let syncIndicator = FakeSyncIndicator()
+    let uploadingLine = FakeUploadingLine()
 
     init() {
-        super.init(noHandle: AppHandle.NoHandle())
+        super.init(noHandle: BridgeSync.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         super.init(unsafeFromHandle: handle)
     }
 
-    override func settings() -> BridgeSettings { fakeSettings }
-
-    override func playback() -> BridgePlayback {
-        player
-    }
-
     override func subscribeSyncStatus() -> SyncStatusSubscription {
         syncStatus
-    }
-
-    override func `import`() -> BridgeImport {
-        UntouchedImport()
-    }
-
-    override func transfers() -> BridgeTransfers {
-        SilentTransfers()
-    }
-
-    override func feedActivityBars() -> FastValueStream {
-        NoopFastValueStream()
     }
 
     override func subscribeSyncIndicator() -> SyncIndicatorSubscription {
@@ -689,6 +652,61 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     override func subscribeUploadsPaused() -> UploadsPausedSubscription {
         SilentUploadsPaused()
+    }
+}
+
+/// A handle-less `AppHandle` that answers the reads the macOS `AppService`
+/// constructor and its subscriptions make, so a test can build the real
+/// service without a live core.
+private final class FakeAppHandle: AppHandle, @unchecked Sendable {
+    private let player = FakePlayback()
+    private let syncCalls = FakeSync()
+    let fakeSettings = FakeSettings()
+
+    func deliverSyncIndicator(_ indicator: BridgeSyncIndicator) {
+        syncCalls.syncIndicator.values.deliver(indicator)
+    }
+
+    func deliverUploadingLine(_ line: BridgeUploadQueueActivity?) {
+        syncCalls.uploadingLine.values.deliver(line)
+    }
+
+    func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
+        syncCalls.syncStatus.values.deliver(status)
+    }
+
+    func failSyncStatusRead(_ error: BridgeError) {
+        syncCalls.syncStatus.values.fail(error)
+    }
+
+    init() {
+        super.init(noHandle: AppHandle.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func settings() -> BridgeSettings { fakeSettings }
+
+    override func sync() -> BridgeSync {
+        syncCalls
+    }
+
+    override func playback() -> BridgePlayback {
+        player
+    }
+
+    override func `import`() -> BridgeImport {
+        UntouchedImport()
+    }
+
+    override func transfers() -> BridgeTransfers {
+        SilentTransfers()
+    }
+
+    override func feedActivityBars() -> FastValueStream {
+        NoopFastValueStream()
     }
 
     func deliverPlayback(_ value: BridgePlaybackValues) {

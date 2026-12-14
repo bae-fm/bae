@@ -92,8 +92,8 @@ internal class OtherDevice(
     private fun answerJoinRequest(answer: suspend (BridgeJoinRequest) -> Unit) =
         waiting {
             // The request is in storage; sync now, so this device sees it without waiting out its sync interval.
-            handle.triggerSync()
             val reads = handle.settings().subscribeWaitingJoinRequest(emptyList())
+            handle.sync().triggerSync()
             try {
                 while (true) {
                     val shown = reads.next()?.shown

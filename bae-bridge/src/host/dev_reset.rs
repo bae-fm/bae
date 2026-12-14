@@ -160,7 +160,7 @@ impl BridgeHost {
         tracing::info!("dev reset: connecting S3 storage");
         // Coven's steps go to the reset's own stream; the first line stays
         // Connecting storage until coven reports its first.
-        app.save_storage(profile.sync_config, steps).await?;
+        app.sync().save_storage(profile.sync_config, &|progress| steps.storage(progress)).await?;
 
         tracing::info!("dev reset: saving the Discogs key");
         match settings.save_discogs_token(profile.discogs_token).await? {

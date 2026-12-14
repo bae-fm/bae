@@ -70,7 +70,7 @@ final class StorageSetupRun {
     func start(
         _ following: StorageSetupFollowing,
         operation:
-            @escaping (BridgeLibrarySetup) async throws -> BridgeStorageSetup,
+            @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup,
         onConnected: @escaping (BridgeStorageSetup) -> Void,
         onFailed: @escaping (any Error) -> Void
     ) {

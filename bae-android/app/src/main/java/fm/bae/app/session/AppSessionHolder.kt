@@ -43,7 +43,6 @@ import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeClosingProgress
-import uniffi.bae_bridge.BridgeCopyReset
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
@@ -66,6 +65,7 @@ import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeSetupProgress
+import uniffi.bae_bridge_sync.BridgeCopyReset
 
 private const val TAG = "bae.AppSessionHolder"
 private val logger = BaeLogger(TAG)
@@ -978,7 +978,7 @@ object AppSessionHolder {
         sessionScope.launch {
             val reset =
                 try {
-                    handle.copyReset()
+                    handle.sync().copyReset()
                 } catch (e: BridgeException.Cancelled) {
                     logger.debug("the wait for a copy reset of $libraryId ended because its library closed", e)
                     return@launch

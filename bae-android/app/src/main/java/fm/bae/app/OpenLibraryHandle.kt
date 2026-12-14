@@ -7,6 +7,7 @@ import uniffi.bae_bridge_people.BridgePeopleInterface
 import uniffi.bae_bridge_playback.BridgePlaybackInterface
 import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 import uniffi.bae_bridge_settings.BridgeSettingsInterface
+import uniffi.bae_bridge_sync.BridgeSyncInterface
 import uniffi.bae_bridge_transfers.BridgeTransfersInterface
 
 /**
@@ -22,6 +23,7 @@ interface OpenLibraryHandle :
     val playlistsArea: BridgePlaylistsInterface get() = playlists()
     val settingsArea: BridgeSettingsInterface get() = settings()
     val transfersArea: BridgeTransfersInterface get() = transfers()
+    val syncArea: BridgeSyncInterface get() = sync()
 }
 
 /** The bridge's own [AppHandle] as the [OpenLibraryHandle] an open library owns. */

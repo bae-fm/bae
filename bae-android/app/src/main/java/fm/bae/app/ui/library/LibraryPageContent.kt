@@ -66,7 +66,7 @@ internal fun LibraryPageContent(
         refreshing = true
         refreshScope.launch {
             try {
-                session.messages.retrySync { answers.whileAnswering { session.appHandle.retryNow() } }
+                session.messages.retrySync { answers.whileAnswering { session.appHandle.syncArea.retryNow() } }
             } finally {
                 refreshing = false
             }

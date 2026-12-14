@@ -19,10 +19,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 
 /**
  * What the person did shows its failure as a snackbar whose Retry runs it

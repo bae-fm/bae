@@ -2,7 +2,7 @@
 //! apps' reads give them.
 
 use super::*;
-use crate::types::{
+use crate::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeTransferBatch,
     BridgeUploadQueueActivity,
 };

@@ -26,6 +26,7 @@ import uniffi.bae_bridge_settings.BridgeStoreKeyState
 import uniffi.bae_bridge_settings.MemberSubscription
 import uniffi.bae_bridge_settings.OpenInviteSubscription
 import uniffi.bae_bridge_shared.BridgePreviewTarget
+import uniffi.bae_bridge_sync.BridgeSyncInterface
 import uniffi.bae_bridge_transfers.BridgeTransfersInterface
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -268,6 +269,14 @@ class BridgeCallsInFlight {
                 arrayOf(BridgeTransfersInterface::class.java),
                 CountingCalls(handle.transfersArea),
             ) as BridgeTransfersInterface
+        }
+
+        override val syncArea: BridgeSyncInterface by lazy {
+            Proxy.newProxyInstance(
+                BridgeSyncInterface::class.java.classLoader,
+                arrayOf(BridgeSyncInterface::class.java),
+                CountingCalls(handle.syncArea),
+            ) as BridgeSyncInterface
         }
 
         override val settingsArea: BridgeSettingsInterface by lazy {

@@ -8,23 +8,19 @@ import uniffi.bae_bridge.BridgeAccessKeyOutcome
 import uniffi.bae_bridge.BridgeCopyReset
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval
-import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgePictureTiles
-import uniffi.bae_bridge.BridgeSaveSyncConfig
 import uniffi.bae_bridge.BridgeSetupCancellation
-import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTrackChoice
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
-import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeTrack
@@ -43,6 +39,7 @@ import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
+import uniffi.bae_bridge_sync.BridgeSync
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
@@ -92,37 +89,24 @@ internal open class FakeAppHandle(
     /** Closing the fake releases nothing. */
     override fun close() {}
 
+    private val syncCalls = FakeSync()
+
+    override fun sync(): BridgeSync = syncCalls
+
     /** The sync status the handle answers, which a test delivers to. */
-    val syncStatus = FakeSyncStatusSubscription()
+    val syncStatus: FakeSyncStatusSubscription get() = syncCalls.syncStatus
 
-    override fun subscribeSyncStatus() = syncStatus
+    val syncIndicator: FakeSyncIndicatorSubscription get() = syncCalls.syncIndicator
 
-    val syncIndicator = FakeSyncIndicatorSubscription()
-    val uploadingLine = FakeUploadingLineSubscription()
+    val uploadingLine: FakeUploadingLineSubscription get() = syncCalls.uploadingLine
 
-    override fun subscribeSyncIndicator() = syncIndicator
-
-    override fun subscribeSyncing() = FakeSyncingSubscription()
-
-    override fun subscribeUploadingLine() = uploadingLine
-
-    override fun subscribePinningLine() = FakePinningLineSubscription()
-
-    override fun subscribeMovingToThisDeviceLine(): MovingToThisDeviceLineSubscription = unfaked("subscribeMovingToThisDeviceLine")
+    /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
+    val unmeteredOnly: FakeUnmeteredOnlySubscription get() = syncCalls.unmeteredOnly
 
     /** The download counts the transfers area answers, which a test delivers to. */
     val downloadCounts = FakeDownloadCountsSubscription()
 
-    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
-
-    /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
-    val unmeteredOnly = FakeUnmeteredOnlySubscription()
-
-    override fun subscribeUnmeteredOnly() = unmeteredOnly
-
     override fun feedActivityBars(): FastValueStream = FakeFastValueStream()
-
-    override fun triggerSync() {}
 
     override suspend fun fetchLibraryImageBytes(
         image: BridgeImageRef,
@@ -204,11 +188,6 @@ internal open class FakeAppHandle(
         groupByArtist: Boolean,
     ): List<String> = unfaked("trackIdsOfChoices")
 
-    override suspend fun saveSyncConfig(
-        configData: BridgeSaveSyncConfig,
-        setup: BridgeLibrarySetup?,
-    ): BridgeStorageSetup = unfaked("saveSyncConfig")
-
     override suspend fun fetchReleaseImageBytes(
         releaseId: String,
         source: BridgeGallerySource,
@@ -225,16 +204,6 @@ internal open class FakeAppHandle(
     ): ByteArray = unfaked("pictureTile")
 
     override suspend fun removeLibrary(closing: BridgeLibraryClosing?): BridgeLibraryRemoval = unfaked("removeLibrary")
-
-    override suspend fun cancelReleaseTransition(releaseId: String) {
-        unfaked("cancelReleaseTransition")
-    }
-
-    override suspend fun getUploadsPaused(): Boolean = unfaked("getUploadsPaused")
-
-    override suspend fun reconnectSync() {
-        unfaked("reconnectSync")
-    }
 
     override suspend fun releaseMemory() {
         unfaked("releaseMemory")

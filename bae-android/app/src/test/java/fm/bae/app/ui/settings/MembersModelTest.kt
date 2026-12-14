@@ -15,7 +15,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_settings.BridgeAdminChange
 import uniffi.bae_bridge_settings.BridgeAdminChangeKind
@@ -36,6 +35,7 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeSharingRefusal
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 
 /**
  * A failed read of the library's people ends the spinner with the failure, and

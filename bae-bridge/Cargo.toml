@@ -41,6 +41,7 @@ bae-bridge-albums = { workspace = true }
 bae-bridge-transfers = { workspace = true }
 bae-bridge-search = { workspace = true }
 bae-bridge-settings = { workspace = true }
+bae-bridge-sync = { workspace = true }
 # The library's records and the store the bridge mirrors.
 bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
@@ -145,8 +146,12 @@ default = []
 # Enables the OAuth cloud-provider surface (sign-in + the desktop/host OAuth
 # flows) via bae-app-base/coven. Off by default → the baeium build; the bae
 # build turns it on.
-oauth-providers = ["bae-app-base/oauth-providers", "bae-bridge-shared/oauth-providers"]
-cloudkit = []
+oauth-providers = [
+    "bae-app-base/oauth-providers",
+    "bae-bridge-shared/oauth-providers",
+    "bae-bridge-sync/oauth-providers",
+]
+cloudkit = ["bae-bridge-sync/cloudkit"]
 # The exports for casting to network receivers: the device picker and the
 # session. Off by default; every shipping platform turns it on.
 cast = ["bae-bridge-shared/cast", "bae-bridge-playback/cast"]

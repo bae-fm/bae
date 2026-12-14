@@ -49,7 +49,7 @@ public final class StorageReconnection {
         sync: Sync,
         after notification: Notification.Name? = nil,
         _ operation:
-            @escaping (BridgeLibrarySetup) async throws -> BridgeStorageSetup
+            @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup
     ) {
         guard !isRunning else {
             logger.debug("A reconnect already runs")

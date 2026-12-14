@@ -47,3 +47,7 @@ pub(crate) fn subscribe_sync_status(
         })
     })
 }
+
+#[cfg(test)]
+#[path = "sync_status_tests.rs"]
+mod tests;

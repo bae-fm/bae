@@ -26,8 +26,8 @@ import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeDownloadQueueActivity
-import uniffi.bae_bridge.BridgeUploadQueueActivity
+import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
 
 /** What the Transfers section lists: each line is its own read, and a line shows while its read has a row. */
 data class TransferLines(

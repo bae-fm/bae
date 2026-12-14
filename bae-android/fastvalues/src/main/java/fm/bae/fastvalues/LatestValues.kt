@@ -24,6 +24,8 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeSetupProgress
 import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
+import uniffi.bae_bridge_sync.BridgeStorageSetupRun
+import uniffi.bae_bridge_sync.BridgeStorageSetupStream
 import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 import uniffi.bae_bridge_transfers.BridgeTransfersFastValue
 import uniffi.bae_bridge_transfers.TransfersFastValueStream
@@ -53,6 +55,8 @@ internal fun FastValueStream.pulls() = FastPulls({ next().map { it.key to it.val
 internal fun TrackBufferedStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 internal fun TransfersFastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
+
+internal fun BridgeStorageSetupStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 /**
  * The values of each key of one fast stream, handed to the Views that draw a
@@ -184,9 +188,7 @@ class LatestStream<V : Any> private constructor(
 
         /** How far a storage setup has come, while it runs a step; a shot's holds [value], fed by nothing. */
         fun storageSetupProgress(value: BridgeStorageSetupProgress? = null): LatestStream<BridgeStorageSetupProgress> =
-            LatestStream(value?.let { mapOf(ONLY_KEY to it) }) {
-                (it as? BridgeFastValue.StorageSetupProgress)?.progress
-            }
+            LatestStream(value?.let { mapOf(ONLY_KEY to it) }) { it as? BridgeStorageSetupProgress }
 
         /** The step a library's close runs, while it runs one; a shot's holds [value], fed by nothing. */
         fun closingSteps(value: BridgeClosingProgress? = null): LatestStream<BridgeClosingProgress> =
@@ -243,7 +245,7 @@ fun LatestStream<BridgeSetupProgress>.feed(
 /** Fill with the steps of the storage setup [setup] is handed to. */
 @JvmName("feedStorageSetupProgress")
 fun LatestStream<BridgeStorageSetupProgress>.feed(
-    setup: BridgeLibrarySetup,
+    setup: BridgeStorageSetupRun,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
 ): LatestFeed = fed(scope, reportBug) { setup.feedSetupSteps().pulls() }

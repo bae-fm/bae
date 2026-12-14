@@ -8,9 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeDownloadQueueActivity
-import uniffi.bae_bridge.BridgeSyncIndicator
-import uniffi.bae_bridge.BridgeUploadQueueActivity
+import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeSyncIndicator
+import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
 
 /**
  * What sync is doing on this device, as core reports it: the top bar's Activity button and the sheet it

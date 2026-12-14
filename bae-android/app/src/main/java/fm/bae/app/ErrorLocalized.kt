@@ -7,8 +7,6 @@ import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.CancellationException
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
-import uniffi.bae_bridge.bridgeSyncRetryOutcomeKey
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_playback.bridgePlaybackErrorReasonLine
 import uniffi.bae_bridge_shared.BridgeAirPlayRefusalLine
@@ -22,6 +20,8 @@ import uniffi.bae_bridge_shared.bridgeErrorLineKey
 import uniffi.bae_bridge_shared.bridgeErrorRetryCanHelp
 import uniffi.bae_bridge_shared.bridgeErrorShownDetail
 import uniffi.bae_bridge_shared.bridgePlayOutcomeKey
+import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_sync.bridgeSyncRetryOutcomeKey
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale

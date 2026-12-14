@@ -5,9 +5,9 @@ import fm.bae.app.DisplayError
 import fm.bae.app.displayError
 import fm.bae.app.queueWaitText
 import fm.bae.app.uploadQueueWaitText
-import uniffi.bae_bridge.BridgeDownloadQueueActivity
-import uniffi.bae_bridge.BridgeSyncIndicator
-import uniffi.bae_bridge.BridgeUploadQueueActivity
+import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeSyncIndicator
+import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
 
 /**
  * The words that core's catalog and error lines make for the activity's reads: sync's failure as the

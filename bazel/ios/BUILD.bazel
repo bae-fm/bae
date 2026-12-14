@@ -42,6 +42,7 @@ config_setting(
         "bae_bridge_transfers",
         "bae_bridge_search",
         "bae_bridge_settings",
+        "bae_bridge_sync",
     ]
 ]
 
@@ -59,6 +60,7 @@ filegroup(
         ":bae_bridge_transfers_bindings",
         ":bae_bridge_search_bindings",
         ":bae_bridge_settings_bindings",
+        ":bae_bridge_sync_bindings",
     ],
     visibility = ["//BaeKit:__pkg__"],
 )
@@ -102,6 +104,7 @@ cc_library(
         "//bazel/bridge:ios/bae_bridge_transfersFFI.h",
         "//bazel/bridge:ios/bae_bridge_searchFFI.h",
         "//bazel/bridge:ios/bae_bridge_settingsFFI.h",
+        "//bazel/bridge:ios/bae_bridge_syncFFI.h",
     ],
     aspect_hints = [":ffi_module"],
     visibility = ["//BaeKit:__pkg__"],

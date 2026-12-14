@@ -113,7 +113,7 @@ final class CommonSubscriptions {
         startQueueReads(applying: applying, onError: onError)
         startSettings(onError: onError)
         uploadsPaused = ScreenSubscription(
-            appHandle.subscribeUploadsPaused(),
+            appHandle.sync().subscribeUploadsPaused(),
             onValue: { [outboxStore] paused in
                 outboxStore.applyUploadsPaused(paused)
             },
@@ -209,14 +209,14 @@ final class CommonSubscriptions {
     /// Activity panel.
     private func startSync() {
         syncStatus = ScreenSubscription(
-            appHandle.subscribeSyncStatus(),
+            appHandle.sync().subscribeSyncStatus(),
             onValue: { [syncStatusStore] value in
                 syncStatusStore.apply(value)
             },
             onError: { [syncStatusStore] error in syncStatusStore.fail(error) }
         )
         syncIndicator = ScreenSubscription(
-            appHandle.subscribeSyncIndicator(),
+            appHandle.sync().subscribeSyncIndicator(),
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(indicator: value)
             },
@@ -225,7 +225,7 @@ final class CommonSubscriptions {
             }
         )
         syncing = ScreenSubscription(
-            appHandle.subscribeSyncing(),
+            appHandle.sync().subscribeSyncing(),
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(syncing: value.syncing)
             },
@@ -234,7 +234,7 @@ final class CommonSubscriptions {
             }
         )
         uploadingLine = ScreenSubscription(
-            appHandle.subscribeUploadingLine(),
+            appHandle.sync().subscribeUploadingLine(),
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(uploads: value)
             },
@@ -243,7 +243,7 @@ final class CommonSubscriptions {
             }
         )
         pinningLine = ScreenSubscription(
-            appHandle.subscribePinningLine(),
+            appHandle.sync().subscribePinningLine(),
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(pins: value)
             },
@@ -252,7 +252,7 @@ final class CommonSubscriptions {
             }
         )
         movingToThisDeviceLine = ScreenSubscription(
-            appHandle.subscribeMovingToThisDeviceLine(),
+            appHandle.sync().subscribeMovingToThisDeviceLine(),
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(movingToThisDevice: value)
             },

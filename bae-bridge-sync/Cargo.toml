@@ -1,0 +1,52 @@
+[package]
+name = "bae-bridge-sync"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+# The sync screens' reads are in this crate, so their fragments compile here.
+links = "bae_bridge_sync_sql"
+
+[build-dependencies]
+# Sets the `desktop` cfg for the move-to-this-device tests.
+bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
+
+[dependencies]
+bae-app-base = { workspace = true }
+bae-bridge-shared = { workspace = true }
+# The telemetry event a connected storage provider sends.
+bae-diagnostics = { workspace = true }
+bae-mirror = { workspace = true }
+# The upload queue's hold, which the Uploading line shows.
+bae-records = { workspace = true }
+bae-store = { workspace = true }
+# The sync status, storage setup and the S3 key.
+bae-sync-status = { workspace = true }
+# The download queue's hold and the upload controls.
+bae-transfers = { workspace = true }
+# The releases the transfer lines' batches hold.
+bae-views = { workspace = true }
+coven = { workspace = true }
+uniffi = { workspace = true, features = ["tokio"] }
+tokio = { workspace = true, features = ["full"] }
+
+[dev-dependencies]
+bae-app-base = { workspace = true, features = ["test-utils"] }
+bae-app-dir = { workspace = true, features = ["test-utils"] }
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+bae-views = { workspace = true, features = ["test-utils"] }
+coven = { workspace = true, features = ["test-utils"] }
+
+[features]
+default = []
+# Mirror bae-bridge's: the provider sign-ins and folder browsers, and CloudKit
+# setup.
+oauth-providers = ["bae-app-base/oauth-providers", "bae-bridge-shared/oauth-providers"]
+cloudkit = []
+
+[lints]
+workspace = true

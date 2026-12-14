@@ -325,7 +325,7 @@ extension SetupStep where Leading == EmptyView {
     init(
         ready: Bool,
         operation:
-            @escaping (BridgeLibrarySetup) async throws -> BridgeStorageSetup,
+            @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup,
         leave: @escaping () -> Void,
         onConnected: @escaping (BridgeStorageSetup) -> Void,
         claim: @escaping (any Error) -> Bool = { _ in false },
@@ -359,7 +359,7 @@ struct SetupStep<Fields: View, Leading: View>: View {
 
     let ready: Bool
     /// Set the storage up, writing each step into the setup's stream.
-    let operation: (BridgeLibrarySetup) async throws -> BridgeStorageSetup
+    let operation: (BridgeStorageSetupRun) async throws -> BridgeStorageSetup
     /// Go back one screen, when no setup runs.
     let leave: () -> Void
     let onConnected: (BridgeStorageSetup) -> Void
@@ -379,7 +379,7 @@ struct SetupStep<Fields: View, Leading: View>: View {
     init(
         ready: Bool,
         operation:
-            @escaping (BridgeLibrarySetup) async throws -> BridgeStorageSetup,
+            @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup,
         leave: @escaping () -> Void,
         onConnected: @escaping (BridgeStorageSetup) -> Void,
         claim: @escaping (any Error) -> Bool = { _ in false },

@@ -2,19 +2,9 @@ package fm.bae.app.playback
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeFastValueChange
-import uniffi.bae_bridge.BridgeSyncIndicator
-import uniffi.bae_bridge.BridgeSyncStatusSnapshot
-import uniffi.bae_bridge.BridgeSyncing
-import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.PinningLineSubscription
-import uniffi.bae_bridge.SyncIndicatorSubscription
-import uniffi.bae_bridge.SyncStatusSubscription
-import uniffi.bae_bridge.SyncingSubscription
-import uniffi.bae_bridge.UploadingLineSubscription
 import uniffi.bae_bridge_playback.BridgeListedCastReceiver
 import uniffi.bae_bridge_playback.BridgePlaybackTimeline
 import uniffi.bae_bridge_playback.BridgePlaybackValues
@@ -44,11 +34,22 @@ import uniffi.bae_bridge_settings.DeviceStorageSubscription
 import uniffi.bae_bridge_settings.InvitesSubscription
 import uniffi.bae_bridge_settings.RecordedStorageSubscription
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
+import uniffi.bae_bridge_sync.BridgeSyncIndicator
+import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
+import uniffi.bae_bridge_sync.BridgeSyncing
+import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
+import uniffi.bae_bridge_sync.PinningLineSubscription
+import uniffi.bae_bridge_sync.SyncIndicatorSubscription
+import uniffi.bae_bridge_sync.SyncStatusSubscription
+import uniffi.bae_bridge_sync.SyncingSubscription
+import uniffi.bae_bridge_sync.UploadingLineSubscription
 import uniffi.bae_bridge_transfers.BridgeTransfersFastValueChange
 import uniffi.bae_bridge_transfers.TransfersFastValueStream
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
+import uniffi.bae_bridge_sync.NoHandle as SyncNoHandle
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
 /** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
@@ -120,7 +121,7 @@ internal class FakeCastReceiversSubscription : CastReceiversSubscription(Playbac
 }
 
 /** A sync status a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeSyncStatusSubscription : SyncStatusSubscription(NoHandle) {
+internal class FakeSyncStatusSubscription : SyncStatusSubscription(SyncNoHandle) {
     private val values = Channel<BridgeSyncStatusSnapshot>(Channel.UNLIMITED)
 
     fun deliver(status: BridgeSyncStatusSnapshot) {
@@ -139,7 +140,7 @@ internal class FakeSyncStatusSubscription : SyncStatusSubscription(NoHandle) {
 }
 
 /** What the activity indicator shows, which a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(NoHandle) {
+internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(SyncNoHandle) {
     private val values = Channel<BridgeSyncIndicator>(Channel.UNLIMITED)
 
     fun deliver(value: BridgeSyncIndicator) {
@@ -158,7 +159,7 @@ internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(NoHandl
 }
 
 /** Whether sync is syncing, which a test hands the app a value at a time. */
-internal class FakeSyncingSubscription : SyncingSubscription(NoHandle) {
+internal class FakeSyncingSubscription : SyncingSubscription(SyncNoHandle) {
     private val values = Channel<BridgeSyncing>(Channel.UNLIMITED)
 
     fun deliver(value: Boolean) {
@@ -177,7 +178,7 @@ internal class FakeSyncingSubscription : SyncingSubscription(NoHandle) {
 }
 
 /** The Uploading line, which a test hands the app a value at a time. */
-internal class FakeUploadingLineSubscription : UploadingLineSubscription(NoHandle) {
+internal class FakeUploadingLineSubscription : UploadingLineSubscription(SyncNoHandle) {
     private val values = Channel<BridgeUploadQueueActivity?>(Channel.UNLIMITED)
 
     fun deliver(value: BridgeUploadQueueActivity?) {
@@ -196,7 +197,7 @@ internal class FakeUploadingLineSubscription : UploadingLineSubscription(NoHandl
 }
 
 /** The Pinning line, which a test hands the app a value at a time. */
-internal class FakePinningLineSubscription : PinningLineSubscription(NoHandle) {
+internal class FakePinningLineSubscription : PinningLineSubscription(SyncNoHandle) {
     private val values = Channel<BridgeDownloadQueueActivity?>(Channel.UNLIMITED)
 
     fun deliver(value: BridgeDownloadQueueActivity?) {

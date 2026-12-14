@@ -11,7 +11,11 @@ public protocol LibrarySessionHandle: AnyObject, Sendable {
     func closeLibrary(closing: BridgeLibraryClosing?) throws
 }
 
-extension AppHandle: LibrarySessionHandle {}
+extension AppHandle: LibrarySessionHandle {
+    public func getUploadsPaused() async throws -> Bool {
+        try await sync().getUploadsPaused()
+    }
+}
 
 public struct LibrarySessionSeed: Sendable {
     public let uploadsPaused: Bool

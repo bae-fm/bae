@@ -60,6 +60,14 @@ extension TransfersFastValueStream: FastStream {
     }
 #endif
 
+extension BridgeStorageSetupStream: FastStream {
+    public static func keyed(
+        _ changes: [BridgeStorageSetupChange]
+    ) -> [(key: Data, value: BridgeStorageSetupProgress?)] {
+        changes.map { (key: $0.key, value: $0.value) }
+    }
+}
+
 /// The values of each key of one fast stream, handed to the native views
 /// that draw a key. Until it is fed it holds nothing, and a shot's holds
 /// fixed values that nothing feeds. It keeps each key's latest value, so a
@@ -646,19 +654,13 @@ extension LatestStream where Value == BridgeStorageSetupProgress {
         -> LatestStream
     {
         LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            (value: BridgeFastValue) in
-            if case .storageSetupProgress(let progress) = value {
-                progress
-            }
-            else {
-                nil
-            }
+            (value: BridgeStorageSetupProgress) in value
         }
     }
 
     /// Fill with the steps of the storage setup `setup` is handed to.
     public func feed(
-        from setup: BridgeLibrarySetup,
+        from setup: BridgeStorageSetupRun,
         bugReporter: any BridgeBugReporter
     ) -> LatestFeed {
         fed(bugReporter: bugReporter) { setup.feedSetupSteps() }

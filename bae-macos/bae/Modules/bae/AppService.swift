@@ -124,7 +124,6 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let imageStore = ImageStore(handle: appHandle)
         let sync = Sync(
             handle: appHandle,
-            host: host,
             bugReporter: bugReports
         )
         let downloads = Downloads(handle: appHandle)

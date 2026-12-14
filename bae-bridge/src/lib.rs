@@ -17,6 +17,7 @@ bae_bridge_search::uniffi_reexport_scaffolding!();
 bae_bridge_settings::uniffi_reexport_scaffolding!();
 bae_bridge_shared::uniffi_reexport_scaffolding!();
 bae_bridge_transfers::uniffi_reexport_scaffolding!();
+bae_bridge_sync::uniffi_reexport_scaffolding!();
 
 // The macro `bae_bridge_records`, which declares for uniffi each record that
 // the bridge's own reads generate.

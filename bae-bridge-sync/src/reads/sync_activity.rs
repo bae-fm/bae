@@ -3,8 +3,9 @@
 //! panel's Syncing changes line, and the Uploading, Pinning and Moving to this
 //! device lines.
 
-use crate::types::{BridgeDownloadQueueActivity, BridgeQueueWait, BridgeUploadQueueWait};
+use crate::types::BridgeDownloadQueueActivity;
 use bae_bridge_shared::BridgeError;
+use bae_bridge_shared::{BridgeQueueWait, BridgeUploadQueueWait};
 use bae_records::records::queued_uploads::UploadQueueHeld;
 use bae_store::{at_most_one, DbError, Store};
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
@@ -100,7 +101,7 @@ coven::read!(
     UploadingLineShown
     record Option<BridgeUploadQueueActivity> {
         batch,
-        wait: Option<crate::types::BridgeUploadQueueWait> =
+        wait: Option<bae_bridge_shared::BridgeUploadQueueWait> =
             crate::reads::sync_activity::upload_wait(held)?,
     },
     r#"

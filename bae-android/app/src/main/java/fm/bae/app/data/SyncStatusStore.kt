@@ -5,8 +5,8 @@ import fm.bae.app.ErrorDisplays
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_shared.BridgeSyncShown
+import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 
 /**
  * A storage setup that ended undone with no setup screen there to hear it, such as one bae was stopped partway

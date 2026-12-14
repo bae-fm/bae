@@ -73,7 +73,7 @@ fn a_dev_reset_reports_each_step_until_one_fails() {
             BridgeDevResetProfile {
                 library_name: "Dev".into(),
                 creator_name: "Creator".into(),
-                sync_config: crate::BridgeSaveSyncConfig {
+                sync_config: bae_bridge_sync::BridgeSaveSyncConfig {
                     bucket: "bucket".into(),
                     region: "us-east-1".into(),
                     endpoint: Some("http://127.0.0.1:1".into()),

@@ -506,7 +506,7 @@ extension AppSessionHolder {
             catch {
                 let detail = String(reflecting: error)
                 logger.error("The wait for a copy reset of \(libraryId) failed: \(detail)")
-                self?.bugReports.report(operation: "AppHandle.copyReset", detail: detail)
+                self?.bugReports.report(operation: "BridgeSync.copyReset", detail: detail)
                 return
             }
             await self?.resetCopyBehind(libraryId, reset: reset)
