@@ -7,54 +7,54 @@ import Testing
 @testable import ShotsHarness
 @testable import baeTestSupport
 
-/// VoiceOver announces a Mac alert by its title.
+/// VoiceOver reads a Mac alert, macOS's own, with its title, message and
+/// buttons.
 @MainActor
 @Suite("Mac alert accessibility")
 struct MacAlertAccessibilityTests {
-    @Test("the alert is one element named by its title that holds its words")
-    func theAlertIsNamedByItsTitle() async throws {
-        let alert = MacAlert(
-            MacAlertWords(
-                Text(verbatim: "Error"),
-                message: Text(verbatim: "Something went wrong.")
-            ),
-            buttons: [MacAlertButton(Text(verbatim: "OK"))]
-        )
+    @Test("the window's tree holds the alert's title, message and buttons")
+    func theAlertHoldsItsWords() async throws {
         try await SnapshotTestSupport.withHostedWindow(
-            alert,
+            Color.clear
+                .macAlert(isPresented: .constant(true)) {
+                    (
+                        MacAlertWords(
+                            "Error",
+                            message: "Something went wrong."
+                        ),
+                        [MacAlertButton("OK")]
+                    )
+                }
+                // The alert shows at once, with no slide to read it during.
+                .modalWindows(
+                    ModalWindows(
+                        animates: false,
+                        bugReporter: BugReports.recording()
+                    )
+                ),
             size: NSSize(width: 300, height: 200)
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
+        ) { window, _ in
+            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
+            // macOS lists a sheet inside its parent window's tree, not as a
+            // window of its own.
             let tree = try AccessibilityTree.read(
                 of: window,
-                subject: "the alert"
+                subject: "the window under the alert"
             )
-            let named = tree.nodes.enumerated()
-                .filter {
-                    $0.element.description == "Error"
-                }
-            let element = try #require(
-                named.first { entry in
-                    tree.nodes.contains { $0.parent == entry.offset }
-                },
-                "no element named Error holds the alert's words"
-            )
-            func isHeld(_ index: Int) -> Bool {
-                var up = tree.nodes[index].parent
-                while let current = up {
-                    if current == element.offset { return true }
-                    up = tree.nodes[current].parent
-                }
-                return false
+            let words = tree.nodes.compactMap { node -> String? in
+                guard node.role == "AXStaticText",
+                    case .text(let text) = node.value
+                else { return nil }
+                return text
             }
-            let held = tree.nodes.indices.filter(isHeld).map { tree.nodes[$0] }
+            #expect(words.contains("Error"), "\(words)")
+            #expect(words.contains("Something went wrong."), "\(words)")
             #expect(
-                held.contains { $0.role == "AXButton" },
-                "the named element holds the buttons"
-            )
-            #expect(
-                held.contains { $0.role == "AXStaticText" },
-                "the named element holds the words"
+                tree.nodes.contains {
+                    $0.role == "AXButton"
+                        && ($0.title ?? $0.description) == "OK"
+                },
+                "the alert holds its OK button"
             )
         }
     }

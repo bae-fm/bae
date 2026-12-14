@@ -13,18 +13,19 @@ enum DropTracksConfirmation {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Delete track data?"),
-                message: Text(
-                    "Saving changes the release’s track layout, which deletes the current tracks’ ratings, play history and playlist entries."
+                String(localized: "Delete track data?"),
+                message: String(
+                    localized:
+                        "Saving changes the release’s track layout, which deletes the current tracks’ ratings, play history and playlist entries."
                 )
             ),
             [
                 MacAlertButton(
-                    Text("Save"),
+                    String(localized: "Save"),
                     role: .destructive,
                     action: onSave
                 ),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

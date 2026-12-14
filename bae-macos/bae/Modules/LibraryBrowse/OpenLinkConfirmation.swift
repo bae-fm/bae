@@ -10,12 +10,12 @@ enum OpenLinkConfirmation {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Open link?"),
-                message: Text("The link goes to \(link.url)")
+                String(localized: "Open link?"),
+                message: String(localized: "The link goes to \(link.url)")
             ),
             [
-                MacAlertButton(Text("Cancel"), role: .cancel),
-                MacAlertButton(Text("Open"), action: onOpen),
+                MacAlertButton(String(localized: "Open"), action: onOpen),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

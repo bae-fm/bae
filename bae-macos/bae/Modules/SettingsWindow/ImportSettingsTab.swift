@@ -236,12 +236,15 @@ enum TurnOffDiscogsConfirmation {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Turn off Discogs?"),
-                message: Text("bae will delete your saved key.")
+                String(localized: "Turn off Discogs?"),
+                message: String(localized: "bae will delete your saved key.")
             ),
             [
-                MacAlertButton(Text("Turn off"), action: onTurnOff),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(
+                    String(localized: "Turn off"),
+                    action: onTurnOff
+                ),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

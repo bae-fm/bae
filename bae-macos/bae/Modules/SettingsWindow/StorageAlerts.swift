@@ -13,14 +13,15 @@ enum StorageAlerts {
     ) {
         (
             MacAlertWords(
-                Text("Delete the old library?"),
-                message: Text(
-                    "bae will delete \(size) from this Mac. You cannot get this data back. Your library stays as it is."
+                String(localized: "Delete the old library?"),
+                message: String(
+                    localized:
+                        "bae will delete \(size) from this Mac. You cannot get this data back. Your library stays as it is."
                 )
             ),
             [
-                MacAlertButton(Text("Delete"), role: .destructive),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Delete"), role: .destructive),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

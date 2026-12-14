@@ -58,6 +58,7 @@ extension ShotScene {
                     )
                 )
             ) { store.storage != nil }
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.settings.transfers",

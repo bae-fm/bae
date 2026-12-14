@@ -21,7 +21,7 @@ struct ThemeTextLineTests {
 
     @Test(
         "lines are as tall as the role's line height",
-        arguments: [ThemeText.detail, .body, .strong, .alertMessage]
+        arguments: [ThemeText.detail, .body, .strong]
     )
     func linesAreTheRolesHeight(role: ThemeText) throws {
         // A role with no line height keeps its font's own.
@@ -98,7 +98,7 @@ struct ThemeTextLineTests {
             (ThemeText.display, 44.5), (.hero, 28.5), (.title, 21.5),
             (.figure, 21.5), (.heading, 15), (.contentTitle, 16.5),
             (.rowTitle, 13), (.strong, 13), (.body, 13), (.detail, 11),
-            (.alertMessage, 11), (.cell, 11), (.fine, 10), (.chip, 10.5),
+            (.cell, 11), (.fine, 10), (.chip, 10.5),
             (.eyebrow, 11), (.mono, 11.5),
         ] as [(ThemeText, CGFloat)]
     )

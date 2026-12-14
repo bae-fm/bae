@@ -119,17 +119,18 @@ public struct MacImportWindow: View {
         .macAlert(item: $candidateActionConfirmation) { offer in
             (
                 MacAlertWords(
-                    Text("Replace selected metadata?"),
-                    message: Text(
-                        "This replaces metadata and cover choices for the selected folders. Source files and track layout are unchanged."
+                    String(localized: "Replace selected metadata?"),
+                    message: String(
+                        localized:
+                            "This replaces metadata and cover choices for the selected folders. Source files and track layout are unchanged."
                     )
                 ),
                 [
                     MacAlertButton(
-                        Text(offer.action.label(count: offer.applicable)),
+                        offer.action.label(count: offer.applicable),
                         role: .destructive
                     ) { performCandidateAction(offer) },
-                    MacAlertButton(Text("Cancel"), role: .cancel),
+                    MacAlertButton(String(localized: "Cancel"), role: .cancel),
                 ]
             )
         }

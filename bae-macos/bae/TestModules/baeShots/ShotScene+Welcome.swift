@@ -149,6 +149,7 @@ extension ShotScene {
                     over: window
                 )
             }
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.welcome.saved-code.delete",
@@ -163,6 +164,7 @@ extension ShotScene {
                     over: window
                 )
             }
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.welcome.opening.finding-libraries",
@@ -640,6 +642,7 @@ extension ShotScene {
                 over: window
             )
         }
+        .awaitingAlert()
     }
 
     private static let detailsSize = CGSize(

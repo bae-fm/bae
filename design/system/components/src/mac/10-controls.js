@@ -39,27 +39,36 @@
     return h('div', { className: 'bae-m-step-actions' }, props.children);
   }
 
-  // A macOS alert: title and message left-aligned, as macOS 26 draws them, then two buttons side by side with the default on the right (list it first); three or more stack, and so do two when a label is wider than its half of the row. `details` (an error's causes, one a line) adds the inset panel with Copy under the message.
+  // macOS's own alert (NSAlert as a sheet), as macOS 27 draws it: centred over the window, which macOS dims as it dims the window behind a sheet, with the app icon, the bold title and the message in the body type, then the buttons. Two buttons sit side by side at equal width with the default on the right (list it first); three or more stack, the default on top, and so do two when a label is wider than its half of the row. A title and message that each fit on one line centre the alert's icon and words; a wrapped line, `details` or `suppress` sets them on the left. Each button is `size="alert"`: `kind="primary"` on the default, or `destructive` when it removes something. `details` (an error's causes, one a line) adds a `MacErrorDetails` under the message, where NSAlert holds its accessory view: the Activity panel's problems open such an alert. `suppress` adds NSAlert's checkbox that stops the alert asking again, under the message ("Do not show this again"; `suppressOn` ticks it). `overSheet`: the alert is raised over a sheet and hangs from it, so macOS dims only that sheet: the alert lays no dimming of its own over the window, and a board gives the sheet under `dimmed`. `undimmed`: macOS greys nothing behind an alert on the Storage Manager window, so a board over that window sets it. Its face is macOS's glass (the glass token) over a blur of what is behind it.
   function MacAlert(props) {
-    var row = React.useRef(null), stackState = React.useState(false);
-    // Measured once laid out: a side-by-side button whose words overflow it stacks the pair.
+    var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false);
+    var extras = !!(props.details || props.suppress);
+    var buttons = kids(props.children), stacked = stackState[0] || buttons.length > 2;
+    // Measured once laid out: a side-by-side button whose words overflow it stacks the pair, and a title and message of one line each centre the alert.
     React.useLayoutEffect(function () {
       var el = row.current;
-      if (!el || stackState[0]) return;
-      var over = Array.prototype.some.call(el.querySelectorAll('button'), function (b) { return b.scrollWidth > b.clientWidth + 0.5; });
-      if (over) stackState[1](true);
+      // A label wider than its button's room inside the insets stacks the buttons. A button's scrollWidth leaves out most of an overflow that it centres, so the label itself is measured.
+      if (el && !stackState[0] && Array.prototype.some.call(el.querySelectorAll('button'), function (b) {
+        var label = document.createRange(), style = getComputedStyle(b);
+        label.selectNodeContents(b);
+        return label.getBoundingClientRect().width > b.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + 0.5;
+      })) stackState[1](true);
+      var lines = text.current ? Array.prototype.every.call(text.current.children, function (line) { return line.getBoundingClientRect().height <= parseFloat(getComputedStyle(line).lineHeight) + 0.5; }) : false;
+      var centred = !extras && lines;
+      if (centred !== centredState[0]) centredState[1](centred);
     });
-    // `overSheet`: the alert is raised over a sheet, and macOS greys the window's three buttons.
-    return h('div', { className: cx('bae-m-scrim bae-m-scrim-panel', props.overSheet && 'bae-m-scrim-over-sheet') },
-      h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-m-face-sheet bae-m-alert' },
-        h('div', { className: 'bae-m-alert-title' }, props.title),
-        // `warning`: what the choice costs, as a quiet notice between the title and the message ("Unsent changes will be lost").
-        props.warning ? h(MacNotice, { quiet: true, tone: 'warning', title: props.warning }) : null,
-        props.message ? h('div', { className: 'bae-m-alert-message' }, props.message) : null,
-        props.details ? h(MacErrorDetails, { details: props.details }) : null,
-        // `suppress`: the checkbox that stops the alert asking again ("Don't show this again"), under the message, as NSAlert's suppression button sits.
-        props.suppress ? h(MacCheckbox, { label: props.suppress, on: props.suppressOn, detail: true }) : null,
-        h('div', { ref: row, className: cx('bae-m-alert-buttons', stackState[0] && 'bae-m-alert-buttons-stacked') }, props.children)));
+    var paragraphs = /\n\s*\n/.test(props.message || '');
+    return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred bae-m-scrim-sheet', (props.overSheet || props.undimmed) && 'bae-m-scrim-nested') },
+      h('div', { role: 'alertdialog', 'aria-label': 'alert', className: cx('bae-m-face-sheet bae-m-alert', centredState[0] && 'bae-m-alert-centred', paragraphs && 'bae-m-alert-paragraphs') },
+        // AppKit names the alert and its icon "alert", and draws the app icon's art at 52 points within the icon's 64.
+        h('div', { role: 'img', 'aria-label': 'alert', className: 'bae-m-alert-icon' }, h('div', { 'aria-hidden': true }, h(AppIcon, { platform: 'macos', size: 52 }))),
+        h('div', { ref: text, className: 'bae-m-alert-text' },
+          h('div', { className: 'bae-m-alert-title' }, props.title),
+          props.message ? h('div', { className: 'bae-m-alert-message' }, props.message) : null),
+        props.details ? h('div', { className: 'bae-m-alert-extra' }, h(MacErrorDetails, { details: props.details })) : null,
+        props.suppress ? h('div', { className: 'bae-m-alert-extra' }, h(MacCheckbox, { label: props.suppress, on: props.suppressOn, alert: true })) : null,
+        // The buttons come default first and read in the order they show: side by side the default is on the right, stacked it is on top.
+        h('div', { ref: row, className: cx('bae-m-alert-buttons', stacked && 'bae-m-alert-buttons-stacked') }, stacked ? buttons : buttons.slice().reverse())));
   }
 
   // The round back button before a page's heading, named for where it goes back to (`to`): a Settings page under another, a person's or a work's page in the Library's heading, a playlist open in the side pane.

@@ -8,15 +8,7 @@ import BaeKitServices
 
     private let logger = Logger.bae("ModalWindows")
 
-    /// A borderless clear panel that takes the keyboard, so an alert's
-    /// buttons answer Return and Escape. It does not activate the app: an
-    /// alert only sits over a window of the app, and a panel that activates
-    /// can be key only while the app is the active one.
-    final class AlertPanel: NSPanel {
-        override var canBecomeKey: Bool { true }
-    }
-
-    /// The tone, accent and light or dark scheme of the window an alert sits
+    /// The tone, accent and light or dark scheme of the window a layer sits
     /// on. The panel is a separate window and inherits nothing from its
     /// parent, so the presenting view passes it the parent's look, and
     /// updates it when the parent's look changes.
@@ -31,6 +23,9 @@ import BaeKitServices
             self.scheme = scheme
         }
     }
+
+    /// The corner radius of a Mac window, as the boards draw it.
+    let windowRadius: CGFloat = 17
 
     /// Where a layer sits: over the whole window it is presented in, or over
     /// the frame of the view that presents it.
@@ -103,8 +98,8 @@ import BaeKitServices
 
         var body: some View {
             model.environment.install(on: model.content())
-                // A layer or alert that this layer's content presents sits
-                // on the same stack.
+                // A layer that this layer's content presents sits on the same
+                // stack, and an alert it presents shows on this layer's panel.
                 .modalWindows(modals)
                 // A layer that this layer's content presents takes the same
                 // values.
@@ -176,46 +171,32 @@ import BaeKitServices
             }
     }
 
-    /// Shows what modal presentations of bae's own draw as windows over a
-    /// window: alerts and layers. Each entry is a child panel of the window
-    /// under it, which is the top entry over the presenting window, or the
-    /// sheet attached to it. The top panel is key and the only modal element
-    /// of the accessibility tree, so the person cannot reach the window below
-    /// with the pointer, the keyboard or VoiceOver while it is up.
-    ///
-    /// - An alert's panel sits at the top centre of its parent, over a scrim
-    ///   window that dims the whole parent, title bar included, and takes the
-    ///   pointer. Over a sheet, the panel sits at the top centre of the window
-    ///   the sheet hangs from, and the scrim dims that window and the sheet.
-    /// - A layer's panel covers the frame of the view that presents it,
-    ///   follows that frame, and draws the layer's whole content, scrim
-    ///   included.
+    /// Shows the layers, bae's own modal presentations that draw as windows
+    /// over a window. Each layer is a child panel of the window under it,
+    /// which is the top layer over the presenting window, or the sheet
+    /// attached to it. The top panel is key and the only modal element of the
+    /// accessibility tree, so the person cannot reach the window below with
+    /// the pointer, the keyboard or VoiceOver while it is up. A layer's panel
+    /// covers the frame of the view that presents it, follows that frame, and
+    /// draws the layer's whole content, scrim included.
     ///
     /// ModalWindows makes a panel key again whenever something makes its
-    /// parent key. Withdrawing an entry first withdraws every entry above it.
+    /// parent key. Withdrawing a layer first withdraws every layer above it.
+    /// It also names the window an alert shows on (`alertParent(over:)`).
     @MainActor
     public final class ModalWindows {
-        /// Whether layers fade in and out. A host that captures a layer
-        /// partway through its fade turns this off.
-        public let fades: Bool
+        /// Whether layers fade in and out and alerts slide in. A host that
+        /// captures a layer or an alert partway through turns this off.
+        public let animates: Bool
         /// Where the stack reports a presentation it cannot show.
         private let bugReporter: any BridgeBugReporter
 
         public init(
-            fades: Bool = true,
+            animates: Bool = true,
             bugReporter: any BridgeBugReporter
         ) {
-            self.fades = fades
+            self.animates = animates
             self.bugReporter = bugReporter
-        }
-
-        /// What an entry is.
-        private enum Kind {
-            /// An alert, over the window that dims and shields its parent,
-            /// which replaces the alert of its replacement group.
-            case alert(shield: ScrimWindow, replacementGroup: UUID?)
-            /// A layer, whose panel draws `model` over what `cover` names.
-            case layer(model: LayerModel, cover: MacLayer.Cover)
         }
 
         private struct Shown {
@@ -223,20 +204,21 @@ import BaeKitServices
             let panel: NSPanel
             let parent: NSWindow
             let observers: [NSObjectProtocol]
-            let kind: Kind
-
-            /// The group whose alert this alert replaces; a layer is in none.
-            var replacementGroup: UUID? {
-                guard case .alert(_, let group) = kind else { return nil }
-                return group
-            }
+            /// What the panel draws.
+            let model: LayerModel
+            /// What the panel covers.
+            let cover: MacLayer.Cover
         }
 
         private var shown: [Shown] = []
 
-        /// The window an entry raised now sits over: `window`, or when the
-        /// view that raised it is in none yet the key or main one, under
-        /// whatever sheets and entries are open on it.
+        /// The alert shown now in each replacement group, which the next
+        /// alert of the group replaces on whichever window it shows.
+        var alertsShown: [UUID: SystemAlert] = [:]
+
+        /// The window a layer or alert raised now sits over: `window`, or
+        /// when the view that raised it is in none yet the key or main one,
+        /// under whatever sheets and layers are open on it.
         private func target(over window: NSWindow?) -> NSWindow? {
             var window =
                 window ?? NSApp.keyWindow ?? NSApp.mainWindow
@@ -256,9 +238,24 @@ import BaeKitServices
             return window
         }
 
-        /// Whether an entry raised now over `window` has a window to sit on.
+        /// Whether a layer or alert raised now over `window` has a window to
+        /// sit on.
         func canPresent(over window: NSWindow?) -> Bool {
             target(over: window) != nil
+        }
+
+        /// The window an alert raised now from a view in `window` shows on as
+        /// a sheet: the top sheet or layer's panel over it, never the window
+        /// under a layer, where the layer would cover the alert.
+        func alertParent(over window: NSWindow?) -> NSWindow? {
+            guard let parent = target(over: window) else {
+                reportBug(
+                    operation: "show an alert",
+                    detail: "there is no window to show it over"
+                )
+                return nil
+            }
+            return parent
         }
 
         /// Makes `panel` a clear, modal panel that shows `host` and draws like
@@ -275,78 +272,6 @@ import BaeKitServices
             panel.animationBehavior = .none
             panel.appearance = parent.effectiveAppearance
             panel.contentView = host
-        }
-
-        /// Shows an alert over `window`. Returns false, after reporting the
-        /// bug, when there is no window to show it over.
-        func present(
-            id: UUID,
-            over window: NSWindow?,
-            replacementGroup: UUID?,
-            content: AlertPanelContent
-        ) -> Bool {
-            withdraw(id: id)
-            if let replacementGroup,
-                let previous = shown.first(where: {
-                    $0.replacementGroup == replacementGroup
-                })
-            {
-                withdraw(id: previous.id)
-            }
-            guard let parent = target(over: window) else {
-                reportBug(
-                    operation: "show an alert",
-                    detail: "there is no window to show it over"
-                )
-                return false
-            }
-            let host = NSHostingView(rootView: content)
-            let panel = AlertPanel(
-                contentRect: NSRect(origin: .zero, size: host.fittingSize),
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            Self.configure(panel, showing: host, over: parent)
-            let shield = ScrimWindow(over: parent)
-
-            // An alert over a sheet sits at the top of the window the sheets
-            // hang from, as an alert over the window itself does. The sheet
-            // can come up after the alert does, and AppKit moves it as it
-            // attaches it, so each placing reads where the sheet hangs now.
-            let place: @MainActor () -> Void = {
-                [weak panel, weak parent] in
-                guard let panel, let root = parent?.sheetRoot else { return }
-                panel.setFrameOrigin(
-                    NSPoint(
-                        x: root.frame.midX - panel.frame.width / 2,
-                        y: root.frame.maxY - panel.frame.height
-                    )
-                )
-            }
-            let observers =
-                keepWith(parent: parent, panel: panel, place: place)
-                + [dropWhenClosed(parent: parent, id: id)]
-                + [dropWhenSheetEnds(parent: parent, id: id)]
-
-            shown.append(
-                Shown(
-                    id: id,
-                    panel: panel,
-                    parent: parent,
-                    observers: observers,
-                    kind: .alert(
-                        shield: shield,
-                        replacementGroup: replacementGroup
-                    )
-                )
-            )
-            shield.show()
-            parent.addChildWindow(panel, ordered: .above)
-            markTopModal()
-            place()
-            panel.makeKeyAndOrderFront(nil)
-            return true
         }
 
         /// Shows a layer over `window`: a panel over the frame `placement`
@@ -404,7 +329,8 @@ import BaeKitServices
                     panel: panel,
                     parent: parent,
                     observers: observers,
-                    kind: .layer(model: model, cover: placement.cover)
+                    model: model,
+                    cover: placement.cover
                 )
             )
             parent.addChildWindow(panel, ordered: .above)
@@ -418,7 +344,7 @@ import BaeKitServices
             }
         }
 
-        /// Makes the top entry's panel the one modal element of the
+        /// Makes the top layer's panel the one modal element of the
         /// accessibility tree: a panel under it is not modal, since a second
         /// modal element hides the one under it from assistive clients.
         private func markTopModal() {
@@ -429,12 +355,12 @@ import BaeKitServices
             }
         }
 
-        /// Whether the entry `id` is showing.
+        /// Whether the layer `id` is showing.
         func isShowing(id: UUID) -> Bool {
             shown.contains { $0.id == id }
         }
 
-        /// Withdraws the entry `id` after every entry above it, and gives the
+        /// Withdraws the layer `id` after every layer above it, and gives the
         /// keyboard back to the window under it unless `returningKey` is
         /// false, as when that window is closing. Returns whether the
         /// keyboard went back.
@@ -455,17 +381,19 @@ import BaeKitServices
             }
             let entry = shown.remove(at: index)
             entry.observers.forEach(NotificationCenter.default.removeObserver)
+            // An alert on the panel goes with it, unanswered.
+            while let sheet = entry.panel.attachedSheet {
+                entry.panel.endSheet(sheet, returnCode: .abort)
+                sheet.orderOut(nil)
+            }
             hadKey = hadKey || entry.panel.isKeyWindow
-            if case .alert(let shield, _) = entry.kind { shield.hide() }
-            if case .layer(let model, _) = entry.kind, model.fades, fades,
-                model.shown
-            {
+            if entry.model.fades, animates, entry.model.shown {
                 // Fade out, then take the panel away: it takes no click or key
                 // meanwhile.
                 entry.panel.ignoresMouseEvents = true
                 let parent = entry.parent
                 withCountedAnimation(.easeInOut(duration: 0.2)) {
-                    model.shown = false
+                    entry.model.shown = false
                 } completion: {
                     MainActor.assumeIsolated {
                         parent.removeChildWindow(panel)
@@ -481,7 +409,7 @@ import BaeKitServices
                 entry.panel.contentView = nil
             }
             markTopModal()
-            // The keyboard goes back to the window the entry was over.
+            // The keyboard goes back to the window the layer was over.
             if returningKey, hadKey, entry.parent.isVisible {
                 entry.parent.makeKey()
                 return true
@@ -500,7 +428,7 @@ import BaeKitServices
         }
     }
 
-    // MARK: - What changes while an entry is up
+    // MARK: - What changes while a layer is up
 
     extension ModalWindows {
         /// Puts the layer `id` over what it covers now, in the light or dark
@@ -536,22 +464,13 @@ import BaeKitServices
                 to: bugReporter
             )
         }
-
-        /// Draws the alert `id` in the light or dark appearance its parent
-        /// window has now, after the parent's appearance changed.
-        func matchParentAppearance(id: UUID) {
-            guard let alert = shown.first(where: { $0.id == id }) else {
-                return
-            }
-            alert.panel.appearance = alert.parent.effectiveAppearance
-        }
     }
 
-    // MARK: - When an entry's parent goes
+    // MARK: - When a layer's parent goes
 
     extension ModalWindows {
-        /// Withdraws the entry `id` when its parent window closes, since a
-        /// closed window gives the keyboard to nothing and an entry over it
+        /// Withdraws the layer `id` when its parent window closes, since a
+        /// closed window gives the keyboard to nothing and a layer over it
         /// would stay in the stack for good.
         private func dropWhenClosed(
             parent: NSWindow,
@@ -568,12 +487,12 @@ import BaeKitServices
             }
         }
 
-        /// Withdraws the entry `id` when `parent` is a sheet and the window
+        /// Withdraws the layer `id` when `parent` is a sheet and the window
         /// it hangs from ends it. SwiftUI takes a sheet it dismisses off the
-        /// screen without closing it, so an entry over the sheet would stay in
+        /// screen without closing it, so a layer over the sheet would stay in
         /// the stack for good. A sheet that leaves the screen while it stays
         /// attached, as when the person minimizes its window, keeps its
-        /// entries.
+        /// layers.
         private func dropWhenSheetEnds(
             parent: NSWindow,
             id: UUID
@@ -585,7 +504,7 @@ import BaeKitServices
     }
 
     /// Calls `ended` when the window a sheet hangs from ends the sheet. A
-    /// view can present an entry over its sheet's window before AppKit
+    /// view can present a layer over its sheet's window before AppKit
     /// attaches the sheet, so the watch starts when AppKit shows the window
     /// attached; a window that never hangs from another never calls it.
     @MainActor
@@ -648,25 +567,14 @@ import BaeKitServices
         /// The panels showing now, the last over the others.
         public var panels: [NSPanel] { shown.map(\.panel) }
 
-        /// The panels of layers showing now, in the same order.
-        public var layerPanels: [NSPanel] {
-            shown.compactMap { entry in
-                guard case .layer = entry.kind else { return nil }
-                return entry.panel
-            }
-        }
-
         /// What the layer whose panel is `panel` covers: the whole window, or
         /// only the frame of the view that presents it, as the lightbox over
         /// the gallery of the Change cover sheet does.
         public func cover(ofLayer panel: NSPanel) -> MacLayer.Cover {
-            guard
-                let entry = shown.first(where: { $0.panel === panel }),
-                case .layer(_, let cover) = entry.kind
-            else {
+            guard let entry = shown.first(where: { $0.panel === panel }) else {
                 preconditionFailure("The panel is no layer this stack shows")
             }
-            return cover
+            return entry.cover
         }
 
         /// The window each of the panels showing now sits over.

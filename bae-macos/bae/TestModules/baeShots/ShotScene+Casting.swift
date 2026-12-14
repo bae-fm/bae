@@ -260,6 +260,7 @@ extension ShotScene {
         libraryWindowStage { window in
             AnyView(OverWindow.alert(alert, over: window))
         }
+        .awaitingAlert()
     }
 
     /// The library window with "Low Tide Hours" playing, where `castStore`

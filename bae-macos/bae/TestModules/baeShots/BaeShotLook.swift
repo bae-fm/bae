@@ -9,7 +9,7 @@ import SwiftUI
 @testable import bae
 
 /// bae's look in a shot, as the design boards draw: dark, Midnight, Pink, the
-/// time stopped at `ShotClock.now`, and bae's own alerts and layers. A scene
+/// time stopped at `ShotClock.now`, and bae's own layers. A scene
 /// whose board shows another look stages it itself.
 @MainActor
 struct BaeShotLook: ShotLook {
@@ -18,8 +18,7 @@ struct BaeShotLook: ShotLook {
     }
 }
 
-/// bae's look for one render: its preferences suite and its stack of alerts
-/// and layers.
+/// bae's look for one render: its preferences suite and its stack of layers.
 @MainActor
 private final class BaeShotDressing: ShotDressing {
     private static let mode = AppearanceMode.dark
@@ -48,8 +47,9 @@ private final class BaeShotDressing: ShotDressing {
         // The bugs a shot's views report go to the crash reporter, which no
         // shot starts.
         let bugReports = BugReports(CoreBugReporter())
-        // A layer that fades in would be captured partway.
-        modals = ModalWindows(fades: false, bugReporter: bugReports)
+        // A layer that fades in, or an alert that slides in, would be captured
+        // partway.
+        modals = ModalWindows(animates: false, bugReporter: bugReports)
         let timed = view.layerEnvironment {
             $0.environment(\.clockNow, ShotClock.now)
                 .environment(bugReports)
@@ -80,15 +80,16 @@ private final class BaeShotDressing: ShotDressing {
         window.holdsSpinnersStill = true
     }
 
-    /// An alert or a layer is a separate window over the scene's, so the
-    /// element list adds its elements where it draws them over that window. A
-    /// board reads a layer before the player, which is the last element the
-    /// window's own content holds, and an alert or an open menu after
-    /// everything. The window under a layer that another layer covers is out
-    /// of reach, as a board lists it.
+    /// A layer is a separate window over the scene's, so the element list
+    /// adds its elements where it draws them over that window. A board reads
+    /// a layer before the player, which is the last element the window's own
+    /// content holds, and an open menu after everything. The window under a
+    /// layer that another layer covers is out of reach, as a board lists it.
+    /// An alert is a sheet, which the renderer takes in with the window or
+    /// layer it is on.
     var overlays: [ShotOverlay] {
-        let layers = modals.layerPanels
-        return modals.panels.map { panel in
+        let layers = modals.panels
+        return layers.map { panel in
             let covered = layers.contains {
                 modals.parent(of: $0) === panel
                     && modals.cover(ofLayer: $0) == .presentingView
@@ -97,8 +98,7 @@ private final class BaeShotDressing: ShotDressing {
                 if covered {
                     .unlisted
                 }
-                else if layers.contains(panel) && !ShotMenuWindows.holds(panel)
-                {
+                else if !ShotMenuWindows.holds(panel) {
                     .before { tree, root in
                         Self.playerStart(in: tree, root: root)
                     }

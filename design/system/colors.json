@@ -14,7 +14,8 @@
         { "colors": ["background", "surface", "elevated"] },
         { "colors": ["field", "field-edge", "field-hover"] },
         { "colors": ["missing-art", "well"] },
-        { "colors": ["tile", "control", "control-edge"] }
+        { "colors": ["tile", "control", "control-edge"] },
+        { "colors": ["glass", "on-glass", "glass-control", "glass-control-box", "glass-danger", "glass-danger-wash"] }
       ],
       "scene": "surfaces"
     },
@@ -256,7 +257,7 @@
       "clusters": [
         { "colors": ["hairline", "hairline-strong"] },
         { "colors": ["hover", "pressed"] },
-        { "colors": ["scrim", "shadow", "backdrop", "image-viewer"] }
+        { "colors": ["scrim", "sheet-dimming", "shadow", "backdrop", "image-viewer"] }
       ],
       "scene": "lines"
     },

@@ -12,13 +12,21 @@
 .bae-m-detail { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
 /* The one face of every Mac sheet: what opens over a window for a task or a decision (MacSheet, MacAlert, MacSidePause). The raised colour, the panel's corners and a shadow, with no edge. */
 .bae-m-face-sheet { background: var(--elevated); border-radius: var(--radius-panel); box-shadow: 0 10px 30px var(--shadow); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
-.bae-m-alert { box-sizing: border-box; width: 260px; margin-top: 36px; padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
-.bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--type-strong-weight); line-height: var(--type-strong-line-height); }
-/* The message keeps its line breaks, as a SwiftUI Text does: an error's fault sits a blank line under core's line. */
-.bae-m-alert-message { font-size: var(--type-alert-message-size); font-weight: var(--type-alert-message-weight); line-height: var(--type-alert-message-line-height); color: var(--text-secondary); white-space: pre-line; }
-.bae-m-alert-buttons { display: flex; flex-direction: row-reverse; gap: var(--space-related); margin-top: var(--space-compact); }
+/* macOS's alert, as NSAlert draws it on a sheet: 260 points wide on macOS's own corners, the icon and words 20 points in, the buttons 16, and 16 points between the icon, the words, the box or causes, and the buttons. */
+.bae-m-alert { box-sizing: border-box; width: 260px; background: var(--glass); backdrop-filter: blur(var(--size-glass-blur)); color: var(--on-glass); padding: calc(var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; align-items: stretch; text-align: start; border-radius: var(--bae-m-alert-radius); }
+.bae-m-alert-icon { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; align-self: flex-start; margin: 0 var(--space-inline) var(--space-edge); }
+.bae-m-alert-text { display: flex; flex-direction: column; gap: var(--space-field-inset); margin: 0 var(--space-compact); }
+.bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--bae-m-alert-title-weight); line-height: var(--type-strong-line-height); }
+/* The message keeps its line breaks, as NSAlert's informative text does: an error's fault sits a blank line under core's line. */
+.bae-m-alert-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: pre-line; }
+.bae-m-alert-centred { text-align: center; }
+.bae-m-alert-centred .bae-m-alert-icon { align-self: center; }
+.bae-m-alert-extra { display: flex; margin: var(--space-edge) var(--space-compact) 0; }
+/* A message with a blank line in it, such as an error's line over its fault, starts space-edge under the title, where AppKit puts it, not space-field-inset. */
+.bae-m-alert-paragraphs .bae-m-alert-text { gap: var(--space-edge); }
+.bae-m-alert-buttons { display: flex; flex-direction: row; gap: var(--space-related); margin-top: var(--space-edge); }
 .bae-m-alert-buttons > :not(.sc-host-x), .bae-m-alert-buttons > .sc-host-x > * { flex: 1; min-width: 0; }
-.bae-m-alert-buttons:has(> :nth-child(3)), .bae-m-alert-buttons-stacked { flex-direction: column; }
+.bae-m-alert-buttons-stacked { flex-direction: column; gap: var(--space-compact); }
 .bae-m-sidebar { width: 190px; flex: none; margin: var(--space-related) 0 var(--space-related) var(--space-related); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 1px 4px var(--shadow); padding: var(--space-page) var(--space-related) var(--space-related); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-line); position: relative; }
 /* The system's lights: 14pt each, 9pt apart, 9pt from the window's top and left where AppKit places them. */
 .bae-m-lights { position: absolute; top: 9px; left: 9px; display: flex; gap: calc(var(--space-related) + var(--space-hairline)); }
@@ -32,12 +40,10 @@
 .bae-m-lights span + span { background: linear-gradient(#F5F46B 0, #FFDB43 0.5px, #FAB500 1px, #FCB200 4px, #FDBD01 7px, #FDC919 9px, #FECD30 10.5px, #FECE32 12px, #FECD28 12.5px, #FFF157 13px, #F5F47B 13.5px); }
 .bae-m-lights span + span + span { background: linear-gradient(#AEF48E 0, #7EEF64 0.5px, #49C525 1px, #3AC100 2px, #00BE00 3.5px, #00BC00 5.5px, #26BF00 7px, #43C11F 8.5px, #4FC439 9.5px, #52C33C 11px, #4DC335 12.5px, #7AEC66 13px, #A5F48B 13.5px); }
 .bae-m-lights-inactive span, .bae-m-lights-inactive span + span, .bae-m-lights-inactive span + span + span { background: var(--bae-m-light-inactive); box-shadow: var(--bae-m-light-inactive-rim); }
-/* AppKit draws a window's lights over the window's content, so they sit over every dimming the window itself holds: a sheet attached to the window, and the app's own under MacSidePause. A panel over the window (an alert) dims the lights with the rest of the window (`.bae-m-scrim-panel`). */
+/* AppKit draws a window's lights over the window's content, so they sit over every dimming the window itself holds: an attached sheet's or alert's, and the app's own under MacSidePause. */
 .bae-m-window:has(.bae-m-scrim) > .bae-m-lights, .bae-m-mainwin:has(.bae-m-scrim) > .bae-m-lights, .bae-m-storewin:has(.bae-m-scrim) > .bae-m-lights { z-index: 11; }
 /* While a system sheet (MacSheet's `overlay`) is attached to a window, macOS turns the close button off, which draws it as an inactive window's light. */
 .bae-m-window:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child, .bae-m-mainwin:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child, .bae-m-storewin:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child { background: var(--bae-m-light-inactive); box-shadow: var(--bae-m-light-inactive-rim); }
-/* An alert over a sheet (`MacAlert`'s `overSheet`): macOS greys all three of the window's buttons. */
-.bae-m-window:has(.bae-m-scrim-over-sheet) > .bae-m-lights > span, .bae-m-mainwin:has(.bae-m-scrim-over-sheet) > .bae-m-lights > span { background: var(--bae-m-light-inactive); box-shadow: var(--bae-m-light-inactive-rim); }
 .bae-m-pane { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); padding: calc(var(--space-inline) + var(--space-hairline)) calc(var(--space-related) + var(--space-line)); border-radius: var(--radius-field); cursor: pointer; }
 .bae-m-pane-on { background: var(--accent-selection); color: var(--on-fill); }
 .bae-m-pane { display: flex; align-items: center; justify-content: space-between; gap: var(--space-related); }
@@ -117,7 +123,10 @@
 .bae-m-btn-destructive { color: var(--danger); }
 .bae-m-btn-icon { width: var(--size-control); height: var(--size-control); padding: 0; background: none; color: var(--text-secondary); border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; vertical-align: -3px; }
 /* alert: the button of a MacAlert, filling its row, the large button's height. tinted: on a filled notice, the secondary button's fill is the notice's text at 12%, so it reads on any tone. */
-.bae-m-btn-alert { --bae-m-btn-height: 28px; width: 100%; }
+/* An alert's button, as NSAlert draws it: a 28-point capsule filling its row, in macOS's grey; `primary` in the accent, `destructive` in macOS's red over a wash of it. */
+.bae-m-btn.bae-m-btn-alert { --bae-m-btn-height: 28px; width: 100%; padding: 0 var(--space-edge); border-radius: 999px; background: var(--glass-control); color: var(--on-glass); box-shadow: none; }
+.bae-m-btn.bae-m-btn-alert.bae-m-btn-primary { background: var(--accent-selection); color: var(--on-fill); }
+.bae-m-btn.bae-m-btn-alert.bae-m-btn-destructive { background: var(--glass-danger-wash); color: var(--glass-danger); }
 .bae-m-btn-secondary.bae-m-btn-tinted { background: color-mix(in srgb, var(--text-primary) 12%, transparent); }
 .bae-m-btn:hover:not(:disabled) { box-shadow: inset 0 0 0 100px var(--hover); }
 .bae-m-btn-secondary:hover:not(:disabled) { box-shadow: inset 0 0 0 100px var(--hover), 0 0 0 0.5px var(--control-edge), 0 0.5px 1px var(--control-edge); }
@@ -175,14 +184,14 @@
 .bae-m-disclosure > .bae-divider:not(:nth-child(2)) { margin-left: calc(var(--space-group) + var(--size-lead) + var(--space-related)); }
 
 .bae-m-scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; z-index: 10; }
-.bae-m-scrim-panel { z-index: 12; }
+/* A system sheet (MacSheet) or alert (MacAlert) leaves the dimming to macOS, which lays a grey over the whole window, title bar included, in place of the app's scrim: out = 0.388 × in + 12 per channel in dark, as the welcome sheet's shots measure it, and 0.4 × in + 102 in light, as a window with a sheet on macOS 27 measures it. */
+.bae-m-scrim-sheet { background: var(--sheet-dimming); }
 /* A sheet hung from a sheet: macOS dims only the sheet it hangs from, so its own scrim is clear. The window keeps the dimming of the sheet under, and its lights stay as that sheet leaves them. */
 .bae-m-scrim-nested { z-index: 11; }
 .bae-m-scrim-sheet.bae-m-scrim-nested { background: none; }
 /* MacSheet's `dimmed`: the sheet that another sheet hangs from, with macOS's grey over its face. */
 .bae-m-sheet-dimmed { position: relative; }
-.bae-m-sheet-dimmed::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--bae-m-sheet-dimming); pointer-events: none; }
-.bae-m-scrim-sheet { background: var(--bae-m-sheet-dimming); }
+.bae-m-sheet-dimmed::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--sheet-dimming); pointer-events: none; }
 .bae-m-step { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-section); padding: calc(var(--space-page) + var(--space-section)) var(--space-page) var(--space-page); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-step-head { display: flex; flex-direction: column; align-items: center; gap: var(--space-compact); max-width: 440px; text-align: center; }
 .bae-m-step-title { margin: 0; font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); color: var(--text-primary); text-wrap: balance; }

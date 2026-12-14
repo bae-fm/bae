@@ -10,13 +10,16 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// An alert is never behind a sheet: raised while one is open, it shows over
-/// the sheet at the top of the window, and nothing below it can be reached.
+/// An alert is never behind a sheet: raised while one is open, it is a sheet
+/// on that sheet, which macOS keeps the person from reaching.
 @MainActor
 @Suite("Alerts over sheets", .serialized)
 struct AlertOverSheetTests {
     /// The stack that every window of the test presents on.
-    let modals = ModalWindows(bugReporter: BugReports.recording())
+    let modals = ModalWindows(
+        animates: false,
+        bugReporter: BugReports.recording()
+    )
 
     /// A window that can host the shared error alert.
     private struct Window: View {
@@ -47,60 +50,6 @@ struct AlertOverSheetTests {
             )
         )
         return sheet
-    }
-
-    /// What stops the window and the sheet below the alert from being
-    /// reached: by pointer, keyboard and VoiceOver.
-    private func blocksTheSheet(
-        _ sheet: NSWindow,
-        over window: NSWindow,
-        alert: NSPanel,
-        shield: NSWindow
-    ) async throws {
-        // The pointer: a window that takes clicks covers the whole window the
-        // sheet hangs from, above the sheet and below the alert, so the
-        // covering window receives every click aimed at either.
-        #expect(shield.frame == window.frame)
-        #expect(!shield.ignoresMouseEvents)
-        #expect(shield.level == sheet.level)
-        let (below, above) = try autoreleasepool {
-            let children = try #require(sheet.childWindows)
-            return (
-                try #require(children.firstIndex(of: shield)),
-                try #require(children.firstIndex(of: alert))
-            )
-        }
-        #expect(below < above)
-
-        // The keyboard: making the sheet key hands the key back to the
-        // alert.
-        autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
-        #expect(
-            await SnapshotTestSupport.windowsHold { NSApp.isActive },
-            "the app is active"
-        )
-        #expect(
-            await SnapshotTestSupport.windowsHold { alert.isKeyWindow },
-            "the raised alert is key"
-        )
-        autoreleasepool { sheet.makeKey() }
-        #expect(
-            await SnapshotTestSupport.windowsHold { alert.isKeyWindow },
-            "the key came back to the alert"
-        )
-
-        // VoiceOver: the alert is the one modal element.
-        #expect(autoreleasepool { alert.isAccessibilityModal() })
-    }
-
-    /// The alert is a panel sized to its words and buttons, at the top of
-    /// `window`.
-    private func sitsAtTheTop(of window: NSWindow, alert: NSPanel) {
-        #expect(alert.frame.width > 0 && alert.frame.height > 0)
-        // The panel's top is the window's top, at its centre; the panel
-        // draws the alert 36 points below its top.
-        #expect(alert.frame.maxY == window.frame.maxY)
-        #expect(abs(alert.frame.midX - window.frame.midX) < 1)
     }
 
     @Test(
@@ -135,47 +84,35 @@ struct AlertOverSheetTests {
             uiStore.showError(Self.unreachable)
             #expect(
                 await SnapshotTestSupport.windowsHold {
-                    !modals.panels.isEmpty
+                    sheet.attachedSheet != nil
                 },
-                "the alert is raised"
+                "the alert is raised on the sheet"
             )
-
-            let alert = try #require(modals.panels.last)
-            let shield = try #require(
-                autoreleasepool {
-                    sheet.childWindows?.first { $0 is ScrimWindow }
-                }
-            )
-            #expect(alert.isVisible)
-            #expect(alert.canBecomeKey)
-            // The alert is the top of the chain: it sits over the sheet
-            // that sits over the window, so the window and the sheet are the
-            // ones blocked.
-            #expect(modals.parent(of: alert) === sheet)
+            // The alert is the top of the chain: a sheet on the sheet on the
+            // window, so the window and the sheet are the ones blocked.
+            let alert = try #require(autoreleasepool { sheet.attachedSheet })
+            #expect(autoreleasepool { alert.sheetParent } === sheet)
             #expect(autoreleasepool { sheet.sheetParent } === window)
-            #expect(
-                autoreleasepool { sheet.childWindows?.contains(alert) } == true
-            )
-            #expect(
-                autoreleasepool { sheet.childWindows?.contains(shield) } == true
-            )
 
-            try await blocksTheSheet(
-                sheet,
-                over: window,
-                alert: alert,
-                shield: shield
+            // The keyboard: the alert is key.
+            autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
+            #expect(
+                await SnapshotTestSupport.windowsHold { NSApp.isActive },
+                "the app is active"
             )
-
-            sitsAtTheTop(of: window, alert: alert)
+            #expect(
+                await SnapshotTestSupport.windowsHold { alert.isKeyWindow },
+                "the alert is key"
+            )
 
             uiStore.clearError()
             #expect(
-                await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold {
+                    sheet.attachedSheet == nil
+                },
                 "the alert is withdrawn"
             )
-            #expect(autoreleasepool { sheet.childWindows?.isEmpty } ?? true)
-            // The keyboard returns to the sheet the alert was over.
+            // The keyboard returns to the sheet the alert was on.
             #expect(
                 await SnapshotTestSupport.windowsHold { sheet.isKeyWindow },
                 "the key returned to the sheet"
@@ -217,8 +154,8 @@ struct AlertOverSheetTests {
             MacAlertWords, [MacAlertButton]
         ) {
             (
-                MacAlertWords(Text(verbatim: title)),
-                [MacAlertButton(Text(verbatim: "OK"))]
+                MacAlertWords(title),
+                [MacAlertButton("OK")]
             )
         }
     }
@@ -244,32 +181,36 @@ struct AlertOverSheetTests {
             Caller(asked: asked, named: named) { runs += 1 }
                 .modalWindows(modals),
             size: NSSize(width: 600, height: 400)
-        ) { _, host in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let first = runs
 
             asked.send(true)
             #expect(
                 await SnapshotTestSupport.windowsHold {
-                    modals.panels.count == 1
+                    window.attachedSheet != nil
                 },
                 "the alert is raised"
             )
             asked.send(false)
             #expect(
-                await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet == nil
+                },
                 "the alert is withdrawn"
             )
             named.send("Named")
             #expect(
                 await SnapshotTestSupport.windowsHold {
-                    modals.panels.count == 1
+                    window.attachedSheet != nil
                 },
                 "the item's alert is raised"
             )
             named.send(nil)
             #expect(
-                await SnapshotTestSupport.windowsHold { modals.panels.isEmpty },
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet == nil
+                },
                 "the item's alert is withdrawn"
             )
 
@@ -284,22 +225,17 @@ struct AlertOverSheetTests {
         try await SnapshotTestSupport.withHostedWindow(
             Color.clear
                 .macAlert(isPresented: .constant(true)) {
-                    (
-                        MacAlertWords(Text(verbatim: "Title")),
-                        [MacAlertButton(Text(verbatim: "OK"))]
-                    )
+                    (MacAlertWords("Title"), [MacAlertButton("OK")])
                 }
                 .modalWindows(modals),
             size: NSSize(width: 600, height: 400)
         ) { window, _ in
             #expect(
                 await SnapshotTestSupport.windowsHold {
-                    modals.panels.count == 1
+                    window.attachedSheet != nil
                 },
-                "the alert is raised"
+                "the alert is raised on the view's window"
             )
-            let alert = try #require(modals.panels.first)
-            #expect(modals.parent(of: alert) === window)
         }
     }
 }

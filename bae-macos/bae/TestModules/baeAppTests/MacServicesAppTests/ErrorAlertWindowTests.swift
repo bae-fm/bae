@@ -14,7 +14,10 @@ import Testing
 @Suite("Error alert window choice", .serialized)
 struct ErrorAlertWindowTests {
     /// The stack that every window of the test presents on.
-    let modals = ModalWindows(bugReporter: BugReports.recording())
+    let modals = ModalWindows(
+        animates: false,
+        bugReporter: BugReports.recording()
+    )
 
     /// A window that can host the shared error alert.
     private struct Window: View {
@@ -52,9 +55,7 @@ struct ErrorAlertWindowTests {
                 uiStore.showError("Could not reach the cloud.")
                 defer { uiStore.clearError() }
                 try await SnapshotTestSupport.untilWindows {
-                    modals.panels.contains {
-                        modals.parent(of: $0) === front
-                    }
+                    front.attachedSheet != nil
                 }
                 try await Wait.nextIdle(
                     before: ContinuousClock.now.advanced(
@@ -63,25 +64,19 @@ struct ErrorAlertWindowTests {
                     file: #filePath,
                     line: #line
                 )
-                #expect(
-                    autoreleasepool { modals.panels.count } == 1
-                )
-                #expect(autoreleasepool { back.childWindows?.isEmpty } ?? true)
+                #expect(autoreleasepool { back.attachedSheet } == nil)
 
                 uiStore.showError(
                     DisplayError(line: "Could not save the window position."),
                     in: .settings
                 )
+                // The error's alert moves to the window it belongs to.
                 try await SnapshotTestSupport.untilWindows {
-                    modals.panels.contains {
-                        modals.parent(of: $0) === back
-                    }
+                    back.attachedSheet != nil && front.attachedSheet == nil
                 }
-                #expect(modals.panels.count == 1)
-                #expect(autoreleasepool { front.childWindows?.isEmpty } ?? true)
                 uiStore.clearError()
                 try await SnapshotTestSupport.untilWindows {
-                    modals.panels.isEmpty
+                    back.attachedSheet == nil
                 }
             }
         }

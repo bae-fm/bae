@@ -104,10 +104,11 @@ extension ShotScene {
                 ? albumStorageOutbox(release.id) : nil,
             size: albumStorageSize
         )
-        return ShotStage(window, images: images) {
+        let shown = ShotStage(window, images: images) {
             backing.session.albums.list?.delivered != nil
         }
-        .awaitingSheet()
+        return stage == .askingToUnpin
+            ? shown.awaitingSheetOnSheet() : shown.awaitingSheet()
     }
 
     private static func albumStorage(_ stage: AlbumStorageStage)

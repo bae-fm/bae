@@ -1,13 +1,10 @@
 import BaeKit
 import SwiftUI
 
-/// The dimming behind a Mac alert, the side pause, the document viewer and
-/// the audio preview: `Theme.scrim` across the whole window, title bar
-/// included. A view inside the window (the app's `MacModal`, `MacSidePause`)
-/// draws it as this view, and a window that sits over another one
-/// (`MacAlert`'s panel) draws it through `ScrimWindow`. A sheet draws none:
-/// every Mac sheet is a system sheet, and macOS dims the window it hangs
-/// from.
+/// The dimming behind the side pause, the document viewer, the audio preview
+/// and the app's `MacModal`: `Theme.scrim` across the whole window, title bar
+/// included. A sheet or an alert draws none: every Mac sheet and alert is a
+/// system sheet, and macOS dims the window it hangs from.
 public struct MacScrim: View {
     @CountsBody(MacScrim.self)
     private var countsBody

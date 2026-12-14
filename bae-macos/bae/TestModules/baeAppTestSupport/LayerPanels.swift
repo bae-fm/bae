@@ -16,9 +16,9 @@ enum LayerPanels {
         count: Int = 1
     ) async throws -> NSPanel {
         try await SnapshotTestSupport.untilWindows {
-            modals.layerPanels.count >= count
+            modals.panels.count >= count
         }
-        return try #require(modals.layerPanels.last)
+        return try #require(modals.panels.last)
     }
 
     /// Waits until something in `panel` has the keyboard focus, which a layer's
@@ -33,7 +33,7 @@ enum LayerPanels {
     /// Waits until no layer is showing.
     static func closed(_ modals: ModalWindows) async throws {
         try await SnapshotTestSupport.untilWindows {
-            modals.layerPanels.isEmpty
+            modals.panels.isEmpty
         }
     }
 

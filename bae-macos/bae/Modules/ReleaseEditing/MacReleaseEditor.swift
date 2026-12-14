@@ -337,15 +337,18 @@ private struct ReleaseEditorCardView: View {
             .macAlert(item: $confirming) { command in
                 (
                     MacAlertWords(
-                        Text(command.question),
-                        message: Text(command.consequence)
+                        command.question,
+                        message: command.consequence
                     ),
                     [
                         MacAlertButton(
-                            Text(command.title),
+                            command.title,
                             role: actionRow.metadataConfirmationRole
                         ) { commands.metadataCommand(command) },
-                        MacAlertButton(Text("Cancel"), role: .cancel),
+                        MacAlertButton(
+                            String(localized: "Cancel"),
+                            role: .cancel
+                        ),
                     ]
                 )
             }

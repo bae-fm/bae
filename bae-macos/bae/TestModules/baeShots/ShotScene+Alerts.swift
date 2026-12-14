@@ -46,6 +46,7 @@ extension ShotScene {
                 )
             },
             unpinSeveral(),
+            moveToCloud(),
             ShotScene(
                 id: "mac.errors.alert",
                 size: CGSize(width: 1_200, height: 760),
@@ -53,7 +54,7 @@ extension ShotScene {
             ) {
                 libraryAlertStage(
                     ErrorAlertContent.alert(
-                        title: Text("Error"),
+                        title: String(localized: "Error"),
                         error: DisplayError(
                             line: "Could not reach the cloud.",
                             detail: "dns error: failed to lookup address"
@@ -69,7 +70,7 @@ extension ShotScene {
             ) {
                 libraryAlertStage(
                     ErrorAlertContent.alert(
-                        title: Text("Error"),
+                        title: String(localized: "Error"),
                         error: DisplayError(
                             line: "There are no tracks to play."
                         )
@@ -106,6 +107,7 @@ extension ShotScene {
                     )
                 )
             )
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.settings.save-as.delete-format",
@@ -124,6 +126,7 @@ extension ShotScene {
                     )
                 )
             )
+            .awaitingAlert()
         },
     ]
 
@@ -143,6 +146,7 @@ extension ShotScene {
                     ) {}
                 )
             )
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.settings.devices.cut-off-other",
@@ -158,6 +162,7 @@ extension ShotScene {
                     ) {}
                 )
             )
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.settings.devices.cut-off-running",
@@ -170,6 +175,7 @@ extension ShotScene {
                     alert: CutOffAlerts.retry(.providerRequestRunning) {}
                 )
             )
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.settings.devices.cut-off-not-here",
@@ -182,6 +188,7 @@ extension ShotScene {
                     alert: CutOffAlerts.retry(.deviceNotGone) {}
                 )
             )
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.settings.invite.cancel",
@@ -204,6 +211,7 @@ extension ShotScene {
                     alert: InviteCancelAlert.alert(for: invite) {}
                 )
             )
+            .awaitingAlert()
         },
     ]
 
@@ -222,6 +230,7 @@ extension ShotScene {
                     over: ShotScenes.deviceReset(error: nil)
                 )
             )
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.library.view-failed",
@@ -238,7 +247,7 @@ extension ShotScene {
                 OverWindow.alert(
                     ErrorDetails(error: error)?.alert
                         ?? ErrorAlertContent.alert(
-                            title: Text("Error"),
+                            title: String(localized: "Error"),
                             error: error
                         ),
                     over: ShotScenes.libraryWindow(
@@ -251,6 +260,7 @@ extension ShotScene {
             ) {
                 backing.session.albums.list?.initialLoadError != nil
             }
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.library.albums.failed",
@@ -307,6 +317,7 @@ extension ShotScene {
             ) {
                 (backing.session.albums.list?.positionCount ?? 0) > 0
             }
+            .awaitingAlert()
         },
     ]
 
@@ -339,6 +350,7 @@ extension ShotScene {
         ) {
             (backing.session.albums.list?.positionCount ?? 0) > 0
         }
+        .awaitingAlert()
     }
 
     /// The confirmation to unpin the three pinned releases the board selects
@@ -393,23 +405,80 @@ extension ShotScene {
                     width: storageManagerSize.width,
                     height: storageManagerSize.height
                 )
+            let alert = UnpinConfirmation.alert(
+                for: PendingUnpin(releaseIds: pinned.sorted(), title: nil),
+                dontShowAgain: .constant(false)
+            ) { _ in }
+            return ShotStage(
+                OverWindow.alert(alert, over: manager),
+                images: images
+            ) {
+                fixture.storageManagerStore.list != nil
+            }
+            .awaitingAlert()
+        }
+    }
+
+    /// The question before a release that is only on this Mac moves to the
+    /// cloud, over the Storage manager in its window with that release
+    /// selected.
+    private static func moveToCloud() -> ShotScene {
+        ShotScene(
+            id: "mac.storage.move-to-cloud",
+            size: storageManagerSize,
+            frame: .window(title: "Storage Manager", titleBar: .themed)
+        ) {
+            let selected: Set<String> = ["rel-row-2"]
+            let fixture = StorageManagerPreviewFixture(
+                rows: boardStorageRows,
+                inspectorPresented: false,
+                downloads: [],
+                outputs: [],
+                uploads: [],
+                selections: [
+                    selected: BridgeStorageSelection(
+                        asked: selected.sorted(),
+                        held: BridgeHeldStorageSelection(
+                            releaseIds: selected.sorted(),
+                            sole: nil,
+                            actions: [.upload],
+                            cancelOnly: false
+                        )
+                    )
+                ],
+                queues: boardStorageQueues(pinning: "rel-row-6")
+            )
+            let streams = BoardTransferStreams(pinning: "rel-row-6")
+            let images = coverStore()
+            let manager =
+                fixture.environment(
+                    of: MacStorageWindow(
+                        initialSelection: selected,
+                        initialInspectorPresented: fixture
+                            .initialInspectorPresented
+                    ),
+                    downloads: streams.downloads,
+                    outputs: streams.outputs,
+                    outbox: streams.outbox,
+                    images: images
+                )
+                .frame(
+                    width: storageManagerSize.width,
+                    height: storageManagerSize.height
+                )
             return ShotStage(
                 OverWindow.alert(
-                    UnpinConfirmation.alert(
-                        for: PendingUnpin(
-                            releaseIds: pinned.sorted(),
-                            title: nil
-                        ),
-                        dontShowAgain: .constant(false)
-                    ) { _ in },
+                    MoveToCloudConfirmation.alert {},
                     over: manager
                 ),
                 images: images
             ) {
                 fixture.storageManagerStore.list != nil
             }
+            .awaitingAlert()
         }
     }
+
 }
 
 extension LibraryView {

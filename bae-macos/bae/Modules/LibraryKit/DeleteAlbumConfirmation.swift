@@ -23,18 +23,19 @@ struct DeleteAlbumConfirmation: ViewModifier {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Delete album"),
-                message: Text(
-                    "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+                String(localized: "Delete album"),
+                message: String(
+                    localized:
+                        "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
                 )
             ),
             [
                 MacAlertButton(
-                    Text("Delete"),
+                    String(localized: "Delete"),
                     role: .destructive,
                     action: onDelete
                 ),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }
@@ -48,18 +49,19 @@ public enum DeleteReleaseConfirmation {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Delete release"),
-                message: Text(
-                    "bae will permanently delete this release from your devices and the cloud, and keep the original files in your folders."
+                String(localized: "Delete release"),
+                message: String(
+                    localized:
+                        "bae will permanently delete this release from your devices and the cloud, and keep the original files in your folders."
                 )
             ),
             [
                 MacAlertButton(
-                    Text("Delete"),
+                    String(localized: "Delete"),
                     role: .destructive,
                     action: onDelete
                 ),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

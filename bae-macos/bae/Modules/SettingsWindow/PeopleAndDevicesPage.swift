@@ -39,17 +39,20 @@ enum CutOffAlerts {
         onCutOff: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         let words = MacAlertWords(
-            Text("bae will remove the device"),
-            message: Text(verbatim: instruction.text)
+            String(localized: "bae will remove the device"),
+            message: instruction.text
         )
         guard offersCutOff else {
-            return (words, [MacAlertButton(Text("OK"))])
+            return (words, [MacAlertButton(String(localized: "OK"))])
         }
         return (
             words,
             [
-                MacAlertButton(Text("I cut off this device"), action: onCutOff),
-                MacAlertButton(Text("Not yet"), role: .cancel),
+                MacAlertButton(
+                    String(localized: "I cut off this device"),
+                    action: onCutOff
+                ),
+                MacAlertButton(String(localized: "Not yet"), role: .cancel),
             ]
         )
     }
@@ -59,23 +62,27 @@ enum CutOffAlerts {
         _ reason: CutOffReason,
         onRetry: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
-        let title: Text
-        let message: Text
-        let dismiss: Text
+        let title: String
+        let message: String
+        let dismiss: String
         switch reason {
         case .providerRequestRunning:
-            title = Text("This device is still syncing with the cloud")
-            message = Text("Wait for the sync to end.")
-            dismiss = Text("Cancel")
+            title = String(
+                localized: "This device is still syncing with the cloud"
+            )
+            message = String(localized: "Wait for the sync to end.")
+            dismiss = String(localized: "Cancel")
         case .deviceNotGone:
-            title = Text("This device’s removal has not reached this Mac yet")
-            message = Text("Try again after the next sync.")
-            dismiss = Text("Not yet")
+            title = String(
+                localized: "This device’s removal has not reached this Mac yet"
+            )
+            message = String(localized: "Try again after the next sync.")
+            dismiss = String(localized: "Not yet")
         }
         return (
             MacAlertWords(title, message: message),
             [
-                MacAlertButton(Text("Try again"), action: onRetry),
+                MacAlertButton(String(localized: "Try again"), action: onRetry),
                 MacAlertButton(dismiss, role: .cancel),
             ]
         )
@@ -273,31 +280,37 @@ struct PeopleAndDevicesPage: View {
         }
         .macAlert(item: $removal) { selected in
             let title: String
-            let message: Text
+            let message: String
             switch selected {
             case .person(let member, let name):
                 title = String(localized: "Remove \(name)?")
-                let loses = Text(
-                    "They lose access to the library. Their private history and private playlists are deleted; what they shared stays."
+                let loses = String(
+                    localized:
+                        "They lose access to the library. Their private history and private playlists are deleted; what they shared stays."
                 )
                 message =
                     if let forgetLine = member.access?.forgetLine {
-                        loses + Text(verbatim: "\n\n\(forgetLine)")
+                        "\(loses)\n\n\(forgetLine)"
                     }
                     else {
                         loses
                     }
             case .device(let device):
                 title = String(localized: "Remove \(device.name)?")
-                message = Text("The device loses access to the library.")
+                message = String(
+                    localized: "The device loses access to the library."
+                )
             }
             return (
-                MacAlertWords(Text(verbatim: title), message: message),
+                MacAlertWords(title, message: message),
                 [
-                    MacAlertButton(Text("Remove"), role: .destructive) {
+                    MacAlertButton(
+                        String(localized: "Remove"),
+                        role: .destructive
+                    ) {
                         remove(selected)
                     },
-                    MacAlertButton(Text("Cancel"), role: .cancel),
+                    MacAlertButton(String(localized: "Cancel"), role: .cancel),
                 ]
             )
         }

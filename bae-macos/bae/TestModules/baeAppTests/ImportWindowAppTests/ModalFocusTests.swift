@@ -21,7 +21,10 @@ import Testing
 @Suite("Modal focus", .serialized)
 struct ModalFocusTests {
     /// The stack the test's window presents on.
-    let modals = ModalWindows(bugReporter: BugReports.recording())
+    let modals = ModalWindows(
+        animates: false,
+        bugReporter: BugReports.recording()
+    )
 
     private static let underneath: Set<String> = ["Under one", "Under two"]
 
@@ -67,10 +70,7 @@ struct ModalFocusTests {
                 presented.changeCover
             }
             .macAlert(isPresented: $presented.alert) {
-                (
-                    MacAlertWords(Text(verbatim: "Alert")),
-                    [MacAlertButton(Text(verbatim: "OK"))]
-                )
+                (MacAlertWords("Alert"), [MacAlertButton("OK")])
             }
             .lightboxLayerEnvironment(images)
             .modalWindows(modals)
@@ -270,7 +270,7 @@ struct ModalFocusTests {
             )
             #expect(
                 await SnapshotTestSupport.windowsHold {
-                    modals.layerPanels.isEmpty
+                    modals.panels.isEmpty
                 },
                 "the lightbox outlived its sheet: \(left(over: sheet))"
             )
@@ -281,7 +281,7 @@ struct ModalFocusTests {
 extension ModalFocusTests {
     /// What each layer still up sits over, after `sheet` closed.
     fileprivate func left(over sheet: NSWindow?) -> [String] {
-        modals.layerPanels.map { panel in
+        modals.panels.map { panel in
             let parent = modals.parent(of: panel)
             return
                 "over the sheet: \(parent === sheet), hung from: \(String(describing: parent?.sheetParent)), visible: \(parent?.isVisible ?? false)"

@@ -132,18 +132,18 @@ enum DeviceResetConfirmation {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Reset from cloud?"),
-                message: Text(
-                    localizedCoreString(bridgeRecoveryLines().resetWarning)
+                String(localized: "Reset from cloud?"),
+                message: localizedCoreString(
+                    bridgeRecoveryLines().resetWarning
                 )
             ),
             [
                 MacAlertButton(
-                    Text("Reset"),
+                    String(localized: "Reset"),
                     role: .destructive,
                     action: onReset
                 ),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

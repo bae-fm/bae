@@ -76,33 +76,34 @@ extension ModalFocusTests {
     }
 
     @Test(
-        "An alert over a layer is its child, and closing the layers withdraws them top-down"
+        "An alert over a layer is a sheet on its panel, and closing the layers withdraws them top-down"
     )
     func stackWithdrawsTopDown() async throws {
         try await withHost { window, _, presented in
             autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
             presented.layers = [modalLayer(), documentLayer()]
             try await SnapshotTestSupport.untilWindows {
-                modals.layerPanels.count == 2
+                modals.panels.count == 2
             }
-            let panels = modals.layerPanels
+            let panels = modals.panels
             #expect(modals.parent(of: panels[0]) === window)
             #expect(modals.parent(of: panels[1]) === panels[0])
 
             presented.alert = true
             try await SnapshotTestSupport.untilWindows {
-                modals.panels.count == 3
+                panels[1].attachedSheet != nil
             }
-            let alert = try #require(modals.panels.last)
-            #expect(modals.parent(of: alert) === panels[1])
+            let alert = try #require(
+                autoreleasepool { panels[1].attachedSheet }
+            )
             #expect(await SnapshotTestSupport.windowsHold { alert.isKeyWindow })
 
             presented.layers = [modalLayer()]
             #expect(
                 await SnapshotTestSupport.windowsHold {
-                    modals.panels == [panels[0]]
+                    modals.panels == [panels[0]] && !presented.alert
                 },
-                "the alert and the layer over it are withdrawn"
+                "the alert and the layer it is on are withdrawn"
             )
             #expect(
                 await SnapshotTestSupport.windowsHold { panels[0].isKeyWindow },
@@ -122,7 +123,7 @@ extension ModalFocusTests {
             _ = try await LayerPanels.top(modals, count: 2)
             presented.alert = true
             try await SnapshotTestSupport.untilWindows {
-                modals.panels.count == 3
+                modals.panels.last?.attachedSheet != nil
             }
             autoreleasepool { window.close() }
             #expect(

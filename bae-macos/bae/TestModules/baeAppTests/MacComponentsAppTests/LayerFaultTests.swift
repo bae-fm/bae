@@ -42,7 +42,7 @@ struct LayerFaultTests {
                     shown: true
                 )
             )
-            #expect(modals.layerPanels.isEmpty)
+            #expect(modals.panels.isEmpty)
         }
         #expect(reporter.operations == ["show a layer"])
     }

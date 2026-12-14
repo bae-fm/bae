@@ -11,15 +11,9 @@ import SwiftUI
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// A dialog laid over the window it opens on, as the boards draw it: the
-/// window as it stands, and the alert, sheet or popover on top. The app
-/// shows these in AppKit's own windows, which a capture of the view can't
-/// reach, so the scene lays the dialog's content over the window itself.
+/// A dialog over the window it opens on, as the boards draw it: the window as
+/// it stands, and the alert, sheet, menu or popover on top.
 enum OverWindow {
-    /// How far below the window's top an alert hangs (the boards'
-    /// `margin-top` on `bae-m-alert`).
-    static let hangs: CGFloat = 36
-
     /// A sheet presented as the app presents one: a real sheet attached to
     /// the window, over the dimming macOS draws behind it. The scene is shot
     /// in its window, and its stage waits for the sheet (`awaitingSheet`).
@@ -33,11 +27,11 @@ enum OverWindow {
         }
     }
 
-    /// An alert, raised over `window` as the app raises it: `.macAlert`'s
-    /// own panel, a child window of the window that shows `window`, which is
-    /// a layer's panel when `window` is a layer's content. The shot captures
-    /// the window and the panels from the window server, so the scene
-    /// presents the alert in a real window.
+    /// An alert, raised over `window` as the app raises it: macOS's own
+    /// alert, a sheet on the window that shows `window`, which is a layer's
+    /// panel when `window` is a layer's content. The shot captures the window
+    /// and its sheets from the window server, and the scene's stage waits for
+    /// the alert (`awaitingAlert`).
     @MainActor
     static func alert(
         _ alert: (MacAlertWords, [MacAlertButton]),
@@ -237,6 +231,24 @@ extension ShotStage {
             isDrawn(host) && host.window?.attachedSheet?.attachedSheet != nil
         }
     }
+}
+
+extension ShotStage {
+    /// This stage, drawn once an alert is up on the window or on a layer's
+    /// panel over it.
+    func awaitingAlert() -> ShotStage {
+        ShotStage(view, isReady: isReady) { host in
+            isDrawn(host) && host.window.map(holdsSheet) == true
+        }
+    }
+}
+
+/// Whether `window`, or a window over it such as a layer's panel, holds an
+/// attached sheet.
+@MainActor
+private func holdsSheet(_ window: NSWindow) -> Bool {
+    window.attachedSheet != nil
+        || (window.childWindows ?? []).contains(where: holdsSheet)
 }
 
 /// The length of a popover's arrow and the room around its face for the

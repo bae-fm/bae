@@ -325,14 +325,14 @@ enum DeleteFormatConfirmation {
         onDelete: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
-            MacAlertWords(Text("Delete the \(name) format?")),
+            MacAlertWords(String(localized: "Delete the \(name) format?")),
             [
                 MacAlertButton(
-                    Text("Delete"),
+                    String(localized: "Delete"),
                     role: .destructive,
                     action: onDelete
                 ),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

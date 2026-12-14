@@ -128,6 +128,7 @@ extension ShotScene {
                 release: ignoredCueRelease,
                 size: CGSize(width: 1_200, height: 1_020)
             )
+            .awaitingSheetOnSheet()
         },
     ]
 

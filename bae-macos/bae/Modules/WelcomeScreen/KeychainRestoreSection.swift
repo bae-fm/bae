@@ -104,16 +104,16 @@ enum SavedCodeDeletion {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Delete this restore code?"),
-                message: Text(verbatim: message(for: entry))
+                String(localized: "Delete this restore code?"),
+                message: message(for: entry)
             ),
             [
                 MacAlertButton(
-                    Text("Delete"),
+                    String(localized: "Delete"),
                     role: .destructive,
                     action: onDelete
                 ),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

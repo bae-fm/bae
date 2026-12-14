@@ -78,7 +78,7 @@ public enum ErrorAlertWindow: String {
         // with no pool of its own would keep them alive for its whole run.
         return autoreleasepool {
             // A sheet or alert can be key. Its window owns the shared error;
-            // MacAlert places the panel over whichever sheet or alert is open.
+            // an alert shows as a sheet on whichever sheet or alert is open.
             var key = NSApp.keyWindow
             while let window = key {
                 if let host = host(of: window) { return host }

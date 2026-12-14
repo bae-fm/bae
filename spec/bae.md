@@ -1013,7 +1013,7 @@ AllMusic, Bandcamp or Wikidata, and the globe for MusicBrainz, Apple Music,
 Deezer, Genius, Musik-Sammler, RateYourMusic and Spotify. An address of any
 other site also draws the globe.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
-link?" and says "The link goes to" the address, with **Cancel** and **Open**. The
+link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. The
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).
@@ -6370,7 +6370,8 @@ fail, saying the laptop left the library and its files are still on it.
   try can work, or *OK* alone; the open library stays open.
 - **Unsent edits.** Dan's laptop still holds edits it hasn't sent. Before
   removing, bae asks coven what this device hasn't sent, and the confirmation
-  says so: it leads with "Unsent changes will be lost". The library keeps running while
+  says so: it leads with "Unsent changes will be lost", which a Mac's alert
+  puts at the start of its message. The library keeps running while
   bae asks, so *Cancel* changes nothing; for a library that isn't open, bae
   opens its store just long enough to count. If Dan confirms, the laptop
   leaves without sending them. Refusing instead would tie his removal to
@@ -7780,28 +7781,29 @@ corner of the causes, and the causes wrap before that button so that no
 line runs under it.
 Mac and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
-with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac the app's alerts
-and confirmations block pointer, keyboard and VoiceOver access to the
-frontmost window or its open sheet until the person dismisses the alert.
-VoiceOver announces a Mac alert by its title, and the alert holds its message
-and buttons.
+with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac every alert and
+confirmation is macOS's own alert (NSAlert), which macOS draws with bae's app
+icon as a sheet on the window, sheet or panel it opens from: bae draws no alert
+of its own. The alert blocks pointer, keyboard and VoiceOver access to that
+window until the person dismisses it. VoiceOver announces it by its title, and
+it holds its message and buttons. An error's causes, with their Copy button,
+show under the message, and so does the box that stops an alert asking again.
 On a Mac an open sheet, the document viewer and a lightbox keep the pointer,
 keyboard and VoiceOver inside them in the same way, until the person closes
 them. The keyboard shortcuts of the window under one stop answering, and the
 main menu's commands answer as before. A click on the window of one of them
 brings bae forward.
-A Mac alert dims the whole window behind it, title bar included, and so do the
-side pause, the document viewer and a file's audio preview. An alert raised
-from a sheet, such as Unpin's from Storage, sits at the top of the window, as
-every alert does, and dims the window and the sheet. Every Mac sheet is
-a system sheet, which macOS hangs from the window or from the sheet it opens
-from, such as Change cover from the release editor, and adds no dimming of its
-own: what the sheet hangs from shows only the dimming macOS draws. A sheet that
-sizes itself to its window, such as the release editor, takes its size from
-the window, also when it hangs from another sheet, as Pictures does from the
-person editor, and follows the window as it resizes.
-The first button is the default. Return presses it and Escape presses
-Cancel. A category whose line
+The side pause, the document viewer and a file's audio preview dim the whole
+window behind them, title bar included. Every Mac sheet and alert is a system
+sheet, which macOS hangs from the window or from the sheet it opens from, such
+as Change cover from the release editor or the alert Unpin raises from Storage,
+and adds no dimming of its own: what the sheet hangs from shows only the dimming
+macOS draws. A sheet that sizes itself to its window, such as the release
+editor, takes its size from the window, also when it hangs from another sheet,
+as Pictures does from the person editor, and follows the window as it resizes.
+The first button is the default. Return presses it unless it is destructive,
+since macOS gives a destructive default no Return key. Escape presses Cancel. A
+category whose line
 names the whole fault, with the counts, discs or folder it carries, shows the
 line alone, since its detail is the same sentence again in English.
 

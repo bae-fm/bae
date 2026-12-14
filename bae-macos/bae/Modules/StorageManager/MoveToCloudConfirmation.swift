@@ -11,17 +11,24 @@ struct MoveToCloudConfirmation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .macAlert(isPresented: $isPresented) {
-                (
-                    MacAlertWords(Text("Move to cloud")),
-                    [
-                        MacAlertButton(
-                            Text("Move to cloud"),
-                            action: onConfirm
-                        ),
-                        MacAlertButton(Text("Cancel"), role: .cancel),
-                    ]
-                )
+                Self.alert(onConfirm: onConfirm)
             }
+    }
+
+    /// The alert's words and buttons; `onConfirm` moves the releases.
+    static func alert(
+        onConfirm: @escaping @MainActor () -> Void
+    ) -> (MacAlertWords, [MacAlertButton]) {
+        (
+            MacAlertWords(String(localized: "Move to cloud")),
+            [
+                MacAlertButton(
+                    String(localized: "Move to cloud"),
+                    action: onConfirm
+                ),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
+            ]
+        )
     }
 }
 

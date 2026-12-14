@@ -9,33 +9,36 @@ import SwiftUI
 @MainActor
 enum LibraryRemovalAlerts {
     /// Asks to end `library`, naming it. When the bridge counted changes this
-    /// Mac hasn't sent, a warning leads the message.
+    /// Mac hasn't sent, the message leads with a warning.
     static func confirmation(
         for library: BridgeLibrary,
         losing loss: RemovalLoss
     ) -> (MacAlertWords, [MacAlertButton]) {
         let ending = LibraryRemovalConfirmation.Ending(of: library)
+        let message = LibraryRemovalConfirmation.message(
+            for: library,
+            losing: loss
+        )
         return (
             MacAlertWords(
-                Text(verbatim: LibraryRemovalConfirmation.title(for: library)),
-                message: Text(
-                    verbatim: LibraryRemovalConfirmation.message(
-                        for: library,
-                        losing: loss
+                LibraryRemovalConfirmation.title(for: library),
+                message: LibraryRemovalConfirmation.warnsOfUnsent(loss)
+                    ? String(
+                        localized: "Unsent changes will be lost. \(message)",
+                        comment:
+                            "Removing a library: the confirmation's message when this Mac holds changes it has not sent. %@ is the rest of the message"
                     )
-                ),
-                warning: LibraryRemovalConfirmation.warnsOfUnsent(loss)
-                    ? String(localized: "Unsent changes will be lost") : nil
+                    : message
             ),
             [
                 // Removing loses nothing (the library stays in the cloud), so
                 // it is the plain default button; only a never-synced
                 // library's Delete is red.
                 MacAlertButton(
-                    Text(verbatim: ending.action),
+                    ending.action,
                     role: ending == .delete ? .destructive : .regular
                 ),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }
@@ -47,17 +50,17 @@ enum LibraryRemovalAlerts {
         MacAlertWords, [MacAlertButton]
     ) {
         let words = MacAlertWords(
-            Text("Could not remove \(failed.library.title)"),
-            message: Text(verbatim: failed.error.line)
+            String(localized: "Could not remove \(failed.library.title)"),
+            message: failed.error.line
         )
         guard failed.error.offersRetry else {
-            return (words, [MacAlertButton(Text("OK"))])
+            return (words, [MacAlertButton(String(localized: "OK"))])
         }
         return (
             words,
             [
-                MacAlertButton(Text("Retry")),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(String(localized: "Retry")),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }

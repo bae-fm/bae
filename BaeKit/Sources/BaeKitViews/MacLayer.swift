@@ -263,7 +263,7 @@ import BaeKit
                         scheme: latest.scheme
                     ),
                     fades: layer.fades,
-                    shown: !(layer.fades && modals.fades)
+                    shown: !(layer.fades && modals.animates)
                 )
                 let id = live[layer.id]?.id ?? UUID()
                 live[layer.id] = Live(id: id, model: model)

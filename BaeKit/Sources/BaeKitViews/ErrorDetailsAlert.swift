@@ -50,18 +50,18 @@ import BaeKit
 
     extension ErrorDetails {
         /// The alert Details opens: the title, the message, the causes in an
-        /// inset panel with Copy, and OK.
+        /// inset panel with Copy under it, and OK.
         public var alert: (MacAlertWords, [MacAlertButton]) {
             (
                 MacAlertWords(
-                    Text(verbatim: title),
-                    message: message.map { Text(verbatim: $0) },
+                    title,
+                    message: message,
                     details: MacAlertWords.Details(
                         copyText: copyText,
                         causes: causes
                     )
                 ),
-                [MacAlertButton(Text("OK"))]
+                [MacAlertButton(String(localized: "OK"))]
             )
         }
     }
@@ -128,7 +128,7 @@ import BaeKit
                     .padding(ThemeSpace.related)
                 }
                 // The board's panel has 2 points of margin above it, on top of
-                // the alert's spacing.
+                // the space NSAlert leaves above its accessory view.
                 .padding(.top, ThemeSpace.line)
                 .countsLayout(countsBody)
         }

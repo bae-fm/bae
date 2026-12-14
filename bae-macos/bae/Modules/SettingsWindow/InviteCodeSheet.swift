@@ -242,20 +242,19 @@ enum InviteCancelAlert {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text(
-                    verbatim: localizedCoreString(
-                        "core.invite.cancel_confirm.title"
-                    )
+                localizedCoreString(
+                    "core.invite.cancel_confirm.title"
                 ),
                 message: message(for: invite)
             ),
             [
-                MacAlertButton(Text("Cancel invite"), action: onCancel),
                 MacAlertButton(
-                    Text(
-                        verbatim: localizedCoreString(
-                            "core.invite.cancel_confirm.keep"
-                        )
+                    String(localized: "Cancel invite"),
+                    action: onCancel
+                ),
+                MacAlertButton(
+                    localizedCoreString(
+                        "core.invite.cancel_confirm.keep"
                     ),
                     role: .cancel
                 ),
@@ -263,9 +262,11 @@ enum InviteCancelAlert {
         )
     }
 
-    private static func message(for invite: BridgeInvite) -> Text {
-        let line = Text("\(invite.label) will not be able to use this invite.")
+    private static func message(for invite: BridgeInvite) -> String {
+        let line = String(
+            localized: "\(invite.label) will not be able to use this invite."
+        )
         guard let forgetLine = invite.access.forgetLine else { return line }
-        return line + Text(verbatim: "\n\n\(forgetLine)")
+        return "\(line)\n\n\(forgetLine)"
     }
 }

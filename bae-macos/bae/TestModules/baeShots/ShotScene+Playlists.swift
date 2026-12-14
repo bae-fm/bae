@@ -104,6 +104,7 @@ extension ShotScene {
                     )
                 )
             }
+            .awaitingAlert()
         },
         ShotScene(
             id: "mac.playlists.track-menu",

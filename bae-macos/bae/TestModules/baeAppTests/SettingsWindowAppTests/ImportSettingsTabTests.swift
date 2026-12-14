@@ -110,7 +110,10 @@ struct ImportSettingsTabTests {
     @Test("with a key saved, switching Discogs off asks before it writes")
     func switchingDiscogsOffWithAKeyAsksFirst() async throws {
         let recorder = ImportSettingRecorder()
-        let modals = ModalWindows(bugReporter: BugReports.recording())
+        let modals = ModalWindows(
+            animates: false,
+            bugReporter: BugReports.recording()
+        )
         try await HostedInApp.hosting(
             tab(recorder: recorder, configStore: PreviewData.configStore())
                 .modalWindows(modals),
@@ -122,7 +125,7 @@ struct ImportSettingsTabTests {
                 in: window
             )
             try await SnapshotTestSupport.untilWindows {
-                modals.panels.count == 1
+                window.attachedSheet != nil
             }
 
             #expect(recorder.sourceWrites.isEmpty)

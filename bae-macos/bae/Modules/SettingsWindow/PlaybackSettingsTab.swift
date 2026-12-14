@@ -104,12 +104,12 @@ struct PlaybackSettingsTab: View {
         .onDisappear { cast.stopDiscovery(.settingsPage) }
         .macAlert(item: $pendingDisconnect) { device in
             (
-                MacAlertWords(Text("Stop playing on \(device)?")),
+                MacAlertWords(String(localized: "Stop playing on \(device)?")),
                 [
-                    MacAlertButton(Text("Turn off")) {
+                    MacAlertButton(String(localized: "Turn off")) {
                         setPlayOnOtherDevices(false)
                     },
-                    MacAlertButton(Text("Cancel"), role: .cancel),
+                    MacAlertButton(String(localized: "Cancel"), role: .cancel),
                 ]
             )
         }

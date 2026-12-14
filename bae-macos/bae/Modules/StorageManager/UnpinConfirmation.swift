@@ -81,18 +81,18 @@ struct UnpinConfirmation: ViewModifier {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text(verbatim: pending.alertTitle),
-                message: Text(verbatim: pending.alertMessage),
+                pending.alertTitle,
+                message: pending.alertMessage,
                 suppression: MacAlertWords.Suppression(
-                    Text("Do not show this again"),
+                    String(localized: "Do not show this again"),
                     isOn: dontShowAgain
                 )
             ),
             [
-                MacAlertButton(Text("Unpin")) {
+                MacAlertButton(String(localized: "Unpin")) {
                     onAnswer(.unpin(dontShowAgain: dontShowAgain.wrappedValue))
                 },
-                MacAlertButton(Text("Cancel"), role: .cancel) {
+                MacAlertButton(String(localized: "Cancel"), role: .cancel) {
                     onAnswer(.cancel)
                 },
             ]

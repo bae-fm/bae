@@ -21,8 +21,7 @@ private struct ErrorAlert: View {
                 dismiss: uiStore.dismissError
             ) { shown in
                 ErrorAlertContent.alert(
-                    title: shown.title.map { Text(verbatim: $0) }
-                        ?? Text("Error"),
+                    title: shown.title ?? String(localized: "Error"),
                     error: shown.error
                 )
             }
@@ -69,7 +68,7 @@ private struct PlaybackFailureAlert: View {
                     }
                 }
                 return ErrorAlertContent.alert(
-                    title: Text("Error"),
+                    title: String(localized: "Error"),
                     error: error
                 )
             }
@@ -143,11 +142,14 @@ extension View {
     /// the shared one: core's line, the concrete fault under it, and "Copy
     /// details" for the whole chain. Dismissing it clears `error`.
     public func errorAlert(
-        _ title: LocalizedStringKey,
+        _ title: LocalizedStringResource,
         error: Binding<DisplayError?>
     ) -> some View {
         macAlert(item: error) { error in
-            ErrorAlertContent.alert(title: Text(title), error: error)
+            ErrorAlertContent.alert(
+                title: String(localized: title),
+                error: error
+            )
         }
     }
 }
@@ -156,13 +158,13 @@ extension View {
 /// when there is one, and OK with Copy details for the whole chain.
 enum ErrorAlertContent {
     static func alert(
-        title: Text,
+        title: String,
         error: DisplayError
     ) -> (MacAlertWords, [MacAlertButton]) {
-        var buttons = [MacAlertButton(Text("OK"))]
+        var buttons = [MacAlertButton(String(localized: "OK"))]
         if let detail = error.detail {
             buttons.append(
-                MacAlertButton(Text("Copy details")) {
+                MacAlertButton(String(localized: "Copy details")) {
                     SystemActions.copyToPasteboard(detail)
                 }
             )
@@ -173,10 +175,7 @@ enum ErrorAlertContent {
         let message =
             error.detailSummary.map { "\(error.line)\n\n\($0)" }
             ?? error.line
-        return (
-            MacAlertWords(title, message: Text(verbatim: message)),
-            buttons
-        )
+        return (MacAlertWords(title, message: message), buttons)
     }
 }
 
@@ -188,7 +187,7 @@ enum CastAlertContent {
         error: DisplayError
     ) -> (MacAlertWords, [MacAlertButton]) {
         ErrorAlertContent.alert(
-            title: Text("Could not play on \(receiver)"),
+            title: String(localized: "Could not play on \(receiver)"),
             error: error
         )
     }
@@ -201,12 +200,15 @@ enum CastAlertContent {
     ) -> (MacAlertWords, [MacAlertButton]) {
         (
             MacAlertWords(
-                Text("Could not play on the receiver"),
-                message: Text(verbatim: error.line)
+                String(localized: "Could not play on the receiver"),
+                message: error.line
             ),
             [
-                MacAlertButton(Text("Pair again…"), action: pairAgain),
-                MacAlertButton(Text("Cancel"), role: .cancel),
+                MacAlertButton(
+                    String(localized: "Pair again…"),
+                    action: pairAgain
+                ),
+                MacAlertButton(String(localized: "Cancel"), role: .cancel),
             ]
         )
     }
