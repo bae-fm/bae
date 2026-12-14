@@ -283,7 +283,7 @@ impl AppHandle {
             services: AppServices::new(library.clone()),
             albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),
             people: std::sync::Arc::new(PeopleServices::new(library.clone())),
-            settings: std::sync::Arc::new(SettingsServices::new(library.clone())),
+            settings: std::sync::Arc::new(SettingsServices::new(&root)),
             library,
             root,
             runtime: bae_bridge_shared::OperationRuntime::new(
@@ -366,7 +366,7 @@ impl AppHandle {
     /// The open library's preferences, profile, people and devices, and the
     /// settings of the services beside it.
     pub fn settings(&self) -> std::sync::Arc<BridgeSettings> {
-        self.settings.bridge_handle(self.runtime.clone(), &self.root)
+        self.settings.bridge_handle(self.runtime.clone())
     }
 
     /// The open library's people pages and artist pickers.

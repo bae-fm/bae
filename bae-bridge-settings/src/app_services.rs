@@ -1,6 +1,12 @@
-//! The settings area's calls on the open library.
+//! The settings area's calls on the open library, and in the desktop apps on
+//! the servers over it.
+
+#[cfg(desktop)]
+use std::sync::Arc;
 
 mod personal;
+#[cfg(desktop)]
+mod servers;
 
 /// Why switching a metadata source on or off failed: the preference was
 /// refused or could not be written, or the searches asking the source could
@@ -23,11 +29,24 @@ pub type LiveSaveChoice =
 #[derive(Clone)]
 pub struct SettingsServices {
     library: bae_app_base::OpenLibrary,
+    /// The servers over the library, whose settings and status the desktop's
+    /// settings screens set and watch.
+    #[cfg(desktop)]
+    servers: Arc<bae_app_desktop::DesktopServices>,
 }
 
 impl SettingsServices {
-    pub fn new(library: bae_app_base::OpenLibrary) -> Self {
-        Self { library }
+    /// The settings services over the library `desktop` has open and the
+    /// servers it runs.
+    #[cfg(desktop)]
+    pub fn new(desktop: &bae_app_desktop::DesktopLibrary) -> Self {
+        Self { library: desktop.library().clone(), servers: desktop.servers().clone() }
+    }
+
+    /// The settings services over `library`. A phone runs no servers.
+    #[cfg(not(desktop))]
+    pub fn new(library: &bae_app_base::OpenLibrary) -> Self {
+        Self { library: library.clone() }
     }
 
     /// The library's preferences as stored now, as the settings screens read

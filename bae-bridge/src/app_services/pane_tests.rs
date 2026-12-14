@@ -14,7 +14,6 @@ use std::sync::Arc;
 /// import service under them.
 struct Library {
     services: AppServices,
-    settings: bae_bridge_settings::SettingsServices,
     import: ImportServiceHandle,
     identification: bae_import::IdentificationHandle,
     db: bae_store::Store,
@@ -56,10 +55,9 @@ impl Library {
             .expect("the test library's services start");
         let import = open.import().clone();
         let identification = open.identification().clone();
-        let settings = bae_bridge_settings::SettingsServices::new(open.clone());
         let services = AppServices::new(open);
         let root = temp.create_folder("watched");
-        Self { services, settings, import, identification, db, provider, root, temp_folder: temp }
+        Self { services, import, identification, db, provider, root, temp_folder: temp }
     }
 
     /// A candidate folder of two FLACs and one image, so identification runs
@@ -225,7 +223,7 @@ async fn the_candidate_the_pane_shows_runs_ahead_of_waiting_requests() {
     library.services.extraction_register_analyzer(Arc::new(
         bae_import::test_fixtures::PerFolderBarcodeAnalyzer,
     ));
-    library.settings.set_identify_automatically(false).await.unwrap();
+    library.services.library.preferences().set_identify_automatically(false).await.unwrap();
     let keys: Vec<CandidateKey> = (0..MAX_IN_FLIGHT + 2)
         .map(|index| {
             let dir = library.barcode_candidate(&format!("Album {index}"));

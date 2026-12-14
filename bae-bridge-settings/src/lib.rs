@@ -33,32 +33,11 @@ pub use types::*;
 pub struct BridgeSettings {
     services: Arc<SettingsServices>,
     runtime: OperationRuntime,
-    /// The desktop's composition root, whose servers the settings screens
-    /// set and watch.
-    #[cfg(desktop)]
-    desktop: bae_app_desktop::DesktopLibrary,
 }
 
 impl SettingsServices {
-    /// Make an interface handle on this library's settings, over the servers
-    /// `desktop` runs.
-    #[cfg(desktop)]
-    pub fn bridge_handle(
-        self: &Arc<Self>,
-        runtime: OperationRuntime,
-        desktop: &bae_app_desktop::DesktopLibrary,
-    ) -> Arc<BridgeSettings> {
-        Arc::new(BridgeSettings { services: self.clone(), runtime, desktop: desktop.clone() })
-    }
-
-    /// Make an interface handle on this library's settings. A phone's
-    /// composition root is the open library, which runs no servers.
-    #[cfg(not(desktop))]
-    pub fn bridge_handle(
-        self: &Arc<Self>,
-        runtime: OperationRuntime,
-        _phone: &bae_app_base::OpenLibrary,
-    ) -> Arc<BridgeSettings> {
+    /// Make an interface handle on this library's settings.
+    pub fn bridge_handle(self: &Arc<Self>, runtime: OperationRuntime) -> Arc<BridgeSettings> {
         Arc::new(BridgeSettings { services: self.clone(), runtime })
     }
 }

@@ -34,7 +34,7 @@ impl BridgeSettings {
     /// networks to choose from and whether a password is saved. The first
     /// value at once, then one each time any of it changes.
     pub fn subscribe_subsonic(&self) -> std::sync::Arc<crate::SubsonicSubscription> {
-        crate::screens::subsonic(self.desktop.servers().subscribe_subsonic(), self.runtime.clone())
+        crate::screens::subsonic(self.services.subscribe_subsonic(), self.runtime.clone())
     }
 }
 
@@ -46,8 +46,7 @@ forward! { BridgeSettings: async this => {
     }
 
     fn set_mcp_server_config(enabled: bool, port: u16) -> () {
-        this.desktop
-            .servers()
+        this.services
             .set_mcp_config(bae_preferences::McpConfig { enabled, port })
             .await
             .map_err(BridgeError::config)
@@ -55,28 +54,28 @@ forward! { BridgeSettings: async this => {
 
     fn get_mcp_server_status() -> BridgeServerStatus {
         Ok(BridgeServerStatus::from_core(
-            this.desktop.servers().mcp_server_status().await,
+            this.services.mcp_server_status().await,
         ))
     }
 
     fn set_subsonic_enabled(enabled: bool) -> () {
-        Ok(this.desktop.servers().set_subsonic_enabled(enabled).await?)
+        Ok(this.services.set_subsonic_enabled(enabled).await?)
     }
 
     fn set_subsonic_port(port: u32) -> () {
-        Ok(this.desktop.servers().set_subsonic_port(port).await?)
+        Ok(this.services.set_subsonic_port(port).await?)
     }
 
     fn set_subsonic_username(username: String) -> () {
-        Ok(this.desktop.servers().set_subsonic_username(username).await?)
+        Ok(this.services.set_subsonic_username(username).await?)
     }
 
     fn set_subsonic_network(network: crate::types::BridgeSubsonicNetwork) -> () {
-        Ok(this.desktop.servers().set_subsonic_network(network.into_core()).await?)
+        Ok(this.services.set_subsonic_network(network.into_core()).await?)
     }
 
     fn set_subsonic_password(password: String) -> () {
-        Ok(this.desktop.servers().set_subsonic_password(&password).await?)
+        Ok(this.services.set_subsonic_password(&password).await?)
     }
 
     /// Validate then persist a Discogs API token, returning what happened so the

@@ -2,55 +2,76 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_preferences::{DiscogsValidation, SourceAvailability};
 
 /// A library at `dir` holding a Discogs key Discogs accepted.
-async fn library_with_a_key(
+fn library_with_a_key(
+    runtime: &tokio::runtime::Runtime,
     dir: &std::path::Path,
 ) -> (bae_app_base::test_libraries::TestLibrary, bae_bridge_settings::SettingsServices) {
-    let library = bae_app_base::test_libraries::open_test_library(dir).await;
-    library.catalogs().store_discogs_key("the-key", DiscogsValidation::Valid).await.unwrap();
-    let (_, services) = crate::start_services(&library).await;
+    let library = runtime.block_on(bae_app_base::test_libraries::open_test_library(dir));
+    runtime
+        .block_on(library.catalogs().store_discogs_key("the-key", DiscogsValidation::Valid))
+        .unwrap();
+    let (_, services) = crate::start_services(runtime, &library);
     (library, services)
 }
 
 /// Switching Search Discogs off takes its key with it: the switch is how a
 /// key goes.
-#[tokio::test]
-async fn switching_discogs_off_clears_its_key() {
+#[test]
+fn switching_discogs_off_clears_its_key() {
+    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
     let dir = bae_util::test_files::TestFolder::new();
-    let (library, services) = library_with_a_key(dir.path()).await;
+    let (library, services) = library_with_a_key(&runtime, dir.path());
 
-    services.set_metadata_source_enabled(LookupCatalog::Discogs, false).await.unwrap();
+    runtime.block_on(async {
+        services.set_metadata_source_enabled(LookupCatalog::Discogs, false).await.unwrap();
 
-    let preferences = library.manager().preferences().await.unwrap();
-    assert_eq!(preferences.discogs, None, "the key's state is gone");
-    assert_eq!(library.catalogs().stored_discogs_key().await.unwrap(), None, "so are its bytes");
-    assert_eq!(preferences.metadata_sources()[1].state, SourceAvailability::Off);
+        let preferences = library.manager().preferences().await.unwrap();
+        assert_eq!(preferences.discogs, None, "the key's state is gone");
+        assert_eq!(
+            library.catalogs().stored_discogs_key().await.unwrap(),
+            None,
+            "so are its bytes"
+        );
+        assert_eq!(preferences.metadata_sources()[1].state, SourceAvailability::Off);
+    });
 }
 
 /// A switch the library refuses to move leaves the key where it is.
-#[tokio::test]
-async fn a_refused_switch_keeps_the_key() {
+#[test]
+fn a_refused_switch_keeps_the_key() {
+    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
     let dir = bae_util::test_files::TestFolder::new();
-    let (library, services) = library_with_a_key(dir.path()).await;
-    services.set_metadata_source_enabled(LookupCatalog::MusicBrainz, false).await.unwrap();
+    let (library, services) = library_with_a_key(&runtime, dir.path());
 
-    services
-        .set_metadata_source_enabled(LookupCatalog::Discogs, false)
-        .await
-        .expect_err("Discogs is the only source left to search");
+    runtime.block_on(async {
+        services.set_metadata_source_enabled(LookupCatalog::MusicBrainz, false).await.unwrap();
 
-    assert_eq!(library.catalogs().stored_discogs_key().await.unwrap().as_deref(), Some("the-key"));
+        services
+            .set_metadata_source_enabled(LookupCatalog::Discogs, false)
+            .await
+            .expect_err("Discogs is the only source left to search");
+
+        assert_eq!(
+            library.catalogs().stored_discogs_key().await.unwrap().as_deref(),
+            Some("the-key")
+        );
+    });
 }
 
 /// Switching Search Discogs on needs no key: it waits for one.
-#[tokio::test]
-async fn switching_discogs_on_without_a_key_waits_for_one() {
+#[test]
+fn switching_discogs_on_without_a_key_waits_for_one() {
+    let runtime = bae_app_base::test_libraries::multi_thread_runtime();
     let dir = bae_util::test_files::TestFolder::new();
-    let library = bae_app_base::test_libraries::open_test_library(dir.path()).await;
-    let (_, services) = crate::start_services(&library).await;
-    services.set_metadata_source_enabled(LookupCatalog::Discogs, false).await.unwrap();
+    let library = runtime.block_on(bae_app_base::test_libraries::open_test_library(dir.path()));
+    let (_, services) = crate::start_services(&runtime, &library);
 
-    services.set_metadata_source_enabled(LookupCatalog::Discogs, true).await.unwrap();
+    runtime.block_on(async {
+        services.set_metadata_source_enabled(LookupCatalog::Discogs, false).await.unwrap();
 
-    let sources = library.manager().metadata_sources().await.unwrap();
-    assert_eq!(sources[1].state, SourceAvailability::NotConfigured);
+        services.set_metadata_source_enabled(LookupCatalog::Discogs, true).await.unwrap();
+
+        let sources = library.manager().metadata_sources().await.unwrap();
+        assert_eq!(sources[1].state, SourceAvailability::NotConfigured);
+    });
 }

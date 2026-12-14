@@ -110,7 +110,7 @@ impl DesktopLibrary {
     }
 
     /// The servers' settings and status.
-    pub fn servers(&self) -> &DesktopServices {
+    pub fn servers(&self) -> &Arc<DesktopServices> {
         &self.servers
     }
 
