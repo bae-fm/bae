@@ -8153,7 +8153,10 @@ the app sees without the app doing anything. The second counts everything, and
 a test counts the app settled only when the second is zero.
 
 An interaction test launches a debug build of the app on the real core, with
-the library's keys in memory, playing to no sound device. Each library has S3
+the library's keys in memory, playing to no sound device. That device pulls no more of a track once three
+quarters of a second of it has played: the test library's tracks are a second
+long, so a play still counts (§5.3), no track ends by itself, and what a test
+reads never depends on how long the test took to get there. Each library has S3
 storage that the test process keeps in memory, as every phone's library has
 storage (§6.2). Most tests start from a copy of a state that the test process
 builds once, on a device of its own: one library, opened on the run's fixture

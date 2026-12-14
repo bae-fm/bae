@@ -227,6 +227,7 @@ impl AudioOutput for CaptureAudioOutput {
             position_update_interval_ms,
             4096,
             false,
+            None,
             self.core.send_to_active(),
         )))
     }
