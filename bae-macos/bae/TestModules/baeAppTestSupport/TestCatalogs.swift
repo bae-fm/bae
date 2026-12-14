@@ -148,10 +148,10 @@ enum TestCatalogs {
 
     private static func response(to head: Data, with answers: [Answer]) -> Data
     {
-        let words = String(decoding: head, as: UTF8.self)
+        let words = String(bytes: head, encoding: .utf8)?
             .prefix { $0 != "\r\n" }
             .split(separator: " ")
-        guard words.count > 1,
+        guard let words, words.count > 1,
             // A query writes its spaces as plus signs.
             let target = words[1].replacingOccurrences(of: "+", with: " ")
                 .removingPercentEncoding
