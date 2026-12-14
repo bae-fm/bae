@@ -17,11 +17,11 @@ impl Device {
     }
 
     async fn copy(&self) -> DeviceCopy {
-        DeviceCopy::take(&self.app_dir, &self.installation, &self.storage, clock()).await.unwrap()
+        DeviceCopy::take(&self.app_dir, &self.installation, &self.storage).await.unwrap()
     }
 
-    async fn write(&self, copy: &DeviceCopy) -> Result<(), DeviceCopyError> {
-        copy.write_into(&self.app_dir, &self.installation, &self.storage).await
+    fn write(&self, copy: &DeviceCopy) -> Result<(), DeviceCopyError> {
+        copy.write_into(&self.app_dir, &self.installation, &self.storage)
     }
 }
 
@@ -42,7 +42,7 @@ async fn a_copy_s_library_opens_on_the_device_it_is_written_into() {
     source.app_dir.save_active_library(store.id()).unwrap();
     let device = Device::new();
 
-    device.write(&source.copy().await).await.unwrap();
+    device.write(&source.copy().await).unwrap();
 
     assert_eq!(device.app_dir.active_library_id().unwrap(), Some(store.id().to_string()));
     let handle = device
@@ -62,9 +62,9 @@ async fn a_copy_refuses_a_device_that_holds_its_library() {
     source.installation.create_closed_store("Household", Arc::new(coven::UuidIds)).await.unwrap();
     let copy = source.copy().await;
     let device = Device::new();
-    device.write(&copy).await.unwrap();
+    device.write(&copy).unwrap();
 
-    let refused = device.write(&copy).await.unwrap_err();
+    let refused = device.write(&copy).unwrap_err();
 
     assert!(matches!(refused, DeviceCopyError::Installation(_)), "{refused}");
 }

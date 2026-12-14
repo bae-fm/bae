@@ -8,9 +8,10 @@ use super::BridgeHost;
 use bae_bridge_shared::BridgeError;
 use std::sync::Arc;
 
-/// The state of a host's libraries at one moment: bae's own files under its
-/// app directory, its installation's stores and keychain, and the in-memory
-/// storage its libraries sync with (`BridgeHost::copy_test_state`).
+/// The state of a host's libraries at one moment, as plain data: bae's own
+/// files under its app directory, its installation's stores and keychain, and
+/// what the in-memory storage its libraries sync with holds
+/// (`BridgeHost::copy_test_state`).
 #[derive(uniffi::Object)]
 pub struct BridgeTestState {
     #[cfg(bae_phone)]
@@ -33,7 +34,6 @@ impl BridgeHost {
                         &self.app_dir,
                         &self.coven,
                         &self.memory_locations,
-                        self.clock.clone(),
                     )
                     .await
                     .map_err(BridgeError::internal)?;
@@ -49,10 +49,10 @@ impl BridgeHost {
 
     /// Write a copy of `state` into this host, which holds none of its
     /// libraries yet: its files, its stores and keychain entries, and its
-    /// storage. The host's libraries then open as the host `state` was taken
-    /// of opened them, and each write to either copy's storage leaves the
-    /// other's as it was. Refuses a library or a storage location this host
-    /// holds already.
+    /// storage, which this host's clock times. The host's libraries then
+    /// open as the host `state` was taken of opened them, and each write to
+    /// either copy's storage leaves the other's as it was. Refuses a library
+    /// or a storage location this host holds already.
     pub async fn restore_test_state(
         self: Arc<Self>,
         state: Arc<BridgeTestState>,
@@ -65,7 +65,6 @@ impl BridgeHost {
                     state
                         .copy
                         .write_into(&self.app_dir, &self.coven, &self.memory_locations)
-                        .await
                         .map_err(BridgeError::internal)
                 })
                 .await

@@ -8,7 +8,7 @@
 pub struct DeviceCopy {
     files: bae_app_dir::AppDirFiles,
     installation: coven::InstallationCopy,
-    storage: coven::MemoryLocations,
+    storage: coven::MemoryLocationsCopy,
 }
 
 /// Why a device's copy could not be taken or written.
@@ -24,35 +24,32 @@ pub enum DeviceCopyError {
 
 impl DeviceCopy {
     /// A copy of what the device of `app_dir`, `installation` and `storage`
-    /// holds, taken while none of its libraries is open. `clock` times the
-    /// copy's storage.
+    /// holds, taken while none of its libraries is open.
     pub async fn take(
         app_dir: &bae_app_dir::AppDir,
         installation: &coven::Coven,
         storage: &coven::MemoryLocations,
-        clock: coven::ClockRef,
     ) -> Result<Self, DeviceCopyError> {
-        let copied = coven::MemoryLocations::new(clock);
-        copied.add_copies(storage).await?;
         Ok(Self {
             files: app_dir.files()?,
             installation: installation.copy().await?,
-            storage: copied,
+            storage: storage.copy().await,
         })
     }
 
     /// Write this copy into the device of `app_dir`, `installation` and
     /// `storage`, which holds none of its libraries yet: its libraries then
-    /// open there as they did on the device the copy was taken of, and a
-    /// write to either device's storage leaves the other's as it was.
-    /// Refuses a library or a storage location the device holds already.
-    pub async fn write_into(
+    /// open there as they did on the device the copy was taken of, and
+    /// `storage`'s clock times the copied storage. A write to either
+    /// device's storage leaves the other's as it was. Refuses a library or a
+    /// storage location the device holds already.
+    pub fn write_into(
         &self,
         app_dir: &bae_app_dir::AppDir,
         installation: &coven::Coven,
         storage: &coven::MemoryLocations,
     ) -> Result<(), DeviceCopyError> {
-        storage.add_copies(&self.storage).await?;
+        storage.add_copy(&self.storage)?;
         installation.add_copy(&self.installation)?;
         Ok(app_dir.add_files(&self.files)?)
     }
