@@ -3,23 +3,10 @@
 use bae_bridge_shared::lists::{values, view};
 
 pub(crate) type ListRows = BridgeAlbumsListRows;
-pub(crate) type ListCountExtra = BridgeAlbumsListCountExtra;
 pub(crate) type ListReads = view::ListReads<ListRows>;
 pub(crate) type ListViewHandle = view::ListViewHandle<ListRows>;
 pub(crate) type ListWindowValue = values::ListWindowValue<ListRows>;
 pub(crate) type LiveListWindow = values::LiveListWindow<ListRows>;
-
-/// One delivery of a list's count: how many rows it has, which sizes its
-/// scroll view, and what changes with them.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ListCount {
-    pub rows: u64,
-    /// How many distinct items the rows show: the album grid's albums, which
-    /// grouped by artist show once under each of their artists, and the row
-    /// count for every other list.
-    pub items: u64,
-    pub extra: ListCountExtra,
-}
 
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeAlbumsList {
@@ -66,10 +53,14 @@ pub enum BridgeAlbumsListCountExtra {
     },
 }
 
-/// One delivery of the number of rows and the number of items they show.
+/// One delivery of a list's count: how many rows it has, which sizes its
+/// scroll view, and what changes with them.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumsListCount {
     pub rows: u64,
+    /// How many distinct items the rows show: the album grid's albums, which
+    /// grouped by artist show once under each of their artists, and the row
+    /// count for every other list.
     pub items: u64,
     pub extra: BridgeAlbumsListCountExtra,
 }

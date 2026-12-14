@@ -47,6 +47,21 @@ private final class OpenedReads: @unchecked Sendable {
         lock.withLock { everyAsks }
     }
 
+    /// Record that `list` opened, and answer its reads over `rows`.
+    private func openList(
+        over rows: [BridgeStorageRow],
+        _ list: List
+    ) -> BridgeListQueries<BridgeStorageRow> {
+        lock.withLock { lists.append(list) }
+        return .fixed(
+            rows,
+            answers: UnansweredCount(),
+            extra: .library(
+                .storage(totalSize: 7, searching: !list.search.isEmpty)
+            )
+        )
+    }
+
     /// A library over `rows` whose selection read answers each set of ids
     /// with its entry in `answers`.
     func library(
@@ -56,20 +71,9 @@ private final class OpenedReads: @unchecked Sendable {
         Library(
             storageManagerReads: StorageManagerReads(
                 storageList: { [self] sort, filter, search in
-                    lock.withLock {
-                        lists.append(
-                            List(sort: sort, filter: filter, search: search)
-                        )
-                    }
-                    return .fixed(
-                        rows,
-                        answers: UnansweredCount(),
-                        extra: .library(
-                            .storage(
-                                totalSize: 7,
-                                searching: !search.isEmpty
-                            )
-                        )
+                    openList(
+                        over: rows,
+                        List(sort: sort, filter: filter, search: search)
                     )
                 },
                 storageSelection: { [self] _, _ in

@@ -15,43 +15,57 @@ fn track_row(
     }
 }
 
+/// A group of one track three minutes and seven seconds long carries
+/// `heading` and its total in whole minutes.
+fn group_carries_heading_and_time(
+    source_heading: Option<bae_types::mediums::SideHeading>,
+    position: bae_types::mediums::TrackPosition,
+    heading: Option<bae_bridge_shared::BridgeSideHeading>,
+) {
+    let group = BridgeTrackGroup::from_raw(
+        bae_records::DbTrackGroup {
+            heading: source_heading,
+            tracks: vec![track_row(position, 187_000)],
+            total_duration_ms: 187_000,
+            displayed_duration_ms: Some(187_000),
+            second_column_start: None,
+        },
+        false,
+    );
+    assert_eq!(group.heading, heading);
+    assert_eq!(
+        group.total_duration,
+        Some(bae_bridge_shared::BridgeDurationUnits::MinutesOnly { minutes: 3 })
+    );
+}
+
 #[test]
-fn track_group_carries_its_side_and_time() {
+fn a_sided_track_group_carries_its_side_and_time() {
     use bae_types::mediums::{SideHeading, TrackPosition};
 
-    use bae_bridge_shared::BridgeSideHeading;
+    group_carries_heading_and_time(
+        Some(SideHeading::Sided { side_letter: "A".to_string() }),
+        TrackPosition::Sided { side_letter: "A".to_string(), number: 1 },
+        Some(bae_bridge_shared::BridgeSideHeading::Sided { side_letter: "A".to_string() }),
+    );
+}
 
-    let cases = [
-        (
-            Some(SideHeading::Sided { side_letter: "A".to_string() }),
-            TrackPosition::Sided { side_letter: "A".to_string(), number: 1 },
-            Some(BridgeSideHeading::Sided { side_letter: "A".to_string() }),
-        ),
-        (
-            Some(SideHeading::Disc { disc: 2 }),
-            TrackPosition::Disc { disc: 2, number: 1 },
-            Some(BridgeSideHeading::Disc { disc: 2 }),
-        ),
-        (None, TrackPosition::Flat { number: 1 }, None),
-    ];
+#[test]
+fn a_disc_track_group_carries_its_disc_and_time() {
+    use bae_types::mediums::{SideHeading, TrackPosition};
 
-    for (source_heading, position, heading) in cases {
-        let group = BridgeTrackGroup::from_raw(
-            bae_records::DbTrackGroup {
-                heading: source_heading,
-                tracks: vec![track_row(position, 187_000)],
-                total_duration_ms: 187_000,
-                displayed_duration_ms: Some(187_000),
-                second_column_start: None,
-            },
-            false,
-        );
-        assert_eq!(group.heading, heading);
-        assert_eq!(
-            group.total_duration,
-            Some(bae_bridge_shared::BridgeDurationUnits::MinutesOnly { minutes: 3 })
-        );
-    }
+    group_carries_heading_and_time(
+        Some(SideHeading::Disc { disc: 2 }),
+        TrackPosition::Disc { disc: 2, number: 1 },
+        Some(bae_bridge_shared::BridgeSideHeading::Disc { disc: 2 }),
+    );
+}
+
+#[test]
+fn a_flat_track_group_carries_its_time_and_no_heading() {
+    use bae_types::mediums::TrackPosition;
+
+    group_carries_heading_and_time(None, TrackPosition::Flat { number: 1 }, None);
 }
 
 #[test]

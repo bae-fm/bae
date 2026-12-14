@@ -37,39 +37,57 @@ public struct ListViewQuery<Row: Sendable>: Sendable {
     }
 }
 
-/// A count and the values its bridge component delivers beside it.
-public struct LibraryListCount: Sendable, Equatable {
+/// One delivery of a list's count, as the bridge component that reads the
+/// list delivers it.
+public enum LibraryListCount: Sendable, Equatable {
+    case library(BridgeListCount)
+    case albums(BridgeAlbumsListCount)
+
+    /// What a count carries beside its numbers, for a fixed list.
     public enum Extra: Sendable, Equatable {
         case library(BridgeListCountExtra)
         case albums(BridgeAlbumsListCountExtra)
     }
 
-    public let rows: UInt64
-    public let items: UInt64
-    private let extras: Extra
-
     public init(rows: UInt64, items: UInt64, extra: Extra) {
-        self.rows = rows
-        self.items = items
-        self.extras = extra
+        switch extra {
+        case .library(let extra):
+            self = .library(
+                BridgeListCount(rows: rows, items: items, extra: extra)
+            )
+        case .albums(let extra):
+            self = .albums(
+                BridgeAlbumsListCount(rows: rows, items: items, extra: extra)
+            )
+        }
     }
 
-    init(_ count: BridgeListCount) {
-        self.init(
-            rows: count.rows,
-            items: count.items,
-            extra: .library(count.extra)
-        )
+    public var rows: UInt64 {
+        switch self {
+        case .library(let count): count.rows
+        case .albums(let count): count.rows
+        }
     }
 
-    public var extra: BridgeListCountExtra {
-        guard case .library(let extra) = extras else { return .none }
-        return extra
+    public var items: UInt64 {
+        switch self {
+        case .library(let count): count.items
+        case .albums(let count): count.items
+        }
     }
 
+    /// What the count of a list the handle reads carries; nil for an album
+    /// or browse list's count.
+    public var extra: BridgeListCountExtra? {
+        guard case .library(let count) = self else { return nil }
+        return count.extra
+    }
+
+    /// What an album or browse list's count carries; nil for any other
+    /// list's count.
     public var albumExtra: BridgeAlbumsListCountExtra? {
-        guard case .albums(let extra) = extras else { return nil }
-        return extra
+        guard case .albums(let count) = self else { return nil }
+        return count.extra
     }
 }
 
@@ -161,7 +179,7 @@ extension BridgeListQueries {
             rows: { rows($0.rows) },
             count: {
                 PulledValues(try calls.subscribeListCount()) {
-                    LibraryListCount($0)
+                    LibraryListCount.library($0)
                 }
             },
             sections: sections
@@ -284,11 +302,7 @@ extension BridgeListQueries {
             rows: { rows($0.rows) },
             count: {
                 PulledValues(albums.subscribeListCount(list: list)) {
-                    LibraryListCount(
-                        rows: $0.rows,
-                        items: $0.items,
-                        extra: .albums($0.extra)
-                    )
+                    LibraryListCount.albums($0)
                 }
             },
             sections: sections

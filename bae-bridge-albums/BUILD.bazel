@@ -364,6 +364,7 @@ rust_test(
             "//bae-store:bae-store",
             "//bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:rusqlite-0.42.0",
             "@crates//:time-0.3.47",
         ],
         "//bazel/config:dev_linux": [
@@ -375,6 +376,7 @@ rust_test(
             "//bae-store:bae-store",
             "//bae-util:bae-util",
             "@crates//:coven-0.1.0",
+            "@crates//:rusqlite-0.42.0",
             "@crates//:time-0.3.47",
         ],
         "//conditions:default": [],

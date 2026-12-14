@@ -206,17 +206,7 @@ extension ShotScene {
                 .fixed(artists, answers: UnansweredCount())
             },
             librarySearch: librarySearch,
-            historyList: { person in
-                .fixed(
-                    history.filter {
-                        person == nil || $0.member.member == person
-                    },
-                    answers: UnansweredCount(),
-                    extra: .library(
-                        boardHistoryMenu(historyPeople, person: person)
-                    )
-                )
-            },
+            historyList: boardHistoryList(history, people: historyPeople),
             playlistReads: PlaylistReads(
                 playlists: { .fixed(boardPlaylistList(playlists)) },
                 playlistAddTargets: {
@@ -404,6 +394,23 @@ extension ShotScene {
 
     /// History's menu of whose plays as core counts it under `person`:
     /// `people` in their order, and whose plays it shows.
+    /// History's list read over `history`, showing one person's plays or
+    /// everyone's, with a menu of `people`.
+    nonisolated static func boardHistoryList(
+        _ history: [BridgeHistoryPlay],
+        people: [(id: String, name: String)]
+    ) -> @Sendable (String?) -> BridgeListQueries<BridgeHistoryPlay> {
+        { person in
+            .fixed(
+                history.filter {
+                    person == nil || $0.member.member == person
+                },
+                answers: UnansweredCount(),
+                extra: .library(boardHistoryMenu(people, person: person))
+            )
+        }
+    }
+
     nonisolated static func boardHistoryMenu(
         _ people: [(id: String, name: String)],
         person: String?

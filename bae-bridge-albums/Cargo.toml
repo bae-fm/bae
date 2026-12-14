@@ -37,6 +37,7 @@ bae-records = { workspace = true, features = ["test-utils"] }
 bae-store = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
+rusqlite = { workspace = true }
 time = { workspace = true }
 
 [features]

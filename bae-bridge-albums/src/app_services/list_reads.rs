@@ -168,14 +168,14 @@ impl AlbumsServices {
     pub fn subscribe_album_count(
         &self,
         group_by_artist: bool,
-    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::BridgeAlbumsListCount> {
         self.library.manager().values_until_closed(
             crate::reads::album_grid::subscribe_album_count(self.library.store(), group_by_artist)
                 .process(|counts| {
-                    Ok(crate::lists::ListCount {
+                    Ok(crate::lists::BridgeAlbumsListCount {
                         rows: counts.rows,
                         items: counts.albums,
-                        extra: crate::lists::ListCountExtra::AlbumGrid {
+                        extra: crate::lists::BridgeAlbumsListCountExtra::AlbumGrid {
                             can_shuffle: counts.can_shuffle,
                             grouped: counts.grouped,
                             every_card_shows_artist_line: counts.every_card_shows_artist_line,
@@ -223,7 +223,7 @@ impl AlbumsServices {
     /// How many artists the list has.
     pub fn subscribe_artist_count(
         &self,
-    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::BridgeAlbumsListCount> {
         list_rows(
             self.library.manager(),
             crate::reads::artist_list::subscribe_artist_count(self.library.store()),
@@ -266,7 +266,7 @@ impl AlbumsServices {
     /// How many composers the list has.
     pub fn subscribe_composer_count(
         &self,
-    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::BridgeAlbumsListCount> {
         list_rows(
             self.library.manager(),
             crate::reads::composer_list::subscribe_composer_count(self.library.store()),
@@ -293,7 +293,7 @@ impl AlbumsServices {
     pub fn subscribe_album_track_count(
         &self,
         album_id: &str,
-    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::BridgeAlbumsListCount> {
         list_rows(
             self.library.manager(),
             crate::reads::browse_tracks::subscribe_album_track_count(
@@ -309,8 +309,12 @@ impl AlbumsServices {
 fn list_rows(
     manager: &bae_app_base::LibraryManager,
     query: coven::LiveQuery<u64, bae_store::DbError>,
-) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
+) -> bae_store::live_query::LiveValues<crate::lists::BridgeAlbumsListCount> {
     bae_bridge_shared::lists::reads::list_row_count(manager, query, |rows, items| {
-        crate::lists::ListCount { rows, items, extra: crate::lists::ListCountExtra::None }
+        crate::lists::BridgeAlbumsListCount {
+            rows,
+            items,
+            extra: crate::lists::BridgeAlbumsListCountExtra::None,
+        }
     })
 }

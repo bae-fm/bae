@@ -689,9 +689,9 @@ extension PaginatedList<BridgeImportListItem> {
         (narrowed: BridgeNarrowedCount?, tabs: BridgeTriageTabCounts)?
     {
         guard let count else { return nil }
-        guard case .import(let narrowed, let tabs) = count.extra else {
+        guard case .import(let narrowed, let tabs)? = count.extra else {
             preconditionFailure(
-                "the import list's count carried \(count.extra)"
+                "the import list's count carried \(count)"
             )
         }
         return (narrowed, tabs)
