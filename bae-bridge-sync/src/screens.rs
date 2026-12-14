@@ -153,28 +153,27 @@ impl BridgeStorageSetupRun {
 /// A storage setup call's writing of its steps. A call the app doesn't show
 /// writes nowhere. Dropping it, as the call ends, empties the stream.
 pub(crate) struct StorageSetupSteps {
-    writer: Option<ProgressWriter<BridgeStorageSetupProgress>>,
-    finishing: Option<SetupStateWriter<bool>>,
+    shown: Option<ShownStorageSetup>,
     #[cfg(test)]
     written: Arc<Mutex<Vec<Option<BridgeStorageSetupProgress>>>>,
+}
+
+/// Where the call writes for the run the app shows.
+struct ShownStorageSetup {
+    steps: ProgressWriter<BridgeStorageSetupProgress>,
+    finishing: SetupStateWriter<bool>,
 }
 
 impl StorageSetupSteps {
     /// The writing of `shown`, the object the app passed to the call.
     pub(crate) fn new(shown: Option<Arc<BridgeStorageSetupRun>>) -> Self {
-        match shown {
-            Some(run) => Self {
-                writer: Some(run.steps.writer()),
-                finishing: Some(run.finishing.writer()),
-                #[cfg(test)]
-                written: run.written.clone(),
-            },
-            None => Self {
-                writer: None,
-                finishing: None,
-                #[cfg(test)]
-                written: Arc::default(),
-            },
+        Self {
+            #[cfg(test)]
+            written: shown.as_ref().map(|run| run.written.clone()).unwrap_or_default(),
+            shown: shown.map(|run| ShownStorageSetup {
+                steps: run.steps.writer(),
+                finishing: run.finishing.writer(),
+            }),
         }
     }
 
@@ -182,14 +181,13 @@ impl StorageSetupSteps {
     /// it runs is past its point of no return: a change of that wakes its
     /// subscriptions, and each step's counts go to the stream.
     pub(crate) fn storage(&self, progress: coven::Progress<coven::StorageSetupStep>) {
-        if let Some(finishing) = &self.finishing {
-            finishing.say(bae_sync_status::storage_setup_finishing(&progress.step));
-        }
+        let finishing = bae_sync_status::storage_setup_finishing(&progress.step);
         let progress = BridgeStorageSetupProgress::from_core(progress);
         #[cfg(test)]
         self.written.lock().unwrap().push(Some(progress.clone()));
-        if let Some(writer) = &self.writer {
-            writer.set(progress);
+        if let Some(shown) = &self.shown {
+            shown.finishing.say(finishing);
+            shown.steps.set(progress);
         }
     }
 }

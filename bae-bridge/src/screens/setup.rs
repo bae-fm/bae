@@ -130,31 +130,29 @@ impl SetupFeed {
     /// Where the call writes its steps; dropping it, as the call ends,
     /// empties the stream. A setup nobody reads writes nothing.
     pub(crate) fn steps(&self) -> SetupSteps {
-        match &self.0 {
-            Some(setup) => SetupSteps {
-                writer: Some(setup.steps.writer()),
-                states: Some(setup.states.writer()),
-                #[cfg(test)]
-                written: setup.written.clone(),
-            },
-            None => SetupSteps {
-                writer: None,
-                states: None,
-                #[cfg(test)]
-                written: Arc::default(),
-            },
+        SetupSteps {
+            #[cfg(test)]
+            written: self.0.as_ref().map(|setup| setup.written.clone()).unwrap_or_default(),
+            shown: self.0.as_ref().map(|setup| ShownSetup {
+                steps: setup.steps.writer(),
+                states: setup.states.writer(),
+            }),
         }
     }
 }
 
 /// A setup call's writing of its stream.
 pub(crate) struct SetupSteps {
-    writer: Option<ProgressWriter<BridgeFastValue>>,
-    /// Where the call says where it stands; `None` when the app doesn't show
-    /// the call.
-    states: Option<SetupStateWriter<BridgeBootstrapState>>,
+    shown: Option<ShownSetup>,
     #[cfg(test)]
     written: Arc<Mutex<Vec<Option<BridgeFastValue>>>>,
+}
+
+/// Where the call writes for the setup the app shows.
+struct ShownSetup {
+    steps: ProgressWriter<BridgeFastValue>,
+    /// Where the call says where it stands.
+    states: SetupStateWriter<BridgeBootstrapState>,
 }
 
 impl SetupSteps {
@@ -186,8 +184,8 @@ impl SetupSteps {
     /// between counted steps.
     pub(crate) fn bootstrap(&self, status: coven::BootstrapStatus, cancellable: bool) {
         let (status, step) = BridgeBootstrapStatus::from_core(status);
-        if let Some(states) = &self.states {
-            states.say(BridgeBootstrapState { status, cancellable });
+        if let Some(shown) = &self.shown {
+            shown.states.say(BridgeBootstrapState { status, cancellable });
         }
         match step {
             Some(step) => self.set(BridgeFastValue::BootstrapStep { step }),
@@ -198,15 +196,15 @@ impl SetupSteps {
     fn set(&self, value: BridgeFastValue) {
         #[cfg(test)]
         self.written.lock().unwrap().push(Some(value.clone()));
-        if let Some(writer) = &self.writer {
-            writer.set(value);
+        if let Some(shown) = &self.shown {
+            shown.steps.set(value);
         }
     }
 
     /// The stream holds nothing until the next step that counts.
     fn clear(&self) {
-        if let Some(writer) = &self.writer {
-            writer.clear();
+        if let Some(shown) = &self.shown {
+            shown.steps.clear();
         }
     }
 }
