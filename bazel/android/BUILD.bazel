@@ -8,8 +8,8 @@ load("@rules_kotlin//kotlin:core.bzl", "define_kt_toolchain", "kt_compiler_plugi
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_binary")
 load(":generated.bzl", "generated_outputs")
 load(":jni_libs.bzl", "android_jni_libs")
+load(":ndk_variables.bzl", "ndk_variables")
 load(":robolectric.bzl", "robolectric_runtimes")
-load("@androidndk//:target_systems.bzl", "CPU_CONSTRAINT", "TARGET_SYSTEM_NAMES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 # The app's Maven lock, which Gazelle resolves imports against
@@ -78,8 +78,18 @@ string_flag(
     ]
 ]
 
+# The CPU of each Android target that the NDK builds for. Each NDK repository
+# has this table too (target_systems.bzl), but loading it from one fetches that
+# repository's NDK on every platform.
+NDK_TARGETS = {
+    "arm-linux-androideabi": "@platforms//cpu:armv7",
+    "aarch64-linux-android": "@platforms//cpu:aarch64",
+    "i686-linux-android": "@platforms//cpu:x86_32",
+    "x86_64-linux-android": "@platforms//cpu:x86_64",
+}
+
 # The NDK's C toolchain for each Android target, of each platform: the Mac's
-# NDK under :android_exec=macos and the box's under linux (bazel/deps/ndk.bzl).
+# NDK under :android_exec=macos and Linux's under linux (bazel/deps/ndk.bzl).
 # A Rust crate for Android links, and its build script runs, where this
 # toolchain does (the rules_rust patch).
 [
@@ -88,7 +98,7 @@ string_flag(
         exec_compatible_with = constraints,
         target_compatible_with = [
             "@platforms//os:android",
-            CPU_CONSTRAINT[system],
+            cpu,
         ],
         target_settings = [":android_exec_" + exec],
         toolchain = "@%s//%s:cc_toolchain_%s" % (repo, clang, system),
@@ -101,7 +111,7 @@ string_flag(
             "@platforms//cpu:x86_64",
         ]),
     ]
-    for system in TARGET_SYSTEM_NAMES
+    for system, cpu in NDK_TARGETS.items()
 ]
 
 # What bindgen reads for Android, from the NDK of the platform the build script
@@ -112,6 +122,36 @@ alias(
     actual = select({
         ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:bindgen_libclang",
         ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_libclang",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+# The sysroot's headers and clang's own, of the same NDK, which bindgen parses
+# against.
+alias(
+    name = "ndk_sysroot_includes",
+    actual = select({
+        ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64/sysroot:sysroot_includes",
+        ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "ndk_bindgen_headers",
+    actual = select({
+        ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:bindgen_headers",
+        ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+# The folder of those files, which bindgen's clang arguments name.
+ndk_variables(
+    name = "ndk_variables",
+    clang = select({
+        ":android_exec_linux": "external/+android_ndk+androidndk_linux/toolchains/llvm/prebuilt/linux-x86_64",
+        ":android_exec_macos": "external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64",
     }),
     visibility = ["//visibility:public"],
 )
@@ -245,6 +285,18 @@ filegroup(
             "@bae_libvips//:dylibs",
         ],
     }),
+    visibility = ["//bae-android:__subpackages__"],
+)
+
+# The key that signs the APK. By default it is the debug key of the Mac that
+# builds, so a new build installs over the last one
+# (bazel/android/debug_keystore.bzl). bazel/standalone.bazelrc names
+# rules_android's key, which needs no file in the home folder.
+label_flag(
+    name = "debug_keystore",
+    build_setting_default = "@android_debug_keystore//:debug.keystore",
+    # Universal, since android_binary reads its key in the exec configuration.
+    scope = "universal",
     visibility = ["//bae-android:__subpackages__"],
 )
 

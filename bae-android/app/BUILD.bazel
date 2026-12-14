@@ -234,11 +234,11 @@ EOF""",
 )
 
 # The full APK for arm64 phones, the debug one or under `-c opt` the release
-# one, signed with this Mac's debug key (bazel/android/debug_keystore.bzl).
+# one, signed with the key of //bazel/android:debug_keystore.
 android_binary(
     name = "app",
     custom_package = "fm.bae.app",
-    debug_key = "@android_debug_keystore//:debug.keystore",
+    debug_key = "//bazel/android:debug_keystore",
     manifest = ":binary_manifest",
     manifest_values = MANIFEST_VALUES,
     resource_files = [NETWORK_SECURITY_CONFIG],

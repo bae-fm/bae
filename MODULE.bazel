@@ -419,7 +419,10 @@ LINUX_SYSROOT = "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
 
 XCODE_SDKS = "/Applications/Xcode.app/Contents/Developer/Platforms"
 
-NDK_CLANG = "$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/darwin-x86_64"
+# The NDK's clang folder. ANDROID_NDK_CLANG is a make variable of
+# //bazel/android:ndk_variables, which a build script that reads it names in its
+# toolchains.
+NDK_CLANG = "$${pwd}/$(ANDROID_NDK_CLANG)"
 
 NDK_SYSROOT = NDK_CLANG + "/sysroot"
 
@@ -462,23 +465,21 @@ HOST_C = {
     "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot " + MACOS_SDK,
 }
 
-# An Android crate's build script runs where the NDK's C toolchain does, the Mac
-# or the box (bazel/android:android_exec): it reads the libclang of that
-# platform's NDK and compiles host programs with that platform's compiler,
-# through targets that select them (bazel/android/BUILD.bazel). The NDK's
-# sysroot headers are the same in both, so bindgen reads the Mac NDK's, and
-# so are clang's own headers (stddef.h and the rest), which bindgen names with
-# -resource-dir: libclang's own guess at them, from where it is, misses on the
-# box. 21 is the NDK clang's version, its one folder in lib/clang
-# (bazel/deps/ndk.bzl).
+# An Android crate's build script runs where the NDK's C toolchain does, a Mac
+# or Linux (bazel/android:android_exec): it reads the libclang and headers of
+# that platform's NDK and compiles host programs with that platform's compiler,
+# through targets that select them (bazel/android/BUILD.bazel). bindgen names
+# clang's own headers (stddef.h and the rest) with -resource-dir: libclang's own
+# guess at them, from where it is, misses on Linux. 21 is the NDK clang's
+# version, its one folder in lib/clang (bazel/deps/ndk.bzl).
 # rules_rust makes each $(execpath) here absolute (${pwd}/...) itself.
 ANDROID_BINDGEN = dict(
     libclang = "$(execpath @@//bazel/android:ndk_libclang)",
     host_c = {"HOST_CC": "$(execpath @@//bazel/android:host_cc)"},
     data = [
-        "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64/sysroot:sysroot_includes",
+        "@@//bazel/android:ndk_bindgen_headers",
         "@@//bazel/android:ndk_libclang",
-        "@@+android_ndk+androidndk//toolchains/llvm/prebuilt/darwin-x86_64:bindgen_headers",
+        "@@//bazel/android:ndk_sysroot_includes",
     ],
     host_data = [
         "@@//bazel/android:host_cc",
@@ -592,6 +593,7 @@ crate.annotation(
 
 # .cargo/config.toml's [env]: SQLite as coven builds it.
 crate.annotation(
+    build_script_toolchains = ["@@//bazel/android:ndk_variables"],
     build_script_env = THIRD_PARTY_C | {
         "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
     },
@@ -607,6 +609,7 @@ crate.annotation(
 # inputs.
 crate.annotation(
     build_script_env = THIRD_PARTY_C,
+    build_script_toolchains = ["@@//bazel/android:ndk_variables"],
     crate = "ffmpeg-sys-next",
 )
 

@@ -1,0 +1,130 @@
+# The settings of every build of bae: those of the Macs that share NativeLink
+# (.bazelrc) and of a machine without it (standalone.bazelrc) both import them.
+
+# Actions see a fixed PATH and no other variable of the caller's shell, so
+# their keys are the same in every folder and on every machine.
+build --incompatible_strict_action_env
+build --macos_cpus=arm64
+# The app's deployment target (bae-macos/bae/project.yml); cc-built
+# dependencies (aws-lc-sys, libsqlite3-sys, ring) compile for it.
+build --macos_minimum_os=15.0
+build --host_macos_minimum_os=15.0
+build --compilation_mode=dbg
+
+# Build tools compile in one exec configuration, from one crate universe,
+# `crates` (bazel/build_gen_config.py), so that tests and app builds share them.
+# Without this option, Bazel keeps each build setting, such as
+# //bazel/config:bridge, in the exec configuration, and builds every tool and
+# its crates once more for each bridge. rules_rust's settings are universal, so
+# the exec configuration keeps those.
+build --incompatible_exclude_starlark_flags_from_exec_config
+
+# A build script runs where its C toolchain does, which may be a platform that
+# no registered Rust toolchain accepts (the Mac, under rust_exec=linux): the
+# rules_rust patch has it run the rustc and cargo of the platform it runs on
+# (//bazel/rust:run_rust_toolchain).
+# --incompatible_auto_exec_groups stays off: with it on, the default exec group
+# would resolve no toolchain, and Bazel would build proc macros for the host
+# platform, the Mac, which rustc on Linux cannot load.
+
+# Each Rust library's dependents and clippy start from its .rmeta while its
+# .rlib compiles. The two come from two runs of rustc, which must give the
+# crate the same hash. MODULE.bazel turns pipelining off for a crate whose two
+# runs would give it different hashes.
+build --@rules_rust//rust/settings:pipelined_compilation=true
+
+# What development uses of the Rust code: line tables in our own crates (the
+# workspace's and coven's) for backtraces, every crate from the crate
+# universes (both) at opt-level 3, and debug assertions on in every crate.
+# rustc turns them off with optimization unless told otherwise, and coven's
+# debug-only API (sqlive's undelivered_live_queries) needs them. Other crates'
+# debug info goes: nothing reads it while developing. A later flag wins, and
+# per-crate flags come after extra_rustc_flag.
+build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Copt-level=3
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=on
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebuginfo=0
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__coven@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__sqlive@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__coven@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__sqlive@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__panic-as-error@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__windows-reserved-names@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__panic-as-error@-Cdebuginfo=line-tables-only
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__windows-reserved-names@-Cdebuginfo=line-tables-only
+
+# The Swift packages' C and Objective-C (Sentry's; Sparkle comes built),
+# optimized and with no debug info; the apps' own code stays as Xcode's Debug
+# builds it.
+build --per_file_copt=external/rules_swift_package_manager.*swiftpkg_.*@-O2,-g0
+
+# xcstringstool (Xcode 27.2) saves each .strings file through a temporary
+# folder that the macOS sandbox gives it no write access to ("You don't have
+# permission to save the file"), so it runs outside the sandbox. Its output is
+# still cached by content.
+build --strategy=CompileXCStrings=local
+
+# rules_apple finds the provisioning profile of a signed app among this Mac's
+# profiles, and marks the step to run on no remote worker.
+build --strategy=FindProvisioningProfile=local
+
+# rules_apple marks the steps that sign with a provisioning profile to run on
+# no remote worker, in case several developers sign with different identities.
+# bae has one identity, which only the NativeLink worker that offers `signing`
+# can use, and a signed app's target asks for that worker, so these steps run
+# on it.
+build --modify_execution_info=^(BundleTreeApp|ImportedDynamicFrameworkProcessor|ProcessAndSign|SignBinary)$=-no-remote
+
+test --test_output=errors
+# The binary of a sharded Rust test target, which the target runs shard by shard
+# (bazel/rust_test.bzl): `bazel test` builds it and does not run it whole.
+test --test_tag_filters=-shard-binary
+# clippy over every crate's library and binaries with the features an app
+# release turns on and debug assertions off, where code that only tests or debug
+# assertions use is dead. Run as `bazel build --config=check --config=app-lint
+# //...`: the tests are incompatible with app_lint, so clippy lints the
+# libraries and binaries alone.
+build:app-lint --//bazel/config:bridge=app_lint
+build:app-lint --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=off
+build:app-lint --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=off
+
+# rules_lint's modules report their use to Aspect unless told not to.
+common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
+
+# bae's checks: clippy with coven's typed lints and rustfmt over every Rust
+# target built, and the tests tagged `check` (the structural checkers and lints
+# of scripts/BUILD.bazel and tools/lint). `bazel run //:format` formats. This
+# config only adds lints and filters the tests: it changes no compile's flags or
+# environment, so a check shares its compiles with the tests and app builds.
+# What the typed lints need of a crate's compile is in bazel/member_rustc.bzl.
+# The lints' settings apply to every command, not only to the checks: only the
+# lint aspects read them, and a setting that differs from the last command's
+# makes Bazel analyze the whole build again.
+build --@coven//tools/typed-lints:manifests=//bazel/srcs:toml
+build --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
+build --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
+build --@rules_rust//rust/settings:clippy_flags=-Dwarnings
+build:check --aspects=@coven//tools/typed-lints:aspect.bzl%typed_lints_aspect
+build:check --output_groups=+clippy_checks
+build:check --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
+build:check --output_groups=+rustfmt_checks
+test:check --test_tag_filters=check
+
+# Java 17, the Android app's bae.javaVersion (bae-android/gradle.properties),
+# for the app's Java and Kotlin and for the tools of rules_android and
+# rules_kotlin, which need it.
+common --java_language_version=17
+common --java_runtime_version=remotejdk_17
+common --tool_java_language_version=17
+common --tool_java_runtime_version=remotejdk_17
+
+# The APK is for arm64 phones (bae-android/app/BUILD.bazel), under every config.
+# Without this option, rules_android builds the APK's native code for the build's
+# target platform, which `box` makes the x86-64 box. Bazel hands the option to
+# rules_android's own flag, which reads a label from its own repository, so the
+# label names the main one.
+build --android_platforms=@@//bazel/platforms:android_arm64
+
+# Keep the uses-permission elements of the Android app's library manifests in
+# its APK's merged manifest, as Gradle's manifest merger does.
+build --merge_android_manifest_permissions
