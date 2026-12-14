@@ -192,14 +192,13 @@ async fn credited_library_holding(discogs_artist_id: Option<&str>) -> CreditedLi
     CreditedLibrary { manager, _temp_dir: temp_dir, album, release, featured, plain }
 }
 
-/// The lines the album page, the release's track rows, the queue, search and
-/// Save As tags print.
+/// The lines the album page, the release's track rows, the queue and Save As
+/// tags print.
 struct PrintedLines {
     album_page: String,
     featured_row: String,
     plain_row: String,
     queued_featured: String,
-    searched_album: String,
     saved_people: Vec<String>,
     saved_album_people: Vec<String>,
 }
@@ -232,15 +231,6 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
             .expect("the track's display")
             .artist_line
             .plain_text();
-    let searched_album = views(manager.library.manager())
-        .search_rows("Test Album", 10)
-        .await
-        .unwrap()
-        .albums
-        .first()
-        .expect("the album is found")
-        .artist_line
-        .plain_text();
     let tags = manager.library.manager().records.track_tags(&library.featured.id).await.unwrap();
     let (saved_artists, saved_album_artists) = bae_transfers::saved_credits(tags);
     let names = |line: &bae_types::credits::CreditLine| {
@@ -251,7 +241,6 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
         featured_row: row(&library.featured.id),
         plain_row: row(&library.plain.id),
         queued_featured,
-        searched_album,
         saved_people: names(&saved_artists),
         saved_album_people: names(&saved_album_artists),
     }
@@ -267,7 +256,6 @@ async fn every_surface_prints_the_credits_as_stated() {
     assert_eq!(lines.featured_row, "Artist A feat. Artist B");
     assert_eq!(lines.plain_row, "Artist A & B Alias", "a track with no credits of its own");
     assert_eq!(lines.queued_featured, "Artist A feat. Artist B");
-    assert_eq!(lines.searched_album, "Artist A & B Alias");
     assert_eq!(lines.saved_people, ["Artist A", "Artist B"], "each credit is its own value");
     assert_eq!(lines.saved_album_people, ["Artist A", "B Alias"]);
 }

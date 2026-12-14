@@ -1,8 +1,8 @@
+use bae_bridge_search::BridgeAlbumSearchResult;
 pub(crate) use bae_bridge_settings::BridgeSavePreset;
 use bae_bridge_shared::*;
 pub(crate) use bae_bridge_shared::{
-    BridgeAlbumAppearance, BridgeAlbumSearchResult, BridgeArtistSummary, BridgeComposerSummary,
-    BridgeListedTrack, BridgeReleaseName, BridgeWorkSummary,
+    BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeListedTrack, BridgeReleaseName, BridgeWorkSummary,
 };
 use url::Url;
 
@@ -23,6 +23,7 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeWorkSummary);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeTermLabel);
 uniffi::use_remote_type!(bae_bridge_shared::Url);
 uniffi::use_remote_type!(bae_bridge_settings::BridgeSavePreset);
+uniffi::use_remote_type!(bae_bridge_search::BridgeAlbumSearchResult);
 
 mod configuration;
 mod events_and_transfers;

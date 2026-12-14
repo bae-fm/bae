@@ -1118,8 +1118,17 @@ version = "0.1.0"
 dependencies = [
  "bae-app-base",
  "bae-bridge-shared",
- "bae-mirror",
+ "bae-desktop-cfg",
+ "bae-fragments-build",
+ "bae-members",
+ "bae-records",
+ "bae-store",
+ "bae-types",
+ "bae-util",
  "bae-views",
+ "coven",
+ "serde_json",
+ "tokio",
  "uniffi",
 ]
 

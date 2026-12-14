@@ -1,7 +1,6 @@
 //! The library's views in its store: the listing and search tables, and what
-//! the album list, the detail views, library search, the artist picker, the
-//! Storage Manager read, with the shapes a screen shows them in, and the
-//! batches of the transfer queues that the releases' progress is counted over.
+//! the detail views and the Storage Manager read, with the shapes a screen
+//! shows them in, and the batches of the transfer queues that the releases' progress is counted over.
 //! Their SQL is functions over coven's read context; [`LibraryViews`] runs
 //! them through the store and resolves what they read into what a screen
 //! shows.
@@ -52,17 +51,13 @@ pub use activity_bars::{download_bar_on, upload_bar_on};
 pub use activity_bars::{subscribe_download_bar, subscribe_upload_bar, BatchBar, MovingShare};
 #[cfg(any(test, feature = "test-utils"))]
 pub use download_batches::download_batch_on;
-pub use search::{
-    LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,
-};
+pub use search::{LibrarySearchQuery, SEARCH_RESULT_LIMIT};
 #[cfg(any(test, feature = "test-utils"))]
 pub use upload_batch::upload_batch_on;
 
-pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};
 pub use models::*;
 
-use composer::work_summary;
-
+#[cfg(test)]
 use bae_records::*;
 use bae_store::list_windows::OrderKey;
 use bae_store::ReadContext;

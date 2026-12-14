@@ -187,10 +187,9 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         && entry.track.display.album_id == album
         && entry.track.display.release_id == release));
 
-    // The playlist, search and the queue hand the apps one record of a track,
-    // with this person's rating of it.
+    // An entry shows this person's rating of its track.
     profiles.set_rating(RatingTarget::Track(second.clone()), Some(Stars::Four)).await.unwrap();
-    let rated = page_matching(&mut entries, |entries| {
+    page_matching(&mut entries, |entries| {
         entries.as_ref().is_some_and(|entries| {
             entries[0].track.rating
                 == BridgeTrackRating::Stars { mine: Some(bae_bridge_shared::BridgeStars::Four) }
@@ -198,11 +197,6 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     })
     .await
     .unwrap();
-    let found = bae_views::LibraryViews::new(library.store().clone())
-        .search_library(&bae_views::LibrarySearchQuery::parse("Second").expect("a query"))
-        .await
-        .unwrap();
-    assert_eq!(crate::types::BridgeListedTrack::from_core(found.tracks[0].clone()), rated[0].track);
 
     profiles.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
     query_matching(&mut listing, |listing| {

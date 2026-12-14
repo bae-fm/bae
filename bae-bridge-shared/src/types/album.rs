@@ -32,26 +32,3 @@ mirror_struct! {
         cover,
     },
 }
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeAlbumSearchResult {
-    pub id: String,
-    pub title: String,
-    pub year: Option<i32>,
-    pub artist_line: BridgeCreditLine,
-    /// Reference to the album's cover (the primary release's cover), or `None`.
-    /// The UI fetches the bytes by id and caches under `(id, version)`.
-    pub cover: Option<BridgeImageRef>,
-}
-
-mirror_struct! {
-    BridgeAlbumSearchResult = bae_views::album_detail::AlbumSearchResult,
-    from_core: pub fn,
-    fields: {
-        id,
-        title,
-        year,
-        artist_line,
-        cover,
-    },
-}

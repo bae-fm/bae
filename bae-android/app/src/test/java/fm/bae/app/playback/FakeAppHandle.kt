@@ -22,10 +22,10 @@ import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_playback.BridgePlayback
+import uniffi.bae_bridge_search.BridgeAlbumSearchResult
 import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.BridgeTopPlayable
-import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource

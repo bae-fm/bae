@@ -63,13 +63,17 @@ mod stored_title_keys {
         [keys.stale_tracks, keys.tracks, keys.stale_works, keys.works]
     }
 
-    /// The ids of the tracks and of the works a search for `query` lists, in
-    /// its order.
+    /// The ids of the tracks and of the works whose titles `query` finds, in
+    /// title order.
     async fn found(db: &Store, query: &str) -> (Vec<String>, Vec<String>) {
-        let results = LibraryViews::new(db.clone()).search_rows(query, 10).await.unwrap();
+        let pattern = Some(bae_util::search_text::search_pattern(query));
+        let tracks = crate::search::TracksFoundInOrderParams { pattern: pattern.clone() };
+        let tracks = db.read_rows(tracks).await.unwrap();
+        let works =
+            db.read_rows(crate::search::WorksFoundInOrderParams { pattern }).await.unwrap();
         (
-            results.tracks.into_iter().map(|track| track.track_id).collect(),
-            results.works.into_iter().map(|work| work.work.id).collect(),
+            tracks.into_iter().map(|row| row.track_id).collect(),
+            works.into_iter().map(|row| row.work_id).collect(),
         )
     }
 

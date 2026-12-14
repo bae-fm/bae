@@ -44,7 +44,6 @@ mod storage;
 mod storage_failure;
 mod track_list;
 mod web_address;
-mod work_summary;
 
 pub use album::*;
 pub use album_sort::*;

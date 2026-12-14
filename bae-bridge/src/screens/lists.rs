@@ -37,12 +37,7 @@ impl BridgeList {
 impl BridgeListRows {
     pub(crate) fn from_core(rows: crate::lists::ListRows) -> Self {
         match rows {
-            crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
-                rows: rows
-                    .into_iter()
-                    .map(crate::types::BridgeAlbumSearchResult::from_core)
-                    .collect(),
-            },
+            crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums { rows },
             crate::lists::ListRows::History(rows) => BridgeListRows::History {
                 rows: rows.into_iter().map(crate::types::BridgeHistoryPlay::from_core).collect(),
             },

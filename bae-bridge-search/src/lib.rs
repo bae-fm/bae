@@ -5,13 +5,18 @@ use std::sync::Arc;
 use bae_app_base::OpenLibrary;
 use bae_bridge_shared::{forward, OperationRuntime};
 
-pub use screens::{BridgeLibrarySearchSnapshot, LibrarySearchSubscription};
-pub use types::{BridgeSearchResults, BridgeSearchSectionCounts, BridgeTopPlayable};
+uniffi::setup_scaffolding!();
 
+// The macro `bae_bridge_search_records`, which declares for uniffi each record
+// that this crate's reads generate.
+coven::records!();
+
+pub mod reads;
 mod screens;
 mod types;
 
-uniffi::setup_scaffolding!();
+pub use screens::{BridgeLibrarySearchSnapshot, LibrarySearchSubscription, LiveLibrarySearch};
+pub use types::*;
 
 /// The apps' search calls for one open library.
 #[derive(uniffi::Object)]
@@ -31,13 +36,14 @@ impl BridgeSearch {
 impl BridgeSearch {
     /// Open a live search that starts without a query.
     pub fn subscribe_library_search(&self) -> Arc<LibrarySearchSubscription> {
-        let query = self.library.manager().until_closed(
-            self.library.views().subscribe_library_search(None, bae_views::SEARCH_RESULT_LIMIT),
-        );
-        let search = bae_views::LiveLibrarySearch::new(query, |read, projection| {
-            Some(bae_views::LibrarySearchSnapshot {
-                query: read.request.clone(),
-                results: bae_views::resolve_library_search_projection(projection),
+        let query = self.library.manager().until_closed(reads::results::subscribe_library_search(
+            self.library.store(),
+            bae_views::SEARCH_RESULT_LIMIT,
+        ));
+        let search = LiveLibrarySearch::new(query, |read, results| {
+            Some(BridgeLibrarySearchSnapshot {
+                query: read.request.as_ref().map(|query| query.as_str().to_string()),
+                results,
                 request_revision: read.revision,
             })
         });
@@ -52,13 +58,9 @@ forward! { BridgeSearch: async this => {
         let Some(query) = bae_views::LibrarySearchQuery::parse(&query) else {
             return Ok(None);
         };
-        Ok(this
-            .library
-            .views()
-            .search_top_playable(&query)
+        Ok(reads::results::top_playable(this.library.store(), &query)
             .await
-            .map_err(bae_app_base::LibraryError::from)?
-            .map(BridgeTopPlayable::from_core))
+            .map_err(bae_app_base::LibraryError::from)?)
     }
 }}
 

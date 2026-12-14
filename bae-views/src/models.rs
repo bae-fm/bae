@@ -3,56 +3,6 @@
 
 use bae_records::*;
 
-/// Raw combined search-result aggregate. No formatting — resolving it
-/// produces the display-ready `crate::album_detail::SearchResults`.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct DbLibrarySearchResults {
-    pub albums: Vec<DbAlbumSummary>,
-    pub artists: Vec<DbArtistSummary>,
-    pub tracks: Vec<bae_members::profiles::ListedTrack>,
-    pub composers: Vec<DbComposerSummary>,
-    pub works: Vec<DbWorkSummary>,
-    /// Whether the search found anything of any kind.
-    pub found: bool,
-    /// How many rows each section lists.
-    pub section_counts: SearchSectionCounts,
-}
-
-/// How many rows each section of a search's results lists.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct SearchSectionCounts {
-    pub albums: u64,
-    pub artists: u64,
-    pub tracks: u64,
-    pub composers: u64,
-    pub works: u64,
-}
-
-/// A track to play, with the release it is on.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbTopPlayable {
-    pub release_id: String,
-    pub track_id: String,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbComposerSummary {
-    pub artist: DbPerson,
-    /// The artist's image, at the version its row read; `None` when it has none.
-    pub image: Option<bae_records::ImageRef>,
-    pub work_count: i64,
-}
-
-/// Raw artist-summary aggregate: the artist row plus the number of distinct
-/// albums whose credit list names it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbArtistSummary {
-    pub artist: DbPerson,
-    /// The artist's image, at the version its row read; `None` when it has none.
-    pub image: Option<bae_records::ImageRef>,
-    pub album_count: i64,
-}
-
 /// The line under an artist's name in a list, a detail or a search result: how
 /// many albums credit the artist.
 pub fn album_count_line(count: u64) -> bae_types::count_label::CountLabel {
@@ -63,42 +13,6 @@ pub fn album_count_line(count: u64) -> bae_types::count_label::CountLabel {
 /// on.
 pub fn work_count_line(count: u64) -> bae_types::count_label::CountLabel {
     bae_types::count_label::CountLabel { key: "core.library.work_count".to_string(), count }
-}
-
-impl DbArtistSummary {
-    /// `artist` as an artist row shows it: with its image at `image_version`,
-    /// and `album_count` albums crediting it.
-    pub(crate) fn of(artist: DbPerson, image_version: Option<String>, album_count: i64) -> Self {
-        Self {
-            image: bae_records::person_image_ref(&artist.id, image_version),
-            artist,
-            album_count,
-        }
-    }
-
-    /// The line under the artist's name in its list, its detail and search:
-    /// how many albums credit it.
-    pub fn count_line(&self) -> bae_types::count_label::CountLabel {
-        album_count_line(u64::try_from(self.album_count).expect("an album count is never negative"))
-    }
-}
-
-impl DbComposerSummary {
-    /// The line under the composer's name in its list, its detail and
-    /// search: how many works it is credited on.
-    pub fn count_line(&self) -> bae_types::count_label::CountLabel {
-        work_count_line(u64::try_from(self.work_count).expect("a work count is never negative"))
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbWorkSummary {
-    pub work: DbWork,
-    /// The cover of the release the work's rows take their cover from, at the
-    /// version its row read; `None` when that release has no cover or no
-    /// release performs the work.
-    pub representative_cover: Option<bae_records::ImageRef>,
-    pub composer_names: Option<String>,
 }
 
 /// Raw per-release slim aggregate for summary views (storage rows, release

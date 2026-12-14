@@ -311,7 +311,7 @@ task_types = [
     "bae_bridge_shared::lists::values::LiveListPosition",
     "bae_bridge_shared::lists::values::LiveListWindow",
     "bae_bridge_albums::live_reads::album_selection::LiveAlbumSelection",
-    "bae_views::search::LiveLibrarySearch",
+    "bae_bridge_search::screens::LiveLibrarySearch",
     "bae_bridge_albums::live_reads::LiveReleaseFiles",
     "bae_bridge_transfers::live_reads::LiveStorageSelection",
     "bae_bridge_shared::live_reads::detail_snapshot::LiveDetail",

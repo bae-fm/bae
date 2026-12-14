@@ -43,7 +43,7 @@ impl From<ListCount> for BridgeListCount {
 /// The rows of a window or a page, by the list they belong to.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeListRows {
-    SearchAlbums { rows: Vec<crate::types::BridgeAlbumSearchResult> },
+    SearchAlbums { rows: Vec<bae_bridge_search::BridgeAlbumSearchResult> },
     History { rows: Vec<crate::types::BridgeHistoryPlay> },
 }
 

@@ -15,8 +15,8 @@ import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePeoplePagedList
 import uniffi.bae_bridge_people.BridgeWorkChild
+import uniffi.bae_bridge_search.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
-import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeSortCriterion

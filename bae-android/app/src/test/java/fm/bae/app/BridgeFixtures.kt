@@ -25,6 +25,7 @@ import uniffi.bae_bridge_playlists.BridgePlaylistHead
 import uniffi.bae_bridge_playlists.BridgePlaylistListRow
 import uniffi.bae_bridge_playlists.BridgePlaylistSummary
 import uniffi.bae_bridge_playlists.BridgeSharing
+import uniffi.bae_bridge_search.BridgeAlbumSearchResult
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.BridgeSearchSectionCounts
 import uniffi.bae_bridge_settings.BridgeAlbumHeadDetail
@@ -45,7 +46,6 @@ import uniffi.bae_bridge_settings.BridgeStoragePart
 import uniffi.bae_bridge_settings.BridgeSubsonicConfig
 import uniffi.bae_bridge_settings.BridgeSubsonicNetwork
 import uniffi.bae_bridge_shared.BridgeAlbum
-import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeComposerSummary

@@ -28,10 +28,12 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<crate::lists::ListRows> {
         let manager = self.library.manager();
         manager.values_until_closed(
-            self.library
-                .views()
-                .subscribe_search_album_page(query, page)
-                .process(|rows| Ok(crate::lists::ListRows::SearchAlbums(rows))),
+            bae_bridge_search::reads::albums::subscribe_search_album_page(
+                self.library.store(),
+                query,
+                page,
+            )
+            .process(|rows| Ok(crate::lists::ListRows::SearchAlbums(rows))),
         )
     }
     /// How many albums library search's `query` lists; no query (`None`)
@@ -40,7 +42,13 @@ impl AppServices {
         &self,
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-        list_rows(self.library.manager(), self.library.views().subscribe_search_album_count(query))
+        list_rows(
+            self.library.manager(),
+            bae_bridge_search::reads::albums::subscribe_search_album_count(
+                self.library.store(),
+                query,
+            ),
+        )
     }
 }
 

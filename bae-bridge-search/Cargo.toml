@@ -4,16 +4,33 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
+# The search screen's reads are in this crate, so their fragments compile here.
+links = "bae_bridge_search_sql"
+
+[build-dependencies]
+bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
 
 [dependencies]
 bae-app-base = { workspace = true }
 bae-bridge-shared = { workspace = true }
-bae-mirror = { workspace = true }
+bae-members = { workspace = true }
+bae-records = { workspace = true }
+bae-store = { workspace = true }
+bae-util = { workspace = true }
 bae-views = { workspace = true }
+coven = { workspace = true }
+# The places a search's lists fill, which its read binds as one JSON list.
+serde_json = { workspace = true }
 uniffi = { workspace = true, features = ["tokio"] }
 
 [dev-dependencies]
 bae-app-base = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-types = { workspace = true }
+bae-util = { workspace = true, features = ["test-utils"] }
+tokio = { workspace = true, features = ["full"] }
 
 [lints]
 workspace = true

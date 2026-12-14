@@ -85,16 +85,16 @@ async fn a_fixture_work_is_composed_and_performed() {
 
     manager.write_fixture(&fixture).await.unwrap();
 
-    let works = views(manager).search_rows("Work Title", 10).await.unwrap().works;
-    let [work] = works.as_slice() else {
-        panic!("the fixture makes one work: {works:?}");
-    };
-    assert_eq!(work.composer_names.as_deref(), Some("Composer C"));
-    let composers = views(manager).search_rows("Composer C", 10).await.unwrap().composers;
-    let [composer] = composers.as_slice() else {
-        panic!("the fixture credits one composer: {composers:?}");
-    };
-    assert_eq!(composer.work_count, 1);
+    assert_eq!(
+        bae_views::test_fixtures::named_works(&manager.store).await,
+        [("Work Title".to_string(), Some("Composer C".to_string()))],
+        "the fixture makes one work"
+    );
+    assert_eq!(
+        bae_views::test_fixtures::listed_composers(&manager.store).await,
+        [("Composer C".to_string(), 1)],
+        "the fixture credits one composer"
+    );
 }
 
 /// A fixture playlist that names a track the fixture lacks refuses the

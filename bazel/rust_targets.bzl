@@ -55,6 +55,7 @@ RUST_TARGETS = {
         "bae-bridge-playlists/src/lib.rs": False,
     },
     "bae-bridge-search": {
+        "bae-bridge-search/build.rs": False,
         "bae-bridge-search/src/lib.rs": False,
     },
     "bae-bridge-settings": {

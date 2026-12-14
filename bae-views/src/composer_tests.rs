@@ -3,7 +3,6 @@
 
 use crate::*;
 use bae_catalogs::catalog::Catalog;
-use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::people_apart::merge_apart;
 use bae_records::test_fixtures::*;
@@ -214,19 +213,6 @@ async fn composer_list_counts_writing_role_credits_and_the_page_lists_every_role
     assert!(shown.contains(&(2, writer.to_string())), "{shown:?}");
 }
 
-#[tokio::test]
-async fn work_summary_orders_composer_names_inside_the_aggregate() {
-    let (db, _tmp) = aggregate_db(crate::TEST_SCHEMA).await;
-    let results =
-        crate::LibraryViews::new(db.clone()).search_rows("Work Title A", 10).await.unwrap();
-    let summary = results.works.first().expect("work summary row");
-
-    assert_eq!(
-        summary.composer_names.as_deref(),
-        Some("Composer Name First, Composer Name Second")
-    );
-}
-
 /// Only the writing credits of a work make an artist its composer: an artist
 /// the work credits as its arranger is no composer, counts for no work, and
 /// does not name the work.
@@ -252,12 +238,6 @@ async fn composer_list_counts_the_writing_credits_of_a_work_only() {
         .await;
 
     assert_eq!(listed_composers(&db).await, vec![(LISTED_SURVIVOR.to_string(), 1, 1)]);
-    let results =
-        crate::LibraryViews::new(db.clone()).search_rows("Work Title One", 10).await.unwrap();
-    assert_eq!(
-        results.works.first().expect("the work").composer_names.as_deref(),
-        Some("Composer Name Writer")
-    );
 }
 
 /// A composer's one work is performed by one release's track; deleting that

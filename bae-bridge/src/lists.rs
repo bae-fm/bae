@@ -14,7 +14,7 @@ pub type ListViewHandle = view::ListViewHandle<ListRows>;
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListRows {
     /// The albums a library search lists, in title order.
-    SearchAlbums(Vec<bae_views::album_detail::AlbumSearchResult>),
+    SearchAlbums(Vec<bae_bridge_search::BridgeAlbumSearchResult>),
     /// History's plays, newest first.
     History(Vec<bae_views::history::HistoryRow>),
 }

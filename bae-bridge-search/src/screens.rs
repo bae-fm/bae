@@ -1,6 +1,7 @@
 //! The subscription a screen changes as the person types a query.
 
 use bae_bridge_shared::{pulled_read, BridgeError};
+use bae_views::LibrarySearchQuery;
 
 use crate::BridgeSearchResults;
 
@@ -14,22 +15,18 @@ pub struct BridgeLibrarySearchSnapshot {
     pub request_revision: u64,
 }
 
-impl BridgeLibrarySearchSnapshot {
-    fn from_core(snapshot: bae_views::LibrarySearchSnapshot) -> Self {
-        Self {
-            query: snapshot.query.map(|query| query.as_str().to_string()),
-            results: BridgeSearchResults::from_core(snapshot.results),
-            request_revision: snapshot.request_revision,
-        }
-    }
-}
+/// A live library search whose query changes in place: one reconfigurable
+/// query for as long as the search field is open, instead of a new live query
+/// per keystroke. A blank text is no search ([`LibrarySearchQuery::parse`]).
+pub type LiveLibrarySearch =
+    bae_store::live_query::LiveRead<Option<LibrarySearchQuery>, BridgeLibrarySearchSnapshot>;
 
 pulled_read! {
     /// A live library search whose query changes in place as the person
     /// types: one query for as long as the search is open, not one per
     /// keystroke. It starts with no query.
-    LibrarySearchSubscription: bae_views::LiveLibrarySearch => BridgeLibrarySearchSnapshot,
-    converted by BridgeLibrarySearchSnapshot::from_core,
+    LibrarySearchSubscription: crate::LiveLibrarySearch => BridgeLibrarySearchSnapshot,
+    converted by std::convert::identity,
     built by library_search
 }
 
@@ -39,7 +36,7 @@ impl LibrarySearchSubscription {
     /// revision the answer will carry.
     pub fn set_query(&self, query: Option<String>) -> Result<u64, BridgeError> {
         self.inner
-            .set(query.as_deref().and_then(bae_views::LibrarySearchQuery::parse))
+            .set(query.as_deref().and_then(LibrarySearchQuery::parse))
             .map_err(BridgeError::from)
     }
 }

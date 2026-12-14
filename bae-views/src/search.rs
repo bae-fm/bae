@@ -32,24 +32,33 @@ impl LibrarySearchQuery {
     }
 }
 
-/// One value a live library search delivered: the query it read, the results
-/// for it, and the revision of the request that asked for it.
-#[derive(Debug, Clone)]
-pub struct LibrarySearchSnapshot {
-    pub query: Option<LibrarySearchQuery>,
-    pub results: crate::album_detail::SearchResults,
-    pub request_revision: u64,
-}
-
-/// A live library search whose query changes in place: one reconfigurable
-/// query for as long as the search field is open, instead of a new live query
-/// per keystroke. A blank text is no search ([`LibrarySearchQuery::parse`]).
-pub type LiveLibrarySearch =
-    bae_store::live_query::LiveRead<Option<LibrarySearchQuery>, LibrarySearchSnapshot>;
-
 /// How many results a library search returns. The one place this is decided —
-/// surfaces no longer each pass their own limit into `search_library`.
+/// surfaces take no limit of their own.
 pub const SEARCH_RESULT_LIMIT: usize = 50;
+
+// The ids of the tracks whose title holds the search pattern `pattern`, in
+// title order, ties going by id.
+#[cfg(test)]
+coven::read!(
+    TracksFoundInOrder(pattern: Option<String>) { track_id: String },
+    r#"
+    SELECT found.track_id
+    FROM @crate::library_search::TracksFoundByTitle(pattern: :pattern) AS found
+    ORDER BY found.title_sort_key, found.track_id
+"#
+);
+
+// The ids of the works whose title holds the search pattern `pattern`, in
+// title order, ties going by id.
+#[cfg(test)]
+coven::read!(
+    WorksFoundInOrder(pattern: Option<String>) { work_id: String },
+    r#"
+    SELECT found.work_id
+    FROM @crate::library_search::WorksFoundByTitle(pattern: :pattern) AS found
+    ORDER BY found.title_sort_key, found.work_id
+"#
+);
 
 // The title of the work `work`.
 #[cfg(test)]
