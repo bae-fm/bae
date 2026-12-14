@@ -229,10 +229,7 @@ fun personMergeParts(
         action = DialogAction(stringResource(R.string.artist_merge_action), onMerge),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
         content = {
-            Column(
-                modifier = Modifier.padding(vertical = ThemeSpace.related),
-                verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge)) {
                 key(LocalConfiguration.current.locales) {
                     when (val shown = read()) {
                         null -> {}
