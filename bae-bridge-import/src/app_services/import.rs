@@ -63,9 +63,38 @@ impl ImportServices {
         )
     }
     delegate_sync!(import, subscribe_candidate_cards => subscribe_candidate_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_identify::MatchCards>);
-    delegate_sync!(import, subscribe_candidate_search_head => subscribe_candidate_search_head(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::SearchHead>);
-    delegate_sync!(import, subscribe_candidate_search_sources => subscribe_candidate_search_sources(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>>);
-    delegate_sync!(import, subscribe_candidate_search_cards => subscribe_candidate_search_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<bae_identify::release_group::ReleaseGroup>>);
+    /// The head of the typed search `key` holds, until the library
+    /// closes.
+    pub(crate) fn subscribe_candidate_search_head(
+        &self,
+        key: &bae_import::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<bae_import::SearchHead> {
+        self.library.import().values_until_closed(
+            crate::reads::typed_search::subscribe_search_head(self.library.store(), key),
+        )
+    }
+    /// Each source's part of the typed search `key` holds, until the library
+    /// closes.
+    pub(crate) fn subscribe_candidate_search_sources(
+        &self,
+        key: &bae_import::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<
+        Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>,
+    > {
+        self.library.import().values_until_closed(
+            crate::reads::typed_search::subscribe_search_sources(self.library.store(), key),
+        )
+    }
+    /// The match cards of the typed search `key` holds, until the library
+    /// closes.
+    pub(crate) fn subscribe_candidate_search_cards(
+        &self,
+        key: &bae_import::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<Vec<bae_identify::release_group::ReleaseGroup>> {
+        self.library.import().values_until_closed(
+            crate::reads::typed_search::subscribe_search_cards(self.library.store(), key),
+        )
+    }
     delegate_sync!(import, subscribe_candidate_runtime => subscribe_candidate_runtime(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView>);
 
     /// Identify an existing library release after the person opens the

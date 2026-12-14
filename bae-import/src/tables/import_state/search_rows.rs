@@ -17,15 +17,15 @@
 //! Its tables are `search_rows.sql`, which every device's library holds.
 
 use super::layout::lay_out_search_on;
-use super::lookup_failure_columns::{failure_columns, failure_of};
+use super::lookup_failure_columns::failure_columns;
 use super::match_rows::{store_match, MatchOwner, Written};
 use super::*;
-use crate::candidate_search::{SearchRun, SearchStatus, SourceSearch};
+use crate::candidate_search::{SearchRun, SearchStatus};
 use crate::CandidateFiles;
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::{MetadataResult, SearchQuery};
-use bae_catalogs::{Failure, InternalFailure};
+use bae_catalogs::Failure;
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 use bae_store::WriteStatements as _;
 use std::str::FromStr;
@@ -129,18 +129,7 @@ fn landed_columns(outcome: &Result<Vec<MetadataResult>, Failure>) -> PartColumns
     }
 }
 
-/// One part as [`super::search_reads::SearchSourcesOf`] returns it: its row,
-/// and how many releases it returned.
-pub(super) struct StoredPart {
-    pub(super) catalog: String,
-    pub(super) state: String,
-    pub(super) failure: Option<String>,
-    pub(super) failure_status: Option<i64>,
-    pub(super) error_detail: Option<String>,
-    pub(super) found: i64,
-}
-
-/// The status [`super::search_reads::SearchHeadOf`] decides.
+/// The status [`super::search_reads::SearchHeadFacts`] decides.
 pub(super) fn status_of(status: &str) -> Result<SearchStatus, DbError> {
     Ok(match status {
         "searching" => SearchStatus::Searching,
@@ -149,39 +138,6 @@ pub(super) fn status_of(status: &str) -> Result<SearchStatus, DbError> {
         "failed" => SearchStatus::Failed,
         other => return Err(DbError::unreadable("a search's status", other)),
     })
-}
-
-impl StoredPart {
-    /// The part and the catalog it is of.
-    pub(super) fn part(self) -> Result<(LookupCatalog, SourceSearch), DbError> {
-        let Self { catalog, state, failure, failure_status, error_detail, found } = self;
-        let part = match state.as_str() {
-            "off" => SourceSearch::Off,
-            "not_configured" => SourceSearch::NotConfigured,
-            "searching" => SourceSearch::Searching,
-            "done" => SourceSearch::Done {
-                found: u32::try_from(found).map_err(|_too_many| {
-                    DbError::unreadable(format!("the count of a search's {catalog} part"), found)
-                })?,
-            },
-            "failed" => {
-                SourceSearch::Failed(match (failure_of(failure, failure_status)?, error_detail) {
-                    (Some(failure), None) => Failure::Lookup(failure),
-                    (None, Some(detail)) => Failure::Internal(InternalFailure { detail }),
-                    (failure, detail) => {
-                        return Err(DbError::unreadable(
-                            format!("the failure of a search's failed {catalog} part"),
-                            (failure, detail),
-                        ))
-                    }
-                })
-            }
-            other => {
-                return Err(DbError::unreadable("import_candidate_search_source.state", other))
-            }
-        };
-        Ok((catalog_of(&catalog)?, part))
-    }
 }
 
 /// A MusicBrainz result a pick read: what its documents state its album is on
@@ -411,7 +367,7 @@ fn start_on(
 }
 
 /// The catalog a part's `catalog` column names.
-fn catalog_of(catalog: &str) -> Result<LookupCatalog, DbError> {
+pub(super) fn catalog_of(catalog: &str) -> Result<LookupCatalog, DbError> {
     LookupCatalog::from_str(catalog)
         .map_err(|_unknown| DbError::unreadable("import_candidate_search_source.catalog", catalog))
 }

@@ -6,3 +6,4 @@ pub mod folder_images;
 pub mod folder_scans;
 pub mod invalid_folder;
 pub mod list_status;
+pub mod typed_search;

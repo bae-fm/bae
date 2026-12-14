@@ -72,7 +72,7 @@ mod release_link_rows;
 pub(crate) mod row_fragments;
 mod rows;
 pub mod run_rows;
-mod search_reads;
+pub mod search_reads;
 mod search_rows;
 mod seed_rows;
 mod shared_album_rows;

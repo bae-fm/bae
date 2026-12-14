@@ -419,46 +419,6 @@ impl ImportTables {
             .process(super::cards_read::candidate_cards_of)
     }
 
-    /// The head of `key`'s search, live: its typed search while it holds one,
-    /// and the clues the search form suggests.
-    pub(crate) fn subscribe_candidate_search_head(
-        &self,
-        key: &CandidateKey,
-    ) -> coven::LiveQuery<crate::candidate_search::SearchHead, bae_store::DbError> {
-        self.store.subscribe(super::search_reads::SearchHeadOfParams { key: key.clone() }).process(
-            |rows| {
-                super::search_reads::search_head_of(bae_store::exactly_one::<
-                    super::search_reads::SearchHeadOfParams,
-                    _,
-                >(rows)?)
-            },
-        )
-    }
-
-    /// Each catalog's part of `key`'s typed search, live, in the catalogs'
-    /// order; none while it holds no search.
-    pub(crate) fn subscribe_candidate_search_sources(
-        &self,
-        key: &CandidateKey,
-    ) -> coven::LiveQuery<
-        Vec<(bae_catalogs::catalog::LookupCatalog, crate::candidate_search::SourceSearch)>,
-        bae_store::DbError,
-    > {
-        self.store
-            .subscribe(super::search_reads::SearchSourcesOfParams { key: key.clone() })
-            .process(super::search_reads::search_sources_of)
-    }
-
-    /// The match cards of `key`'s typed search, live.
-    pub(crate) fn subscribe_candidate_search_cards(
-        &self,
-        key: &CandidateKey,
-    ) -> coven::LiveQuery<Vec<bae_identify::release_group::ReleaseGroup>, bae_store::DbError> {
-        self.store
-            .subscribe(super::search_reads::SearchCardRowsOfParams { key: key.clone() })
-            .process(super::search_reads::search_cards_of)
-    }
-
     /// Start `run` from `key`'s wait for `files`, with `state` as the first
     /// thing it published and the releases it read, in one write: the run is
     /// stored only if the standing moves to it.

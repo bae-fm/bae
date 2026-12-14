@@ -104,7 +104,7 @@ impl Library {
     /// runtime read: a rerun is asked for without waiting on the queue, which
     /// takes it after the call returns.
     async fn until_queued(&self, key: &CandidateKey) {
-        let runtime = self.import.subscribe_candidate_runtime(key);
+        let runtime = self.services.subscribe_candidate_runtime(key);
         tokio::time::timeout(HANG_GUARD, until_shown_queued(runtime))
             .await
             .expect("the queue takes the request");
@@ -118,7 +118,7 @@ impl Library {
         let waits: Vec<_> = dirs
             .iter()
             .map(|dir| {
-                let runtime = self.import.subscribe_candidate_runtime(&CandidateKey::folder(dir));
+                let runtime = self.services.subscribe_candidate_runtime(&CandidateKey::folder(dir));
                 let (dir, queued) = (dir.clone(), queued.clone());
                 bae_util::test_spawn::task(async move {
                     until_shown_queued(runtime).await;
