@@ -55,6 +55,7 @@ fn fixture(root: &std::path::Path) -> LibraryFixture {
         playlists: Vec::new(),
         works: Vec::new(),
         storage: false,
+        track_seconds: 1,
     }
 }
 

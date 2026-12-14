@@ -227,7 +227,7 @@ async fn a_fixtures_silent_tracks_play_as_long_as_it_states() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let mut fixture = fixture_of_albums(vec![fixture_album("Album", &["Artist"], &["Opening"])]);
-    fixture.track_seconds = 30;
+    fixture.track_seconds = 2;
 
     manager.write_fixture(&fixture).await.unwrap();
 
@@ -235,7 +235,7 @@ async fn a_fixtures_silent_tracks_play_as_long_as_it_states() {
     let release_id =
         manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
     let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
-    assert_eq!(tracks[0].duration_ms, 30_000);
+    assert_eq!(tracks[0].duration_ms, 2_000);
     let unstated: crate::LibraryFixture =
         serde_json::from_str(r#"{"albums":[],"watched_folders":[],"playlists":[],"works":[]}"#)
             .unwrap();

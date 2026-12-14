@@ -105,6 +105,7 @@ fn a_bootstrap_that_fails_after_the_library_starts_closes_it() {
             playlists: Vec::new(),
             works: Vec::new(),
             storage: false,
+            track_seconds: 1,
         })),
         app_dir,
         library_id,
