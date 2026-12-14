@@ -27,6 +27,9 @@ class AlbumPinInteractionTest : InteractionOnCore() {
     /** Holds every pin in the queue, so the page keeps showing that the release waits. */
     private fun pausePinning() = compose.onLibrary("pausing pinning") { it.transfersArea.setDownloadsPaused(true) }
 
+    /** Lets the queued pins run again. */
+    private fun resumePinning() = compose.onLibrary("resuming pinning") { it.transfersArea.setDownloadsPaused(false) }
+
     /** Pins the release and waits until the menu offers to unpin it. */
     private fun pinTheRelease() {
         compose.chooseAlbumOption("Pin")
@@ -96,11 +99,17 @@ class AlbumPinInteractionTest : InteractionOnCore() {
     @Test
     fun retryPinsTheReleaseAfterAFailure() {
         failAPin()
+        // A running pin changes state on its own time, so the count stops at the queued pin.
+        pausePinning()
         perform(
             Interaction.RETRY_ALBUM_PIN,
             action = { compose.onNodeWithText("Retry").performClick() },
-            shows = { compose.waitUntilGone(hasText("Could not pin")) },
+            shows = {
+                compose.waitForText("Queued to pin")
+                compose.onNodeWithText("Could not pin").assertDoesNotExist()
+            },
         )
+        resumePinning()
         menuOffers("Unpin")
     }
 

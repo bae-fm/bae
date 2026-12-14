@@ -686,7 +686,7 @@ enum class Interaction(
     /** Cancel on the album's page takes the queued pin off. */
     CANCEL_ALBUM_PIN,
 
-    /** Retry on a failed pin pins the release. */
+    /** Retry on a failed pin queues the release to be pinned again. */
     RETRY_ALBUM_PIN,
 
     /** Cancel on a failed pin takes the pin off. */
