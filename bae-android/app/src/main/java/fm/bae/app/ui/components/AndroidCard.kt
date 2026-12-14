@@ -47,7 +47,9 @@ fun AndroidCard(
         val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
         val shown = placeables.indices.filter { placeables[it].height > 0 }
         val stacked = stack(shown.map { placeables[it].height to (measurables[it].parentData is JoinsTileAbove) }, gap)
-        if (stacked.tiles != tiles) tiles = stacked.tiles
+        // Assigned without reading the tiles first: a measure that reads them runs again when they change. An equal
+        // list is no change, so only new tiles draw again.
+        tiles = stacked.tiles
         layout(constraints.maxWidth, stacked.height) {
             shown.forEachIndexed { n, index ->
                 val shape = tileShape(top = n == 0, bottom = n == shown.lastIndex)
