@@ -202,7 +202,12 @@ fn entry_list(filters: &[PendingFilter]) -> String {
 /// any folder, and whether Found has any group.
 #[cfg(any(test, feature = "test-utils"))]
 pub(super) fn summary(sql: &impl bae_store::ReadStatements) -> Result<ImportQueueSummary, DbError> {
-    let row = statement_row(sql, &SummaryParams {})?;
+    summary_of(statement_row(sql, &SummaryParams {})?)
+}
+
+/// The summary as its read returns it.
+#[cfg(any(test, feature = "test-utils"))]
+pub(super) fn summary_of(row: SummaryRow) -> Result<ImportQueueSummary, DbError> {
     Ok(ImportQueueSummary {
         has_watched_folders: row.has_watched_folders,
         has_groups: row.has_groups,

@@ -60,12 +60,7 @@ impl ImportTables {
     /// The watched folders and whether Found has groups, live, for tests.
     #[cfg(test)]
     pub(crate) fn subscribe_import_summary(&self) -> coven::LiveQuery<ImportQueueSummary, DbError> {
-        self.store.subscribe_row(summary::SummaryParams {}).process(|row| {
-            Ok(ImportQueueSummary {
-                has_watched_folders: row.has_watched_folders,
-                has_groups: row.has_groups,
-            })
-        })
+        self.store.subscribe_row(summary::SummaryParams {}).process(summary::summary_of)
     }
 
     /// Every entry of Found's filter with how many of Found's rows it holds,
