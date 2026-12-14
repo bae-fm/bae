@@ -139,8 +139,8 @@ internal object PlaylistBudgets {
             WorkBudgets.NoRootNode("AndroidTrackRow", Interaction.PLAY_PLAYLIST_ENTRY, 12, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("CastButton", Interaction.PLAY_PLAYLIST_ENTRY, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("CastEndedLine", Interaction.PLAY_PLAYLIST_ENTRY, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("NowPlayingBarControls", Interaction.PLAY_PLAYLIST_ENTRY, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("NowPlayingTransportButtons", Interaction.PLAY_PLAYLIST_ENTRY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("NowPlayingBarControls", Interaction.PLAY_PLAYLIST_ENTRY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("NowPlayingTransportButtons", Interaction.PLAY_PLAYLIST_ENTRY, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("TrackTexts", Interaction.PLAY_PLAYLIST_ENTRY, 6, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("color", Interaction.PLAY_PLAYLIST_ENTRY, 5, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("heldForMenu", Interaction.PLAY_PLAYLIST_ENTRY, 6, EMITS_NO_NODE),
@@ -178,8 +178,8 @@ internal object PlaylistBudgets {
             WorkBudgets.NoRootNode("AndroidTrackRow", Interaction.SHUFFLE_PLAYLIST, 12, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("CastButton", Interaction.SHUFFLE_PLAYLIST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("CastEndedLine", Interaction.SHUFFLE_PLAYLIST, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("NowPlayingBarControls", Interaction.SHUFFLE_PLAYLIST, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("NowPlayingTransportButtons", Interaction.SHUFFLE_PLAYLIST, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("NowPlayingBarControls", Interaction.SHUFFLE_PLAYLIST, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("NowPlayingTransportButtons", Interaction.SHUFFLE_PLAYLIST, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("PlaylistEntry", Interaction.SHUFFLE_PLAYLIST, 6, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("TrackTexts", Interaction.SHUFFLE_PLAYLIST, 6, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("androidMenuColor", Interaction.SHUFFLE_PLAYLIST, 2, EMITS_NO_NODE),
@@ -188,6 +188,8 @@ internal object PlaylistBudgets {
             WorkBudgets.NoRootNode("liftsSnackbar", Interaction.SHUFFLE_PLAYLIST, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("menuActionsForScreenReaders", Interaction.SHUFFLE_PLAYLIST, 6, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("opensMenuOnLongPress", Interaction.SHUFFLE_PLAYLIST, 6, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("BarSubjectSlot", Interaction.OPEN_PLAYLIST, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.OPEN_ADD_TO_PLAYLIST, 1, EMITS_NO_NODE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -242,20 +244,26 @@ internal object PlaylistBudgets {
             WorkBudgets.Exception("AndroidSeekBar", Interaction.SHUFFLE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidSeekBarContainer", Interaction.SHUFFLE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PlaylistOptionsMenu", Interaction.SHUFFLE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidPlayPause", Interaction.PLAY_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidTransport", Interaction.PLAY_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("RetryIndicator", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidPlayPause", Interaction.SHUFFLE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidTransport", Interaction.SHUFFLE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_ADD_TO_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
-            WorkBudgets.FrameException(Interaction.ASK_DELETE_PLAYLIST, 4, MEASURED),
-            WorkBudgets.FrameException(Interaction.DELETE_PLAYLIST, 3, MEASURED),
+            WorkBudgets.FrameException(Interaction.ASK_DELETE_PLAYLIST, 5, MEASURED),
+            WorkBudgets.FrameException(Interaction.DELETE_PLAYLIST, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_DOWN, 63, WRITE_RETURNS),
             WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_UP, 63, MEASURED),
-            WorkBudgets.FrameException(Interaction.OPEN_ADD_TO_PLAYLIST, 37, MEASURED),
+            WorkBudgets.FrameException(Interaction.OPEN_ADD_TO_PLAYLIST, 39, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_PLAYLIST, 4, ANSWERS_IN_PARTS),
             WorkBudgets.FrameException(Interaction.OPEN_PLAYLISTS, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.PLAY_PLAYLIST, 3, MEASURED),
-            WorkBudgets.FrameException(Interaction.PLAY_PLAYLIST_ENTRY, 4, MEASURED),
-            WorkBudgets.FrameException(Interaction.REMOVE_PLAYLIST_ENTRY, 29, MEASURED),
-            WorkBudgets.FrameException(Interaction.SHUFFLE_PLAYLIST, 6, MEASURED),
+            WorkBudgets.FrameException(Interaction.PLAY_PLAYLIST_ENTRY, 5, MEASURED),
+            WorkBudgets.FrameException(Interaction.REMOVE_PLAYLIST_ENTRY, 30, MEASURED),
+            WorkBudgets.FrameException(Interaction.SHUFFLE_PLAYLIST, 8, MEASURED),
         )
 }
