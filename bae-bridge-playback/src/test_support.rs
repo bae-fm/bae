@@ -34,6 +34,7 @@ pub(crate) async fn seeded_library(track_count: usize) -> SeededLibrary {
 }
 
 /// The playback object over `library`, running on the test's runtime.
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub(crate) fn playback(library: &OpenLibrary) -> Arc<BridgePlayback> {
     let diagnostics = bae_diagnostics::Diagnostics::noop();
     BridgePlayback::new(

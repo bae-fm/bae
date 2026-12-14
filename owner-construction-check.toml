@@ -1463,7 +1463,6 @@ runs = [
     "bae_bridge_shared::operation_runtime::OperationRuntime::run",
     "bae_bridge_shared::operation_runtime::OperationRuntime::run_to_completion",
     "bae_bridge_shared::fast_value_stream::StreamPulls::pull",
-    "bae_bridge::handle::AppHandle::run_exported",
 ]
 
 # The library's tables by the domain that writes them. A fragment!, read! or
