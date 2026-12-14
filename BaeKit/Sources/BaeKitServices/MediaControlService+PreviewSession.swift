@@ -5,12 +5,13 @@ import BaeKit
 
     extension PreviewAudio {
         /// What a remote transport command does to the preview while it owns
-        /// Now Playing: Play and Pause set its state, a toggle flips it, and
-        /// next and previous stop it.
-        func apply(_ command: RemoteTransport) {
+        /// Now Playing: Play and Pause set its state, a toggle asks for the
+        /// opposite of what Now Playing shows (`isPlaying`), and next and
+        /// previous stop it.
+        func apply(_ command: RemoteTransport, isPlaying: Bool) {
             switch command {
             case .set(let playPause): previewSetPaused(playPause == .pause)
-            case .toggle: previewTogglePause()
+            case .toggle: previewSetPaused(isPlaying)
             case .next, .previous: previewStop()
             }
         }

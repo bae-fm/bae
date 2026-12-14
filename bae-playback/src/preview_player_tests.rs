@@ -179,7 +179,7 @@ async fn preview_seek_is_relative_to_the_requested_sample_window() {
     let device = ManualCaptureDevice::new(captured, AudioClock::new());
 
     assert!(player.play(target, &device).await.started());
-    player.toggle_pause();
+    player.set_paused(true);
     let _initial_capture = capture_rx.recv().await.expect("initial preview capture");
 
     while progress_rx.try_recv().is_ok() {}
@@ -207,7 +207,7 @@ async fn preview_seek_is_relative_to_the_requested_sample_window() {
         .collect();
     assert_eq!(positions.first(), Some(&("tick", 500)), "{positions:?}");
     let mut seeked_capture = capture_rx.recv().await.expect("seeked preview capture");
-    player.toggle_pause();
+    player.set_paused(false);
     let captured = seeked_capture.wait_for_samples(1_000).await;
 
     let reference_path = fixture_dir.join("02 Test Artist - Track Two (White Noise).flac");
@@ -230,8 +230,8 @@ async fn preview_seek_is_relative_to_the_requested_sample_window() {
 }
 
 /// Pausing a paused preview leaves it paused, and playing one that plays
-/// leaves it playing; a toggle would have flipped each. Sabotage: route
-/// `set_paused` through `toggle_pause`, and the second pause starts it.
+/// leaves it playing. Sabotage: have `set_paused` flip the state whatever it
+/// is asked for, and the second pause starts the preview.
 #[tokio::test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn a_preview_asked_to_pause_twice_stays_paused() {
@@ -354,7 +354,7 @@ async fn an_invalidated_preview_starts_again_where_it_got_to() {
     assert!(player.play(target, &device).await.started());
     let mut first_capture = capture_rx.recv().await.expect("the first stream's capture");
     first_capture.wait_for_samples(4_000).await;
-    player.toggle_pause();
+    player.set_paused(true);
 
     *report.lock().unwrap() = Some("the default device changed".to_string());
     let detail = player.take_output_invalidation().expect("the stream's report reaches the player");
@@ -374,7 +374,7 @@ async fn an_invalidated_preview_starts_again_where_it_got_to() {
         "a paused preview stays paused"
     );
 
-    player.toggle_pause();
+    player.set_paused(false);
     let captured = second_capture.wait_for_samples(1_000).await;
     let reference_path = fixture_dir.join("02 Test Artist - Track Two (White Noise).flac");
     let reference_bytes = bae_util::test_files::read_fixture(reference_path);

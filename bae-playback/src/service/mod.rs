@@ -580,7 +580,6 @@ fn playback_command_kind(command: &PlaybackCommand) -> Option<PlaybackCommandKin
         | PlaybackCommand::SetMuted(_)
         | PlaybackCommand::PreviewPlay(_)
         | PlaybackCommand::PreviewStop
-        | PlaybackCommand::PreviewTogglePause
         | PlaybackCommand::PreviewSetPaused(_)
         | PlaybackCommand::PreviewSeekByRatio(_)
         | PlaybackCommand::PreviewCompleted
@@ -645,7 +644,6 @@ fn cancels_side_pause_countdown(command: &PlaybackCommand) -> bool {
         | PlaybackCommand::SetRepeatMode(..)
         | PlaybackCommand::ReevaluateSidePauseStaging
         | PlaybackCommand::PreviewStop
-        | PlaybackCommand::PreviewTogglePause
         | PlaybackCommand::PreviewSetPaused(_)
         | PlaybackCommand::PreviewSeekByRatio(_)
         | PlaybackCommand::PreviewCompleted

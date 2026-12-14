@@ -46,7 +46,7 @@ public struct PreviewOverlay: View {
                     }
                     HStack {
                         Button {
-                            previewAudio.previewTogglePause()
+                            previewAudio.previewSetPaused(isPlaying)
                         } label: {
                             Image(
                                 systemName: isPlaying

@@ -96,11 +96,6 @@ impl PlaybackService {
         self.preview_stop();
     }
 
-    /// Toggle pause/resume on the active preview.
-    pub(super) fn preview_toggle_pause(&mut self) {
-        self.preview.toggle_pause();
-    }
-
     /// Start the preview again on the current default device when its stream's
     /// device reported that the stream can't go on, as the main player's stream
     /// is rebuilt (`follow_output_device`). A preview that can't start again

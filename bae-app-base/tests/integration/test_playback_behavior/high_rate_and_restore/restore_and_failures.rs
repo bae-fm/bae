@@ -77,7 +77,7 @@ async fn test_preview_seek_while_paused_emits_position_update() {
         assert!(saw_playing.is_some(), "preview should reach Playing state");
 
         // Pause — wait for Paused state.
-        fixture.playback_handle.preview_toggle_pause();
+        fixture.playback_handle.preview_set_paused(true);
         let saw_paused =
             bae_util::test_channels::next_matching(&mut fixture.progress_rx, HANG_GUARD, |event| {
                 matches!(

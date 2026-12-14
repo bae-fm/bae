@@ -262,9 +262,6 @@ impl PlaybackService {
             PlaybackCommand::PreviewStop => {
                 self.preview_stop();
             }
-            PlaybackCommand::PreviewTogglePause => {
-                self.preview_toggle_pause();
-            }
             PlaybackCommand::PreviewSetPaused(paused) => {
                 self.preview.set_paused(paused);
             }

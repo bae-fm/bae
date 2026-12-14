@@ -133,7 +133,7 @@ extension MediaControlService {
                 guard let previewAudio = activeSession.previewAudio else {
                     return .noActionableNowPlayingItem
                 }
-                previewAudio.apply(command)
+                previewAudio.apply(command, isPlaying: rate > 0)
                 return .success
             }
         #endif

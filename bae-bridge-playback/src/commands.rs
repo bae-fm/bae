@@ -120,10 +120,6 @@ forward! { BridgePlayback: sync this => {
         this.library.playback().preview_stop();
     }
 
-    fn preview_toggle_pause() {
-        this.library.playback().preview_toggle_pause();
-    }
-
     /// Pause the active preview, or play it on; a preview already so stays so.
     fn preview_set_paused(paused: bool) {
         this.library.playback().preview_set_paused(paused);

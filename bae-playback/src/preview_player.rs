@@ -399,18 +399,6 @@ impl PreviewPlayer {
         self.seek(position, audio_device).await;
     }
 
-    /// Toggle pause/resume on the active preview.
-    pub(crate) fn toggle_pause(&mut self) {
-        let Some(preview_output) = &self.audio_output else {
-            return;
-        };
-        match preview_output.get_state() {
-            AudioState::Playing => self.set_paused(true),
-            AudioState::Paused => self.set_paused(false),
-            _ => {}
-        }
-    }
-
     /// Pause the active preview, or play it on: a preview already in the
     /// state asked for stays as it is, so a pause never starts a paused
     /// preview.

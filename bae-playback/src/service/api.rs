@@ -245,8 +245,6 @@ pub(crate) enum PlaybackCommand {
     PreviewPlay(bae_track_audio::PreviewTarget),
     /// Stop any active preview.
     PreviewStop,
-    /// Toggle pause/resume on the active preview.
-    PreviewTogglePause,
     /// Pause the active preview (`true`) or play it on (`false`); a preview
     /// already so stays so.
     PreviewSetPaused(bool),
@@ -802,10 +800,6 @@ impl PlaybackHandle {
     /// Stop any active preview.
     pub fn preview_stop(&self) {
         self.dispatch(PlaybackCommand::PreviewStop);
-    }
-    /// Toggle pause/resume on the active preview.
-    pub fn preview_toggle_pause(&self) {
-        self.dispatch(PlaybackCommand::PreviewTogglePause);
     }
     /// Pause the active preview, or play it on; a preview already so stays so.
     pub fn preview_set_paused(&self, paused: bool) {

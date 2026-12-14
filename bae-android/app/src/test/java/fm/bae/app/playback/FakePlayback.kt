@@ -157,10 +157,6 @@ internal open class FakePlayback : BridgePlayback(PlaybackNoHandle) {
         unfaked("previewStop")
     }
 
-    override fun previewTogglePause() {
-        unfaked("previewTogglePause")
-    }
-
     override fun previousTrack() {
         unfaked("previousTrack")
     }

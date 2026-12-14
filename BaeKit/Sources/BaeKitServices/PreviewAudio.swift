@@ -12,7 +12,6 @@ import Foundation
         public let previewPlay:
             @Sendable (_ target: BridgePreviewTarget) throws -> Void
         public let previewStop: @Sendable () -> Void
-        public let previewTogglePause: @Sendable () -> Void
         /// Pause the preview (`true`) or play it on (`false`); one already so
         /// stays so.
         public let previewSetPaused: @Sendable (_ paused: Bool) -> Void
@@ -24,13 +23,11 @@ import Foundation
                     _ in
                 },
             previewStop: @escaping @Sendable () -> Void = {},
-            previewTogglePause: @escaping @Sendable () -> Void = {},
             previewSetPaused: @escaping @Sendable (Bool) -> Void = { _ in },
             previewSeekByRatio: @escaping @Sendable (Double) -> Void = { _ in }
         ) {
             self.previewPlay = previewPlay
             self.previewStop = previewStop
-            self.previewTogglePause = previewTogglePause
             self.previewSetPaused = previewSetPaused
             self.previewSeekByRatio = previewSeekByRatio
         }
@@ -39,7 +36,6 @@ import Foundation
             self.init(
                 previewPlay: { try handle.playback().previewPlay(target: $0) },
                 previewStop: { handle.playback().previewStop() },
-                previewTogglePause: { handle.playback().previewTogglePause() },
                 previewSetPaused: {
                     handle.playback().previewSetPaused(paused: $0)
                 },
