@@ -33,10 +33,14 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
         ) { sheet in
             NewPlaylistSheet(
                 // While the sheet closes, it shows the state it had before
-                // `newPlaylistSheet` became nil.
+                // `newPlaylistSheet` became nil, and writes nothing back: its
+                // name field ends editing after Cancel.
                 state: Binding(
                     get: { uiStore.newPlaylistSheet ?? sheet },
-                    set: { uiStore.newPlaylistSheet = $0 }
+                    set: { changed in
+                        guard uiStore.newPlaylistSheet != nil else { return }
+                        uiStore.newPlaylistSheet = changed
+                    }
                 ),
                 onCancel: {
                     creating.cancel()
