@@ -248,7 +248,7 @@ internal fun PersonRowContent(
                 art = row.work.work.representativeCover,
                 part = row.work.part,
                 inset = true,
-                onClick = { opens.onWork(row.work.work.workId) },
+                onClick = { opens.onWork(row.work.pageWorkId) },
                 modifier = Modifier.countsLayout("PersonRowContent"),
             )
         }
