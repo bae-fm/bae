@@ -3,8 +3,8 @@
 //! the scan indicator's list of the folders being scanned.
 
 use crate::types::{
-    BridgeFolderScanProblem, BridgeFolderScanStatus, BridgeFolderScans, BridgeUnwatchedReason,
-    BridgeWatchedFolder,
+    BridgeFolderScanAlert, BridgeFolderScanProblem, BridgeFolderScanStatus, BridgeFolderScans,
+    BridgeUnwatchedReason, BridgeWatchedFolder,
 };
 use bae_bridge_shared::BridgeError;
 use bae_store::{DbError, Store};
@@ -25,37 +25,6 @@ coven::fragment!(
         folder: crate::types::BridgeWatchedFolder =
             crate::reads::folder_scans::watched_folder(watched_folder_path)?,
         status: crate::types::BridgeFolderScanStatus = crate::reads::folder_scans::scan_status(
-            watched_folder_path,
-            status,
-            detail,
-            unwatched_directory,
-            unwatched_cause,
-            volume,
-        )?,
-    },
-    r#"
-    SELECT scan.watched_folder_path, scan.status, scan.detail, scan.unwatched_directory,
-           scan.unwatched_cause, scan.volume, scan.position
-    FROM @bae_import::tables::folder_scans::progress::WatchedScanStatus AS scan
-"#
-);
-
-// A failed or not-watched folder's problem, with what an alert the app raised
-// is matched against.
-coven::fragment!(
-    ScanProblemRow {
-        watched_folder_path: Vec<u8>,
-        status: String,
-        detail: Option<String>,
-        unwatched_directory: Option<Vec<u8>>,
-        unwatched_cause: Option<String>,
-        volume: Option<String>,
-        position: sql,
-    }
-    record BridgeFolderScanAlert {
-        folder: crate::types::BridgeWatchedFolder =
-            crate::reads::folder_scans::watched_folder(watched_folder_path)?,
-        problem: crate::types::BridgeFolderScanProblem = crate::reads::folder_scans::scan_problem(
             watched_folder_path,
             status,
             detail,
@@ -97,7 +66,7 @@ coven::read!(
                    WHERE scan.status = 'scanning') AS scanning,
            owed.*
     FROM (SELECT 1) AS flags
-    LEFT JOIN @crate::reads::folder_scans::ScanProblemRow AS owed
+    LEFT JOIN @crate::reads::folder_scans::ScanStatusRow AS owed
            ON owed.status IN ('failed', 'unwatched')
           AND NOT EXISTS (SELECT 1 FROM json_each(:raised) AS alert
                           WHERE unhex(alert.value ->> 0) = owed.watched_folder_path
@@ -163,25 +132,11 @@ pub(crate) fn scan_status(
     Ok(BridgeFolderScanStatus::from_core(stored.status))
 }
 
-/// What is wrong with a watched folder that owes an alert, from the columns of
-/// its status.
-pub(crate) fn scan_problem(
-    watched_folder_path: Vec<u8>,
-    status: String,
-    detail: Option<String>,
-    unwatched_directory: Option<Vec<u8>>,
-    unwatched_cause: Option<String>,
-    volume: Option<String>,
-) -> Result<BridgeFolderScanProblem, DbError> {
-    let status = scan_status(
-        watched_folder_path,
-        status,
-        detail,
-        unwatched_directory,
-        unwatched_cause,
-        volume,
-    )?;
-    Ok(match status {
+/// The alert a watched folder's status owes; only a failed or not-watched
+/// folder owes one.
+fn owed_alert(status: BridgeWatchedFolderScanStatus) -> Result<BridgeFolderScanAlert, DbError> {
+    let BridgeWatchedFolderScanStatus { folder, status } = status;
+    let problem = match status {
         BridgeFolderScanStatus::Failed { error, .. } => BridgeFolderScanProblem::Failed { error },
         BridgeFolderScanStatus::NotWatched { reason, .. } => {
             BridgeFolderScanProblem::NotWatched { reason }
@@ -192,7 +147,8 @@ pub(crate) fn scan_problem(
                 format!("{other:?}"),
             ))
         }
-    })
+    };
+    Ok(BridgeFolderScanAlert { folder, problem })
 }
 
 /// An alert the app raised, as the alerts read matches it: the folder's
@@ -263,7 +219,7 @@ fn folder_scans_of(
     let alerts = alerts
         .into_iter()
         .filter_map(|row| row.owed)
-        .map(|owed| Ok(owed.record()?))
+        .map(|owed| owed_alert(owed.record()?))
         .collect::<Result<_, DbError>>()?;
     Ok(BridgeFolderScans { statuses, has_problem, scanning, alerts })
 }

@@ -226,6 +226,13 @@ pub struct BridgeFolderScans {
     pub alerts: Vec<BridgeFolderScanAlert>,
 }
 
+/// A watched folder's problem, which the app raises an alert for once.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
+pub struct BridgeFolderScanAlert {
+    pub folder: BridgeWatchedFolder,
+    pub problem: BridgeFolderScanProblem,
+}
+
 /// What is wrong with a watched folder.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum BridgeFolderScanProblem {
