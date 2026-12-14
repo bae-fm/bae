@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,12 +58,16 @@ internal fun PersonLinkScreen(
         searched = name
     }
     val read = rememberCatalogSearch(session, head.personId, catalog, searched)
+    // Derived, so that the screen runs again only when what it shows changes: it shows a search with no answer yet as
+    // it shows one that searches.
+    val found by remember(read) { derivedStateOf { read.value ?: BridgeCatalogSearchState.Searching } }
+    val failure by remember(read) { derivedStateOf { read.state as? LiveValue.Failed } }
     PersonLinkPage(
         catalog = catalog,
         name = name,
         onNameChange = { name = it },
-        state = read.value,
-        failure = read.state as? LiveValue.Failed,
+        state = found,
+        failure = failure,
         onRetry = read::watch,
         onBack = onClose,
         onPick = { match ->
