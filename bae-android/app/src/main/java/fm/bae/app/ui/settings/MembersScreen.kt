@@ -253,21 +253,21 @@ fun MembersScreen(
         if (shownMember != null) model.person.show(shownMember)
         onDispose { model.person.hide() }
     }
+    // A person's page whose person has left the library falls back to the first page.
+    val shown = model.person.shown
+    val left = shown != null && shown.key == shownMember && shown.value == null
+    val page = if (left) PeoplePage.People else requested
     // The admin changes of the page that shows: People's, or a person's; the devices page shows none.
     val adminPlace =
-        when (requested) {
+        when (page) {
             PeoplePage.People -> BridgeAdminChangePlace.Members
-            is PeoplePage.Person -> BridgeAdminChangePlace.Member(requested.memberId)
+            is PeoplePage.Person -> BridgeAdminChangePlace.Member(page.memberId)
             PeoplePage.Devices -> null
         }
     DisposableEffect(model, adminPlace) {
         if (adminPlace != null) model.adminChanges.show(adminPlace)
         onDispose { model.adminChanges.hide() }
     }
-    // A person's page whose person has left the library falls back to the first page.
-    val shown = model.person.shown
-    val left = shown != null && shown.key == shownMember && shown.value == null
-    val page = if (left) PeoplePage.People else requested
     val goBack = { if (page == PeoplePage.People) onBack() else pageKey = PeoplePage.People.key() }
     BackHandler(enabled = page != PeoplePage.People, onBack = goBack)
 
