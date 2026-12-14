@@ -191,8 +191,7 @@ internal fun InPlaceDialogScene(
                         Modifier
                             .fillMaxSize()
                             .windowOverScreen()
-                            .background(BaeTheme.colors.scrim)
-                            .padding(horizontal = ThemeSpace.page),
+                            .background(BaeTheme.colors.scrim),
                     contentAlignment = Alignment.Center,
                 ) {
                     InPlaceDialog(dialog())
