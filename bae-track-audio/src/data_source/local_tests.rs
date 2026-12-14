@@ -298,9 +298,14 @@ async fn cancelling_a_local_buffer_closes_its_file_while_the_buffer_lives() {
 #[test]
 fn a_local_fill_stopped_mid_read_ends_with_its_file_closed() {
     // One blocking thread, which the test occupies, so the fill's read stays
-    // in flight for as long as the test wants.
-    let runtime =
-        tokio::runtime::Builder::new_current_thread().max_blocking_threads(1).build().unwrap();
+    // in flight for as long as the test wants. The runtime's one thread parks
+    // once no task can run, which `parks` counts.
+    let (parked, mut parks) = tokio::sync::watch::channel(0_u64);
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .max_blocking_threads(1)
+        .on_thread_park(move || parked.send_modify(|parks| *parks += 1))
+        .build()
+        .unwrap();
     runtime.block_on(async {
         let dir = bae_util::test_files::TestFolder::new();
         let path = dir.write("track.flac", vec![7u8; 1024]);
@@ -313,21 +318,19 @@ fn a_local_fill_stopped_mid_read_ends_with_its_file_closed() {
         buffer.hint_window(0, 1024);
         let fill = reader.start_reading(buffer.clone(), Box::new(|_| {}));
         // The fill runs until it waits on its read.
-        tokio::task::yield_now().await;
+        parks.borrow_and_update();
+        parks.changed().await.unwrap();
 
         buffer.cancel();
         let ended = fill.ended();
         tokio::pin!(ended);
-        // Turns enough for a fill that leaves its read behind to end.
-        let turns = async {
-            for _ in 0..8 {
-                tokio::task::yield_now().await;
-            }
-        };
+        // The runtime parks only once the stopped fill has run as far as it
+        // can without its read.
+        parks.borrow_and_update();
         tokio::select! {
             biased;
             () = &mut ended => panic!("the fill ended while a read still had its file open"),
-            () = turns => {}
+            parked = parks.changed() => parked.unwrap(),
         }
 
         release.send(()).unwrap();
