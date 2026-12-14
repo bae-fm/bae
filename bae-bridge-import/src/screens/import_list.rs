@@ -304,7 +304,7 @@ impl ImportList {
     ) -> Result<Vec<u8>, BridgeError> {
         let runtime = self.runtime.clone();
         runtime
-            .run("ImportList.combine_selection", move || async move {
+            .call("ImportList.combine_selection", move || async move {
                 Ok(self
                     .services
                     .combine_import_selection(&self.selected(request, selected, None).await?)
@@ -325,7 +325,7 @@ impl ImportList {
     ) -> Result<Vec<Vec<u8>>, BridgeError> {
         let runtime = self.runtime.clone();
         runtime
-            .run("ImportList.separate_selection", move || async move {
+            .call("ImportList.separate_selection", move || async move {
                 Ok(bytes(
                     self.services
                         .separate_import_selection(&self.selected(request, selected, None).await?)
@@ -349,7 +349,7 @@ impl ImportList {
     ) -> Result<Vec<crate::types::BridgeSelectionActionFailure>, BridgeError> {
         let runtime = self.runtime.clone();
         runtime
-            .run("ImportList.run_selection_action", move || async move {
+            .call("ImportList.run_selection_action", move || async move {
                 let progress = self.selection_progress.writer();
                 let failures = self
                     .services

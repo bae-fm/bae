@@ -8,16 +8,16 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The person opens the release editor on an album that three artists share,
-/// opens the artist field's dropdown and presses ✕ on one credit, in a window
-/// of the running app. Once the dropdown and the field show the removal,
-/// neither names the removed artist, and both name the two that are left.
+/// The person changes an album's artists in the release editor, in a window of
+/// the running app, and the test reads the screen as soon as the app settles:
+/// the dropdown and the field after ✕ on one of three credits, and the album
+/// page after a save that adds an artist.
 ///
 /// Spec, §2.3, the artist field of an editor: each credit row ends in ✕,
 /// which removes the credit. It runs in this bundle for its library, which
 /// holds the album the three artists share (bae-macos/test.sh).
 @MainActor
-@Suite("Removing a credit in the artist dropdown")
+@Suite("Changing an album's artists", .serialized)
 struct ArtistCreditRemovalTests {
     private static let album = "Album 20"
     private static let removed = "Guest Three"
@@ -27,7 +27,11 @@ struct ArtistCreditRemovalTests {
     func removedArtistLeavesTheDropdownAndTheField() async throws {
         try await GridWindow.open(.landscape) { run in
             defer { run.target.uiStore.dismissAllSheets() }
-            let field = try await openEditor(in: run)
+            let field = try await openEditor(
+                of: Self.album,
+                crediting: Self.kept[0],
+                in: run
+            )
             try run.press(field)
             let dropdown = try await run.layerControl(
                 named: "Remove \(Self.removed)",
@@ -43,18 +47,7 @@ struct ArtistCreditRemovalTests {
             }
 
             try run.press(dropdown)
-            // Core answers the change on the editor's reads a moment after
-            // the press, so the screen is read once it shows the removal.
-            try await run.settled(
-                "the dropdown and the field to drop \(Self.removed)"
-            ) {
-                try [dropdown.window, field.window]
-                    .allSatisfy { window in
-                        try !run.layerWords(in: window)
-                            .contains { $0.contains(Self.removed) }
-                    }
-            }
-
+            try await run.settled("the app to settle on the removal")
             let dropdownWords = try run.layerWords(in: dropdown.window)
             let fieldWords = try run.layerWords(in: field.window)
             for (shown, words) in [
@@ -71,19 +64,89 @@ struct ArtistCreditRemovalTests {
                     )
                 }
             }
+
         }
     }
 
-    /// The person opens the album, chooses Edit… in its menu, and the
-    /// release editor shows the artist field, which this returns.
-    private func openEditor(in run: GridWindow) async throws -> LayerControl {
+    /// A second album, by one artist, which no other test of this bundle
+    /// reads: the save changes the library, and the removal above must leave
+    /// the album three artists share as it is.
+    private static let saved = "Album 02"
+    private static let savedArtist = "Singer"
+    private static let added = "Guest Four"
+
+    @Test("A saved artist is on the album page once the app settles")
+    func savedArtistIsOnTheAlbumPage() async throws {
+        try await GridWindow.open(.landscape) { run in
+            defer { run.target.uiStore.dismissAllSheets() }
+            let field = try await openEditor(
+                of: Self.saved,
+                crediting: Self.savedArtist,
+                in: run
+            )
+            #expect(
+                try !albumPageWords(in: run)
+                    .contains { $0.contains(Self.added) }
+            )
+            try run.press(field)
+            let credit = try await run.layerControl(
+                named: "Remove \(Self.savedArtist)",
+                "the dropdown's ✕ on \(Self.savedArtist)"
+            )
+            let search = try #require(
+                credit.window.firstResponder as? NSTextView,
+                "the dropdown's search field has no focus"
+            )
+            search.insertText(
+                Self.added,
+                replacementRange: search.selectedRange()
+            )
+            let add = try await run.layerControl(
+                containing: "as a new person",
+                "the dropdown's row adding \(Self.added)"
+            )
+            try run.press(add)
+            try await run.settled("the app to settle on the added artist")
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save"
+            )
+            try run.press(save)
+            try await run.settled("the app to settle on the save")
+
+            let words = try albumPageWords(in: run)
+            for name in [Self.savedArtist, Self.added] {
+                #expect(
+                    words.contains { $0.contains(name) },
+                    "the album page does not name \(name): \(words)"
+                )
+            }
+        }
+    }
+
+    /// The words the open album's page shows, inside its detail in the grid.
+    private func albumPageWords(in run: GridWindow) throws -> [String] {
+        let detail = try #require(run.recording.passes().last?.detail)
+        return try run.texts()
+            .filter { detail.contains($0.frame) }
+            .map(\.text)
+    }
+
+    /// The person opens `album`, chooses Edit… in its menu, and the release
+    /// editor shows the artist field that credits `artist`, which this
+    /// returns.
+    private func openEditor(
+        of album: String,
+        crediting artist: String,
+        in run: GridWindow
+    ) async throws -> LayerControl {
         var steps = 0
-        while run.recording.card(Self.album) == nil, steps < 60 {
+        while run.recording.card(album) == nil, steps < 60 {
             try await run.scroll(by: 150)
             steps += 1
         }
         try await run.focus()
-        _ = try await run.click(card: Self.album, then: .open)
+        _ = try await run.click(card: album, then: .open)
         // The detail opens below the visible rows of a grid that keeps its
         // scroll: the person scrolls to its header.
         try await run.scroll(by: 300)
@@ -113,7 +176,7 @@ struct ArtistCreditRemovalTests {
         )
         #expect(edit.accessibilityPerformPress())
         return try await run.layerControl(
-            containing: Self.kept[0],
+            containing: artist,
             "the release editor's artist field"
         )
     }

@@ -7,8 +7,10 @@
 /// Two shapes. An `async` method runs its body on the library's runtime,
 /// through the object's `runtime`, an
 /// [`OperationRuntime`](crate::OperationRuntime), and
-/// reports a [`$crate::BridgeError`]; a `sync` one is a plain forward. Each block
-/// names the object itself — a macro's own `self` is not the caller's, so the
+/// reports a [`$crate::BridgeError`], and counts as a change on its way until
+/// it returns ([`OperationRuntime::call`](crate::OperationRuntime::call)); a
+/// `sync` one is a plain forward. Each block names the object itself — a
+/// macro's own `self` is not the caller's, so the
 /// bodies say `this`.
 ///
 /// Both arms write the `#[uniffi::export]` block, because the export is a proc
@@ -35,7 +37,7 @@ macro_rules! forward {
                 ) -> Result<$ret, $crate::BridgeError> {
                     let runtime = self.runtime.clone();
                     runtime
-                        .run(concat!(stringify!($object), ".", stringify!($name)), move || {
+                        .call(concat!(stringify!($object), ".", stringify!($name)), move || {
                             let $this = self;
                             async move $body
                         })

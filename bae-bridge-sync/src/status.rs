@@ -97,17 +97,27 @@ forward! { BridgeSync: sync this => {
     }
 } }
 
-forward! { BridgeSync: async this => {
+/// Not forwarded: the call waits for something that may never happen, so it
+/// counts as no change on its way.
+#[uniffi::export(async_runtime = "tokio")]
+impl BridgeSync {
     /// Returns once, when sync finds that another installation uses this
     /// device's id and this copy is the one behind. The app then resets this
     /// copy at once, without asking: the app closes the library, runs the
     /// device reset with no warning, and shows the notice once the library
     /// opens again. The call fails as cancelled when the library closes
     /// first.
-    fn copy_reset() -> crate::BridgeCopyReset {
-        Ok(crate::BridgeCopyReset::from_core(this.library.manager().copy_behind().await?))
+    pub async fn copy_reset(self: Arc<Self>) -> Result<crate::BridgeCopyReset, BridgeError> {
+        let runtime = self.runtime.clone();
+        runtime
+            .run("BridgeSync.copy_reset", move || async move {
+                Ok(crate::BridgeCopyReset::from_core(self.library.manager().copy_behind().await?))
+            })
+            .await
     }
+}
 
+forward! { BridgeSync: async this => {
     /// The person asked to retry everything now: pulling to refresh, or
     /// Retry now on the Sync page and the status line.
     /// Ends every ordinary backoff, answered or not, and runs a pass;

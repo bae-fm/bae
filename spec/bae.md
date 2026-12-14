@@ -8115,16 +8115,21 @@ A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts those changes in each open library for the apps:
 each live query that a write changed, from the write until a run of the query
 returns, and each run's result from just before the run until the read that
-handles it pulls again or ends. Playback writes what it does after the call
-that asked for it has returned, so core also counts, as changes on their way,
-each command to playback until playback has served it, each change playback
-reports until playback has written its rows, and a load on this device until it
-lands. A load that waits on storage, or on a device that playback casts to,
-counts nothing, since the screens show that wait. So a test of a play, a pause
-or a resume reads the screen once the app has settled. A play's history row
-counts from its write on, like any other write; the time until a play counts
-(§5.3) is playback, and the app settles while it passes. An interaction test
-launches a debug build of the app on the real core, with the library's keys in
+handles it pulls again or ends. A write's rows reach no query before it
+commits, so core also counts, as changes on their way, each call the app makes
+of an open library, a save's included, until it returns, and each new request a
+live read takes, such as a release editor's changed form, until the read's
+value for it is handled. A call that waits for something to happen, such as a
+read's wait for its next value or the wait for sync to find this copy behind,
+is not counted. Playback writes what it does after the call that asked for it
+has returned, so core also counts, as changes on their way, each command to
+playback until playback has served it, each change playback reports until
+playback has written its rows, and a load on this device until it lands. A load
+that waits on storage, or on a device that playback casts to, counts nothing,
+since the screens show that wait. So a test of a play, a pause or a resume
+reads the screen once the app has settled. A play's history row counts from its
+write on, like any other write; the time until a play counts (§5.3) is
+playback, and the app settles while it passes. An interaction test launches a debug build of the app on the real core, with the library's keys in
 memory, playing to no sound device. When the device has no library, the launch
 creates one, or two for a test of two libraries, each with S3 storage that the
 test process keeps in memory, as every phone's library has storage (§6.2). The
@@ -8174,14 +8179,14 @@ in up to two more turns without running any view's body.
 ### 11.7 When the Mac and iOS apps have settled
 
 A debug build of the Mac app tells a hosted test when the app has settled after
-an interaction: no view of the test's window waits to lay out, no motion with an
-end runs, no read is unanswered, and core has delivered every change of the
-library's live queries to the reads that pull them, playback's changes on their
-way included (§11.5). Core counts a
-result until its read pulls again or ends, and a read pulls again only after it
-handed the value on to the screen, so the signal sees each turn between core's
-answer and the screen. A result that core passes on before a screen has it,
-such as a long list's window, an Activity bar or the outbox's transfers in a
+an interaction: no view of the test's window waits to lay out, no motion with
+an end runs, no read is unanswered, and core has answered every call and
+delivered every change of the library's live queries to the reads that pull
+them, playback's changes on their way included (§11.5). Core counts a result
+until its read pulls again or ends, and a read pulls again only after it handed
+the value on to the screen, so the signal sees each turn between core's answer
+and the screen. A result that core passes on before a screen has it, such as a
+long list's window, an Activity bar or the outbox's transfers in a
 stream of fast values, counts until the app pulls again from the object that
 gave it the value. A result that playback reads for itself counts until
 playback has acted on it. Each read that a view schedules counts from the body
@@ -8216,9 +8221,9 @@ A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
 an end runs (the Core Animation animations of the windows' layers, which
 include UIKit's, and every SwiftUI animation), no read is unanswered, and core
-has delivered every change of the library's live queries. A hosted test performs an
-interaction and waits for the app to settle, and then reads what it did. An
-optimized build counts nothing.
+has answered every call and delivered every change of the library's live
+queries. A hosted test performs an interaction and waits for the app to settle,
+and then reads what it did. An optimized build counts nothing.
 
 ### 11.8 The iOS app's hosted tests
 

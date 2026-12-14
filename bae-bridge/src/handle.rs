@@ -286,6 +286,7 @@ impl AppHandle {
         record: crate::OpenRecord,
     ) -> Self {
         let library = root::open_library(&root).clone();
+        let changes = library.store().undelivered_changes();
         Self {
             services: AppServices::new(library.clone()),
             albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),
@@ -297,7 +298,8 @@ impl AppHandle {
             runtime: bae_bridge_shared::OperationRuntime::new(
                 runtime.handle().clone(),
                 diagnostics.clone(),
-            ),
+            )
+            .counting_calls(changes),
             diagnostics,
             session: Session(std::sync::Mutex::new(SessionState::Open { runtime, record })),
             host,

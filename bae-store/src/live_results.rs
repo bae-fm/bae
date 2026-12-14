@@ -100,9 +100,11 @@ struct Held<L: LiveQueryEvent> {
 /// that coven does not count. It counts each run of the store's live queries
 /// that has started and whose result the last reader of it has not yet
 /// handled, which is until that reader asks again or ends: a run that
-/// returned nothing new counts no more once it returns. It also counts each
-/// change that bae has yet to write, from [`Self::start`] until the write has
-/// committed. The store reads it after coven's count of its undelivered live
+/// returned nothing new counts no more once it returns. It counts each new
+/// request of a live query until the reader takes a result that answers it.
+/// It also counts, from [`Self::start`], each change that bae has yet to
+/// write until the write has committed, and each call of the app's until it
+/// returns. The store reads it after coven's count of its undelivered live
 /// queries (`Store::undelivered_live_queries`), since a run's part starts
 /// before coven's count of its query ends. A release build counts nothing.
 #[derive(Clone)]

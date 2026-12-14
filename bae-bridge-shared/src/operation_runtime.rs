@@ -1,6 +1,7 @@
 use std::future::Future;
 
 use bae_diagnostics::Diagnostics;
+use bae_store::live_query::UndeliveredChanges;
 use bae_util::task_failure::{caught, joined, Bug, TaskFailed};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
@@ -37,11 +38,38 @@ where
 pub struct OperationRuntime {
     runtime: Handle,
     diagnostics: Diagnostics,
+    /// The open library's count of changes on their way, which its
+    /// [`Self::call`]s are part of; `None` while no library is open.
+    calls: Option<UndeliveredChanges>,
 }
 
 impl OperationRuntime {
     pub fn new(runtime: Handle, diagnostics: Diagnostics) -> Self {
-        Self { runtime, diagnostics }
+        Self { runtime, diagnostics, calls: None }
+    }
+
+    /// This runtime with each [`Self::call`] counted in `changes`.
+    pub fn counting_calls(self, changes: UndeliveredChanges) -> Self {
+        Self { calls: Some(changes), ..self }
+    }
+
+    /// [`Self::run`] for one call of the app's that returns once its work is
+    /// done, as a save or a single read does, and not one that waits for
+    /// something to happen, such as a read's next value. In debug builds it
+    /// counts as a change on its way from now until it returns: a write's
+    /// rows reach no live query before it commits.
+    pub async fn call<T, Build, Fut>(
+        self,
+        operation: &'static str,
+        build: Build,
+    ) -> Result<T, BridgeError>
+    where
+        T: Send + 'static,
+        Build: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = Result<T, BridgeError>> + Send + 'static,
+    {
+        let _counted = self.calls.as_ref().map(UndeliveredChanges::start);
+        self.run(operation, build).await
     }
 
     /// Run a fallible operation on its owning runtime. Dropping the returned

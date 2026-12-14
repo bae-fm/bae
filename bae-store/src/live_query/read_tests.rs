@@ -123,3 +123,40 @@ async fn a_read_whose_query_ended_takes_a_new_request_and_reads_nothing() {
         "the ended read reads nothing"
     );
 }
+
+/// A new request counts from when it is set, before any run of the query,
+/// until the reader that handles its value asks again; a cancelled read
+/// counts no request.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_request_counts_until_its_value_is_handled() {
+    let (store, _tmp) = crate::test_fixtures::temp_db(Schema::new(&[])).await;
+    let query = store
+        .subscribe_reconfigurable(None::<String>, |_: &Option<String>| {
+            Ok::<NoReads, crate::DbError>(no_reads())
+        })
+        .process(|request, _| Ok(request.clone()));
+    let read = LiveRead::new(
+        CancellableLiveQuery::new(
+            query,
+            CancellationToken::new(),
+            coven::task::HeardBugs::shared(),
+            store.undelivered_changes(),
+        ),
+        |_, value| Some(value),
+    );
+    assert_eq!(read.next().await.unwrap(), None);
+    // The first value counts until the reader asks again.
+    assert_eq!(store.undelivered_live_queries(), 1);
+
+    read.set(Some("asked".to_string())).unwrap();
+    assert_eq!(store.undelivered_live_queries(), 2, "no run has read the request");
+    read.set(Some("asked".to_string())).unwrap();
+    assert_eq!(store.undelivered_live_queries(), 2, "the same request counts once");
+
+    assert_eq!(read.next().await.unwrap(), Some("asked".to_string()));
+    assert_eq!(store.undelivered_live_queries(), 1, "the value is in the reader's hands");
+
+    read.set(Some("unread".to_string())).unwrap();
+    read.cancel().await;
+    assert_eq!(store.undelivered_live_queries(), 0);
+}
