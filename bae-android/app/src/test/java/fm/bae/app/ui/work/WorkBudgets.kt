@@ -328,6 +328,111 @@ enum class Interaction {
     /** Retry on a failed merge preview reads it again and shows the preview. */
     RETRY_MERGE_PREVIEW,
 
+    /** A tap on an artist's row in the artists list opens the artist's page. */
+    OPEN_ARTIST,
+
+    /** Back on an artist's page returns to the artists list. */
+    CLOSE_ARTIST,
+
+    /** A swipe scrolls a person's page and shows the person in the bar. */
+    SCROLL_PERSON,
+
+    /** More under a person's bio shows the whole bio. */
+    SHOW_MORE_BIO,
+
+    /** A tap on a Wikipedia link opens it at once. */
+    OPEN_SITE_LINK,
+
+    /** A tap on a link to another site asks whether to open it. */
+    ASK_TO_OPEN_LINK,
+
+    /** Cancel on the question leaves the link closed. */
+    CANCEL_OPEN_LINK,
+
+    /** Open on the question opens the link. */
+    OPEN_ASKED_LINK,
+
+    /** See all on a section of a person's page opens the whole section. */
+    OPEN_SECTION,
+
+    /** Back on a whole section returns to the person's page. */
+    CLOSE_SECTION,
+
+    /** A tap on an album of a whole section opens the album. */
+    OPEN_ALBUM_FROM_SECTION,
+
+    /** A tap on an album on a person's page opens the album. */
+    OPEN_ALBUM_FROM_PERSON,
+
+    /** A tap on a work on a person's page opens the work. */
+    OPEN_WORK_FROM_PERSON,
+
+    /** The ⋮ button of a person's page opens its menu. */
+    OPEN_PERSON_OPTIONS,
+
+    /** Edit… in a person's menu opens the editor. */
+    OPEN_PERSON_EDIT,
+
+    /** Close on the editor returns to the person's page. */
+    CLOSE_PERSON_EDIT,
+
+    /** + Add in the editor puts the typed name among the other names. */
+    ADD_OTHER_NAME,
+
+    /** Typing over another name in the editor renames it. */
+    RENAME_OTHER_NAME,
+
+    /** Remove beside another name in the editor takes it out of the list. */
+    REMOVE_OTHER_NAME,
+
+    /** Save in the editor writes the changes and returns to the page. */
+    SAVE_PERSON_EDIT,
+
+    /** A language in the editor shows that language's bio and links. */
+    SWITCH_EDIT_LANGUAGE,
+
+    /** Browse sources… in the editor opens the pictures screen. */
+    OPEN_PERSON_PICTURES,
+
+    /** Close on the pictures screen returns to the editor. */
+    CLOSE_PERSON_PICTURES,
+
+    /** Add picture… with a picked image keeps the image. */
+    ADD_PERSON_PICTURE,
+
+    /** A tap on a kept picture opens it with its actions. */
+    OPEN_PERSON_PICTURE,
+
+    /** Close on an opened picture returns to the pictures screen. */
+    CLOSE_PERSON_PICTURE,
+
+    /** Use as main makes the opened picture the main one. */
+    USE_PICTURE_AS_MAIN,
+
+    /** Remove takes the opened picture out of the kept ones. */
+    REMOVE_PERSON_PICTURE,
+
+    /** Merge… in a person's menu opens the screen that finds the other person. */
+    OPEN_MERGE,
+
+    /** Typing a name on the merge screen narrows the people it lists. */
+    TYPE_MERGE_NAME,
+
+    /** Back on the merge screen returns to the person's page. */
+    CLOSE_MERGE,
+
+    /** A tap on a person on the merge screen asks which name the merged page keeps. */
+    PICK_MERGE_PERSON,
+
+    /** A name in the merge dialog chooses the name the page keeps. */
+    CHOOSE_MERGE_NAME,
+
+    /** Cancel on the merge dialog keeps the two people apart. */
+    CANCEL_MERGE,
+
+    /** Merge on the merge dialog joins the two people's pages. */
+    CONFIRM_MERGE,
+
     /** A tap on a composer's result opens the composer. */
     OPEN_SEARCH_COMPOSER,
 
@@ -554,6 +659,7 @@ object WorkBudgets {
             BudgetTable(PlayerBudgets.noRootNode, PlayerBudgets.exceptions, PlayerBudgets.frameExceptions),
             BudgetTable(PlaylistBudgets.noRootNode, PlaylistBudgets.exceptions, PlaylistBudgets.frameExceptions),
             BudgetTable(HistoryBudgets.noRootNode, HistoryBudgets.exceptions, HistoryBudgets.frameExceptions),
+            BudgetTable(PersonPageBudgets.noRootNode, PersonPageBudgets.exceptions, PersonPageBudgets.frameExceptions),
         )
 
     private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)

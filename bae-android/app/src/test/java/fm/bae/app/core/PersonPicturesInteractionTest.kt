@@ -1,0 +1,178 @@
+package fm.bae.app.core
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BrowseTestApp
+import fm.bae.app.HARBOR_ARTIST
+import fm.bae.app.HANG_GUARD_MS
+import fm.bae.app.data.TestImages
+import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+
+/**
+ * The person's interactions with a person's kept pictures, from the editor, in the app's own activity on the real core.
+ * The person links no catalog record, so no source shows a picture.
+ */
+@RunWith(BaeRobolectricTestRunner::class)
+@Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
+class PersonPicturesInteractionTest : InteractionOnCore() {
+    /** A picture's tile: a control with a tap and no role. */
+    private val tile = hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Role)
+
+    @Before
+    fun openTheLibrary() {
+        compose.startOnTheBrowser()
+    }
+
+    private fun openEditor() {
+        compose.openArtist(HARBOR_ARTIST)
+        compose.chooseOnPerson("Edit…")
+    }
+
+    /** Opens the pictures screen of an artist with two kept pictures, once both show. */
+    private fun openTwoPictures() {
+        compose.keepPictures(HARBOR_ARTIST, 2)
+        openEditor()
+        compose.clickText("Browse sources…")
+        compose.onAllNodes(tile).assertCountEquals(2)
+    }
+
+    private fun openSecondPicture() {
+        compose.onAllNodes(tile)[1].performClick()
+        compose.waitForIdle()
+    }
+
+    /** How far from the screen's left edge the main picture's chip is, which tells which tile is the main one. */
+    private fun mainChipLeft(): Float = compose.onNodeWithText("Main").fetchSemanticsNode().boundsInRoot.left
+
+    @Test
+    fun browseSourcesOpensThePictures() {
+        openEditor()
+        perform(
+            Interaction.OPEN_PERSON_PICTURES,
+            action = { compose.onNodeWithText("Browse sources…").performClick() },
+            shows = {
+                compose.onNodeWithText("Pictures").assertIsDisplayed()
+                compose.onNodeWithText("Kept").assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun closeOnThePicturesReturnsToTheEditor() {
+        openEditor()
+        compose.clickText("Browse sources…")
+        perform(
+            Interaction.CLOSE_PERSON_PICTURES,
+            action = { compose.onNodeWithContentDescription("Close").performClick() },
+            shows = {
+                compose.onNodeWithText("Kept").assertDoesNotExist()
+                compose.onNodeWithText("Save").assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun addPictureKeepsThePickedImage() {
+        val uri = Uri.parse("content://fm.bae.app.test/picked.jpg")
+        shadowOf(compose.activity.contentResolver)
+            .registerInputStreamSupplier(uri) { ByteArrayInputStream(TestImages.jpeg(64)) }
+        openEditor()
+        compose.clickText("Browse sources…")
+        perform(
+            Interaction.ADD_PERSON_PICTURE,
+            action = {
+                compose.onNodeWithText("Add picture…").performClick()
+                compose.runOnUiThread {
+                    val activity = shadowOf(compose.activity)
+                    val picker = activity.nextStartedActivityForResult.intent
+                    activity.receiveResult(picker, Activity.RESULT_OK, Intent().setData(uri))
+                }
+                // The app reads the picked file on a thread of its own, which the app's waits don't count.
+                compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodes(hasText("Main")).fetchSemanticsNodes().isNotEmpty() }
+            },
+            shows = { compose.onAllNodes(tile).assertCountEquals(1) },
+        )
+    }
+
+    @Test
+    fun aTapOnAPictureShowsItsActions() {
+        openTwoPictures()
+        perform(
+            Interaction.OPEN_PERSON_PICTURE,
+            action = { compose.onAllNodes(tile)[1].performClick() },
+            shows = {
+                compose.onNodeWithText("Kept in your library").assertIsDisplayed()
+                compose.onNodeWithText("Use as main").assertIsDisplayed()
+                compose.onNodeWithText("Remove").assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun closeOnAPictureReturnsToThePictures() {
+        openTwoPictures()
+        openSecondPicture()
+        perform(
+            Interaction.CLOSE_PERSON_PICTURE,
+            // The viewer's Close is over the screen's own, which comes first.
+            action = { compose.onAllNodes(hasContentDescription("Close"))[1].performClick() },
+            shows = {
+                compose.onNodeWithText("Kept in your library").assertDoesNotExist()
+                compose.onAllNodes(tile).assertCountEquals(2)
+            },
+        )
+    }
+
+    @Test
+    fun useAsMainMakesThePictureTheMainOne() {
+        openTwoPictures()
+        val before = mainChipLeft()
+        openSecondPicture()
+        perform(
+            Interaction.USE_PICTURE_AS_MAIN,
+            action = { compose.onNodeWithText("Use as main").performClick() },
+            shows = {
+                compose.onNodeWithText("Kept in your library").assertDoesNotExist()
+                assertTrue(mainChipLeft() > before)
+            },
+        )
+        compose.onAllNodes(tile)[1].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Use as main").assertIsNotEnabled()
+    }
+
+    @Test
+    fun removeTakesThePictureOut() {
+        openTwoPictures()
+        openSecondPicture()
+        perform(
+            Interaction.REMOVE_PERSON_PICTURE,
+            action = { compose.onNodeWithText("Remove").performClick() },
+            shows = {
+                compose.onNodeWithText("Kept in your library").assertDoesNotExist()
+                compose.onAllNodes(tile).assertCountEquals(1)
+                compose.onNodeWithText("1").assertIsDisplayed()
+            },
+        )
+    }
+}
