@@ -59,7 +59,10 @@ APPS = (
         "kotlin",
         ".kt",
         ("bae-android/app/src/main", "bae-android/fastvalues/src/main"),
-        ("bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt",),
+        (
+            "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt",
+            "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt",
+        ),
     ),
     # The Avalonia skeleton draws no fast value yet: nothing of it may touch
     # the stream until its attach API does.

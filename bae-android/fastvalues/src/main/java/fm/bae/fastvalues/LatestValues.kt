@@ -12,20 +12,15 @@ import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeFastValue
-import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgeLibraryOpening
-import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge_playback.BridgePlaybackInterface
+import uniffi.bae_bridge_playback.BridgeTrackBuffered
 import uniffi.bae_bridge_playback.TrackBufferedStream
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeSetupProgress
 import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
-import uniffi.bae_bridge_sync.BridgeStorageSetupRun
-import uniffi.bae_bridge_sync.BridgeStorageSetupStream
 import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 import uniffi.bae_bridge_transfers.BridgeTransfersFastValue
 import uniffi.bae_bridge_transfers.TransfersFastValueStream
@@ -55,8 +50,6 @@ internal fun FastValueStream.pulls() = FastPulls({ next().map { it.key to it.val
 internal fun TrackBufferedStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 internal fun TransfersFastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
-
-internal fun BridgeStorageSetupStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 /**
  * The values of each key of one fast stream, handed to the Views that draw a
@@ -163,7 +156,8 @@ class LatestStream<V : Any> private constructor(
          * The parts of the playing track whose bytes this device holds, by track id; a shot's
          * holds [values] and nothing feeds it.
          */
-        fun trackBuffered(values: Map<String, BridgeTrackBuffered>? = null) = LatestStream(values) { it as? BridgeTrackBuffered }
+        fun trackBuffered(values: Map<String, BridgeTrackBuffered>? = null): LatestStream<BridgeTrackBuffered> =
+            LatestStream(values) { it as? BridgeTrackBuffered }
 
         /**
          * The counted step a restore, join or reset runs, opening or loading, while it runs one; a shot's holds
@@ -217,46 +211,6 @@ fun LatestStream<BridgeDownloadTransferProgress>.feed(
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
 ): LatestFeed = fed(scope, reportBug) { appHandle.transfers().feedDownloadTransfers().pulls() }
-
-/** Fill with the steps of the open [opening] is handed to. */
-@JvmName("feedOpenProgress")
-fun LatestStream<BridgeOpenProgress>.feed(
-    opening: BridgeLibraryOpening,
-    scope: CoroutineScope,
-    reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug) { opening.feedOpenSteps().pulls() }
-
-/** Fill with the steps of the close [closing] is handed to. */
-@JvmName("feedClosingSteps")
-fun LatestStream<BridgeClosingProgress>.feed(
-    closing: BridgeLibraryClosing,
-    scope: CoroutineScope,
-    reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug) { closing.feedClosingSteps().pulls() }
-
-/** Fill with the steps of the setup call [setup] is handed to. */
-@JvmName("feedSetupProgress")
-fun LatestStream<BridgeSetupProgress>.feed(
-    setup: BridgeLibrarySetup,
-    scope: CoroutineScope,
-    reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug) { setup.feedSetupSteps().pulls() }
-
-/** Fill with the steps of the storage setup [setup] is handed to. */
-@JvmName("feedStorageSetupProgress")
-fun LatestStream<BridgeStorageSetupProgress>.feed(
-    setup: BridgeStorageSetupRun,
-    scope: CoroutineScope,
-    reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug) { setup.feedSetupSteps().pulls() }
-
-/** Fill with the counted steps of the restore, join or reset [setup] is handed to. */
-@JvmName("feedBootstrapSteps")
-fun LatestStream<BridgeBootstrapStep>.feed(
-    setup: BridgeLibrarySetup,
-    scope: CoroutineScope,
-    reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug) { setup.feedSetupSteps().pulls() }
 
 /** Fill from core. */
 @JvmName("feedActivityBars")

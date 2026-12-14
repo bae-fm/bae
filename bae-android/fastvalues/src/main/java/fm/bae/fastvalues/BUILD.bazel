@@ -5,6 +5,7 @@ kt_jvm_library(
     srcs = [
         "LatestSource.kt",
         "LatestValues.kt",
+        "LibraryStepFeeds.kt",
         "PixelGlide.kt",
         "ValueFollowing.kt",
     ],
