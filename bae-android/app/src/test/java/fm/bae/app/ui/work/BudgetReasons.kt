@@ -130,3 +130,45 @@ internal const val MENU_THEN_SNACKBAR = "the menu closes over two frames, and th
 
 /** Why a sheet may lay out in many frames. */
 internal const val SHEET_SLIDES_UP = "the sheet slides up, and each frame of the slide lays it out"
+
+/** Why each row's menu may run in an interaction that opens none. */
+internal const val CLOSED_MENUS = "each row has a ⋮ menu, which runs closed and emits no node"
+
+/** Why a removal's screens may work again. */
+internal const val REMOVAL_STEPS =
+    "core counts what a removal loses and then removes the library in steps, and what shows each step runs again"
+
+/** Why each ⋮ button may run several times during a removal. */
+internal const val BUTTONS_FOR_EACH_STEP =
+    "each ⋮ button disables and enables again as the removal's steps come, and both forms of the button run each time"
+
+/** Why the details sheet may run again. */
+internal const val STANDING_ANSWERS = "the sheet opens before core says how the library stands, and runs again to show the answer"
+
+/** Why switching libraries may take more frames. */
+internal const val SCREENS_OF_A_SWITCH = "the window shows the closing screen, the opening screen and then the library's page"
+
+/** Why going back may take more frames. */
+internal const val PAGE_RETURNS = "the library's page returns and then shows what its reads answer"
+
+/** Why a dialog may run again. */
+internal const val DIALOG_STATES =
+    "the dialog runs as it opens and again for each state of its change, which enables or disables its buttons"
+
+/** Why a page may run again as it opens. */
+internal const val RUNS_AS_EACH_READ_ANSWERS = "the page's reads answer one at a time, and what shows each answer runs again"
+
+/** Why a page may run again as a change runs. */
+internal const val RUNS_FOR_EACH_STATE =
+    "the change has states and changes several reads, which arrive one at a time, and what shows each runs again"
+
+/** Why a rating row may run several times for one choice. */
+internal const val PICK_THEN_STORED =
+    "the row shows the pick, then the stored system again from the write's return until the read answers, then the pick"
+
+/** Why what shows a picture may run again. */
+internal const val PICTURE_ARRIVES = "the picture's bytes arrive after the page, and its slot runs again to show them"
+
+/** Why the library's person menu may run twice as a library opens. */
+internal const val VARIES_WITH_THE_PERSONS_READ =
+    "the person's read answers on its own time; the count when its answer takes a frame of its own"
