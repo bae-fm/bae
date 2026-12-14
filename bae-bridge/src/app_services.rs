@@ -115,6 +115,10 @@ impl AppServices {
         Ok(setup)
     }
 
+    delegate_async!(transfers, retry_outbox_now => retry_outbox_now() -> Result<(), bae_transfers::TransferError>);
+    delegate_async!(transfers, cancel_release_transition => cancel_release_transition(release_id: &str) -> Result<(), bae_transfers::TransferError>);
+    delegate_lib!(store, set_sync_paused => set_uploads_paused(paused: bool) -> ());
+    delegate_lib!(store, set_unmetered_only => set_unmetered_only(unmetered_only: bool) -> ());
     pub async fn use_cloudkit(
         &self,
         steps: bae_store::StorageSetupSteps<'_>,
@@ -411,6 +415,20 @@ impl AppServices {
             crate::reads::sync_activity::subscribe_download_line(self.library.store(), kind),
         )
     }
+
+    /// Whether the person paused uploads: the first value at once, then one
+    /// after each change.
+    pub fn subscribe_uploads_paused(&self) -> bae_store::live_query::LiveValues<bool> {
+        self.library.manager().values_until_closed(self.library.store().subscribe_uploads_paused())
+    }
+
+    /// Whether files move only on unmetered networks: the first value at
+    /// once, then one after each change.
+    pub fn subscribe_unmetered_only(&self) -> bae_store::live_query::LiveValues<bool> {
+        self.library.manager().values_until_closed(self.library.store().subscribe_unmetered_only())
+    }
+
+    delegate_lib!(store, is_sync_paused => uploads_paused() -> bool);
 
     delegate_sync!(manager, watch_activity_bars => watch_activity_bars() -> bae_app_base::ActivityBarsWatch);
 

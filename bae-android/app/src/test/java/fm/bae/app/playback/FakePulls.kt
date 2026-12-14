@@ -10,7 +10,9 @@ import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PreviewSubscription
 import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
+import uniffi.bae_bridge.UnmeteredOnlySubscription
 import uniffi.bae_bridge.UpNextSubscription
+import uniffi.bae_bridge.UploadsPausedSubscription
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergePreview
 import uniffi.bae_bridge_people.BridgePersonPicture
@@ -42,8 +44,6 @@ import uniffi.bae_bridge_settings.OpenInviteSubscription
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.DownloadCountsSubscription
-import uniffi.bae_bridge_transfers.UnmeteredOnlySubscription
-import uniffi.bae_bridge_transfers.UploadsPausedSubscription
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
@@ -299,7 +299,7 @@ internal class FakeDownloadCountsSubscription : DownloadCountsSubscription(Trans
 }
 
 /** Whether files move only on unmetered networks: a pull waits until a test delivers or the app cancels. */
-internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(TransfersNoHandle) {
+internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(NoHandle) {
     val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()
@@ -310,7 +310,7 @@ internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(Transfe
 }
 
 /** Whether uploads are paused, which nothing delivers: each pull waits until cancelled. */
-internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(TransfersNoHandle) {
+internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(NoHandle) {
     private val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()

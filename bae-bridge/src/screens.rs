@@ -270,6 +270,20 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// Whether the person paused uploads.
+    UploadsPausedSubscription: LiveValues<bool> => bool,
+    converted by |paused: bool| paused,
+    built by uploads_paused
+}
+
+pulled_read! {
+    /// Whether files move only on unmetered networks.
+    UnmeteredOnlySubscription: LiveValues<bool> => bool,
+    converted by |unmetered_only: bool| unmetered_only,
+    built by unmetered_only
+}
+
+pulled_read! {
     #[cfg(desktop)]
     /// Where each watched folder's scan stands, with an alert for each
     /// problem not among the alerts the app raised. The subscription keeps

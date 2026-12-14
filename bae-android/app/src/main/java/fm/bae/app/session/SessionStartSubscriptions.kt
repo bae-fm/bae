@@ -54,11 +54,7 @@ class SessionStartSubscriptions(
                         .subscribeDownloadCounts()
                         .let { pulled(it::next, it::cancel) }
                         .start(),
-                unmeteredOnly =
-                    handle.transfersArea
-                        .subscribeUnmeteredOnly()
-                        .let { pulled(it::next, it::cancel) }
-                        .start(),
+                unmeteredOnly = handle.subscribeUnmeteredOnly().let { pulled(it::next, it::cancel) }.start(),
             )
     }
 }

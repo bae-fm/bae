@@ -275,17 +275,14 @@ public final class Sync: Sendable, Observable {
                 try await handle.settings().renameProfile(name: $0)
             },
             setAvatar: { try await handle.settings().setAvatar(bytes: $0) },
-            retryOutbox: { try await handle.transfers().retryOutbox() },
+            retryOutbox: { try await handle.retryOutbox() },
             renameLibrary: {
                 try await handle.settings().renameLibrary(name: $0)
             },
             cancelReleaseTransition: {
-                try await handle.transfers()
-                    .cancelReleaseTransition(releaseId: $0)
+                try await handle.cancelReleaseTransition(releaseId: $0)
             },
-            setSyncPaused: {
-                try await handle.transfers().setSyncPaused(paused: $0)
-            },
+            setSyncPaused: { try await handle.setSyncPaused(paused: $0) },
             reconnectSync: { try await handle.reconnectSync() },
             setMaxConcurrentUploads: {
                 try await handle.settings().setMaxConcurrentUploads(n: $0)

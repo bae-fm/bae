@@ -25,17 +25,3 @@ pulled_read! {
     converted by std::convert::identity,
     built by download_counts
 }
-
-pulled_read! {
-    /// Whether the person paused uploads.
-    UploadsPausedSubscription: LiveValues<bool> => bool,
-    converted by |paused: bool| paused,
-    built by uploads_paused
-}
-
-pulled_read! {
-    /// Whether files move only on unmetered networks.
-    UnmeteredOnlySubscription: LiveValues<bool> => bool,
-    converted by |unmetered_only: bool| unmetered_only,
-    built by unmetered_only
-}

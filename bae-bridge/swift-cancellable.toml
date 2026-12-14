@@ -20,6 +20,7 @@ every_build = [
     "AppHandle.add_release_next",
     "AppHandle.add_release_to_queue",
     "AppHandle.add_to_queue",
+    "AppHandle.cancel_release_transition",
     "AppHandle.clear_playing_from",
     "AppHandle.clear_up_next",
     "AppHandle.copy_reset",
@@ -27,6 +28,7 @@ every_build = [
     "AppHandle.dismiss_undone_storage_setup",
     "AppHandle.fetch_library_image_bytes",
     "AppHandle.fetch_release_image_bytes",
+    "AppHandle.get_uploads_paused",
     "AppHandle.insert_in_queue",
     "AppHandle.picture_tile",
     "AppHandle.picture_tiles",
@@ -41,9 +43,12 @@ every_build = [
     "AppHandle.remove_library",
     "AppHandle.reorder_entry",
     "AppHandle.retry_now",
+    "AppHandle.retry_outbox",
     "AppHandle.save_sync_config",
     "AppHandle.set_repeat_mode",
     "AppHandle.set_shuffle",
+    "AppHandle.set_sync_paused",
+    "AppHandle.set_unmetered_only",
     "AppHandle.set_volume",
     "AppHandle.skip_to_entry",
     "AppHandle.picked_tracks_in_order",
@@ -109,8 +114,12 @@ every_build = [
     "UploadingLineSubscription.next",
     "SyncStatusSubscription.cancel",
     "SyncStatusSubscription.next",
+    "UnmeteredOnlySubscription.cancel",
+    "UnmeteredOnlySubscription.next",
     "UpNextSubscription.cancel",
     "UpNextSubscription.next",
+    "UploadsPausedSubscription.cancel",
+    "UploadsPausedSubscription.next",
 ]
 
 [crates.bae_bridge.cfg]
@@ -308,15 +317,10 @@ every_build = [
 [crates.bae_bridge_transfers]
 every_build = [
     "BridgeTransfers.cancel_download",
-    "BridgeTransfers.cancel_release_transition",
-    "BridgeTransfers.get_uploads_paused",
     "BridgeTransfers.queue_pin_releases",
     "BridgeTransfers.retry_download",
     "BridgeTransfers.retry_downloads",
-    "BridgeTransfers.retry_outbox",
     "BridgeTransfers.set_downloads_paused",
-    "BridgeTransfers.set_sync_paused",
-    "BridgeTransfers.set_unmetered_only",
     "BridgeTransfers.storage_ids",
     "BridgeTransfers.storage_ids_between",
     "BridgeTransfers.unpin_releases",
@@ -336,10 +340,6 @@ every_build = [
     "TransfersListCountSubscription.next",
     "TransfersListViewSubscription.cancel",
     "TransfersListViewSubscription.next",
-    "UnmeteredOnlySubscription.cancel",
-    "UnmeteredOnlySubscription.next",
-    "UploadsPausedSubscription.cancel",
-    "UploadsPausedSubscription.next",
 ]
 
 [crates.bae_bridge_transfers.cfg]

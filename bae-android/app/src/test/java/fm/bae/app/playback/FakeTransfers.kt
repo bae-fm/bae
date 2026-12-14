@@ -17,10 +17,9 @@ import uniffi.bae_bridge_transfers.TransfersListCountSubscription
 import uniffi.bae_bridge_transfers.TransfersListViewSubscription
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
-/** The transfers area of a [FakeAppHandle], which delivers what a test hands its two subscriptions. */
+/** The transfers area of a [FakeAppHandle], which delivers the download counts a test hands it. */
 internal open class FakeTransfers(
     private val downloadCounts: FakeDownloadCountsSubscription = FakeDownloadCountsSubscription(),
-    private val unmeteredOnly: FakeUnmeteredOnlySubscription = FakeUnmeteredOnlySubscription(),
 ) : BridgeTransfers(TransfersNoHandle) {
     override fun close() {}
 
@@ -33,10 +32,6 @@ internal open class FakeTransfers(
     override fun subscribeListCount(list: BridgeTransfersList): TransfersListCountSubscription = unfaked("subscribeListCount")
 
     override fun subscribeDownloadCounts(): DownloadCountsSubscription = downloadCounts
-
-    override fun subscribeUnmeteredOnly() = unmeteredOnly
-
-    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
 
     override fun feedDownloadTransfers(): TransfersFastValueStream = FakeTransfersFastValueStream()
 
@@ -87,14 +82,4 @@ internal open class FakeTransfers(
     override suspend fun unpinReleases(releaseIds: List<String>): Unit = unfaked("unpinReleases")
 
     override suspend fun uploadReleases(releaseIds: List<String>): BridgeUploadReleasesOutcome = unfaked("uploadReleases")
-
-    override suspend fun cancelReleaseTransition(releaseId: String): Unit = unfaked("cancelReleaseTransition")
-
-    override suspend fun getUploadsPaused(): Boolean = unfaked("getUploadsPaused")
-
-    override suspend fun retryOutbox(): Unit = unfaked("retryOutbox")
-
-    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean): Unit = unfaked("setUnmeteredOnly")
-
-    override suspend fun setSyncPaused(paused: Boolean): Unit = unfaked("setSyncPaused")
 }

@@ -59,23 +59,6 @@ impl BridgeTransfers {
         )
     }
 
-    /// Whether the person paused uploads now, then each time that changes.
-    pub fn subscribe_uploads_paused(&self) -> std::sync::Arc<crate::UploadsPausedSubscription> {
-        crate::screens::uploads_paused(
-            self.services.subscribe_uploads_paused(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// Whether files move only on unmetered networks now, then each time
-    /// that changes.
-    pub fn subscribe_unmetered_only(&self) -> std::sync::Arc<crate::UnmeteredOnlySubscription> {
-        crate::screens::unmetered_only(
-            self.services.subscribe_unmetered_only(),
-            self.runtime.clone(),
-        )
-    }
-
     /// Read live the rows of the selected releases that the Storage Manager
     /// list holds under `filter` and `search`, and the storage actions all of
     /// them allow. The read has no selection until `set_selected` names one.

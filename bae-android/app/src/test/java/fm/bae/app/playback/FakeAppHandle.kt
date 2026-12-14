@@ -88,7 +88,7 @@ internal open class FakeAppHandle(
 
     override fun albums(): FakeAlbums = albums
 
-    private val transfers by lazy { FakeTransfers(downloadCounts, unmeteredOnly) }
+    private val transfers by lazy { FakeTransfers(downloadCounts) }
 
     override fun transfers(): FakeTransfers = transfers
 
@@ -135,8 +135,12 @@ internal open class FakeAppHandle(
     /** The download counts the transfers area answers, which a test delivers to. */
     val downloadCounts = FakeDownloadCountsSubscription()
 
-    /** Whether files wait for unmetered networks, as the transfers area answers it and a test delivers it. */
+    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
+
+    /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
     val unmeteredOnly = FakeUnmeteredOnlySubscription()
+
+    override fun subscribeUnmeteredOnly() = unmeteredOnly
 
     override fun feedActivityBars(): FastValueStream = FakeFastValueStream()
 
@@ -450,6 +454,12 @@ internal open class FakeAppHandle(
 
     override suspend fun removeLibrary(closing: BridgeLibraryClosing?): BridgeLibraryRemoval = unfaked("removeLibrary")
 
+    override suspend fun cancelReleaseTransition(releaseId: String) {
+        unfaked("cancelReleaseTransition")
+    }
+
+    override suspend fun getUploadsPaused(): Boolean = unfaked("getUploadsPaused")
+
     override suspend fun reconnectSync() {
         unfaked("reconnectSync")
     }
@@ -472,9 +482,17 @@ internal open class FakeAppHandle(
      */
     override suspend fun copyReset(): BridgeCopyReset = awaitCancellation()
 
+    override suspend fun retryOutbox() {
+        unfaked("retryOutbox")
+    }
+
     override fun cancelStorageSetup(): BridgeSetupCancellation = unfaked("cancelStorageSetup")
 
     override suspend fun dismissUndoneStorageSetup(operation: Long) {
         unfaked("dismissUndoneStorageSetup")
     }
+
+    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean): Unit = unfaked("setUnmeteredOnly")
+
+    override suspend fun setSyncPaused(paused: Boolean): Unit = unfaked("setSyncPaused")
 }

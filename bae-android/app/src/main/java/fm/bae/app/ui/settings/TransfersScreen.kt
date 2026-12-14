@@ -54,7 +54,7 @@ fun TransfersScreen(
         limit = config.maxConcurrentTransfers,
         onBack = onBack,
         onSetUnmeteredOnly = { unmetered ->
-            session.messages.perform("set Wi-Fi only") { session.appHandle.transfersArea.setUnmeteredOnly(unmetered) }
+            session.messages.perform("set Wi-Fi only") { session.appHandle.setUnmeteredOnly(unmetered) }
         },
         onSelectConcurrency = { option -> setDownloadConcurrency(session, option) },
         modifier = modifier.countsLayout("TransfersScreen"),

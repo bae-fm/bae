@@ -599,10 +599,6 @@ private final class SilentTransfers: BridgeTransfers, @unchecked Sendable {
         NoopTransfersFastValueStream()
     }
 
-    override func subscribeUploadsPaused() -> UploadsPausedSubscription {
-        SilentUploadsPaused()
-    }
-
     override func subscribeDownloadCounts() -> DownloadCountsSubscription {
         SilentDownloadCounts()
     }
@@ -724,6 +720,10 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     override func feedTrackBuffered() -> FastValueStream {
         NoopFastValueStream()
+    }
+
+    override func subscribeUploadsPaused() -> UploadsPausedSubscription {
+        SilentUploadsPaused()
     }
 
     override func subscribeCastPickerListsNothing()
