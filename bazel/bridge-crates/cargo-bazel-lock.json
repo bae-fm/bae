@@ -1,5 +1,5 @@
 {
-  "checksum": "6951d15658a97135796925c408cce7715d2561ff408f892515ca2f225f88905e",
+  "checksum": "fd3df5210e7f7d8c4f5f47baa22de31da87112f86bcce8f3d044080ec825eab4",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -144,6 +144,14 @@
       "aarch64-apple-darwin",
       "aarch64-apple-ios",
       "aarch64-apple-ios-sim"
+    ],
+    "cfg(any(target_vendor = \"apple\", target_os = \"linux\", target_os = \"android\"))": [
+      "aarch64-apple-darwin",
+      "aarch64-apple-ios",
+      "aarch64-apple-ios-sim",
+      "aarch64-linux-android",
+      "x86_64-linux-android",
+      "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(unix, target_os = \"fuchsia\", target_os = \"vxworks\"))": [
       "aarch64-apple-darwin",
@@ -1231,10 +1239,6 @@
     },
     "async-channel 2.5.0": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
         "deps": [
           {
             "id": "concurrent-queue 2.5.0",
@@ -1478,10 +1482,6 @@
     },
     "async-lock 3.4.2": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
         "deps": [
           {
             "id": "event-listener 5.4.1",
@@ -1728,10 +1728,6 @@
     },
     "async-task 4.7.1": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
         "edition": "2021"
       },
       "library_target_name": "async_task",
@@ -2403,9 +2399,26 @@
     },
     "aws-smithy-async 1.3.0": {
       "common_attrs": {
-        "crate_features": [
-          "rt-tokio"
-        ],
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "rt-tokio"
+            ],
+            "aarch64-apple-ios": [
+              "rt-tokio"
+            ],
+            "aarch64-apple-ios-sim": [
+              "rt-tokio"
+            ],
+            "aarch64-linux-android": [
+              "rt-tokio"
+            ],
+            "x86_64-linux-android": [
+              "rt-tokio"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "futures-util 0.3.34",
@@ -2837,12 +2850,30 @@
     },
     "aws-smithy-runtime-api 1.19.0": {
       "common_attrs": {
-        "crate_features": [
-          "client",
-          "default",
-          "http-1x",
-          "http-auth"
-        ],
+        "crate_features": {
+          "common": [
+            "client",
+            "default",
+            "http-auth"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "http-1x"
+            ],
+            "aarch64-apple-ios": [
+              "http-1x"
+            ],
+            "aarch64-apple-ios-sim": [
+              "http-1x"
+            ],
+            "aarch64-linux-android": [
+              "http-1x"
+            ],
+            "x86_64-linux-android": [
+              "http-1x"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "aws-smithy-async 1.3.0",
@@ -2999,11 +3030,33 @@
     },
     "aws-smithy-types 1.8.1": {
       "common_attrs": {
-        "crate_features": [
-          "byte-stream-poll-next",
-          "http-body-1-x",
-          "rt-tokio"
-        ],
+        "crate_features": {
+          "common": [
+            "http-body-1-x"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "byte-stream-poll-next",
+              "rt-tokio"
+            ],
+            "aarch64-apple-ios": [
+              "byte-stream-poll-next",
+              "rt-tokio"
+            ],
+            "aarch64-apple-ios-sim": [
+              "byte-stream-poll-next",
+              "rt-tokio"
+            ],
+            "aarch64-linux-android": [
+              "byte-stream-poll-next",
+              "rt-tokio"
+            ],
+            "x86_64-linux-android": [
+              "byte-stream-poll-next",
+              "rt-tokio"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -3017,10 +3070,6 @@
             {
               "id": "bytes-utils 0.1.4",
               "target": "bytes_utils"
-            },
-            {
-              "id": "futures-core 0.3.34",
-              "target": "futures_core"
             },
             {
               "alias": "http_1x",
@@ -3059,21 +3108,83 @@
             {
               "id": "time 0.3.47",
               "target": "time"
-            },
-            {
-              "id": "tokio 1.53.3",
-              "target": "tokio"
-            },
-            {
-              "id": "tokio-util 0.7.18",
-              "target": "tokio_util"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "futures-core 0.3.34",
+                "target": "futures_core"
+              },
+              {
+                "id": "tokio 1.53.3",
+                "target": "tokio"
+              },
+              {
+                "id": "tokio-util 0.7.18",
+                "target": "tokio_util"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "futures-core 0.3.34",
+                "target": "futures_core"
+              },
+              {
+                "id": "tokio 1.53.3",
+                "target": "tokio"
+              },
+              {
+                "id": "tokio-util 0.7.18",
+                "target": "tokio_util"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "futures-core 0.3.34",
+                "target": "futures_core"
+              },
+              {
+                "id": "tokio 1.53.3",
+                "target": "tokio"
+              },
+              {
+                "id": "tokio-util 0.7.18",
+                "target": "tokio_util"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "futures-core 0.3.34",
+                "target": "futures_core"
+              },
+              {
+                "id": "tokio 1.53.3",
+                "target": "tokio"
+              },
+              {
+                "id": "tokio-util 0.7.18",
+                "target": "tokio_util"
+              }
+            ],
             "cfg(aws_sdk_unstable)": [
               {
                 "id": "serde 1.0.230",
                 "target": "serde"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "futures-core 0.3.34",
+                "target": "futures_core"
+              },
+              {
+                "id": "tokio 1.53.3",
+                "target": "tokio"
+              },
+              {
+                "id": "tokio-util 0.7.18",
+                "target": "tokio_util"
               }
             ]
           }
@@ -3532,26 +3643,9 @@
     },
     "base64ct 1.8.3": {
       "common_attrs": {
-        "crate_features": {
-          "common": [],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "alloc"
-            ],
-            "aarch64-apple-ios": [
-              "alloc"
-            ],
-            "aarch64-apple-ios-sim": [
-              "alloc"
-            ],
-            "aarch64-linux-android": [
-              "alloc"
-            ],
-            "x86_64-linux-android": [
-              "alloc"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc"
+        ],
         "edition": "2024"
       },
       "library_target_name": "base64ct",
@@ -3932,19 +4026,66 @@
     },
     "block-buffer 0.12.1": {
       "common_attrs": {
-        "crate_features": [
-          "zeroize"
-        ],
-        "deps": [
-          {
-            "id": "hybrid-array 0.4.13",
-            "target": "hybrid_array"
-          },
-          {
-            "id": "zeroize 1.9.0",
-            "target": "zeroize"
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "zeroize"
+            ],
+            "aarch64-apple-ios": [
+              "zeroize"
+            ],
+            "aarch64-apple-ios-sim": [
+              "zeroize"
+            ],
+            "aarch64-linux-android": [
+              "zeroize"
+            ],
+            "x86_64-linux-android": [
+              "zeroize"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "hybrid-array 0.4.13",
+              "target": "hybrid_array"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "block_buffer",
@@ -4456,17 +4597,10 @@
     },
     "cbc 0.1.2": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "block-padding",
-            "default"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "alloc"
-            ]
-          }
-        },
+        "crate_features": [
+          "block-padding",
+          "default"
+        ],
         "deps": [
           {
             "id": "cipher 0.4.4",
@@ -4676,14 +4810,33 @@
     "chacha20 0.10.2": {
       "common_attrs": {
         "crate_features": {
-          "common": [
-            "cipher",
-            "xchacha",
-            "zeroize"
-          ],
+          "common": [],
           "selects": {
             "aarch64-apple-darwin": [
-              "rng"
+              "cipher",
+              "rng",
+              "xchacha",
+              "zeroize"
+            ],
+            "aarch64-apple-ios": [
+              "cipher",
+              "xchacha",
+              "zeroize"
+            ],
+            "aarch64-apple-ios-sim": [
+              "cipher",
+              "xchacha",
+              "zeroize"
+            ],
+            "aarch64-linux-android": [
+              "cipher",
+              "xchacha",
+              "zeroize"
+            ],
+            "x86_64-linux-android": [
+              "cipher",
+              "xchacha",
+              "zeroize"
             ],
             "x86_64-unknown-linux-gnu": [
               "rng"
@@ -4695,27 +4848,67 @@
             {
               "id": "cfg-if 1.0.4",
               "target": "cfg_if"
-            },
-            {
-              "id": "cipher 0.5.2",
-              "target": "cipher"
-            },
-            {
-              "id": "zeroize 1.9.0",
-              "target": "zeroize"
             }
           ],
           "selects": {
             "aarch64-apple-darwin": [
               {
+                "id": "cipher 0.5.2",
+                "target": "cipher"
+              },
+              {
                 "id": "rand_core 0.10.1",
                 "target": "rand_core"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "cipher 0.5.2",
+                "target": "cipher"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "cipher 0.5.2",
+                "target": "cipher"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "cipher 0.5.2",
+                "target": "cipher"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
               }
             ],
             "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))": [
               {
                 "id": "cpufeatures 0.3.0",
                 "target": "cpufeatures"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "cipher 0.5.2",
+                "target": "cipher"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
               }
             ],
             "x86_64-unknown-linux-gnu": [
@@ -4962,33 +5155,105 @@
     },
     "chrono 0.4.44": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "clock",
-          "iana-time-zone",
-          "js-sys",
-          "now",
-          "serde",
-          "std",
-          "wasm-bindgen",
-          "wasmbind",
-          "winapi",
-          "windows-link"
-        ],
-        "deps": [
-          {
-            "id": "iana-time-zone 0.1.65",
-            "target": "iana_time_zone"
-          },
-          {
-            "id": "num-traits 0.2.19",
-            "target": "num_traits"
-          },
-          {
-            "id": "serde 1.0.230",
-            "target": "serde"
+        "crate_features": {
+          "common": [
+            "alloc",
+            "now",
+            "serde",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "clock",
+              "iana-time-zone",
+              "js-sys",
+              "wasm-bindgen",
+              "wasmbind",
+              "winapi",
+              "windows-link"
+            ],
+            "aarch64-apple-ios": [
+              "clock",
+              "iana-time-zone",
+              "js-sys",
+              "wasm-bindgen",
+              "wasmbind",
+              "winapi",
+              "windows-link"
+            ],
+            "aarch64-apple-ios-sim": [
+              "clock",
+              "iana-time-zone",
+              "js-sys",
+              "wasm-bindgen",
+              "wasmbind",
+              "winapi",
+              "windows-link"
+            ],
+            "aarch64-linux-android": [
+              "clock",
+              "iana-time-zone",
+              "js-sys",
+              "wasm-bindgen",
+              "wasmbind",
+              "winapi",
+              "windows-link"
+            ],
+            "x86_64-linux-android": [
+              "clock",
+              "iana-time-zone",
+              "js-sys",
+              "wasm-bindgen",
+              "wasmbind",
+              "winapi",
+              "windows-link"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "num-traits 0.2.19",
+              "target": "num_traits"
+            },
+            {
+              "id": "serde 1.0.230",
+              "target": "serde"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "iana-time-zone 0.1.65",
+                "target": "iana_time_zone"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "iana-time-zone 0.1.65",
+                "target": "iana_time_zone"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "iana-time-zone 0.1.65",
+                "target": "iana_time_zone"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "iana-time-zone 0.1.65",
+                "target": "iana_time_zone"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "iana-time-zone 0.1.65",
+                "target": "iana_time_zone"
+              }
+            ]
+          }
+        },
         "edition": "2021"
       },
       "library_target_name": "chrono",
@@ -5018,75 +5283,24 @@
     },
     "cipher 0.4.4": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "block-padding"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "zeroize"
-            ],
-            "aarch64-apple-ios": [
-              "zeroize"
-            ],
-            "aarch64-apple-ios-sim": [
-              "zeroize"
-            ],
-            "aarch64-linux-android": [
-              "zeroize"
-            ],
-            "x86_64-linux-android": [
-              "zeroize"
-            ],
-            "x86_64-unknown-linux-gnu": [
-              "alloc"
-            ]
+        "crate_features": [
+          "block-padding",
+          "zeroize"
+        ],
+        "deps": [
+          {
+            "id": "crypto-common 0.1.7",
+            "target": "crypto_common"
+          },
+          {
+            "id": "inout 0.1.4",
+            "target": "inout"
+          },
+          {
+            "id": "zeroize 1.9.0",
+            "target": "zeroize"
           }
-        },
-        "deps": {
-          "common": [
-            {
-              "id": "crypto-common 0.1.7",
-              "target": "crypto_common"
-            },
-            {
-              "id": "inout 0.1.4",
-              "target": "inout"
-            }
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              {
-                "id": "zeroize 1.9.0",
-                "target": "zeroize"
-              }
-            ],
-            "aarch64-apple-ios": [
-              {
-                "id": "zeroize 1.9.0",
-                "target": "zeroize"
-              }
-            ],
-            "aarch64-apple-ios-sim": [
-              {
-                "id": "zeroize 1.9.0",
-                "target": "zeroize"
-              }
-            ],
-            "aarch64-linux-android": [
-              {
-                "id": "zeroize 1.9.0",
-                "target": "zeroize"
-              }
-            ],
-            "x86_64-linux-android": [
-              {
-                "id": "zeroize 1.9.0",
-                "target": "zeroize"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2021"
       },
       "library_target_name": "cipher",
@@ -5414,10 +5628,6 @@
     },
     "concurrent-queue 2.5.0": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
         "deps": [
           {
             "id": "crossbeam-utils 0.8.22",
@@ -5508,87 +5718,6 @@
         }
       ],
       "version": "0.9.6"
-    },
-    "const-random 0.1.18": {
-      "common_attrs": {
-        "edition": "2018",
-        "proc_macro_deps": [
-          {
-            "id": "const-random-macro 0.1.16",
-            "target": "const_random_macro"
-          }
-        ]
-      },
-      "library_target_name": "const_random",
-      "license": "MIT OR Apache-2.0",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "const-random",
-      "package_url": "https://github.com/tkaitchuck/constrandom",
-      "repository": {
-        "Http": {
-          "sha256": "87e00182fe74b066627d63b85fd550ac2998d4b0bd86bfed477a0ae4c7c71359",
-          "url": "https://static.crates.io/crates/const-random/0.1.18/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "const_random",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.1.18"
-    },
-    "const-random-macro 0.1.16": {
-      "common_attrs": {
-        "deps": [
-          {
-            "id": "getrandom 0.2.17",
-            "target": "getrandom"
-          },
-          {
-            "id": "once_cell 1.21.4",
-            "target": "once_cell"
-          },
-          {
-            "id": "tiny-keccak 2.0.2",
-            "target": "tiny_keccak"
-          }
-        ],
-        "edition": "2018"
-      },
-      "library_target_name": "const_random_macro",
-      "license": "MIT OR Apache-2.0",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "const-random-macro",
-      "override_targets": {
-        "proc-macro": "@@rules_rust++crate+crates//:const-random-macro-0.1.16"
-      },
-      "package_url": "https://github.com/tkaitchuck/constrandom",
-      "repository": {
-        "Http": {
-          "sha256": "f9d839f2a20b0aee515dc581a6172f2321f96cab76c1a38a4c584a194955390e",
-          "url": "https://static.crates.io/crates/const-random-macro/0.1.16/download"
-        }
-      },
-      "targets": [
-        {
-          "ProcMacro": {
-            "crate_name": "const_random_macro",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.1.16"
     },
     "core-foundation 0.10.1": {
       "common_attrs": {
@@ -5850,7 +5979,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -5934,7 +6063,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -6026,7 +6155,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -6045,24 +6174,15 @@
     "coven-crypto 0.1.0": {
       "common_attrs": {
         "crate_features": {
-          "common": [],
+          "common": [
+            "block-store"
+          ],
           "selects": {
-            "aarch64-apple-darwin": [
-              "block-store"
-            ],
             "aarch64-apple-ios": [
-              "block-store",
               "in-memory-keychain"
             ],
             "aarch64-apple-ios-sim": [
-              "block-store",
               "in-memory-keychain"
-            ],
-            "aarch64-linux-android": [
-              "block-store"
-            ],
-            "x86_64-linux-android": [
-              "block-store"
             ]
           }
         },
@@ -6203,7 +6323,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -6294,7 +6414,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -6361,7 +6481,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -6506,7 +6626,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -6586,7 +6706,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -6629,7 +6749,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -6687,7 +6807,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -6862,7 +6982,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -6879,38 +6999,54 @@
       "version": "0.1.0"
     },
     "coven-sync 0.1.0": {
-      "build_script_attrs": {},
       "common_attrs": {
-        "deps": [
-          {
-            "id": "const-random 0.1.18",
-            "target": "const_random"
-          },
-          {
-            "id": "coven-database 0.1.0",
-            "target": "coven_database"
-          },
-          {
-            "id": "coven-sync-base 0.1.0",
-            "target": "coven_sync_base"
-          },
-          {
-            "id": "coven-sync-files 0.1.0",
-            "target": "coven_sync_files"
-          },
-          {
-            "id": "coven-sync-objects 0.1.0",
-            "target": "coven_sync_objects"
-          },
-          {
-            "id": "coven-sync-sequence 0.1.0",
-            "target": "coven_sync_sequence"
+        "deps": {
+          "common": [
+            {
+              "id": "coven-crypto 0.1.0",
+              "target": "coven_crypto"
+            },
+            {
+              "id": "coven-database 0.1.0",
+              "target": "coven_database"
+            },
+            {
+              "id": "coven-sync-base 0.1.0",
+              "target": "coven_sync_base"
+            },
+            {
+              "id": "coven-sync-files 0.1.0",
+              "target": "coven_sync_files"
+            },
+            {
+              "id": "coven-sync-objects 0.1.0",
+              "target": "coven_sync_objects"
+            },
+            {
+              "id": "coven-sync-sequence 0.1.0",
+              "target": "coven_sync_sequence"
+            },
+            {
+              "id": "thiserror 2.0.21",
+              "target": "thiserror"
+            }
+          ],
+          "selects": {
+            "cfg(any(target_vendor = \"apple\", target_os = \"linux\", target_os = \"android\"))": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "cfg(windows)": [
+              {
+                "id": "windows-sys 0.61.2",
+                "target": "windows_sys"
+              }
+            ]
           }
-        ],
-        "edition": "2021",
-        "extra_deps": [
-          ":build_script_build"
-        ]
+        },
+        "edition": "2021"
       },
       "disable_pipelining": true,
       "library_target_name": "coven_sync",
@@ -6922,7 +7058,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -6933,12 +7069,6 @@
           "Library": {
             "crate_name": "coven_sync",
             "crate_root": "src/lib.rs"
-          }
-        },
-        {
-          "BuildScript": {
-            "crate_name": "build_script_build",
-            "crate_root": "build.rs"
           }
         }
       ],
@@ -7021,7 +7151,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -7092,7 +7222,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -7167,7 +7297,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -7264,7 +7394,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -7935,11 +8065,6 @@
                 "target": "const_oid"
               },
               {
-                "alias": "const_random_0_1_18",
-                "id": "const-random 0.1.18",
-                "target": "const_random"
-              },
-              {
                 "alias": "core_foundation_0_9_4",
                 "id": "core-foundation 0.9.4",
                 "target": "core_foundation"
@@ -8073,11 +8198,6 @@
                 "alias": "crc32fast_1_5_0",
                 "id": "crc32fast 1.5.0",
                 "target": "crc32fast"
-              },
-              {
-                "alias": "crunchy_0_2_4",
-                "id": "crunchy 0.2.4",
-                "target": "crunchy"
               },
               {
                 "alias": "crypto_common_0_1_7",
@@ -9465,11 +9585,6 @@
                 "target": "time_core"
               },
               {
-                "alias": "tiny_keccak_2_0_2",
-                "id": "tiny-keccak 2.0.2",
-                "target": "tiny_keccak"
-              },
-              {
                 "alias": "tinystr_0_8_5",
                 "id": "tinystr 0.8.5",
                 "target": "tinystr"
@@ -10105,11 +10220,6 @@
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
-              },
-              {
-                "alias": "const_random_0_1_18",
-                "id": "const-random 0.1.18",
-                "target": "const_random"
               },
               {
                 "alias": "core_foundation_0_10_1",
@@ -11927,11 +12037,6 @@
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
-              },
-              {
-                "alias": "const_random_0_1_18",
-                "id": "const-random 0.1.18",
-                "target": "const_random"
               },
               {
                 "alias": "core_foundation_0_10_1",
@@ -13766,11 +13871,6 @@
                 "target": "const_oid"
               },
               {
-                "alias": "const_random_0_1_18",
-                "id": "const-random 0.1.18",
-                "target": "const_random"
-              },
-              {
                 "alias": "coven_0_1_0",
                 "id": "coven 0.1.0",
                 "target": "coven"
@@ -15596,11 +15696,6 @@
                 "alias": "const_oid_0_10_2",
                 "id": "const-oid 0.10.2",
                 "target": "const_oid"
-              },
-              {
-                "alias": "const_random_0_1_18",
-                "id": "const-random 0.1.18",
-                "target": "const_random"
               },
               {
                 "alias": "coven_0_1_0",
@@ -17175,11 +17270,6 @@
                 "target": "coven_schema"
               },
               {
-                "alias": "coven_sync_0_1_0",
-                "id": "coven-sync 0.1.0",
-                "target": "coven_sync"
-              },
-              {
                 "alias": "cpal_0_18_2",
                 "id": "cpal 0.18.2",
                 "target": "cpal"
@@ -17193,11 +17283,6 @@
                 "alias": "crc32fast_1_5_0",
                 "id": "crc32fast 1.5.0",
                 "target": "crc32fast"
-              },
-              {
-                "alias": "crunchy_0_2_4",
-                "id": "crunchy 0.2.4",
-                "target": "crunchy"
               },
               {
                 "alias": "crypto_common_0_2_2",
@@ -17298,11 +17383,6 @@
                 "alias": "generic_array_0_14_7",
                 "id": "generic-array 0.14.7",
                 "target": "generic_array"
-              },
-              {
-                "alias": "getrandom_0_2_17",
-                "id": "getrandom 0.2.17",
-                "target": "getrandom"
               },
               {
                 "alias": "getrandom_0_3_4",
@@ -17715,11 +17795,6 @@
                 "target": "thiserror"
               },
               {
-                "alias": "tiny_keccak_2_0_2",
-                "id": "tiny-keccak 2.0.2",
-                "target": "tiny_keccak"
-              },
-              {
                 "alias": "toml_1_1_8_spec_1_1_0",
                 "id": "toml 1.1.8+spec-1.1.0",
                 "target": "toml"
@@ -17846,11 +17921,6 @@
                 "alias": "aws_smithy_runtime_api_macros_1_1_0",
                 "id": "aws-smithy-runtime-api-macros 1.1.0",
                 "target": "aws_smithy_runtime_api_macros"
-              },
-              {
-                "alias": "const_random_macro_0_1_16",
-                "id": "const-random-macro 0.1.16",
-                "target": "const_random_macro"
               },
               {
                 "alias": "curve25519_dalek_derive_0_1_1",
@@ -17993,11 +18063,6 @@
                 "alias": "aws_smithy_runtime_api_macros_1_1_0",
                 "id": "aws-smithy-runtime-api-macros 1.1.0",
                 "target": "aws_smithy_runtime_api_macros"
-              },
-              {
-                "alias": "const_random_macro_0_1_16",
-                "id": "const-random-macro 0.1.16",
-                "target": "const_random_macro"
               },
               {
                 "alias": "curve25519_dalek_derive_0_1_1",
@@ -18373,121 +18438,27 @@
       ],
       "version": "0.8.22"
     },
-    "crunchy 0.2.4": {
-      "build_script_attrs": {},
-      "common_attrs": {
-        "crate_features": [
-          "default",
-          "limit_128"
-        ],
-        "edition": "2021",
-        "extra_deps": [
-          ":build_script_build"
-        ]
-      },
-      "library_target_name": "crunchy",
-      "license": "MIT",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "MIT"
-      ],
-      "name": "crunchy",
-      "package_url": "https://github.com/eira-fransham/crunchy",
-      "repository": {
-        "Http": {
-          "sha256": "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5",
-          "url": "https://static.crates.io/crates/crunchy/0.2.4/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "crunchy",
-            "crate_root": "src/lib.rs"
-          }
-        },
-        {
-          "BuildScript": {
-            "crate_name": "build_script_build",
-            "crate_root": "build.rs"
-          }
-        }
-      ],
-      "version": "0.2.4"
-    },
     "crypto-common 0.1.7": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "std"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "getrandom",
-              "rand_core"
-            ],
-            "aarch64-apple-ios": [
-              "getrandom",
-              "rand_core"
-            ],
-            "aarch64-apple-ios-sim": [
-              "getrandom",
-              "rand_core"
-            ],
-            "aarch64-linux-android": [
-              "getrandom",
-              "rand_core"
-            ],
-            "x86_64-linux-android": [
-              "getrandom",
-              "rand_core"
-            ]
+        "crate_features": [
+          "getrandom",
+          "rand_core",
+          "std"
+        ],
+        "deps": [
+          {
+            "id": "generic-array 0.14.7",
+            "target": "generic_array"
+          },
+          {
+            "id": "rand_core 0.6.4",
+            "target": "rand_core"
+          },
+          {
+            "id": "typenum 1.20.1",
+            "target": "typenum"
           }
-        },
-        "deps": {
-          "common": [
-            {
-              "id": "generic-array 0.14.7",
-              "target": "generic_array"
-            },
-            {
-              "id": "typenum 1.20.1",
-              "target": "typenum"
-            }
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              {
-                "id": "rand_core 0.6.4",
-                "target": "rand_core"
-              }
-            ],
-            "aarch64-apple-ios": [
-              {
-                "id": "rand_core 0.6.4",
-                "target": "rand_core"
-              }
-            ],
-            "aarch64-apple-ios-sim": [
-              {
-                "id": "rand_core 0.6.4",
-                "target": "rand_core"
-              }
-            ],
-            "aarch64-linux-android": [
-              {
-                "id": "rand_core 0.6.4",
-                "target": "rand_core"
-              }
-            ],
-            "x86_64-linux-android": [
-              {
-                "id": "rand_core 0.6.4",
-                "target": "rand_core"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2018"
       },
       "library_target_name": "crypto_common",
@@ -19363,87 +19334,35 @@
     },
     "digest 0.10.7": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc",
-            "block-buffer",
-            "core-api",
-            "default",
-            "mac",
-            "std",
-            "subtle"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "const-oid",
-              "oid"
-            ],
-            "aarch64-apple-ios": [
-              "const-oid",
-              "oid"
-            ],
-            "aarch64-apple-ios-sim": [
-              "const-oid",
-              "oid"
-            ],
-            "aarch64-linux-android": [
-              "const-oid",
-              "oid"
-            ],
-            "x86_64-linux-android": [
-              "const-oid",
-              "oid"
-            ]
+        "crate_features": [
+          "alloc",
+          "block-buffer",
+          "const-oid",
+          "core-api",
+          "default",
+          "mac",
+          "oid",
+          "std",
+          "subtle"
+        ],
+        "deps": [
+          {
+            "id": "block-buffer 0.10.4",
+            "target": "block_buffer"
+          },
+          {
+            "id": "const-oid 0.9.6",
+            "target": "const_oid"
+          },
+          {
+            "id": "crypto-common 0.1.7",
+            "target": "crypto_common"
+          },
+          {
+            "id": "subtle 2.6.1",
+            "target": "subtle"
           }
-        },
-        "deps": {
-          "common": [
-            {
-              "id": "block-buffer 0.10.4",
-              "target": "block_buffer"
-            },
-            {
-              "id": "crypto-common 0.1.7",
-              "target": "crypto_common"
-            },
-            {
-              "id": "subtle 2.6.1",
-              "target": "subtle"
-            }
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              {
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              }
-            ],
-            "aarch64-apple-ios": [
-              {
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              }
-            ],
-            "aarch64-apple-ios-sim": [
-              {
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              }
-            ],
-            "aarch64-linux-android": [
-              {
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              }
-            ],
-            "x86_64-linux-android": [
-              {
-                "id": "const-oid 0.9.6",
-                "target": "const_oid"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2018"
       },
       "library_target_name": "digest",
@@ -19473,37 +19392,105 @@
     },
     "digest 0.11.3": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "block-api",
-          "default",
-          "mac",
-          "oid",
-          "zeroize"
-        ],
-        "deps": [
-          {
-            "id": "block-buffer 0.12.1",
-            "target": "block_buffer"
-          },
-          {
-            "id": "const-oid 0.10.2",
-            "target": "const_oid"
-          },
-          {
-            "alias": "common",
-            "id": "crypto-common 0.2.2",
-            "target": "crypto_common"
-          },
-          {
-            "id": "ctutils 0.4.5",
-            "target": "ctutils"
-          },
-          {
-            "id": "zeroize 1.9.0",
-            "target": "zeroize"
+        "crate_features": {
+          "common": [
+            "alloc",
+            "block-api",
+            "default",
+            "oid"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "mac",
+              "zeroize"
+            ],
+            "aarch64-apple-ios": [
+              "mac",
+              "zeroize"
+            ],
+            "aarch64-apple-ios-sim": [
+              "mac",
+              "zeroize"
+            ],
+            "aarch64-linux-android": [
+              "mac",
+              "zeroize"
+            ],
+            "x86_64-linux-android": [
+              "mac",
+              "zeroize"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "block-buffer 0.12.1",
+              "target": "block_buffer"
+            },
+            {
+              "id": "const-oid 0.10.2",
+              "target": "const_oid"
+            },
+            {
+              "alias": "common",
+              "id": "crypto-common 0.2.2",
+              "target": "crypto_common"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "ctutils 0.4.5",
+                "target": "ctutils"
+              },
+              {
+                "id": "zeroize 1.9.0",
+                "target": "zeroize"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "digest",
@@ -20061,10 +20048,28 @@
     },
     "errno 0.3.14": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-apple-ios": [
+              "default"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default"
+            ],
+            "aarch64-linux-android": [
+              "default"
+            ],
+            "x86_64-linux-android": [
+              "default"
+            ]
+          }
+        },
         "deps": {
           "common": [],
           "selects": {
@@ -20123,19 +20128,10 @@
     },
     "event-listener 5.4.1": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "parking",
-          "std"
-        ],
         "deps": [
           {
             "id": "concurrent-queue 2.5.0",
             "target": "concurrent_queue"
-          },
-          {
-            "id": "parking 2.2.1",
-            "target": "parking"
           },
           {
             "id": "pin-project-lite 0.2.19",
@@ -20171,10 +20167,6 @@
     },
     "event-listener-strategy 0.5.4": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
         "deps": [
           {
             "id": "event-listener 5.4.1",
@@ -21053,13 +21045,31 @@
     },
     "futures-channel 0.3.34": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "futures-sink",
-          "sink",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "futures-sink",
+            "sink",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-apple-ios": [
+              "default"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default"
+            ],
+            "aarch64-linux-android": [
+              "default"
+            ],
+            "x86_64-linux-android": [
+              "default"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "futures-core 0.3.34",
@@ -21179,10 +21189,28 @@
     },
     "futures-io 0.3.34": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-apple-ios": [
+              "default"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default"
+            ],
+            "aarch64-linux-android": [
+              "default"
+            ],
+            "x86_64-linux-android": [
+              "default"
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "futures_io",
@@ -21212,21 +21240,13 @@
     },
     "futures-lite 2.6.1": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc",
-            "fastrand",
-            "futures-io",
-            "parking",
-            "std"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "default",
-              "race"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "fastrand",
+          "futures-io",
+          "parking",
+          "std"
+        ],
         "deps": [
           {
             "id": "fastrand 2.5.0",
@@ -22071,28 +22091,108 @@
     },
     "hashbrown 0.17.0": {
       "common_attrs": {
-        "crate_features": [
-          "allocator-api2",
-          "default",
-          "default-hasher",
-          "equivalent",
-          "inline-more",
-          "raw-entry"
-        ],
-        "deps": [
-          {
-            "id": "allocator-api2 0.2.21",
-            "target": "allocator_api2"
-          },
-          {
-            "id": "equivalent 1.0.2",
-            "target": "equivalent"
-          },
-          {
-            "id": "foldhash 0.2.0",
-            "target": "foldhash"
+        "crate_features": {
+          "common": [
+            "default-hasher"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "aarch64-apple-ios": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "aarch64-apple-ios-sim": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "aarch64-linux-android": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "x86_64-linux-android": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "foldhash 0.2.0",
+              "target": "foldhash"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "hashbrown",
@@ -22633,118 +22733,70 @@
     },
     "hyper 1.8.1": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "client",
-            "default",
-            "http1"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "server"
-            ],
-            "aarch64-apple-ios": [
-              "server"
-            ],
-            "aarch64-apple-ios-sim": [
-              "server"
-            ],
-            "aarch64-linux-android": [
-              "server"
-            ],
-            "x86_64-linux-android": [
-              "server"
-            ]
+        "crate_features": [
+          "client",
+          "default",
+          "http1",
+          "server"
+        ],
+        "deps": [
+          {
+            "id": "atomic-waker 1.1.2",
+            "target": "atomic_waker"
+          },
+          {
+            "id": "bytes 1.12.1",
+            "target": "bytes"
+          },
+          {
+            "id": "futures-channel 0.3.34",
+            "target": "futures_channel"
+          },
+          {
+            "id": "futures-core 0.3.34",
+            "target": "futures_core"
+          },
+          {
+            "id": "http 1.5.0",
+            "target": "http"
+          },
+          {
+            "id": "http-body 1.1.0",
+            "target": "http_body"
+          },
+          {
+            "id": "httparse 1.10.1",
+            "target": "httparse"
+          },
+          {
+            "id": "httpdate 1.0.3",
+            "target": "httpdate"
+          },
+          {
+            "id": "itoa 1.0.17",
+            "target": "itoa"
+          },
+          {
+            "id": "pin-project-lite 0.2.19",
+            "target": "pin_project_lite"
+          },
+          {
+            "id": "pin-utils 0.1.0",
+            "target": "pin_utils"
+          },
+          {
+            "id": "smallvec 1.15.1",
+            "target": "smallvec"
+          },
+          {
+            "id": "tokio 1.53.3",
+            "target": "tokio"
+          },
+          {
+            "id": "want 0.3.1",
+            "target": "want"
           }
-        },
-        "deps": {
-          "common": [
-            {
-              "id": "atomic-waker 1.1.2",
-              "target": "atomic_waker"
-            },
-            {
-              "id": "bytes 1.12.1",
-              "target": "bytes"
-            },
-            {
-              "id": "futures-channel 0.3.34",
-              "target": "futures_channel"
-            },
-            {
-              "id": "futures-core 0.3.34",
-              "target": "futures_core"
-            },
-            {
-              "id": "http 1.5.0",
-              "target": "http"
-            },
-            {
-              "id": "http-body 1.1.0",
-              "target": "http_body"
-            },
-            {
-              "id": "httparse 1.10.1",
-              "target": "httparse"
-            },
-            {
-              "id": "itoa 1.0.17",
-              "target": "itoa"
-            },
-            {
-              "id": "pin-project-lite 0.2.19",
-              "target": "pin_project_lite"
-            },
-            {
-              "id": "pin-utils 0.1.0",
-              "target": "pin_utils"
-            },
-            {
-              "id": "smallvec 1.15.1",
-              "target": "smallvec"
-            },
-            {
-              "id": "tokio 1.53.3",
-              "target": "tokio"
-            },
-            {
-              "id": "want 0.3.1",
-              "target": "want"
-            }
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              {
-                "id": "httpdate 1.0.3",
-                "target": "httpdate"
-              }
-            ],
-            "aarch64-apple-ios": [
-              {
-                "id": "httpdate 1.0.3",
-                "target": "httpdate"
-              }
-            ],
-            "aarch64-apple-ios-sim": [
-              {
-                "id": "httpdate 1.0.3",
-                "target": "httpdate"
-              }
-            ],
-            "aarch64-linux-android": [
-              {
-                "id": "httpdate 1.0.3",
-                "target": "httpdate"
-              }
-            ],
-            "x86_64-linux-android": [
-              {
-                "id": "httpdate 1.0.3",
-                "target": "httpdate"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2021"
       },
       "library_target_name": "hyper",
@@ -22843,38 +22895,16 @@
     },
     "hyper-util 0.1.20": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "client",
-            "client-legacy",
-            "client-proxy",
-            "default",
-            "http1",
-            "tokio"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "server",
-              "service"
-            ],
-            "aarch64-apple-ios": [
-              "server",
-              "service"
-            ],
-            "aarch64-apple-ios-sim": [
-              "server",
-              "service"
-            ],
-            "aarch64-linux-android": [
-              "server",
-              "service"
-            ],
-            "x86_64-linux-android": [
-              "server",
-              "service"
-            ]
-          }
-        },
+        "crate_features": [
+          "client",
+          "client-legacy",
+          "client-proxy",
+          "default",
+          "http1",
+          "server",
+          "service",
+          "tokio"
+        ],
         "deps": [
           {
             "id": "base64 0.22.1",
@@ -23086,28 +23116,10 @@
     },
     "icu_casemap 2.4.0": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "compiled_data"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "default"
-            ],
-            "aarch64-apple-ios": [
-              "default"
-            ],
-            "aarch64-apple-ios-sim": [
-              "default"
-            ],
-            "aarch64-linux-android": [
-              "default"
-            ],
-            "x86_64-linux-android": [
-              "default"
-            ]
-          }
-        },
+        "crate_features": [
+          "compiled_data",
+          "default"
+        ],
         "deps": [
           {
             "id": "icu_casemap_data 2.4.0",
@@ -24020,129 +24032,45 @@
     },
     "icu_normalizer 2.4.0": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "compiled_data"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "utf16_iter",
-              "utf8_iter"
-            ],
-            "aarch64-apple-ios": [
-              "utf16_iter",
-              "utf8_iter"
-            ],
-            "aarch64-apple-ios-sim": [
-              "utf16_iter",
-              "utf8_iter"
-            ],
-            "aarch64-linux-android": [
-              "utf16_iter",
-              "utf8_iter"
-            ],
-            "x86_64-linux-android": [
-              "utf16_iter",
-              "utf8_iter"
-            ]
+        "crate_features": [
+          "compiled_data",
+          "utf16_iter",
+          "utf8_iter"
+        ],
+        "deps": [
+          {
+            "id": "icu_collections 2.4.0",
+            "target": "icu_collections"
+          },
+          {
+            "id": "icu_normalizer_data 2.4.0",
+            "target": "icu_normalizer_data"
+          },
+          {
+            "id": "icu_provider 2.4.0",
+            "target": "icu_provider"
+          },
+          {
+            "id": "smallvec 1.15.1",
+            "target": "smallvec"
+          },
+          {
+            "id": "utf16_iter 1.1.0",
+            "target": "utf16_iter"
+          },
+          {
+            "id": "utf8_iter 1.0.4",
+            "target": "utf8_iter"
+          },
+          {
+            "id": "write16 1.0.0",
+            "target": "write16"
+          },
+          {
+            "id": "zerovec 0.11.9",
+            "target": "zerovec"
           }
-        },
-        "deps": {
-          "common": [
-            {
-              "id": "icu_collections 2.4.0",
-              "target": "icu_collections"
-            },
-            {
-              "id": "icu_normalizer_data 2.4.0",
-              "target": "icu_normalizer_data"
-            },
-            {
-              "id": "icu_provider 2.4.0",
-              "target": "icu_provider"
-            },
-            {
-              "id": "smallvec 1.15.1",
-              "target": "smallvec"
-            },
-            {
-              "id": "zerovec 0.11.9",
-              "target": "zerovec"
-            }
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              {
-                "id": "utf16_iter 1.1.0",
-                "target": "utf16_iter"
-              },
-              {
-                "id": "utf8_iter 1.0.4",
-                "target": "utf8_iter"
-              },
-              {
-                "id": "write16 1.0.0",
-                "target": "write16"
-              }
-            ],
-            "aarch64-apple-ios": [
-              {
-                "id": "utf16_iter 1.1.0",
-                "target": "utf16_iter"
-              },
-              {
-                "id": "utf8_iter 1.0.4",
-                "target": "utf8_iter"
-              },
-              {
-                "id": "write16 1.0.0",
-                "target": "write16"
-              }
-            ],
-            "aarch64-apple-ios-sim": [
-              {
-                "id": "utf16_iter 1.1.0",
-                "target": "utf16_iter"
-              },
-              {
-                "id": "utf8_iter 1.0.4",
-                "target": "utf8_iter"
-              },
-              {
-                "id": "write16 1.0.0",
-                "target": "write16"
-              }
-            ],
-            "aarch64-linux-android": [
-              {
-                "id": "utf16_iter 1.1.0",
-                "target": "utf16_iter"
-              },
-              {
-                "id": "utf8_iter 1.0.4",
-                "target": "utf8_iter"
-              },
-              {
-                "id": "write16 1.0.0",
-                "target": "write16"
-              }
-            ],
-            "x86_64-linux-android": [
-              {
-                "id": "utf16_iter 1.1.0",
-                "target": "utf16_iter"
-              },
-              {
-                "id": "utf8_iter 1.0.4",
-                "target": "utf8_iter"
-              },
-              {
-                "id": "write16 1.0.0",
-                "target": "write16"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2024"
       },
       "library_target_name": "icu_normalizer",
@@ -24357,33 +24285,11 @@
     },
     "icu_properties 2.4.0": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "compiled_data"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "alloc",
-              "unstable"
-            ],
-            "aarch64-apple-ios": [
-              "alloc",
-              "unstable"
-            ],
-            "aarch64-apple-ios-sim": [
-              "alloc",
-              "unstable"
-            ],
-            "aarch64-linux-android": [
-              "alloc",
-              "unstable"
-            ],
-            "x86_64-linux-android": [
-              "alloc",
-              "unstable"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "compiled_data",
+          "unstable"
+        ],
         "deps": [
           {
             "id": "icu_collections 2.4.0",
@@ -26348,11 +26254,7 @@
             "x86_64-unknown-linux-gnu": [
               "auxvec",
               "elf",
-              "errno",
-              "if_ether",
-              "net",
-              "netlink",
-              "xdp"
+              "errno"
             ]
           }
         },
@@ -28089,16 +27991,7 @@
     },
     "num 0.4.3": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "num-bigint",
-          "std"
-        ],
         "deps": [
-          {
-            "id": "num-bigint 0.4.8",
-            "target": "num_bigint"
-          },
           {
             "id": "num-complex 0.4.6",
             "target": "num_complex"
@@ -28149,28 +28042,10 @@
     },
     "num-bigint 0.4.8": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "std"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "default"
-            ],
-            "aarch64-apple-ios": [
-              "default"
-            ],
-            "aarch64-apple-ios-sim": [
-              "default"
-            ],
-            "aarch64-linux-android": [
-              "default"
-            ],
-            "x86_64-linux-android": [
-              "default"
-            ]
-          }
-        },
+        "crate_features": [
+          "default",
+          "std"
+        ],
         "deps": [
           {
             "id": "num-integer 0.1.46",
@@ -28290,9 +28165,6 @@
     },
     "num-complex 0.4.6": {
       "common_attrs": {
-        "crate_features": [
-          "std"
-        ],
         "deps": [
           {
             "id": "num-traits 0.2.19",
@@ -28440,15 +28312,6 @@
     },
     "num-iter 0.1.46": {
       "common_attrs": {
-        "crate_features": {
-          "common": [],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "i128",
-              "std"
-            ]
-          }
-        },
         "deps": [
           {
             "id": "num-integer 0.1.46",
@@ -28488,17 +28351,9 @@
     },
     "num-rational 0.4.2": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "num-bigint"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "num-bigint-std",
-              "std"
-            ]
-          }
-        },
+        "crate_features": [
+          "num-bigint"
+        ],
         "deps": [
           {
             "id": "num-bigint 0.4.8",
@@ -29990,7 +29845,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -30354,11 +30209,6 @@
     },
     "piper 0.2.5": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "futures-io",
-          "std"
-        ],
         "deps": [
           {
             "id": "atomic-waker 1.1.2",
@@ -30367,10 +30217,6 @@
           {
             "id": "fastrand 2.5.0",
             "target": "fastrand"
-          },
-          {
-            "id": "futures-io 0.3.34",
-            "target": "futures_io"
           }
         ],
         "edition": "2018"
@@ -30892,10 +30738,28 @@
     },
     "ppv-lite86 0.2.21": {
       "common_attrs": {
-        "crate_features": [
-          "simd",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "simd"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "std"
+            ],
+            "aarch64-apple-ios": [
+              "std"
+            ],
+            "aarch64-apple-ios-sim": [
+              "std"
+            ],
+            "aarch64-linux-android": [
+              "std"
+            ],
+            "x86_64-linux-android": [
+              "std"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "zerocopy 0.8.42",
@@ -31585,29 +31449,93 @@
     },
     "rand 0.8.7": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "getrandom",
-          "libc",
-          "rand_chacha",
-          "std",
-          "std_rng"
-        ],
-        "deps": [
-          {
-            "id": "libc 0.2.191",
-            "target": "libc"
-          },
-          {
-            "id": "rand_chacha 0.3.1",
-            "target": "rand_chacha"
-          },
-          {
-            "id": "rand_core 0.6.4",
-            "target": "rand_core"
+        "crate_features": {
+          "common": [
+            "rand_chacha",
+            "std_rng"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "default",
+              "getrandom",
+              "libc",
+              "std"
+            ],
+            "aarch64-apple-ios": [
+              "alloc",
+              "default",
+              "getrandom",
+              "libc",
+              "std"
+            ],
+            "aarch64-apple-ios-sim": [
+              "alloc",
+              "default",
+              "getrandom",
+              "libc",
+              "std"
+            ],
+            "aarch64-linux-android": [
+              "alloc",
+              "default",
+              "getrandom",
+              "libc",
+              "std"
+            ],
+            "x86_64-linux-android": [
+              "alloc",
+              "default",
+              "getrandom",
+              "libc",
+              "std"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "rand_chacha 0.3.1",
+              "target": "rand_chacha"
+            },
+            {
+              "id": "rand_core 0.6.4",
+              "target": "rand_core"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              }
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "rand",
@@ -31685,9 +31613,26 @@
     },
     "rand_chacha 0.3.1": {
       "common_attrs": {
-        "crate_features": [
-          "std"
-        ],
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "std"
+            ],
+            "aarch64-apple-ios": [
+              "std"
+            ],
+            "aarch64-apple-ios-sim": [
+              "std"
+            ],
+            "aarch64-linux-android": [
+              "std"
+            ],
+            "x86_64-linux-android": [
+              "std"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "ppv-lite86 0.2.21",
@@ -31798,17 +31743,71 @@
     },
     "rand_core 0.6.4": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "getrandom",
-          "std"
-        ],
-        "deps": [
-          {
-            "id": "getrandom 0.2.17",
-            "target": "getrandom"
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "getrandom",
+              "std"
+            ],
+            "aarch64-apple-ios": [
+              "alloc",
+              "getrandom",
+              "std"
+            ],
+            "aarch64-apple-ios-sim": [
+              "alloc",
+              "getrandom",
+              "std"
+            ],
+            "aarch64-linux-android": [
+              "alloc",
+              "getrandom",
+              "std"
+            ],
+            "x86_64-linux-android": [
+              "alloc",
+              "getrandom",
+              "std"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "getrandom 0.2.17",
+                "target": "getrandom"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "getrandom 0.2.17",
+                "target": "getrandom"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "getrandom 0.2.17",
+                "target": "getrandom"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "getrandom 0.2.17",
+                "target": "getrandom"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "getrandom 0.2.17",
+                "target": "getrandom"
+              }
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "rand_core",
@@ -32532,38 +32531,16 @@
     },
     "reqwest 0.13.5": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "__rustls",
-            "__rustls-aws-lc-rs",
-            "__tls",
-            "form",
-            "json",
-            "rustls"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "blocking",
-              "query"
-            ],
-            "aarch64-apple-ios": [
-              "blocking",
-              "query"
-            ],
-            "aarch64-apple-ios-sim": [
-              "blocking",
-              "query"
-            ],
-            "aarch64-linux-android": [
-              "blocking",
-              "query"
-            ],
-            "x86_64-linux-android": [
-              "blocking",
-              "query"
-            ]
-          }
-        },
+        "crate_features": [
+          "__rustls",
+          "__rustls-aws-lc-rs",
+          "__tls",
+          "blocking",
+          "form",
+          "json",
+          "query",
+          "rustls"
+        ],
         "deps": {
           "common": [
             {
@@ -32575,8 +32552,16 @@
               "target": "bytes"
             },
             {
+              "id": "futures-channel 0.3.34",
+              "target": "futures_channel"
+            },
+            {
               "id": "futures-core 0.3.34",
               "target": "futures_core"
+            },
+            {
+              "id": "futures-util 0.3.34",
+              "target": "futures_util"
             },
             {
               "id": "http 1.5.0",
@@ -32624,46 +32609,6 @@
             }
           ],
           "selects": {
-            "aarch64-apple-darwin": [
-              {
-                "id": "futures-channel 0.3.34",
-                "target": "futures_channel"
-              },
-              {
-                "id": "futures-util 0.3.34",
-                "target": "futures_util"
-              }
-            ],
-            "aarch64-apple-ios": [
-              {
-                "id": "futures-channel 0.3.34",
-                "target": "futures_channel"
-              },
-              {
-                "id": "futures-util 0.3.34",
-                "target": "futures_util"
-              }
-            ],
-            "aarch64-apple-ios-sim": [
-              {
-                "id": "futures-channel 0.3.34",
-                "target": "futures_channel"
-              },
-              {
-                "id": "futures-util 0.3.34",
-                "target": "futures_util"
-              }
-            ],
-            "aarch64-linux-android": [
-              {
-                "id": "futures-channel 0.3.34",
-                "target": "futures_channel"
-              },
-              {
-                "id": "futures-util 0.3.34",
-                "target": "futures_util"
-              }
-            ],
             "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))": [
               {
                 "id": "js-sys 0.3.91",
@@ -32726,16 +32671,6 @@
               {
                 "id": "tower-service 0.3.3",
                 "target": "tower_service"
-              }
-            ],
-            "x86_64-linux-android": [
-              {
-                "id": "futures-channel 0.3.34",
-                "target": "futures_channel"
-              },
-              {
-                "id": "futures-util 0.3.34",
-                "target": "futures_util"
               }
             ]
           }
@@ -33348,29 +33283,53 @@
             "ffi-sqlite-wasm-rs",
             "functions",
             "hashlink",
-            "hooks",
-            "limits",
-            "modern_sqlite",
-            "preupdate_hook",
-            "session",
-            "vtab",
-            "wal"
+            "modern_sqlite"
           ],
           "selects": {
             "aarch64-apple-darwin": [
-              "fallible_uint"
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
             ],
             "aarch64-apple-ios": [
-              "fallible_uint"
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
             ],
             "aarch64-apple-ios-sim": [
-              "fallible_uint"
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
             ],
             "aarch64-linux-android": [
-              "fallible_uint"
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
             ],
             "x86_64-linux-android": [
-              "fallible_uint"
+              "fallible_uint",
+              "hooks",
+              "limits",
+              "preupdate_hook",
+              "session",
+              "vtab",
+              "wal"
             ]
           }
         },
@@ -33500,23 +33459,14 @@
     "rustix 1.1.5": {
       "build_script_attrs": {},
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc",
-            "default",
-            "fs",
-            "process",
-            "std",
-            "time"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "event",
-              "net",
-              "pipe"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "default",
+          "fs",
+          "process",
+          "std",
+          "time"
+        ],
         "deps": {
           "common": [
             {
@@ -34384,18 +34334,7 @@
     },
     "secret-service 5.1.0": {
       "common_attrs": {
-        "crate_features": [
-          "crypto-rust"
-        ],
         "deps": [
-          {
-            "id": "aes 0.8.4",
-            "target": "aes"
-          },
-          {
-            "id": "cbc 0.1.2",
-            "target": "cbc"
-          },
           {
             "id": "futures-util 0.3.34",
             "target": "futures_util"
@@ -34409,10 +34348,6 @@
             "target": "getrandom"
           },
           {
-            "id": "hkdf 0.12.4",
-            "target": "hkdf"
-          },
-          {
             "id": "num 0.4.3",
             "target": "num"
           },
@@ -34423,10 +34358,6 @@
           {
             "id": "serde 1.0.230",
             "target": "serde"
-          },
-          {
-            "id": "sha2 0.10.9",
-            "target": "sha2"
           },
           {
             "id": "zbus 5.19.0",
@@ -35323,12 +35254,30 @@
     },
     "sha2 0.11.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "oid",
-          "zeroize"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "default",
+            "oid"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "zeroize"
+            ],
+            "aarch64-apple-ios": [
+              "zeroize"
+            ],
+            "aarch64-apple-ios-sim": [
+              "zeroize"
+            ],
+            "aarch64-linux-android": [
+              "zeroize"
+            ],
+            "x86_64-linux-android": [
+              "zeroize"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -35727,16 +35676,9 @@
     },
     "slab 0.4.12": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "std"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "default"
-            ]
-          }
-        },
+        "crate_features": [
+          "std"
+        ],
         "edition": "2018"
       },
       "library_target_name": "slab",
@@ -35766,24 +35708,31 @@
     "smallvec 1.15.1": {
       "common_attrs": {
         "crate_features": {
-          "common": [
-            "const_generics",
-            "const_new"
-          ],
+          "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              "const_generics",
+              "const_new",
               "union"
             ],
             "aarch64-apple-ios": [
+              "const_generics",
+              "const_new",
               "union"
             ],
             "aarch64-apple-ios-sim": [
+              "const_generics",
+              "const_new",
               "union"
             ],
             "aarch64-linux-android": [
+              "const_generics",
+              "const_new",
               "union"
             ],
             "x86_64-linux-android": [
+              "const_generics",
+              "const_new",
               "union"
             ]
           }
@@ -36344,7 +36293,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -36449,7 +36398,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -36496,7 +36445,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -36560,7 +36509,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -36721,12 +36670,38 @@
     },
     "subtle 2.6.1": {
       "common_attrs": {
-        "crate_features": [
-          "const-generics",
-          "default",
-          "i128",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "const-generics"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default",
+              "i128",
+              "std"
+            ],
+            "aarch64-apple-ios": [
+              "default",
+              "i128",
+              "std"
+            ],
+            "aarch64-apple-ios-sim": [
+              "default",
+              "i128",
+              "std"
+            ],
+            "aarch64-linux-android": [
+              "default",
+              "i128",
+              "std"
+            ],
+            "x86_64-linux-android": [
+              "default",
+              "i128",
+              "std"
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "subtle",
@@ -37598,54 +37573,6 @@
       ],
       "version": "0.2.27"
     },
-    "tiny-keccak 2.0.2": {
-      "build_script_attrs": {},
-      "common_attrs": {
-        "crate_features": [
-          "default",
-          "shake"
-        ],
-        "deps": [
-          {
-            "id": "crunchy 0.2.4",
-            "target": "crunchy"
-          }
-        ],
-        "edition": "2018",
-        "extra_deps": [
-          ":build_script_build"
-        ]
-      },
-      "library_target_name": "tiny_keccak",
-      "license": "CC0-1.0",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "CC0-1.0"
-      ],
-      "name": "tiny-keccak",
-      "package_url": "https://github.com/debris/tiny-keccak",
-      "repository": {
-        "Http": {
-          "sha256": "2c9d3793400a45f954c52e73d068316d76b6f4e36977e3fcebb13a2721e80237",
-          "url": "https://static.crates.io/crates/tiny-keccak/2.0.2/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "tiny_keccak",
-            "crate_root": "src/lib.rs"
-          }
-        },
-        {
-          "BuildScript": {
-            "crate_name": "build_script_build",
-            "crate_root": "build.rs"
-          }
-        }
-      ],
-      "version": "2.0.2"
-    },
     "tinystr 0.8.5": {
       "common_attrs": {
         "crate_features": [
@@ -37767,63 +37694,83 @@
           "common": [
             "bytes",
             "default",
-            "fs",
             "io-util",
-            "libc",
             "macros",
-            "mio",
-            "net",
             "rt",
-            "socket2",
             "sync",
             "time",
             "tokio-macros"
           ],
           "selects": {
             "aarch64-apple-darwin": [
+              "fs",
               "full",
               "io-std",
+              "libc",
+              "mio",
+              "net",
               "parking_lot",
               "process",
               "rt-multi-thread",
               "signal",
-              "signal-hook-registry"
+              "signal-hook-registry",
+              "socket2"
             ],
             "aarch64-apple-ios": [
+              "fs",
               "full",
               "io-std",
+              "libc",
+              "mio",
+              "net",
               "parking_lot",
               "process",
               "rt-multi-thread",
               "signal",
-              "signal-hook-registry"
+              "signal-hook-registry",
+              "socket2"
             ],
             "aarch64-apple-ios-sim": [
+              "fs",
               "full",
               "io-std",
+              "libc",
+              "mio",
+              "net",
               "parking_lot",
               "process",
               "rt-multi-thread",
               "signal",
-              "signal-hook-registry"
+              "signal-hook-registry",
+              "socket2"
             ],
             "aarch64-linux-android": [
+              "fs",
               "full",
               "io-std",
+              "libc",
+              "mio",
+              "net",
               "parking_lot",
               "process",
               "rt-multi-thread",
               "signal",
-              "signal-hook-registry"
+              "signal-hook-registry",
+              "socket2"
             ],
             "x86_64-linux-android": [
+              "fs",
               "full",
               "io-std",
+              "libc",
+              "mio",
+              "net",
               "parking_lot",
               "process",
               "rt-multi-thread",
               "signal",
-              "signal-hook-registry"
+              "signal-hook-registry",
+              "socket2"
             ]
           }
         },
@@ -37834,71 +37781,119 @@
               "target": "bytes"
             },
             {
-              "id": "libc 0.2.191",
-              "target": "libc"
-            },
-            {
-              "id": "mio 1.2.2",
-              "target": "mio"
-            },
-            {
               "id": "pin-project-lite 0.2.19",
               "target": "pin_project_lite"
-            },
-            {
-              "id": "socket2 0.6.3",
-              "target": "socket2"
             }
           ],
           "selects": {
             "aarch64-apple-darwin": [
               {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "mio 1.2.2",
+                "target": "mio"
+              },
+              {
                 "id": "parking_lot 0.12.5",
                 "target": "parking_lot"
               },
               {
                 "id": "signal-hook-registry 1.4.8",
                 "target": "signal_hook_registry"
+              },
+              {
+                "id": "socket2 0.6.3",
+                "target": "socket2"
               }
             ],
             "aarch64-apple-ios": [
               {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "mio 1.2.2",
+                "target": "mio"
+              },
+              {
                 "id": "parking_lot 0.12.5",
                 "target": "parking_lot"
               },
               {
                 "id": "signal-hook-registry 1.4.8",
                 "target": "signal_hook_registry"
+              },
+              {
+                "id": "socket2 0.6.3",
+                "target": "socket2"
               }
             ],
             "aarch64-apple-ios-sim": [
               {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "mio 1.2.2",
+                "target": "mio"
+              },
+              {
                 "id": "parking_lot 0.12.5",
                 "target": "parking_lot"
               },
               {
                 "id": "signal-hook-registry 1.4.8",
                 "target": "signal_hook_registry"
+              },
+              {
+                "id": "socket2 0.6.3",
+                "target": "socket2"
               }
             ],
             "aarch64-linux-android": [
               {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "mio 1.2.2",
+                "target": "mio"
+              },
+              {
                 "id": "parking_lot 0.12.5",
                 "target": "parking_lot"
               },
               {
                 "id": "signal-hook-registry 1.4.8",
                 "target": "signal_hook_registry"
+              },
+              {
+                "id": "socket2 0.6.3",
+                "target": "socket2"
               }
             ],
             "x86_64-linux-android": [
               {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "mio 1.2.2",
+                "target": "mio"
+              },
+              {
                 "id": "parking_lot 0.12.5",
                 "target": "parking_lot"
               },
               {
                 "id": "signal-hook-registry 1.4.8",
                 "target": "signal_hook_registry"
+              },
+              {
+                "id": "socket2 0.6.3",
+                "target": "socket2"
               }
             ]
           }
@@ -37982,35 +37977,13 @@
     },
     "tokio-rustls 0.26.4": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "aws-lc-rs",
-            "aws_lc_rs",
-            "tls12"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "default",
-              "logging"
-            ],
-            "aarch64-apple-ios": [
-              "default",
-              "logging"
-            ],
-            "aarch64-apple-ios-sim": [
-              "default",
-              "logging"
-            ],
-            "aarch64-linux-android": [
-              "default",
-              "logging"
-            ],
-            "x86_64-linux-android": [
-              "default",
-              "logging"
-            ]
-          }
-        },
+        "crate_features": [
+          "aws-lc-rs",
+          "aws_lc_rs",
+          "default",
+          "logging",
+          "tls12"
+        ],
         "deps": [
           {
             "id": "rustls 0.23.46",
@@ -38098,29 +38071,33 @@
       "common_attrs": {
         "crate_features": {
           "common": [
-            "default",
-            "io"
+            "default"
           ],
           "selects": {
             "aarch64-apple-darwin": [
               "codec",
               "futures-util",
+              "io",
               "rt"
             ],
             "aarch64-apple-ios": [
               "futures-util",
+              "io",
               "rt"
             ],
             "aarch64-apple-ios-sim": [
               "futures-util",
+              "io",
               "rt"
             ],
             "aarch64-linux-android": [
               "futures-util",
+              "io",
               "rt"
             ],
             "x86_64-linux-android": [
               "futures-util",
+              "io",
               "rt"
             ],
             "x86_64-unknown-linux-gnu": [
@@ -38438,35 +38415,17 @@
     },
     "tower 0.5.3": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "futures-core",
-            "futures-util",
-            "pin-project-lite",
-            "retry",
-            "sync_wrapper",
-            "timeout",
-            "tokio",
-            "util"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "make"
-            ],
-            "aarch64-apple-ios": [
-              "make"
-            ],
-            "aarch64-apple-ios-sim": [
-              "make"
-            ],
-            "aarch64-linux-android": [
-              "make"
-            ],
-            "x86_64-linux-android": [
-              "make"
-            ]
-          }
-        },
+        "crate_features": [
+          "futures-core",
+          "futures-util",
+          "make",
+          "pin-project-lite",
+          "retry",
+          "sync_wrapper",
+          "timeout",
+          "tokio",
+          "util"
+        ],
         "deps": [
           {
             "id": "futures-core 0.3.34",
@@ -40269,32 +40228,36 @@
           "common": [
             "default",
             "rng",
-            "serde",
             "std",
             "v4"
           ],
           "selects": {
             "aarch64-apple-darwin": [
+              "serde",
               "sha1",
               "v5",
               "v7"
             ],
             "aarch64-apple-ios": [
+              "serde",
               "sha1",
               "v5",
               "v7"
             ],
             "aarch64-apple-ios-sim": [
+              "serde",
               "sha1",
               "v5",
               "v7"
             ],
             "aarch64-linux-android": [
+              "serde",
               "sha1",
               "v5",
               "v7"
             ],
             "x86_64-linux-android": [
+              "serde",
               "sha1",
               "v5",
               "v7"
@@ -40306,14 +40269,14 @@
             {
               "id": "getrandom 0.4.3",
               "target": "getrandom"
-            },
-            {
-              "id": "serde_core 1.0.230",
-              "target": "serde_core"
             }
           ],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
               {
                 "id": "sha1_smol 1.0.1",
                 "target": "sha1_smol"
@@ -40321,11 +40284,19 @@
             ],
             "aarch64-apple-ios": [
               {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
+              {
                 "id": "sha1_smol 1.0.1",
                 "target": "sha1_smol"
               }
             ],
             "aarch64-apple-ios-sim": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
               {
                 "id": "sha1_smol 1.0.1",
                 "target": "sha1_smol"
@@ -40333,11 +40304,19 @@
             ],
             "aarch64-linux-android": [
               {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
+              {
                 "id": "sha1_smol 1.0.1",
                 "target": "sha1_smol"
               }
             ],
             "x86_64-linux-android": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
               {
                 "id": "sha1_smol 1.0.1",
                 "target": "sha1_smol"
@@ -41536,7 +41515,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -43124,63 +43103,16 @@
     },
     "writeable 0.6.4": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc"
-          ],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "either"
-            ],
-            "aarch64-apple-ios": [
-              "either"
-            ],
-            "aarch64-apple-ios-sim": [
-              "either"
-            ],
-            "aarch64-linux-android": [
-              "either"
-            ],
-            "x86_64-linux-android": [
-              "either"
-            ]
+        "crate_features": [
+          "alloc",
+          "either"
+        ],
+        "deps": [
+          {
+            "id": "either 1.15.0",
+            "target": "either"
           }
-        },
-        "deps": {
-          "common": [],
-          "selects": {
-            "aarch64-apple-darwin": [
-              {
-                "id": "either 1.15.0",
-                "target": "either"
-              }
-            ],
-            "aarch64-apple-ios": [
-              {
-                "id": "either 1.15.0",
-                "target": "either"
-              }
-            ],
-            "aarch64-apple-ios-sim": [
-              {
-                "id": "either 1.15.0",
-                "target": "either"
-              }
-            ],
-            "aarch64-linux-android": [
-              {
-                "id": "either 1.15.0",
-                "target": "either"
-              }
-            ],
-            "x86_64-linux-android": [
-              {
-                "id": "either 1.15.0",
-                "target": "either"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2021"
       },
       "library_target_name": "writeable",
@@ -43386,46 +43318,11 @@
     },
     "zbus 5.19.0": {
       "common_attrs": {
-        "crate_features": [
-          "async-executor",
-          "async-fs",
-          "async-io",
-          "async-lock",
-          "async-process",
-          "async-task",
-          "blocking",
-          "blocking-api",
-          "default"
-        ],
         "deps": {
           "common": [
             {
               "id": "async-broadcast 0.7.2",
               "target": "async_broadcast"
-            },
-            {
-              "id": "async-executor 1.14.1",
-              "target": "async_executor"
-            },
-            {
-              "id": "async-io 2.6.0",
-              "target": "async_io"
-            },
-            {
-              "id": "async-lock 3.4.2",
-              "target": "async_lock"
-            },
-            {
-              "id": "async-process 2.5.0",
-              "target": "async_process"
-            },
-            {
-              "id": "async-task 4.7.1",
-              "target": "async_task"
-            },
-            {
-              "id": "blocking 1.6.2",
-              "target": "blocking"
             },
             {
               "id": "enumflags2 0.7.12",
@@ -43557,9 +43454,6 @@
     },
     "zbus-secret-service-keyring-store 1.0.1": {
       "common_attrs": {
-        "crate_features": [
-          "crypto-rust"
-        ],
         "deps": [
           {
             "id": "keyring-core 1.0.1",
@@ -43603,10 +43497,6 @@
     },
     "zbus_macros 5.19.0": {
       "common_attrs": {
-        "crate_features": [
-          "blocking-api",
-          "default"
-        ],
         "deps": [
           {
             "id": "proc-macro-crate 3.5.0",
@@ -43930,17 +43820,64 @@
     },
     "zeroize 1.9.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "serde"
-        ],
-        "deps": [
-          {
-            "id": "serde 1.0.230",
-            "target": "serde"
+        "crate_features": {
+          "common": [
+            "alloc",
+            "default"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "serde"
+            ],
+            "aarch64-apple-ios": [
+              "serde"
+            ],
+            "aarch64-apple-ios-sim": [
+              "serde"
+            ],
+            "aarch64-linux-android": [
+              "serde"
+            ],
+            "x86_64-linux-android": [
+              "serde"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "serde 1.0.230",
+                "target": "serde"
+              }
+            ],
+            "aarch64-apple-ios": [
+              {
+                "id": "serde 1.0.230",
+                "target": "serde"
+              }
+            ],
+            "aarch64-apple-ios-sim": [
+              {
+                "id": "serde 1.0.230",
+                "target": "serde"
+              }
+            ],
+            "aarch64-linux-android": [
+              {
+                "id": "serde 1.0.230",
+                "target": "serde"
+              }
+            ],
+            "x86_64-linux-android": [
+              {
+                "id": "serde 1.0.230",
+                "target": "serde"
+              }
+            ]
+          }
+        },
         "edition": "2024"
       },
       "library_target_name": "zeroize",
@@ -44654,8 +44591,6 @@
     "combine 4.6.7",
     "const-oid 0.9.6",
     "const-oid 0.10.2",
-    "const-random 0.1.18",
-    "const-random-macro 0.1.16",
     "core-foundation 0.9.4",
     "core-foundation 0.10.1",
     "core-foundation-sys 0.8.7",
@@ -44683,7 +44618,6 @@
     "crc-catalog 2.4.0",
     "crc-fast 1.9.0",
     "crc32fast 1.5.0",
-    "crunchy 0.2.4",
     "crypto-common 0.1.7",
     "crypto-common 0.2.2",
     "ctr 0.9.2",
@@ -44992,7 +44926,6 @@
     "thread_local 1.1.9",
     "time 0.3.47",
     "time-core 0.1.8",
-    "tiny-keccak 2.0.2",
     "tinystr 0.8.5",
     "tinyvec 1.10.0",
     "tinyvec_macros 0.1.1",

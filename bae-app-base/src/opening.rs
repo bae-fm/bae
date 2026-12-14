@@ -252,6 +252,9 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
         // app packaged without coven's network library is: no retry or
         // setting fixes it.
         coven::CovenError::NetworkWatch(_) => BootstrapError::Internal(detail),
+        // The app's binary has no build id for coven to read: its packaging,
+        // which no retry or setting fixes.
+        coven::CovenError::BuildIdentity(_) => BootstrapError::Internal(detail),
         _ => BootstrapError::of_step(category, detail),
     }
 }

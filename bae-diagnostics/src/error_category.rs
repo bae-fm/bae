@@ -278,10 +278,15 @@ pub fn creation_category(error: &coven::StoreCreationError) -> C {
     match error {
         E::Store(coven::CovenError::Key(error))
         | E::Identity(coven::IdentityError::Custody(error)) => key_category(error),
-        // The platform refused coven's watch of the network: the app's
-        // packaging or the platform, which the person can't fix; or coven's
-        // work panicked, a bug.
-        E::Store(coven::CovenError::NetworkWatch(_) | coven::CovenError::Bug(_)) => C::Internal,
+        // The platform refused coven's watch of the network, or the app's
+        // binary has no build id for coven to read: the app's packaging or
+        // the platform, which the person can't fix; or coven's work
+        // panicked, a bug.
+        E::Store(
+            coven::CovenError::NetworkWatch(_)
+            | coven::CovenError::BuildIdentity(_)
+            | coven::CovenError::Bug(_),
+        ) => C::Internal,
         E::Store(coven::CovenError::DeviceLocked { .. }) | E::DeviceLocked { .. } => {
             // bae chooses no file protection class, so coven can't find the
             // device lock keeping a store's files closed: a DeviceLocked means
@@ -338,10 +343,15 @@ pub fn bootstrap_category(error: &coven::BootstrapError) -> C {
         // keeps the restore, which only finishing goes on with.
         E::RestoreRegistered => C::RestoreRegistered,
         E::Store(coven::CovenError::Key(error)) | E::SecureStorage(error) => key_category(error),
-        // The platform refused coven's watch of the network: the app's
-        // packaging or the platform, which the person can't fix; or coven's
-        // work panicked, a bug.
-        E::Store(coven::CovenError::NetworkWatch(_) | coven::CovenError::Bug(_)) => C::Internal,
+        // The platform refused coven's watch of the network, or the app's
+        // binary has no build id for coven to read: the app's packaging or
+        // the platform, which the person can't fix; or coven's work
+        // panicked, a bug.
+        E::Store(
+            coven::CovenError::NetworkWatch(_)
+            | coven::CovenError::BuildIdentity(_)
+            | coven::CovenError::Bug(_),
+        ) => C::Internal,
         E::Store(coven::CovenError::DeviceLocked { .. }) | E::DeviceLocked { .. } => {
             // bae chooses no file protection class, so coven can't find the
             // device lock keeping a store's files closed: a DeviceLocked means
@@ -471,6 +481,9 @@ fn write_category(error: &coven::CovenError) -> C {
         // Only opening watches the network, and a watch the platform
         // refuses is the app's packaging or the platform's fault.
         E::NetworkWatch(_) => C::Internal,
+        // Only opening reads coven's build, and a binary linked without a
+        // build id is the app's packaging.
+        E::BuildIdentity(_) => C::Internal,
         // bae chooses no file protection class, so coven can't find the
         // device lock keeping a store's files closed: a DeviceLocked means
         // coven or bae went wrong.

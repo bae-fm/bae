@@ -144,6 +144,17 @@ fn every_other_keyring_failure_still_reads_as_config() {
     assert!(matches!(classify_key_state_error(error), BootstrapError::Config(_)));
 }
 
+/// A binary with no build id for coven to read opens no store: the app's
+/// packaging, which no retry or setting fixes.
+#[test]
+fn a_binary_without_a_build_id_fails_to_open_as_internal() {
+    let error = bae_store::DbError::from(coven::CovenError::BuildIdentity(
+        coven::BuildIdentityError::NoIdentifier,
+    ));
+
+    assert!(matches!(super::classify_open_error(error), BootstrapError::Internal(_)));
+}
+
 /// A store this device is removing doesn't open, and the bootstrap says its
 /// removal didn't finish.
 #[test]

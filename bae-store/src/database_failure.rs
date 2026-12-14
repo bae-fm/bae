@@ -239,7 +239,8 @@ impl FailedDatabaseCall for coven::CovenError {
             | E::DeviceLocked { .. }
             | E::Shutdown(_)
             | E::Bug(_)
-            | E::NetworkWatch(_) => DatabaseFailure::Refused,
+            | E::NetworkWatch(_)
+            | E::BuildIdentity(_) => DatabaseFailure::Refused,
         }
     }
 }

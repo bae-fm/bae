@@ -563,6 +563,22 @@ fn a_refused_kept_sign_in_says_which_provider_signed_this_device_out() {
     assert_eq!(bootstrap_category(&cancelled), UiErrorCategory::Credentials);
 }
 
+/// A binary linked without a build id can't open a store: the app's
+/// packaging, which the person can't fix, so creating or joining a library
+/// fails as an internal error.
+#[test]
+fn a_binary_without_a_build_id_fails_creation_and_joining_as_internal() {
+    let missing = || coven::CovenError::BuildIdentity(coven::BuildIdentityError::NoIdentifier);
+    assert_eq!(
+        creation_category(&coven::StoreCreationError::Store(missing())),
+        UiErrorCategory::Internal
+    );
+    assert_eq!(
+        bootstrap_category(&coven::BootstrapError::Store(missing())),
+        UiErrorCategory::Internal
+    );
+}
+
 /// An unfinished join or restore whose saved settings can't be read fails the
 /// listing of them naming its library, so the app can offer to discard it.
 #[test]

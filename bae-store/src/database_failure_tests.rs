@@ -28,6 +28,14 @@ fn the_refusals_coven_added_are_classed() {
     assert_eq!(unrecorded.database_failure(), DatabaseFailure::Damaged);
 }
 
+/// A binary with no build id for coven to read opens no store, which no
+/// retry changes.
+#[test]
+fn a_binary_without_a_build_id_is_refused() {
+    let missing = coven::CovenError::BuildIdentity(coven::BuildIdentityError::NoIdentifier);
+    assert_eq!(missing.database_failure(), DatabaseFailure::Refused);
+}
+
 /// A handle that takes no calls until reopened refuses, unless damage is
 /// what stopped it.
 #[test]
