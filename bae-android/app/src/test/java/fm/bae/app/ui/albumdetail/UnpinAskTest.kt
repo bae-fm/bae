@@ -128,18 +128,6 @@ class UnpinAskTest {
     private class RecordingHandle(
         val calls: MutableList<String> = mutableListOf(),
     ) : FakeAppHandle(settings = RecordingSettings(calls)) {
-        override suspend fun unpinReleases(releaseIds: List<String>) {
-            calls.add("unpin ${releaseIds.joinToString()}")
-        }
-    }
-
-    private class RecordingSettings(
-        private val calls: MutableList<String>,
-    ) : FakeSettings() {
-        override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
-            calls.add("ask $enabled")
-        }
-
         private val area =
             object : FakeTransfers() {
                 override suspend fun unpinReleases(releaseIds: List<String>) {
@@ -148,5 +136,13 @@ class UnpinAskTest {
             }
 
         override fun transfers() = area
+    }
+
+    private class RecordingSettings(
+        private val calls: MutableList<String>,
+    ) : FakeSettings() {
+        override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
+            calls.add("ask $enabled")
+        }
     }
 }

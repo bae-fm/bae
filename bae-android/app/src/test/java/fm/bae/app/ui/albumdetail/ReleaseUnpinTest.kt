@@ -90,9 +90,14 @@ class ReleaseUnpinTest {
         settingFailure: BridgeException? = null,
         val calls: MutableList<String> = mutableListOf(),
     ) : FakeAppHandle(settings = RecordingSettings(calls, settingFailure)) {
-        override suspend fun unpinReleases(releaseIds: List<String>) {
-            calls.add("unpin ${releaseIds.joinToString()}")
-        }
+        private val area =
+            object : FakeTransfers() {
+                override suspend fun unpinReleases(releaseIds: List<String>) {
+                    calls.add("unpin ${releaseIds.joinToString()}")
+                }
+            }
+
+        override fun transfers() = area
     }
 
     private class RecordingSettings(
@@ -103,14 +108,5 @@ class ReleaseUnpinTest {
             calls.add("ask $enabled")
             settingFailure?.let { throw it }
         }
-
-        private val area =
-            object : FakeTransfers() {
-                override suspend fun unpinReleases(releaseIds: List<String>) {
-                    calls.add("unpin ${releaseIds.joinToString()}")
-                }
-            }
-
-        override fun transfers() = area
     }
 }
