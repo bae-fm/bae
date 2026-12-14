@@ -7,7 +7,6 @@ bae_swift_library(
         "MacReleaseCell.swift",
         "MacStorageCell.swift",
         "MacStorageChip.swift",
-        "StorageHeaderCell.swift",
         "StorageListCell.swift",
         "StorageProgressChip.swift",
         "StorageTableColumn.swift",

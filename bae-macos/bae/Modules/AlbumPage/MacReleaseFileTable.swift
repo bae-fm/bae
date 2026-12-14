@@ -53,6 +53,7 @@ struct MacReleaseFileTable: NSViewRepresentable {
         for column in Column.inDisplayOrder {
             table.addTableColumn(column.makeTableColumn())
         }
+        table.headerView = MacTableHeader()
         return table.themedScrollView()
     }
 
@@ -109,13 +110,9 @@ struct MacReleaseFileTable: NSViewRepresentable {
             let column = NSTableColumn(
                 identifier: NSUserInterfaceItemIdentifier(key)
             )
-            column.headerCell.attributedStringValue = NSAttributedString(
-                string: title,
-                attributes: [
-                    .font: ThemeText.detail.nsFont,
-                    .foregroundColor: NSColor(Theme.textSecondary),
-                ]
-            )
+            let headerCell = MacTableHeaderCell(textCell: title)
+            headerCell.sortKey = key
+            column.headerCell = headerCell
             column.isEditable = false
             column.minWidth = width
             column.width = width

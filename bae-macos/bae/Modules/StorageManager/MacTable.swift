@@ -102,7 +102,7 @@ struct MacTable: NSViewRepresentable {
                 identifier: NSUserInterfaceItemIdentifier(column.rawValue)
             )
             tableColumn.title = column.title
-            let headerCell = StorageHeaderCell(textCell: column.title)
+            let headerCell = MacTableHeaderCell(textCell: column.title)
             headerCell.alignment =
                 cellAlignment(column) == .trailing ? .right : .left
             headerCell.sortKey = column.rawValue
@@ -678,29 +678,8 @@ final class StorageTable: HeaderFirstTableView {
 }
 
 /// The storage table's header, whose right click opens bae's columns menu.
-final class StorageTableHeader: NSTableHeaderView {
+final class StorageTableHeader: MacTableHeader {
     weak var menus: MacTable.Coordinator?
-
-    /// The columns' own headers over the table's surface, with a hairline
-    /// under them, and none of AppKit's header fill.
-    override func draw(_ dirtyRect: NSRect) {
-        guard let table = tableView else { return }
-        for (index, column) in table.tableColumns.enumerated()
-        where !column.isHidden {
-            column.headerCell.draw(
-                withFrame: headerRect(ofColumn: index),
-                in: self
-            )
-        }
-        NSColor(Theme.hairline).setFill()
-        NSRect(
-            x: bounds.minX,
-            y: bounds.maxY - ThemeSpace.hairline,
-            width: bounds.width,
-            height: ThemeSpace.hairline
-        )
-        .fill()
-    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         menus?.showColumnsMenu(in: self)

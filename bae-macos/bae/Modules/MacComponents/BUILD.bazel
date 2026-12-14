@@ -80,6 +80,7 @@ bae_swift_library(
         "MacSiteLinks.swift",
         "MacStep.swift",
         "MacStepper.swift",
+        "MacTableHeader.swift",
         "MacTextField.swift",
         "MacThumbnailStrip.swift",
         "MacToken.swift",

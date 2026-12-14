@@ -2,11 +2,11 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// A column header of the storage table as the board draws it: the title in
-/// the detail text and secondary colour, the sort's chevron after it, a
-/// hairline between columns, and no fill of AppKit's own. A column at the
-/// right packs the title and the chevron against its right edge.
-public final class StorageHeaderCell: NSTableHeaderCell {
+/// A column header of a table as the boards draw it: the title in the detail
+/// text and secondary colour, the sort's chevron after it, a hairline between
+/// columns, and no fill of AppKit's own. A column at the right packs the title
+/// and the chevron against its right edge.
+public final class MacTableHeaderCell: NSTableHeaderCell {
     /// The header's text is this far in from its column's edge, or from the
     /// hairline at that edge.
     private static let padding = ThemeSpace.compact
@@ -128,5 +128,29 @@ extension NSImage {
             rect.fill(using: .sourceAtop)
             return true
         }
+    }
+}
+
+/// A table's header as the boards draw it: the columns' own headers, each a
+/// `MacTableHeaderCell`, over the table's surface, with a hairline under them,
+/// and none of AppKit's header fill.
+open class MacTableHeader: NSTableHeaderView {
+    open override func draw(_ dirtyRect: NSRect) {
+        guard let table = tableView else { return }
+        for (index, column) in table.tableColumns.enumerated()
+        where !column.isHidden {
+            column.headerCell.draw(
+                withFrame: headerRect(ofColumn: index),
+                in: self
+            )
+        }
+        NSColor(Theme.hairline).setFill()
+        NSRect(
+            x: bounds.minX,
+            y: bounds.maxY - ThemeSpace.hairline,
+            width: bounds.width,
+            height: ThemeSpace.hairline
+        )
+        .fill()
     }
 }
