@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use bae_bridge_shared::BridgeError;
 
-use crate::screens::{storage_setup_run, StorageSetupSteps};
+use crate::screens::{storage_setup_run, StorageSetupFeed};
 use crate::{BridgeSaveSyncConfig, BridgeStorageSetup, BridgeStorageSetupRun, BridgeSync};
 
 #[uniffi::export]
@@ -86,7 +86,7 @@ forward! { BridgeSync: async this => {
     /// Set S3 up as the library's storage, each step coven runs written into
     /// `setup`'s stream when the app shows the setup.
     fn save_sync_config(config_data: BridgeSaveSyncConfig, setup: Option<Arc<BridgeStorageSetupRun>>) -> BridgeStorageSetup {
-        let steps = StorageSetupSteps::new(setup);
+        let steps = StorageSetupFeed::new(setup).steps();
         this.save_storage(config_data, &|progress| steps.storage(progress)).await
     }
 } }
@@ -95,7 +95,7 @@ forward! {
     #[cfg(feature = "cloudkit")]
     BridgeSync: async this => {
         fn use_cloudkit(setup: Option<Arc<BridgeStorageSetupRun>>) -> crate::BridgeStorageSetup {
-            let steps = StorageSetupSteps::new(setup);
+            let steps = StorageSetupFeed::new(setup).steps();
             Ok(crate::BridgeStorageSetup::from_core(this.use_cloudkit_storage(&|progress| steps.storage(progress)).await?))
         }
     }
@@ -107,11 +107,11 @@ forward! {
             Ok(this.library.sync_status().sign_in(provider.into_core()).await.map_err(bae_app_base::LibraryError::from)?)
         }
         fn sign_in_again(setup: Option<Arc<BridgeStorageSetupRun>>) -> crate::BridgeStorageSetup {
-            let steps = StorageSetupSteps::new(setup);
+            let steps = StorageSetupFeed::new(setup).steps();
             Ok(crate::BridgeStorageSetup::from_core(this.sign_in_again_storage(&|progress| steps.storage(progress)).await?))
         }
         fn setup_oauth_storage(location: bae_bridge_shared::BridgeStorageLocation, setup: Option<Arc<BridgeStorageSetupRun>>) -> crate::BridgeStorageSetup {
-            let steps = StorageSetupSteps::new(setup);
+            let steps = StorageSetupFeed::new(setup).steps();
             Ok(crate::BridgeStorageSetup::from_core(this.set_up_oauth(location.into_core()?, &|progress| steps.storage(progress)).await?))
         }
         fn onedrive_root() -> crate::BridgeStorageFolder {

@@ -18,7 +18,7 @@ fn a_storage_setup_s_finishing_is_pulled_as_it_changes() {
         bae_diagnostics::Diagnostics::noop(),
     ));
     let finishing = setup.subscribe_storage_finishing();
-    let steps = StorageSetupSteps::new(Some(setup.clone()));
+    let steps = StorageSetupFeed::new(Some(setup.clone())).steps();
     let next = || {
         runtime.block_on(async {
             tokio::time::timeout(HANG_GUARD, finishing.clone().next())

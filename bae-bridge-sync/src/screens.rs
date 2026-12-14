@@ -150,33 +150,36 @@ impl BridgeStorageSetupRun {
     }
 }
 
-/// A storage setup call's writing of its steps. A call the app doesn't show
-/// writes nowhere. Dropping it, as the call ends, empties the stream.
+/// The storage setup call the app shows, if it shows one: what the app passed
+/// to the call.
+pub(crate) struct StorageSetupFeed(Option<Arc<BridgeStorageSetupRun>>);
+
+impl StorageSetupFeed {
+    /// The feed of the object the app passed, or the empty feed.
+    pub(crate) fn new(shown: Option<Arc<BridgeStorageSetupRun>>) -> Self {
+        Self(shown)
+    }
+
+    /// Where the call writes its steps; dropping it, as the call ends,
+    /// empties the stream. A call the app doesn't show writes nowhere.
+    pub(crate) fn steps(&self) -> StorageSetupSteps {
+        StorageSetupSteps {
+            shown: self.0.as_ref().map(|run| (run.steps.writer(), run.finishing.writer())),
+            #[cfg(test)]
+            written: self.0.as_ref().map(|run| run.written.clone()).unwrap_or_default(),
+        }
+    }
+}
+
+/// A storage setup call's writing of its steps.
 pub(crate) struct StorageSetupSteps {
-    shown: Option<ShownStorageSetup>,
+    /// The shown run's stream and where it says whether the setup is finishing.
+    shown: Option<(ProgressWriter<BridgeStorageSetupProgress>, SetupStateWriter<bool>)>,
     #[cfg(test)]
     written: Arc<Mutex<Vec<Option<BridgeStorageSetupProgress>>>>,
 }
 
-/// Where the call writes for the run the app shows.
-struct ShownStorageSetup {
-    steps: ProgressWriter<BridgeStorageSetupProgress>,
-    finishing: SetupStateWriter<bool>,
-}
-
 impl StorageSetupSteps {
-    /// The writing of `shown`, the object the app passed to the call.
-    pub(crate) fn new(shown: Option<Arc<BridgeStorageSetupRun>>) -> Self {
-        Self {
-            #[cfg(test)]
-            written: shown.as_ref().map(|run| run.written.clone()).unwrap_or_default(),
-            shown: shown.map(|run| ShownStorageSetup {
-                steps: run.steps.writer(),
-                finishing: run.finishing.writer(),
-            }),
-        }
-    }
-
     /// How far the setup has come, as coven reports it, and whether the step
     /// it runs is past its point of no return: a change of that wakes its
     /// subscriptions, and each step's counts go to the stream.
@@ -185,9 +188,9 @@ impl StorageSetupSteps {
         let progress = BridgeStorageSetupProgress::from_core(progress);
         #[cfg(test)]
         self.written.lock().unwrap().push(Some(progress.clone()));
-        if let Some(shown) = &self.shown {
-            shown.finishing.say(finishing);
-            shown.steps.set(progress);
+        if let Some((steps, finishing_states)) = &self.shown {
+            finishing_states.say(finishing);
+            steps.set(progress);
         }
     }
 }

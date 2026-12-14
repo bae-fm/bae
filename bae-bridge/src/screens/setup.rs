@@ -133,26 +133,17 @@ impl SetupFeed {
         SetupSteps {
             #[cfg(test)]
             written: self.0.as_ref().map(|setup| setup.written.clone()).unwrap_or_default(),
-            shown: self.0.as_ref().map(|setup| ShownSetup {
-                steps: setup.steps.writer(),
-                states: setup.states.writer(),
-            }),
+            shown: self.0.as_ref().map(|setup| (setup.steps.writer(), setup.states.writer())),
         }
     }
 }
 
 /// A setup call's writing of its stream.
 pub(crate) struct SetupSteps {
-    shown: Option<ShownSetup>,
+    /// The shown setup's stream and where the call says where it stands.
+    shown: Option<(ProgressWriter<BridgeFastValue>, SetupStateWriter<BridgeBootstrapState>)>,
     #[cfg(test)]
     written: Arc<Mutex<Vec<Option<BridgeFastValue>>>>,
-}
-
-/// Where the call writes for the setup the app shows.
-struct ShownSetup {
-    steps: ProgressWriter<BridgeFastValue>,
-    /// Where the call says where it stands.
-    states: SetupStateWriter<BridgeBootstrapState>,
 }
 
 impl SetupSteps {
@@ -184,8 +175,8 @@ impl SetupSteps {
     /// between counted steps.
     pub(crate) fn bootstrap(&self, status: coven::BootstrapStatus, cancellable: bool) {
         let (status, step) = BridgeBootstrapStatus::from_core(status);
-        if let Some(shown) = &self.shown {
-            shown.states.say(BridgeBootstrapState { status, cancellable });
+        if let Some((_, states)) = &self.shown {
+            states.say(BridgeBootstrapState { status, cancellable });
         }
         match step {
             Some(step) => self.set(BridgeFastValue::BootstrapStep { step }),
@@ -196,15 +187,15 @@ impl SetupSteps {
     fn set(&self, value: BridgeFastValue) {
         #[cfg(test)]
         self.written.lock().unwrap().push(Some(value.clone()));
-        if let Some(shown) = &self.shown {
-            shown.steps.set(value);
+        if let Some((steps, _)) = &self.shown {
+            steps.set(value);
         }
     }
 
     /// The stream holds nothing until the next step that counts.
     fn clear(&self) {
-        if let Some(shown) = &self.shown {
-            shown.steps.clear();
+        if let Some((steps, _)) = &self.shown {
+            steps.clear();
         }
     }
 }

@@ -220,6 +220,7 @@ non_owner_types = [
     # app's object, held for the one call, and the call's writer made from it.
     "bae_bridge::screens::closing::ClosingFeed",
     "bae_bridge::screens::setup::SetupFeed",
+    "bae_bridge_sync::screens::StorageSetupFeed",
     # What a running picture job and a volume's reads hold behind the lock
     # of the owner that holds them, and what a source reads its picture from
     # while libvips owns the source.
@@ -655,6 +656,8 @@ task_types = [
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"
 # Where one setup call writes its steps, the same way.
 "bae_bridge::screens::setup::SetupSteps" = "bae_bridge::screens::setup::SetupFeed"
+# Where one storage setup call writes its steps, the same way.
+"bae_bridge_sync::screens::StorageSetupSteps" = "bae_bridge_sync::screens::StorageSetupFeed"
 # Where one call writes how far it has got: the send end of the progress
 # stream the app last took.
 "bae_bridge_shared::fast_value_stream::ProgressWriter" = "bae_bridge_shared::fast_value_stream::ProgressStream"
