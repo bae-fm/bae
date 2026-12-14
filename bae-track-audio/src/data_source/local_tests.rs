@@ -292,6 +292,50 @@ async fn cancelling_a_local_buffer_closes_its_file_while_the_buffer_lives() {
     drop(buffer);
 }
 
+/// A fill stopped while its file is being read ends only once that read has
+/// let the file go: dropping the fetch doesn't stop the blocking thread that
+/// reads for it.
+#[test]
+fn a_local_fill_stopped_mid_read_ends_with_its_file_closed() {
+    // One blocking thread, which the test occupies, so the fill's read stays
+    // in flight for as long as the test wants.
+    let runtime =
+        tokio::runtime::Builder::new_current_thread().max_blocking_threads(1).build().unwrap();
+    runtime.block_on(async {
+        let dir = bae_util::test_files::TestFolder::new();
+        let path = dir.write("track.flac", vec![7u8; 1024]);
+        let reader = local_reader(&path, bae_util::test_files::lease()).await;
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        bae_diagnostics::Diagnostics::noop().blocking_unawaited("occupy the pool", move || {
+            released.recv().expect("the test lets the thread go");
+        });
+        let buffer = create_sparse_buffer(1024);
+        buffer.hint_window(0, 1024);
+        let fill = reader.start_reading(buffer.clone(), Box::new(|_| {}));
+        // The fill runs until it waits on its read.
+        tokio::task::yield_now().await;
+
+        buffer.cancel();
+        let ended = fill.ended();
+        tokio::pin!(ended);
+        // Turns enough for a fill that leaves its read behind to end.
+        let turns = async {
+            for _ in 0..8 {
+                tokio::task::yield_now().await;
+            }
+        };
+        tokio::select! {
+            biased;
+            () = &mut ended => panic!("the fill ended while a read still had its file open"),
+            () = turns => {}
+        }
+
+        release.send(()).unwrap();
+        ended.await;
+        coven::assert_no_open_files_under(dir.path());
+    });
+}
+
 /// A local reader's file holds one place of its lease from the open, through
 /// the fill's reads, until the fill ends and the file closes.
 #[tokio::test]

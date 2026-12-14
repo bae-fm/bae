@@ -2,6 +2,7 @@
 
 use super::*;
 use coven::LeasedFile;
+use tracing::warn;
 
 /// Reads a file its caller opened: a file being previewed, or an import's
 /// sources before they are the library's. The fill holds the open file, and
@@ -36,7 +37,7 @@ impl AudioDataReader for LocalReader {
         let fill_buffer = buffer.clone();
 
         spawn_fill(diagnostics, &buffer, on_error, async move {
-            use tokio::io::{AsyncReadExt, AsyncSeekExt};
+            use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
             let file = opened.map_err(|e| {
                 FillFailure::Open(TrackReadError::io(
@@ -48,7 +49,7 @@ impl AudioDataReader for LocalReader {
             // turn, so the lock is never actually contended.
             let file = tokio::sync::Mutex::new(file);
 
-            fill_buffer
+            let filled = fill_buffer
                 .fill_on_demand(|src_off, len| {
                     let file = &file;
                     let path = &path;
@@ -74,7 +75,15 @@ impl AudioDataReader for LocalReader {
                     }
                 })
                 .await
-                .map_err(FillFailure::Read)
+                .map_err(FillFailure::Read);
+            // A stop drops the fetch in flight, but the blocking thread that
+            // seeks or reads for it keeps the file open until it returns. A
+            // flush waits for that thread, so the fill ends with the file
+            // closed.
+            if let Err(error) = file.lock().await.flush().await {
+                warn!("the read in flight of {} didn't finish: {error}", path.display());
+            }
+            filled
         })
     }
 }
