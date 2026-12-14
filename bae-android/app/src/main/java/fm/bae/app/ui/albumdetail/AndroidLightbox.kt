@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -371,7 +372,7 @@ private fun GalleryImage(
     turn: () -> BridgePictureTurn,
 ) {
     val store = LocalImageStore.current
-    val imageTurn = rememberImageTurn(content, turn())
+    val imageTurn = rememberImageTurn(content, turn)
     BoxWithConstraints(Modifier.fillMaxSize().countsLayout("GalleryImage"), contentAlignment = Alignment.Center) {
         val fitSize = DecodeSize.FitTo(maxOf(constraints.maxWidth, constraints.maxHeight))
         var fitted by remember(content, fitSize) { mutableStateOf(store.cachedImage(content, fitSize)) }
@@ -434,14 +435,18 @@ private fun GalleryImage(
     }
 }
 
-/** What the load of [content] asks, which follows [turn] while it runs. */
+/**
+ * What the load of [content] asks, which follows [turn] while it runs. [turn] is read beside composition, so turning
+ * the page composes neither picture again.
+ */
 @Composable
 private fun rememberImageTurn(
     content: ImageContent,
-    turn: BridgePictureTurn,
+    turn: () -> BridgePictureTurn,
 ): ImageTurn {
-    val imageTurn = remember(content) { ImageTurn(turn) }
-    SideEffect { imageTurn.asked = turn }
+    val imageTurn = remember(content) { ImageTurn(Snapshot.withoutReadObservation { turn() }) }
+    val latest by rememberUpdatedState(turn)
+    LaunchedEffect(imageTurn) { snapshotFlow { latest() }.collect { imageTurn.asked = it } }
     return imageTurn
 }
 
