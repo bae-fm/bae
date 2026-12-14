@@ -332,7 +332,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "6e110b88528becc6d981c9ce07be729c85d57064",
+    commit = "c2f57feb3e2d5646f499424c8fec762f056185f0",
     patch_strip = 1,
     patches = ["//bazel/patches:coven-member-rustc-flags.patch"],
     remote = "https://github.com/bae-fm/coven",
@@ -385,7 +385,7 @@ include("//bazel:crates.MODULE.bazel")
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
 # coven-sync draws a random build id as it compiles (const_random!, for
-# PendingRecord::BUILD), so a run for its .rmeta and a run for its .rlib would
+# coven_sync::BUILD), so a run for its .rmeta and a run for its .rlib would
 # give the crate two hashes, and no crate above it would link. It compiles once.
 crate.annotation(
     crate = "coven-sync",
