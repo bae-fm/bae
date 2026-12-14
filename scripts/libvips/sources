@@ -1,0 +1,12 @@
+# The downloads of scripts/build-libvips.sh, besides the wraps of
+# deps/subprojects, one a line: NAME FILE SHA256 URL. bazel/deps/dists.bzl
+# downloads the same files for Android's build in Bazel.
+meson meson-1.12.1.tar.gz ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743 https://github.com/mesonbuild/meson/releases/download/1.12.1/meson-1.12.1.tar.gz
+pkgconf pkgconf-2.5.1.tar.xz cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243 https://distfiles.ariadne.space/pkgconf/pkgconf-2.5.1.tar.xz
+ninja-mac ninja-mac-1.13.2.zip c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip
+ninja-linux ninja-linux-1.13.2.zip 5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6 https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip
+ninja-linux-aarch64 ninja-linux-aarch64-1.13.2.zip fd2cacc8050a7f12a16a2e48f9e06fca5c14fc4c2bee2babb67b58be17a607fc https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux-aarch64.zip
+ninja-winarm64 ninja-winarm64-1.13.2.zip e52f0bdef9dfb1003229dbd6508a508c4073fd017247002adc66e5e806cb0391 https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-winarm64.zip
+ninja-win ninja-win-1.13.2.zip 07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65 https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip
+vips vips-8.18.7.tar.xz 5baaead3b0bb20ffdb9e9ff09aa9fda08620923df77b63b436654cb5e0b3bf94 https://github.com/libvips/libvips/releases/download/v8.18.7/vips-8.18.7.tar.xz
+libiconv libiconv-1.18.tar.gz 3b08f5f4f9b4eb82f151a7040bfd6fe6c6fb922efe4b1659c66ea933276965e8 https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.18.tar.gz

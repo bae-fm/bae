@@ -3,12 +3,60 @@
 # them as data.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
+load(":android_dists.bzl", "android_dist", "android_ffmpeg", "android_libvips")
+
+exports_files([
+    "android_env.sh",
+    "android_ffmpeg.sh",
+    "android_libvips.sh",
+])
+
+# Android's FFmpeg and libvips, built from source (android_dists.bzl). Each
+# action compiles on every core it is given.
+android_ffmpeg(
+    name = "ffmpeg_android_build",
+    exec_properties = {"cpu_count": "4"},
+    tags = ["manual"],
+)
+
+[
+    android_libvips(
+        name = "libvips_android_%s_build" % abi,
+        abi = abi,
+        exec_properties = {"cpu_count": "4"},
+        tags = ["manual"],
+    )
+    for abi in [
+        "aarch64",
+        "x86_64",
+    ]
+]
+
+[
+    [
+        android_dist(
+            name = "ffmpeg_android_" + abi,
+            dist = ":ffmpeg_android_build",
+            output_group = abi,
+            visibility = ["//visibility:public"],
+        ),
+        android_dist(
+            name = "libvips_android_" + abi,
+            dist = ":libvips_android_%s_build" % abi,
+            visibility = ["//visibility:public"],
+        ),
+    ]
+    for abi in [
+        "aarch64",
+        "x86_64",
+    ]
+]
 
 alias(
     name = "libvips",
     actual = select({
-        "//bazel/platforms:is_android_arm64": "@libvips_android_aarch64//:all",
-        "//bazel/platforms:is_android_x86_64": "@libvips_android_x86_64//:all",
+        "//bazel/platforms:is_android_arm64": ":libvips_android_aarch64",
+        "//bazel/platforms:is_android_x86_64": ":libvips_android_x86_64",
         "//bazel/platforms:is_linux_x86_64": "@libvips_linux_x86_64//:all",
         "//conditions:default": "@bae_libvips//:all",
     }),
@@ -18,6 +66,8 @@ alias(
 alias(
     name = "ffmpeg",
     actual = select({
+        "//bazel/platforms:is_android_arm64": ":ffmpeg_android_aarch64",
+        "//bazel/platforms:is_android_x86_64": ":ffmpeg_android_x86_64",
         "//bazel/platforms:is_linux_x86_64": "@ffmpeg_linux_x86_64//:all",
         "//conditions:default": "@bae_ffmpeg//:all",
     }),

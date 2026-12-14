@@ -39,7 +39,7 @@ cargo_build_script(
     aliases = {},
     link_deps = [],
     data = ["//bazel/deps:libvips"],
-    build_script_env = select({"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "$${pwd}/external/+native_dists+libvips_android_aarch64"}, "//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "$${pwd}/external/+native_dists+libvips_android_x86_64"}, "//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "$${pwd}/external/+native_dists+libvips_linux_x86_64"}, "//conditions:default": {"LIBVIPS_DIR": "$${pwd}/external/+native_dists+libvips_macos"}}) | select({
+    build_script_env = select({"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "$(execpath //bazel/deps:libvips)"}, "//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "$(execpath //bazel/deps:libvips)"}, "//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "$${pwd}/external/+native_dists+libvips_linux_x86_64"}, "//conditions:default": {"LIBVIPS_DIR": "$${pwd}/external/+native_dists+libvips_macos"}}) | select({
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},

@@ -12,10 +12,11 @@
 # with the DLLs on Windows, and a VERSION file that names the release.
 #
 # The release name is v<libvips version>-bae<n>: <n> counts changes to this
-# build (options, dependency pins) over one libvips version. The libvips
-# tarball is pinned by its SHA-256 below. The libraries it loads are pinned by
-# the wraps in scripts/libvips/deps/subprojects, each of which names its
-# source and the source's hash. Change the release file with either.
+# build (options, dependency pins) over one libvips version.
+# scripts/libvips/sources pins the libvips tarball and the other downloads by
+# their SHA-256. The libraries libvips loads are pinned by the wraps in
+# scripts/libvips/deps/subprojects, each of which names its source and the
+# source's hash. Change the release file with either.
 #
 # Two meson builds make the dist: scripts/libvips/deps builds the libraries
 # and installs them with their pkg-config files, then libvips builds against
@@ -39,10 +40,6 @@ repo_root="$(dirname "$script_dir")"
 release="$(cat "$script_dir/bae-libvips-release")"
 libvips_version="${release#v}"
 libvips_version="${libvips_version%%-bae*}"
-libvips_sha256="5baaead3b0bb20ffdb9e9ff09aa9fda08620923df77b63b436654cb5e0b3bf94"
-meson_version="1.12.1"
-ninja_version="1.13.2"
-pkgconf_version="2.5.1"
 
 host="$(uname -s)"
 case "$host" in
@@ -117,38 +114,44 @@ mkdir -p "$cache/downloads" "$(dirname "$dist")"
 # pip, which a host's system python may lack, and no Homebrew package. meson
 # runs from its unpacked source, and pkgconf is installed as pkg-config, which
 # meson finds libraries through.
-meson_sha256="ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743"
-pkgconf_sha256="cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243"
 case "$host:$(uname -m)" in
-    Darwin:*)
-        ninja_asset=ninja-mac
-        ninja_sha256="c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b" ;;
-    Linux:x86_64)
-        ninja_asset=ninja-linux
-        ninja_sha256="5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6" ;;
-    Linux:aarch64 | Linux:arm64)
-        ninja_asset=ninja-linux-aarch64
-        ninja_sha256="fd2cacc8050a7f12a16a2e48f9e06fca5c14fc4c2bee2babb67b58be17a607fc" ;;
+    Darwin:*) ninja=ninja-mac ;;
+    Linux:x86_64) ninja=ninja-linux ;;
+    Linux:aarch64 | Linux:arm64) ninja=ninja-linux-aarch64 ;;
     *)
         # A Windows machine builds for the architecture its compiler targets.
         if [[ "$target" == windows-aarch64 ]]; then
-            ninja_asset=ninja-winarm64
-            ninja_sha256="e52f0bdef9dfb1003229dbd6508a508c4073fd017247002adc66e5e806cb0391"
+            ninja=ninja-winarm64
         else
-            ninja_asset=ninja-win
-            ninja_sha256="07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65"
+            ninja=ninja-win
         fi ;;
 esac
-tools="$cache/tools/meson-$meson_version-ninja-$ninja_version-pkgconf-$pkgconf_version-$ninja_asset"
 
-download_checked() { # URL SHA256 FILE
-    if [[ ! -f "$3" ]]; then
-        curl -fL --retry 3 --retry-delay 2 -o "$3.part" "$1"
-        mv "$3.part" "$3"
+# The file that scripts/libvips/sources pins as NAME.
+pinned_file() { # NAME
+    awk -v name="$1" '$1 == name { print $2 }' "$script_dir/libvips/sources"
+}
+meson_tarball="$(pinned_file meson)"
+ninja_zip="$(pinned_file "$ninja")"
+pkgconf_tarball="$(pinned_file pkgconf)"
+meson_name="${meson_tarball%.tar.gz}"
+pkgconf_name="${pkgconf_tarball%.tar.xz}"
+tools="$cache/tools/$meson_name-${ninja_zip%.zip}-$pkgconf_name"
+
+# Put the file that scripts/libvips/sources pins as NAME in the downloads
+# folder, unless it is there already, and check it.
+download_pinned() { # NAME
+    local name file sha256 url
+    read -r name file sha256 url < <(awk -v name="$1" '$1 == name' "$script_dir/libvips/sources")
+    url="${url%$'\r'}"
+    file="$cache/downloads/$file"
+    if [[ ! -f "$file" ]]; then
+        curl -fL --retry 3 --retry-delay 2 -o "$file.part" "$url"
+        mv "$file.part" "$file"
     fi
-    if [[ "$(sha256_of "$3")" != "$2" ]]; then
-        echo "$3 does not match the pinned SHA-256; deleting it." >&2
-        rm -f "$3"
+    if [[ "$(sha256_of "$file")" != "$sha256" ]]; then
+        echo "$file does not match the pinned SHA-256; deleting it." >&2
+        rm -f "$file"
         exit 1
     fi
 }
@@ -175,23 +178,20 @@ fi
 if [[ ! -x "$tools/bin/meson" || ! -x "$tools/bin/ninja$exe" || ! -x "$tools/bin/pkg-config$exe" ]]; then
     rm -rf "$tools"
     mkdir -p "$tools/bin"
-    download_checked "https://github.com/mesonbuild/meson/releases/download/$meson_version/meson-$meson_version.tar.gz" \
-        "$meson_sha256" "$cache/downloads/meson-$meson_version.tar.gz"
-    download_checked "https://github.com/ninja-build/ninja/releases/download/v$ninja_version/$ninja_asset.zip" \
-        "$ninja_sha256" "$cache/downloads/$ninja_asset-$ninja_version.zip"
-    download_checked "https://distfiles.ariadne.space/pkgconf/pkgconf-$pkgconf_version.tar.xz" \
-        "$pkgconf_sha256" "$cache/downloads/pkgconf-$pkgconf_version.tar.xz"
+    download_pinned meson
+    download_pinned "$ninja"
+    download_pinned pkgconf
     # Only what meson runs from: its source tree also holds test cases whose
     # paths come near a Windows path's limit.
-    unpack "$cache/downloads/meson-$meson_version.tar.gz" "$tools" meson.py mesonbuild/
-    unpack "$cache/downloads/$ninja_asset-$ninja_version.zip" "$tools/bin"
+    unpack "$cache/downloads/$meson_tarball" "$tools" meson.py mesonbuild/
+    unpack "$cache/downloads/$ninja_zip" "$tools/bin"
     chmod 755 "$tools/bin/ninja$exe"
-    printf '#!/bin/sh\nexec %s "%s/meson-%s/meson.py" "$@"\n' "$py" "$(native_path "$tools")" "$meson_version" > "$tools/bin/meson"
+    printf '#!/bin/sh\nexec %s "%s/%s/meson.py" "$@"\n' "$py" "$(native_path "$tools")" "$meson_name" > "$tools/bin/meson"
     chmod 755 "$tools/bin/meson"
     mkdir -p "$tools/pkgconf-src"
-    unpack "$cache/downloads/pkgconf-$pkgconf_version.tar.xz" "$tools/pkgconf-src"
+    unpack "$cache/downloads/$pkgconf_tarball" "$tools/pkgconf-src"
     (
-        cd "$tools/pkgconf-src/pkgconf-$pkgconf_version"
+        cd "$tools/pkgconf-src/$pkgconf_name"
         if [[ "$windows_host" == true ]]; then
             # No ./configure and make on Windows: pkgconf builds with meson,
             # statically, so pkg-config.exe needs no DLL beside it.
@@ -210,17 +210,13 @@ if [[ ! -x "$tools/bin/meson" || ! -x "$tools/bin/ninja$exe" || ! -x "$tools/bin
 fi
 export PATH="$tools/bin:$PATH"
 
-tarball="$cache/downloads/vips-$libvips_version.tar.xz"
-if [[ ! -f "$tarball" ]]; then
-    curl -fL --retry 3 --retry-delay 2 -o "$tarball.part" \
-        "https://github.com/libvips/libvips/releases/download/v$libvips_version/vips-$libvips_version.tar.xz"
-    mv "$tarball.part" "$tarball"
-fi
-if [[ "$(sha256_of "$tarball")" != "$libvips_sha256" ]]; then
-    echo "$tarball does not match the pinned SHA-256; deleting it." >&2
-    rm -f "$tarball"
+vips_tarball="$(pinned_file vips)"
+if [[ "$vips_tarball" != "vips-$libvips_version.tar.xz" ]]; then
+    echo "$0: scripts/libvips/sources pins $vips_tarball, and the release is $release." >&2
     exit 1
 fi
+download_pinned vips
+tarball="$cache/downloads/$vips_tarball"
 
 # The folder's name is short because a Windows build's longest paths, deep in
 # glib's tree, come near the 260 characters the compiler accepts.
@@ -316,21 +312,12 @@ unset PKG_CONFIG_PATH
 # library by its version, which Android's package step and loader do not find
 # (-avoid-version).
 if [[ "$target" == android-* ]]; then
-    iconv_tarball="$cache/downloads/libiconv-1.18.tar.gz"
-    if [[ ! -f "$iconv_tarball" ]]; then
-        curl -fL --retry 3 --retry-delay 2 -o "$iconv_tarball.part" \
-            "https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.18.tar.gz"
-        mv "$iconv_tarball.part" "$iconv_tarball"
-    fi
-    if [[ "$(sha256_of "$iconv_tarball")" != "3b08f5f4f9b4eb82f151a7040bfd6fe6c6fb922efe4b1659c66ea933276965e8" ]]; then
-        echo "$iconv_tarball does not match the pinned SHA-256; deleting it." >&2
-        rm -f "$iconv_tarball"
-        exit 1
-    fi
+    iconv_tarball="$(pinned_file libiconv)"
+    download_pinned libiconv
     mkdir -p "$work/iconv"
-    unpack "$iconv_tarball" "$work/iconv"
+    unpack "$cache/downloads/$iconv_tarball" "$work/iconv"
     (
-        cd "$work/iconv/libiconv-1.18"
+        cd "$work/iconv/${iconv_tarball%.tar.gz}"
         export CC="$clang" AR="$ANDROID_NDK_TOOLCHAIN/bin/llvm-ar" RANLIB="$ANDROID_NDK_TOOLCHAIN/bin/llvm-ranlib"
         ./configure --host="$triple" --prefix="$stage" --libdir="$stage/lib" \
             --enable-shared --disable-static --disable-nls --disable-rpath

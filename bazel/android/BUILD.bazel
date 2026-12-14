@@ -127,11 +127,33 @@ alias(
     visibility = ["//visibility:public"],
 )
 
+# The NDK of the platform that runs Android's build, whole, and its make,
+# which build FFmpeg and libvips from source (bazel/deps/android_dists.bzl).
+alias(
+    name = "ndk_all_files",
+    actual = select({
+        ":android_exec_linux": "@androidndk_linux//toolchains/llvm/prebuilt/linux-x86_64:all_files",
+        ":android_exec_macos": "@androidndk//toolchains/llvm/prebuilt/darwin-x86_64:all_files",
+    }),
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "ndk_make",
+    actual = select({
+        ":android_exec_linux": "@androidndk_linux//:prebuilt/linux-x86_64/bin/make",
+        ":android_exec_macos": "@androidndk//:prebuilt/darwin-x86_64/bin/make",
+    }),
+    visibility = ["//visibility:public"],
+)
+
 # The C compiler for the programs that an Android crate's build script compiles
 # and runs where it runs (cc-rs's HOST_CC): the lemon parser generator, and a
 # program that prints FFmpeg's versions. cc-rs passes the target's flags too,
 # so each script puts its platform's target and SDK after them, where they win.
-# The Linux one finds the execution root from its own path.
+# The Linux one finds the execution root from its own path. The builds of
+# FFmpeg and libvips compile the programs they run with it too
+# (bazel/deps/android_dists.bzl).
 genrule(
     name = "host_cc_linux_script",
     outs = ["host_cc_linux.sh"],
@@ -232,8 +254,8 @@ android_jni_libs(
     abi = "arm64-v8a",
     bridge = "//bazel/bridge:android_arm64_shared",
     libraries = [
-        "@ffmpeg_android_aarch64//:all",
-        "@libvips_android_aarch64//:all",
+        "//bazel/deps:ffmpeg_android_aarch64",
+        "//bazel/deps:libvips_android_aarch64",
     ],
     visibility = ["//bae-android:__subpackages__"],
 )

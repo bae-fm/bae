@@ -1,10 +1,13 @@
 """The native libraries bae's build scripts link: FFmpeg and libvips.
 
-Each comes from a release that a file of scripts/ pins, one archive per
-platform, checked against its SHA-256 here: FFmpeg from bae-ffmpeg's
-(scripts/bae-ffmpeg-release), and libvips from this repository's
+For macOS, iOS and Linux each comes from a release that a file of scripts/
+pins, one archive per platform, checked against its SHA-256 here: FFmpeg from
+bae-ffmpeg's (scripts/bae-ffmpeg-release), and libvips from this repository's
 (scripts/bae-libvips-release), which .github/workflows/release-libvips.yml
 builds from source.
+
+For Android, Bazel builds both from the source archives that
+`android_sources` downloads (bazel/deps/android_dists.bzl).
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
@@ -13,8 +16,6 @@ load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 # the repository that unpacks each.
 FFMPEG_RELEASE = "v8.1.2-bae8"
 FFMPEG_ARCHIVES = {
-    "ffmpeg_android_aarch64": ("ffmpeg-android-aarch64.tar.gz", "c1447cc5530af114ee77415ba843f95854daead0ecdff8a56502685e1af76505"),
-    "ffmpeg_android_x86_64": ("ffmpeg-android-x86_64.tar.gz", "2c8a294b5da3aa61b99ac81333b83bf0c76c11cae365881a9e3494862222991e"),
     "ffmpeg_ios": ("ffmpeg-ios-arm64.tar.gz", "48baa633e55c80bbd2f0bf6a921a9d1e80af1b313bf905ba135a922c03f972e8"),
     "ffmpeg_ios_sim": ("ffmpeg-ios-sim-arm64.tar.gz", "0c8d8c4f374a0a1beb237b45aa1e6920bba8950b22a47e62eb4a417c48682fd5"),
     "ffmpeg_linux_aarch64": ("ffmpeg-linux-aarch64.tar.gz", "9945c8f81b369b44638ed2a76bc4f71b1c792eb8375b85b7e7e99d70966e31d0"),
@@ -22,11 +23,28 @@ FFMPEG_ARCHIVES = {
     "ffmpeg_macos": ("ffmpeg-macos-arm64.tar.gz", "4739a2d3ebbc13e2eb8324a8cf7824d05cb05071d72ed9a27a964c7aa807d779"),
 }
 
+# What Android's FFmpeg builds from in the same release: the source tarball of
+# its FFmpeg version, and bae-ffmpeg's script that configures it for Android,
+# with the script that checks what the built libraries load, at the commit of
+# the release's tag.
+FFMPEG_ANDROID_SOURCES = {
+    "ffmpeg/ffmpeg-8.1.2.tar.xz": (
+        "https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz",
+        "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+    ),
+    "ffmpeg/build-android.sh": (
+        "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/8ca8b478e8c481bf5a8dc5e1d1f78fbd2d58973e/build-android.sh",
+        "1b3716f784241b355fb6bee36610431ff9f83b5f74b0fc8cf906e16f80ef5c71",
+    ),
+    "ffmpeg/verify-dist.sh": (
+        "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/8ca8b478e8c481bf5a8dc5e1d1f78fbd2d58973e/verify-dist.sh",
+        "d255a9d115ac03d810a7ae0dd25cdea3b10bcc8e5c8c66f5949fe8dc05d8b715",
+    ),
+}
+
 # The same for the release scripts/bae-libvips-release names.
 LIBVIPS_RELEASE = "v8.18.7-bae4"
 LIBVIPS_ARCHIVES = {
-    "libvips_android_aarch64": ("libvips-android-aarch64.tar.gz", "7216b199d7edfbc61250a53a2bd10014af2b81e30de3832fa6f96d32b8d45173"),
-    "libvips_android_x86_64": ("libvips-android-x86_64.tar.gz", "73f3d927e5f9df67eaef81f92a65936f89c71621dc72306221e0739ab4bc5a38"),
     "libvips_linux_aarch64": ("libvips-linux-aarch64.tar.gz", "9e2ddc1423d4001d8fea38ff38f2267b9b7f136978c8cea068bcca77211d5e1f"),
     "libvips_linux_x86_64": ("libvips-linux-x86_64.tar.gz", "af3f0f9b388491a6606aa5d08bce84d106c3ddb3531f9da096146a608af22549"),
     "libvips_macos": ("libvips-macos-arm64.tar.gz", "cf3850a5e9a2acfe8fd7c89d4abdd9a03af7479d1e930939a9f9a5196a581484"),
@@ -50,12 +68,15 @@ filegroup(
 exports_files(glob(["lib/*"], allow_empty = True))
 """
 
-def _dist_archives(mctx, pin, release, archives, url):
-    """Declares one repository for each archive of a release, once the pin file
-    names the release whose checksums this file has."""
+def _check_pin(mctx, pin, release):
     pinned = mctx.read(Label(pin)).strip()
     if pinned != release:
         fail("%s names %s, and bazel/deps/dists.bzl has the checksums of %s" % (pin, pinned, release))
+
+def _dist_archives(mctx, pin, release, archives, url):
+    """Declares one repository for each archive of a release, once the pin file
+    names the release whose checksums this file has."""
+    _check_pin(mctx, pin, release)
     for name, (archive, sha256) in archives.items():
         http_archive(
             name = name,
@@ -82,3 +103,90 @@ def _native_dists_impl(mctx):
     return mctx.extension_metadata(reproducible = True)
 
 native_dists = module_extension(implementation = _native_dists_impl)
+
+# The hosts that run Android's build, by the name scripts/libvips/sources gives
+# each one's ninja.
+_ANDROID_BUILD_NINJAS = ["ninja-mac", "ninja-linux"]
+
+def _libvips_downloads(mctx):
+    """The files that scripts/build-libvips.sh downloads for an Android target,
+    laid out as its downloads folder, from the pins it reads: the lines of
+    scripts/libvips/sources and the wraps of its libraries."""
+    downloads = {}
+    sources = mctx.path(Label("//scripts:libvips/sources"))
+    for line in mctx.read(sources).splitlines():
+        if not line or line.startswith("#"):
+            continue
+        name, filename, sha256, url = line.split(" ")
+        if not name.startswith("ninja-") or name in _ANDROID_BUILD_NINJAS:
+            downloads["libvips/" + filename] = ([url], sha256)
+
+    wraps = mctx.path(Label("//scripts:libvips/deps/meson.build")).dirname.get_child("subprojects")
+    for wrap in wraps.readdir():
+        if not wrap.basename.endswith(".wrap"):
+            continue
+        fields = {}
+        for line in mctx.read(wrap).splitlines():
+            if " = " in line:
+                key, value = line.split(" = ", 1)
+                fields[key] = value
+        for kind in ["source", "patch"]:
+            if kind + "_url" in fields:
+                urls = [fields[kind + "_url"]]
+                if kind + "_fallback_url" in fields:
+                    urls.append(fields[kind + "_fallback_url"])
+                downloads["libvips/wraps/" + fields[kind + "_filename"]] = (urls, fields[kind + "_hash"])
+    return downloads
+
+def _android_sources_repository_impl(rctx):
+    downloads = []
+    for path, entry in rctx.attr.files.items():
+        fields = entry.split(" ")
+        downloads.append(rctx.download(
+            url = fields[1:],
+            sha256 = fields[0],
+            output = path,
+            block = False,
+        ))
+    for download in downloads:
+        download.wait()
+    rctx.file("BUILD.bazel", """\
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "ffmpeg",
+    srcs = glob(["ffmpeg/*"]),
+)
+
+filegroup(
+    name = "libvips",
+    srcs = glob(["libvips/**"]),
+)
+""")
+
+    # Every file is a download pinned by its checksum, so Bazel's shared
+    # contents cache keeps one copy for every checkout's output base.
+    return rctx.repo_metadata(reproducible = True)
+
+_android_sources_repository = repository_rule(
+    implementation = _android_sources_repository_impl,
+    attrs = {
+        "files": attr.string_dict(
+            mandatory = True,
+            doc = "Each file's path to \"<sha256> <url>...\".",
+        ),
+    },
+)
+
+def _android_sources_impl(mctx):
+    _check_pin(mctx, "//scripts:bae-ffmpeg-release", FFMPEG_RELEASE)
+    files = {
+        path: "%s %s" % (sha256, url)
+        for path, (url, sha256) in FFMPEG_ANDROID_SOURCES.items()
+    }
+    for path, (urls, sha256) in _libvips_downloads(mctx).items():
+        files[path] = " ".join([sha256] + urls)
+    _android_sources_repository(name = "android_dist_sources", files = files)
+    return mctx.extension_metadata(reproducible = True)
+
+android_sources = module_extension(implementation = _android_sources_impl)

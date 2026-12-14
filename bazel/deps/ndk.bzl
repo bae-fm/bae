@@ -1,7 +1,8 @@
 """The Android NDK that bae-android/gradle.properties pins, as rules_android_ndk's
 C toolchain for Android at the app's minSdk (bae-android/toolchain.sh): the
 Mac's, from its SDK, and the x86-64 box's, downloaded. Each also gives the
-NDK's libclang and its headers to bindgen (MODULE.bazel)."""
+NDK's libclang and its headers to bindgen (MODULE.bazel), and its make to the
+builds of FFmpeg and libvips."""
 
 # The Linux x86-64 release of each NDK version that gradle.properties may pin.
 LINUX_NDKS = {
@@ -68,6 +69,7 @@ def _android_ndk_repository_impl(rctx):
     # download.
     clang = "toolchains/llvm/prebuilt/" + rctx.attr.host
     sysroot = clang + "/sysroot"
+    make = "prebuilt/%s/bin/make" % rctx.attr.host
     if rctx.attr.path:
         ndk = rctx.path(rctx.attr.path)
 
@@ -79,6 +81,7 @@ def _android_ndk_repository_impl(rctx):
             rctx.symlink(entry, sysroot + "/" + entry.basename)
         rctx.symlink(ndk.get_child("sources"), "sources")
         rctx.symlink(ndk.get_child("sources"), "ndk/sources")
+        rctx.symlink(ndk.get_child(make), make)
     else:
         rctx.download_and_extract(
             url = rctx.attr.url,
@@ -90,6 +93,10 @@ def _android_ndk_repository_impl(rctx):
     if len(resource_folders) != 1:
         fail("the NDK's clang has %d resource folders, not one" % len(resource_folders))
     rctx.template("BUILD.bazel", rctx.attr._template_ndk_root, {"{clang_directory}": clang})
+
+    # The NDK's make, which builds FFmpeg and libvips
+    # (bazel/deps/android_dists.bzl).
+    rctx.file("BUILD.bazel", rctx.read("BUILD.bazel") + 'exports_files(["%s"])\n' % make)
     rctx.template("target_systems.bzl", rctx.attr._template_target_systems, {})
     rctx.template(clang + "/BUILD.bazel", rctx.attr._template_ndk_clang, {
         "{repository_name}": rctx.attr._template_ndk_root.repo_name,

@@ -12,13 +12,8 @@ def _android_jni_libs_impl(ctx):
     strip = [f for f in tools if f.path.endswith("/bin/llvm-strip")][0]
     folder = ctx.actions.declare_directory("jniLibs/" + ctx.attr.abi)
     symbols = ctx.actions.declare_file("debug-symbols/%s/libbae_bridge.so.debug" % ctx.attr.abi)
-    libraries = [
-        f
-        for f in ctx.files.libraries
-        if f.extension == "so" and f.dirname.endswith("/lib")
-    ]
     ctx.actions.run_shell(
-        inputs = [ctx.file.bridge] + libraries,
+        inputs = [ctx.file.bridge] + ctx.files.libraries,
         tools = [objcopy, strip],
         outputs = [folder, symbols],
         command = """
@@ -28,9 +23,11 @@ set -euo pipefail
 "$1" --add-gnu-debuglink="$5" "$4/libbae_bridge.so"
 folder=$4
 shift 5
-cp "$@" "$folder/"
+for dist in "$@"; do
+    cp "$dist"/lib/*.so "$folder/"
+done
 """,
-        arguments = [objcopy.path, strip.path, ctx.file.bridge.path, folder.path, symbols.path] + [f.path for f in libraries],
+        arguments = [objcopy.path, strip.path, ctx.file.bridge.path, folder.path, symbols.path] + [f.path for f in ctx.files.libraries],
         mnemonic = "AndroidJniLibs",
         progress_message = "Assembling the %s jniLibs" % ctx.attr.abi,
     )
@@ -46,7 +43,7 @@ android_jni_libs = rule(
         "bridge": attr.label(mandatory = True, allow_single_file = [".so"]),
         "libraries": attr.label_list(
             allow_files = True,
-            doc = "The dists whose lib/*.so ship beside the bridge.",
+            doc = "The dists' folders, whose lib/*.so ship beside the bridge.",
         ),
         "_ndk_binaries": attr.label(
             default = "//bazel/android:ndk_binaries",

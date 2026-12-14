@@ -58,7 +58,8 @@ bridge_library(
 
 # The Android app's libbae_bridge.so for each ABI (build-android.sh, debug),
 # unstripped. It loads FFmpeg's and libvips' shared libraries
-# (@ffmpeg_android_<arch>//:all, @libvips_android_<arch>//:all) from beside it.
+# (//bazel/deps:ffmpeg_android_<arch>, //bazel/deps:libvips_android_<arch>) from
+# beside it.
 bridge_library(
     name = "android_arm64_shared",
     config = "android",

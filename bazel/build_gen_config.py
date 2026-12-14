@@ -183,10 +183,13 @@ BUILD_DEPENDENCY_COMPILE_DATA = {
 # Build script environment that a member crate's script needs beyond cargo's,
 # as Starlark expressions.
 _LIBVIPS = "$${pwd}/external/+native_dists+libvips_"
+# Android's libvips is built from source (bazel/deps/BUILD.bazel), and
+# rules_rust makes the $(execpath) absolute.
+_ANDROID_LIBVIPS = "$(execpath //bazel/deps:libvips)"
 BUILD_SCRIPT_ENV = {
     "bae-pictures": "select({"
-    + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%sandroid_aarch64"}, ' % _LIBVIPS
-    + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%sandroid_x86_64"}, ' % _LIBVIPS
+    + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
+    + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }

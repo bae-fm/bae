@@ -128,3 +128,13 @@ py_test(
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
+
+# The Android toolchain's versions, which the build of libvips for Android
+# reads (bazel/deps/android_dists.bzl).
+exports_files(
+    [
+        "gradle.properties",
+        "toolchain.sh",
+    ],
+    visibility = ["//bazel/deps:__pkg__"],
+)

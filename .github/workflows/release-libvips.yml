@@ -30,14 +30,6 @@ jobs:
             build: linux
             archive: libvips-linux-x86_64
             runner: ubuntu-22.04
-          - target: android-aarch64
-            build: android-aarch64
-            archive: libvips-android-aarch64
-            runner: ubuntu-latest
-          - target: android-x86_64
-            build: android-x86_64
-            archive: libvips-android-x86_64
-            runner: ubuntu-latest
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v6
@@ -49,10 +41,6 @@ jobs:
             echo "The tag is $GITHUB_REF_NAME, and scripts/bae-libvips-release names $pinned." >&2
             exit 1
           fi
-
-      - name: Setup Android toolchain
-        if: startsWith(matrix.target, 'android-')
-        uses: ./.github/actions/setup-android
 
       - name: Build the dist
         env:
@@ -88,6 +76,6 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
             --title "$GITHUB_REF_NAME" \
-            --notes "bae's builds download these archives of libvips and the libraries it loads, which scripts/build-libvips.sh built at this tag. libvips, GLib, libexif, proxy-libintl and (on Android) libiconv are under LGPL-2.1 or later. scripts/build-libvips.sh and scripts/libvips/deps/subprojects name each source archive." \
+            --notes "bae's builds download these archives of libvips and the libraries it loads, which scripts/build-libvips.sh built at this tag. libvips, GLib, libexif, and proxy-libintl are under LGPL-2.1 or later. scripts/libvips/sources and scripts/libvips/deps/subprojects name each source archive." \
             ./*.tar.gz
           sha256sum ./*.tar.gz

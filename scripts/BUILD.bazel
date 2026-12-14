@@ -28,6 +28,24 @@ exports_files([
     "bae-libvips-release",
 ])
 
+# What scripts/build-libvips.sh reads, for Android's build in Bazel
+# (bazel/deps/android_dists.bzl).
+filegroup(
+    name = "libvips_build",
+    srcs = [
+        "bae-libvips-release",
+        "build-libvips.sh",
+        "check-bundled-libraries.py",
+    ] + glob(["libvips/**"]),
+    visibility = ["//bazel/deps:__pkg__"],
+)
+
+# The pins of Android's downloads that bazel/deps/dists.bzl reads.
+exports_files([
+    "libvips/deps/meson.build",
+    "libvips/sources",
+])
+
 # The modules the checkers import.
 py_library(
     name = "checker_modules",

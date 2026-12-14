@@ -358,24 +358,24 @@ register_toolchains(
     "//bazel/android:ndk_toolchain_linux_x86_64-linux-android",
 )
 
-# FFmpeg and libvips for each platform (bazel/deps/dists.bzl).
+# FFmpeg and libvips for each platform (bazel/deps/dists.bzl): the released
+# archives, and for Android the sources that Bazel builds them from.
 native_dists = use_extension("//bazel/deps:dists.bzl", "native_dists")
 use_repo(
     native_dists,
-    "ffmpeg_android_aarch64",
-    "ffmpeg_android_x86_64",
     "ffmpeg_ios",
     "ffmpeg_ios_sim",
     "ffmpeg_linux_aarch64",
     "ffmpeg_linux_x86_64",
-    "libvips_android_aarch64",
-    "libvips_android_x86_64",
     "libvips_linux_aarch64",
     "libvips_linux_x86_64",
     # The macOS dists, which the Mac app also links and carries.
     bae_ffmpeg = "ffmpeg_macos",
     bae_libvips = "libvips_macos",
 )
+
+android_sources = use_extension("//bazel/deps:dists.bzl", "android_sources")
+use_repo(android_sources, "android_dist_sources")
 
 # Every third-party crate: one repository for the workspace's own build, which
 # also has every build's tools, and one for the shipping bridges, both of which
@@ -423,7 +423,32 @@ NDK_CLANG = "$${pwd}/external/+android_ndk+androidndk/toolchains/llvm/prebuilt/d
 
 NDK_SYSROOT = NDK_CLANG + "/sysroot"
 
-FFMPEG = "$${pwd}/external/+native_dists+"
+# Each released FFmpeg's folder, and its files as a build script's data.
+RELEASED_FFMPEG = {
+    name: dict(
+        ffmpeg = "$${pwd}/external/+native_dists+" + name,
+        ffmpeg_data = "@@+native_dists+%s//:all" % name,
+    )
+    for name in [
+        "ffmpeg_ios",
+        "ffmpeg_ios_sim",
+        "ffmpeg_linux_x86_64",
+        "ffmpeg_macos",
+    ]
+}
+
+# The same of the one Bazel builds for each Android ABI
+# (bazel/deps/BUILD.bazel). rules_rust makes the $(execpath) absolute.
+BUILT_FFMPEG = {
+    abi: dict(
+        ffmpeg = "$(execpath @@//bazel/deps:ffmpeg_android_%s)" % abi,
+        ffmpeg_data = "@@//bazel/deps:ffmpeg_android_" + abi,
+    )
+    for abi in [
+        "aarch64",
+        "x86_64",
+    ]
+}
 
 MACOS_SDK = XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
 
@@ -468,26 +493,22 @@ BINDGEN_TRIPLES = {
         libclang = LIBCLANG_PATH,
         host_c = HOST_C,
         clang_args = "-isysroot " + XCODE_SDKS + "/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-        ffmpeg = "ffmpeg_macos",
         data = [],
-    ),
+    ) | RELEASED_FFMPEG["ffmpeg_macos"],
     "aarch64-apple-ios": dict(
         libclang = LIBCLANG_PATH,
         host_c = HOST_C,
         clang_args = "--target=arm64-apple-ios16.0 -isysroot " + XCODE_SDKS + "/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
-        ffmpeg = "ffmpeg_ios",
         data = [],
-    ),
+    ) | RELEASED_FFMPEG["ffmpeg_ios"],
     "aarch64-apple-ios-sim": dict(
         libclang = LIBCLANG_PATH,
         host_c = HOST_C,
         clang_args = "--sysroot=" + XCODE_SDKS + "/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator",
-        ffmpeg = "ffmpeg_ios_sim",
         data = [],
-    ),
+    ) | RELEASED_FFMPEG["ffmpeg_ios_sim"],
     "x86_64-unknown-linux-gnu": dict(
         clang_args = "--sysroot=" + LINUX_SYSROOT + " -resource-dir=" + LLVM_LINUX + "/lib/clang/22",
-        ffmpeg = "ffmpeg_linux_x86_64",
         data = [
             "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
             "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang",
@@ -504,15 +525,13 @@ BINDGEN_TRIPLES = {
             "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
             "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
         ],
-    ),
+    ) | RELEASED_FFMPEG["ffmpeg_linux_x86_64"],
     "aarch64-linux-android": dict(
         clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT + " -resource-dir=" + NDK_CLANG + "/lib/clang/21",
-        ffmpeg = "ffmpeg_android_aarch64",
-    ) | ANDROID_BINDGEN,
+    ) | ANDROID_BINDGEN | BUILT_FFMPEG["aarch64"],
     "x86_64-linux-android": dict(
         clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT + " -resource-dir=" + NDK_CLANG + "/lib/clang/21",
-        ffmpeg = "ffmpeg_android_x86_64",
-    ) | ANDROID_BINDGEN,
+    ) | ANDROID_BINDGEN | BUILT_FFMPEG["x86_64"],
 }
 
 # The C that build scripts compile, as cargo's dev profile compiles a
@@ -583,8 +602,9 @@ crate.annotation(
     crate = "libsqlite3-sys",
 )
 
-# FFmpeg from the bae-ffmpeg release scripts/bae-ffmpeg-release pins, found
-# through FFMPEG_DIR, whose files are inputs.
+# FFmpeg from the bae-ffmpeg release scripts/bae-ffmpeg-release pins, or built
+# from its sources for Android, found through FFMPEG_DIR, whose files are
+# inputs.
 crate.annotation(
     build_script_env = THIRD_PARTY_C,
     crate = "ffmpeg-sys-next",
@@ -605,10 +625,10 @@ crate.annotation(
 
 [
     crate.annotation_select(
-        build_script_data = BINDGEN_TRIPLES[triple]["data"] + BINDGEN_TRIPLES[triple].get("host_data", []) + ["@@+native_dists+%s//:all" % BINDGEN_TRIPLES[triple]["ffmpeg"]],
+        build_script_data = BINDGEN_TRIPLES[triple]["data"] + BINDGEN_TRIPLES[triple].get("host_data", []) + [BINDGEN_TRIPLES[triple]["ffmpeg_data"]],
         build_script_env = BINDGEN_TRIPLES[triple]["host_c"] | {
-            "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"] + " -I" + FFMPEG + BINDGEN_TRIPLES[triple]["ffmpeg"] + "/include",
-            "FFMPEG_DIR": FFMPEG + BINDGEN_TRIPLES[triple]["ffmpeg"],
+            "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"] + " -I" + BINDGEN_TRIPLES[triple]["ffmpeg"] + "/include",
+            "FFMPEG_DIR": BINDGEN_TRIPLES[triple]["ffmpeg"],
             "LIBCLANG_PATH": BINDGEN_TRIPLES[triple]["libclang"],
         },
         crate = "ffmpeg-sys-next",
