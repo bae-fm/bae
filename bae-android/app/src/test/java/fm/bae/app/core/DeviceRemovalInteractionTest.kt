@@ -2,10 +2,10 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.activity.MainActivity

@@ -57,12 +57,10 @@ internal class OtherDevice(
     fun restoreCode(): String = waiting { handle.settings().generateRestoreCode().code }
 
     /** Approve the join request the new device has sent for an invite of this device. */
-    fun approveJoinRequest() =
-        answerJoinRequest(handle.settings(), handle.sync()) { handle.settings().approveJoinRequest(it) }
+    fun approveJoinRequest() = answerJoinRequest(handle.settings(), handle.sync()) { handle.settings().approveJoinRequest(it) }
 
     /** Decline the join request the new device has sent for an invite of this device. */
-    fun declineJoinRequest() =
-        answerJoinRequest(handle.settings(), handle.sync()) { handle.settings().declineJoinRequest(it) }
+    fun declineJoinRequest() = answerJoinRequest(handle.settings(), handle.sync()) { handle.settings().declineJoinRequest(it) }
 
     override fun close() {
         handle.closeLibrary(null)

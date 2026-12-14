@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
+import fm.bae.app.TEST_ACCESS_KEY
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import org.junit.After
@@ -16,7 +17,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
-import fm.bae.app.TEST_ACCESS_KEY
 
 /** Each interaction with the dialog that asks to let a second person in, in the app's own activity on the real core. */
 @RunWith(BaeRobolectricTestRunner::class)

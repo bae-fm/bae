@@ -235,7 +235,13 @@ internal object LibrarySearchBudgets {
             WorkBudgets.Exception("AndroidLibraryRow", Interaction.TYPE_SEARCH, Work.COMPOSITIONS, 12, TWO_FORMS),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.TYPE_SEARCH, Work.COMPOSITIONS, 2, TWO_FORMS),
             WorkBudgets.Exception("SearchResultsScreen", Interaction.TYPE_SEARCH, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("SearchResultsScreen", Interaction.TYPE_SEARCH_WITHOUT_RESULTS, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
+            WorkBudgets.Exception(
+                "SearchResultsScreen",
+                Interaction.TYPE_SEARCH_WITHOUT_RESULTS,
+                Work.COMPOSITIONS,
+                2,
+                OPENS_READ_THEN_ANSWER,
+            ),
             WorkBudgets.Exception("AndroidAlbumTile", Interaction.CLEAR_SEARCH, Work.COMPOSITIONS, 10, CARD_FOR_EACH_SQUARE),
             WorkBudgets.Exception("Artwork", Interaction.CLEAR_SEARCH, Work.COMPOSITIONS, 10, CARD_FOR_EACH_SQUARE),
             WorkBudgets.Exception("ImageSlot", Interaction.CLEAR_SEARCH, Work.COMPOSITIONS, 10, CARD_FOR_EACH_SQUARE),
@@ -288,7 +294,13 @@ internal object LibrarySearchBudgets {
             WorkBudgets.Exception("AndroidIconButton", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 4, TWO_FORMS),
             WorkBudgets.Exception("AndroidMenu", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 3, TRACK_MENU_AND_PAGE_MENU),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 4, TWO_FORMS),
-            WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
+            WorkBudgets.Exception(
+                "ReleaseDetailsBlock",
+                Interaction.GO_TO_SEARCH_TRACK_ALBUM,
+                Work.COMPOSITIONS,
+                2,
+                RUNS_AS_DETAILS_ANSWER,
+            ),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

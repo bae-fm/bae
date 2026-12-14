@@ -45,6 +45,7 @@ class LibraryBrowserState {
     var searchOpen by mutableStateOf(false)
     var searchQuery by mutableStateOf("")
     var mode by mutableStateOf(LibraryBrowserMode.ALBUMS)
+
     // A state for each menu, so that a change to one menu runs no other menu's composables again. Only [open] and
     // [closeMenu] write them, so at most one is true.
     private val menusOpen = LibraryHeaderMenu.entries.associateWith { mutableStateOf(false) }
