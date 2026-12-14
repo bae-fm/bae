@@ -122,7 +122,7 @@ class PersonBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonScrolledPinned() =
         shot("android.library.person.scrolled-pinned") {
-            ScreenScene { Page(junoValeSinging, firstItem = 1, scrolled = 345.5f) }
+            ScreenScene { Page(junoValeSinging, firstItem = 1, scrolled = 348f) }
         }
 
     /** A composer's page: the Works section with its parts indented, then the other roles. */
