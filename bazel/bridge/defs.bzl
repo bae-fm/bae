@@ -25,10 +25,13 @@ _APPLE_OPTIONS = [
 ]
 
 # The options that differ between the ways to the Android bridge: the APK's
-# transition sets dynamic_mode, and a unit test's sets the hybrid mode.
+# transition sets dynamic_mode and clears android_platforms, and a unit test's
+# sets the hybrid mode.
+_ANDROID_PLATFORMS = "@rules_android//flags:android_platforms"
 _HYBRID_MODE = "@rules_android//rules/flags:android_host_hybrid_mode"
 _ANDROID_OPTIONS = [
     "//command_line_option:dynamic_mode",
+    _ANDROID_PLATFORMS,
     _HYBRID_MODE,
 ]
 
@@ -52,6 +55,7 @@ def _bridge_transition_impl(settings, attr):
         # reach this library. Setting the APK's values gives all of them one
         # configuration, so Bazel compiles the bridge once.
         out["//command_line_option:dynamic_mode"] = "off"
+        out[_ANDROID_PLATFORMS] = []
         out[_HYBRID_MODE] = False
     if attr.apple_platform_type:
         # An app reaches this library through rules_apple's transition, and the
