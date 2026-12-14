@@ -37,10 +37,7 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
                 // name field ends editing after Cancel.
                 state: Binding(
                     get: { uiStore.newPlaylistSheet ?? sheet },
-                    set: { changed in
-                        guard uiStore.newPlaylistSheet != nil else { return }
-                        uiStore.newPlaylistSheet = changed
-                    }
+                    set: { uiStore.changeOpenNewPlaylist($0) }
                 ),
                 onCancel: {
                     creating.cancel()
