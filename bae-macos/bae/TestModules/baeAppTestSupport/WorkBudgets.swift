@@ -119,6 +119,8 @@ enum Interaction {
     /// New playlist… in a track menu's Add to playlist opens the New playlist
     /// sheet.
     case newPlaylistWithTrack
+    /// Cancel on the New playlist sheet closes it.
+    case cancelNewPlaylist
     /// Stars chosen in the album menu's Rate rate the album.
     case rateAlbum
     /// Clear rating in the album menu's Rate clears the album's rating.
@@ -193,6 +195,7 @@ enum WorkBudgets: WorkBudgetTable {
         changeArtistSortFieldTurns,
         closeAlbumDetailByButtonTurns,
         closeAlbumDetailByCardTurns,
+        cancelNewPlaylistTurns,
         deleteAlbumTurns,
         focusSearchByClickTurns,
         focusSearchFromViewMenuTurns,
@@ -304,6 +307,7 @@ enum WorkBudgets: WorkBudgetTable {
         addTrackToPlaylistExceptions,
         addTrackToQueueExceptions,
         browseImagesExceptions,
+        cancelNewPlaylistExceptions,
         chooseReleaseExceptions,
         clearAlbumRatingExceptions,
         clearPickedTracksExceptions,

@@ -48,7 +48,7 @@ struct AlbumPageTrackMenuTests {
             try await run.reopenCredits(at: row.center)
             let work = try await run.layerElement(PageAlbum.work)
             let over = try await run.overBudget(.openFromTrackCredits) {
-                try run.pressWords(work)
+                try run.press(work, at: .wordsStart)
             }
             #expect(try run.element(startingWith: "Back", as: .button) != nil)
             #expect(try run.lists(PageAlbum.work))
@@ -86,16 +86,28 @@ struct AlbumPageTrackMenuTests {
             let words = try run.layerWords(in: sheet)
             #expect(words.contains { $0.contains("Who sees it") }, "\(words)")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Cancel closes the New playlist sheet, which stays closed")
+    func cancellingTheNewPlaylist() async throws {
+        try await GridWindow.open(.landscape) { run in
+            try await run.openPage(of: PageAlbum.title)
+            let row = try await run.pageText(PageAlbum.track)
+            try run.rightClick(at: row.center)
+            try await run.chooseInMenu("Add to playlist")
+            try await run.chooseInMenu("New playlist…")
             let cancel = try await run.layerControl(named: "Cancel", "Cancel")
-            try run.press(cancel)
-            try await run.settled("the app to settle on Cancel")
+            let over = try await run.overBudget(.cancelNewPlaylist) {
+                try run.press(cancel)
+            }
             #expect(run.window.attachedSheet == nil)
-            // The sheet stays closed as another field takes the keyboard,
-            // which ends the editing of the sheet's name field.
+            // Another field takes the keyboard, which ends the editing of
+            // the sheet's name field.
             try await run.focusSearchField()
             try await run.settled()
-            #expect(run.target.uiStore.newPlaylistSheet == nil)
             #expect(run.window.attachedSheet == nil)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

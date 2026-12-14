@@ -79,7 +79,7 @@ struct AlbumPageReleaseTests {
             try await run.openDetails()
             let artist = try await run.layerElement(PageAlbum.artist)
             let over = try await run.overBudget(.openArtistFromDetails) {
-                try run.pressWords(artist)
+                try run.press(artist, at: .wordsStart)
             }
             #expect(run.window.attachedSheet == nil)
             #expect(try run.element(startingWith: "Back", as: .button) != nil)
@@ -95,7 +95,7 @@ struct AlbumPageReleaseTests {
             try await run.openDetails()
             let work = try await run.layerElement(PageAlbum.work)
             let over = try await run.overBudget(.openWorkFromDetails) {
-                try run.pressWords(work)
+                try run.press(work, at: .wordsStart)
             }
             #expect(run.window.attachedSheet == nil)
             #expect(try run.element(startingWith: "Back", as: .button) != nil)

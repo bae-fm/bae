@@ -138,8 +138,8 @@ extension GridWindow {
 
     /// Whether the side pane, at the window's right, lists `words`.
     fileprivate func sidePaneLists(_ words: String) throws -> Bool {
-        let page = try recording.passes().last?.visible.maxX
+        let page = try #require(recording.passes().last).visible.maxX
         return try texts()
-            .contains { $0.text == words && $0.frame.minX >= (page ?? 0) }
+            .contains { $0.text == words && $0.frame.minX >= page }
     }
 }

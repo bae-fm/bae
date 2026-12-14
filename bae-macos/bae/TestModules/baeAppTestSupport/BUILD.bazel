@@ -63,6 +63,7 @@ bae_swift_test_library(
         "WorkBudgets+AddTrackToPlaylist.swift",
         "WorkBudgets+AddTrackToQueue.swift",
         "WorkBudgets+BrowseImages.swift",
+        "WorkBudgets+CancelNewPlaylist.swift",
         "WorkBudgets+ChooseRelease.swift",
         "WorkBudgets+ClearAlbumRating.swift",
         "WorkBudgets+ClearPickedTracks.swift",

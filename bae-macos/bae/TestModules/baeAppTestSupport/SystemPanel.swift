@@ -45,18 +45,28 @@ enum SystemPanel {
     /// the loop.
     static func cancelModal() -> Modal {
         let modal = Modal()
-        let timer = Timer(timeInterval: 0.01, repeats: true) { timer in
-            let cancelled = MainActor.assumeIsolated {
+        // Called each time the modal panel's loop is about to wait, which it
+        // does once it has handled what showed the panel.
+        let observer = CFRunLoopObserverCreateWithHandler(
+            nil,
+            CFRunLoopActivity.beforeWaiting.rawValue,
+            true,
+            0
+        ) { observer, _ in
+            MainActor.assumeIsolated {
                 guard let panel = NSApp.modalWindow as? NSSavePanel,
                     panel.isVisible
-                else { return false }
+                else { return }
+                CFRunLoopObserverInvalidate(observer)
                 modal.shown = Shown(panel)
                 panel.cancel(nil)
-                return true
             }
-            if cancelled { timer.invalidate() }
         }
-        RunLoop.main.add(timer, forMode: .modalPanel)
+        CFRunLoopAddObserver(
+            CFRunLoopGetMain(),
+            observer,
+            CFRunLoopMode(RunLoop.Mode.modalPanel.rawValue as CFString)
+        )
         return modal
     }
 }

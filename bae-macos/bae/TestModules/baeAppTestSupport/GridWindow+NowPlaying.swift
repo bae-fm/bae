@@ -19,7 +19,7 @@ extension GridWindow {
     }
 
     /// Whether the now-playing bar names the track titled `title`, such as
-    /// "Now playing, Harbor Lights by Mara Quill".
+    /// "Now playing, Track Title by Artist Name".
     func isPlaying(_ title: String) throws -> Bool {
         try element(
             startingWith: Self.nowPlayingPrefix + title + Self.nowPlayingBy,

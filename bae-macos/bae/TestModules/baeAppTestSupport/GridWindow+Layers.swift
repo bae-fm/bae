@@ -14,6 +14,14 @@ struct LayerControl {
     let node: AccessibilityTree.Node
 }
 
+/// Where in a layer's control a click lands.
+enum LayerSpot {
+    case middle
+    /// Where a link's words begin, as `clickWords(of:)` clicks in the
+    /// window.
+    case wordsStart
+}
+
 extension GridWindow {
     /// The window's sheets and popovers, each after the one it opened from.
     /// A child window that is no panel (the title bar's own) is no layer, and
@@ -101,23 +109,6 @@ extension GridWindow {
         return try #require(try found())
     }
 
-    /// Clicks a link's element of a layer where its words begin, as
-    /// `clickWords(of:)` does in the window.
-    func pressWords(_ control: LayerControl) throws {
-        let listing = control.window.sheetRoot
-        let middle = control.node.center(in: listing)
-        let onScreen = listing.convertPoint(
-            toScreen: NSPoint(
-                x: middle.x - control.node.width / 2 + 8,
-                y: middle.y
-            )
-        )
-        try HostedInput.click(
-            at: control.window.convertPoint(fromScreen: onScreen),
-            in: control.window
-        )
-    }
-
     /// Waits for a button of a layer that one of its names is `name`.
     func layerControl(named name: String, _ what: String) async throws
         -> LayerControl
@@ -140,14 +131,17 @@ extension GridWindow {
         return try #require(try layerButton(where: matches))
     }
 
-    /// Clicks the middle of `control`, in its panel.
-    func press(_ control: LayerControl) throws {
+    /// Clicks `control`, in its panel, at `spot`.
+    func press(_ control: LayerControl, at spot: LayerSpot = .middle) throws {
         let listing = control.window.sheetRoot
-        let onScreen = listing.convertPoint(
-            toScreen: control.node.center(in: listing)
-        )
+        var point = control.node.center(in: listing)
+        if spot == .wordsStart {
+            point.x += 8 - control.node.width / 2
+        }
         try HostedInput.click(
-            at: control.window.convertPoint(fromScreen: onScreen),
+            at: control.window.convertPoint(
+                fromScreen: listing.convertPoint(toScreen: point)
+            ),
             in: control.window
         )
     }

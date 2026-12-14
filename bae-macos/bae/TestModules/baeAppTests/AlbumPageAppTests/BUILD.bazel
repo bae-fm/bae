@@ -6,7 +6,7 @@ bae_swift_test_library(
         "AlbumPageOutputTests.swift",
         "AlbumPagePickingTests.swift",
         "AlbumPageReleaseTests.swift",
-        "AlbumPageTestSupport.swift",
+        "PageAlbum.swift",
         "AlbumPageTrackMenuTests.swift",
         "ReleaseEditorTests.swift",
         "ReleaseStorageSheetTests.swift",
