@@ -303,16 +303,24 @@ impl ImportServices {
     /// nothing while it names no candidate.
     pub fn subscribe_cover_gallery(&self) -> crate::live_reads::LiveCoverGallery {
         bae_store::live_query::LiveRead::new(
-            self.library
-                .manager()
-                .until_closed(self.library.import().subscribe_cover_gallery(None)),
-            |read, gallery| {
-                read.request
-                    .clone()
-                    .zip(gallery)
-                    .map(|(request, gallery)| bae_import::CoverGallerySnapshot { request, gallery })
-            },
+            self.library.manager().until_closed(
+                crate::reads::cover_gallery::subscribe_cover_gallery(self.library.store()),
+            ),
+            |_read, snapshot| snapshot,
         )
+    }
+
+    /// The query of [`Self::subscribe_cover_gallery`], for a test that counts
+    /// its runs.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_cover_gallery_query_for_test(
+        &self,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::types::BridgeCoverGalleryRequest>,
+        Option<crate::types::BridgeCoverGallerySnapshot>,
+        bae_store::DbError,
+    > {
+        crate::reads::cover_gallery::subscribe_cover_gallery(self.library.store())
     }
 
     /// Return a live read of where each watched folder's scan stands, with

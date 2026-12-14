@@ -357,21 +357,26 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
     // The picker's query on the seed, read as the
     // picker reads it, each count of the folder's images beside how often
     // the query had run when it returned it.
-    let mut gallery = tables.subscribe_cover_gallery(Some(bae_import::CoverGalleryRequest {
-        candidate: key,
-        focus: None,
-    }));
+    let mut gallery = services.subscribe_cover_gallery_query_for_test();
+    gallery
+        .requests()
+        .set(Some(bae_bridge_import::BridgeCoverGalleryRequest {
+            candidate_key: key.into(),
+            focus: None,
+        }))
+        .unwrap();
     let (gallery_tx, mut gallery_seen) = tokio::sync::watch::channel(None::<(u32, Counted)>);
     let gallery_reader = bae_util::test_spawn::task(async move {
         while let Some(event) = gallery.next_inline().await {
             if let Some(shown) = event.result.expect("the picker reads") {
                 let images = shown
+                    .gallery
                     .groups
                     .iter()
                     .filter(|group| {
                         matches!(
                             group.kind,
-                            bae_types::gallery_shown::GalleryGroupKind::ReleaseFiles
+                            bae_bridge_shared::BridgeGalleryGroupKind::ReleaseFiles
                         )
                     })
                     .map(|group| group.count)

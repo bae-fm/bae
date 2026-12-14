@@ -1,4 +1,5 @@
-//! The covers fetched for a candidate's release link on this device.
+//! The covers fetched for a candidate's release link on this device, and the
+//! catalog covers each candidate offers.
 
 use super::*;
 use bae_catalogs::remote_image::RemoteCover;
@@ -6,8 +7,8 @@ use bae_store::{statement_optional, WriteStatements};
 
 // Each candidate's link as one JSON value, by the content hash it is the link
 // of: its kind, catalog and release, its partners and its albums. A fetch of a
-// candidate's covers stores it beside them, and the picker shows them while
-// the candidate's link is still that value.
+// candidate's covers stores it beside them, and the candidate offers them while
+// its link is still that value.
 coven::fragment!(
     CandidateCoverLink { cover_link: String },
     r#"
@@ -46,6 +47,91 @@ coven::fragment!(
     r#"
     SELECT entry.content_hash, entry.position, entry.source, entry.cover
     FROM candidate_cover_entry AS entry
+"#
+);
+
+// The catalog covers each candidate of `keys` offers, under its key, each as
+// `RemoteCover` JSON at its position: the covers the last fetch stored for the
+// link the candidate still has; with no such fetch, the covers its linked
+// pressing offered, while its state is the one its scanned files hold.
+coven::fragment!(
+    CandidateCatalogCovers with keys(candidate_key BLOB) {
+        candidate_key: sql,
+        position: sql,
+        cover: sql
+    },
+    r#"
+    WITH scanned AS (
+        SELECT keys.candidate_key,
+               (SELECT scan.content_hash
+                FROM @crate::tables::folder_scans::row_fragments::ScanContent AS scan
+                WHERE scan.candidate_key = keys.candidate_key
+                LIMIT 1) AS content_hash
+        FROM keys
+    ),
+    fetched AS (
+        SELECT scanned.candidate_key, fetch.content_hash
+        FROM scanned
+        JOIN @crate::tables::import_state::cover_fetch::CurrentCandidateCoverFetch AS fetch
+          ON fetch.content_hash = scanned.content_hash
+    )
+    SELECT fetched.candidate_key, entry.position, entry.cover
+    FROM fetched
+    JOIN @crate::tables::import_state::cover_fetch::CandidateCoverEntries AS entry
+      ON entry.content_hash = fetched.content_hash
+    UNION ALL
+    SELECT scanned.candidate_key, offered.position, offered.cover
+    FROM scanned
+    JOIN @crate::tables::import_state::row_fragments::OfferedCovers AS offered
+      ON offered.offered_hash = scanned.content_hash
+    WHERE NOT EXISTS (SELECT 1 FROM fetched
+                      WHERE fetched.candidate_key = scanned.candidate_key)
+      AND EXISTS (SELECT 1
+                  FROM @crate::tables::import_state::current_owner::CurrentOwner(
+                      keys: (SELECT candidate_key FROM keys)) AS owner
+                  WHERE owner.owner_key = scanned.candidate_key)
+"#
+);
+
+// What the last cover fetch of each candidate of `keys` found, under its key,
+// while the candidate still has the link the fetch used: whether the
+// candidate was linked to a catalog release. A candidate with no such fetch
+// has no row.
+coven::fragment!(
+    CandidateCoverFetchStanding with keys(candidate_key BLOB) {
+        candidate_key: sql,
+        linked: sql
+    },
+    r#"
+    SELECT keys.candidate_key, fetch.linked
+    FROM keys
+    JOIN @crate::tables::import_state::cover_fetch::CurrentCandidateCoverFetch AS fetch
+      ON fetch.content_hash = (
+          SELECT scan.content_hash
+          FROM @crate::tables::folder_scans::row_fragments::ScanContent AS scan
+          WHERE scan.candidate_key = keys.candidate_key
+          LIMIT 1)
+"#
+);
+
+#[cfg(test)]
+coven::read!(
+    CatalogCoversOf(key: crate::CandidateKey) { cover: String },
+    r#"
+    SELECT offered.cover
+    FROM @crate::tables::import_state::cover_fetch::CandidateCatalogCovers(
+        keys: (SELECT :key AS candidate_key)) AS offered
+    ORDER BY offered.position
+"#
+);
+
+#[cfg(test)]
+coven::read!(
+    CoverFetchStandingOf(key: crate::CandidateKey) { linked: bool },
+    r#"
+    SELECT standing.linked
+    FROM @crate::tables::import_state::cover_fetch::CandidateCoverFetchStanding(
+        keys: (SELECT :key AS candidate_key)) AS standing
 "#
 );
 
@@ -134,6 +220,45 @@ impl ImportTables {
                     })?;
                 }
                 Ok(())
+            })
+            .await
+    }
+}
+
+/// What the tests of this crate read of the catalog covers a candidate offers.
+#[cfg(test)]
+impl ImportTables {
+    /// The catalog covers the candidate at `key` offers, in order.
+    pub(crate) async fn catalog_covers_of(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> Result<Vec<RemoteCover>, DbError> {
+        let key = key.clone();
+        self.store
+            .read(move |sql| {
+                bae_store::statement_rows(&sql, &CatalogCoversOfParams { key })?
+                    .into_iter()
+                    .map(|row| {
+                        serde_json::from_str(&row.cover).map_err(|error| {
+                            DbError::unreadable_json("an offered cover", &row.cover, error)
+                        })
+                    })
+                    .collect()
+            })
+            .await
+    }
+
+    /// Whether the last fetch of the covers of the candidate at `key` found it
+    /// linked, or `None` with no fetch for its link.
+    pub(crate) async fn cover_fetch_linked(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> Result<Option<bool>, DbError> {
+        let key = key.clone();
+        self.store
+            .read(move |sql| {
+                let row = statement_optional(&sql, &CoverFetchStandingOfParams { key })?;
+                Ok(row.map(|row| row.linked))
             })
             .await
     }

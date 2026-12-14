@@ -583,26 +583,15 @@ async fn applying_a_settled_candidate_refetches_a_missing_parent_then_reads_offl
     let edit = detail.draft().unwrap().metadata_draft.clone();
     assert_eq!(edit.tracks.len(), 2);
     assert_eq!(edit.album_title, "Album");
-    let asked = crate::CandidateKey::folder(&dir);
-    let mut gallery = fixture.import.subscribe_cover_gallery(Some(crate::CoverGalleryRequest {
-        candidate: asked.clone(),
-        focus: None,
-    }));
-    let gallery = loop {
-        let event = gallery.next_inline().await.expect("the read runs");
-        if event.request.as_ref().map(|request| &request.candidate) == Some(&asked) {
-            break event.result.unwrap().expect("the live query answers the request");
-        }
-    };
+    let covers = fixture
+        .import
+        .services
+        .tables
+        .catalog_covers_of(&crate::CandidateKey::folder(&dir))
+        .await
+        .unwrap();
     assert_eq!(
-        gallery
-            .catalog_covers()
-            .iter()
-            .map(|cover| match &cover.image {
-                crate::CoverImageSource::Remote { image } => image.url.clone(),
-                other => panic!("the picker lists the catalogs' covers as {other:?}"),
-            })
-            .collect::<Vec<_>>(),
+        covers.into_iter().map(|cover| cover.image.url).collect::<Vec<_>>(),
         vec![format!("{}/release-group/rg-offline-1/front", bae_catalogs::remote_image::ARCHIVE)],
         "the pressing states no front image of its own, so the album's is the \
          only option — stored with the draft when it was applied, not asked for"

@@ -6,7 +6,6 @@
 
 mod album_link_rows;
 mod catalog_apply_steps;
-mod cover_gallery;
 mod cover_labels;
 pub mod credit_resolutions;
 mod downscaled_copies;
@@ -28,10 +27,6 @@ mod stored_credits;
 pub(crate) mod trim;
 mod watched_folders;
 
-pub use cover_gallery::{
-    CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey, GalleryCover,
-    GalleryLabel,
-};
 pub(crate) use folder_scans::DbCandidateFileTagSnapshot;
 pub use folder_scans::{FinishedScan, FolderRereadRefusal, ScanEntryMoved, ScanItemWrite};
 pub(crate) use folder_scans::{

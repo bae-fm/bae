@@ -189,7 +189,7 @@ fn tag_picture_type(picture_type: &lofty::picture::PictureType) -> CoverImageTyp
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 impl EmbeddedPictureFact {
     /// A JPEG picture of `data`, named by its hash.
     pub(crate) fn test_jpeg(data: Vec<u8>) -> Self {

@@ -8,8 +8,6 @@ mod bootstrap;
 mod configuration;
 #[cfg(desktop)]
 mod conversion;
-#[cfg(desktop)]
-mod cover;
 mod cover_image;
 mod cover_label;
 mod credit_line;

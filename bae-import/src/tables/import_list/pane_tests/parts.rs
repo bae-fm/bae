@@ -1,7 +1,7 @@
 //! What each part of the pane reads for one candidate, through the domains'
 //! own writes: the folder's counts and audio, the library albums that hold
 //! the linked release, the album an import files under, the failures the
-//! pane says in lines of their own, and the covers the candidate's picker
+//! pane says in lines of their own, and the catalog covers the candidate
 //! offers.
 
 use super::*;
@@ -585,23 +585,17 @@ async fn a_verdict_with_no_failed_fetch_of_its_pick_has_no_pick_failures() {
     assert_eq!(failure_lines.pick_catalogs, None);
 }
 
-/// The candidate's picker offers the covers the linked release states, each
-/// with its downscaled copies smallest first; the picker does not offer the
-/// group's front, which nothing states, beside a stated one.
+/// A candidate offers the covers the linked release states, each with its
+/// downscaled copies smallest first; it does not offer the group's front,
+/// which nothing states, beside a stated one.
 #[tokio::test]
-async fn the_picker_offers_the_covers_the_linked_release_states() {
+async fn a_candidate_offers_the_covers_the_linked_release_states() {
     let (db, _tmp, root) = watched_root().await;
     let candidate = linked(&db, &root).await;
-    let asked = candidate.key();
-    let mut live = crate::tables::ImportTables::new(db.clone()).subscribe_cover_gallery(Some(
-        crate::CoverGalleryRequest { candidate: asked.clone(), focus: None },
-    ));
-    let gallery = loop {
-        let event = live.next_inline().await.expect("the read runs");
-        if event.request.as_ref().map(|request| &request.candidate) == Some(&asked) {
-            break event.result.unwrap().expect("the live query answers the request");
-        }
-    };
+    let covers = crate::tables::ImportTables::new(db.clone())
+        .catalog_covers_of(&candidate.key())
+        .await
+        .unwrap();
 
     let front = "https://coverartarchive.org/release/mb-linked/front";
     let image = bae_catalogs::remote_image::RemoteImageSet {
@@ -615,78 +609,16 @@ async fn the_picker_offers_the_covers_the_linked_release_states() {
             .collect(),
     };
     assert_eq!(
-        (gallery.catalog_covers(), gallery.file_covers()),
-        (
-            vec![crate::GalleryCover {
-                key: crate::CoverKey::Remote(front.to_string()),
-                label: crate::GalleryLabel::Remote {
-                    label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
-                    source: Catalog::MusicBrainz,
-                    selection: crate::CoverSelection::Remote(image.clone(), Catalog::MusicBrainz),
-                },
-                image: crate::CoverImageSource::Remote { image },
-            }],
-            vec![]
-        )
+        covers
+            .into_iter()
+            .map(|cover| (cover.image, cover.label, cover.source))
+            .collect::<Vec<_>>(),
+        vec![(
+            image,
+            bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
+            Catalog::MusicBrainz,
+        )]
     );
-}
-
-/// The candidate's picker reads only that candidate's rows, so coven reruns
-/// its read for a fetch of that candidate's covers and for no write of
-/// another folder: the scan that finds it, and the draft and link its
-/// identification stores.
-#[tokio::test]
-async fn another_folder_s_scan_and_link_leave_the_picker_s_read_unmarked() {
-    let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    let shown = linked(&db, &root).await;
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    let mut live = tables.subscribe_cover_gallery(Some(crate::CoverGalleryRequest {
-        candidate: shown.key(),
-        focus: None,
-    }));
-    live.next_inline().await.expect("the read runs").result.unwrap().expect("the picker reads");
-
-    let other = crate::CandidateKey::folder(&folder_below(&root, "Other"));
-    let other = key_candidate(&root, &other);
-    tables.save_folder_scan_item(&root, generation, &ScanItem::Valid(other.clone())).await.unwrap();
-    let hash = other.files.content_hash();
-    assert_ne!(hash, shown.files.content_hash(), "the folders hold different files");
-    let record = LookupRef::new(LookupCatalog::MusicBrainz, "mb-linked");
-    let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft.release_edit();
-    tables
-        .replace_metadata(
-            &hash,
-            &other.key(),
-            &draft,
-            Some(&MetadataProvenance::ExternalRelease { record: record.clone() }),
-            &[],
-        )
-        .await
-        .unwrap();
-    tables
-        .replace_link(
-            &hash,
-            Some(&crate::ReleaseLink::Pressing(bae_identify::PressingLink {
-                record,
-                partners: vec![],
-            })),
-            &[],
-        )
-        .await
-        .unwrap();
-    assert!(
-        !live.is_marked_for_rerun(),
-        "another folder's writes reached none of the picker's rows"
-    );
-
-    let shown_hash = shown.files.content_hash();
-    let link = tables.candidate_cover_link(&shown_hash).await.unwrap();
-    tables
-        .replace_candidate_covers(&shown_hash, link.map(|link| (link, Vec::new())))
-        .await
-        .unwrap();
-    assert!(live.is_marked_for_rerun(), "a fetch of the candidate's covers changes what it reads");
 }
 
 /// The pane reads only its candidate's rows, so coven reruns its read for no

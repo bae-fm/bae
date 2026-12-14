@@ -376,6 +376,15 @@ impl ReleaseEditForm {
     }
 }
 
+/// What names one cover of a picker: a catalog's image by its address, an
+/// image file by its id, or an embedded picture by its hash.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum CoverKey {
+    Remote(String),
+    File(String),
+    Embedded(String),
+}
+
 /// One image bae can show among a library release's files, as the editor's
 /// Images section lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -387,7 +396,7 @@ pub struct ReleaseImage {
     /// Where the library reads the image's bytes from.
     pub source: bae_records::GallerySource,
     /// What names the image in the Change cover picker, which opens at it.
-    pub key: crate::CoverKey,
+    pub key: CoverKey,
 }
 
 /// The head of a library release's editor, as the editor shows it beside one

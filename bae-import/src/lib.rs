@@ -260,10 +260,6 @@ pub use scan_passes::store_scan_item;
 pub use service::ImportService;
 pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
-pub use tables::{
-    CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey, GalleryCover,
-    GalleryLabel,
-};
 
 /// The schema this crate's tests open their stores on: the local cache's
 /// part, records' and release storage's parts, people's and membership's,
@@ -298,7 +294,8 @@ pub use types::{
     StandingCredit, SuggestedPerson, TrackBinding, TrackPersonAssignments, TrackUserEdit,
 };
 pub use types::{
-    AppliedCatalog, ReleaseEditDisplayContext, ReleaseEditForm, ReleaseEditHead, ReleaseEditSeed,
+    AppliedCatalog, CoverKey, ReleaseEditDisplayContext, ReleaseEditForm, ReleaseEditHead,
+    ReleaseEditSeed,
     ReleaseImage,
 };
 pub use types::{

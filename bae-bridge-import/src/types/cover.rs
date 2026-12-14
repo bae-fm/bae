@@ -2,7 +2,7 @@ use super::BridgeCoverKey;
 
 /// What this device knows of the catalog covers of the import candidate a
 /// picker shows.
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCoverFetch {
     /// No fetch has stored an answer yet.
     NotFetched,
@@ -13,15 +13,9 @@ pub enum BridgeCoverFetch {
     Linked,
 }
 
-mirror_enum! {
-    BridgeCoverFetch = bae_import::CoverFetch,
-    from_core: pub(crate) fn,
-    variants: { NotFetched, Unlinked, Linked },
-}
-
 /// What names a cover in a candidate's picker, which the app words, and what
 /// saving it selects.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCoverItemLabel {
     /// An image file of the folder, by its name there.
     File { name: String, selection: super::BridgeCoverSelection },
@@ -43,7 +37,7 @@ pub enum BridgeCoverItemLabel {
 
 /// One cover the picker shows: its key, where its image comes from, and its
 /// label, which holds what saving it selects.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeGalleryCover {
     pub key: BridgeCoverKey,
     pub image: super::BridgeCoverImageSource,
@@ -52,7 +46,7 @@ pub struct BridgeGalleryCover {
 
 /// The covers of one source of a candidate's picker: its kind, and how many
 /// there are.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCoverGroup {
     pub kind: super::BridgeGalleryGroupKind,
     pub count: u32,
@@ -62,7 +56,7 @@ pub struct BridgeCoverGroup {
 /// The cover a candidate's picker shows, the source it is in, its place among
 /// all its covers counted from zero, how many there are, and the covers around
 /// it. A lone cover has no neighbours.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCoverShown {
     pub picture: BridgeGalleryCover,
     pub group: super::BridgeGalleryGroupKind,
@@ -76,7 +70,7 @@ pub struct BridgeCoverShown {
 /// embedded pictures, each in the order the picker lists them. A source with
 /// no covers has no group. `shown` is the cover the request focused, or the
 /// candidate's own cover, or the first.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCoverGallery {
     pub fetch: BridgeCoverFetch,
     pub groups: Vec<BridgeCoverGroup>,
@@ -85,69 +79,9 @@ pub struct BridgeCoverGallery {
     pub shown: Option<BridgeCoverShown>,
 }
 
-impl BridgeCoverGallery {
-    pub(crate) fn from_core(gallery: bae_import::CoverGallery) -> Self {
-        Self {
-            fetch: BridgeCoverFetch::from_core(gallery.fetch),
-            shows_strip: gallery.shows_strip,
-            groups: gallery
-                .groups
-                .into_iter()
-                .map(|group| BridgeCoverGroup {
-                    kind: super::BridgeGalleryGroupKind::from_core(group.kind),
-                    count: group.count,
-                    pictures: group
-                        .pictures
-                        .into_iter()
-                        .map(BridgeGalleryCover::from_core)
-                        .collect(),
-                })
-                .collect(),
-            shown: gallery.shown.map(|shown| BridgeCoverShown {
-                picture: BridgeGalleryCover::from_core(shown.picture),
-                group: super::BridgeGalleryGroupKind::from_core(shown.group),
-                position: shown.position,
-                total: shown.total,
-                neighbours: shown.neighbours.map(|around| {
-                    super::BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::from_core)
-                }),
-            }),
-        }
-    }
-}
-
-impl BridgeGalleryCover {
-    fn from_core(cover: bae_import::GalleryCover) -> Self {
-        Self {
-            key: BridgeCoverKey::from_core(cover.key),
-            image: super::BridgeCoverImageSource::from_core(cover.image),
-            label: match cover.label {
-                bae_import::GalleryLabel::File { name, selection } => BridgeCoverItemLabel::File {
-                    name,
-                    selection: super::BridgeCoverSelection::from_core(selection),
-                },
-                bae_import::GalleryLabel::Embedded { picture_type, file_count, selection } => {
-                    BridgeCoverItemLabel::Embedded {
-                        picture_type: super::BridgeCoverImageType::from_core(picture_type),
-                        file_count,
-                        selection: super::BridgeCoverSelection::from_core(selection),
-                    }
-                }
-                bae_import::GalleryLabel::Remote { label, source, selection } => {
-                    BridgeCoverItemLabel::Remote {
-                        source_name: source.cover_source_name().to_string(),
-                        label: super::BridgeCoverLabel::from_core(label),
-                        selection: super::BridgeCoverSelection::from_core(selection),
-                    }
-                }
-            },
-        }
-    }
-}
-
 /// What a read of a candidate's picker was asked: whose covers, and the cover
 /// the person focused.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCoverGalleryRequest {
     pub candidate_key: Vec<u8>,
     pub focus: Option<BridgeCoverKey>,
@@ -155,7 +89,7 @@ pub struct BridgeCoverGalleryRequest {
 
 /// One value the read delivered: the request it answered, and its picker's
 /// covers.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCoverGallerySnapshot {
     pub request: BridgeCoverGalleryRequest,
     pub gallery: BridgeCoverGallery,

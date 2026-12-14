@@ -5,6 +5,7 @@
 //! with the tags a test wants written on them.
 
 pub mod library_rows;
+pub mod tagged;
 
 use std::path::{Path, PathBuf};
 

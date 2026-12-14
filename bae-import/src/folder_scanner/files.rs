@@ -60,7 +60,7 @@ impl ScannedFile {
         Self::new(PathBuf::from(&relative_path), relative_path, size, 0)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-utils"))]
     pub(crate) fn with_test_flac_audio(mut self) -> Self {
         self.source_audio = Some(ScannedAudio {
             content_type: bae_util::content_type::ContentType::Flac,

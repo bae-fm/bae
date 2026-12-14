@@ -45,8 +45,10 @@ pub type LiveImportSelection = LiveRead<
 /// A live read of the covers an import candidate's picker shows, each with
 /// the request it answers. The request changes in place through
 /// [`LiveRead::set`]; `None` reads nothing and delivers nothing.
-pub type LiveCoverGallery =
-    LiveRead<Option<bae_import::CoverGalleryRequest>, bae_import::CoverGallerySnapshot>;
+pub type LiveCoverGallery = LiveRead<
+    Option<crate::types::BridgeCoverGalleryRequest>,
+    crate::types::BridgeCoverGallerySnapshot,
+>;
 
 /// A live read of where each watched folder's scan stands, with an alert for
 /// each problem not among the alerts the app raised. The raised alerts change
