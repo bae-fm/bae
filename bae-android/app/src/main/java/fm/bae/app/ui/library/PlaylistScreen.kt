@@ -153,7 +153,9 @@ private fun OpenLibrary.playPlaylist(
     startPositionId: String?,
     shuffle: Boolean,
 ) {
-    messages.play("play playlist $playlistId") { appHandle.playlistsArea.playPlaylist(playlistId, startPositionId, shuffle) }
+    messages.play("play playlist $playlistId") {
+        appHandle.playlistsArea.playPlaylist(playlistId, startPositionId, shuffle)
+    }
 }
 
 /** [head] and [entries] playing through the session: a play answers as an album's does, in the session's snackbar. */
