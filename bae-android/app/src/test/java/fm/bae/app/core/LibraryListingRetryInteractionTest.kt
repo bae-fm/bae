@@ -4,6 +4,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
+import fm.bae.app.CoreAnswered
 import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.StartingLibraries
 import fm.bae.app.TWELVE_DISC_ALBUM
@@ -45,6 +46,8 @@ class LockedKeychainListingTestApp : BaeTestApp() {
 class LibraryListingRetryInteractionTest : InteractionOnCore() {
     @Test
     fun retryListsAgainAndOpensTheLibrary() {
+        val app = compose.activity.application as BaeTestApp
+        compose.registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
         compose.waitThrough("Could not list the libraries on this device")
         compose.waitForIdle()
 

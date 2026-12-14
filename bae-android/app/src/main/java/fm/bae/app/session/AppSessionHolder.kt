@@ -526,6 +526,17 @@ object AppSessionHolder {
         notice: DisplayError?,
         onScreen: (AppScreen) -> Unit,
     ) {
+        (context.applicationContext as BaeApp).coreWaits.during("openBootstrapped") {
+            openBootstrappedCounted(context, result, notice, onScreen)
+        }
+    }
+
+    private suspend fun openBootstrappedCounted(
+        context: Context,
+        result: BridgeBootstrapResult,
+        notice: DisplayError?,
+        onScreen: (AppScreen) -> Unit,
+    ) {
         val (library, failure) =
             when (result) {
                 is BridgeBootstrapResult.Opened -> result.library to null

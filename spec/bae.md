@@ -8102,7 +8102,9 @@ of its appearance preferences until the file is written, the welcome's listing
 of the device's libraries and its read of the saved restore codes until each
 answers, and each pull's retry until it has answered. The app's scopes and
 screens count their reads, and the open library counts its calls, all but the
-wait for a copy reset, which lasts while the library is open.
+wait for a copy reset, which lasts while the library is open. It also counts
+each of its calls that lists, opens, closes or removes libraries, until the call
+returns.
 
 The app also counts each load of a picture, and of the levels and tiles a
 viewer zooms, from the request until the picture is handed to what asked for
@@ -8114,7 +8116,10 @@ redraws, would depend on how busy the machine is. An interaction test therefore
 has the app hold each value that arrives, a live read's first value or a later
 change of it, a save's, a picture's, a pull's retry's or one of the welcome's
 two calls', and take them one at a time, in the order they were asked for or
-arrived, each once the app has nothing left to compose, lay out or animate. The
+arrived, each once the app has nothing left to compose, lay out or animate. It
+takes none while it lists, opens, closes or removes a library, since how long
+that call takes would otherwise decide whether a value arrives before or after
+the screen that the call shows first composes. The
 app takes no value of a fast stream, such as a library close's steps, while a
 test counts this way: how many values core sends depends on how long the call
 that sends them takes.
