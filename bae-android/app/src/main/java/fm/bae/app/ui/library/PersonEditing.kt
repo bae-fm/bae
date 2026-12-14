@@ -8,22 +8,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
 import fm.bae.app.R
-import fm.bae.app.data.LiveQueryState
-import fm.bae.app.data.LiveValue
-import fm.bae.app.data.answer
-import fm.bae.app.data.collectShownFor
-import fm.bae.app.displayError
 import fm.bae.app.namesLine
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -35,13 +28,10 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.name
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgePersonEditText
-import uniffi.bae_bridge_people.BridgePersonEditTextRequest
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonPictures
-import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
 /** The field whose source menu is open, with what the sources answer while it is. */
@@ -102,10 +92,7 @@ internal fun PersonEditScreen(
             PersonEditActions(
                 onClose = onClose,
                 onSave = {
-                    draft.edit()?.let { edit ->
-                        val people = session.appHandle.peopleArea
-                        session.messages.perform("edit person $id") { people.editPerson(id, edit) }
-                    }
+                    session.savePersonEdit(id, draft)
                     onClose()
                 },
                 onDraft = { change -> draft = change(draft) },
@@ -135,60 +122,15 @@ internal fun PersonEditScreen(
     )
 }
 
-/** The reads the editor shows, open while it shows. */
-private class EditReads(
-    val text: BridgePersonEditText?,
-    val failedText: DisplayError?,
-    val pictures: SettingsRead<BridgePersonPictures>,
-    val sources: SettingsRead<BridgePersonSourceMenus>?,
-    private val retryText: () -> Unit,
+/** Writes the changes [draft] makes to the person [id] in one edit; a draft that changes nothing writes nothing. */
+private fun OpenLibrary.savePersonEdit(
+    id: String,
+    draft: PersonEditDraft,
 ) {
-    /** The first read that failed, if one did. */
-    val failure: DisplayError?
-        get() =
-            failedText ?: (pictures.state as? LiveValue.Failed)?.error
-
-    /** What the open field's menu draws of the sources read. */
-    fun sourcesShown() = SourcesShown({ sources?.state }) { sources?.watch() }
-
-    fun retry() {
-        retryText()
-        pictures.watch()
+    draft.edit()?.let { edit ->
+        val people = appHandle.peopleArea
+        messages.perform("edit person $id") { people.editPerson(id, edit) }
     }
-}
-
-/**
- * The editor's reads for [personId]: the text of the picked [language] (none until picked: core's first), and the
- * sources while [asks].
- */
-@Composable
-private fun rememberEditReads(
-    session: OpenLibrary,
-    personId: String,
-    language: String?,
-    asks: Boolean,
-): EditReads {
-    val texts = session.libraryQueries.personEditText
-    val request = BridgePersonEditTextRequest(personId, language)
-    val text by texts.collectShownFor(request)
-    // The read closes only when the editor leaves, so a change of language keeps the text shown until the new one's
-    // answers. The editor closes it with the request it opened it with last.
-    val opened by rememberUpdatedState(request)
-    DisposableEffect(personId, language, session) {
-        texts.activate(request)
-        onDispose {}
-    }
-    DisposableEffect(personId, session) {
-        onDispose { texts.deactivate(opened) }
-    }
-    val context = LocalContext.current
-    return EditReads(
-        text = text.answer,
-        failedText = (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) },
-        pictures = rememberPersonRead(session, personId, "a person's pictures") { it.personPictures(personId) },
-        sources = if (asks) rememberSourcesRead(session, personId, language) else null,
-        retryText = texts::retry,
-    )
 }
 
 /** What the editor opens in its place: nothing, the pictures screen, or the search that links a catalog's record. */
@@ -404,17 +346,3 @@ private fun LinksField(
         }
     }
 }
-
-/**
- * The read of the source menus of [personId]'s editor for the library [language] the person picked (none until
- * picked: core's first, as for the text), open while a field's menu is open; a switch of language asks again.
- */
-@Composable
-private fun rememberSourcesRead(
-    session: OpenLibrary,
-    personId: String,
-    language: String?,
-): SettingsRead<BridgePersonSourceMenus> =
-    rememberPersonRead(session, personId, "a person's source menus", listOf(language)) { library ->
-        library.personSourceMenus(personId, language)
-    }

@@ -76,7 +76,10 @@ data class DetailReading<Id, Value>(
      * The read's answer for [wanted]: its detail, or null once no such item exists; waiting while the read is closed
      * or reads another item.
      */
-    fun shownFor(wanted: Id): LiveQueryState<Value?> = if (item != null && sameItem(item, wanted)) answer else LiveQueryState.Waiting
+    fun shownFor(wanted: Id): LiveQueryState<Value?> {
+        val named = item != null && sameItem(item, wanted)
+        return if (named) answer else LiveQueryState.Waiting
+    }
 }
 
 /**

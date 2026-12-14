@@ -1,7 +1,13 @@
 package fm.bae.app.ui.albumdetail
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import fm.bae.app.data.LibraryQueryStores
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.Shown
+import fm.bae.app.data.collectShownFor
 import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumHead
 import uniffi.bae_bridge_albums.BridgeAlbumRating
@@ -44,6 +50,27 @@ data class AlbumPage(
 
     /** The shown release's tracks by side, in playing order. */
     val trackGroups: List<BridgeTrackGroup> get() = trackList.trackGroups
+}
+
+/**
+ * The page's four reads of [albumId] for [request], as the one value they answer together ([albumPageState]), so
+ * that a screen reading it runs again when that value changes and not for each read.
+ */
+@Composable
+internal fun collectAlbumPage(
+    queries: LibraryQueryStores,
+    albumId: String,
+    request: BridgeAlbumDetailRequest,
+): State<LiveQueryState<AlbumPage?>> {
+    val head = queries.albumHead.collectShownFor(albumId)
+    val choices = queries.albumChoices.collectShownFor(request)
+    val release = queries.albumRelease.collectShownFor(request)
+    val trackList = queries.albumTrackList.collectShownFor(request)
+    return remember(request, head, choices, release, trackList) {
+        derivedStateOf {
+            albumPageState(request, head.value, choices.value, release.value, trackList.value)
+        }
+    }
 }
 
 /**

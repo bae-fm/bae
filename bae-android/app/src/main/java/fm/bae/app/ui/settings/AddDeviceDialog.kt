@@ -39,6 +39,7 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -110,6 +111,52 @@ fun BridgeAddDeviceStatus.face(): AddDeviceFace =
     }
 
 /**
+ * Runs one pairing until the caller is cancelled: starts it, passes its code to [onStarted] and each status it
+ * follows in [scope] to [onStatus], and on cancellation ends it, whatever its status.
+ */
+private suspend fun runPairing(
+    settings: BridgeSettingsInterface,
+    scope: CoroutineScope,
+    onStarted: (BridgeAddDevice) -> Unit,
+    onStatus: (BridgeAddDeviceStatus) -> Unit,
+    onFailure: (BridgeException) -> Unit,
+) {
+    val started =
+        try {
+            settings.addDevice()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: BridgeException) {
+            logger.error("Failed to start the pairing", e)
+            onFailure(e)
+            return
+        }
+    onStarted(started)
+    val following =
+        ScreenSubscription(
+            settings.followAddDevice(started.id).let { pulled(it::next, it::cancel) },
+            scope,
+            onValue = onStatus,
+            onError = { failure ->
+                logger.error("Following the pairing failed", failure)
+                onFailure(failure)
+            },
+        )
+    try {
+        awaitCancellation()
+    } finally {
+        following.stop()
+        withContext(NonCancellable) {
+            try {
+                settings.endAddDevice(started.id)
+            } catch (e: BridgeException) {
+                logger.error("Ending the pairing failed", e)
+            }
+        }
+    }
+}
+
+/**
  * Adds another of this person's devices: a pairing, started on demand, whose
  * code shows as a QR the new device scans and as text to type there instead.
  * While it shows the code, it follows the pairing's status: a new device's
@@ -138,43 +185,17 @@ fun AddDeviceDialog(
     }
 
     LaunchedEffect(Unit) {
-        val started =
-            try {
-                settings.addDevice()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: BridgeException) {
-                logger.error("Failed to start the pairing", e)
-                show(e)
-                return@LaunchedEffect
-            }
-        adding = started
-        val following =
-            ScreenSubscription(
-                settings.followAddDevice(started.id).let { pulled(it::next, it::cancel) },
-                scope,
-                onValue = { value -> status = value },
-                onError = { failure ->
-                    logger.error("Following the pairing failed", failure)
-                    show(failure)
-                },
-            )
-        try {
-            awaitCancellation()
-        } finally {
-            following.stop()
-            // The dialog closed: the pairing ends, whatever its status.
-            withContext(NonCancellable) {
-                try {
-                    settings.endAddDevice(started.id)
-                } catch (e: BridgeException) {
-                    logger.error("Ending the pairing failed", e)
-                }
-            }
-        }
+        runPairing(
+            settings,
+            scope,
+            onStarted = { adding = it },
+            onStatus = { status = it },
+            onFailure = ::show,
+        )
     }
 
-    // Derived, so that the dialog runs again only when what it shows changes: a status that asks nothing shows the code.
+    // Derived, so that the dialog runs again only when what it shows changes: a status that asks nothing shows the
+    // code.
     val face by remember { derivedStateOf { status?.face() ?: AddDeviceFace.Code } }
 
     fun request() = (status as? BridgeAddDeviceStatus.Waiting)?.request

@@ -207,7 +207,9 @@ fun WorkDetailContent(
             items(detail.tracks, key = { it.trackId }) { recording ->
                 // Derived, so that a play or a pause runs only the row whose mark changes.
                 val current by
-                    remember(currentTrackId, recording.trackId) { derivedStateOf { currentTrackId() == recording.trackId } }
+                    remember(currentTrackId, recording.trackId) {
+                        derivedStateOf { currentTrackId() == recording.trackId }
+                    }
                 AndroidTrackRow(
                     data = context.listedTrackRow(recording, current = current),
                     menu = track.menu(recording, onPlay = { track.playRelease(recording) }),

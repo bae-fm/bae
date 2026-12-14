@@ -10,7 +10,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
-import fm.bae.app.data.collectShownFor
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidDetailScreen
@@ -100,24 +98,12 @@ fun AlbumDetailScreen(
     backLabel: String,
     detailsOpens: DetailsOpens,
 ) {
-    val queries = session.libraryQueries
     var selectedReleaseId by remember(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
     // The page scrolls to the track it opened at, not to it again on the release the person picks.
     var requestedTrackId by remember(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
     val request =
         BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
-    val head = queries.albumHead.collectShownFor(albumId)
-    val choices = queries.albumChoices.collectShownFor(request)
-    val release = queries.albumRelease.collectShownFor(request)
-    val trackList = queries.albumTrackList.collectShownFor(request)
-    // The screen reads what the four reads answer together, so it runs again when that changes and not for each.
-    val together =
-        remember(request, head, choices, release, trackList) {
-            derivedStateOf {
-                albumPageState(request, head.value, choices.value, release.value, trackList.value)
-            }
-        }
-    val query = together.value
+    val query = collectAlbumPage(session.libraryQueries, albumId, request).value
     val detail = rememberShownPage(albumId, query)
     val heart = rememberAlbumHeart(session, albumId)
     val deletion =
