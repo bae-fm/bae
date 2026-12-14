@@ -7,6 +7,7 @@ bae_swift_test_library(
         "CommittedTextFieldTests.swift",
         "LightboxImageLoadTests.swift",
         "LineCutTests.swift",
+        "MacTableHeaderTests.swift",
         "SaveFormatPickerTests.swift",
         "SidePaneMotionTests.swift",
         "SiteMarkTests.swift",

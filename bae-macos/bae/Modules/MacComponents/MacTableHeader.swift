@@ -97,10 +97,10 @@ public final class MacTableHeaderCell: NSTableHeaderCell {
         }
     }
 
-    /// The sort's chevron at its own size. The board draws the chevron down
-    /// for an ascending sort.
+    /// The sort's chevron at its own size, pointing as AppKit's own sort
+    /// indicators do: up for an ascending sort, down for a descending one.
     private static func chevron(ascending: Bool) -> NSImage {
-        let name = ascending ? "chevron.down" : "chevron.up"
+        let name = ascending ? "chevron.up" : "chevron.down"
         guard
             let symbol = NSImage(
                 systemSymbolName: name,

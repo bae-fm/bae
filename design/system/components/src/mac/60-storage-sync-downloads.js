@@ -31,10 +31,10 @@
         props.inspector && rest.length ? h('div', { className: 'bae-m-storewin-inspector' }, rest) : null),
       all.filter(isModal));
   }
-  // A table's columns: "Title:width[:right][:up|:down]", the first taking the room the others leave; `up` or `down` marks the column the table sorts by, ascending or descending. Its header's chevron points down for `up` and up for `down`.
+  // A table's columns: "Title:width[:right][:up|:down]", the first taking the room the others leave; `up` or `down` marks the column the table sorts by, ascending or descending. Its header's chevron points up for `up` and down for `down`, as AppKit's sort indicators do.
   function cols(s) { return list(s).map(function (c) { var p = c.split(':'); return { title: p[0], w: Number(p[1] || 100), right: p.indexOf('right') > 1, sort: p.indexOf('up') > 1 ? 'up' : p.indexOf('down') > 1 ? 'down' : null }; }); }
   function tableHead(cs) {
-    return h('div', { className: 'bae-m-table-head' }, cs.map(function (c, i) { return h('button', { key: i, type: 'button', className: cx('bae-m-table-th', c.right && 'bae-m-table-right') }, c.title, c.sort ? h(Glyph, { set: 'mac', name: 'down', size: 'badge', turn: c.sort === 'down' ? 180 : null, className: 'bae-muted' }) : null); }));
+    return h('div', { className: 'bae-m-table-head' }, cs.map(function (c, i) { return h('button', { key: i, type: 'button', className: cx('bae-m-table-th', c.right && 'bae-m-table-right') }, c.title, c.sort ? h(Glyph, { set: 'mac', name: 'down', size: 'badge', turn: c.sort === 'up' ? 180 : null, className: 'bae-muted' }) : null); }));
   }
   function tableTemplate(cs) { return cs.map(function (c, i) { return i === 0 ? 'minmax(' + c.w + 'px, 1fr)' : c.w + 'px'; }).join(' '); }
   // The Storage Manager's release table, AppKit's NSTableView: the header (`columns`), then one row a release, every other row on the hover fill, the `selected` rows (their numbers, from 1, separated by commas) in the accent's tint. `rows` holds the releases, one entry a row with a field a column in the columns' order: the release's title, its artist, media, storage (a MacStorageChip state, and its progress for a state that moves: "uploading 0.62"), files, size and date added. The Release column draws MacReleaseCell and every other column MacStorageCell. `loading`: that many rows still on their way after the given ones, each a placeholder bar in its Release column.
