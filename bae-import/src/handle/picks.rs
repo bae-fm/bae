@@ -7,35 +7,14 @@ use crate::preparations::StoredPreparation;
 use bae_catalogs::rate_limiter::CallClass;
 
 impl ImportServiceHandle {
-    /// A new id for an apply of a catalog release that a screen shows.
-    pub fn new_catalog_apply_id(&self) -> crate::CatalogApplyId {
-        crate::CatalogApplyId::new(self.services.ids.as_ref())
-    }
-
-    /// The steps of the apply of a catalog release that `id` names, which a
-    /// screen shows. While a network read runs, the apply writes that read
-    /// to the row whose key is `id`.
-    pub fn catalog_apply_steps(&self, id: crate::CatalogApplyId) -> crate::CatalogApplySteps {
-        crate::CatalogApplySteps::shown(
-            id,
+    /// A new apply of a catalog release that a screen shows.
+    pub fn new_shown_catalog_apply(&self) -> crate::ShownCatalogApply {
+        crate::ShownCatalogApply::new(
+            self.services.ids.as_ref(),
             self.services.tables.clone(),
             self.services.diagnostics.clone(),
             self.runtime_handle.clone(),
-        )
-    }
-
-    /// The network read that the apply named by `apply` waits on. It sends
-    /// the first value at once and a new value after each write that changes
-    /// it, and `None` while the apply waits on no read. Closing the library
-    /// ends it.
-    pub fn subscribe_catalog_apply_step(
-        &self,
-        apply: &crate::CatalogApplyId,
-    ) -> bae_store::live_query::LiveValues<Option<crate::CatalogApplyStep>> {
-        bae_store::live_query::LiveValues::new(
-            self.services.tables.subscribe_catalog_apply_step(apply),
-            self.services.closing.child_token(),
-            self.services.diagnostics.bug_sink(),
+            self.services.closing.clone(),
             self.services.store.undelivered_changes(),
         )
     }

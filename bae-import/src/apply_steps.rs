@@ -5,7 +5,9 @@
 use std::sync::Arc;
 
 use bae_catalogs::catalog::Catalog;
+use bae_store::live_query::{LiveValues, UndeliveredChanges};
 use bae_store::DbError;
+use tokio_util::sync::CancellationToken;
 
 /// A network read an apply of a catalog release waits on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,7 +22,7 @@ pub enum CatalogApplyStep {
 /// The id of one apply of a catalog release that a screen shows: the key of
 /// the apply's row. Each apply gets a new one as it starts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CatalogApplyId(String);
+pub(crate) struct CatalogApplyId(String);
 
 impl CatalogApplyId {
     /// A new id from `ids`, which no other apply has.
@@ -136,6 +138,56 @@ impl CatalogApplySteps {
                 Ok(StartedStep::Recorded(record))
             }
         }
+    }
+}
+
+/// One apply of a catalog release that a screen shows, under an id of its
+/// own: where the apply writes its steps, and the screen's read of them.
+pub struct ShownCatalogApply {
+    /// The key of the apply's row.
+    id: CatalogApplyId,
+    /// Where the apply writes its steps: the row `id` names.
+    steps: CatalogApplySteps,
+    tables: crate::tables::ImportTables,
+    diagnostics: bae_diagnostics::Diagnostics,
+    /// Closing the library ends the read.
+    closing: CancellationToken,
+    /// Where the read notes a change it has not delivered.
+    undelivered: UndeliveredChanges,
+}
+
+impl ShownCatalogApply {
+    /// A new apply with an id from `ids`, which writes its row in `tables`.
+    /// A task on `runtime` deletes the row of a dropped step.
+    pub(crate) fn new(
+        ids: &dyn coven::IdSource,
+        tables: crate::tables::ImportTables,
+        diagnostics: bae_diagnostics::Diagnostics,
+        runtime: tokio::runtime::Handle,
+        closing: CancellationToken,
+        undelivered: UndeliveredChanges,
+    ) -> Self {
+        let id = CatalogApplyId::new(ids);
+        let steps =
+            CatalogApplySteps::shown(id.clone(), tables.clone(), diagnostics.clone(), runtime);
+        Self { id, steps, tables, diagnostics, closing, undelivered }
+    }
+
+    /// Where the apply writes its steps.
+    pub fn steps(&self) -> CatalogApplySteps {
+        self.steps.clone()
+    }
+
+    /// The network read the apply waits on. It sends the first value at once
+    /// and a new value after each write that changes it, and `None` while the
+    /// apply waits on no read. Closing the library ends it.
+    pub fn subscribe_step(&self) -> LiveValues<Option<CatalogApplyStep>> {
+        LiveValues::new(
+            self.tables.subscribe_catalog_apply_step(&self.id),
+            self.closing.child_token(),
+            self.diagnostics.bug_sink(),
+            self.undelivered.clone(),
+        )
     }
 }
 

@@ -98,6 +98,7 @@ impl BridgeEditing {
     /// subscribes to its step, then passes it as `apply` to
     /// `apply_release_edit_catalog`.
     pub fn catalog_apply(&self) -> std::sync::Arc<bae_bridge_shared::BridgeCatalogApply> {
-        bae_bridge_shared::BridgeCatalogApply::new(self.library.clone(), self.runtime.clone())
+        let apply = self.library.import().new_shown_catalog_apply();
+        bae_bridge_shared::BridgeCatalogApply::new(apply, self.runtime.clone())
     }
 }

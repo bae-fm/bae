@@ -1,11 +1,10 @@
 //! An apply of a catalog release, an import pick or the release editor's, as
-//! the app follows it. An area's object makes the apply with a new id, the
-//! apply writes each network read it waits on to its row under that id, and
-//! the screen reads that row through the apply's subscription.
+//! the app follows it. An area's object makes the apply, the apply writes
+//! each network read it waits on to its own row, and the screen reads that
+//! row through the apply's subscription.
 
 use std::sync::Arc;
 
-use bae_app_base::OpenLibrary;
 use bae_store::live_query::LiveValues;
 
 use crate::{BridgeCatalogApplyStep, OperationRuntime};
@@ -14,21 +13,15 @@ use crate::{BridgeCatalogApplyStep, OperationRuntime};
 /// [`Self::subscribe_step`], then hands it to the apply.
 #[derive(uniffi::Object)]
 pub struct BridgeCatalogApply {
-    /// The id of the apply's row.
-    id: bae_import::CatalogApplyId,
-    /// Where the apply writes its steps: the row `id` names.
-    steps: bae_import::CatalogApplySteps,
-    library: OpenLibrary,
+    apply: bae_import::ShownCatalogApply,
     /// Where the subscription's pulls run.
     runtime: OperationRuntime,
 }
 
 impl BridgeCatalogApply {
-    /// A new apply over `library`, its subscription pulled on `runtime`.
-    pub fn new(library: OpenLibrary, runtime: OperationRuntime) -> Arc<Self> {
-        let id = library.import().new_catalog_apply_id();
-        let steps = library.import().catalog_apply_steps(id.clone());
-        Arc::new(Self { id, steps, library, runtime })
+    /// The app's object for `apply`, its subscription pulled on `runtime`.
+    pub fn new(apply: bae_import::ShownCatalogApply, runtime: OperationRuntime) -> Arc<Self> {
+        Arc::new(Self { apply, runtime })
     }
 }
 
@@ -38,7 +31,7 @@ impl BridgeCatalogApply {
     /// before it starts one, between reads, and once it ends.
     pub fn subscribe_step(&self) -> Arc<CatalogApplyStepSubscription> {
         Arc::new(CatalogApplyStepSubscription {
-            inner: self.library.import().subscribe_catalog_apply_step(&self.id),
+            inner: self.apply.subscribe_step(),
             runtime: self.runtime.clone(),
         })
     }
@@ -47,7 +40,7 @@ impl BridgeCatalogApply {
 /// Where core writes an apply's steps: `apply`'s row, or nowhere when the
 /// app doesn't show the apply.
 pub fn catalog_apply_steps(apply: Option<&BridgeCatalogApply>) -> bae_import::CatalogApplySteps {
-    apply.map_or_else(bae_import::CatalogApplySteps::unread, |apply| apply.steps.clone())
+    apply.map_or_else(bae_import::CatalogApplySteps::unread, |apply| apply.apply.steps())
 }
 
 /// The network read an apply of a catalog release waits on; `None` while it

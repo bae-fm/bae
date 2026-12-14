@@ -181,7 +181,8 @@ impl ImportServices {
     }
 }
 
-pub use apply_steps::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps};
+pub(crate) use apply_steps::CatalogApplyId;
+pub use apply_steps::{CatalogApplyStep, CatalogApplySteps, ShownCatalogApply};
 #[cfg(any(test, feature = "test-utils"))]
 pub use candidate_detail::CandidateDraftPane;
 #[cfg(any(test, feature = "test-utils"))]
