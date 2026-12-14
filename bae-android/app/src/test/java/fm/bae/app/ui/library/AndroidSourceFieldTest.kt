@@ -24,11 +24,18 @@ import org.robolectric.annotation.Config
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AndroidSourceFieldTest {
+    private companion object {
+        /** Longer than the menu's opening animation. */
+        const val MENU_OPEN_MILLIS = 1_000L
+    }
+
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun theSourceMenuHasSixDpAboveAndBelowItsRows() {
+        // The test reads layout: the clock stops and advances by the same amount on every run.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 AndroidSourceField("Bio", "A singer from Bergen.", "Wikipedia", expanded = true, onExpand = {}) {
@@ -36,6 +43,7 @@ class AndroidSourceFieldTest {
                 }
             }
         }
+        compose.mainClock.advanceTimeBy(MENU_OPEN_MILLIS)
         val menu = compose.onNode(isPopup()).getUnclippedBoundsInRoot()
         val row = compose.onNodeWithTag("row").getUnclippedBoundsInRoot()
         assertEquals(6f, (row.top - menu.top).value, 0.5f)
