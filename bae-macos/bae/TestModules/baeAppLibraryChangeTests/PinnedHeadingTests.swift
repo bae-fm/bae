@@ -34,7 +34,8 @@ struct PinnedHeadingTests {
             var shown = false
             var pushed = false
             for _ in 0..<40 where !(shown && pushed) {
-                try await run.scroll(by: 150)
+                let last = try #require(run.recording.passes().last)
+                try await run.scroll(by: Self.towardAPush(from: last))
                 try await run.recording.samplesCatchUp()
                 let found =
                     Self.problems(in: run.recording.passes())
@@ -75,6 +76,26 @@ struct PinnedHeadingTests {
             #expect(found.isEmpty, "\(found.prefix(6))")
             #expect(change.samples.contains { $0.pinned != nil })
         }
+    }
+
+    /// How far to scroll from `pass` so that the next heading comes to the
+    /// middle of the strip, where it pushes the strip up. With no strip, or
+    /// with the next heading not yet placed, half of what is in view: too
+    /// little to take an unplaced heading past the line.
+    private static func towardAPush(from pass: MotionRecording.Pass)
+        -> Double
+    {
+        let line = pass.visible.minY + ring
+        if let strip = pass.pinned,
+            let next = pass.slots
+                .filter({ $0.key.hasPrefix("heading") })
+                .map(\.value.minY)
+                .filter({ $0 >= line + strip.height })
+                .min()
+        {
+            return next - line - strip.height / 2
+        }
+        return pass.visible.height / 2
     }
 
     /// The samples in which a card or heading stands over the strip.
