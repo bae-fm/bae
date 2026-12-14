@@ -14,27 +14,41 @@ use bae_import::tables::ImportTables;
 use bae_import::{CandidateKey, FolderCandidate, RelativeFolder, ReleaseFileScope};
 use bae_playback::tables::PlaybackNowRow;
 use bae_playback::{PlaybackChange, PreviewState};
+use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_track_audio::PreviewTarget;
 use bae_util::test_channels::HANG_GUARD;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-/// A library watching one folder, in which a scan stored a folder that failed
-/// validation holding a playable file, a damaged one, a cue sheet and two
-/// images, and a folder that passed.
-struct Scanned {
-    store: bae_store::Store,
-    folder: PathBuf,
-    invalid: CandidateKey,
-    valid: CandidateKey,
-    _temp: Box<dyn std::any::Any>,
+/// The watched folder the tests' library scanned. The scan stores rows and no
+/// test reads the disk, so no folder is at this path.
+const WATCHED: &str = "/watched";
+
+/// The library every test here reads: [`WATCHED`], in which a scan stored a
+/// folder that failed validation holding a playable file, a damaged one, a cue
+/// sheet and two images, and a folder that passed. Raise `version` when the
+/// scan stores different rows.
+const SCANNED: KeptSeeds = KeptSeeds {
+    schema: bae_app_base::SCHEMA,
+    version: 1,
+    sizes: &[1],
+    seed: |store, _, _, _| Box::pin(scan(store.clone())),
+};
+
+/// The folder of [`WATCHED`] that failed validation.
+fn broken_folder() -> PathBuf {
+    Path::new(WATCHED).join("Half Copied")
 }
 
-async fn scanned() -> Scanned {
-    let (store, temp, _bugs) =
-        bae_store::test_fixtures::temp_db_hearing_bugs(bae_app_base::SCHEMA).await;
-    let tables = ImportTables::new(store.clone());
-    let root = temp.path().join("watched");
-    let folder = root.join("Half Copied");
+/// The folder of [`WATCHED`] that passed validation.
+fn passed_folder() -> PathBuf {
+    Path::new(WATCHED).join("Passed")
+}
+
+/// Store in `store` what a scan of [`WATCHED`] finds.
+async fn scan(store: bae_store::Store) {
+    let tables = ImportTables::new(store);
+    let root = PathBuf::from(WATCHED);
+    let folder = broken_folder();
     let file = |name: &str, size, role| SkippedFile {
         relative_path: name.to_string(),
         file: FileVersion { path: folder.join(name), size, modified_at_ns: 1 },
@@ -56,8 +70,8 @@ async fn scanned() -> Scanned {
         tags: None,
     };
     let passed = FolderCandidate {
-        path: root.join("Passed"),
-        file_root: root.join("Passed"),
+        path: passed_folder(),
+        file_root: passed_folder(),
         name: "Passed".to_string(),
         files: CategorizedFiles { files: Vec::new(), parts: Vec::new() },
         watched_folder_path: root.clone(),
@@ -66,14 +80,32 @@ async fn scanned() -> Scanned {
         relative_folder: RelativeFolder::test("Passed"),
         grouping: None,
     };
-    let (invalid_key, valid_key) = (invalid.key(), passed.key());
     tables.add_watched_import_folder(&root).await.unwrap();
     let generation = tables.begin_folder_scan(&root, bae_import::VolumeKind::Local).await.unwrap();
     for item in [ScanItem::Invalid(invalid), ScanItem::Valid(passed)] {
         tables.save_folder_scan_item(&root, generation, &item).await.unwrap();
     }
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
-    Scanned { store, folder, invalid: invalid_key, valid: valid_key, _temp: Box::new(temp) }
+}
+
+/// A test's own copy of [`SCANNED`].
+struct Scanned {
+    store: bae_store::Store,
+    folder: PathBuf,
+    invalid: CandidateKey,
+    valid: CandidateKey,
+    _temp: bae_util::test_files::TestFolder,
+}
+
+async fn scanned() -> Scanned {
+    let (store, copy) = SCANNED.seeded_copy(1).await;
+    Scanned {
+        store,
+        folder: broken_folder(),
+        invalid: CandidateKey::folder(&broken_folder()),
+        valid: CandidateKey::folder(&passed_folder()),
+        _temp: copy,
+    }
 }
 
 /// The first value the read gives once it is set to `key`.
