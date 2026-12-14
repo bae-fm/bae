@@ -10,7 +10,7 @@
     var unknown = list(props.unknown), loading = list(props.loading);
     var groups = String(props.groups).split(';').map(function (g) {
       var at = g.indexOf(':'), name = g.slice(0, at).trim();
-      return { name: name, unknown: unknown.indexOf(name) >= 0, loading: loading.indexOf(name) >= 0, pictures: list(g.slice(at + 1)).map(function (n) { return { name: n, ratio: /booklet/i.test(n) ? 2 : 1 }; }) };
+      return { name: name, unknown: unknown.indexOf(name) >= 0, loading: loading.indexOf(name) >= 0, pictures: list(g.slice(at + 1)).map(function (n) { return { name: n, ratio: /booklet|liner/i.test(n) ? 2 : 1 }; }) };
     }).filter(function (g) { return g.name; });
     var first = groups[0] && groups[0].pictures[0];
     groups.forEach(function (g) { g.pictures.forEach(function (p) { p.key = g.name + ':' + p.name; p.group = g; }); });
@@ -35,9 +35,10 @@
           h('span', { className: 'bae-gs-label' }, g.name),
           h('div', { className: 'bae-gs-thumbs', style: { height: height } },
             pictures.map(function (p, i) {
-              var width = height * p.ratio, on = p === model.shown;
-              if (g.loading && !on) return h('span', { key: i, className: 'bae-gs-thumb bae-gs-sk', 'aria-hidden': true, style: { width: width, height: height } });
-              return h('button', { key: i, type: 'button', 'aria-label': p.name, 'aria-current': on ? 'true' : null, 'data-shown': on ? 'true' : null, className: cx('bae-plainbtn bae-gs-thumb', on && 'bae-gs-on'), style: { width: width, height: height } }, h(Artwork, { title: p.image, className: 'bae-gs-fill', radius: 'radius-artwork' }));
+              var on = p === model.shown;
+              // A picture still downloading is a grey tile in the thumbnail's button, which the person can pick as any other. Its shape is unknown until it arrives, so the tile is square.
+              var waiting = g.loading && !on, width = waiting ? height : height * p.ratio;
+              return h('button', { key: i, type: 'button', 'aria-label': p.name, 'aria-current': on ? 'true' : null, 'data-shown': on ? 'true' : null, className: cx('bae-plainbtn bae-gs-thumb', on && 'bae-gs-on', waiting && 'bae-gs-sk'), style: { width: width, height: height } }, waiting ? null : h(Artwork, { title: p.image, className: 'bae-gs-fill', radius: 'radius-artwork' }));
             }),
             g.unknown ? h('span', { className: 'bae-gs-spin', style: { width: height, height: height } }, props.spinner()) : null));
       })));

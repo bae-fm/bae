@@ -8,6 +8,8 @@
 .bae-gs-fill { width: 100%; height: 100%; }
 .bae-gs-on { box-shadow: none; outline: 2px solid var(--accent); outline-offset: 2px; }
 .bae-gs-sk { box-shadow: none; background: color-mix(in srgb, var(--on-fill) 16%, transparent); animation: bae-gs-pulse 1.3s ease-in-out infinite; }
+/* The Mac's downloading tile is the missing art's grey with the other thumbnails' ring. */
+.bae-gs:not(.bae-gs-android):not(.bae-gs-ios) .bae-gs-sk { box-shadow: 0 0 0 1px var(--on-fill-secondary); background: var(--missing-art); }
 .bae-gs-spin { display: flex; align-items: center; justify-content: center; flex: none; color: var(--on-fill-secondary); }
 @keyframes bae-gs-pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .bae-gs-sk { animation: none; } }

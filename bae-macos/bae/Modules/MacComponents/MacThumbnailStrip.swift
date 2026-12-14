@@ -8,9 +8,9 @@ enum MacThumbnailStripLayout {
     /// Each thumbnail's height; its width follows its picture's shape. Callers
     /// also decode their images to fit it.
     static let thumbnailHeight: CGFloat = 56
-    /// The room above and below the strip that the scroll view holds, so it
-    /// does not clip the outer half of a ring.
-    static let ringRoom: CGFloat = 4
+    /// The room above and below the strip inside its scroll view, so the
+    /// view does not clip the shown picture's ring.
+    static let ringRoom: CGFloat = ThemeSpace.compact
 }
 
 /// A horizontal strip of thumbnails, each source's under its name, that

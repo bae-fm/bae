@@ -23,7 +23,7 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             albumLightboxStage(
-                boardReleaseGallery(),
+                lightboxGallery(),
                 opensOn: nil,
                 picture: .shown
             )
@@ -34,8 +34,8 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             albumLightboxStage(
-                boardReleaseGallery(),
-                opensOn: BoardRemoteCover(position: 1, type: .front).key,
+                lightboxGallery(),
+                opensOn: .remote(url: discogsFrontUrl),
                 picture: .noBytes
             )
         },
@@ -45,7 +45,7 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             albumLightboxStage(
-                boardReleaseGallery(),
+                lightboxGallery(),
                 opensOn: nil,
                 picture: .unreadable
             )
@@ -56,10 +56,8 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             albumLightboxStage(
-                boardReleaseGallery(
-                    cover: BoardRemoteCover(position: 1, type: .front).key
-                ),
-                opensOn: BoardRemoteCover(position: 1, type: .front).key,
+                lightboxGallery(cover: .remote(url: coverArtFrontUrl)),
+                opensOn: .remote(url: coverArtFrontUrl),
                 picture: .catalogsDownloading
             )
         },
@@ -96,28 +94,179 @@ extension ShotScene {
     /// for more.
     nonisolated private static let galleryPixels: UInt32 = 1_600
 
-    /// A release with no stored list of its catalogs' pictures: its cover is
-    /// a Discogs picture, which the gallery shows first in its catalog's
-    /// group, and no catalog has listed its pictures.
+    /// The catalogs' pictures of the board's release, each catalog's by what
+    /// they show.
+    private static let coverArtTypes: [BridgeCoverImageType] = [
+        .front, .back, .booklet, .booklet, .medium, .tray, .spine, .liner,
+    ]
+    private static let discogsTypes: [BridgeCoverImageType] = [
+        .front, .back, .booklet, .booklet, .booklet,
+    ]
+
+    nonisolated private static let coverArtFrontUrl = catalogUrl(
+        "caa",
+        0,
+        .front
+    )
+    nonisolated private static let discogsFrontUrl = catalogUrl(
+        "discogs",
+        0,
+        .front
+    )
+
+    /// The address of a catalog's picture. Its last part is what the picture
+    /// shows, which names the art the board draws for it.
+    nonisolated private static func catalogUrl(
+        _ catalog: String,
+        _ position: Int,
+        _ type: BridgeCoverImageType
+    ) -> String {
+        "https://lightbox.example/\(catalog)-\(position)/"
+            + "\(String(describing: type).capitalized).jpg"
+    }
+
+    /// What core reads for the release the lightbox boards draw: four image
+    /// files, two embedded pictures, and the pictures of the Cover Art Archive
+    /// and Discogs.
+    private static func lightboxGallery(
+        cover: BridgeCoverKey = .file(fileId: "front.jpg")
+    ) -> BridgeReleaseGallery {
+        let coverArt = coverArtTypes.enumerated()
+            .map { position, type in
+                catalogPicture(
+                    url: catalogUrl("caa", position, type),
+                    type: type,
+                    source: .musicBrainz,
+                    cover: cover
+                )
+            }
+        let discogs = discogsTypes.enumerated()
+            .map { position, type in
+                catalogPicture(
+                    url: catalogUrl("discogs", position, type),
+                    type: type,
+                    source: .discogs,
+                    cover: cover
+                )
+            }
+        return releaseGallery(
+            groups: [
+                group(.releaseFiles, filePictures(cover: cover)),
+                group(.embedded, embeddedPictures),
+                group(.catalog(sourceName: "Cover Art Archive"), coverArt),
+                group(.catalog(sourceName: "Discogs"), discogs),
+            ],
+            cover: cover
+        )
+    }
+
+    /// The release with no stored list of its catalogs' pictures: its cover is
+    /// a Cover Art Archive picture, which that catalog's group shows first,
+    /// and Discogs has shown none yet.
     private static var noStoredListGallery: BridgeReleaseGallery {
-        let cover = BoardRemoteCover(position: 1, type: .front)
-        var gallery = boardReleaseGallery(
-            files: ["cover.jpg", "back.jpg", "disc.jpg"],
-            cover: cover.key,
-            listed: false
+        let cover = BridgeCoverKey.remote(url: coverArtFrontUrl)
+        let coverPicture = catalogPicture(
+            url: coverArtFrontUrl,
+            type: .front,
+            source: .musicBrainz,
+            cover: cover
         )
-        gallery.groups = [gallery.groups[0]]
-        let picture = boardPicture(cover, cover: cover.key)
-        gallery.pending = []
-        gallery.groups.append(
-            BridgeReleasePictureGroup(
-                kind: .catalog(sourceName: "Discogs"),
-                count: 1,
-                waiting: true,
-                pictures: [picture]
-            )
+        var gallery = releaseGallery(
+            groups: [
+                group(.releaseFiles, filePictures(cover: cover)),
+                group(.embedded, embeddedPictures),
+                group(
+                    .catalog(sourceName: "Cover Art Archive"),
+                    [coverPicture],
+                    waiting: true
+                ),
+            ],
+            cover: cover
         )
+        gallery.pending = ["Discogs"]
+        gallery.waiting = true
         return gallery
+    }
+
+    private static func releaseGallery(
+        groups: [BridgeReleasePictureGroup],
+        cover: BridgeCoverKey
+    ) -> BridgeReleaseGallery {
+        BridgeReleaseGallery(
+            groups: groups,
+            pending: [],
+            catalogLinked: true,
+            waiting: false,
+            cover: cover,
+            showsStrip: true,
+            shown: nil
+        )
+    }
+
+    private static func group(
+        _ kind: BridgeGalleryGroupKind,
+        _ pictures: [BridgeReleasePicture],
+        waiting: Bool = false
+    ) -> BridgeReleasePictureGroup {
+        BridgeReleasePictureGroup(
+            kind: kind,
+            count: UInt32(pictures.count),
+            waiting: waiting,
+            pictures: pictures
+        )
+    }
+
+    private static func filePictures(cover: BridgeCoverKey)
+        -> [BridgeReleasePicture]
+    {
+        ["front.jpg", "back.jpg", "booklet.jpg", "disc.jpg"]
+            .map {
+                boardPicture(
+                    file: $0,
+                    releaseId: "rel-board-0",
+                    isCover: cover == .file(fileId: $0)
+                )
+            }
+    }
+
+    /// The release's embedded pictures, each named by what it shows.
+    private static var embeddedPictures: [BridgeReleasePicture] {
+        [(BridgeCoverImageType.front, 8), (.back, 1)]
+            .map { type, fileCount in
+                let name = String(describing: type).capitalized
+                return BridgeReleasePicture(
+                    key: .embedded(hash: name),
+                    image: .releaseImage(
+                        releaseId: "rel-board-0",
+                        source: .embeddedPicture(pictureId: name)
+                    ),
+                    name: .embedded(
+                        pictureType: type,
+                        fileCount: UInt32(fileCount)
+                    ),
+                    selection: .embeddedCover(hash: name),
+                    isCover: false
+                )
+            }
+    }
+
+    private static func catalogPicture(
+        url: String,
+        type: BridgeCoverImageType,
+        source: BridgeCatalog,
+        cover: BridgeCoverKey
+    ) -> BridgeReleasePicture {
+        let choice = PreviewData.catalogCoverChoice(
+            BridgeRemoteImageSet(url: url, downscaled: []),
+            source: source
+        )
+        return BridgeReleasePicture(
+            key: .remote(url: url),
+            image: choice.image,
+            name: .catalog(label: .gallery(types: [type], comment: "")),
+            selection: choice.selection,
+            isCover: cover == .remote(url: url)
+        )
     }
 
     @MainActor
@@ -137,6 +286,17 @@ extension ShotScene {
             detailAnswered: detailAnswered
         )
         let images = lightboxCoverImages(state)
+        // Every catalog picture's thumbnail but the shown one.
+        let downloading =
+            gallery.groups.flatMap(\.pictures)
+            .count {
+                if case .remote = $0.key {
+                    true
+                }
+                else {
+                    false
+                }
+            } - 1
         let load = LightboxImageLoad()
         let galleryState = CoverGalleryState(
             owner: .release(
@@ -172,9 +332,8 @@ extension ShotScene {
                     }
                     return false
                 case .catalogsDownloading:
-                    // Every thumbnail but the shown picture's.
                     return load.phase.image != nil
-                        && images.unansweredImages == 1
+                        && images.unansweredImages == downloading
                 }
             }
         )
@@ -200,7 +359,7 @@ extension ShotScene {
                     }
                     return try BoardArtwork.data(named: "Low Tide Hours")
                 case .releaseFile(let id), .embeddedPicture(let id):
-                    if case .unreadable = picture, id == "cover.jpg",
+                    if case .unreadable = picture, id == "front.jpg",
                         pixels > galleryPixels
                     {
                         throw BridgeError.Diagnostic(
@@ -219,8 +378,7 @@ extension ShotScene {
                     return nil
                 }
                 if case .catalogsDownloading = picture,
-                    image.url
-                        != BoardRemoteCover(position: 1, type: .front).imageUrl
+                    image.url != coverArtFrontUrl
                 {
                     try await Task.neverAnswers()
                 }
