@@ -32,6 +32,7 @@ bae_swift_test_library(
         "NSView+FirstDescendant.swift",
         "OpenMenu.swift",
         "SnapshotTestSupport+HostedWindow.swift",
+        "TestCatalogs.swift",
         "ViewWorkCounter+Bodies.swift",
         "Wait+Grid.swift",
         "WithAppQueue.swift",

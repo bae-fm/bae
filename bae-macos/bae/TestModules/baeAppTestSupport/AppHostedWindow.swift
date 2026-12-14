@@ -77,6 +77,14 @@ enum AppHostedWindow {
         }
     }
 
+    /// Moves `window` onto the virtual display, whose frames a wait for the
+    /// app to settle reads.
+    static func putOnDisplay(_ window: NSWindow) async throws {
+        let display = try await GridHost.display()
+        let area = try display.visibleFrame()
+        window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
+    }
+
     /// The id of the library's first album's primary release, once the
     /// album list has its first row.
     static func firstReleaseId() async throws -> String {

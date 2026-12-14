@@ -490,16 +490,25 @@ async fn open_store(
 }
 
 /// The transport every outbound request of the library goes out on, whose
-/// waits pass on `clock`.
+/// waits pass on `clock`. A debug build sends each request to the catalog
+/// server a test names in the app directory, and to the network when no test
+/// names one.
 #[cfg(not(bae_phone))]
 fn outbound_http(
-    _app_dir: &bae_app_dir::AppDir,
+    app_dir: &bae_app_dir::AppDir,
     clock: &ClockRef,
 ) -> Result<bae_util::http::Http, BootstrapError> {
-    bae_util::http::Http::new(Arc::clone(clock)).map_err(|e| {
+    let http = bae_util::http::Http::new(Arc::clone(clock)).map_err(|e| {
         let causes = bae_util::error_text::CauseChain(&e);
         BootstrapError::Internal(format!("Failed to build the HTTP client: {causes}"))
-    })
+    })?;
+    #[cfg(all(debug_assertions, desktop))]
+    if let Some(origin) = test_catalog_server(app_dir)? {
+        return Ok(http.serve_every_host(&origin));
+    }
+    #[cfg(not(all(debug_assertions, desktop)))]
+    let _ = app_dir;
+    Ok(http)
 }
 
 /// In the phone build that runs on a desktop, no request reaches the network:
@@ -510,14 +519,19 @@ fn outbound_http(
     app_dir: &bae_app_dir::AppDir,
     _clock: &ClockRef,
 ) -> Result<bae_util::http::Http, BootstrapError> {
-    let server = app_dir.host_test_catalog_server().map_err(|error| {
-        BootstrapError::Internal(format!("the host test's catalog server: {error}"))
-    })?;
     let http = bae_util::http::Http::for_test();
-    Ok(match server {
+    Ok(match test_catalog_server(app_dir)? {
         Some(origin) => http.serve_every_host(&origin),
         None => http,
     })
+}
+
+/// The catalog server a test names in the app directory, if one does.
+#[cfg(any(bae_phone, all(debug_assertions, desktop)))]
+fn test_catalog_server(app_dir: &bae_app_dir::AppDir) -> Result<Option<String>, BootstrapError> {
+    app_dir
+        .host_test_catalog_server()
+        .map_err(|error| BootstrapError::Internal(format!("the test's catalog server: {error}")))
 }
 
 /// The library a registered id names; an id that is no library's is not

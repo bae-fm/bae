@@ -44,7 +44,7 @@ extension AppearanceSettingsTabTests {
                 ]
             ) { window, host in
                 window.identifier = ErrorAlertWindow.settings.identifier
-                try await putOnDisplay(window)
+                try await AppHostedWindow.putOnDisplay(window)
                 try await body(window, host)
             }
         }
@@ -58,12 +58,6 @@ extension AppearanceSettingsTabTests {
             }
         )
         try HostedInput.click(at: button.center(in: window), in: window)
-    }
-
-    func putOnDisplay(_ window: NSWindow) async throws {
-        let display = try await GridHost.display()
-        let area = try display.visibleFrame()
-        window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
     }
 
     func detailClickPoint(

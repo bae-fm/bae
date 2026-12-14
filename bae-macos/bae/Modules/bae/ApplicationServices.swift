@@ -8,19 +8,29 @@ import Sparkle
 /// sets to get a fresh one. A UI test's launch that creates its own library
 /// keeps its directory in a folder named for its process: its keys are in the
 /// process's memory, so a library an earlier process of the same `HOME` made
-/// could not be opened. Building it creates it; without it no library can be
-/// found or created, so a failure stops the launch with the reason.
+/// could not be opened. That folder gets the catalog server `HOME`'s bae
+/// folder names, if it names one. Building it creates it; without it no library
+/// can be found or created, so a failure stops the launch with the reason.
 private func baeAppDir(environment: [String: String]) -> BridgeAppDir {
     guard var home = environment["HOME"], !home.isEmpty else {
         preconditionFailure("HOME is unset, so bae's directory has no location")
     }
     #if DEBUG
-        if AppRuntime.createsLibraryForUITesting(environment: environment) {
+        let runHome = home
+        let createsLibrary =
+            AppRuntime.createsLibraryForUITesting(environment: environment)
+        if createsLibrary {
             home += "/process-\(getpid())"
         }
     #endif
     do {
-        return try BridgeAppDir(home: home)
+        let appDir = try BridgeAppDir(home: home)
+        #if DEBUG
+            if createsLibrary {
+                copyTestCatalogServer(from: runHome, to: home)
+            }
+        #endif
+        return appDir
     }
     catch {
         preconditionFailure(
@@ -28,6 +38,28 @@ private func baeAppDir(environment: [String: String]) -> BridgeAppDir {
         )
     }
 }
+
+#if DEBUG
+    /// Copies the file naming a UI test's catalog server from the bae folder
+    /// under `runHome` to the one under `home`, when the run wrote one. Core
+    /// reads it as the library opens.
+    private func copyTestCatalogServer(from runHome: String, to home: String) {
+        let file = ".bae/host-test-catalog-server"
+        guard FileManager.default.fileExists(atPath: "\(runHome)/\(file)")
+        else { return }
+        do {
+            try FileManager.default.copyItem(
+                atPath: "\(runHome)/\(file)",
+                toPath: "\(home)/\(file)"
+            )
+        }
+        catch {
+            preconditionFailure(
+                "the test's catalog server could not be copied to \(home): \(error)"
+            )
+        }
+    }
+#endif
 
 /// The process's host. A UI test's launch keeps its keys and credentials in
 /// an in-memory keychain, so the tests never read or write the login keychain.

@@ -43,7 +43,7 @@ struct AppearanceSettingsTabTests {
         ) { window, host in
             let service = try await GridHost.service()
             let target = service.mainAppMenuTarget
-            try await putOnDisplay(window)
+            try await AppHostedWindow.putOnDisplay(window)
             let original = target.configStore.config.albumHeadDetail
             let next: BridgeAlbumHeadDetail = original == .less ? .more : .less
             try await Wait.untilSettled(

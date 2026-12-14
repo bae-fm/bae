@@ -20,6 +20,7 @@ bae_swift_test_library(
         "InlineFieldWidthTests.swift",
         "LibraryArtworkBrowserTests.swift",
         "ReleaseEditControlsTests.swift",
+        "ReleaseEditorSearchTests.swift",
         "ReleaseEditorWaitTests.swift",
         "TriageRowIdentifiedTests.swift",
     ],

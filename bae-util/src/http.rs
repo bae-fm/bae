@@ -165,13 +165,13 @@ fn untimed_client_builder() -> reqwest::ClientBuilder {
 pub struct Http {
     client: reqwest::Client,
     clock: coven::ClockRef,
-    #[cfg(any(test, feature = "test-utils"))]
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
     routes: Option<std::sync::Arc<TestRoutes>>,
 }
 
 /// Where a test's requests go, by host: a host with a route goes to its
 /// origin, and every other host as `unrouted` says.
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 #[derive(Clone)]
 struct TestRoutes {
     by_host: std::collections::HashMap<String, reqwest::Url>,
@@ -179,16 +179,18 @@ struct TestRoutes {
 }
 
 /// Where a test transport sends a host no route names.
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 #[derive(Clone)]
 enum Unrouted {
     /// Nowhere: the request fails as a request to a host that does not exist,
     /// sent by this client, which fails every name lookup, so the request
     /// fails with a transport error and never opens a socket.
+    #[cfg(any(test, feature = "test-utils"))]
     Refused(reqwest::Client),
     /// To this origin.
     To(reqwest::Url),
     /// Where the request's own URL says, as a production transport sends it.
+    #[cfg(any(test, feature = "test-utils"))]
     AsAddressed,
 }
 
@@ -198,7 +200,7 @@ impl Http {
         Ok(Self {
             client: client_builder().timeout(REQUEST_TIMEOUT).build()?,
             clock,
-            #[cfg(any(test, feature = "test-utils"))]
+            #[cfg(any(test, feature = "test-utils", debug_assertions))]
             routes: None,
         })
     }
@@ -247,13 +249,21 @@ impl Http {
         self
     }
 
-    /// This transport with every host not routed on its own sent to `origin`.
-    #[cfg(any(test, feature = "test-utils"))]
+    /// This transport with every host not routed on its own sent to `origin`:
+    /// a test's transport, or a debug app's when a test names the server that
+    /// answers it.
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
     pub fn serve_every_host(mut self, origin: &str) -> Self {
-        let routes = std::sync::Arc::make_mut(
-            self.routes.as_mut().expect("only a test transport routes hosts"),
-        );
-        routes.unrouted = Unrouted::To(reqwest::Url::parse(origin).expect("a test origin parses"));
+        let unrouted = Unrouted::To(reqwest::Url::parse(origin).expect("a test origin parses"));
+        match &mut self.routes {
+            Some(routes) => std::sync::Arc::make_mut(routes).unrouted = unrouted,
+            None => {
+                self.routes = Some(std::sync::Arc::new(TestRoutes {
+                    by_host: std::collections::HashMap::new(),
+                    unrouted,
+                }));
+            }
+        }
         self
     }
 
@@ -274,23 +284,25 @@ impl Http {
     }
 
     /// Send `request`. The URL it was built with is the one it is known by;
-    /// only where it is sent changes in a test.
+    /// only where it is sent changes on a transport that routes hosts.
     pub async fn execute(&self, request: reqwest::Request) -> reqwest::Result<reqwest::Response> {
-        #[cfg(any(test, feature = "test-utils"))]
+        #[cfg(any(test, feature = "test-utils", debug_assertions))]
         let (client, request) = match self.routed(request) {
             Routed::To(request) => (self.client.clone(), request),
+            #[cfg(any(test, feature = "test-utils"))]
             Routed::Refused(client, request) => (client, request),
         };
-        #[cfg(not(any(test, feature = "test-utils")))]
+        #[cfg(not(any(test, feature = "test-utils", debug_assertions)))]
         let client = self.client.clone();
         client.execute(request).await
     }
 
     /// `request` sent to the origin its host is routed to, or refused. A
-    /// transport built with [`Self::new`] routes nothing. A test transport
-    /// times nothing, so a request that carries a timeout of its own is a
-    /// caller timing what only the transport times, and fails the test.
-    #[cfg(any(test, feature = "test-utils"))]
+    /// transport built with [`Self::new`] routes nothing until
+    /// [`Self::serve_every_host`] names a server. Only the transport times a
+    /// request, so a routed request that carries a timeout of its own is a
+    /// caller timing it too, and fails the test.
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
     fn routed(&self, mut request: reqwest::Request) -> Routed {
         let Some(routes) = &self.routes else {
             return Routed::To(request);
@@ -303,7 +315,9 @@ impl Http {
         let routed = request.url().host_str().and_then(|host| routes.by_host.get(host));
         let origin = match (routed, &routes.unrouted) {
             (Some(origin), _) | (None, Unrouted::To(origin)) => origin.clone(),
+            #[cfg(any(test, feature = "test-utils"))]
             (None, Unrouted::AsAddressed) => return Routed::To(request),
+            #[cfg(any(test, feature = "test-utils"))]
             (None, Unrouted::Refused(client)) => {
                 // An address names no host to look up, so the request names
                 // one that does not exist.
@@ -324,12 +338,13 @@ impl Http {
     }
 }
 
-/// Where a test transport sends a request.
-#[cfg(any(test, feature = "test-utils"))]
+/// Where a transport that routes hosts sends a request.
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 enum Routed {
     /// On the client, to the URL the request now carries.
     To(reqwest::Request),
     /// On the refusing client, which fails it at the name lookup.
+    #[cfg(any(test, feature = "test-utils"))]
     Refused(reqwest::Client, reqwest::Request),
 }
 

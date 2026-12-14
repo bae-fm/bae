@@ -23,9 +23,9 @@ const LIBRARIES_DIRNAME: &str = "libraries";
 /// directory (`AppDir::host_test_receivers`).
 #[cfg(bae_phone)]
 const HOST_TEST_RECEIVERS_FILE: &str = "host-test-receivers.json";
-/// The file an Android host test writes the address of its stand-in catalog
-/// server to, in the app directory (`AppDir::host_test_catalog_server`).
-#[cfg(bae_phone)]
+/// The file a test writes the address of its stand-in catalog server to, in
+/// the app directory (`AppDir::host_test_catalog_server`).
+#[cfg(any(bae_phone, debug_assertions))]
 const HOST_TEST_CATALOG_SERVER_FILE: &str = "host-test-catalog-server";
 /// The file an Android host test writes to have the keychain refuse the next
 /// listing, in the app directory
@@ -202,12 +202,13 @@ impl AppDir {
         read_optional_file(&self.path.join(HOST_TEST_RECEIVERS_FILE))
     }
 
-    /// The origin (`http://host:port`) of the server an Android host test
-    /// answers the catalogs' requests on, as the test wrote it in the app
-    /// directory before it opened the library, or `None` when the test wrote
-    /// none. The phones' build on a desktop host (`bae_phone`) sends every
-    /// outbound request there instead of to the network.
-    #[cfg(bae_phone)]
+    /// The origin (`http://host:port`) of the server a test answers the
+    /// catalogs' requests on, as the file in the app directory names it
+    /// before the library opens, or `None` when there is no file. The phones'
+    /// build on a desktop host (`bae_phone`), which the Android app's host
+    /// tests load, and a debug build of the desktop app send every outbound
+    /// request there instead of to the network.
+    #[cfg(any(bae_phone, debug_assertions))]
     pub fn host_test_catalog_server(&self) -> Result<Option<String>, AppDirError> {
         read_optional_file(&self.path.join(HOST_TEST_CATALOG_SERVER_FILE))
     }

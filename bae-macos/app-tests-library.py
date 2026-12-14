@@ -15,6 +15,10 @@ discs, 147 tracks in all, older than the 40. Every bundle but the playing one
 adds a watched folder of 200 import candidates, each stored state in turn.
 The storage bundle's library has storage.
 
+baeAppTests looks catalogs up, so for it the script also writes the address its
+tests answer the lookups on (TestCatalogs) to the run's bae folder, and the app
+sends every outbound request there.
+
 The script removes <root> first, so each run starts from the same library.
 bae-macos/test.sh runs it before a run of such a bundle, and Bazel's test of
 the bundle runs it before xcodebuild (bae-macos/bae/BUILD.bazel).
@@ -24,6 +28,7 @@ Usage: app-tests-library.py <root> <bundle>
 import json
 import os
 import shutil
+import socket
 import struct
 import sys
 import wave
@@ -33,6 +38,15 @@ root, bundle = sys.argv[1], sys.argv[2]
 shutil.rmtree(root, ignore_errors=True)
 os.makedirs(f"{root}/home")
 folder = root
+
+if bundle == "baeAppTests":
+    # A port that is free now, for the tests' server to listen on.
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    os.makedirs(f"{root}/home/.bae")
+    with open(f"{root}/home/.bae/host-test-catalog-server", "w") as file:
+        file.write(f"http://127.0.0.1:{port}")
 
 
 def flat_png(path, red, green, blue):

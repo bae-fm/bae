@@ -292,3 +292,50 @@ fn only_a_failure_in_the_copy_of_a_stored_library_offers_the_reset() {
         assert!(matches!(failure, OpenFailure::Failed(_)), "{failure:?}");
     }
 }
+
+/// A server that answers each request with a 200 and `body`.
+#[cfg(desktop)]
+async fn answering(body: &str) -> bae_util::test_host::FakeHost {
+    let host = bae_util::test_host::FakeHost::start().await;
+    host.route("/", 200, body);
+    host
+}
+
+/// The body `http` gets from `url`.
+#[cfg(desktop)]
+async fn fetched(http: &bae_util::http::Http, url: &str) -> String {
+    let request = http.get(url).build().expect("the request builds");
+    let response = http.execute(request).await.expect("the request is answered");
+    response.text().await.expect("the answer has a body")
+}
+
+#[cfg(desktop)]
+#[tokio::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: bae's own directory, which coven does not own"
+)]
+async fn a_debug_desktop_build_sends_requests_to_the_server_the_app_directory_names() {
+    let server = answering("the named server").await;
+    let app_dir = bae_app_dir::AppDir::temporary().unwrap();
+    std::fs::write(app_dir.coven_app_dir().join("host-test-catalog-server"), server.base_url())
+        .unwrap();
+    let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
+
+    let http = super::outbound_http(&app_dir, &clock).unwrap();
+
+    assert_eq!(fetched(&http, "https://catalog.invalid/ws/2/release").await, "the named server");
+    assert_eq!(server.requests(), ["/ws/2/release"]);
+}
+
+#[cfg(desktop)]
+#[tokio::test]
+async fn an_app_directory_that_names_no_server_leaves_requests_as_addressed() {
+    let server = answering("the addressed server").await;
+    let app_dir = bae_app_dir::AppDir::temporary().unwrap();
+    let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
+
+    let http = super::outbound_http(&app_dir, &clock).unwrap();
+
+    assert_eq!(fetched(&http, server.base_url()).await, "the addressed server");
+}
