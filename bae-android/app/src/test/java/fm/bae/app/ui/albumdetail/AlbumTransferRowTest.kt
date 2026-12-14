@@ -53,7 +53,7 @@ class AlbumTransferRowTest {
                     AlbumDetailPage(
                         detail = detail,
                         cover = null,
-                        playback = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
+                        playback = { AlbumPlaybackState(currentTrackId = null, isPlaying = false) },
                         callbacks = noAlbumCallbacks,
                         storage = storageRead(storage),
                         releaseDownloadControl = { Text("Transfer row") },

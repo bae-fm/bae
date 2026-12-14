@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.creditLineText
@@ -65,7 +68,7 @@ private fun TrackListItem.key(index: Int): String =
 internal fun LazyListScope.albumTrackGroups(
     items: List<TrackListItem>,
     positionColumnWidth: Dp,
-    playback: AlbumPlaybackState,
+    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
 ) {
@@ -81,7 +84,7 @@ internal fun LazyListScope.albumTrackGroups(
 private fun TrackListItemRow(
     item: TrackListItem,
     positionColumnWidth: Dp,
-    playback: AlbumPlaybackState,
+    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
 ) {
@@ -116,12 +119,13 @@ private fun TrackListItemRow(
 private fun AlbumTrackRow(
     track: BridgeTrack,
     positionColumnWidth: Dp,
-    playback: AlbumPlaybackState,
+    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
     modifier: Modifier = Modifier,
 ) {
-    val isCurrent = track.id == playback.currentTrackId
+    // Derived, so the row runs again only when its own mark changes.
+    val mark by remember(track.id, playback) { derivedStateOf { trackMark(track.id, playback()) } }
     AndroidTrackRow(
         data =
             TrackRowData(
@@ -129,14 +133,7 @@ private fun AlbumTrackRow(
                 line = track.displayArtist?.let(context::creditLineText),
                 duration = context.durationClockLabel(track.durationClock),
                 lead = TrackLead.Position(track.positionText, positionColumnWidth),
-                mark =
-                    if (!isCurrent) {
-                        TrackMark.NONE
-                    } else if (playback.isPlaying) {
-                        TrackMark.PLAYING
-                    } else {
-                        TrackMark.CURRENT
-                    },
+                mark = mark,
             ),
         menu =
             callbacks.track.menu(
@@ -145,12 +142,25 @@ private fun AlbumTrackRow(
                 onPlay = { callbacks.onPlayTrack(track.id) },
             ),
         onClick = {
-            if (isCurrent) {
-                if (playback.isPlaying) callbacks.onPause() else callbacks.onResume()
-            } else {
-                callbacks.onPlayTrack(track.id)
+            when (mark) {
+                TrackMark.NONE -> callbacks.onPlayTrack(track.id)
+                TrackMark.CURRENT -> callbacks.onResume()
+                TrackMark.PLAYING -> callbacks.onPause()
             }
         },
         modifier = modifier.countsLayout("AlbumTrackRow"),
     )
 }
+
+/** The mark of the row of the track [trackId] while [playback] plays. */
+private fun trackMark(
+    trackId: String,
+    playback: AlbumPlaybackState,
+): TrackMark =
+    if (trackId != playback.currentTrackId) {
+        TrackMark.NONE
+    } else if (playback.isPlaying) {
+        TrackMark.PLAYING
+    } else {
+        TrackMark.CURRENT
+    }

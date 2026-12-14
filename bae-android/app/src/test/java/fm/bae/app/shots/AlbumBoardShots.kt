@@ -370,7 +370,7 @@ internal fun AlbumPageContent(
                 AlbumDetailPage(
                     detail = detail,
                     cover = detail.shownRelease.cover,
-                    playback = playback,
+                    playback = { playback },
                     callbacks = noAlbumCallbacks,
                     storage = storageRead(BridgeFixtures.releaseStorage()),
                     releaseDownloadControl = {},

@@ -223,12 +223,12 @@ private fun AlbumLoaded(
     detailsOpens: DetailsOpens,
     listState: LazyListState,
 ) {
-    val nowPlaying by session.playback.nowPlaying.collectAsState()
-    val isPlaying by session.playback.isPlaying.collectAsState()
+    val nowPlaying = session.playback.nowPlaying.collectAsState()
+    val isPlaying = session.playback.isPlaying.collectAsState()
     AlbumDetailPage(
         detail = loaded.detail,
         cover = loaded.detail.shownRelease.cover,
-        playback = AlbumPlaybackState(nowPlaying?.trackId, isPlaying),
+        playback = { AlbumPlaybackState(nowPlaying.value?.trackId, isPlaying.value) },
         callbacks = loaded.callbacks,
         storage = reads.storage,
         releaseDownloadControl = { storage ->
@@ -350,13 +350,14 @@ private fun buildAlbumDetailCallbacks(
 
 /**
  * The album page below its bar: [detail]'s blocks in the page's 16 dp column, then its tracks, then the release's
- * [details] across the screen's width. The list scrolls with [state].
+ * [details] across the screen's width. The list scrolls with [state]. Each track row reads [playback] itself, so a
+ * change of what plays redraws the rows whose mark changes and not the page.
  */
 @Composable
 fun AlbumDetailPage(
     detail: AlbumPage,
     cover: BridgeImageRef?,
-    playback: AlbumPlaybackState,
+    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     storage: StorageRead,
     releaseDownloadControl: @Composable (BridgeReleaseStorageBand) -> Unit,
