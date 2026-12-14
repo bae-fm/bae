@@ -8,9 +8,12 @@ import fm.bae.app.data.ListReads
 import fm.bae.app.data.OpenList
 import fm.bae.app.data.answer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_shared.BridgeException
 
@@ -27,7 +30,7 @@ class QueueUpcomingSource(
 /**
  * The context's tracks after the playing one, read as an [OpenList] in the order the lane reads in: one view whose
  * window core keeps around the rows on screen, and a count. The rows on screen are the places held with [hold], and
- * the tail reports them to the view. The tail calls
+ * the tail reports them to the view, once for the holds and releases made together. The tail calls
  * [onChange] after each delivery. When the order changes, the list keeps showing the rows of the old order until
  * the new order's count and first rows arrive. A failed read ends the list, and the tail keeps its error in [failure]
  * until [retry] opens the list again.
@@ -57,6 +60,9 @@ class UpcomingTail(
 
     /** How many holds each place has: the rows on screen. */
     private val holds = mutableMapOf<Int, Int>()
+
+    /** The report of the rows on screen to the view, while one waits to run. */
+    private var report: Job? = null
 
     /** The rows the shown view's window holds, by index in the tail; none after the view's read failed. */
     fun entries(): Map<Int, BridgeQueueEntry> =
@@ -122,11 +128,19 @@ class UpcomingTail(
         fresh.list.start(first, holds.keys.maxOrNull() ?: first)
     }
 
-    /** The rows on screen changed: tell the view, which core keeps its window around. */
+    /**
+     * The rows on screen changed: tell the view, which core keeps its window around, after the holds and releases
+     * made with this one. The rows of a frame take theirs one at a time, and told of each, core could place a window
+     * for a part of the screen, and the screen would draw that window first only when core was fast enough.
+     */
     private fun follow() {
-        val following = reads.current ?: return
-        val first = holds.keys.minOrNull() ?: return
-        following.list.show(first, holds.keys.max())
+        if (report?.isActive == true) return
+        report =
+            scope.launch(Dispatchers.Main) {
+                val following = reads.current ?: return@launch
+                val first = holds.keys.minOrNull() ?: return@launch
+                following.list.show(first, holds.keys.max())
+            }
     }
 
     private fun changed(answer: OrderReads) {

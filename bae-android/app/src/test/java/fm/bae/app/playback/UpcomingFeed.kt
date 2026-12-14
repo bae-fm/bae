@@ -23,6 +23,9 @@ internal class UpcomingFeed {
     /** The order each open of the list asked for. */
     val opened = mutableListOf<Boolean>()
 
+    /** The rows on screen each view was told of after it opened, in the order it was told. */
+    val told = mutableListOf<IntRange>()
+
     /** Whether a list opened from now on answers nothing until [answerHeld]. */
     var holdNewReads = false
 
@@ -120,6 +123,7 @@ internal class UpcomingFeed {
             last: Int,
         ) {
             shown = first..last
+            told.add(shown)
             deliver()
         }
 

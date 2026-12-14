@@ -56,6 +56,20 @@ class QueueUpcomingWindowTest {
     }
 
     @Test
+    fun rowsThatTakeTheirHoldsTogetherAreToldToTheViewOnce() {
+        val feed = UpcomingFeed()
+        val player = playing(feed, total = 500)
+        player.showUpcoming().use {
+            shadowOf(Looper.getMainLooper()).idle()
+
+            (0..9).forEach { player.upcoming.hold(it) }
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(listOf(0..9), feed.told)
+        }
+    }
+
+    @Test
     fun theListsCountAndRowsAreCoresAtEachDelivery() {
         val feed = UpcomingFeed()
         val player = playing(feed, total = 500)
