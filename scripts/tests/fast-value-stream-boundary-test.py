@@ -27,6 +27,8 @@ SWIFT_ATTACH = "BaeKit/Sources/BaeKitStore/LatestValues.swift"
 SWIFT_DOWNLOAD_ATTACH = "BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift"
 SWIFT_ATTACH_API = f"{SWIFT_ATTACH}, {SWIFT_DOWNLOAD_ATTACH}"
 KOTLIN_ATTACH = "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt"
+KOTLIN_STEPS_ATTACH = "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt"
+KOTLIN_ATTACH_API = f"{KOTLIN_ATTACH}, {KOTLIN_STEPS_ATTACH}"
 SWIFT_VIEW = "bae-macos/bae/Modules/Views/FixtureStream.swift"
 KOTLIN_VIEW = "bae-android/app/src/main/java/fm/bae/app/ui/FixtureStream.kt"
 
@@ -84,7 +86,7 @@ class FastValueStreamBoundaryTests(unittest.TestCase):
                 BOUNDARY.check(root),
                 [
                     f"{KOTLIN_VIEW}:4: touches the bridge call "
-                    f"feedDownloadTransfers, which only {KOTLIN_ATTACH} may"
+                    f"feedDownloadTransfers, which only {KOTLIN_ATTACH_API} may"
                 ],
             )
 
@@ -149,7 +151,7 @@ class FastValueStreamBoundaryTests(unittest.TestCase):
                 BOUNDARY.check(root),
                 [
                     f"{KOTLIN_VIEW}:1: touches the test writer written, "
-                    f"which only {KOTLIN_ATTACH} may"
+                    f"which only {KOTLIN_ATTACH_API} may"
                 ],
             )
 
