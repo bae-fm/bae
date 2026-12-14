@@ -24,8 +24,8 @@ private struct QueueRowSlot: Identifiable {
 }
 
 /// One queue lane (the manual "Up next" lane or the context) as a labelled
-/// section of reorderable rows. `itemAt` returns `nil` for an unloaded context
-/// row, which shows a placeholder; each row the lazy stack draws asks the
+/// section of reorderable rows. `itemAt` returns `nil` for a row not yet read,
+/// which shows a placeholder; each row the lazy stack draws asks the context
 /// lane's list, through `holdRow`, to read the window around its index.
 struct QueueSection: View {
     @CountsBody(QueueSection.self)

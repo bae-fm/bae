@@ -53,6 +53,7 @@ struct QueueTabContainer: View {
         QueueTabContent(
             rowHover: rowHover,
             manual: playbackStore.manualQueue,
+            upNextCount: playbackStore.upNextCount,
             isEmpty: playbackStore.queueIsEmpty,
             context: playbackStore.queueContext,
             shuffled: playbackStore.shuffled,

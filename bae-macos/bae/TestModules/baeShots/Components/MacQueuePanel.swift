@@ -160,6 +160,7 @@ extension ShotScene {
                 QueueTabContent(
                     rowHover: QueueRowHover(),
                     manual: manual,
+                    upNextCount: UInt32(manual.count),
                     isEmpty: !isActive,
                     context: isActive
                         ? QueuePlaybackContext(

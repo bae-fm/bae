@@ -65,10 +65,10 @@ struct QueueTabContent: View {
     private var countsBody
 
     let rowHover: QueueRowHover
-    /// The manual "Up next" lane, played first and always loaded in full. The
-    /// lane counts these rows: the queue status's count comes from a read of
-    /// its own, which can answer before the rows do.
+    /// The manual "Up next" lane, played first and always loaded in full.
     let manual: [BridgeQueueEntry]
+    /// How many entries the "Up next" lane holds, as core counts them.
+    let upNextCount: UInt32
     /// Whether nothing is to play after the playing track, as core says.
     let isEmpty: Bool
     /// What's playing from, or `nil`; its tracks come from `upcoming`.
@@ -146,11 +146,15 @@ struct QueueTabContent: View {
                         // external track drops.
                         QueueSection(
                             // Labelled only when it has rows.
-                            title: manual.isEmpty
+                            title: upNextCount == 0
                                 ? nil : String(localized: "Up next"),
                             shuffled: false,
-                            count: manual.count,
-                            itemAt: { manual[$0] },
+                            count: Int(upNextCount),
+                            // Core's count and the rows are reads of their
+                            // own, so the count can answer before a row does.
+                            itemAt: {
+                                manual.indices.contains($0) ? manual[$0] : nil
+                            },
                             loadEpoch: nil,
                             holdRow: nil,
                             acceptsExternalDrops: true,
@@ -212,10 +216,10 @@ struct QueueTabContent: View {
                 } action: { height in
                     upcoming.fit(height)
                 }
-                .onChange(of: manual.count, initial: true) {
-                    // The context section's cross-lane math needs the
-                    // manual lane's count.
-                    dragCoordinator.manualGapCount = manual.count
+                .onChange(of: upNextCount, initial: true) {
+                    // The context section's cross-lane math needs core's
+                    // count of the manual lane.
+                    dragCoordinator.manualGapCount = Int(upNextCount)
                 }
             }
         }
