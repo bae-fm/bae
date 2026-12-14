@@ -6,13 +6,17 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.data.LibraryQueryStores
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.data.collectShownFor
@@ -99,13 +103,7 @@ fun WorkDetailScreen(
     modifier: Modifier = Modifier,
     onSelectAlbum: (String, String) -> Unit,
 ) {
-    val queries = session.libraryQueries
-    val head by queries.workHead.collectShownFor(workId)
-    val parts by queries.workParts.collectShownFor(workId)
-    val releases by queries.workReleases.collectShownFor(workId)
-    val tracks by queries.workTracks.collectShownFor(workId)
-    val sections by queries.workSections.collectShownFor(workId)
-    val query = workPageState(head, parts, releases, tracks, sections)
+    val query by rememberWorkPage(session.libraryQueries, workId)
     val track = rememberTrackActions(session)
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     DisposableEffect(workId, session) {
@@ -139,6 +137,25 @@ fun WorkDetailScreen(
                 onSelectAlbum = onSelectAlbum,
             )
         }
+    }
+}
+
+/**
+ * The page of the work [workId] as its five reads answer. It changes only when the page does, so an answer that
+ * leaves the page waiting runs nothing.
+ */
+@Composable
+private fun rememberWorkPage(
+    queries: LibraryQueryStores,
+    workId: String,
+): State<LiveQueryState<WorkPage?>> {
+    val head = queries.workHead.collectShownFor(workId)
+    val parts = queries.workParts.collectShownFor(workId)
+    val releases = queries.workReleases.collectShownFor(workId)
+    val tracks = queries.workTracks.collectShownFor(workId)
+    val sections = queries.workSections.collectShownFor(workId)
+    return remember(head, parts, releases, tracks, sections) {
+        derivedStateOf { workPageState(head.value, parts.value, releases.value, tracks.value, sections.value) }
     }
 }
 
