@@ -1,5 +1,7 @@
 import Foundation
 import Network
+import Testing
+import os
 
 /// The catalogs as a hosted test answers them: a server on this Mac, which the
 /// app sends every outbound request to (bae-app-base's `outbound_http`),
@@ -13,9 +15,19 @@ enum TestCatalogs {
         let json: String
     }
 
+    private static let log = Logger(
+        subsystem: "fm.bae.desktop",
+        category: "test-catalogs"
+    )
+
+    /// The connections that failed while the server served.
+    private typealias Failures = OSAllocatedUnfairLock<[String]>
+
     /// Serves `answers` for the length of `body`. The first answer whose part
     /// a request holds answers it, and a request that holds none is answered
-    /// 404, as a catalog answers for a record it does not have.
+    /// 404, as a catalog answers for a record it does not have. Each
+    /// connection that fails is recorded as an issue of the test once `body`
+    /// ends.
     @MainActor
     static func serving<Value>(
         _ answers: [Answer],
@@ -30,9 +42,10 @@ enum TestCatalogs {
         )
         let listener = try NWListener(using: parameters)
         let queue = DispatchQueue(label: "fm.bae.test-catalogs")
+        let failures = Failures(initialState: [])
         listener.newConnectionHandler = { connection in
             connection.start(queue: queue)
-            answer(connection, with: answers, after: Data())
+            answer(connection, with: answers, after: Data(), failures)
         }
         let (states, continuation) = AsyncStream.makeStream(
             of: NWListener.State.self
@@ -53,6 +66,9 @@ enum TestCatalogs {
         listener.cancel()
         while let state = await changes.next() {
             if case .cancelled = state { break }
+        }
+        for failure in failures.withLock({ $0 }) {
+            Issue.record(Comment(rawValue: failure))
         }
         return try result.get()
     }
@@ -79,7 +95,8 @@ enum TestCatalogs {
     private static func answer(
         _ connection: NWConnection,
         with answers: [Answer],
-        after received: Data
+        after received: Data,
+        _ failures: Failures
     ) {
         connection.receive(
             minimumIncompleteLength: 1,
@@ -88,19 +105,45 @@ enum TestCatalogs {
             var head = received
             if let data { head.append(data) }
             guard head.range(of: Data("\r\n\r\n".utf8)) != nil else {
-                if isComplete || error != nil {
+                if let error {
+                    fail(
+                        "receiving a request, after \(head.count) bytes of its head: \(error)",
+                        failures
+                    )
+                    connection.cancel()
+                }
+                else if !isComplete {
+                    answer(connection, with: answers, after: head, failures)
+                }
+                else if head.isEmpty {
+                    // A client may open a connection it sends nothing on.
+                    log.info("a connection closed before any request")
                     connection.cancel()
                 }
                 else {
-                    answer(connection, with: answers, after: head)
+                    fail(
+                        "a connection closed after \(head.count) bytes of a request's head",
+                        failures
+                    )
+                    connection.cancel()
                 }
                 return
             }
             connection.send(
                 content: response(to: head, with: answers),
-                completion: .contentProcessed { _ in connection.cancel() }
+                completion: .contentProcessed { error in
+                    if let error {
+                        fail("sending an answer: \(error)", failures)
+                    }
+                    connection.cancel()
+                }
             )
         }
+    }
+
+    private static func fail(_ failure: String, _ failures: Failures) {
+        log.error("\(failure, privacy: .public)")
+        failures.withLock { $0.append("the test's catalog server: \(failure)") }
     }
 
     private static func response(to head: Data, with answers: [Answer]) -> Data
