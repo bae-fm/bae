@@ -299,7 +299,7 @@ pub enum ReceiverDiscovery {
     /// desktop, use the receiver services the host test lists instead.
     App,
     /// Use an empty list of receiver services in tests.
-    #[cfg(any(feature = "test-utils", debug_assertions))]
+    #[cfg(any(feature = "test-utils", all(debug_assertions, desktop)))]
     Empty,
 }
 
@@ -328,7 +328,7 @@ impl ReceiverDiscovery {
                 };
                 Ok(RendererDiscovery::reported(services))
             }
-            #[cfg(any(feature = "test-utils", debug_assertions))]
+            #[cfg(any(feature = "test-utils", all(debug_assertions, desktop)))]
             Self::Empty => Ok(RendererDiscovery::reported(Vec::new())),
         }
     }

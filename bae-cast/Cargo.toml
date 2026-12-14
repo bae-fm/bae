@@ -6,6 +6,9 @@ license = "LicenseRef-UNLICENSED"
 publish = false
 
 [build-dependencies]
+# Sets the `desktop` cfg, which a debug desktop test host's reported discovery
+# compiles under.
+bae-desktop-cfg = { workspace = true }
 # Compiles the discovery test's read of playback's receiver fragment.
 bae-fragments-build = { workspace = true, optional = true }
 

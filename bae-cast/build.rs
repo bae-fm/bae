@@ -4,10 +4,13 @@
 //! browse needs. The `multicast` feature, which the iOS build turns on once
 //! Apple has granted the entitlement, switches to bae's own browse.
 //!
+//! Sets `desktop` too ([`bae_desktop_cfg`]).
+//!
 //! With `discovery-test`, the fragments build compiles the discovery test's read
 //! over playback's receiver fragment.
 
 fn main() {
+    bae_desktop_cfg::emit();
     println!("cargo::rerun-if-env-changed=CARGO_CFG_TARGET_OS");
     println!("cargo::rerun-if-env-changed=CARGO_FEATURE_MULTICAST");
     println!("cargo::rustc-check-cfg=cfg(system_bonjour)");

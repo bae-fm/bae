@@ -1161,6 +1161,7 @@ dependencies = [
  "axum",
  "bae-audio-http",
  "bae-catalogs",
+ "bae-desktop-cfg",
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-import",

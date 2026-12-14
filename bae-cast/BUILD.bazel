@@ -59,19 +59,37 @@ cargo_build_script(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
             "//bae-fragments-build:bae-fragments-build",
         ],
         "//bazel/config:dev_linux": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
             "//bae-fragments-build:bae-fragments-build",
         ],
-        "//bazel/config:macos": [],
-        "//bazel/config:macos_opt": [],
-        "//bazel/config:ios": [],
-        "//bazel/config:ios_opt": [],
-        "//bazel/config:android": [],
-        "//bazel/config:phone_host": [],
-        "//bazel/config:phone_host_linux": [],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:macos": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:macos_opt": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:ios": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:ios_opt": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:android": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:phone_host": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-desktop-cfg:bae-desktop-cfg",
+        ],
         "//conditions:default": [],
     }),
     proc_macro_deps = [],

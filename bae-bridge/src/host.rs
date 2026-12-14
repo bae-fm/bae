@@ -389,9 +389,9 @@ impl BridgeHost {
             diagnostics.bug_sink(),
             files.clone(),
         );
-        #[cfg(all(debug_assertions, desktop, not(bae_phone)))]
+        #[cfg(all(debug_assertions, desktop))]
         let receiver_discovery = ReceiverDiscovery::Empty;
-        #[cfg(not(all(debug_assertions, desktop, not(bae_phone))))]
+        #[cfg(not(all(debug_assertions, desktop)))]
         let receiver_discovery = ReceiverDiscovery::App;
         Self::start(
             diagnostics,
