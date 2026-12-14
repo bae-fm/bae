@@ -76,18 +76,19 @@ data class DetailReading<Id, Value>(
      * The read's answer for [wanted]: its detail, or null once no such item exists; waiting while the read is closed
      * or reads another item.
      */
-    fun shownFor(wanted: Id): LiveQueryState<Value?> =
-        if (item != null && sameItem(item, wanted)) answer else LiveQueryState.Waiting
+    fun shownFor(wanted: Id): LiveQueryState<Value?> = if (item != null && sameItem(item, wanted)) answer else LiveQueryState.Waiting
 }
 
 /**
- * What this read answers for [item], a state that changes only when that answer does. Inline, so that the read is part
- * of the composable that calls it, as `collectAsState` there would be.
+ * What this read answers for [item], a state that changes only when that answer does; waiting while there is no item.
+ * Inline, so that the read is part of the composable that calls it, as `collectAsState` there would be.
  */
 @Composable
-inline fun <Id, Value> DetailQueryStore<Id, Value>.collectShownFor(item: Id): State<LiveQueryState<Value?>> {
+inline fun <Id : Any, Value> DetailQueryStore<Id, Value>.collectShownFor(item: Id?): State<LiveQueryState<Value?>> {
     val reading = state.collectAsState()
-    return remember(reading, item) { derivedStateOf { reading.value.shownFor(item) } }
+    return remember(reading, item) {
+        derivedStateOf { item?.let { reading.value.shownFor(it) } ?: LiveQueryState.Waiting }
+    }
 }
 
 /**

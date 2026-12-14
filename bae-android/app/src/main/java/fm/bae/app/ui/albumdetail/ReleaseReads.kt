@@ -5,13 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.at
+import fm.bae.app.data.collectShownFor
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -62,14 +62,14 @@ private fun releaseStorage(
     releaseId: String?,
 ): State<LiveQueryState<BridgeReleaseStorageBand>> {
     val store = session.libraryQueries.releaseStorage
-    val reading = store.state.collectAsState()
+    val shown = store.collectShownFor(releaseId)
     if (releaseId != null) {
         LaunchedEffect(releaseId, session) { store.activate(releaseId) }
         DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
     }
-    return remember(reading, releaseId) {
+    return remember(shown, releaseId) {
         derivedStateOf {
-            when (val state = releaseId?.let { reading.value.shownFor(it) } ?: LiveQueryState.Waiting) {
+            when (val state = shown.value) {
                 is LiveQueryState.Answered -> {
                     releaseId
                         ?.let { state.value.at(it) }
@@ -105,15 +105,12 @@ private fun releaseDetails(
     releaseId: String?,
 ): State<LiveQueryState<BridgeReleaseDetails?>> {
     val store = session.libraryQueries.releaseDetails
-    val reading = store.state.collectAsState()
     if (releaseId != null) {
         LaunchedEffect(releaseId, session) { store.activate(releaseId) }
         DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
     }
     // Read where the details draw, so a new answer redraws that block and not the page.
-    return remember(reading, releaseId) {
-        derivedStateOf { releaseId?.let { reading.value.shownFor(it) } ?: LiveQueryState.Waiting }
-    }
+    return store.collectShownFor(releaseId)
 }
 
 /** A read of the shown release that failed: why, with Retry. */
