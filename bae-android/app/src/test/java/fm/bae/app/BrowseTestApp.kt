@@ -9,6 +9,8 @@ import org.json.JSONObject
  * of each kind: an album, an artist, a track, a composer and a work.
  */
 open class BrowseTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState? get() = null
+
     override fun fixture(): JSONObject =
         JSONObject()
             .put("albums", JSONArray(ALBUMS.map { it.json() }))

@@ -1,5 +1,6 @@
 package fm.bae.app
 
+import fm.bae.app.core.SharedLibraryStates
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.uitest.UiTestLaunch
@@ -8,34 +9,48 @@ import kotlinx.coroutines.cancel
 import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.bae_bridge.BridgeHost
+import uniffi.bae_bridge_settings.BridgeMemberRole
 import java.io.File
 
 /**
  * The app as an interaction test launches it, which the test names in `@Config(application = BaeTestApp::class)`:
  * [BaeApp]'s startup over the bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh),
- * whose keys stay in memory, in Robolectric's folders for the test. The first library it opens holds the run's
- * fixture ([runFixture]). When the test ends, it closes the open library and the host, as the end of the app's process
- * would. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of browsing the build
- * host's network.
+ * whose keys stay in memory, in Robolectric's folders for the test. The device starts in [sharedState], a copy of a
+ * state the test process builds once; an app with no shared state creates its own libraries at launch, and the first
+ * library it opens holds its fixture. When the test ends, it closes the open library and the host, as the end of the
+ * app's process would. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of
+ * browsing the build host's network.
  */
 open class BaeTestApp : BaeApp() {
+    /**
+     * The state the device starts in, which the test process builds once and the app's startup writes a copy of; null
+     * for an app whose launch creates its own libraries with [createLibraries] and opens the last on [fixture].
+     */
+    protected open val sharedState: SharedLibraryState? get() = SharedLibraryState.RunLibrary
+
     override fun onCreate() {
         // The host reads the receivers file when a library opens, which is after the app's startup.
         File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
         super.onCreate()
+        val state = sharedState
+        if (state != null && startupError == null) SharedLibraryStates.restore(this, host, state)
     }
 
     override val uiTestLaunch: UiTestLaunch? by lazy {
+        if (sharedState != null) return@lazy null
         val fixtureFile = File(cacheDir, "library.json").apply { writeText(fixture().toString()) }
         UiTestLaunch(fixtureFile.absolutePath, ::createLibraries)
     }
 
-    /** The library the app opens on, as bae-app-base's `LibraryFixture` reads it. */
+    /** The library the app opens on when it has no [sharedState], as bae-app-base's `LibraryFixture` reads it. */
     protected open fun fixture(): JSONObject = runFixture()
 
-    /** Creates the device's libraries, each with storage; the app opens the one created last, which holds the fixture. */
+    /**
+     * Creates the device's libraries, each with storage, when the app has no [sharedState]; the app opens the one
+     * created last, which holds the fixture.
+     */
     protected open suspend fun createLibraries(host: BridgeHost) {
-        createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library")
+        createRunLibrary(host)
     }
 
     override val temporaryTables: File get() = processTemporaryTables()
@@ -57,8 +72,31 @@ open class BaeTestApp : BaeApp() {
     }
 }
 
+/**
+ * A state of the device that the interaction tests of one process share: the run's library ([runFixture]), opened and
+ * synced, with what joined it.
+ */
+sealed interface SharedLibraryState {
+    /** The run's library alone. */
+    data object RunLibrary : SharedLibraryState
+
+    /** The run's library, which a second person joined in [role] from a device of their own, and synced. */
+    data class WithSecondPerson(
+        val role: BridgeMemberRole,
+    ) : SharedLibraryState
+
+    /** The run's library, which the app's person restored on a second device of their own, and synced. */
+    data object WithSecondDevice : SharedLibraryState
+}
+
+/** Creates the run's library on [host], with storage, and returns its id. */
+internal suspend fun createRunLibrary(host: BridgeHost): String =
+    createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library")
+
 /** [BaeTestApp] on a device with a second library, named [SECOND_LIBRARY], beside the one it opens. */
 class TwoLibrariesTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState? get() = null
+
     override suspend fun createLibraries(host: BridgeHost) {
         createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-second-library", SECOND_LIBRARY)
         super.createLibraries(host)
@@ -73,6 +111,8 @@ const val SECOND_LIBRARY = "Second Library"
  * the first screen of a phone that has no library.
  */
 class NewPhoneTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState? get() = null
+
     override val uiTestLaunch: UiTestLaunch? get() = null
 }
 
@@ -81,6 +121,8 @@ class NewPhoneTestApp : BaeTestApp() {
  * gallery shows the pictures [FIRST_PICTURE] and [SECOND_PICTURE].
  */
 class TwoReleasesTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState? get() = null
+
     override fun fixture(): JSONObject =
         super.fixture().put(
             "releases",
@@ -151,7 +193,7 @@ fun twelveDiscTrack(
  * The library every interaction test opens: an album of twelve discs, 147 tracks in all, each title 19 characters
  * long, and two playlists of its tracks.
  */
-private fun runFixture(): JSONObject {
+internal fun runFixture(): JSONObject {
     val discs = listOf(16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13)
     val tracks =
         discs.mapIndexed { disc, count ->

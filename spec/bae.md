@@ -8129,14 +8129,22 @@ that waits on storage, or on a device that playback casts to, counts nothing,
 since the screens show that wait. So a test of a play, a pause or a resume
 reads the screen once the app has settled. A play's history row counts from its
 write on, like any other write; the time until a play counts (§5.3) is
-playback, and the app settles while it passes. An interaction test launches a debug build of the app on the real core, with the library's keys in
-memory, playing to no sound device. When the device has no library, the launch
-creates one, or two for a test of two libraries, each with S3 storage that the
-test process keeps in memory, as every phone's library has storage (§6.2). The
-launch opens the library it created last, which holds the test's fixture.
-Another device that the test starts in its process reaches the same storage, so
-a test joins a new phone with that device's invite. A test of a new phone's
-first screen launches with no library and no fixture. None of this is in an app
+playback, and the app settles while it passes. An interaction test launches a
+debug build of the app on the real core, with the library's keys in memory,
+playing to no sound device. Each library has S3 storage that the test process
+keeps in memory, as every phone's library has storage (§6.2). Most tests start
+from a copy of a state that the test process builds once, on a device of its
+own: one library, opened on the run's fixture and synced, alone, with a second
+person who joined it, or with a second device of its person. The launch writes
+the copy's files, keys and storage into the new app before the app lists its
+libraries, and the app opens that library. A test that needs a state of its
+own, such as two libraries or a library of other albums, builds it at launch
+instead: when the device has no library, the launch creates one, or two for a
+test of two libraries, and opens the one it created last, which holds the
+test's fixture. Another device that the test starts in its process reaches the
+same storage, so a test joins a new phone with that device's invite. A test of
+a new phone's first screen launches with no library and no fixture. None of
+this is in an app
 that runs on a phone. Opening a library and writing to it start a sync pass
 that neither waits for, so before it counts, and after a write it counts, a
 test also waits for a sync pass to end and for the app to show that nothing

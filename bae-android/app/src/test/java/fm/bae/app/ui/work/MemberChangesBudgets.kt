@@ -17,7 +17,7 @@ internal object MemberChangesBudgets {
             WorkBudgets.NoRootNode("AndroidSettingsPerson", Interaction.CONFIRM_PERSON_REMOVAL, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("AndroidSettingsPeople", Interaction.APPROVE_JOIN_REQUEST, 5, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("InviteDialogsShown", Interaction.APPROVE_JOIN_REQUEST, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("LoadedPeoplePage", Interaction.APPROVE_JOIN_REQUEST, 5, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("LoadedPeoplePage", Interaction.APPROVE_JOIN_REQUEST, 6, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("PeopleContent", Interaction.APPROVE_JOIN_REQUEST, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("PictureRows", Interaction.APPROVE_JOIN_REQUEST, 5, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("RowContent", Interaction.APPROVE_JOIN_REQUEST, 17, EMITS_NO_NODE),

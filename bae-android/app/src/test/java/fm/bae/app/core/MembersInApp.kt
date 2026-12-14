@@ -1,10 +1,10 @@
 package fm.bae.app.core
 
+import fm.bae.app.BaeTestApp
+import fm.bae.app.SharedLibraryState
 import fm.bae.app.session.AppSessionHolder
 import kotlinx.coroutines.Deferred
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge_settings.BridgeAdminChangePlace
-import uniffi.bae_bridge_settings.BridgeAdminChangeState
 import uniffi.bae_bridge_settings.BridgeMemberRole
 
 /** The open library's handle, as the app's session holds it. */
@@ -16,39 +16,20 @@ internal fun askToJoin(
     role: BridgeMemberRole = BridgeMemberRole.MEMBER,
 ): Deferred<BridgeBootstrapResult> = device.askToJoin(inviteCodeOf(openHandle().settingsArea, role))
 
-/**
- * [SECOND_PERSON] joins the app's library in [role] on [device], and the app has synced them. The approval's finished
- * change is dismissed, so no page shows it.
- */
-internal fun InAppRule.addPerson(
-    device: JoiningDevice,
-    role: BridgeMemberRole = BridgeMemberRole.MEMBER,
-) {
-    val join = askToJoin(device, role)
-    val handle = openHandle()
-    answerJoinRequest(handle.settingsArea, handle.sync()) { handle.settingsArea.approveJoinRequest(it) }
-    device.finishJoining(join)
-    awaitSync()
-    waiting {
-        val reads = handle.settingsArea.subscribeAdminChanges(BridgeAdminChangePlace.Members)
-        try {
-            var changes = checkNotNull(reads.next()).changes
-            while (changes.any { it.state == BridgeAdminChangeState.Waiting }) {
-                changes = checkNotNull(reads.next()).changes
-            }
-            changes.forEach { handle.settingsArea.acknowledgeAdminChange(it.operation) }
-        } finally {
-            reads.cancel()
-        }
-    }
-    waitForIdle()
-}
-
-/** The app's person restores their library on [device], and the app has synced that device. */
-internal fun InAppRule.addOwnDevice(device: JoiningDevice) {
-    device.restore(waiting { openHandle().settingsArea.generateRestoreCode().code })
-    awaitSync()
-}
-
 /** The app syncs now, so it reads what another device has sent to storage. */
 internal fun syncNow() = openHandle().sync().triggerSync()
+
+/** [BaeTestApp] on the run's library, which [SECOND_PERSON] joined as a member. */
+class SecondMemberTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState get() = SharedLibraryState.WithSecondPerson(BridgeMemberRole.MEMBER)
+}
+
+/** [BaeTestApp] on the run's library, which [SECOND_PERSON] joined as an admin. */
+class SecondAdminTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState get() = SharedLibraryState.WithSecondPerson(BridgeMemberRole.ADMIN)
+}
+
+/** [BaeTestApp] on the run's library, which the app's person restored on [SECOND_DEVICE]. */
+class SecondDeviceTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState get() = SharedLibraryState.WithSecondDevice
+}

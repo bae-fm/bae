@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.SECOND_LIBRARY
+import fm.bae.app.SharedLibraryState
 import fm.bae.app.ui.work.Interaction
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,6 +15,8 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 
 /** [BaeTestApp] on a device with a second library, named [SECOND_LIBRARY], which has no storage. */
 class LocalSecondLibraryTestApp : BaeTestApp() {
+    override val sharedState: SharedLibraryState? get() = null
+
     override suspend fun createLibraries(host: BridgeHost) {
         host.createLibrary(SECOND_LIBRARY, "UI Test", "UI Test Phone", BridgeLibrarySetup(host)).use { library ->
             val handle = library.open(false)

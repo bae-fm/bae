@@ -96,7 +96,7 @@ class JoinRequestInteractionTest {
      */
     private fun openTheRequest() {
         compose.openPeople()
-        device = JoiningDevice((compose.activity.application as BaeTestApp).diagnostics, folder)
+        device = JoiningDevice((compose.activity.application as BaeTestApp).diagnostics, folder.newFolder("joining-home"))
         device.stopWaiting(askToJoin(device))
         syncNow()
         compose.waitUntilShows(hasText(TITLE))

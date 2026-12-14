@@ -10,7 +10,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import org.junit.rules.TemporaryFolder
 import org.robolectric.RuntimeEnvironment
 import uniffi.bae_bridge.BridgeAppDir
 import uniffi.bae_bridge.BridgeBootstrapResult
@@ -21,6 +20,7 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeCancellation
+import java.io.File
 
 /** The name of the person who joins the app's library from a [JoiningDevice]. */
 internal const val SECOND_PERSON = "Second Person"
@@ -29,18 +29,19 @@ internal const val SECOND_PERSON = "Second Person"
 internal const val SECOND_DEVICE = "Second Phone"
 
 /**
- * A second device in the test's process, which comes to hold the app's library: a second person joins on it with an
- * invite, or the app's own person restores on it. Its host is built over the app's [diagnostics], so it reaches the
- * app's storage. It leaves the library closed, so it syncs nothing while the test counts the app's work.
+ * A second device in the test's process, with its home in [home], which comes to hold a library: a second person joins
+ * on it with an invite, or the library's own person restores on it. Its host is built over the library's
+ * [diagnostics], so it reaches the library's storage. It leaves the library closed, so it syncs nothing while a test
+ * counts the app's work.
  */
 internal class JoiningDevice(
     diagnostics: BridgeDiagnostics,
-    folder: TemporaryFolder,
+    home: File,
 ) : AutoCloseable {
     private val host =
         BridgeHost(
             diagnostics,
-            BridgeAppDir(folder.newFolder("joining-home").absolutePath),
+            BridgeAppDir(home.absolutePath),
             AudioFocus(RuntimeEnvironment.getApplication()),
         )
     private val setup = BridgeLibrarySetup(host)

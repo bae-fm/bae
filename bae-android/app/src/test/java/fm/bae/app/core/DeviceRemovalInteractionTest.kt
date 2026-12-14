@@ -7,27 +7,19 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /** Each interaction that removes a second device of the person's own, in the app's own activity on the real core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
+@Config(sdk = [35], application = SecondDeviceTestApp::class, qualifiers = "w411dp-h914dp")
 class DeviceRemovalInteractionTest {
     @get:Rule
-    val folder = TemporaryFolder()
-
-    @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
-
-    private lateinit var device: JoiningDevice
 
     @Test
     fun removeInADevicesMenuAsksFirst() {
@@ -69,8 +61,6 @@ class DeviceRemovalInteractionTest {
 
     private fun openDevicesWithASecondDevice() {
         compose.startOnTheLibrary()
-        device = JoiningDevice((compose.activity.application as BaeTestApp).diagnostics, folder)
-        compose.addOwnDevice(device)
         compose.openPeople()
         compose.clickText("Devices")
         compose.waitForText(SECOND_DEVICE)
@@ -81,7 +71,4 @@ class DeviceRemovalInteractionTest {
         compose.waitForIdle()
         compose.clickText("Remove…")
     }
-
-    @After
-    fun closeTheSecondDevice() = device.close()
 }

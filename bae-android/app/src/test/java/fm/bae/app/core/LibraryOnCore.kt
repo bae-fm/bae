@@ -94,16 +94,16 @@ internal class LibraryOnCore(
         diagnostics.close()
         assertEquals(emptyList<String>(), coreBugs)
     }
+}
 
-    /** Keeps each bug core reports in [bugs]. */
-    private class RecordingBugReporter(
-        private val bugs: MutableList<String>,
-    ) : BridgeBugReporter {
-        override fun report(
-            operation: String,
-            detail: String,
-        ) {
-            synchronized(bugs) { bugs += "$operation: $detail" }
-        }
+/** Keeps each bug core reports in [bugs]. */
+internal class RecordingBugReporter(
+    private val bugs: MutableList<String>,
+) : BridgeBugReporter {
+    override fun report(
+        operation: String,
+        detail: String,
+    ) {
+        synchronized(bugs) { bugs += "$operation: $detail" }
     }
 }

@@ -5,28 +5,19 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge_settings.BridgeMemberRole
 
 /** Each interaction with a second person's page, in the app's own activity on the real core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
+@Config(sdk = [35], application = SecondMemberTestApp::class, qualifiers = "w411dp-h914dp")
 class MemberPageInteractionTest {
     @get:Rule
-    val folder = TemporaryFolder()
-
-    @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
-
-    private lateinit var device: JoiningDevice
 
     @Test
     fun aPersonsRowOpensTheirPage() {
@@ -57,8 +48,9 @@ class MemberPageInteractionTest {
     }
 
     @Test
+    @Config(application = SecondAdminTestApp::class)
     fun makeMemberMakesTheAdminAMember() {
-        openTheirPage(BridgeMemberRole.ADMIN)
+        openTheirPage()
 
         val counter =
             compose.counting {
@@ -112,22 +104,17 @@ class MemberPageInteractionTest {
         assertWithinBudget(Interaction.CONFIRM_PERSON_REMOVAL, counter)
     }
 
-    private fun openPeopleWithASecondPerson(role: BridgeMemberRole = BridgeMemberRole.MEMBER) {
+    private fun openPeopleWithASecondPerson() {
         compose.startOnTheLibrary()
-        device = JoiningDevice((compose.activity.application as BaeTestApp).diagnostics, folder)
-        compose.addPerson(device, role)
         compose.openSettings()
         compose.clickText("Library")
         compose.clickText("People and devices")
         compose.waitForText(SECOND_PERSON)
     }
 
-    private fun openTheirPage(role: BridgeMemberRole = BridgeMemberRole.MEMBER) {
-        openPeopleWithASecondPerson(role)
+    private fun openTheirPage() {
+        openPeopleWithASecondPerson()
         compose.clickText(SECOND_PERSON)
         compose.waitForText("Remove from library")
     }
-
-    @After
-    fun closeTheSecondDevice() = device.close()
 }
