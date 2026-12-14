@@ -8,6 +8,6 @@ forward! { AppHandle: async this => {
     /// Android from `onTrimMemory`. Safe at any time; it never waits for a
     /// write. Reads after it load what they need again.
     fn release_memory() -> () {
-        Ok(this.services.release_memory().await?)
+        Ok(this.library.store().release_memory().await.map_err(bae_app_base::LibraryError::from)?)
     }
 } }

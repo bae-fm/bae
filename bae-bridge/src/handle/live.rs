@@ -5,18 +5,18 @@ use super::*;
 use bae_bridge_shared::fast_value_stream::deliver_until;
 
 impl AppHandle {
-    /// Run `body`, a feed writing a stream, lent the handle's services, as
+    /// Run `body`, a feed writing a stream, lent the open library, as
     /// the library's own work ([`deliver_until`]).
     pub(super) fn deliver_until<Fut>(
         &self,
         stop: bae_app_base::CancellationToken,
-        body: impl FnOnce(&AppServices) -> Fut + Send + 'static,
+        body: impl FnOnce(&bae_app_base::OpenLibrary) -> Fut + Send + 'static,
     ) where
         Fut: std::future::Future<Output = ()> + Send + 'static,
     {
-        let services = self.services.clone();
+        let library = self.library.clone();
         deliver_until(&self.library, self.diagnostics.clone(), stop, async move {
-            body(&services).await
+            body(&library).await
         });
     }
 }

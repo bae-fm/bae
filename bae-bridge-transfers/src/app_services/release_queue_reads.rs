@@ -72,28 +72,4 @@ impl TransfersServices {
             crate::reads::download_queue::subscribe_download_counts(self.library.store()),
         )
     }
-
-    /// How far each downloading release has come (a pin's bytes, or a
-    /// move-to-this-device's), sent as they move.
-    pub fn watch_download_transfers(
-        &self,
-    ) -> bae_transfers::ReleaseTransfersWatch<bae_transfers::DownloadTransfer> {
-        self.library.transfers().watch_download_transfers()
-    }
-
-    /// Read the export queue now: each entry with its release, and the active
-    /// entry with the percent it has reached. The automation surface shows it
-    /// as the export status.
-    #[cfg(desktop)]
-    pub async fn output_snapshot(
-        &self,
-    ) -> Result<bae_transfers::OutputSnapshot, bae_transfers::TransferError> {
-        self.library.transfers().output_snapshot().await
-    }
-
-    /// The percent each exporting release has reached, sent as it moves.
-    #[cfg(desktop)]
-    pub fn watch_output_transfers(&self) -> bae_transfers::ReleaseTransfersWatch<u8> {
-        self.library.transfers().watch_output_transfers()
-    }
 }

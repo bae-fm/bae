@@ -25,7 +25,9 @@ impl ImportServices {
     ) -> Result<Vec<std::path::PathBuf>, ImportError> {
         let mut folders = Vec::new();
         for candidate in &selected.candidates {
-            folders.extend(self.import_candidate_source_folders(&candidate.candidate_key).await?);
+            folders.extend(
+                self.library.import().candidate_source_folders(&candidate.candidate_key).await?,
+            );
         }
         Ok(folders)
     }
@@ -35,10 +37,16 @@ impl ImportServices {
         &self,
         selected: &SelectedRows,
     ) -> Result<bae_import::CandidateKey, ImportError> {
-        self.import_combine_candidates(
-            selected.candidates.iter().map(|candidate| candidate.candidate_key.clone()).collect(),
-        )
-        .await
+        self.library
+            .import()
+            .combine_candidates(
+                selected
+                    .candidates
+                    .iter()
+                    .map(|candidate| candidate.candidate_key.clone())
+                    .collect(),
+            )
+            .await
     }
 
     /// Read the one selected candidate as the releases it is made of, and
@@ -49,7 +57,7 @@ impl ImportServices {
         selected: &SelectedRows,
     ) -> Result<Vec<bae_import::CandidateKey>, ImportError> {
         match (selected.candidates.as_slice(), selected.invalid.as_slice()) {
-            ([only], []) => self.import_separate_candidate(&only.candidate_key).await,
+            ([only], []) => self.library.import().separate_candidate(&only.candidate_key).await,
             _ => Err(ImportError::Internal {
                 detail: format!(
                     "separating takes one selected release, not {} rows",
@@ -86,7 +94,7 @@ impl ImportServices {
         progress(0, total);
         // Cancelling a batch of runs is one command, not one per candidate.
         if action == CandidateAction::CancelIdentification {
-            self.cancel_identification(keys).await?;
+            self.library.identification().cancel(keys).await?;
             progress(total, total);
             return Ok(failures);
         }
@@ -111,26 +119,32 @@ impl ImportServices {
         key: &bae_import::CandidateKey,
     ) -> Result<(), ImportError> {
         match action {
-            CandidateAction::Import => self.import_selected(key).await.map(|_| ()),
+            CandidateAction::Import => self.library.import().import_selected(key).await.map(|_| ()),
             // Re-asking what failed is identifying again: the run reads the
             // candidate afresh, and the response cache answers what had
             // succeeded.
             CandidateAction::Identify | CandidateAction::RetryIdentification => {
-                self.rerun_identify(key.clone());
+                self.library.identification().rerun_identify(key.clone());
                 Ok(())
             }
-            CandidateAction::CancelImport => self.import_cancel(key).await,
+            CandidateAction::CancelImport => self.library.import().cancel_import(key).await,
             CandidateAction::ResetToFileMetadata => {
-                self.import_select_candidate_file_tags(key.clone()).await.map(|_| ())
+                self.library.import().select_candidate_file_tags(key.clone()).await.map(|_| ())
             }
             CandidateAction::ClearMetadata => {
-                self.import_clear_candidate_metadata(key.clone()).await.map(|_| ())
+                self.library.import().clear_candidate_metadata(key.clone()).await.map(|_| ())
             }
             // A bulk action reports only what it failed on; the releases a
             // separation returns join the list unselected.
-            CandidateAction::Separate => self.import_separate_candidate(key).await.map(|_| ()),
-            CandidateAction::Skip => self.import_set_candidate_skipped(key.clone(), true).await,
-            CandidateAction::Restore => self.import_set_candidate_skipped(key.clone(), false).await,
+            CandidateAction::Separate => {
+                self.library.import().separate_candidate(key).await.map(|_| ())
+            }
+            CandidateAction::Skip => {
+                self.library.import().set_candidate_skipped(key.clone(), true).await
+            }
+            CandidateAction::Restore => {
+                self.library.import().set_candidate_skipped(key.clone(), false).await
+            }
             // Cancelling runs, combining and showing folders act on the whole
             // selection at once.
             CandidateAction::CancelIdentification

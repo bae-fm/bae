@@ -103,7 +103,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
         row.release.as_ref().is_some_and(|release| release.title == "Renamed Album")
     })
     .await;
-    let read = transfers_services(&services).output_snapshot().await.unwrap();
+    let read = services.library.transfers().output_snapshot().await.unwrap();
     assert_eq!(
         read.rows[0].release.as_ref().map(|release| release.title.as_str()),
         Some("Renamed Album")
@@ -164,7 +164,7 @@ async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_clo
         .expect("the download counts subscription delivers")
         .expect("the download counts resolve");
 
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 
     let ended =
         tokio::time::timeout(HANG_GUARD, values.next()).await.expect("the subscription ends");
@@ -187,7 +187,7 @@ async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
         .expect("the album head delivers")
         .expect("the album head resolves");
 
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 
     // Values sent before the close may still be waiting to be read.
     loop {

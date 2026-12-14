@@ -879,7 +879,7 @@ pub(crate) fn start_handle(
         let record = host.library_sessions.open(
             library.store().store_id(),
             Arc::new(library_sessions::OpenLibrary::new(
-                crate::AppServices::new(library.clone()),
+                library.clone(),
                 bae_bridge_shared::OperationRuntime::new(
                     runtime.handle().clone(),
                     diagnostics.clone(),

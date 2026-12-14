@@ -93,13 +93,15 @@ forward! { BridgeSettings: async this => {
     /// this at launch and whenever its language changes. A `tag` that is not
     /// a language tag is a `Config` failure and changes nothing.
     fn set_sort_language(tag: String) -> () {
-        this.services.set_sort_language(&tag).await?;
+        this.services.library.records().set_sort_language(&tag).await?;
         Ok(())
     }
 
     fn rename_library(name: String) -> () {
         let name = bae_bridge_shared::from_app::name(&name)?;
-        this.services.rename_library(&name).await?;
+        this.services.library.membership().rename_store(name.as_str())
+            .await
+            .map_err(bae_app_base::LibraryError::from)?;
         Ok(())
     }
 
@@ -116,20 +118,22 @@ forward! { BridgeSettings: async this => {
     fn set_side_pause_countdown(countdown: bae_bridge_shared::BridgeSidePauseCountdown) -> () {
         Ok(this
             .services
+            .library
+            .preferences()
             .set_side_pause_countdown(countdown.into_core())
             .await?)
     }
 
     fn set_max_concurrent_uploads(n: u32) -> () {
-        Ok(this.services.set_max_concurrent_uploads(n).await?)
+        Ok(this.services.library.preferences().set_max_concurrent_uploads(n).await?)
     }
 
     fn set_max_concurrent_downloads(n: u32) -> () {
-        Ok(this.services.set_max_concurrent_downloads(n).await?)
+        Ok(this.services.library.preferences().set_max_concurrent_downloads(n).await?)
     }
 
     fn set_identify_automatically(enabled: bool) -> () {
-        Ok(this.services.set_identify_automatically(enabled).await?)
+        Ok(this.services.library.preferences().set_identify_automatically(enabled).await?)
     }
 
     /// Import what an identification run settles on as needing nothing, or
@@ -137,13 +141,13 @@ forward! { BridgeSettings: async this => {
     /// settle from now on import; off, an import already started runs to its
     /// end.
     fn set_import_when_identified(enabled: bool) -> () {
-        Ok(this.services.set_import_when_identified(enabled).await?)
+        Ok(this.services.library.preferences().set_import_when_identified(enabled).await?)
     }
 
     /// Where an import goes: this device or the cloud. One choice, shared by
     /// every place that offers it.
     fn set_import_destination(destination: bae_bridge_shared::BridgeImportDestination) -> () {
-        Ok(this.services.set_import_destination(destination.into_core()).await?)
+        Ok(this.services.library.preferences().set_import_destination(destination.into_core()).await?)
     }
 
     /// Ask, or stop asking, one metadata source. Refused when it would leave
@@ -156,52 +160,52 @@ forward! { BridgeSettings: async this => {
     }
 
     fn set_show_remaining_time(enabled: bool) -> () {
-        Ok(this.services.set_show_remaining_time(enabled).await?)
+        Ok(this.services.library.preferences().set_show_remaining_time(enabled).await?)
     }
 
     fn set_library_full_width(enabled: bool) -> () {
-        Ok(this.services.set_library_full_width(enabled).await?)
+        Ok(this.services.library.preferences().set_library_full_width(enabled).await?)
     }
 
     /// How much the Mac's album page shows of a release under its artist and
     /// year: the Detail setting.
     fn set_album_head_detail(detail: crate::types::BridgeAlbumHeadDetail) -> () {
-        Ok(this.services.set_album_head_detail(detail.into_core()).await?)
+        Ok(this.services.library.preferences().set_album_head_detail(detail.into_core()).await?)
     }
 
     /// Remove everything this device caches for the library; pinned releases
     /// stay.
     fn clear_cache() -> () {
-        Ok(this.services.clear_cache().await?)
+        Ok(this.services.library.manager().clear_cache().await?)
     }
 
     /// Keep up to `choice` of audio cached on this device, removing the least
     /// recently played down to it.
     fn set_cache_limit(choice: crate::types::BridgeCacheLimitChoice) -> () {
-        Ok(this.services.set_cache_limit(choice.into_core()).await?)
+        Ok(this.services.library.manager().set_cache_limit(choice.into_core()).await?)
     }
 
     /// Delete the data resets kept on this device.
     fn delete_data_from_before_reset() -> () {
-        Ok(this.services.delete_data_from_before_reset().await?)
+        Ok(this.services.library.manager().delete_data_from_before_reset().await?)
     }
 
     /// Whether Unpin asks before removing a release's files from this device.
     fn set_ask_before_unpinning(enabled: bool) -> () {
-        Ok(this.services.set_ask_before_unpinning(enabled).await?)
+        Ok(this.services.library.preferences().set_ask_before_unpinning(enabled).await?)
     }
 
     /// Add `preset` after the other save presets. When another preset has
     /// the name, the call returns taken and adds nothing.
     fn add_save_preset(preset: crate::types::BridgeSavePreset) -> crate::types::BridgeSavePresetWrite {
-        crate::types::BridgeSavePresetWrite::of(this.services.add_save_preset(preset.into_core()).await)
+        crate::types::BridgeSavePresetWrite::of(this.services.library.preferences().add_save_preset(preset.into_core()).await)
     }
 
     /// Replace the save preset with `preset`'s id by `preset`. When another
     /// preset has the name, the call returns taken and changes nothing.
     fn replace_save_preset(preset: crate::types::BridgeSavePreset) -> crate::types::BridgeSavePresetWrite {
         crate::types::BridgeSavePresetWrite::of(
-            this.services.replace_save_preset(preset.into_core()).await,
+            this.services.library.preferences().replace_save_preset(preset.into_core()).await,
         )
     }
 
@@ -209,24 +213,26 @@ forward! { BridgeSettings: async this => {
     /// first one left the last used. The call deletes nothing when only one
     /// preset is left.
     fn delete_save_preset(id: String) -> () {
-        Ok(this.services.delete_save_preset(id).await?)
+        Ok(this.services.library.preferences().delete_save_preset(id).await?)
     }
 
     fn set_save_embed_cover(on: bool) -> () {
-        Ok(this.services.set_save_embed_cover(on).await?)
+        Ok(this.services.library.preferences().set_save_embed_cover(on).await?)
     }
 
     fn set_save_cover_file(on: bool) -> () {
-        Ok(this.services.set_save_cover_file(on).await?)
+        Ok(this.services.library.preferences().set_save_cover_file(on).await?)
     }
 
     fn set_save_loudness_tags(on: bool) -> () {
-        Ok(this.services.set_save_loudness_tags(on).await?)
+        Ok(this.services.library.preferences().set_save_loudness_tags(on).await?)
     }
 
     fn set_folder_pieces(pieces: Vec<crate::types::BridgeSaveFolderPiece>) -> () {
         Ok(this
             .services
+            .library
+            .preferences()
             .set_save_folder_pattern(bae_preferences::NamePattern::new(
                 pieces.into_iter().map(crate::types::BridgeSaveFolderPiece::into_core).collect(),
             ))
@@ -236,6 +242,8 @@ forward! { BridgeSettings: async this => {
     fn set_filename_pieces(pieces: Vec<crate::types::BridgeSaveFilenamePiece>) -> () {
         Ok(this
             .services
+            .library
+            .preferences()
             .set_save_filename_pattern(bae_preferences::NamePattern::new(
                 pieces
                     .into_iter()
@@ -248,15 +256,17 @@ forward! { BridgeSettings: async this => {
 
 forward! { BridgeSettings: sync this => {
     fn store_key_state() -> Result<BridgeStoreKeyState, BridgeError> {
-        Ok(this.services.store_key_state()?.into())
+        Ok(this.services.library.store().store_key_state().map_err(bae_app_base::LibraryError::from)?.into())
     }
 } }
 
 forward! { BridgeSettings: async this => {
     fn unlock_store_key() -> () {
         this.services
+            .library
+            .store()
             .unlock_store_key()
-            .await?;
+            .await.map_err(bae_app_base::LibraryError::from)?;
         Ok(())
     }
 } }

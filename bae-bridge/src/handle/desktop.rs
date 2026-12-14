@@ -18,6 +18,6 @@ impl AppHandle {
         analyzer: Box<dyn crate::types::ArtworkAnalyzerCallback>,
     ) {
         let adapter = std::sync::Arc::new(crate::signals::ArtworkAnalyzerAdapter::new(analyzer));
-        self.services.extraction_register_analyzer(adapter);
+        self.library.import().register_artwork_analyzer(adapter);
     }
 }

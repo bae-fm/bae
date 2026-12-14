@@ -21,7 +21,7 @@ pub(crate) fn import_percents(
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<ImportServices>),
 ) -> Arc<ImportFastValueStream> {
     ImportFastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut percents = services.watch_import_percents();
+        let mut percents = services.library.import().watch_import_percents();
         async move {
             loop {
                 let held: HashMap<Vec<u8>, BridgeImportFastValue> = percents

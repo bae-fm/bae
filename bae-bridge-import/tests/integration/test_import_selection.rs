@@ -3,7 +3,7 @@
 //! and a bulk action runs in core over the selected keys the list shows, in
 //! the order it shows them.
 
-use bae_bridge_import::ImportServices;
+use crate::TestImport;
 use bae_import::selection::SingleSelection;
 use bae_import::{
     Admission, CandidateAction, CandidateKey, CandidateRuntimeChange, CandidateRuntimeSnapshot,
@@ -17,7 +17,7 @@ use std::path::Path;
 
 /// A library at `dir` with automatic identification off, so nothing but the
 /// test acts on the candidates.
-pub(crate) async fn open(dir: &Path) -> ImportServices {
+pub(crate) async fn open(dir: &Path) -> TestImport {
     let library = bae_app_base::test_libraries::open_test_library(dir).await;
     library.preferences().set_identify_automatically(false).await.unwrap();
     crate::start_services(&library).await.expect("the test library's services start")
@@ -26,7 +26,7 @@ pub(crate) async fn open(dir: &Path) -> ImportServices {
 /// `count` one-track albums under `collection` in `folder`, watched and
 /// scanned. Each track has its own name, so no two albums are the same files.
 pub(crate) async fn scan_albums(
-    services: &ImportServices,
+    services: &TestImport,
     folder: &TestFolder,
     collection: &Path,
     count: usize,
@@ -38,14 +38,14 @@ pub(crate) async fn scan_albums(
         let album = collection.join(format!("Album {n}"));
         folder.write(album.join(format!("01 Track {n}.flac")), &flac);
     }
-    services.import_add_watched_folder(collection.to_path_buf()).await.unwrap();
+    services.library.import().add_watched_folder(collection.to_path_buf()).await.unwrap();
     tab_counts_until(services, |counts| counts.pending as usize == count).await;
 }
 
 /// Waits on the import list's count until `accept` returns true for the tab
 /// counts it holds.
 async fn tab_counts_until(
-    services: &ImportServices,
+    services: &TestImport,
     accept: impl Fn(&bae_import::TriageTabCounts) -> bool,
 ) {
     let counts = services.import_list_count(bae_import::ImportListRequest::of(
@@ -66,7 +66,7 @@ async fn tab_counts_until(
 /// A list the test follows through one window, and the services it reads
 /// everything else the list shows through.
 struct Followed<'a> {
-    services: &'a ImportServices,
+    services: &'a TestImport,
     list: FollowedImportList,
 }
 
@@ -78,7 +78,9 @@ impl Followed<'_> {
     /// Everything the list shows now, and what `selected` holds.
     async fn read(&self, selected: Vec<CandidateKey>) -> ImportListRead {
         self.services
-            .read_import_list_for_test(self.request(), selected)
+            .library
+            .import()
+            .read_list_for_test(self.request(), selected)
             .await
             .expect("the list reads")
     }
@@ -92,7 +94,7 @@ impl Followed<'_> {
 
     /// The keys of every row the list shows: what Select All selects.
     async fn keys(&self) -> Result<Vec<CandidateKey>, bae_import::ImportError> {
-        self.services.import_list_keys(self.request()).await
+        self.services.library.import().list_keys(self.request()).await
     }
 
     /// The rows of `selected` the list shows, in its order.
@@ -100,7 +102,7 @@ impl Followed<'_> {
         &self,
         selected: Vec<CandidateKey>,
     ) -> Result<bae_import::selection::SelectedRows, bae_import::ImportError> {
-        self.services.import_list_selected(self.request(), selected, None).await
+        self.services.library.import().list_selected(self.request(), selected, None).await
     }
 
     /// Show `view`, the folds unchanged, with `selected` the keys the test
@@ -114,9 +116,11 @@ impl Followed<'_> {
         let request = ImportListRequest { view, ..self.request() };
         let change = self
             .services
-            .import_list_view_change(self.request(), request.clone(), selected)
+            .library
+            .import()
+            .list_view_change(self.request(), request.clone(), selected)
             .await?;
-        self.list = self.services.follow_import_list_for_test(request, ListWindow::top(50));
+        self.list = self.services.library.import().follow_list(request, ListWindow::top(50));
         Ok(change)
     }
 }
@@ -143,13 +147,13 @@ async fn until(
 /// A list over `view`, read through one window, and its snapshot once it
 /// shows `count` rows.
 async fn list_showing(
-    services: &ImportServices,
+    services: &TestImport,
     view: ImportListView,
     count: u64,
 ) -> (Followed<'_>, ImportListRead) {
     let list = Followed {
         services,
-        list: services.follow_import_list_for_test(view.into(), ListWindow::top(50)),
+        list: services.library.import().follow_list(view, ListWindow::top(50)),
     };
     let snapshot = until(&list, &[], |snapshot| {
         snapshot.count.rows == count
@@ -211,7 +215,7 @@ async fn a_bulk_action_runs_over_every_selected_row() {
     tab_counts_until(&services, |counts| counts.pending == 0 && counts.skipped == 3).await;
     assert_eq!(settled.selection.count, 3, "the selection keeps the skipped rows");
     assert!(selected_keys(&list, &selected).await.is_empty(), "the list shows none of them");
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }
 
 /// Rows whose state moves them out of the filter the list shows stay
@@ -259,7 +263,7 @@ async fn rows_that_leave_the_filter_leave_the_selection() {
     let mut picked = picked;
     picked.sort();
     assert_eq!(shown_selected, picked, "rows shown again are still selected");
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }
 
 /// A filter that hides selected rows takes them out of the selection; the
@@ -296,7 +300,7 @@ async fn a_filter_change_keeps_only_the_selected_rows_it_shows() {
     let cleared = until(&list, &selected, |snapshot| on_page(snapshot).len() == 3).await;
     assert_eq!(cleared.selection.count, 1);
     assert_eq!(selected_keys(&list, &selected).await, kept);
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }
 
 /// The list sorted by path, last to first, so the order it shows is the
@@ -306,12 +310,11 @@ fn descending() -> ImportListView {
 }
 
 /// The candidate keys `view` shows, top to bottom.
-async fn shown_keys(
-    services: &ImportServices,
-    view: ImportListView,
-) -> Vec<bae_import::CandidateKey> {
+async fn shown_keys(services: &TestImport, view: ImportListView) -> Vec<bae_import::CandidateKey> {
     services
-        .load_import_items(bae_import::ImportListRequest::of(view))
+        .library
+        .import()
+        .load_list(bae_import::ImportListRequest::of(view))
         .await
         .unwrap()
         .into_iter()
@@ -326,7 +329,7 @@ async fn shown_keys(
 /// out of order, as a surface keeps them selected, and the same keys in the
 /// order the list shows them.
 async fn select_out_of_order(
-    services: &ImportServices,
+    services: &TestImport,
     view: ImportListView,
     picks: &[usize],
 ) -> (Vec<CandidateKey>, Vec<CandidateKey>) {
@@ -376,7 +379,7 @@ async fn a_bulk_identify_admits_the_rows_as_the_list_shows_them() {
     let (list, _) = list_showing(&services, descending(), 4).await;
     let (selected, expected) = select_out_of_order(&services, descending(), &[3, 0, 2]).await;
 
-    let mut changes = services.every_candidate_runtime_change_for_test();
+    let mut changes = services.library.import().every_runtime_change_for_test();
     let failures = services
         .run_import_selection_action(
             &list.selected(selected).await.unwrap(),
@@ -393,7 +396,7 @@ async fn a_bulk_identify_admits_the_rows_as_the_list_shows_them() {
     })
     .await;
     assert_eq!(admitted, expected);
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }
 
 /// A bulk Import over rows selected out of order starts them in the order the
@@ -405,9 +408,11 @@ async fn a_bulk_import_starts_the_rows_as_the_list_shows_them() {
     let services = open(&tmp.path().join("db")).await;
     scan_albums(&services, &tmp, &tmp.path().join("Collection"), 4).await;
     for key in shown_keys(&services, descending()).await {
-        services.import_select_candidate_file_tags(key.clone()).await.unwrap();
+        services.library.import().select_candidate_file_tags(key.clone()).await.unwrap();
         services
-            .import_set_candidate_album_people(
+            .library
+            .import()
+            .set_candidate_album_people(
                 &key,
                 vec![bae_import::Credited::plain(PersonAssignment::named("Artist Name"))],
             )
@@ -417,7 +422,7 @@ async fn a_bulk_import_starts_the_rows_as_the_list_shows_them() {
     let (list, _) = list_showing(&services, descending(), 4).await;
     let (selected, expected) = select_out_of_order(&services, descending(), &[3, 0, 2]).await;
 
-    let mut changes = services.every_candidate_runtime_change_for_test();
+    let mut changes = services.library.import().every_runtime_change_for_test();
     let failures = services
         .run_import_selection_action(
             &list.selected(selected).await.unwrap(),
@@ -431,7 +436,7 @@ async fn a_bulk_import_starts_the_rows_as_the_list_shows_them() {
     let started =
         reached_in_order(&mut changes, expected.len(), |runtime| runtime.import.is_some()).await;
     assert_eq!(started, expected);
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }
 
 /// A folder that failed validation is a row the person can select on the
@@ -462,5 +467,5 @@ async fn a_skipped_folder_is_selected_like_a_row_and_offers_nothing() {
     );
     assert!(selected.selection.offers.is_empty());
     assert_eq!(list.selected(vec![key.clone()]).await.unwrap().invalid, [key]);
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }

@@ -8,7 +8,7 @@ mod release_gallery_reads;
 
 #[derive(Clone)]
 pub struct AlbumsServices {
-    library: bae_app_base::OpenLibrary,
+    pub(crate) library: bae_app_base::OpenLibrary,
 }
 
 impl AlbumsServices {
@@ -131,44 +131,5 @@ impl AlbumsServices {
         person_id: &str,
     ) -> Result<Option<crate::types::BridgeComposerSummary>, bae_store::DbError> {
         crate::reads::composer_list::find_composer_item(self.library.store(), person_id).await
-    }
-    #[cfg(desktop)]
-    pub(crate) async fn read_release_document(
-        &self,
-        release_id: &str,
-        file_id: &str,
-    ) -> Result<String, bae_app_base::LibraryError> {
-        self.library.manager().read_release_document(release_id, file_id).await
-    }
-
-    #[cfg(desktop)]
-    pub(crate) async fn change_cover(
-        &self,
-        release_id: &str,
-        selection: bae_app_base::CoverSelection,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        self.library.manager().change_cover(release_id, selection).await
-    }
-
-    pub(crate) async fn set_album_primary_release(
-        &self,
-        album_id: &str,
-        primary_release_id: &str,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        Ok(self.library.records().set_album_primary_release(album_id, primary_release_id).await?)
-    }
-
-    pub(crate) async fn delete_release(
-        &self,
-        release_id: &str,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        Ok(self.library.records().delete_requested_release(release_id).await?)
-    }
-
-    pub(crate) async fn delete_album(
-        &self,
-        album_id: &str,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        Ok(self.library.records().delete_requested_album(album_id).await?)
     }
 }

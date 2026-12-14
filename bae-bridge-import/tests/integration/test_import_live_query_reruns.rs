@@ -164,11 +164,13 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         ..ImportListView::default()
     });
     let seed_key = services
-        .import_list_key_at_for_test(list.clone(), 0)
+        .library
+        .import()
+        .list_key_at(list.clone(), 0)
         .await
         .unwrap()
         .expect("the seed is listed");
-    let mut count = services.import_list_count_for_test(list.clone());
+    let mut count = services.library.import().subscribe_list_count(list.clone());
     let (count_tx, mut list_seen) = tokio::sync::watch::channel(None::<(u64, Counted)>);
     let count_reader = bae_util::test_spawn::task(async move {
         while let Some(read) = count.next_inline().await {
@@ -181,7 +183,7 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         ("window above the scan", ListWindow::top(1)),
         ("window that holds the scan", ListWindow { from: Some(seed_key.clone()), limit: 50 }),
     ] {
-        let window = services.import_list_window_for_test(list.clone(), window);
+        let window = services.library.import().subscribe_list_window(list.clone(), window);
         let (tx, seen) = tokio::sync::watch::channel(0_u64);
         let window = Arc::new(window);
         let reading = window.clone();
@@ -332,7 +334,7 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         reader.abort();
         assert!(reader.await.unwrap_err().is_cancelled());
     }
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -431,7 +433,7 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
 
     gallery_reader.abort();
     assert!(gallery_reader.await.unwrap_err().is_cancelled());
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }
 
 /// The pane's head and the parts of its draft are reads of their own: a write
@@ -503,7 +505,9 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
 
     // An edit of the draft marks the summary.
     services
-        .import_set_candidate_edit_field(
+        .library
+        .import()
+        .set_candidate_edit_field(
             shown,
             bae_import::DraftFieldEdit::Text {
                 field: bae_import::CandidateEditField::AlbumTitle,
@@ -513,5 +517,5 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
         .await
         .unwrap();
     assert!(draft.is_marked_for_rerun(), "an edit of the draft is what the draft reads");
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }

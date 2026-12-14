@@ -78,8 +78,8 @@ impl Library {
     /// Watch the root and read it, returning once the list holds `expected`
     /// candidates.
     async fn scan(&self, expected: usize) {
-        self.services.import_add_watched_folder(self.root.clone()).await.unwrap();
-        self.services.import_refresh_watched_folder(self.root.clone()).await.unwrap();
+        self.services.library.import().add_watched_folder(self.root.clone()).await.unwrap();
+        self.services.library.import().refresh_watched_folder(self.root.clone()).await.unwrap();
         tokio::time::timeout(
             HANG_GUARD,
             self.import.wait_for_tab_counts(|counts| {
@@ -178,7 +178,7 @@ async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
     let waiting = library.until_one_queued(&dirs).await;
     let key = CandidateKey::folder(&waiting);
 
-    library.services.pane_cancel_identification(&key).await.unwrap();
+    library.services.library.identification().pane_cancel_identification(&key).await.unwrap();
 
     assert!(
         library.import.candidate_runtime(&key).await.unwrap().is_none(),
@@ -239,7 +239,7 @@ async fn the_candidate_the_pane_shows_runs_ahead_of_waiting_requests() {
     // Asked for in order: the cap's worth run, and the last two wait, the
     // second behind the first.
     for key in &keys {
-        library.services.rerun_identify(key.clone());
+        library.services.library.identification().rerun_identify(key.clone());
     }
     library.provider.wait_for_request("query=barcode", MAX_IN_FLIGHT).await;
     let (first_waiting, shown) = (&keys[MAX_IN_FLIGHT], &keys[MAX_IN_FLIGHT + 1]);

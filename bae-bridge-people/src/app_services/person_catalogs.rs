@@ -278,6 +278,16 @@ impl PeopleServices {
         url: &str,
     ) -> Result<String, PersonCatalogError> {
         let image = self.library.remote_images().fetch_required(url).await?;
-        Ok(self.keep_person_picture(person_id, image.bytes, Some(url.to_string())).await?)
+        Ok(self
+            .library
+            .records()
+            .keep_person_image(
+                self.library.diagnostics(),
+                person_id,
+                image.bytes,
+                Some(url.to_string()),
+            )
+            .await
+            .map_err(bae_app_base::LibraryError::from)?)
     }
 }

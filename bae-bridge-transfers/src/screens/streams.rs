@@ -107,7 +107,7 @@ pub(crate) fn outbox_transfer_feeds(
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
 ) -> BridgeOutboxFeeds {
     let (releases, total) = feed_pair(runtime, run, move |services, releases, total| {
-        let mut transfers = services.watch_outbox_transfers();
+        let mut transfers = services.library.transfers().watch_outbox_transfers();
         async move {
             while let Some(Counted { value: next, count }) = transfers.next_counted().await {
                 let next = match next {
@@ -135,7 +135,7 @@ pub(crate) fn upload_file_shares(
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
 ) -> Arc<TransfersFastValueStream> {
     TransfersFastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut files = services.watch_upload_file_transfers();
+        let mut files = services.library.transfers().watch_upload_file_transfers();
         async move {
             while let Some(changes) = files.next().await {
                 write_file_changes(&writer, changes);
@@ -150,7 +150,7 @@ pub(crate) fn pin_file_shares(
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
 ) -> Arc<TransfersFastValueStream> {
     TransfersFastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut files = services.watch_pin_file_transfers();
+        let mut files = services.library.transfers().watch_pin_file_transfers();
         async move {
             while let Some(changes) = files.next().await {
                 write_file_changes(&writer, changes);
@@ -171,7 +171,7 @@ pub(crate) fn download_transfers(
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
 ) -> Arc<TransfersFastValueStream> {
     TransfersFastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut transfers = services.watch_download_transfers();
+        let mut transfers = services.library.transfers().watch_download_transfers();
         async move {
             while let Some(downloads) = transfers.next_pins().await {
                 writer.reset(release_transfers_held(downloads, pin_value));
@@ -200,7 +200,7 @@ pub(crate) fn move_to_this_device_transfers(
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
 ) -> BridgeMoveToThisDeviceFeeds {
     let (releases, files) = feed_pair(runtime, run, move |services, releases, files| {
-        let mut transfers = services.watch_download_transfers();
+        let mut transfers = services.library.transfers().watch_download_transfers();
         async move {
             while let Some(moves) = transfers.next_moves_to_this_device().await {
                 write_move_to_this_device_transfers(&releases, &files, moves);
@@ -222,7 +222,7 @@ pub(crate) fn export_percents(
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
 ) -> Arc<TransfersFastValueStream> {
     TransfersFastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut transfers = services.watch_output_transfers();
+        let mut transfers = services.library.transfers().watch_output_transfers();
         async move {
             while let Some(exports) = transfers.next().await {
                 writer.reset(release_transfers_held(exports, |percent| {

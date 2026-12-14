@@ -136,7 +136,7 @@ fn separating_the_selection_selects_the_releases_it_returns() {
         // Nothing but the test acts on the candidates: a run going would hold
         // back combining them.
         handle.library.preferences().set_identify_automatically(false).await.unwrap();
-        handle.import.services.import_add_watched_folder(music.clone()).await.unwrap();
+        handle.library.import().add_watched_folder(music.clone()).await.unwrap();
     });
     let list = handle.import.import_list();
     let request = BridgeImportListRequest {
@@ -187,7 +187,7 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
     let key = coven::path_bytes(&music.join("Album"));
     handle.runtime.block_on(async {
         handle.library.preferences().set_identify_automatically(false).await.unwrap();
-        handle.import.services.import_add_watched_folder(music.clone()).await.unwrap();
+        handle.library.import().add_watched_folder(music.clone()).await.unwrap();
     });
     let list = handle.import.import_list();
     let request = BridgeImportListRequest {

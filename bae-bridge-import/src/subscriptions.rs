@@ -39,7 +39,9 @@ impl BridgeImport {
     /// The app subscribes to its step, then passes it as `apply` to
     /// `select_candidate_release`.
     pub fn catalog_apply(&self) -> std::sync::Arc<bae_bridge_shared::BridgeCatalogApply> {
-        bae_bridge_shared::BridgeCatalogApply::new(self.services.new_catalog_apply())
+        bae_bridge_shared::BridgeCatalogApply::new(
+            self.services.library.import().new_catalog_apply(),
+        )
     }
 
     /// The network read `apply` waits on, now and as it changes; `None`
@@ -49,7 +51,7 @@ impl BridgeImport {
         apply: std::sync::Arc<bae_bridge_shared::BridgeCatalogApply>,
     ) -> std::sync::Arc<bae_bridge_shared::CatalogApplyStepSubscription> {
         bae_bridge_shared::CatalogApplyStepSubscription::new(
-            self.services.subscribe_catalog_apply_step(apply.id()),
+            self.services.library.import().subscribe_catalog_apply_step(apply.id()),
             self.runtime.clone(),
         )
     }

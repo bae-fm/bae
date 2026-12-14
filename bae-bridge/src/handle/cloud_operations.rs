@@ -6,8 +6,9 @@ forward! { AppHandle: async this => {
     /// slot that draws it, picks one, and with none the call returns the
     /// large copy. An artist's image has one copy.
     fn fetch_library_image_bytes(image: bae_bridge_shared::BridgeImageRef, pixels: Option<u32>) -> Option<Vec<u8>> {
-        this.services
-            .read_image_bytes(&image, pixels)
+        this.library
+            .records()
+            .read_image_bytes(&image, pixels, this.library.files())
             .await
             .map_err(BridgeError::from)
     }
@@ -17,7 +18,8 @@ forward! { AppHandle: async this => {
     /// an image file's slot its preview. A size above the largest copy
     /// returns the picture itself.
     fn fetch_release_image_bytes(release_id: String, source: BridgeGallerySource, pixels: u32) -> Vec<u8> {
-        this.services
+        this.library
+            .manager()
             .read_gallery_bytes(&release_id, &source.into_core(), pixels)
             .await
             .map_err(BridgeError::from)

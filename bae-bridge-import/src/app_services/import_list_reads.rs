@@ -83,11 +83,6 @@ impl ImportServices {
         )
     }
 
-    /// Every entry of Found's filter with how many of Found's rows it holds.
-    pub fn import_list_filter_entries(&self) -> LiveValues<Vec<bae_import::PendingFilterEntry>> {
-        self.library.import().subscribe_filter_entries()
-    }
-
     /// What the rows the surface keeps selected hold and the actions the
     /// person can run on them, whatever the list shows. The selection starts
     /// empty, and the caller changes it on this same read.
@@ -97,19 +92,4 @@ impl ImportServices {
             |_read, summary| Some(summary),
         )
     }
-
-    delegate_async!(import, import_list_keys => list_keys(request: ImportListRequest) -> Result<Vec<bae_import::CandidateKey>, bae_import::ImportError>);
-    delegate_async!(import, import_list_keys_between => list_keys_between(request: ImportListRequest, from: bae_import::CandidateKey, to: bae_import::CandidateKey) -> Result<Vec<bae_import::CandidateKey>, bae_import::ImportError>);
-    delegate_async!(import, import_list_selected => list_selected(request: ImportListRequest, selected: Vec<bae_import::CandidateKey>, acting: Option<bae_import::CandidateAction>) -> Result<bae_import::selection::SelectedRows, bae_import::ImportError>);
-    delegate_async!(import, import_list_view_change => list_view_change(before: ImportListRequest, after: ImportListRequest, selected: Vec<bae_import::CandidateKey>) -> Result<bae_import::ImportListViewChange, bae_import::ImportError>);
-    delegate_async!(import, import_reveal_candidate => reveal_candidate(request: ImportListRequest, candidate_key: &bae_import::CandidateKey) -> Result<Option<bae_import::ImportListReveal>, bae_import::ImportError>);
-    delegate_async!(import, import_candidate_position => candidate_position(request: ImportListRequest, candidate_key: &bae_import::CandidateKey) -> Result<Option<u64>, bae_import::ImportError>);
-    delegate_async!(import, import_first_identifying_candidate => first_identifying_candidate(order: bae_import::ImportListOrder) -> Result<Option<bae_import::CandidateKey>, bae_import::ImportError>);
-    delegate_async!(#[cfg(any(test, feature = "test-utils"))] import, load_import_items => load_list(request: ImportListRequest) -> Result<Vec<bae_import::ImportListItem>, bae_import::ImportError>);
-
-    delegate_sync!(#[cfg(any(test, feature = "test-utils"))] import, import_list_window_for_test => subscribe_list_window(request: ImportListRequest, initial: bae_store::ListWindow) -> bae_store::live_query::CancellableLiveQuery<bae_store::ListWindow, bae_import::ImportWindow, bae_store::DbError>);
-    delegate_sync!(#[cfg(any(test, feature = "test-utils"))] import, import_list_count_for_test => subscribe_list_count(request: ImportListRequest) -> coven::LiveQuery<bae_import::ImportListCount, bae_store::DbError>);
-    delegate_async!(#[cfg(any(test, feature = "test-utils"))] import, import_list_key_at_for_test => list_key_at(request: ImportListRequest, position: u64) -> Result<Option<bae_store::list_windows::OrderKey>, bae_store::DbError>);
-    delegate_async!(#[cfg(any(test, feature = "test-utils"))] import, read_import_list_for_test => read_list_for_test(request: ImportListRequest, selected: Vec<bae_import::CandidateKey>) -> Result<bae_import::ImportListRead, bae_store::DbError>);
-    delegate_sync!(#[cfg(any(test, feature = "test-utils"))] import, follow_import_list_for_test => follow_list(request: ImportListRequest, window: bae_store::ListWindow) -> bae_import::FollowedImportList);
 }

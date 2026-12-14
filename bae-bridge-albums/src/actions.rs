@@ -75,17 +75,20 @@ forward! { BridgeAlbums: async this => {
 
     fn set_primary_release(album_id: String, release_id: String) -> () {
         this.services
+            .library
+            .records()
             .set_album_primary_release(&album_id, &release_id)
             .await
+            .map_err(bae_app_base::LibraryError::from)
             .map_err(BridgeError::from)
     }
 
     fn delete_album(album_id: String) -> () {
-        Ok(this.services.delete_album(&album_id).await?)
+        Ok(this.services.library.records().delete_requested_album(&album_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
     fn delete_release(release_id: String) -> () {
-        Ok(this.services.delete_release(&release_id).await?)
+        Ok(this.services.library.records().delete_requested_release(&release_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
 } }
@@ -111,6 +114,8 @@ forward! {
             };
 
             this.services
+                .library
+                .manager()
                 .change_cover(&release_id, core_selection)
                 .await
                 .map_err(BridgeError::from)
@@ -119,7 +124,7 @@ forward! {
         /// track sheet) named by its release file id, decoded from the
         /// encoding it was written in.
         fn read_release_document(release_id: String, file_id: String) -> String {
-            Ok(this.services.read_release_document(&release_id, &file_id).await?)
+            Ok(this.services.library.manager().read_release_document(&release_id, &file_id).await?)
         }
 
     }

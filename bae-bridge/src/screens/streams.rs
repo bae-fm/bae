@@ -5,7 +5,6 @@
 
 use std::sync::Arc;
 
-use crate::AppServices;
 use bae_store::live_results::Counted;
 
 use crate::types::BridgeFastValue;
@@ -21,10 +20,10 @@ bae_bridge_shared::fast_value_stream! {
 /// The stream [`AppHandle::feed_activity_bars`](crate::AppHandle::feed_activity_bars) hands out.
 pub(crate) fn activity_bars(
     runtime: OperationRuntime,
-    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<bae_app_base::OpenLibrary>),
 ) -> Arc<FastValueStream> {
-    FastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut bars = services.watch_activity_bars();
+    FastValueStream::over(feed(runtime, run, move |library, writer| {
+        let mut bars = library.manager().watch_activity_bars();
         async move {
             while let Some(change) = bars.next_counted().await {
                 write_activity_bar(&writer, change);

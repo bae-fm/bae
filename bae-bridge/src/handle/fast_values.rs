@@ -16,7 +16,7 @@ impl AppHandle {
         &self,
     ) -> impl FnOnce(
         bae_app_base::CancellationToken,
-        bae_bridge_shared::fast_value_stream::Writes<AppServices>,
+        bae_bridge_shared::fast_value_stream::Writes<bae_app_base::OpenLibrary>,
     ) + '_ {
         |stop, writes| self.deliver_until(stop, writes)
     }

@@ -37,11 +37,11 @@ fn a_profile_names_each_new_avatar_at_once() {
         // long as the test holds the provider's creates.
         let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
         storage.gate_creations(gate.clone()).await;
-        services.set_avatar(Some(first_source)).await.unwrap();
+        open.profiles().set_avatar_image(open.diagnostics(), Some(first_source)).await.unwrap();
         let avatar = async || profiles.profile(profile.id).await.unwrap().unwrap().avatar;
         let first = avatar().await.expect("the first avatar");
         assert_eq!(library.profiles().avatar(profile.id).await.unwrap().unwrap(), first_jpeg);
-        services.set_avatar(Some(second_source)).await.unwrap();
+        open.profiles().set_avatar_image(open.diagnostics(), Some(second_source)).await.unwrap();
         let second = avatar().await.expect("the second avatar");
         // The profile row references each new avatar's coven file from the write
         // that sets it; a new avatar is a new file.
@@ -70,7 +70,7 @@ fn a_profile_names_each_new_avatar_at_once() {
             "the version moves to the file's alone as the file is stored"
         );
         assert_eq!(library.profiles().avatar(profile.id).await.unwrap().unwrap(), second_jpeg);
-        services.set_avatar(None).await.unwrap();
+        open.profiles().set_avatar_image(open.diagnostics(), None).await.unwrap();
         assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
         assert_eq!(avatar().await, None);
         open.close().await.unwrap();
@@ -90,7 +90,7 @@ fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
         bae_util::http::Http::for_test(),
     ));
     runtime.block_on(connect_storage(library.manager(), library.store(), &storage));
-    let (open, services) = crate::start_services(&runtime, &library);
+    let (open, _) = crate::start_services(&runtime, &library);
 
     runtime.block_on(async {
         let profile = own_profile(library.profiles()).await;
@@ -101,7 +101,7 @@ fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
             image::Rgb([r, g, b])
         }));
 
-        services.set_avatar(Some(photo)).await.unwrap();
+        open.profiles().set_avatar_image(open.diagnostics(), Some(photo)).await.unwrap();
 
         let stored = library.profiles().avatar(profile.id).await.unwrap().unwrap();
         assert_eq!(image::guess_format(&stored).unwrap(), image::ImageFormat::Jpeg);
@@ -127,13 +127,13 @@ fn a_png_avatar_is_stored_as_covers_are() {
         bae_util::http::Http::for_test(),
     ));
     runtime.block_on(connect_storage(library.manager(), library.store(), &storage));
-    let (open, services) = crate::start_services(&runtime, &library);
+    let (open, _) = crate::start_services(&runtime, &library);
 
     runtime.block_on(async {
         let profile = own_profile(library.profiles()).await;
         let picked = solid_png(16, 16, [120, 40, 200]);
 
-        services.set_avatar(Some(picked.clone())).await.unwrap();
+        open.profiles().set_avatar_image(open.diagnostics(), Some(picked.clone())).await.unwrap();
 
         let stored = library.profiles().avatar(profile.id).await.unwrap().unwrap();
         assert_eq!(stored, bae_util::stored_image::stored_jpeg(&picked).unwrap());
@@ -154,13 +154,14 @@ fn an_undecodable_avatar_is_refused() {
         bae_util::http::Http::for_test(),
     ));
     runtime.block_on(connect_storage(library.manager(), library.store(), &storage));
-    let (open, services) = crate::start_services(&runtime, &library);
+    let (open, _) = crate::start_services(&runtime, &library);
 
     runtime.block_on(async {
         let profile = own_profile(library.profiles()).await;
 
-        let error = services
-            .set_avatar(Some(b"not an image".to_vec()))
+        let error = open
+            .profiles()
+            .set_avatar_image(open.diagnostics(), Some(b"not an image".to_vec()))
             .await
             .expect_err("bytes that are no image make no avatar");
 

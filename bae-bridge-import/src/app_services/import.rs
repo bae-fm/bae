@@ -5,36 +5,6 @@ use super::ImportServices;
 use bae_import::ImportCandidateHead;
 
 impl ImportServices {
-    delegate_async!(import, import_candidate_source_folders => candidate_source_folders(key: &bae_import::CandidateKey) -> Result<Vec<std::path::PathBuf>, bae_import::ImportError>);
-    delegate_async!(import, import_combine_candidates => combine_candidates(keys: Vec<bae_import::CandidateKey>) -> Result<bae_import::CandidateKey, bae_import::ImportError>);
-    delegate_async!(import, import_combine_folder => combine_folder(folder: bae_import::FolderReleaseDecisionKey) -> Result<bae_import::CandidateKey, bae_import::ImportError>);
-    delegate_async!(import, import_separate_candidate => separate_candidate(key: &bae_import::CandidateKey) -> Result<Vec<bae_import::CandidateKey>, bae_import::ImportError>);
-    delegate_async!(import, import_add_watched_folder => add_watched_folder(path: std::path::PathBuf) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_cancel => cancel_import(candidate_key: &bae_import::CandidateKey) -> Result<(), bae_import::ImportError>);
-    delegate_sync!(import, import_cancel_all_in_background => cancel_all_imports_in_background() -> ());
-    delegate_async!(import, import_remove_watched_folder => remove_watched_folder(path: std::path::PathBuf) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_skipped => set_candidate_skipped(candidate_key: bae_import::CandidateKey, skipped: bool) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_search_with_status => search_with_status(query: bae_catalogs::SearchQuery, source: bae_catalogs::catalog::LookupCatalog) -> Result<bae_import::GroupedSearchResults, bae_import::ImportError>);
-    delegate_async!(import, import_retry_candidate_search => retry_candidate_search(candidate_key: bae_import::CandidateKey) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_start_import => start_import(candidate_key: &bae_import::CandidateKey) -> Result<bae_import::ImportStart, bae_import::ImportError>);
-    delegate_async!(import, import_selected => import_selected(candidate_key: &bae_import::CandidateKey) -> Result<bae_import::ImportStart, bae_import::ImportError>);
-    delegate_async!(import, import_select_candidate_release => select_candidate_release(candidate_key: bae_import::CandidateKey, link: bae_identify::PressingLink, steps: bae_import::CatalogApplySteps) -> Result<u64, bae_import::ImportError>);
-    delegate_async!(import, import_select_candidate_file_tags => select_candidate_file_tags(candidate_key: bae_import::CandidateKey) -> Result<u64, bae_import::ImportError>);
-    delegate_async!(import, import_clear_candidate_metadata => clear_candidate_metadata(candidate_key: bae_import::CandidateKey) -> Result<u64, bae_import::ImportError>);
-    delegate_async!(import, import_refresh_watched_folder => refresh_watched_folder(path: std::path::PathBuf) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_sheet_binding => set_sheet_binding(candidate_key: bae_import::CandidateKey, sheet_file_id: String, file_reference: String, audio_file_id: Option<String>) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_sheet_place => set_sheet_place(candidate_key: bae_import::CandidateKey, sheet_file_id: String, place: bae_import::folder_scanner::SheetPlace) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_refresh_candidate_covers => refresh_candidate_covers(candidate_key: &bae_import::CandidateKey) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_refresh_release_covers => refresh_release_covers(release_id: &str) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_fetch_remote_image_bytes => fetch_remote_image_bytes(image: bae_catalogs::remote_image::RemoteImageSet, pixels: Option<u32>) -> Result<Option<bae_catalogs::remote_image::RemoteImage>, bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_cover => set_candidate_cover(candidate_key: &bae_import::CandidateKey, cover: bae_import::CoverSelection) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_read_picture => read_picture(source: bae_import::ImportPicture, pixels: u32, turn: bae_import::AskedTurn) -> Result<Vec<u8>, bae_import::ImportError>);
-    delegate_async!(import, import_read_candidate_document => read_candidate_document(candidate_key: &bae_import::CandidateKey, file_id: &str) -> Result<String, bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_album => set_candidate_album(candidate_key: &bae_import::CandidateKey, pick: bae_import::AlbumPick) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_edit_field => set_candidate_edit_field(candidate_key: &bae_import::CandidateKey, edit: bae_import::DraftFieldEdit) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_album_people => set_candidate_album_people(candidate_key: &bae_import::CandidateKey, assignments: Vec<bae_import::Credited>) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_track_edit => set_candidate_track_edit(candidate_key: &bae_import::CandidateKey, track: bae_import::RawTrackEdit) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_track_people => set_candidate_track_people(candidate_key: &bae_import::CandidateKey, track_ids: Vec<String>, assignments: bae_import::TrackPersonAssignments) -> Result<(), bae_import::ImportError>);
     /// The folders bae is scanning, each with how many folders its scan has
     /// stored, until the library closes.
     pub(crate) fn subscribe_scanning_folders(
@@ -113,78 +83,6 @@ impl ImportServices {
         self.library.import().values_until_closed(
             crate::reads::identify_state::subscribe_runtime_view(self.library.store(), key),
         )
-    }
-
-    /// Identify an existing library release after the person opens the
-    /// re-identify sheet, asking about what this session's choices say.
-    pub async fn identify_release_for_lookup(
-        &self,
-        release_id: String,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        Ok(self.library.import().identify_release(release_id).await?)
-    }
-
-    /// Make one change to what a library release's session asks about, and
-    /// identify it again from the changed choices.
-    pub async fn edit_release_lookup_choices(
-        &self,
-        release_id: String,
-        edit: bae_identify::LookupChoiceEdit,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        Ok(self.library.import().edit_release_lookup_choices(release_id, edit).await?)
-    }
-
-    delegate_async!(import, end_release_identification => end_release_identification(release_id: &str) -> Result<(), bae_import::ImportError>);
-
-    /// Identify a folder candidate again, reading what the candidate says its
-    /// lookup asks about and the sources the library asks now. A run takes its
-    /// inputs once, at its start, so asking for it again is asking for a new
-    /// run: whatever is going for this candidate is cancelled and a fresh
-    /// requested run replaces it, along with any stored answer.
-    ///
-    /// This is also what re-asking a failed provider is. Every lookup goes out
-    /// again; the response cache answers the ones that had already succeeded,
-    /// so what is bought is exactly what failed.
-    pub fn rerun_identify(&self, candidate_key: bae_import::CandidateKey) {
-        self.library.identification().rerun_identify(candidate_key);
-    }
-
-    /// Stop these candidates' identification, however it was started, and
-    /// store nothing.
-    pub async fn cancel_identification(
-        &self,
-        candidate_keys: Vec<bae_import::CandidateKey>,
-    ) -> Result<(), bae_import::ImportError> {
-        self.library.identification().cancel(candidate_keys).await
-    }
-
-    /// Take every candidate off the identification queue.
-    pub async fn cancel_all_identification(&self) -> Result<(), bae_import::ImportError> {
-        self.library.identification().cancel_all().await
-    }
-
-    /// Each running import's percent, by candidate key, as its import last
-    /// reported.
-    pub fn import_percents(&self) -> std::collections::HashMap<bae_import::CandidateKey, u32> {
-        self.library.import().import_percents()
-    }
-
-    /// Each running import's percent, by candidate key, now and as it moves.
-    pub fn watch_import_percents(&self) -> bae_import::ImportPercentsWatch {
-        self.library.import().watch_import_percents()
-    }
-
-    /// Every key's runtime as each write of its standing leaves it, in the
-    /// order they land, from now on, for a test.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn every_candidate_runtime_change_for_test(&self) -> bae_import::CandidateRuntimeChanges {
-        self.library.import().every_runtime_change_for_test()
-    }
-
-    /// Every scan event from now on, none dropped, for a test.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn every_scan_event_for_test(&self) -> bae_import::ScanEvents {
-        self.library.import().every_scan_event_for_test()
     }
 
     /// Where the import pane's candidate stands as it changes, read for the

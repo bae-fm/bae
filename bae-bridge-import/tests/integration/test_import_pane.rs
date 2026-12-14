@@ -34,9 +34,11 @@ async fn an_import_moves_the_open_pane_to_the_release() {
     let collection = tmp.path().join("Collection");
     scan_albums(&services, &tmp, &collection, 1).await;
     let key = bae_import::CandidateKey::folder(&collection.join("Album 0"));
-    services.import_select_candidate_file_tags(key.clone()).await.unwrap();
+    services.library.import().select_candidate_file_tags(key.clone()).await.unwrap();
     services
-        .import_set_candidate_album_people(
+        .library
+        .import()
+        .set_candidate_album_people(
             &key,
             vec![bae_import::Credited::plain(PersonAssignment::named("Artist Name"))],
         )
@@ -49,7 +51,10 @@ async fn an_import_moves_the_open_pane_to_the_release() {
         until(&pane, |detail| detail.live.row.actions.contains(&CandidateAction::Import)).await;
     assert!(matches!(drafting.stage, CandidateStage::Drafting { .. }));
 
-    assert_eq!(services.pane_start_import(&key).await.unwrap(), bae_import::PaneOutcome::Done);
+    assert_eq!(
+        services.library.import().pane_start_import(&key).await.unwrap(),
+        bae_import::PaneOutcome::Done
+    );
 
     let imported =
         until(&pane, |detail| matches!(detail.stage, CandidateStage::Imported { .. })).await;
@@ -59,5 +64,5 @@ async fn an_import_moves_the_open_pane_to_the_release() {
         Some(bae_import::CandidateImportStatus::Complete { release: release.clone() })
     );
     assert_eq!(imported.live.row.actions, vec![CandidateAction::RevealFolder]);
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
 }

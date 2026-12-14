@@ -1,8 +1,8 @@
 //! [`forward!`](crate::forward), the exported calls of an object that runs its
 //! work on its `runtime`.
 
-/// The exported methods of `$object` that are one call into the services
-/// behind it.
+/// The exported methods of `$object` that are one call, into the services
+/// behind it or into a part of the open library.
 ///
 /// Two shapes. An `async` method runs its body on the library's runtime,
 /// through the object's `runtime`, an

@@ -16,7 +16,7 @@
 //! 5,000, 10,000 and 20,000 folders, or the sizes `SCAN_SIZES` lists
 //! (`SCAN_SIZES=5000,20000`).
 
-use bae_bridge_import::ImportServices;
+use crate::TestImport;
 use bae_import::{ImportListView, ScanEvent};
 use bae_store::ListWindow;
 use bae_util::test_files::TestFolder;
@@ -72,12 +72,12 @@ fn write_folders(temp: &TestFolder, root: &Path, shape: Shape, count: usize) {
 /// When each release folder's settled candidate was announced, from the
 /// moment the watched folder was added, until the scan finished.
 async fn scan(
-    services: &ImportServices,
+    services: &TestImport,
     events: &mut bae_import::ScanEvents,
     root: &Path,
 ) -> (Vec<Duration>, Duration) {
     let start = Instant::now();
-    services.import_add_watched_folder(root.to_path_buf()).await.unwrap();
+    services.library.import().add_watched_folder(root.to_path_buf()).await.unwrap();
     let mut announced = Vec::new();
     bae_util::test_channels::next_matching(
         events,
@@ -107,12 +107,12 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
     test_library.preferences().set_identify_automatically(false).await.unwrap();
     let services =
         crate::start_services(&test_library).await.expect("the test library's services start");
-    let mut events = services.every_scan_event_for_test();
+    let mut events = services.library.import().every_scan_event_for_test();
 
     let reader = match list_open {
         false => None,
         true => {
-            let window = services.import_list_window_for_test(
+            let window = services.library.import().subscribe_list_window(
                 bae_import::ImportListRequest::of(ImportListView::default()),
                 ListWindow::top(50),
             );
@@ -167,7 +167,7 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
         total.as_secs_f64() * 1_000.0 / count as f64,
         per_folder.join(" "),
     );
-    services.close_for_test().await.unwrap();
+    services.library.close().await.unwrap();
     if let Some(reader) = reader {
         println!("  the list answered {} times", reader.await.unwrap());
     }

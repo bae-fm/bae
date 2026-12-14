@@ -29,13 +29,15 @@ forward! { BridgeTransfers: async this => {
 
     /// Unpin the releases, every one in one write.
     fn unpin_releases(release_ids: Vec<String>) -> () {
-        Ok(this.services.unpin_releases(&release_ids).await?)
+        Ok(this.services.library.transfers().unpin_releases(&release_ids).await?)
     }
 
     /// Move the releases to the cloud, each release in its own write. The
     /// outcome names each release that did not move, with why.
     fn upload_releases(release_ids: Vec<String>) -> BridgeUploadReleasesOutcome {
         this.services
+            .library
+            .transfers()
             .upload_releases(&release_ids)
             .await
             .map(BridgeUploadReleasesOutcome::from_core)
@@ -47,32 +49,32 @@ forward! { BridgeTransfers: async this => {
     /// them, when a release's storage can't be read; the deep cloud download
     /// runs on the queue worker.
     fn queue_pin_releases(release_ids: Vec<String>) -> () {
-        Ok(this.services.enqueue_pins(release_ids).await?)
+        Ok(this.services.library.transfers().enqueue_pins(release_ids).await?)
     }
 
     /// Pause or resume the download queue. In-flight downloads finish; the queue
     /// stops starting new ones until resumed.
     fn set_downloads_paused(paused: bool) -> () {
-        Ok(this.services.set_downloads_paused(paused).await?)
+        Ok(this.services.library.transfers().set_downloads_paused(paused).await?)
     }
 
     /// Cancel a release's download — drops a queued/failed entry or aborts the
     /// in-flight one (a partial download never lands, so the release stays
     /// cloud-only).
     fn cancel_download(release_id: String) -> () {
-        Ok(this.services.cancel_download(&release_id).await?)
+        Ok(this.services.library.transfers().cancel_download(&release_id).await?)
     }
 
     /// Retry one release's failed download now (flips it back to queued and
     /// wakes the worker); other failed downloads stay failed.
     fn retry_download(release_id: String) -> () {
-        Ok(this.services.retry_download(&release_id).await?)
+        Ok(this.services.library.transfers().retry_download(&release_id).await?)
     }
 
     /// Retry every failed download now (flips them back to queued and wakes the
     /// worker).
     fn retry_downloads() -> () {
-        Ok(this.services.retry_downloads().await?)
+        Ok(this.services.library.transfers().retry_downloads().await?)
     }
 } }
 
@@ -85,19 +87,19 @@ forward! { BridgeTransfers: async this => {
     /// device only.
     fn move_releases_to_this_device(release_ids: Vec<String>, folder: Vec<u8>) -> () {
         let folder = bae_bridge_shared::from_app::path(folder)?;
-        Ok(this.services.move_releases_to_this_device(release_ids, &folder).await?)
+        Ok(this.services.library.transfers().move_releases_to_this_device(release_ids, &folder).await?)
     }
 
     /// Pause or resume the export queue. The in-flight export finishes; the queue
     /// stops starting new ones until resumed.
     fn set_outputs_paused(paused: bool) -> () {
-        Ok(this.services.set_outputs_paused(paused).await?)
+        Ok(this.services.library.transfers().set_outputs_paused(paused).await?)
     }
 
     /// Cancel a release's export — drops a queued/failed entry or aborts the
     /// in-flight one (a partial copy never lands its destination file).
     fn cancel_output(release_id: String) -> () {
-        Ok(this.services.cancel_output(&release_id).await?)
+        Ok(this.services.library.transfers().cancel_output(&release_id).await?)
     }
 
     /// Enqueue a verbatim release export to `target_dir`. It joins the serial
@@ -106,6 +108,8 @@ forward! { BridgeTransfers: async this => {
     /// the deep cloud read + copy runs on the queue worker.
     fn enqueue_export(release_id: String, target_dir: Vec<u8>) -> () {
         this.services
+            .library
+            .transfers()
             .enqueue_export(&release_id, bae_bridge_shared::from_app::path(target_dir)?)
             .await
             .map_err(BridgeError::from)
@@ -120,6 +124,8 @@ forward! { BridgeTransfers: async this => {
         preset_id: String,
     ) -> () {
         this.services
+            .library
+            .transfers()
             .enqueue_release_save(
                 &release_id,
                 bae_bridge_shared::from_app::path(target_dir)?,
@@ -135,6 +141,8 @@ forward! { BridgeTransfers: async this => {
     fn save_track(track_id: String, output_path: Vec<u8>, preset_id: String) -> () {
         let output_path = bae_bridge_shared::from_app::path(output_path)?;
         this.services
+            .library
+            .transfers()
             .save_track(&track_id, &output_path, &preset_id)
             .await
             .map_err(BridgeError::from)
@@ -146,6 +154,8 @@ forward! { BridgeTransfers: async this => {
     /// or cover — while seeding a save panel.
     fn save_track_suggested_name(track_id: String) -> String {
         this.services
+            .library
+            .transfers()
             .save_track_suggested_name(&track_id)
             .await
             .map_err(BridgeError::from)

@@ -25,18 +25,18 @@ pub(crate) trait OpenStanding: Send + Sync {
 }
 
 /// An open library as its host's record holds it, to answer for its
-/// standing: its services, and the runtime its calls run on.
+/// standing: the library, and the runtime its calls run on.
 pub(crate) struct OpenLibrary {
-    services: crate::AppServices,
+    library: bae_app_base::OpenLibrary,
     runtime: bae_bridge_shared::OperationRuntime,
 }
 
 impl OpenLibrary {
     pub(crate) fn new(
-        services: crate::AppServices,
+        library: bae_app_base::OpenLibrary,
         runtime: bae_bridge_shared::OperationRuntime,
     ) -> Self {
-        Self { services, runtime }
+        Self { library, runtime }
     }
 }
 
@@ -58,7 +58,7 @@ impl OpenStanding for OpenLibrary {
             runtime
                 .run("AppHandle.standing", move || async move {
                     Ok(bae_bridge_shared::BridgeLibraryStanding::from_core(
-                        self.services.standing().await?,
+                        self.library.manager().standing().await?,
                     ))
                 })
                 .await
