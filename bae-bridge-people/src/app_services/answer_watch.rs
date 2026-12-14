@@ -4,7 +4,7 @@
 //! change of the answer or of the read.
 
 use bae_bridge_shared::BridgeError;
-use bae_store::live_query::{CancellableLiveQuery, LiveQueryError, LiveValues};
+use bae_store::live_query::{CancellableLiveQuery, LiveQueryError, LiveValues, ReadCount};
 use bae_util::task_failure::Bug;
 
 /// Why a watch ended: it was cancelled or its library read failed, or the
@@ -37,6 +37,10 @@ pub(super) trait LibraryRead<S, L>: Send {
         &mut self,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<L, LiveQueryError>> + Send + '_>>;
 
+    /// The read's share of its store's count, `None` for a read of no live
+    /// query.
+    fn read_count(&self) -> Option<&ReadCount>;
+
     /// Point the read at what `answer` says. Returns whether the read now
     /// answers a different question, so that its value so far is stale.
     fn retarget(&mut self, _answer: &S) -> Result<bool, LiveQueryError> {
@@ -50,6 +54,10 @@ impl<S, L: Clone + PartialEq + Send + 'static> LibraryRead<S, L> for LiveValues<
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<L, LiveQueryError>> + Send + '_>>
     {
         Box::pin(LiveValues::next(self))
+    }
+
+    fn read_count(&self) -> Option<&ReadCount> {
+        LiveValues::read_count(self)
     }
 }
 
@@ -93,6 +101,10 @@ where
         })
     }
 
+    fn read_count(&self) -> Option<&ReadCount> {
+        Some(self.query.read_count())
+    }
+
     fn retarget(&mut self, answer: &S) -> Result<bool, LiveQueryError> {
         let request = (self.request_of)(answer);
         if request == self.asked {
@@ -114,6 +126,9 @@ pub struct AnswerWatch<S, L, V> {
     pulls: tokio::sync::Mutex<Pull<S, L>>,
     stop: bae_app_base::CancellationToken,
     shown: Shown<S, L, V>,
+    /// The library read's share of its store's count, kept here because a
+    /// waiting pull holds the read itself.
+    count: Option<ReadCount>,
 }
 
 /// What a watch has heard of its asks' panic.
@@ -152,7 +167,9 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
         shown: impl Fn(&S, &L) -> Option<V> + Send + Sync + 'static,
     ) -> Self {
         snapshots.mark_changed();
+        let count = library.read_count().cloned();
         Self {
+            count,
             pulls: tokio::sync::Mutex::new(Pull {
                 snapshots,
                 snapshots_ended: false,
@@ -221,6 +238,11 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
         }
     }
 
+    /// The library read's share of its store's count.
+    pub fn read_count(&self) -> Option<&ReadCount> {
+        self.count.as_ref()
+    }
+
     /// End the pulls and the asks.
     pub fn cancel(&self) {
         self.stop.cancel();
@@ -254,6 +276,10 @@ mod tests {
     struct AnsweredOnce(Option<u32>);
 
     impl LibraryRead<u32, u32> for AnsweredOnce {
+        fn read_count(&self) -> Option<&ReadCount> {
+            None
+        }
+
         fn next(
             &mut self,
         ) -> std::pin::Pin<

@@ -416,6 +416,19 @@ pub fn undelivered_live_query_changes(handle: std::sync::Arc<AppHandle>) -> u64 
     handle.library.store().undelivered_live_queries() as u64
 }
 
+/// In debug builds, how much core still works on for `handle`'s library that
+/// will change what the app sees without the app doing anything
+/// (`Store::core_works`): its own work, what it does toward a value the app is
+/// pulling, and the live queries a write changed whose reader waits. What waits
+/// for the app to pull is not in this count, and is in
+/// [`undelivered_live_query_changes`]. A function, not a method, for the reason
+/// that one is.
+#[cfg(debug_assertions)]
+#[uniffi::export]
+pub fn core_work_count(handle: std::sync::Arc<AppHandle>) -> u64 {
+    handle.library.store().core_works() as u64
+}
+
 /// In debug builds, replace the keys of the person who has `handle`'s library
 /// open, and return the restore code that carries the new ones: an interaction
 /// test's second device calls it, so that the first device's copy can't send

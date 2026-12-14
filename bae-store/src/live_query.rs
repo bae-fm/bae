@@ -22,8 +22,9 @@ use tokio_util::sync::CancellationToken;
 
 mod read;
 mod values;
-/// The count of a store's live-query runs whose result no reader has handled.
-pub use crate::live_results::UndeliveredChanges;
+/// The count of a store's live-query runs whose result no reader has handled,
+/// and one live read's share of it.
+pub use crate::live_results::{ReadCount, ScreenPull, UndeliveredChanges};
 /// Where a live source reports a panic around a coven run.
 pub use coven::task::BugSinkRef;
 pub use read::LiveRead;
@@ -89,8 +90,8 @@ pub struct CancellableLiveQuery<Request, Projection, E = crate::DbError> {
     handed: std::sync::Mutex<Handed>,
     /// The request last set, while no run has answered it.
     asked: std::sync::Mutex<Asked>,
-    /// The count of the store the query reads.
-    undelivered: UndeliveredChanges,
+    /// The query's share of the count of the store it reads.
+    count: ReadCount,
     /// Where a bug a run of the query carries goes as it arrives.
     bugs: coven::task::BugSinkRef,
     /// How often the query had run when it last returned an event, kept
@@ -106,30 +107,35 @@ where
     E: From<coven::DbError> + coven::task::CarriesBug + Send + 'static,
 {
     /// `query`, ended by `cancel` or by `cancellation`, reporting a bug a
-    /// run carries to `bugs`, each run's result counted in `undelivered`, the
-    /// count of the store the query reads, until the reader that handles it
-    /// asks again.
+    /// run carries to `bugs`, its first value and each run's result counted in
+    /// `undelivered`, the count of the store the query reads, until the reader
+    /// that handles it asks again.
     pub fn new(
         query: coven::ReconfigurableLiveQuery<Request, Projection, E>,
         cancellation: CancellationToken,
         bugs: coven::task::BugSinkRef,
         undelivered: UndeliveredChanges,
     ) -> Self {
+        let requests = query.requests();
+        #[cfg(any(test, feature = "test-utils"))]
+        let runs = query.runs();
+        let results = LiveResults::new(query, bugs.clone(), undelivered);
         Self {
-            requests: std::sync::Mutex::new(Some(query.requests())),
+            requests: std::sync::Mutex::new(Some(requests)),
             #[cfg(any(test, feature = "test-utils"))]
-            runs: std::sync::Mutex::new(query.runs()),
-            query: tokio::sync::Mutex::new(Some(LiveResults::new(
-                query,
-                bugs.clone(),
-                undelivered.clone(),
-            ))),
+            runs: std::sync::Mutex::new(runs),
+            count: results.read_count().clone(),
+            query: tokio::sync::Mutex::new(Some(results)),
             asked: std::sync::Mutex::new(Asked::default()),
-            undelivered,
             cancellation,
             handed: std::sync::Mutex::new(Handed::default()),
             bugs,
         }
+    }
+
+    /// The query's share of its store's count.
+    pub fn read_count(&self) -> &ReadCount {
+        &self.count
     }
 
     /// How often the query had run when it last returned an event, for a
@@ -155,7 +161,7 @@ where
         // Held over the request, so that no event answers it before it is
         // counted.
         let mut asked = self.asked();
-        let count = self.undelivered.start();
+        let count = self.count.part();
         let revision = self
             .requests
             .lock()

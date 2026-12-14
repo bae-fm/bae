@@ -321,6 +321,30 @@ impl bae_store::live_results::CovenLiveQuery for AnswersOnce {
     fn has_ended(&self) -> bool {
         self.0.is_none()
     }
+
+    fn waits(&self) -> Option<coven::ReaderWaits> {
+        None
+    }
+}
+
+/// What a stream holds of a read's waits for the app, and counts as core's
+/// work while a pull of the stream is under way.
+#[test]
+fn what_a_stream_holds_is_core_s_work_only_while_the_host_pulls_it() {
+    paused_clock().block_on(async {
+        let undelivered = bae_store::live_query::UndeliveredChanges::new();
+        let read = undelivered.read(None);
+        read.hand_to_app();
+        let values = StreamValues::counted_in(Some(read.clone()));
+        let writer = StreamWriter::new(values.clone());
+
+        writer.deliver(Some(&undelivered.start()), |writes| writes.set("bar".into(), 0.25));
+        assert_eq!((undelivered.core_works(), undelivered.count()), (0, 1));
+        let pull = read.pull();
+        assert_eq!((undelivered.core_works(), undelivered.count()), (1, 1));
+        drop(pull);
+        assert_eq!((undelivered.core_works(), undelivered.count()), (0, 1));
+    });
 }
 
 /// What a live query's read wrote counts in the store's count while it waits

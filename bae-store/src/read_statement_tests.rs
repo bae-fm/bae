@@ -1,36 +1,7 @@
-use crate::{statement_optional, statement_row, DbError, Schema, SchemaPart};
+use crate::test_notes::{add_note, notes_store, read_with_built_footprint, topic, Count, Topic};
+use crate::{statement_optional, statement_row, DbError};
 use bae_util::test_channels::HANG_GUARD;
-use coven::{Read, Returning, Statement};
-use std::sync::OnceLock;
-
-static LIBRARY: &[&[SchemaPart]] = &[&[crate::NOTES_TABLE]];
-
-/// The footprint sqlive-compose's compiler builds of `sql` against `LIBRARY`,
-/// which each read written here ships as a generated read does.
-fn footprint_of(sql: &str) -> Vec<u8> {
-    let schema: Vec<String> = Schema::new(LIBRARY).sql().map(str::to_owned).collect();
-    let probe = sqlive_reads::SchemaProbe::open(&schema, &[], &[]).unwrap();
-    probe.compiled_footprint(sql).unwrap().expect("sqlive analyzes the read").encode()
-}
-
-/// `Read` for a statement written here, whose footprint is built the first
-/// time a test runs it.
-macro_rules! read_with_built_footprint {
-    ($statement:ident) => {
-        impl Read for $statement {
-            fn footprint(&self) -> &'static [u8] {
-                static FOOTPRINT: OnceLock<Vec<u8>> = OnceLock::new();
-                FOOTPRINT.get_or_init(|| footprint_of(self.sql()))
-            }
-        }
-    };
-}
-
-/// What a request for the notes of one topic binds.
-#[derive(Clone, PartialEq)]
-struct Topic {
-    topic: String,
-}
+use coven::{Returning, Statement};
 
 /// The bodies of a topic's notes, with the traits a `read!` generates.
 struct Bodies {
@@ -63,37 +34,6 @@ impl Returning for Bodies {
 
 read_with_built_footprint!(Bodies);
 
-/// How many notes a topic has.
-struct Count {
-    topic: String,
-}
-
-impl From<&Topic> for Count {
-    fn from(request: &Topic) -> Self {
-        Self { topic: request.topic.clone() }
-    }
-}
-
-impl Statement for Count {
-    fn sql(&self) -> &'static str {
-        "SELECT COUNT(*) AS notes FROM notes AS n WHERE n.topic = :topic"
-    }
-
-    fn params(&self) -> Vec<(&'static str, &dyn rusqlite::ToSql)> {
-        vec![(":topic", &self.topic)]
-    }
-}
-
-impl Returning for Count {
-    type Row = i64;
-
-    fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<i64> {
-        row.get("notes")
-    }
-}
-
-read_with_built_footprint!(Count);
-
 /// A statement whose row does not read.
 #[derive(Clone, PartialEq)]
 struct Failing;
@@ -124,27 +64,8 @@ impl Returning for Failing {
 
 read_with_built_footprint!(Failing);
 
-fn topic(name: &str) -> Topic {
-    Topic { topic: name.to_owned() }
-}
-
 fn bodies(name: &str) -> Bodies {
     Bodies::from(&topic(name))
-}
-
-async fn add_note(store: &crate::Store, topic: &str, body: &str) {
-    let (topic, body) = (topic.to_owned(), body.to_owned());
-    store
-        .call_sql(move |sql| {
-            sql.sql.execute("INSERT INTO notes (topic, body) VALUES (?1, ?2)", (&topic, &body))?;
-            Ok(())
-        })
-        .await
-        .expect("the note is written");
-}
-
-async fn notes_store() -> (crate::Store, impl Sized) {
-    crate::test_fixtures::temp_db(Schema::new(LIBRARY)).await
 }
 
 fn is_row_count_error<T: std::fmt::Debug>(result: Result<T, DbError>) -> bool {

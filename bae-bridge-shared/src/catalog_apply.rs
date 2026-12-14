@@ -51,6 +51,7 @@ impl CatalogApplyStepSubscription {
         inner: LiveValues<Option<bae_import::CatalogApplyStep>>,
         runtime: OperationRuntime,
     ) -> Arc<Self> {
+        crate::PulledRead::hand_to_app(&inner);
         Arc::new(Self { inner, runtime })
     }
 }

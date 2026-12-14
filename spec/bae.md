@@ -8114,47 +8114,64 @@ library close's steps, while a test counts this way: how many values core sends
 depends on how long the call that sends them takes.
 
 A write's call returns before core runs the live queries the write changed, so
-a debug build of core counts those changes in each open library for the apps:
-each live query that a write changed, from the write until a run of the query
-returns, and each run's result from just before the run until the read that
-handles it pulls again or ends. A write's rows reach no query before it
-commits, so core also counts, as changes on their way, each call the app makes
-of an open library, a save's included, until it returns, and each new request a
-live read takes, such as a release editor's changed form, until the read's
-value for it is handled. A call that waits for something to happen, such as a
-read's wait for its next value or the wait for sync to find this copy behind,
-is not counted. Playback writes what it does after the call that asked for it
-has returned, so core also counts, as changes on their way, each command to
-playback until playback has served it, each change playback reports until
-playback has written its rows, and a load on this device until it lands. A load
-that waits on storage, or on a device that playback casts to, counts nothing,
-since the screens show that wait. So a test of a play, a pause or a resume
-reads the screen once the app has settled. A play's history row counts from its
-write on, like any other write; the time until a play counts (§5.3) is
-playback, and the app settles while it passes. An interaction test launches a
-debug build of the app on the real core, with the library's keys in memory,
-playing to no sound device. Each library has S3 storage that the test process
-keeps in memory, as every phone's library has storage (§6.2). Most tests start
-from a copy of a state that the test process builds once, on a device of its
-own: one library, opened on the run's fixture and synced, alone, with a second
-person who joined it, or with a second device of its person. The launch writes
-the copy's files, keys and storage into the new app before the app lists its
-libraries, and the app opens that library. A test that needs a state of its
-own, such as two libraries or a library of other albums, builds it at launch
-instead: when the device has no library, the launch creates one, or two for a
-test of two libraries, and opens the one it created last, which holds the
-test's fixture. Another device that the test starts in its process reaches the
-same storage, so a test joins a new phone with that device's invite. A test of
-a new phone's first screen launches with no library and no fixture. None of
-this is in an app
-that runs on a phone. Opening a library and writing to it start a sync pass
-that neither waits for, so before it counts, and after a write it counts, a
-test also waits for a sync pass to end and for the app to show that nothing
-syncs. The test counts the app settled once nothing waits for core and the
-test's own idle wait finds nothing to compose, lay out or animate. A motion
-that repeats while it shows, such as the spinner, a looping drawing or a
-playing seek bar, never keeps the test waiting. An optimized build counts
-nothing.
+a debug build of core counts, in each open library, what is still on its way to
+the apps: each live query that a write changed, from the write until a run of
+the query returns; each live query's first value, from the query's creation
+until its reader takes a value; and each run's result, from just before the run
+until the read that handles it pulls again or ends. A write's rows reach no
+query before it commits, so core also counts, as changes on their way, each
+call the app makes of an open library, a save's included, until it returns, and
+each new request a live read takes, such as a release editor's changed form,
+until the read's value for it is handled. A list also counts each report of the
+rows on its screen until core has placed its window for them. A call that waits
+for something to happen, such as a read's wait for its next value or the wait
+for sync to find this copy behind, is not counted. Playback writes what it does
+after the call that asked for it has returned, so core also counts, as changes
+on their way, each command to playback until playback has served it, each
+change playback reports until playback has written its rows, and a load on this
+device until it lands. A load that waits on storage, or on a device that
+playback casts to, counts nothing, since the screens show that wait. So a test
+of a play, a pause or a resume reads the screen once the app has settled. A
+play's history row counts from its write on, like any other write; the time
+until a play counts (§5.3) is playback, and the app settles while it passes.
+
+Core sorts what it counts into three kinds. Core's own work is what core
+finishes without the app: the calls, playback commands, playback changes and
+loads above, and the queries and results of core's own reads, such as the ones
+playback follows the library with and the ones a list reads its window and its
+position with. A screen read's work is what core does toward a value while the
+app pulls it: the run, the query while a write has changed it, the new request
+and the first value of a read whose values the app pulls, a stream of fast
+values included. The app's turn is what waits for the app to pull: a value core
+has made, until the app asks for the one after it, and a screen read's changed
+query, new request, first value or finished result while the app does not pull
+it. For each open library core reports two counts. The first counts core's own
+work and the screen reads' work: while it is above zero, core will change what
+the app sees without the app doing anything. The second counts everything, and
+a test counts the app settled only when the second is zero.
+
+An interaction test launches a debug build of the app on the real core, with
+the library's keys in memory, playing to no sound device. Each library has S3
+storage that the test process keeps in memory, as every phone's library has
+storage (§6.2). Most tests start from a copy of a state that the test process
+builds once, on a device of its own: one library, opened on the run's fixture
+and synced, alone, with a second person who joined it, or with a second device
+of its person. The launch writes the copy's files, keys and storage into the
+new app before the app lists its libraries, and the app opens that library. A
+test that needs a state of its own, such as two libraries or a library of other
+albums, builds it at launch instead: when the device has no library, the launch
+creates one, or two for a test of two libraries, and opens the one it created
+last, which holds the test's fixture. Another device that the test starts in
+its process reaches the same storage, so a test joins a new phone with that
+device's invite. A test of a new phone's first screen launches with no library
+and no fixture. None of this is in an app that runs on a phone. Opening a
+library and writing to it start a sync pass that neither waits for, so before
+it counts, and after a write it counts, a test also waits for a sync pass to
+end and for the app to show that nothing syncs. The test counts the app settled
+once nothing waits for core and the test's own idle wait finds nothing to
+compose, lay out or animate. A motion that repeats while it shows, such as the
+spinner, a looping drawing or a playing seek bar, never keeps the test waiting.
+An optimized build counts nothing.
 
 ### 11.6 Counted SwiftUI work
 

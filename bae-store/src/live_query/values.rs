@@ -1,7 +1,7 @@
 //! One live source of values a surface pulls each value of, with nothing
 //! to reconfigure, ended by the surface or by the library closing.
 
-use super::LiveQueryError;
+use super::{LiveQueryError, ReadCount};
 use crate::live_results::{LiveResults, UndeliveredChanges};
 use tokio_util::sync::CancellationToken;
 
@@ -34,12 +34,13 @@ where
 pub trait IntoLiveSource<T> {
     /// The source, reporting a panic around a coven run to `bugs`, and
     /// counting each run's result in `undelivered`, the count of the store
-    /// the query reads, until the pull after the one that takes it.
+    /// the query reads, until the pull after the one that takes it; with the
+    /// source's share of that count, `None` for a source of no live query.
     fn into_live_source(
         self,
         bugs: coven::task::BugSinkRef,
         undelivered: UndeliveredChanges,
-    ) -> Box<dyn LiveSource<T>>;
+    ) -> (Box<dyn LiveSource<T>>, Option<ReadCount>);
 }
 
 impl<T, E> IntoLiveSource<T> for coven::LiveQuery<T, E>
@@ -51,8 +52,10 @@ where
         self,
         bugs: coven::task::BugSinkRef,
         undelivered: UndeliveredChanges,
-    ) -> Box<dyn LiveSource<T>> {
-        Box::new(LiveResults::new(self, bugs, undelivered))
+    ) -> (Box<dyn LiveSource<T>>, Option<ReadCount>) {
+        let results = LiveResults::new(self, bugs, undelivered);
+        let count = results.read_count().clone();
+        (Box::new(results), Some(count))
     }
 }
 
@@ -68,8 +71,9 @@ where
         self,
         _bugs: coven::task::BugSinkRef,
         _unreturned: UndeliveredChanges,
-    ) -> Box<dyn LiveSource<T>> {
-        Box::new(self)
+    ) -> (Box<dyn LiveSource<T>>, Option<ReadCount>) {
+        let count = self.read_count().clone();
+        (Box::new(self), Some(count))
     }
 }
 
@@ -79,6 +83,9 @@ where
 /// the library cancels it before the store closes.
 pub struct LiveValues<T> {
     query: tokio::sync::Mutex<Option<Box<dyn LiveSource<T>>>>,
+    /// The source's share of its store's count, `None` for a source of no
+    /// live query.
+    count: Option<ReadCount>,
     cancellation: CancellationToken,
     /// Where a bug a failed read carries goes as it arrives.
     bugs: coven::task::BugSinkRef,
@@ -95,8 +102,13 @@ impl<T: Clone + PartialEq + Send + 'static> LiveValues<T> {
         bugs: coven::task::BugSinkRef,
         undelivered: UndeliveredChanges,
     ) -> Self {
-        let query = query.into_live_source(bugs.clone(), undelivered);
-        Self { query: tokio::sync::Mutex::new(Some(query)), cancellation, bugs }
+        let (query, count) = query.into_live_source(bugs.clone(), undelivered);
+        Self { query: tokio::sync::Mutex::new(Some(query)), count, cancellation, bugs }
+    }
+
+    /// The source's share of its store's count.
+    pub fn read_count(&self) -> Option<&ReadCount> {
+        self.count.as_ref()
     }
 
     /// The next value, or why there is none. A failed read that carries a

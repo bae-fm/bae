@@ -64,3 +64,5 @@ mod tests;
 
 #[cfg(test)]
 mod before_commit_tests;
+#[cfg(test)]
+mod test_notes;

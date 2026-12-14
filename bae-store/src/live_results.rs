@@ -8,21 +8,30 @@
 //! that for every async reader of a live query in bae.
 //!
 //! In debug builds, coven counts a live query that a write changed until
-//! its run returns. From just before that run, the store's
-//! [`UndeliveredChanges`] counts the result here, until the reader that
-//! handles it asks for the next one, so a test that waits for both counts to
-//! read zero waits until each change has reached the screen. A reader that
-//! handles a result takes it with [`LiveResults::next`], and asks again only
-//! after it handled it. A reader that passes a result on to another reader
-//! takes it with [`LiveResults::next_counted`] and passes its part of the
-//! count along ([`Counted`]), so that only the last reader, such as the one
-//! the app calls, ends it.
+//! its run returns, and the store's [`UndeliveredChanges`] counts what a
+//! query's reader has yet to handle: its first value from the query's
+//! creation, and each run's result from just before the run until the reader
+//! asks for the next one. A test that waits for both counts to read zero
+//! waits until each change has reached the screen. A reader that handles a
+//! result takes it with [`LiveResults::next`], and asks again only after it
+//! handled it. A reader that passes a result on to another reader takes it
+//! with [`LiveResults::next_counted`] and passes its part of the count along
+//! ([`Counted`]), so that only the last reader, such as the one the app
+//! calls, ends it.
+//!
+//! Each live read has its own share of the count ([`ReadCount`]), which says
+//! whether what it counts is core's work or waits for the app (spec §11.5).
 
 use coven::task::{BugSinkRef, TaskFailed};
 use std::future::Future;
-#[cfg(debug_assertions)]
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+
+#[cfg(debug_assertions)]
+mod counting;
+#[cfg(not(debug_assertions))]
+#[path = "live_results/uncounted.rs"]
+mod counting;
+pub use counting::{ReadCount, ScreenPull, Undelivered, UndeliveredChanges};
 
 /// What one result of a coven live query is: a value or the query's error,
 /// and for a query with a request, the request and revision it answers. This
@@ -50,6 +59,9 @@ pub trait CovenLiveQuery: LiveQueryEvent<Event: Send + 'static> + Send + 'static
     fn run_changed(&mut self) -> Option<Self::Event>;
     /// Whether the query answers nothing more.
     fn has_ended(&self) -> bool;
+    /// Where coven hears that the query's reader waits for it, `None` for a
+    /// stand-in that no write marks.
+    fn waits(&self) -> Option<coven::ReaderWaits>;
 }
 
 impl<T, E> CovenLiveQuery for coven::LiveQuery<T, E>
@@ -67,6 +79,10 @@ where
 
     fn has_ended(&self) -> bool {
         coven::LiveQuery::has_ended(self)
+    }
+
+    fn waits(&self) -> Option<coven::ReaderWaits> {
+        Some(coven::LiveQuery::waits(self))
     }
 }
 
@@ -87,6 +103,10 @@ where
     fn has_ended(&self) -> bool {
         coven::ReconfigurableLiveQuery::has_ended(self)
     }
+
+    fn waits(&self) -> Option<coven::ReaderWaits> {
+        Some(coven::ReconfigurableLiveQuery::waits(self))
+    }
 }
 
 /// The query and a result its run produced after its reader stopped
@@ -94,110 +114,6 @@ where
 struct Held<L: LiveQueryEvent> {
     query: L,
     unread: Option<(L::Event, Undelivered)>,
-}
-
-/// In debug builds, a store's count of the changes on their way to a screen
-/// that coven does not count. It counts each run of the store's live queries
-/// that has started and whose result the last reader of it has not yet
-/// handled, which is until that reader asks again or ends: a run that
-/// returned nothing new counts no more once it returns. It counts each new
-/// request of a live query until the reader takes a result that answers it.
-/// It also counts, from [`Self::start`], each change that bae has yet to
-/// write until the write has committed, and each call of the app's until it
-/// returns. The store reads it after coven's count of its undelivered live
-/// queries (`Store::undelivered_live_queries`), since a run's part starts
-/// before coven's count of its query ends. A release build counts nothing.
-#[derive(Clone)]
-pub struct UndeliveredChanges {
-    #[cfg(debug_assertions)]
-    count: Arc<AtomicUsize>,
-    /// Wakes a test's wait when the count reaches zero.
-    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    emptied: Arc<tokio::sync::Notify>,
-}
-
-impl UndeliveredChanges {
-    /// A count of nothing, for a store to own and hand to each
-    /// [`LiveResults`] over its queries.
-    #[expect(clippy::new_without_default, reason = "a store makes its count on purpose")]
-    pub fn new() -> Self {
-        Self {
-            #[cfg(debug_assertions)]
-            count: Arc::new(AtomicUsize::new(0)),
-            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-            emptied: Arc::default(),
-        }
-    }
-
-    /// How many changes are on their way.
-    #[cfg(debug_assertions)]
-    pub fn count(&self) -> usize {
-        self.count.load(Ordering::SeqCst)
-    }
-
-    /// Resolves once nothing that this count holds is on its way. A test with
-    /// no live query of its own waits for this before it reads a row.
-    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    pub async fn none_left(&self) {
-        loop {
-            // Enabled before the read, so a part that drops between the read
-            // and the wait still wakes it.
-            let mut emptied = std::pin::pin!(self.emptied.notified());
-            emptied.as_mut().enable();
-            if self.count() == 0 {
-                return;
-            }
-            emptied.await;
-        }
-    }
-
-    /// One change's part of the count, from now until the part drops.
-    pub fn start(&self) -> Undelivered {
-        #[cfg(debug_assertions)]
-        self.count.fetch_add(1, Ordering::SeqCst);
-        Undelivered {
-            #[cfg(debug_assertions)]
-            count: Arc::clone(&self.count),
-            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-            emptied: Arc::clone(&self.emptied),
-        }
-    }
-}
-
-/// One change's part of its store's [`UndeliveredChanges`], from
-/// [`UndeliveredChanges::start`] until it is dropped. A result that two
-/// readers each pass on has one part for each, so the clone of a part counts
-/// too.
-#[derive(Debug)]
-pub struct Undelivered {
-    #[cfg(debug_assertions)]
-    count: Arc<AtomicUsize>,
-    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    emptied: Arc<tokio::sync::Notify>,
-}
-
-impl Clone for Undelivered {
-    fn clone(&self) -> Self {
-        #[cfg(debug_assertions)]
-        self.count.fetch_add(1, Ordering::SeqCst);
-        Self {
-            #[cfg(debug_assertions)]
-            count: Arc::clone(&self.count),
-            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-            emptied: Arc::clone(&self.emptied),
-        }
-    }
-}
-
-impl Drop for Undelivered {
-    fn drop(&mut self) {
-        #[cfg(debug_assertions)]
-        let _before = self.count.fetch_sub(1, Ordering::SeqCst);
-        #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-        if _before == 1 {
-            self.emptied.notify_waiters();
-        }
-    }
 }
 
 /// A value on its way to the reader that handles it, with the part of its
@@ -259,25 +175,35 @@ pub struct LiveResults<L: LiveQueryEvent> {
     held: Arc<Mutex<Held<L>>>,
     /// Where a panic of a run no reader waits for goes.
     bugs: BugSinkRef,
-    /// The count of the store whose query this is, which each run's result
-    /// is part of until the reader that handles it asks again.
-    undelivered: UndeliveredChanges,
+    /// The query's share of the count of the store whose query this is.
+    count: ReadCount,
+    /// The part of the count of the query's first value, until a reader takes
+    /// a result.
+    first: Option<Undelivered>,
     /// The part of the count of the result [`Self::next`] last returned,
     /// until the reader asks again.
     handed: Handed,
 }
 
 impl<L: CovenLiveQuery> LiveResults<L> {
-    /// `query`'s results, reporting a panic around a run to `bugs`, each
-    /// run's result counted in `undelivered`, the count of the store the query
-    /// reads, until the reader that handles it asks again.
+    /// `query`'s results, reporting a panic around a run to `bugs`, its first
+    /// value and each run's result counted in `undelivered`, the count of the
+    /// store the query reads, until the reader that handles it asks again.
     pub fn new(query: L, bugs: BugSinkRef, undelivered: UndeliveredChanges) -> Self {
+        let count = undelivered.read(query.waits());
+        let first = Some(count.part());
         Self {
             held: Arc::new(Mutex::new(Held { query, unread: None })),
             bugs,
-            undelivered,
+            count,
+            first,
             handed: Handed::default(),
         }
+    }
+
+    /// The query's share of its store's count.
+    pub fn read_count(&self) -> &ReadCount {
+        &self.count
     }
 
     /// The first result at once, then one each time a write or a new
@@ -295,6 +221,15 @@ impl<L: CovenLiveQuery> LiveResults<L> {
     /// no hold on.
     pub async fn next_counted(&mut self) -> Option<Counted<L::Event>> {
         self.handed.asks_again();
+        let result = self.answered().await;
+        // The result's own part takes over from that of the first value, and a
+        // query that ended answers no first value.
+        self.first = None;
+        result
+    }
+
+    /// The next result, with its part of the count.
+    async fn answered(&mut self) -> Option<Counted<L::Event>> {
         loop {
             let changed = {
                 // A poisoned lock ends the query (`Run::Poisoned`).
@@ -309,7 +244,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
             };
             changed.await;
             let held = Arc::clone(&self.held);
-            let undelivered = self.undelivered.clone();
+            let count = self.count.clone();
             let ran =
                 coven::task::blocking_completing("live query run", self.bugs.clone(), move || {
                     let Ok(mut held) = held.lock() else {
@@ -318,7 +253,7 @@ impl<L: CovenLiveQuery> LiveResults<L> {
                     if held.unread.is_none() {
                         // Counted before the run, so the count starts before
                         // coven's count of the query ends.
-                        let counted = undelivered.start();
+                        let counted = count.part();
                         held.unread = held.query.run_changed().map(|event| (event, counted));
                     }
                     Ok::<Run, coven::DbError>(Run::Ran)

@@ -241,6 +241,10 @@ non_owner_types = [
     "bae_import::watching::active_roots::Queued",
     # A server controller's state, plain data behind its lock.
     "bae_util::server::ServerState",
+    # One live read's share of its store's count of the changes on their way:
+    # numbers behind its lock, which each part of the share adds to and takes
+    # from as it starts and drops.
+    "bae_store::live_results::counting::Holder",
     # What a Cast client holds for the requests it waits on and for the
     # receiver's last word, behind the client's own lock, and what each
     # request waits with.
@@ -995,7 +999,7 @@ task_types = [
 "bae-bridge-shared/src/fast_value_stream.rs" = [
     "ProgressStream::new",
     "StreamPulls::new",
-    "StreamValues::new",
+    "StreamValues::counted_in",
     "StreamWriter::new",
 ]
 "bae-bridge-playback/src/local_time_zone.rs" = ["HostZone::new"]
@@ -1909,6 +1913,7 @@ homes = [
     "bae-store/src/read_statement_tests.rs",
     "bae-store/src/test_fixtures/followed_rows.sql",
     "bae-store/src/test_fixtures/notes_table.sql",
+    "bae-store/src/test_notes.rs",
 ]
 # Tables of bae-store's test parts, which only its tests run on.
 tables = ["notes", "followed_rows", "other_rows"]
@@ -1971,6 +1976,7 @@ plumbing = [
     "bae-store/src/live_query.rs",
     "bae-store/src/live_query/",
     "bae-store/src/live_results.rs",
+    "bae-store/src/live_results/",
     "bae-store/src/store.rs",
     "bae-store/src/store_read.rs",
     "bae-store/src/store/coven_capabilities.rs",

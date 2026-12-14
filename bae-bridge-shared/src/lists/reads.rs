@@ -60,7 +60,8 @@ where
     Row: Clone + PartialEq + Send + Sync + 'static,
 {
     let stop = bae_app_base::CancellationToken::new();
-    let (handle, run) = ListView::open(reads, visible, stop.clone());
+    let changes = manager.undelivered_changes();
+    let (handle, run) = ListView::open(reads, visible, stop.clone(), changes);
     let on_panic = {
         let stop = stop.clone();
         move |_reported: bae_util::task_failure::Bug| stop.cancel()

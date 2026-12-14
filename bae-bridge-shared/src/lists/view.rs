@@ -13,7 +13,11 @@
 //!
 //! In debug builds, the store counts each value from the run of its query
 //! until the screen asks for the value after it (`Counted`), so the view
-//! passes each answer's part of the count on with the value it makes.
+//! passes each answer's part of the count on with the value it makes. The
+//! view reads its window and position as core's own readers, and the values it
+//! sends count in the screen's handle's share (spec §11.5). The view's first
+//! value counts from [`ListView::open`], and each report of the rows on screen
+//! counts until the view has placed its window for them.
 //!
 //! The view runs as a task of the owner that opens it ([`ListView::open`]), which
 //! holds the list's reads. The screen holds a [`ListViewHandle`]: it sends
@@ -23,11 +27,11 @@ use super::values::{ListPosition, ListWindowValue, LiveListPosition, LiveListWin
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
-use bae_store::live_results::{Counted, Handed, Undelivered};
+use bae_store::live_results::{Counted, Handed, ReadCount, Undelivered, UndeliveredChanges};
 use bae_store::ListWindow;
 use std::future::Future;
 use std::pin::Pin;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::mpsc;
 
 /// The rows a screen shows: the positions of its first and last row on
 /// screen, `first` at most `last`.
@@ -60,13 +64,20 @@ pub struct ListViewValue<R> {
 /// A value on its way to the screen.
 type Sent<R> = Counted<Result<ListViewValue<R>, LiveQueryError>>;
 
+/// The rows on screen as the handle reports them to the view, with their part
+/// of the store's count.
+type Reported = (Visible, Undelivered);
+
 /// `value` takes the place of the value waiting to be sent, if one is,
-/// keeping its part of the count when `value` has none of its own.
+/// keeping its part of the count when `value` has none of its own. The part of
+/// `value` moves to the screen's share, `screen`.
 fn give_way<R>(
     unsent: &mut Option<Sent<R>>,
     value: Result<ListViewValue<R>, LiveQueryError>,
     count: Option<Undelivered>,
+    screen: &ReadCount,
 ) {
+    let count = count.map(|_on_its_way| screen.part());
     let waiting = unsent.take().and_then(|waiting| waiting.count);
     *unsent = Some(Counted { value, count: count.or(waiting) });
 }
@@ -156,6 +167,12 @@ enum Answer<R> {
 pub struct ListView<R> {
     reads: ListReads<R>,
     state: State<R>,
+    /// The share of the store's count of the screen's handle.
+    #[expect(
+        clippy::read_kept_state,
+        reason = "counts changes on their way in debug builds and holds no row of a read"
+    )]
+    screen: ReadCount,
 }
 
 /// The view's reads and the latest answer of each, for the window last
@@ -174,6 +191,10 @@ struct State<R> {
     fresh: bool,
     /// The part of the store's count of the latest answer that no value the
     /// view sends holds yet.
+    #[expect(
+        clippy::read_kept_state,
+        reason = "counts changes on their way in debug builds and holds no row of a read"
+    )]
     count: Option<Undelivered>,
 }
 
@@ -332,22 +353,29 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
     /// Open the view of the list `reads` reads, with the rows `visible` on
     /// screen: the handle the screen holds, and the view's task, which its
     /// owner runs until it returns or `stop` is cancelled. The handle's
-    /// `cancel` cancels `stop`.
+    /// `cancel` cancels `stop`. The view counts in `changes`, the count of the
+    /// store its reads read.
     pub fn open(
         reads: ListReads<R>,
         visible: Visible,
         stop: CancellationToken,
+        changes: UndeliveredChanges,
     ) -> (ListViewHandle<R>, impl Future<Output = ()> + Send + 'static) {
-        let (shown, watched) = watch::channel(visible);
+        let (reported, reports) = mpsc::unbounded_channel();
         let (sent, received) = mpsc::channel(1);
-        let view = ListView { reads, state: State::default() };
+        let screen = changes.read(None);
+        screen.hand_to_app();
+        let state = State { count: Some(screen.part()), ..State::default() };
+        let view = ListView { reads, state, screen: screen.clone() };
         let handle = ListViewHandle {
-            visible: shown,
+            visible: reported,
             values: tokio::sync::Mutex::new(received),
             handed: std::sync::Mutex::new(Handed::default()),
+            screen,
+            changes,
             stop,
         };
-        (handle, view.run(watched, sent))
+        (handle, view.run(visible, reports, sent))
     }
 
     /// Move the window where the rows `visible` on screen want it, once the
@@ -368,34 +396,50 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
         self.state.request(&self.reads, window)
     }
 
-    /// Keep the window around the rows on screen `visible` reports, and send
-    /// `values` the window's rows each time both reads have answered: the
-    /// first once both answer, then one each time either answers again. A
-    /// failed read is sent as its error, and the view goes on. A value the
-    /// screen has not taken yet gives way to a later one, and each value
-    /// takes with it the parts of the store's count of the answers it was
-    /// made from. The view ends its reads and returns once the screen's
-    /// handle is gone, or once its reads are cancelled, as closing the
-    /// library cancels them: a cancelled read answers at once every time it
-    /// is asked, so it has nothing more to send.
-    async fn run(mut self, mut visible: watch::Receiver<Visible>, values: mpsc::Sender<Sent<R>>) {
+    /// Keep the window around the rows on screen, `shown` at first and then as
+    /// `visible` reports them, and send `values` the window's rows each time
+    /// both reads have answered: the first once both answer, then one each
+    /// time either answers again. A failed read is sent as its error, and the
+    /// view goes on. A value the screen has not taken yet gives way to a later
+    /// one, and each value counts in the screen's share in place of the
+    /// answers it was made from. The view ends its reads and returns once the
+    /// screen's handle is gone, or once its reads are cancelled, as closing
+    /// the library cancels them: a cancelled read answers at once every time
+    /// it is asked, so it has nothing more to send.
+    async fn run(
+        mut self,
+        mut shown: Visible,
+        mut visible: mpsc::UnboundedReceiver<Reported>,
+        values: mpsc::Sender<Sent<R>>,
+    ) {
         let mut unsent: Option<Sent<R>> = None;
+        // The part of the count of the rows last reported, until the view has
+        // placed its window for them.
+        let mut reported: Option<Undelivered> = None;
         loop {
-            let shown = *visible.borrow_and_update();
             match self.place(shown).await {
                 Ok(()) => {}
                 Err(LiveQueryError::Cancelled) => break,
-                Err(error) => give_way(&mut unsent, Err(error), self.state.count.take()),
+                Err(error) => {
+                    give_way(&mut unsent, Err(error), self.state.count.take(), &self.screen);
+                }
             }
             if let Some(value) = self.state.take_fresh() {
-                give_way(&mut unsent, Ok(value), self.state.count.take());
+                give_way(&mut unsent, Ok(value), self.state.count.take(), &self.screen);
             }
+            // The view has acted on the rows: a window they ask for counts from
+            // its request, and one still to answer counts with its read.
+            drop(reported.take());
             tokio::select! {
                 biased;
-                changed = visible.changed() => {
-                    if changed.is_err() {
-                        break;
+                report = visible.recv() => {
+                    let Some(mut latest) = report else { break };
+                    while let Ok(later) = visible.try_recv() {
+                        latest = later;
                     }
+                    let (rows, part) = latest;
+                    shown = rows;
+                    reported = Some(part);
                 }
                 permit = values.reserve(), if unsent.is_some() => {
                     let Ok(permit) = permit else { break };
@@ -409,7 +453,8 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
                         Ok(()) => {}
                         Err(LiveQueryError::Cancelled) => break,
                         Err(error) => {
-                            give_way(&mut unsent, Err(error), self.state.count.take());
+                            let count = self.state.count.take();
+                            give_way(&mut unsent, Err(error), count, &self.screen);
                         }
                     }
                 }
@@ -423,18 +468,29 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
 /// and receives the window's rows. Cancelling it, or dropping it, ends the
 /// view.
 pub struct ListViewHandle<R> {
-    visible: watch::Sender<Visible>,
+    visible: mpsc::UnboundedSender<Reported>,
     values: tokio::sync::Mutex<mpsc::Receiver<Sent<R>>>,
     /// The part of the store's count of the value [`Self::next`] last
     /// returned, until the screen asks again or cancels.
     handed: std::sync::Mutex<Handed>,
+    /// The screen's share of the store's count, which its pulls pull.
+    screen: ReadCount,
+    /// The store's count, which each report of the rows on screen counts in.
+    changes: UndeliveredChanges,
     stop: CancellationToken,
 }
 
 impl<R> ListViewHandle<R> {
     /// The screen shows the rows `visible` now.
     pub fn set_visible(&self, visible: Visible) {
-        self.visible.send_replace(visible);
+        // A send fails only once the view has ended, which reads no more rows;
+        // the part drops with the refused report.
+        drop(self.visible.send((visible, self.changes.start())));
+    }
+
+    /// The screen's share of the store's count.
+    pub fn read_count(&self) -> &ReadCount {
+        &self.screen
     }
 
     /// The window's rows with the position of its first row: the first once

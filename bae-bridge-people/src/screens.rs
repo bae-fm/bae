@@ -23,6 +23,10 @@ where
         crate::AnswerWatch::cancel(self);
         Ok(())
     }
+
+    fn read_count(&self) -> Option<&bae_store::live_query::ReadCount> {
+        crate::AnswerWatch::read_count(self)
+    }
 }
 
 pulled_read! {

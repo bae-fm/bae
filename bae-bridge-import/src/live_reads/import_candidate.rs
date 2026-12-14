@@ -48,6 +48,11 @@ impl LiveImportCandidate {
         self.read.next().await
     }
 
+    /// The read's share of its store's count.
+    pub fn read_count(&self) -> &bae_store::live_query::ReadCount {
+        self.read.read_count()
+    }
+
     /// Tell the queue the pane shows nothing, then stop reading as
     /// [`LiveRead::cancel`](bae_store::live_query::LiveRead::cancel) does.
     pub async fn cancel(&self) {

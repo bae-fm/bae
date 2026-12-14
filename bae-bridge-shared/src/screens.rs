@@ -5,7 +5,7 @@
 
 use std::future::Future;
 
-use bae_store::live_query::LiveValues;
+use bae_store::live_query::{LiveValues, ReadCount, ScreenPull};
 
 use crate::BridgeError;
 
@@ -19,6 +19,24 @@ pub trait PulledRead: Send + Sync + 'static {
 
     /// End the read.
     fn cancel(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
+
+    /// The read's share of its store's count of changes on their way, `None`
+    /// for values that no live query reads.
+    fn read_count(&self) -> Option<&ReadCount>;
+
+    /// The app pulls this read from now on, which makes it a screen read.
+    fn hand_to_app(&self) {
+        if let Some(read) = self.read_count() {
+            read.hand_to_app();
+        }
+    }
+
+    /// A pull of the app's begins, and lasts until the returned guard drops.
+    /// Each exported `next` calls this before it hands its work to the
+    /// runtime, so the pull has begun once the app's call first returns.
+    fn begin_pull(&self) -> Option<ScreenPull> {
+        self.read_count().map(ReadCount::pull)
+    }
 }
 
 /// A read over one coven live query: its errors are the query's, and its end
@@ -33,6 +51,10 @@ impl<T: Clone + PartialEq + Send + Sync + 'static> PulledRead for LiveValues<T> 
     async fn cancel(&self) -> Result<(), BridgeError> {
         LiveValues::cancel(self).await;
         Ok(())
+    }
+
+    fn read_count(&self) -> Option<&ReadCount> {
+        LiveValues::read_count(self)
     }
 }
 
@@ -50,6 +72,11 @@ where
     async fn cancel(&self) -> Result<(), BridgeError> {
         crate::WatchedValues::cancel(self);
         Ok(())
+    }
+
+    /// A watch channel's values, which no live query reads.
+    fn read_count(&self) -> Option<&ReadCount> {
+        None
     }
 }
 
@@ -69,6 +96,10 @@ where
     async fn cancel(&self) -> Result<(), BridgeError> {
         bae_store::live_query::LiveRead::cancel(self).await;
         Ok(())
+    }
+
+    fn read_count(&self) -> Option<&ReadCount> {
+        Some(bae_store::live_query::LiveRead::read_count(self))
     }
 }
 
@@ -104,6 +135,7 @@ macro_rules! pulled_read {
             inner: $inner,
             runtime: $crate::OperationRuntime,
         ) -> std::sync::Arc<$object> {
+            $crate::PulledRead::hand_to_app(&inner);
             std::sync::Arc::new($object { inner, runtime })
         }
 
@@ -123,6 +155,7 @@ macro_rules! pulled_read_calls {
             /// The read's next value, the first at once. A failed read is
             /// answered as its error.
             pub async fn next(self: std::sync::Arc<Self>) -> Result<$bridge, $crate::BridgeError> {
+                let _pull = $crate::PulledRead::begin_pull(&self.inner);
                 let runtime = self.runtime.clone();
                 runtime
                     .run(concat!(stringify!($object), ".next"), move || async move {
@@ -144,3 +177,7 @@ macro_rules! pulled_read_calls {
         }
     };
 }
+
+#[cfg(test)]
+#[path = "screens_tests.rs"]
+mod tests;

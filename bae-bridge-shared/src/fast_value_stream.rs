@@ -18,7 +18,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use bae_app_base::CancellationToken;
-use bae_store::live_results::{Handed, Undelivered};
+use bae_store::live_results::{Handed, ReadCount, Undelivered};
 use tokio::sync::Notify;
 use tokio::time::{Duration, Instant};
 
@@ -46,6 +46,10 @@ pub struct StreamValues<V> {
     /// Woken when a value becomes due sooner than the pull waiting knows of.
     /// A wake with no pull waiting is kept for the next pull.
     unpulled: Notify,
+    /// The stream's share of its store's count, which each of the host's
+    /// pulls is a pull of; `None` for a stream that no library's store
+    /// counts.
+    count: Option<ReadCount>,
 }
 
 struct Held<V> {
@@ -280,8 +284,17 @@ impl<V: Clone + PartialEq> KeyWrites<'_, V> {
 }
 
 impl<V: Clone + PartialEq> StreamValues<V> {
+    /// An empty stream that no store counts, for a test that writes it.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn new() -> Arc<Self> {
+        Self::counted_in(None)
+    }
+
+    /// An empty stream whose values count in `count`, a screen read's share of
+    /// its store's count.
+    fn counted_in(count: Option<ReadCount>) -> Arc<Self> {
         Arc::new(Self {
+            count,
             held: Mutex::new(Held {
                 values: Values::Open(HashMap::new()),
                 gone: BTreeMap::new(),
@@ -300,6 +313,16 @@ impl<V: Clone + PartialEq> StreamValues<V> {
         lock(&self.held).written.clone()
     }
 
+    /// A part of the stream's share for a write that came from the read whose
+    /// part is `count`: what the stream holds waits for the host, not for
+    /// core.
+    fn part_of(&self, count: Option<&Undelivered>) -> Option<Undelivered> {
+        count.map(|part| match &self.count {
+            Some(stream) => stream.part(),
+            None => part.clone(),
+        })
+    }
+
     /// The key's latest value, sent or not.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn latest(&self, key: &[u8]) -> Option<V> {
@@ -312,7 +335,8 @@ impl<V: Clone + PartialEq> StreamValues<V> {
     /// Change the keys, and wake a waiting pull when a value became due
     /// sooner than it knows of.
     fn write(&self, count: Option<&Undelivered>, change: impl FnOnce(&mut KeyWrites<'_, V>)) {
-        let wakes = lock(&self.held).write(count, change);
+        let count = self.part_of(count);
+        let wakes = lock(&self.held).write(count.as_ref(), change);
         if wakes {
             self.unpulled.notify_one();
         }
@@ -325,7 +349,7 @@ impl<V: Clone + PartialEq> StreamValues<V> {
         if let Values::Cancelled = held.values {
             return;
         }
-        held.failure = Some(Failure { error, count: count.cloned() });
+        held.failure = Some(Failure { error, count: self.part_of(count) });
         drop(held);
         self.unpulled.notify_one();
     }
@@ -401,6 +425,9 @@ impl<V: Clone + PartialEq + Send + 'static> StreamPulls<V> {
     /// What the host has not pulled, once some of it is due, run on the
     /// stream's runtime as the operation `operation`.
     pub async fn pull(&self, operation: &'static str) -> Result<Vec<Change<V>>, BridgeError> {
+        // The pull begins before the runtime has the work, in the call's
+        // first poll.
+        let _pull = self.values.count.as_ref().map(ReadCount::pull);
         let values = self.values.clone();
         self.runtime.clone().run(operation, move || async move { values.next().await }).await
     }
@@ -477,7 +504,7 @@ pub fn feed<S: 'static, V: Clone + PartialEq + Send + 'static, Fut>(
 where
     Fut: Future<Output = ()> + Send + 'static,
 {
-    let values = StreamValues::new();
+    let values = StreamValues::counted_in(runtime.screen_read());
     let stop = CancellationToken::new();
     let writer = StreamWriter::new(values.clone());
     run(stop.clone(), Box::new(move |services| Box::pin(writes(services, writer))));
@@ -499,7 +526,10 @@ pub fn feed_pair<S: 'static, V: Clone + PartialEq + Send + 'static, Fut>(
 where
     Fut: Future<Output = ()> + Send + 'static,
 {
-    let (first_values, second_values) = (StreamValues::new(), StreamValues::new());
+    let (first_values, second_values) = (
+        StreamValues::counted_in(runtime.screen_read()),
+        StreamValues::counted_in(runtime.screen_read()),
+    );
     let (first_stop, second_stop) = (CancellationToken::new(), CancellationToken::new());
     let writers =
         (StreamWriter::new(first_values.clone()), StreamWriter::new(second_values.clone()));
@@ -690,7 +720,7 @@ impl<V: Clone + PartialEq + Send + 'static> ProgressStream<V> {
         reason = "fast_value_stream.rs defines each stream beside the writer its calls write"
     )]
     pub fn feed(&self) -> StreamPulls<V> {
-        let values = StreamValues::new();
+        let values = StreamValues::counted_in(self.runtime.screen_read());
         *self.values.lock().unwrap() = Some(values.clone());
         StreamPulls::new(values, CancellationToken::new(), self.runtime.clone())
     }

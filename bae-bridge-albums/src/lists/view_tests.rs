@@ -149,6 +149,7 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
         reads(&db, &CancellationToken::new()),
         Visible::new(50, 59),
         CancellationToken::new(),
+        db.undelivered_changes(),
     );
     #[expect(
         clippy::disallowed_methods,
@@ -214,6 +215,7 @@ async fn a_larger_window_from_the_same_row_keeps_its_position() {
         reads(&db, &CancellationToken::new()),
         Visible::new(50, 59),
         CancellationToken::new(),
+        db.undelivered_changes(),
     );
     #[expect(
         clippy::disallowed_methods,
@@ -250,8 +252,12 @@ async fn a_larger_window_from_the_same_row_keeps_its_position() {
 async fn cancelling_the_reads_ends_the_view() {
     let (db, _dir) = hundred_people().await;
     let closing = CancellationToken::new();
-    let (view, run) =
-        ListView::open(reads(&db, &closing), Visible::new(0, 9), CancellationToken::new());
+    let (view, run) = ListView::open(
+        reads(&db, &closing),
+        Visible::new(0, 9),
+        CancellationToken::new(),
+        db.undelivered_changes(),
+    );
     #[expect(
         clippy::disallowed_methods,
         reason = "the test joins the view's task, so a panic in it fails the test"
@@ -297,6 +303,7 @@ async fn a_value_counts_until_the_screen_asks_for_the_next_one() {
         reads(&db, &CancellationToken::new()),
         Visible::new(0, 9),
         CancellationToken::new(),
+        db.undelivered_changes(),
     );
     let mut run = std::pin::pin!(run);
     run_until_a_value_waits(run.as_mut(), &view).await;
@@ -317,6 +324,41 @@ async fn a_value_counts_until_the_screen_asks_for_the_next_one() {
     run_until_a_value_waits(run.as_mut(), &view).await;
     view.cancel();
     assert_eq!(undelivered.count(), 0, "a cancelled view's screen takes nothing more");
+    drop(view);
+    tokio::time::timeout(HANG_GUARD, run).await.expect("the view's task ends with its handle");
+}
+
+/// The rows on screen count as core's work from the screen's report until the
+/// view has placed its window for them, so that core does not read quiet while
+/// a new window is still to be asked for.
+#[tokio::test]
+async fn a_report_of_the_rows_on_screen_counts_until_the_view_places_its_window() {
+    let (db, _dir) = people(2).await;
+    let undelivered = db.undelivered_changes();
+    let (view, run) = ListView::open(
+        reads(&db, &CancellationToken::new()),
+        Visible::new(0, 9),
+        CancellationToken::new(),
+        db.undelivered_changes(),
+    );
+    let mut run = std::pin::pin!(run);
+    run_until_a_value_waits(run.as_mut(), &view).await;
+    assert_eq!(undelivered.core_works(), 0, "the value waits for the screen");
+
+    view.set_visible(Visible::new(0, 1));
+    assert_eq!(undelivered.core_works(), 1, "the view has yet to read the rows");
+    // One turn of the view's task takes the report and places the window,
+    // which the rows leave where it is.
+    let turned = std::future::poll_fn(|context| {
+        assert!(run.as_mut().poll(context).is_pending(), "the view goes on");
+        if undelivered.core_works() == 0 {
+            std::task::Poll::Ready(())
+        } else {
+            std::task::Poll::Pending
+        }
+    });
+    tokio::time::timeout(HANG_GUARD, turned).await.expect("the view takes the report");
+    view.cancel();
     drop(view);
     tokio::time::timeout(HANG_GUARD, run).await.expect("the view's task ends with its handle");
 }

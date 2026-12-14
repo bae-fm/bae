@@ -130,6 +130,13 @@ impl Store {
         unrun + self.inner.undelivered.count()
     }
 
+    /// In debug builds, how much core still works on that will change what the
+    /// app sees without the app doing anything (spec §11.5).
+    #[cfg(debug_assertions)]
+    pub fn core_works(&self) -> usize {
+        self.inner.undelivered.core_works()
+    }
+
     /// The store's count of changes on their way, for each `LiveResults`
     /// over its queries and each task that writes a change after the call
     /// that asked for it returned.

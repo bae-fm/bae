@@ -125,6 +125,12 @@ impl LibraryManager {
         )
     }
 
+    /// The count of the store's changes on their way, for a list view, which
+    /// counts what it sends its screen beside its reads.
+    pub fn undelivered_changes(&self) -> bae_store::live_query::UndeliveredChanges {
+        self.store.undelivered_changes()
+    }
+
     /// Close the library: stop the sync loop, end every background task the
     /// manager runs, every subscription `until_closed` made, and the
     /// transfers' workers and file operations, then close

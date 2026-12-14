@@ -33,6 +33,10 @@ impl PulledRead for crate::live_reads::LiveImportCandidate {
         crate::live_reads::LiveImportCandidate::cancel(self).await;
         Ok(())
     }
+
+    fn read_count(&self) -> Option<&bae_store::live_query::ReadCount> {
+        Some(crate::live_reads::LiveImportCandidate::read_count(self))
+    }
 }
 
 pulled_read! {

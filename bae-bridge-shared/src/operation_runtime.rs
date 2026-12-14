@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use bae_diagnostics::Diagnostics;
-use bae_store::live_query::UndeliveredChanges;
+use bae_store::live_query::{ReadCount, UndeliveredChanges};
 use bae_util::task_failure::{caught, joined, Bug, TaskFailed};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
@@ -52,6 +52,16 @@ impl OperationRuntime {
     pub fn counting_calls(mut self, changes: UndeliveredChanges) -> Self {
         self.calls = Some(changes);
         self
+    }
+
+    /// The share of the open library's count of a stream whose values the
+    /// app pulls; `None` while no library is open.
+    pub(crate) fn screen_read(&self) -> Option<ReadCount> {
+        self.calls.as_ref().map(|changes| {
+            let read = changes.read(None);
+            read.hand_to_app();
+            read
+        })
     }
 
     /// [`Self::run`] for one call of the app's that returns once its work is

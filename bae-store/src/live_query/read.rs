@@ -4,7 +4,7 @@
 //! call reads the query until it gets a value for the request the caller set
 //! last.
 
-use super::{CancellableLiveQuery, LiveQueryError};
+use super::{CancellableLiveQuery, LiveQueryError, ReadCount};
 use crate::live_results::Counted;
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -121,6 +121,11 @@ impl<Request, Value, E> LiveRead<Request, Value, E> {
         self.read.next_counted().await
     }
 
+    /// The read's share of its store's count.
+    pub fn read_count(&self) -> &ReadCount {
+        self.read.read_count()
+    }
+
     /// Stop reading, settle a waiting [`next`](Self::next), and drop the
     /// query once no read holds it, rather than when the reader lets this go.
     pub async fn cancel(&self) {
@@ -143,6 +148,8 @@ trait Resolved<Request, Value, E>: Send + Sync {
     ) -> Result<Value, LiveQueryError<E>>;
 
     fn cancel(&self) -> Pending<'_, ()>;
+
+    fn read_count(&self) -> &ReadCount;
 }
 
 type Resolve<Request, Projection, Value> =
@@ -217,6 +224,10 @@ where
 
     fn cancel(&self) -> Pending<'_, ()> {
         Box::pin(self.query.close())
+    }
+
+    fn read_count(&self) -> &ReadCount {
+        self.query.read_count()
     }
 }
 
