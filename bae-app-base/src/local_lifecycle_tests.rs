@@ -123,6 +123,14 @@ impl Home {
         self.app_dir.active_library_id().unwrap()
     }
 
+    /// The unfinished removal the app finds when it next lists its libraries.
+    async fn found(&self) -> UnfinishedRemoval {
+        UnfinishedRemoval::find(&self.app_dir, &self.installation, &Diagnostics::noop())
+            .await
+            .unwrap()
+            .expect("a removal is unfinished")
+    }
+
     /// What the person is shown when the app next lists its libraries, and
     /// whether it has files to finish deleting.
     async fn unfinished(&self) -> Option<(String, bool)> {
@@ -163,6 +171,13 @@ impl Home {
     async fn stores(&self) -> usize {
         self.installation.stores().await.unwrap().len()
     }
+}
+
+/// A file bae couldn't delete can be deleted once its cause is gone, so the
+/// failure's class offers Retry.
+fn assert_retry_answers_a_failed_deletion(category: bae_diagnostics::UiErrorCategory) {
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::Storage(coven::StorageFailure::File));
+    assert!(category.retry_can_help());
 }
 
 #[tokio::test]
@@ -415,15 +430,18 @@ async fn a_pointer_that_cannot_be_cleared_leaves_the_removal_to_retry() {
     let error = home.remove(&handle).await.unwrap_err();
     assert!(matches!(error, LibraryRemovalError::Unfinished(_)), "{error}");
     assert!(error.to_string().contains("store was removed"), "{error}");
-    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::Config);
+    assert_retry_answers_a_failed_deletion(error.category());
     assert_eq!(home.stores().await, 0);
     assert!(home.app_dir.has_registered_library(id));
     assert!(home.app_dir.has_removal_record(id));
     assert!(home.unfinished().await.unwrap().1);
+    assert_retry_answers_a_failed_deletion(home.found().await.category());
 
-    assert!(finish_removals(&home.app_dir, &home.installation, &Diagnostics::noop(), &|_, _| ())
-        .await
-        .is_err());
+    let again =
+        finish_removals(&home.app_dir, &home.installation, &Diagnostics::noop(), &|_, _| ())
+            .await
+            .unwrap_err();
+    assert_retry_answers_a_failed_deletion(again.category());
     home.app_dir.unblock_active_library_pointer();
     home.point_at(id);
     finish_removals(&home.app_dir, &home.installation, &Diagnostics::noop(), &|_, _| ())
@@ -448,6 +466,7 @@ async fn a_directory_that_cannot_be_deleted_leaves_the_removal_to_retry() {
     let error = home.remove(&handle).await.unwrap_err();
     assert!(matches!(error, LibraryRemovalError::Unfinished(_)), "{error}");
     assert!(error.to_string().contains(&home.directory(id).display().to_string()), "{error}");
+    assert_retry_answers_a_failed_deletion(error.category());
     assert_eq!(home.stores().await, 0);
     assert_eq!(home.pointer(), None);
     assert!(home.app_dir.has_registered_library(id));

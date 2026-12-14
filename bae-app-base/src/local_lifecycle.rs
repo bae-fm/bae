@@ -121,8 +121,15 @@ impl UnfinishedRemoval {
         !self.files_remain.is_empty()
     }
 
+    /// Files that remain are a deletion to run again; a removal that stopped
+    /// before the delete leaves nothing to run.
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        bae_diagnostics::UiErrorCategory::Config
+        use bae_diagnostics::UiErrorCategory as C;
+        if self.files_remain() {
+            C::Storage(coven::StorageFailure::File)
+        } else {
+            C::Config
+        }
     }
 }
 
@@ -317,7 +324,7 @@ async fn delete_record(
 ) -> Result<(), LibraryError> {
     let app_dir = app_dir.clone();
     file_work(diagnostics, "delete a removal record", move || {
-        Ok(app_dir.clear_removal_record(store_id)?)
+        app_dir.clear_removal_record(store_id).map_err(LibraryError::RemovedLibraryFiles)
     })
     .await
 }
@@ -338,7 +345,7 @@ async fn delete_library_files(
 ) -> Result<(), LibraryError> {
     let app_dir = app_dir.clone();
     file_work(diagnostics, "delete a removed library's files", move || {
-        Ok(app_dir.delete_library_files(store_id)?)
+        app_dir.delete_library_files(store_id).map_err(LibraryError::RemovedLibraryFiles)
     })
     .await
 }

@@ -6417,7 +6417,8 @@ fail, saying the laptop left the library and its files are still on it.
   deletes the store, and deletes the record last. A removal that stopped is
   found from its record, never from bae files that coven's store list lacks:
   a library hidden from that list, by unreadable settings or a first restore
-  or join cut off partway, still exists. At launch bae shows a recorded
+  or join cut off partway, still exists. A failed deletion of a removed
+  library's files offers *Retry*. At launch bae shows a recorded
   removal whose store coven no longer lists, with *Retry* when asking again
   can get past the failure (G.1), and opens no library while it shows.
   That library already left its store, so it offers no *Reset from cloud…*.

@@ -173,6 +173,10 @@ pub enum LibraryError {
     /// active-library pointer, a removal record.
     #[error("Config error: {0}")]
     AppDir(#[from] bae_app_dir::AppDirError),
+    /// Deleting bae's files for a removed library, or its removal record,
+    /// failed. The record stands until a later deletion completes.
+    #[error(transparent)]
+    RemovedLibraryFiles(bae_app_dir::AppDirError),
     /// Reading or writing this device's preferences failed, or a change to
     /// them was refused.
     #[error("Config error: {0}")]
@@ -335,7 +339,7 @@ impl bae_util::task_failure::ReportedBug for LibraryError {
             LibraryError::ImageWrite(error) => error.reported_bug(),
             LibraryError::Sync(error) | LibraryError::InviteJoining(error) => error.reported_bug(),
             LibraryError::Keyring(error) => error.bug(),
-            LibraryError::AppDir(error) => error.bug(),
+            LibraryError::AppDir(error) | LibraryError::RemovedLibraryFiles(error) => error.bug(),
             LibraryError::StorageAccess(error) => error.bug(),
             LibraryError::StorageSetup(error) => error.bug(),
             LibraryError::CloudUnlock(error) => error.bug(),
@@ -357,6 +361,12 @@ impl LibraryError {
         match self {
             LibraryError::Database(error) => bae_diagnostics::database_category(error),
             LibraryError::AppDir(error) => error.category(),
+            // The file system refused; the same deletion can pass once what
+            // stopped it is gone.
+            LibraryError::RemovedLibraryFiles(bae_app_dir::AppDirError::Io(_)) => {
+                C::Storage(coven::StorageFailure::File)
+            }
+            LibraryError::RemovedLibraryFiles(error) => error.category(),
             LibraryError::Preferences(error) => error.category(),
             LibraryError::Validation(_) => C::Config,
             LibraryError::Keyring(error) => key_category(error),
