@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -123,9 +124,11 @@ private fun ColumnScope.MergeCandidates(
     found: PersonMergePageStore,
     onPick: (BridgeMergeCandidate) -> Unit,
 ) {
-    val failure = (found.state as? ListPageState.Failed)?.error
-    if (failure != null) {
-        PageErrorNotice(failure, modifier = Modifier.countsLayout("MergeCandidates"))
+    // Derived, so that the candidates run again only for a failure or a new count: the rows answer into the list.
+    val failure by remember(found) { derivedStateOf { (found.state as? ListPageState.Failed)?.error } }
+    val count by remember(found) { derivedStateOf { found.totalCount } }
+    failure?.let { shown ->
+        PageErrorNotice(shown, modifier = Modifier.countsLayout("MergeCandidates"))
         return
     }
     val listState = rememberLazyListState()
@@ -136,7 +139,7 @@ private fun ColumnScope.MergeCandidates(
         }.distinctUntilChanged().collect { (first, last) -> found.reportVisibleRange(first, last) }
     }
     MergeCandidateRows(
-        found.totalCount,
+        count,
         found::rowAt,
         listState,
         modifier = Modifier.countsLayout("MergeCandidates"),

@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,15 +33,19 @@ import uniffi.bae_bridge_shared.BridgeImageRef
 /** The side of the picture on a person's card in the merge preview. */
 private val CARD_PICTURE = 28.dp
 
-/** One person of the merge preview: their picture, their name and the sections their page has, each with its count. */
-class MergeCardShown(
+/**
+ * One person of the merge preview: their picture, their name and the sections their page has, each with its count.
+ * A card whose values stand is skipped as the other choice of name changes the merged one.
+ */
+@Immutable
+data class MergeCardShown(
     val name: String,
     val picture: BridgeImageRef?,
     val sections: List<MergeLine>,
 )
 
 /** One section line of a card: the section's name and how many it lists. */
-class MergeLine(
+data class MergeLine(
     val name: String,
     val count: Int,
 )
