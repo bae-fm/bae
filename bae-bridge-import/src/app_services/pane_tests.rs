@@ -160,9 +160,9 @@ async fn until_shown_queued(
 #[tokio::test(flavor = "multi_thread")]
 async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
     let library = Library::open().await;
-    library.services.extraction_register_analyzer(Arc::new(
-        bae_import::test_fixtures::PerFolderBarcodeAnalyzer,
-    ));
+    library
+        .import
+        .register_artwork_analyzer(Arc::new(bae_import::test_fixtures::PerFolderBarcodeAnalyzer));
     // Folders over the cap, each asking the provider a distinct question,
     // with the lookups held so the cap's worth run and the rest wait.
     let mut dirs = Vec::new();
@@ -220,9 +220,9 @@ async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_candidate_the_pane_shows_runs_ahead_of_waiting_requests() {
     let library = Library::open().await;
-    library.services.extraction_register_analyzer(Arc::new(
-        bae_import::test_fixtures::PerFolderBarcodeAnalyzer,
-    ));
+    library
+        .import
+        .register_artwork_analyzer(Arc::new(bae_import::test_fixtures::PerFolderBarcodeAnalyzer));
     library.services.library.preferences().set_identify_automatically(false).await.unwrap();
     let keys: Vec<CandidateKey> = (0..MAX_IN_FLIGHT + 2)
         .map(|index| {

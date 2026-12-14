@@ -43,15 +43,6 @@ impl ImportServices {
     delegate_sync!(import, subscribe_candidate_search_cards => subscribe_candidate_search_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<bae_identify::release_group::ReleaseGroup>>);
     delegate_sync!(import, subscribe_candidate_runtime => subscribe_candidate_runtime(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView>);
 
-    /// Register the platform's artwork analyzer, which extraction reads
-    /// barcodes and text off a candidate's images with.
-    pub fn extraction_register_analyzer(
-        &self,
-        analyzer: std::sync::Arc<dyn bae_import::extraction::ArtworkAnalyzer>,
-    ) {
-        self.library.import().register_artwork_analyzer(analyzer);
-    }
-
     /// Identify an existing library release after the person opens the
     /// re-identify sheet, asking about what this session's choices say.
     pub async fn identify_release_for_lookup(
