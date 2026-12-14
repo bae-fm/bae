@@ -27,16 +27,6 @@ async fn played(db: &Store, query: &str) -> Option<(String, String)> {
     top.map(|top| (top.release_id, top.track_id))
 }
 
-/// A library of 300 albums, each with an artist, a release, files, tracks and
-/// a work.
-async fn large_library() -> (Store, bae_util::test_files::TestFolder) {
-    let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
-    db.write(|sql| bae_records::test_fixtures::bulk_library::insert_on(&sql, 0, 300))
-        .await
-        .unwrap();
-    (db, tmp)
-}
-
 /// B's search tables are local, written by B's triggers as it applies A's
 /// writes: an album A writes, then renames, is found on B by each title in
 /// turn.
@@ -482,9 +472,14 @@ fn search_library_follows_an_artist_named_otherwise_on_another_device() {
 /// works included: the same ones the unlimited search lists first.
 #[tokio::test]
 async fn a_limited_search_keeps_the_first_titles() {
-    let (db, _tmp) = large_library().await;
-    let all = search(&db, "1", 300).await;
-    let few = search(&db, "1", 5).await;
+    // Twelve tracks and twelve works, each with a "0" in its title: more than
+    // the limit of each.
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    db.write(|sql| bae_records::test_fixtures::bulk_library::insert_on(&sql, 0, 12))
+        .await
+        .unwrap();
+    let all = search(&db, "0", 12).await;
+    let few = search(&db, "0", 5).await;
     let tracks = |found: &BridgeSearchResults| {
         found.tracks.iter().map(|track| track.track_id.clone()).take(5).collect::<Vec<_>>()
     };
@@ -501,7 +496,7 @@ async fn a_limited_search_keeps_the_first_titles() {
 /// before its limit, so it reads what its hits show for those rows alone.
 #[tokio::test]
 async fn a_search_reads_its_albums_tracks_and_works_from_the_title_indexes() {
-    let (db, _tmp) = large_library().await;
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let plan = query_plan_steps(
         &db,
         LibrarySearchParams {

@@ -143,9 +143,6 @@ async fn a_search_counts_its_albums_live() {
 #[tokio::test]
 async fn a_search_reads_its_albums_in_order_from_the_title_index() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    db.write(|sql| bae_records::test_fixtures::bulk_library::insert_on(&sql, 0, 300))
-        .await
-        .unwrap();
     let reads: [(&str, PlanOf); 2] =
         [("page", SearchAlbums::SQL), ("count", SearchAlbumCount::SQL)];
     for (what, statement) in reads {
