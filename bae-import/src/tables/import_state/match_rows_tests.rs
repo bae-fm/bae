@@ -7,6 +7,8 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_identify::{Findings, NarrowedOut, TerminalVerdict};
 use bae_store::test_fixtures::empty_db;
 
+use crate::test_verdicts::fetched_release;
+
 /// A stored verdict's match reads its album's first year from the catalog
 /// release it names, as that release is stored now: none while it is not
 /// stored, whatever the run read, and a later fetch's once one stores it.

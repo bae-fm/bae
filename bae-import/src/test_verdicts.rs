@@ -12,7 +12,13 @@ pub async fn store_found_verdict(
     release_id: &str,
     group_id: &str,
 ) {
-    let release = bae_catalogs::search::MetadataResult {
+    store_found_releases(tables, candidate, vec![found_release(release_id, group_id)]).await;
+}
+
+/// The MusicBrainz release `release_id` of the release group `group_id`, as a
+/// lookup finds it.
+pub fn found_release(release_id: &str, group_id: &str) -> bae_catalogs::search::MetadataResult {
+    bae_catalogs::search::MetadataResult {
         source: bae_catalogs::catalog::LookupCatalog::MusicBrainz,
         release_id: release_id.to_string(),
         title: "Album".to_string(),
@@ -34,11 +40,21 @@ pub async fn store_found_verdict(
         album_first_year: None,
         track_titles: Vec::new(),
         notes: Vec::new(),
-    };
+    }
+}
+
+/// Store on `candidate` the verdict of a run that found each of `matches` as a
+/// pressing row of its own, and picked none.
+pub async fn store_found_releases(
+    tables: &ImportTables,
+    candidate: &FolderCandidate,
+    matches: Vec<bae_catalogs::search::MetadataResult>,
+) {
+    let pressings = (0..matches.len() as u32).collect();
     let verdict = bae_identify::TerminalVerdict::Found {
         findings: bae_identify::Findings {
-            matches: vec![release],
-            pressings: vec![0],
+            matches,
+            pressings,
             narrowed_out: bae_identify::NarrowedOut::default(),
             medium_conflict: None,
             named_notes: Vec::new(),
@@ -72,4 +88,25 @@ pub async fn store_found_verdict(
         .await
         .expect("the verdict's write runs");
     assert!(stored, "the verdict lands on the scanned candidate");
+}
+
+/// The MusicBrainz release `release_id` as a fetch of its documents reads it.
+pub fn fetched_release(release_id: &str) -> bae_catalogs::source_release::SourceRelease {
+    bae_catalogs::payloads::ReleasePayloads::for_test(
+        bae_catalogs::records::LookupRef::new(
+            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+            release_id,
+        ),
+        serde_json::json!({
+            "id": release_id,
+            "title": "Album",
+            "artist-credit": [{ "name": "Artist" }],
+            "media": [],
+            "cover-art-archive": { "front": false, "darkened": false }
+        })
+        .to_string(),
+        Vec::new(),
+    )
+    .extract()
+    .unwrap()
 }

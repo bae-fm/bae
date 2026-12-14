@@ -233,16 +233,6 @@ coven::read!(
 
 #[cfg(test)]
 impl crate::tables::ImportTables {
-    /// The head of `key`'s search, live.
-    pub(crate) fn subscribe_candidate_search_head(
-        &self,
-        key: &crate::CandidateKey,
-    ) -> coven::LiveQuery<SearchHead, DbError> {
-        self.store.subscribe(SearchHeadOfParams { key: key.clone() }).process(|rows| {
-            search_head_of(bae_store::exactly_one::<SearchHeadOfParams, _>(rows)?.head)
-        })
-    }
-
     /// Each catalog's part of `key`'s typed search, live.
     pub(crate) fn subscribe_candidate_search_sources(
         &self,

@@ -155,7 +155,7 @@ pub fn candidate_cards_of(
     super::cards_read::match_cards_of(rows.into_iter().map(|row| row.cards.rows))
 }
 
-// The two fragments as the domain's tests read them.
+// The state fragment as the domain's tests read it.
 #[cfg(test)]
 coven::read!(
     IdentifyStateOf(key: crate::CandidateKey),
@@ -163,17 +163,6 @@ coven::read!(
     SELECT identify.*
     FROM @crate::tables::import_state::identify_state_rows::IdentifyStateRows(
         keys: (SELECT :key AS candidate_key)) AS identify
-"#
-);
-
-#[cfg(test)]
-coven::read!(
-    CandidateCardRows(key: crate::CandidateKey),
-    r#"
-    SELECT shown.*
-    FROM @crate::tables::import_state::identify_state_rows::ShownCardRows(key: :key) AS shown
-    ORDER BY shown.card_order, shown.section_number, shown.row_kind = 'narrowed_out',
-        shown.row_order
 "#
 );
 
@@ -187,15 +176,5 @@ impl crate::tables::ImportTables {
         self.store.subscribe(IdentifyStateOfParams { key: key.clone() }).process(|rows| {
             runtime_view_of(bae_store::exactly_one::<IdentifyStateOfParams, _>(rows)?.identify)
         })
-    }
-
-    /// The match cards of the identify state `key`'s pane shows, live.
-    pub(crate) fn subscribe_candidate_cards(
-        &self,
-        key: &CandidateKey,
-    ) -> coven::LiveQuery<bae_identify::MatchCards, DbError> {
-        self.store
-            .subscribe(CandidateCardRowsParams { key: key.clone() })
-            .process(|rows| candidate_cards_of(rows.into_iter().map(|row| row.shown)))
     }
 }

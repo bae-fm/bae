@@ -75,6 +75,8 @@ pub mod test_fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_imports;
 #[cfg(any(test, feature = "test-utils"))]
+pub mod test_searches;
+#[cfg(any(test, feature = "test-utils"))]
 pub mod test_verdicts;
 pub(crate) mod track_numbers;
 pub mod triage;

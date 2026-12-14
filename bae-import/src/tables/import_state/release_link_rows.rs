@@ -223,3 +223,27 @@ fn reference(catalog: String, key: String) -> Result<MetadataRef, DbError> {
         key,
     ))
 }
+
+#[cfg(any(test, feature = "test-utils"))]
+impl crate::tables::ImportTables {
+    /// Make the MusicBrainz release `release_id` the pick of the candidate
+    /// of `content_hash`, storing that release as fetched in the same write.
+    pub async fn pick_release_for_test(&self, content_hash: &str, release_id: &str) {
+        let release = crate::test_verdicts::fetched_release(release_id);
+        let hash = content_hash.to_string();
+        let link = ReleaseLink::Pressing(PressingLink {
+            record: bae_catalogs::records::LookupRef::new(
+                bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+                release_id.to_string(),
+            ),
+            partners: Vec::new(),
+        });
+        self.store
+            .call(move |sql| {
+                store_release_link(sql, &hash, Some(&link))?;
+                crate::tables::source_releases::store_named_releases_on(sql, &[release])
+            })
+            .await
+            .expect("the pick's write runs");
+    }
+}

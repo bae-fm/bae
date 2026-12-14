@@ -179,28 +179,7 @@ pub(crate) fn new_candidate_row(
 /// it, which then finds it stored.
 pub(crate) async fn fetched(db: &Store, release_id: &str) {
     let tables = crate::tables::ImportTables::new(db.clone());
-    tables.save_source_release(&fetched_release(release_id)).await.unwrap();
-}
-
-/// The catalog release [`fetched`] stores.
-pub(crate) fn fetched_release(release_id: &str) -> bae_catalogs::source_release::SourceRelease {
-    bae_catalogs::payloads::ReleasePayloads::for_test(
-        bae_catalogs::records::LookupRef::new(
-            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
-            release_id,
-        ),
-        serde_json::json!({
-            "id": release_id,
-            "title": "Album",
-            "artist-credit": [{ "name": "Artist" }],
-            "media": [],
-            "cover-art-archive": { "front": false, "darkened": false }
-        })
-        .to_string(),
-        Vec::new(),
-    )
-    .extract()
-    .unwrap()
+    tables.save_source_release(&crate::test_verdicts::fetched_release(release_id)).await.unwrap();
 }
 
 pub(crate) fn release_link(release_id: &str) -> bae_identify::PressingLink {
