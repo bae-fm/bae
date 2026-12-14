@@ -4,16 +4,10 @@
 //! device keeps), or from a `FastValueStream`, and reaches the app by pull: the app awaits each
 //! value's `next()`. Nothing here takes a channel or a closure loop.
 //!
-//! This file holds the pulls of the bridge's own watches and the live queries a
-//! screen follows whole, each a
-//! [`pulled_read!`](bae_bridge_shared::pulled_read) object; the submodules hold the reads whose request a screen changes on the same live
-//! query (lists, searches, details, the Storage Manager, the queue's tail) and
-//! the streams (fast values, and the steps of an open, a setup
-//! call or a close). `AppHandle`'s `subscribe_*` and `feed_*` calls hand out
-//! the pull objects this file and its submodules build, and no other code
-//! builds one.
-
-use bae_store::live_query::LiveValues;
+//! The submodules hold the pulls of the long lists and of the setup states, and
+//! the streams (fast values, and the steps of an open, a setup call or a close).
+//! `AppHandle`'s `subscribe_*` and `feed_*` calls hand out the pull objects the
+//! submodules build, and no other code builds one.
 
 mod closing;
 mod lists;
