@@ -6225,7 +6225,8 @@ behind another installation resets at once, below), bae
 offers Reset from cloud: load the library from storage again under a fresh
 device id. A failed open offers Reset from cloud only when the library has
 storage to load the library from, beside the failure, where the app shows it
-(§5.6). Before bae resets, a warning says
+(§5.6). A failed open whose database is busy offers *Retry* and no reset.
+Before bae resets, a warning says
 that bae will discard edits on this device that haven't synced. bae warned
 the person before they chose, so bae shows nothing after; bae doesn't
 present coven's reset notice. When sync

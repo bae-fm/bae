@@ -57,6 +57,10 @@ pub enum BootstrapError {
     Config(String),
     #[error("{0}")]
     Database(String),
+    /// The database couldn't take the call when it came, as when another
+    /// process holds it; the same open can pass later.
+    #[error("{0}")]
+    Busy(String),
     /// bae can't open this device's copy of the library's data: its database
     /// file is damaged.
     #[error("{0}")]
@@ -115,6 +119,7 @@ impl BootstrapError {
             Self::LibraryNotFound(id) => return Err(id),
             Self::Config(_) => C::Config,
             Self::Database(_) => C::Database,
+            Self::Busy(_) => C::DatabaseBusy,
             Self::Damaged(_) => C::DatabaseDamaged,
             // The class names the one call that finishes the replacement, so
             // the host offers that call and never the other.
@@ -129,6 +134,18 @@ impl BootstrapError {
             Self::KeychainEntitlementMissing(_) => C::KeychainEntitlementMissing,
         };
         Ok(bae_diagnostics::UiError::diagnostic(category, self))
+    }
+
+    /// A step of the open that failed in the database or over it, in the
+    /// class `category` gives the failure, with `detail` as its text.
+    fn of_step(category: bae_diagnostics::UiErrorCategory, detail: String) -> Self {
+        use bae_diagnostics::UiErrorCategory as C;
+        match category {
+            C::DatabaseBusy => Self::Busy(detail),
+            C::DatabaseDamaged => Self::Damaged(detail),
+            C::Internal => Self::Internal(detail),
+            _ => Self::Database(detail),
+        }
     }
 
     /// The bootstrap outcome of a keychain that refused the read, or `key`
@@ -211,26 +228,18 @@ impl From<BootstrapError> for OpenFailure {
 }
 
 fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
-    use bae_util::task_failure::ReportedBug;
-    // A bug in the open's work, or in the manager's first calls, reported as
-    // it arrived: nothing the person can do but report it.
-    if error.reported_bug().is_some() {
-        return BootstrapError::Internal(format!("Failed to open database: {error}"));
-    }
+    // A bug in the open's work, or in the manager's first calls, is internal;
+    // any other failure is the database's, busy, damaged or refused.
+    let category = bae_diagnostics::database_category(&error);
+    let detail = format!("Failed to open database: {error}");
     let bae_store::DbError::Coven(coven_error) = error else {
-        return BootstrapError::Database(format!("Failed to open database: {error}"));
+        return BootstrapError::of_step(category, detail);
     };
     match *coven_error {
         coven::CovenError::Key(key) => match BootstrapError::from_keychain_refusal(key) {
             Ok(refusal) => refusal,
-            Err(key) => {
-                let error = bae_store::DbError::from(coven::CovenError::Key(key));
-                BootstrapError::Database(format!("Failed to open database: {error}"))
-            }
+            Err(_) => BootstrapError::of_step(category, detail),
         },
-        error @ coven::CovenError::Database(coven::DbError::DamagedDatabase) => {
-            BootstrapError::Damaged(error.to_string())
-        }
         coven::CovenError::Lock(coven::StoreLockError::ReplacementUnfinished { by, .. }) => {
             BootstrapError::ReplacementUnfinished(by)
         }
@@ -240,10 +249,8 @@ fn classify_open_error(error: bae_store::DbError) -> BootstrapError {
         // The platform refused coven's watch of the network, as an Android
         // app packaged without coven's network library is: no retry or
         // setting fixes it.
-        error @ coven::CovenError::NetworkWatch(_) => {
-            BootstrapError::Internal(format!("Failed to open database: {error}"))
-        }
-        error => BootstrapError::Database(format!("Failed to open database: {error}")),
+        coven::CovenError::NetworkWatch(_) => BootstrapError::Internal(detail),
+        _ => BootstrapError::of_step(category, detail),
     }
 }
 
@@ -754,16 +761,18 @@ fn open_library(
     let started = (|| {
         let provider_configured = runtime
             .block_on(library_manager.is_sync_configured())
-            .map_err(|error| BootstrapError::Config(error.to_string()))?;
+            .map_err(|error| BootstrapError::of_step(error.category(), error.to_string()))?;
         // A storage setup running as the library opens was cut past its
         // point of no return (opening undid any before it), and commits its
         // location only once sync's connection finishes it.
-        let setup_finishing = runtime
-            .block_on(sync_status.storage_setup_running())
-            .map_err(|error| BootstrapError::Database(error.to_string()))?;
+        let database_step = |error: bae_store::DbError| {
+            BootstrapError::of_step(bae_diagnostics::database_category(&error), error.to_string())
+        };
+        let setup_finishing =
+            runtime.block_on(sync_status.storage_setup_running()).map_err(database_step)?;
         runtime
             .block_on(sync_status.acknowledge_settled_storage_setups())
-            .map_err(|error| BootstrapError::Database(error.to_string()))?;
+            .map_err(database_step)?;
         let connects = provider_configured || setup_finishing;
         let key_state = store
             .store_key_state()
@@ -854,7 +863,7 @@ fn open_library(
                     device_secrets,
                 ))
             })
-            .map_err(|error| BootstrapError::Database(error.to_string()))?;
+            .map_err(|error| BootstrapError::of_step(error.category(), error.to_string()))?;
 
         info!("Application services initialized for library '{library_id}'");
         diagnostics.event(TelemetryEvent::AppStarted {});
@@ -865,7 +874,7 @@ fn open_library(
                 .stage(library_id, "request watched-folder scan", || {
                     runtime.block_on(library.import().scan_watched_folders())
                 })
-                .map_err(|error| BootstrapError::Database(error.to_string()))?;
+                .map_err(|error| BootstrapError::of_step(error.category(), error.to_string()))?;
         }
 
         Ok((library, advance_active_pointer))

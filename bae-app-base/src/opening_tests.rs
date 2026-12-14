@@ -188,6 +188,27 @@ fn a_damaged_database_file_opens_as_damaged() {
     assert!(category.reset_from_cloud_replaces());
 }
 
+/// A database that can't take the call now, held by another process or
+/// waiting on coven's own work, takes it later: the open says it is busy,
+/// which Retry answers and a reset from the cloud does not replace.
+#[test]
+fn a_busy_database_opens_as_busy() {
+    let busy = [
+        coven::CovenError::Database(coven::DbError::ClaimPending),
+        coven::CovenError::Lock(coven::StoreLockError::AlreadyOpen(coven::StoreId(
+            uuid::Uuid::from_u128(1),
+        ))),
+    ];
+    for error in busy {
+        let failure = super::classify_open_error(bae_store::DbError::from(error));
+
+        let bae_diagnostics::UiError::Diagnostic { category, .. } = failure.ui_error().unwrap();
+        assert_eq!(category, bae_diagnostics::UiErrorCategory::DatabaseBusy);
+        assert!(category.retry_can_help());
+        assert!(!category.reset_from_cloud_replaces());
+    }
+}
+
 /// The store dir of a closed library created on `runtime` under `home`,
 /// with storage set up when `stored`.
 fn closed_library(
@@ -248,6 +269,7 @@ fn only_a_failure_in_the_copy_of_a_stored_library_offers_the_reset() {
     for error in [
         BootstrapError::Config("x".into()),
         BootstrapError::Internal("x".into()),
+        BootstrapError::Busy("x".into()),
         BootstrapError::KeyringUnavailable,
     ] {
         let failure = OpenFailure::of(error, &stored, &runtime);

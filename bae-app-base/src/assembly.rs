@@ -341,3 +341,15 @@ pub enum ServicesStartError {
     #[error(transparent)]
     Import(#[from] bae_import::ImportError),
 }
+
+impl ServicesStartError {
+    /// The class of the failure the services met.
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        match self {
+            Self::Library(error) => error.category(),
+            Self::Database(error) => bae_diagnostics::database_category(error),
+            #[cfg(desktop)]
+            Self::Import(error) => error.category(),
+        }
+    }
+}
