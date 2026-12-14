@@ -86,14 +86,19 @@ sealed interface TestStorage {
     }
 }
 
-/** The server a test's Dropbox sign-ins get their tokens from, which runs until it is closed. */
+/**
+ * The server a test's Dropbox sign-ins get their tokens from. It starts when the first of them asks for its [origin],
+ * so a test on other storage starts none, and runs until it is closed.
+ */
 class DropboxTokenServer : AutoCloseable {
-    private val server = TestCatalogs(listOf("" to CatalogAnswer.json(TOKENS)))
+    private val server = lazy { TestCatalogs(listOf("" to CatalogAnswer.json(TOKENS))) }
 
     /** The server's `http://host:port`. */
-    val origin: String get() = server.origin
+    val origin: String get() = server.value.origin
 
-    override fun close() = server.close()
+    override fun close() {
+        if (server.isInitialized()) server.value.close()
+    }
 
     private companion object {
         const val TOKENS =
