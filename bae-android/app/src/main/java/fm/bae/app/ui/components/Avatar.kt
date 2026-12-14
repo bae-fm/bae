@@ -22,8 +22,11 @@ import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_settings.BridgeProfile
 
-/** What an [Avatar] draws: the [initials] that stand in while the person has no [picture]. */
-class AvatarFace(
+/**
+ * What an [Avatar] draws: the [initials] that stand in while the person has no [picture]. Two equal faces are one to
+ * Compose, so a row and its avatar run again only when the face changes.
+ */
+data class AvatarFace(
     val initials: String,
     val picture: ImageContent.Avatar?,
 )
