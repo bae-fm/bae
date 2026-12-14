@@ -217,9 +217,8 @@ impl LibraryManager {
             let added = added(index);
             let mut seeded = self.seeded_album(album, added, &mut artists)?;
             let cover = album.cover.as_deref();
-            let mut release = self
-                .seeded_release(&seeded.album, &album.tracks, cover, added)
-                .await?;
+            let mut release =
+                self.seeded_release(&seeded.album, &album.tracks, cover, added).await?;
             if let Some(silence) = &silence {
                 self.silent_tracks(silence, &album.tracks.discs(), &mut release, added).await?;
             }
@@ -333,8 +332,7 @@ impl LibraryManager {
         added: time::UtcDateTime,
     ) -> Result<SeededRelease, LibraryFixtureError> {
         let release_id = self.ids.new_id().to_string();
-        let mediums =
-            fixture_mediums(self.ids.as_ref(), &album.title, tracks, &release_id, added)?;
+        let mediums = fixture_mediums(self.ids.as_ref(), &album.title, tracks, &release_id, added)?;
         let cover = match cover {
             Some(path) => Some(self.fixture_cover(path, &release_id).await?),
             None => None,

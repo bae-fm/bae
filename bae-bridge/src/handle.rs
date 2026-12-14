@@ -404,9 +404,7 @@ pub fn undelivered_live_query_changes(handle: std::sync::Arc<AppHandle>) -> u64 
 /// [`undelivered_live_query_changes`] is one.
 #[cfg(debug_assertions)]
 #[uniffi::export]
-pub async fn replace_member_keys(
-    handle: std::sync::Arc<AppHandle>,
-) -> Result<String, BridgeError> {
+pub async fn replace_member_keys(handle: std::sync::Arc<AppHandle>) -> Result<String, BridgeError> {
     let membership = handle.library.membership().clone();
     handle
         .runtime

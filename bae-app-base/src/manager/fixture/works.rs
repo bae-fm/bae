@@ -44,17 +44,16 @@ impl LibraryManager {
                 created_at: added,
             });
             if let Some(title) = &work.part_of {
-                let parent = ids
-                    .iter()
-                    .find(|(seeded, _)| seeded == title)
-                    .map(|(_, id)| id)
-                    .ok_or_else(|| {
-                        LibraryFixtureError::Invalid(format!(
+                let parent =
+                    ids.iter().find(|(seeded, _)| seeded == title).map(|(_, id)| id).ok_or_else(
+                        || {
+                            LibraryFixtureError::Invalid(format!(
                             "the work {} is a part of the work {title}, which the fixture does \
                              not list before it",
                             work.title
                         ))
-                    })?;
+                        },
+                    )?;
                 let position =
                     seeded.parts.iter().filter(|part| &part.parent_work_id == parent).count();
                 seeded.parts.push(DbWorkPart::new(
