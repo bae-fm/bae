@@ -326,7 +326,8 @@ use_repo(
 
 register_toolchains("@rust_toolchains//:all")
 
-# coven's typed lints, which --config=check runs (@coven//tools/typed-lints),
+# coven's typed lints, which --config=check runs, and its owner-construction
+# checker, which //scripts:owner_construction runs (@coven//tools/typed-lints),
 # at the coven revision Cargo.toml pins (//scripts:coven_pin).
 # The generator patch lets the bridge supply its debug symbol flags.
 bazel_dep(name = "coven")

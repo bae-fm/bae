@@ -35,7 +35,9 @@ build --@rules_rust//rust/settings:pipelined_compilation=true
 
 # What development uses of the Rust code: line tables in our own crates (the
 # workspace's and coven's) for backtraces, every crate from the crate
-# universes (both) at opt-level 3, and debug assertions on in every crate.
+# universes (both) at opt-level 3, coven's tools and their crates too, which
+# read the whole workspace on each run of a check, and debug assertions on in
+# every crate.
 # rustc turns them off with optimization unless told otherwise, and coven's
 # debug-only API (sqlive's undelivered_live_queries) needs them. Other crates'
 # debug info goes: nothing reads it while developing. A later flag wins, and
@@ -44,6 +46,8 @@ build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=line-tables-only
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Copt-level=3
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=on
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebuginfo=0
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+typed_lints_crates@-Copt-level=3
+build --@rules_rust//rust/settings:per_crate_rustc_flag=external/coven+/tools/@-Copt-level=3
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__coven@-Cdebuginfo=line-tables-only
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__sqlive@-Cdebuginfo=line-tables-only
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__coven@-Cdebuginfo=line-tables-only

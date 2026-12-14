@@ -178,6 +178,19 @@ check_sh_test(
     ],
 )
 
+# coven's owner-construction checker over the workspace, at the coven revision
+# MODULE.bazel pins, against owner-construction-check.toml. It analyzes every
+# crate together, so it is one test.
+check_sh_test(
+    name = "owner_construction",
+    script = "@coven//tools/typed-lints:owner-construction-check",
+    data = [
+        "//bazel/srcs:rs",
+        "//bazel/srcs:sql",
+        "//bazel/srcs:toml",
+    ],
+)
+
 # The dependencies that a crate declares and no code of it names. The
 # workspace's manifest says what each inherited dependency is.
 [
