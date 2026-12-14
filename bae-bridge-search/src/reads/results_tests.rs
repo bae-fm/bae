@@ -50,8 +50,7 @@ fn library_search_finds_rows_applied_from_another_device() {
                     .is_some()
             })
             .await;
-        let found =
-            search(reader, "écrin", 10).await;
+        let found = search(reader, "écrin", 10).await;
         assert_eq!(
             found.albums.iter().map(|album| album.id.as_str()).collect::<Vec<_>>(),
             vec![ALBUM_ID]
@@ -69,15 +68,8 @@ fn library_search_finds_rows_applied_from_another_device() {
                     == "Renamed Album Title"
             })
             .await;
-        assert!(search(reader, "écrin", 10).await
-            .albums
-            .is_empty());
-        assert_eq!(
-            search(reader, "renamed album", 10).await
-                .albums
-                .len(),
-            1
-        );
+        assert!(search(reader, "écrin", 10).await.albums.is_empty());
+        assert_eq!(search(reader, "renamed album", 10).await.albums.len(), 1);
     });
 }
 
@@ -90,8 +82,7 @@ const TRACK_UNDERSCORE: &str = "b2930937-dae6-4719-8150-aa61422eeeac";
 async fn search_library_matches_album_artist_names() {
     let (db, _tmp) = composed_work_db(bae_app_base::SCHEMA).await;
 
-    let results =
-        search(&db, "Album Artist A", 10).await;
+    let results = search(&db, "Album Artist A", 10).await;
     assert_eq!(results.albums.len(), 1);
     assert_eq!(results.albums[0].id, ALBUM_A);
 }
@@ -100,16 +91,14 @@ async fn search_library_matches_album_artist_names() {
 async fn search_library_returns_artist_hits() {
     let (db, _tmp) = composed_work_db(bae_app_base::SCHEMA).await;
 
-    let results =
-        search(&db, "Album Artist A", 10).await;
+    let results = search(&db, "Album Artist A", 10).await;
     assert_eq!(results.artists.len(), 1);
     assert_eq!(results.artists[0].person_id, PERSON_ALBUM);
     assert_eq!(results.artists[0].count_line.count, 1);
 
     // Composer artists are artist rows too, but only surface as artist
     // hits when they have albums; the seeded composer has none.
-    let composer =
-        search(&db, "Displayed Composer A", 10).await;
+    let composer = search(&db, "Displayed Composer A", 10).await;
     assert_eq!(composer.composers.len(), 1);
     assert!(composer.artists.is_empty());
 }
@@ -133,14 +122,12 @@ async fn search_library_finds_an_artist_by_another_printed_name() {
             .unwrap();
     }
 
-    let artist =
-        search(&db, "printed alias", 10).await;
+    let artist = search(&db, "printed alias", 10).await;
     assert_eq!(
         artist.artists.iter().map(|found| found.person_id.as_str()).collect::<Vec<_>>(),
         [PERSON_ALBUM]
     );
-    let composer =
-        search(&db, "composer alias", 10).await;
+    let composer = search(&db, "composer alias", 10).await;
     assert_eq!(
         composer.composers.iter().map(|found| found.person_id.as_str()).collect::<Vec<_>>(),
         [PERSON_COMPOSER]
@@ -151,14 +138,12 @@ async fn search_library_finds_an_artist_by_another_printed_name() {
 async fn search_library_matches_composer_and_work_sort_names() {
     let (db, _tmp) = composed_work_db(bae_app_base::SCHEMA).await;
 
-    let composer_results =
-        search(&db, "Hidden Composer", 10).await;
+    let composer_results = search(&db, "Hidden Composer", 10).await;
     assert_eq!(composer_results.composers.len(), 1);
     assert_eq!(composer_results.composers[0].person_id, PERSON_COMPOSER);
 
     write_cover(&test_records(&db), RELEASE_A, "cover bytes").await;
-    let work_results =
-        search(&db, "Displayed Work", 10).await;
+    let work_results = search(&db, "Displayed Work", 10).await;
     assert_eq!(work_results.works.len(), 1);
     assert_eq!(work_results.works[0].work_id, WORK_CHILD_A);
     assert_eq!(
@@ -208,15 +193,13 @@ async fn search_library_treats_like_metacharacters_as_literals() {
     }
     library.write(&test_records(&db)).await;
 
-    let percent_results =
-        search(&db, "50%", 10).await;
+    let percent_results = search(&db, "50%", 10).await;
     assert_eq!(percent_results.albums.len(), 1);
     assert_eq!(percent_results.albums[0].id, ALBUM_PERCENT);
     assert_eq!(percent_results.tracks.len(), 1);
     assert_eq!(percent_results.tracks[0].track_id, TRACK_PERCENT);
 
-    let underscore_results =
-        search(&db, "A_B", 10).await;
+    let underscore_results = search(&db, "A_B", 10).await;
     assert_eq!(underscore_results.albums.len(), 1);
     assert_eq!(underscore_results.albums[0].id, ALBUM_UNDERSCORE);
     assert_eq!(underscore_results.tracks.len(), 1);
@@ -475,9 +458,7 @@ async fn a_limited_search_keeps_the_first_titles() {
     // Twelve tracks and twelve works, each with a "0" in its title: more than
     // the limit of each.
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    db.write(|sql| bae_records::test_fixtures::bulk_library::insert_on(&sql, 0, 12))
-        .await
-        .unwrap();
+    db.write(|sql| bae_records::test_fixtures::bulk_library::insert_on(&sql, 0, 12)).await.unwrap();
     let all = search(&db, "0", 12).await;
     let few = search(&db, "0", 5).await;
     let tracks = |found: &BridgeSearchResults| {
@@ -528,11 +509,7 @@ async fn a_search_reads_its_albums_tracks_and_works_from_the_title_indexes() {
 #[tokio::test]
 async fn a_spoken_play_reads_tracks_and_albums_from_the_stored_title_keys() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    let plan = query_plan_steps(
-        &db,
-        TopPlayableParams { pattern: Some("Probe*".into()) },
-    )
-    .await;
+    let plan = query_plan_steps(&db, TopPlayableParams { pattern: Some("Probe*".into()) }).await;
     for index in ["idx_track_search_entry_title", "idx_album_listing_title"] {
         assert!(
             plan.iter().any(|step| step.detail.ends_with(&format!("USING COVERING INDEX {index}"))),
@@ -589,8 +566,7 @@ async fn a_track_search_row_names_its_own_credits_else_its_albums() {
 #[tokio::test]
 async fn work_summary_orders_composer_names_inside_the_aggregate() {
     let (db, _tmp) = aggregate_db(bae_app_base::SCHEMA).await;
-    let results =
-        search(&db, "Work Title A", 10).await;
+    let results = search(&db, "Work Title A", 10).await;
     let summary = results.works.first().expect("work summary row");
 
     assert_eq!(

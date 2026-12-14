@@ -179,7 +179,12 @@ class WorkPageInteractionTest {
         compose.onNodeWithContentDescription("Queue").performClick()
         compose.waitForIdle()
         inSheet(third).assertCountEquals(2)
-        val top = { track: String -> inSheet(track).onFirst().fetchSemanticsNode().positionInRoot.y }
+        val top = { track: String ->
+            inSheet(track)
+                .onFirst()
+                .fetchSemanticsNode()
+                .positionInRoot.y
+        }
         return top(second) to top(third)
     }
 

@@ -46,12 +46,10 @@ internal fun InAppRule.onLibrary(
  * Has the playing track play over and over, so it is still the current track when the test looks: the fixture's
  * tracks are a second long and play in real time.
  */
-internal fun InAppRule.repeatThePlayingTrack() =
-    onLibrary("repeating the track") { it.playbackArea.setRepeatMode(BridgeRepeatMode.TRACK) }
+internal fun InAppRule.repeatThePlayingTrack() = onLibrary("repeating the track") { it.playbackArea.setRepeatMode(BridgeRepeatMode.TRACK) }
 
 /** The row of the album's track titled [title], which the now-playing bar's words for the same track are not. */
 internal fun trackRow(title: String) = hasText(title) and hasText("0:01")
 
 /** Waits until the now-playing bar names a track whose title starts with [title]. */
-internal fun InAppRule.waitUntilTheBarPlays(title: String) =
-    waitUntilShows(hasContentDescription("Now playing, $title", substring = true))
+internal fun InAppRule.waitUntilTheBarPlays(title: String) = waitUntilShows(hasContentDescription("Now playing, $title", substring = true))

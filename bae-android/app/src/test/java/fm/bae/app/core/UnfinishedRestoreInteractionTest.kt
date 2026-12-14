@@ -56,7 +56,11 @@ class UnfinishedRestoreInteractionTest : InteractionOnCore() {
 
     private fun restoreCode(): String {
         val session = checkNotNull(AppSessionHolder.currentSession()) { "the app has opened no library" }
-        return runBlocking { session.appHandle.settingsArea.generateRestoreCode().code }
+        return runBlocking {
+            session.appHandle.settingsArea
+                .generateRestoreCode()
+                .code
+        }
     }
 
     /**

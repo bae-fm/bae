@@ -69,8 +69,7 @@ mod stored_title_keys {
         let pattern = Some(bae_util::search_text::search_pattern(query));
         let tracks = crate::search::TracksFoundInOrderParams { pattern: pattern.clone() };
         let tracks = db.read_rows(tracks).await.unwrap();
-        let works =
-            db.read_rows(crate::search::WorksFoundInOrderParams { pattern }).await.unwrap();
+        let works = db.read_rows(crate::search::WorksFoundInOrderParams { pattern }).await.unwrap();
         (
             tracks.into_iter().map(|row| row.track_id).collect(),
             works.into_iter().map(|row| row.work_id).collect(),

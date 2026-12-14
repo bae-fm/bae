@@ -40,6 +40,7 @@ class PersonPageInteractionTest : InteractionOnCore() {
         const val OTHER_NAME = "H. K. Choir"
         const val WIKIPEDIA_LINK = "https://en.wikipedia.org/wiki/Harbor_Kettle_Choir"
         const val OTHER_LINK = "https://example.test/harbor-kettle-choir"
+
         /** Longer than the four lines the page shows before More. */
         val BIO = (1..12).joinToString("\n") { "Harbor Kettle Choir sang in harbor number $it." }
     }

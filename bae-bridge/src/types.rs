@@ -2,7 +2,8 @@ use bae_bridge_search::BridgeAlbumSearchResult;
 pub(crate) use bae_bridge_settings::BridgeSavePreset;
 use bae_bridge_shared::*;
 pub(crate) use bae_bridge_shared::{
-    BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeListedTrack, BridgeReleaseName, BridgeWorkSummary,
+    BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeListedTrack,
+    BridgeReleaseName, BridgeWorkSummary,
 };
 use url::Url;
 

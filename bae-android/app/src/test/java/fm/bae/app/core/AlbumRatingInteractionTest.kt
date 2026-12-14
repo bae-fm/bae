@@ -9,12 +9,12 @@ import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.ui.work.Interaction
-import uniffi.bae_bridge_settings.BridgeRatedItems
-import uniffi.bae_bridge_settings.BridgeRatingSystem
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_settings.BridgeRatedItems
+import uniffi.bae_bridge_settings.BridgeRatingSystem
 
 /**
  * The person's interactions with the album's rating from its ⋮ menu, under Stars, the library's system until the

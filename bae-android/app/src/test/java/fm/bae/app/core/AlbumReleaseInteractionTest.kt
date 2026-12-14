@@ -6,9 +6,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.TwoReleasesTestApp
 import fm.bae.app.SECOND_RELEASE_TRACKS
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.TwoReleasesTestApp
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
 import org.junit.Before

@@ -16,11 +16,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.TwoReleasesTestApp
 import fm.bae.app.FIRST_PICTURE
 import fm.bae.app.SECOND_PICTURE
 import fm.bae.app.SECOND_RELEASE_TRACKS
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.TwoReleasesTestApp
 import fm.bae.app.ui.work.Interaction
 import org.junit.Before
 import org.junit.Test

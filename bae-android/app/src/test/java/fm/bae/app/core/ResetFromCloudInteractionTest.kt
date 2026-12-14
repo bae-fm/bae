@@ -89,5 +89,4 @@ class ResetFromCloudInteractionTest : InteractionOnCore() {
             compose.requireShown(fm.bae.app.TWELVE_DISC_ALBUM)
         }
     }
-
 }

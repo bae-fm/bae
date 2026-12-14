@@ -51,7 +51,11 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
     }
 
     /** How far from the screen's left edge the main picture's chip is, which tells which tile is the main one. */
-    private fun mainChipLeft(): Float = compose.onNodeWithText("Main").fetchSemanticsNode().boundsInRoot.left
+    private fun mainChipLeft(): Float =
+        compose
+            .onNodeWithText("Main")
+            .fetchSemanticsNode()
+            .boundsInRoot.left
 
     @Test
     fun browseSourcesOpensThePictures() {

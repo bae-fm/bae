@@ -48,9 +48,11 @@ fn page(
     offset: u64,
     limit: u64,
 ) -> bae_store::live_query::LiveValues<Vec<BridgeAlbumSearchResult>> {
-    bae_store::test_fixtures::live_query::page_values(
-        subscribe_search_album_page(db, query, ListPage { offset, limit }),
-    )
+    bae_store::test_fixtures::live_query::page_values(subscribe_search_album_page(
+        db,
+        query,
+        ListPage { offset, limit },
+    ))
 }
 
 /// A page holds its limit of the search's albums from the album at its first
@@ -102,13 +104,9 @@ async fn a_search_lists_no_album_past_its_limit() {
     }
     fixture.write(&test_records(&db)).await;
 
-    let rows = bae_store::test_fixtures::live_query::next_page(&page(
-        &db,
-        window_query(),
-        listed - 2,
-        10,
-    ))
-    .await;
+    let rows =
+        bae_store::test_fixtures::live_query::next_page(&page(&db, window_query(), listed - 2, 10))
+            .await;
     assert_eq!(
         titles_of(rows),
         [format!("Window {:03}", listed - 2), format!("Window {:03}", listed - 1)]
