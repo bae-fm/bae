@@ -434,8 +434,8 @@ fn file_change_category(error: &coven::FileError) -> C {
 /// its own or an earlier one that failed the store's handle, is a bug the
 /// person can only report; any other is the database's, as busy, damaged or
 /// refused, which is what says whether asking again can pass.
-pub fn database_category(error: &dyn bae_util::database_failure::FailedDatabaseCall) -> C {
-    use bae_util::database_failure::DatabaseFailure as F;
+pub fn database_category(error: &dyn bae_store::database_failure::FailedDatabaseCall) -> C {
+    use bae_store::database_failure::DatabaseFailure as F;
     if error.reported_bug().is_some() {
         return C::Internal;
     }

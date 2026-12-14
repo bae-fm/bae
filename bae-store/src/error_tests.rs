@@ -1,5 +1,5 @@
 use super::*;
-use bae_util::database_failure::{DatabaseFailure, FailedDatabaseCall};
+use crate::database_failure::{DatabaseFailure, FailedDatabaseCall};
 
 /// A write while another connection holds the database's write lock, with
 /// no wait: SQLite's own busy refusal.

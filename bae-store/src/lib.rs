@@ -18,6 +18,8 @@ mod release_files;
 pub use release_files::{OtherDevice, OtherDeviceError, ReleaseFileSource};
 mod entered_name;
 pub use entered_name::{BlankName, EnteredName};
+/// What a failed database call met, which says whether making it again can pass.
+pub mod database_failure;
 mod error;
 pub use error::{DbError, WriteError};
 mod file_budget;

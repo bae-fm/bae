@@ -189,11 +189,11 @@ impl bae_util::task_failure::ReportedBug for DbError {
 /// cancel took out under the write as what changed under it, and what failed
 /// first under a failed rollback or cleanup. A store that failed to come up,
 /// or a file read, outside the database refuses.
-impl bae_util::database_failure::FailedDatabaseCall for DbError {
-    fn database_failure(&self) -> bae_util::database_failure::DatabaseFailure {
-        use bae_util::database_failure::DatabaseFailure;
+impl crate::database_failure::FailedDatabaseCall for DbError {
+    fn database_failure(&self) -> crate::database_failure::DatabaseFailure {
+        use crate::database_failure::DatabaseFailure;
         match self {
-            Self::Sqlite(error) => bae_util::database_failure::sqlite_failure(error),
+            Self::Sqlite(error) => crate::database_failure::sqlite_failure(error),
             Self::Coven(error) => error.database_failure(),
             Self::Creation(error) => match &**error {
                 coven::StoreCreationError::Store(error) => error.database_failure(),

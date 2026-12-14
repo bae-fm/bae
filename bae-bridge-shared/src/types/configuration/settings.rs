@@ -96,7 +96,7 @@ impl BridgeError {
     /// the bug it is, and any other as what the database met: busy,
     /// damaged or refused.
     pub fn database_query(
-        error: impl DatabaseFault + bae_util::database_failure::FailedDatabaseCall,
+        error: impl DatabaseFault + bae_store::database_failure::FailedDatabaseCall,
     ) -> Self {
         let category = bae_diagnostics::database_category(&error);
         Self::categorized(category, error.database_fault())

@@ -13,6 +13,8 @@ path = "src/lib.rs"
 [dependencies]
 # The track times and storage actions telemetry events carry.
 bae-types = { workspace = true }
+# What a failed database call met, which a person's error category follows.
+bae-store = { workspace = true }
 # The outbound client the telemetry upload is sent with, its retries, the
 # error text a bug report carries, and the panic a reported task ends with.
 bae-util = { workspace = true }

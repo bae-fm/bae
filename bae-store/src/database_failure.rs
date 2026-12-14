@@ -2,10 +2,9 @@
 //! goes: the database was busy, its file is damaged, or it refused the call.
 //! The answer is read from the typed failure where it is still whole, never
 //! from its text; bae-diagnostics turns it into the class a person is shown.
-//! Coven's variants and SQLite's error codes are both read here: bae-store
-//! asks here for the SQLite failures its own calls return.
+//! Coven's variants and SQLite's error codes are both read here.
 
-use crate::task_failure::ReportedBug;
+use bae_util::task_failure::ReportedBug;
 
 /// What a failed database call met.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

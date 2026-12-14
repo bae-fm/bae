@@ -18,8 +18,6 @@ bae-desktop-cfg = { workspace = true }
 # Work apart from its caller whose panic comes back as a value
 # (src/task_failure.rs re-exports `coven::task`).
 coven = { workspace = true }
-# SQLite's error type and codes, which src/database_failure.rs classes.
-rusqlite = { workspace = true }
 # The outbound client every provider shares (src/http.rs). `rustls`: the
 # providers it reaches are HTTPS.
 reqwest = { workspace = true, features = ["rustls"] }
