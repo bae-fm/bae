@@ -1,6 +1,9 @@
 package fm.bae.app.ui.work
 
-/** The work budgets of a person's page, its editor, its pictures and the merge: each interaction's measured counts. */
+/**
+ * The work budgets of a person's page, its editor, its pictures and the merge, and of the
+ * person's menu in the library's header: each interaction's measured counts.
+ */
 internal object PersonPageBudgets {
     private const val RUNS_FOR_EACH_PERSON_READ =
         "the page reads its sections, its text and each section's rows itself, so it runs again for each answer"
@@ -372,6 +375,43 @@ internal object PersonPageBudgets {
             WorkBudgets.NoRootNode("rememberScreenScope", Interaction.CONFIRM_MERGE, 14, VALUE_OR_MODIFIER),
             WorkBudgets.NoRootNode("rememberSectionShown", Interaction.CONFIRM_MERGE, 6, VALUE_OR_MODIFIER),
             WorkBudgets.NoRootNode("rememberSectionsShown", Interaction.CONFIRM_MERGE, 7, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("AndroidMenuItemStyle", Interaction.OPEN_PERSON_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("LibraryMoreMenu", Interaction.OPEN_PERSON_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("LibraryViewHeading", Interaction.OPEN_PERSON_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PersonMenuItems", Interaction.OPEN_PERSON_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.OPEN_PERSON_MENU, 1, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("DialogScrim", Interaction.ADD_DEVICE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("FormerDevicesIfAny", Interaction.ADD_DEVICE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("InviteDialogsShown", Interaction.ADD_DEVICE_FROM_MENU, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("MembersDialogsShown", Interaction.ADD_DEVICE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RowContent", Interaction.ADD_DEVICE_FROM_MENU, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("addDeviceParts", Interaction.ADD_DEVICE_FROM_MENU, 2, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("cardRowSurface", Interaction.ADD_DEVICE_FROM_MENU, 2, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("color", Interaction.ADD_DEVICE_FROM_MENU, 2, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.ADD_DEVICE_FROM_MENU, 3, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("outlineColor", Interaction.ADD_DEVICE_FROM_MENU, 2, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("outlinedColors", Interaction.ADD_DEVICE_FROM_MENU, 2, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("pageTitle", Interaction.ADD_DEVICE_FROM_MENU, 1, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("rememberCopyText", Interaction.ADD_DEVICE_FROM_MENU, 1, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.ADD_DEVICE_FROM_MENU, 4, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("textColors", Interaction.ADD_DEVICE_FROM_MENU, 1, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("AndroidS3KeyFields", Interaction.OPEN_INVITE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("DialogScrim", Interaction.OPEN_INVITE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("InviteChoices", Interaction.OPEN_INVITE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("InviteDialogsShown", Interaction.OPEN_INVITE_FROM_MENU, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("MembersDialogsShown", Interaction.OPEN_INVITE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PictureRows", Interaction.OPEN_INVITE_FROM_MENU, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RaisedLabelOnItsLinesTop", Interaction.OPEN_INVITE_FROM_MENU, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RowContent", Interaction.OPEN_INVITE_FROM_MENU, 7, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("S3InviteFields", Interaction.OPEN_INVITE_FROM_MENU, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("YouDialogs", Interaction.OPEN_INVITE_FROM_MENU, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("cardRowSurface", Interaction.OPEN_INVITE_FROM_MENU, 7, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("color", Interaction.OPEN_INVITE_FROM_MENU, 2, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.OPEN_INVITE_FROM_MENU, 3, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("inviteFormParts", Interaction.OPEN_INVITE_FROM_MENU, 1, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("pageTitle", Interaction.OPEN_INVITE_FROM_MENU, 1, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.OPEN_INVITE_FROM_MENU, 4, VALUE_OR_MODIFIER),
+            WorkBudgets.NoRootNode("textColors", Interaction.OPEN_INVITE_FROM_MENU, 3, VALUE_OR_MODIFIER),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -469,6 +509,22 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("AndroidSearchSection", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 6, MEASURED),
             WorkBudgets.Exception("PersonPageContent", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 7, RUNS_FOR_EACH_PERSON_READ),
             WorkBudgets.Exception("PersonPageOf", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 7, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("AddDeviceBody", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AddDeviceDialog", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 3, MEASURED),
+            WorkBudgets.Exception("AddDeviceDialogContent", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidDialog", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidDialogActions", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidDialogContent", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 4, MEASURED),
+            WorkBudgets.Exception("DialogActionButton", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 4, MEASURED),
+            WorkBudgets.Exception("AndroidRow", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 7, MEASURED),
+            WorkBudgets.Exception("AndroidSettingsPeople", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("Avatar", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("LoadedPeoplePage", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("PeopleCard", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("PeopleHome", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("YouCard", Interaction.OPEN_INVITE_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
@@ -486,5 +542,7 @@ internal object PersonPageBudgets {
             WorkBudgets.FrameException(Interaction.CLOSE_MERGE, 6, MEASURED),
             WorkBudgets.FrameException(Interaction.PICK_MERGE_PERSON, 9, MEASURED),
             WorkBudgets.FrameException(Interaction.CONFIRM_MERGE, 7, MEASURED),
+            WorkBudgets.FrameException(Interaction.ADD_DEVICE_FROM_MENU, 3, MEASURED),
+            WorkBudgets.FrameException(Interaction.OPEN_INVITE_FROM_MENU, 6, MEASURED),
         )
 }

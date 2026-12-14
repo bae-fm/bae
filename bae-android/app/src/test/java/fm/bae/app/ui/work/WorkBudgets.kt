@@ -433,6 +433,15 @@ enum class Interaction {
     /** Merge on the merge dialog joins the two people's pages. */
     CONFIRM_MERGE,
 
+    /** A tap on the person's picture in the library's header opens their menu. */
+    OPEN_PERSON_MENU,
+
+    /** Add device in the person's menu shows the code a new device scans. */
+    ADD_DEVICE_FROM_MENU,
+
+    /** Invite someone in the person's menu opens the invite form. */
+    OPEN_INVITE_FROM_MENU,
+
     /** A tap on a composer's result opens the composer. */
     OPEN_SEARCH_COMPOSER,
 
