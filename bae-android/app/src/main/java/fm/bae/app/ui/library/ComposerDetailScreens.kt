@@ -205,8 +205,11 @@ fun WorkDetailContent(
         if (detail.sections.trackCount > 0uL) {
             item { AndroidSearchSection(stringResource(R.string.search_section_recordings)) }
             items(detail.tracks, key = { it.trackId }) { recording ->
+                // Derived, so that a play or a pause runs only the row whose mark changes.
+                val current by
+                    remember(currentTrackId, recording.trackId) { derivedStateOf { currentTrackId() == recording.trackId } }
                 AndroidTrackRow(
-                    data = context.listedTrackRow(recording, current = recording.trackId == currentTrackId()),
+                    data = context.listedTrackRow(recording, current = current),
                     menu = track.menu(recording, onPlay = { track.playRelease(recording) }),
                     onClick = { track.openAlbum(recording) },
                 )
