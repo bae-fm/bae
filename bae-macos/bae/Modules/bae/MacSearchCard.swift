@@ -87,7 +87,6 @@ struct MacSearchCard: View {
                 MacLibraryRowButton(
                     picture: artist.image,
                     title: artist.name,
-                    subtitle: artist.countLine.localizedLine,
                     action: { onSelectArtist(artist.personId) }
                 )
             }
@@ -121,7 +120,6 @@ struct MacSearchCard: View {
             MacLibraryRowButton(
                 picture: composer.image,
                 title: composer.name,
-                subtitle: composer.countLine.localizedLine,
                 action: { onSelectComposer(composer.id) }
             )
         }
