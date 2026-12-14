@@ -28,6 +28,14 @@ pub struct BridgeHost {
     /// The libraries this host keeps in in-memory storage.
     #[cfg(feature = "memory-storage")]
     memory_storage: Arc<MemoryStorage>,
+    /// The Dropbox folder `use_test_dropbox` signs this host in to.
+    #[cfg(bae_phone)]
+    memory_dropbox: Arc<bae_app_base::MemoryDropbox>,
+    /// This host's sign-in to `memory_dropbox`, once `use_test_dropbox` has
+    /// made one: the libraries the host builds from then on reach that folder
+    /// in place of `memory_storage`.
+    #[cfg(bae_phone)]
+    dropbox_device: std::sync::OnceLock<bae_app_base::MemoryDropboxDevice>,
     /// The installation's places for open files, which every library this
     /// host opens shares.
     files: coven::FileBudget,
@@ -293,6 +301,12 @@ impl BridgeHost {
     fn builder(&self, store: Option<coven::StoreId>) -> coven::CovenBuilder {
         let builder = bae_store::store_builder(&self.coven, self.clock.clone(), self.ids.clone())
             .oauth_clients(self.oauth_clients.lock().expect(HOST_LOCK).clone());
+        // A test's Dropbox sign-in takes the place of the host's storage,
+        // sign-in clients and presenter.
+        #[cfg(bae_phone)]
+        if let Some(dropbox) = self.dropbox_device.get() {
+            return dropbox.configure(builder);
+        }
         #[cfg(feature = "memory-storage")]
         let builder = self.memory_storage.connect(builder, store);
         #[cfg(not(feature = "memory-storage"))]
@@ -318,6 +332,7 @@ impl BridgeHost {
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
         #[cfg(feature = "memory-storage")] memory_storage: Arc<MemoryStorage>,
+        #[cfg(bae_phone)] memory_dropbox: Arc<bae_app_base::MemoryDropbox>,
         audio_focus: bae_playback::AudioFocus,
         receiver_discovery: ReceiverDiscovery,
     ) -> Result<Arc<Self>, BridgeError> {
@@ -338,6 +353,10 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
+            #[cfg(bae_phone)]
+            memory_dropbox,
+            #[cfg(bae_phone)]
+            dropbox_device: std::sync::OnceLock::new(),
             files,
             runtime: Some(runtime),
             oauth_clients: Mutex::new(coven::OAuthClients::new(None, None)),
@@ -435,6 +454,8 @@ impl BridgeHost {
         #[cfg(feature = "memory-storage")] memory_storage: Arc<MemoryStorage>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
+        #[cfg(bae_phone)]
+        let memory_dropbox = diagnostics.memory_dropbox();
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = coven::Coven::in_memory_sharing(
@@ -455,6 +476,8 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
+            #[cfg(bae_phone)]
+            memory_dropbox,
             audio_focus,
             receiver_discovery,
         )
@@ -473,6 +496,8 @@ impl BridgeHost {
         let (clock, ids) = diagnostics.sources();
         #[cfg(feature = "memory-storage")]
         let memory_storage = Arc::new(MemoryStorage::of_build(diagnostics.memory_locations()));
+        #[cfg(bae_phone)]
+        let memory_dropbox = diagnostics.memory_dropbox();
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
@@ -485,6 +510,8 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
+            #[cfg(bae_phone)]
+            memory_dropbox,
             bae_playback::AudioFocus::Unshared,
             ReceiverDiscovery::App,
         )
@@ -505,6 +532,8 @@ impl BridgeHost {
         let (clock, ids) = diagnostics.sources();
         #[cfg(feature = "memory-storage")]
         let memory_storage = Arc::new(MemoryStorage::of_build(diagnostics.memory_locations()));
+        #[cfg(bae_phone)]
+        let memory_dropbox = diagnostics.memory_dropbox();
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
@@ -519,6 +548,8 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
+            #[cfg(bae_phone)]
+            memory_dropbox,
             bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
             ReceiverDiscovery::App,
         )
@@ -963,6 +994,10 @@ mod steps;
 mod test_state;
 #[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
 pub use test_state::BridgeTestState;
+// An Android interaction test's sign-in to a Dropbox folder in memory, which
+// the Android app's debug build exports too, as it does `test_state`.
+#[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
+mod test_dropbox;
 
 #[cfg(test)]
 #[path = "host_tests.rs"]

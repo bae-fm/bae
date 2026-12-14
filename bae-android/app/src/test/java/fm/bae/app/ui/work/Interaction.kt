@@ -869,6 +869,24 @@ enum class Interaction {
     /** Remove on the question removes the device from Your devices. */
     CONFIRM_DEVICE_REMOVAL,
 
+    /** Not yet closes a removed device's step at the provider. */
+    PUT_OFF_CUT_OFF,
+
+    /** I cut off this device confirms the cut-off and closes the step. */
+    CONFIRM_CUT_OFF,
+
+    /** I cut off this device, before the removal has synced, asks to retry. */
+    CONFIRM_CUT_OFF_TOO_EARLY,
+
+    /** Retry, after the removal has synced, confirms the cut-off. */
+    RETRY_CUT_OFF,
+
+    /** Not yet closes the question about retrying a cut-off. */
+    PUT_OFF_CUT_OFF_RETRY,
+
+    /** Close closes the step at the provider of another person's device. */
+    CLOSE_PROVIDER_STEP,
+
     /** Approve on a join request lets the person in. */
     APPROVE_JOIN_REQUEST,
 

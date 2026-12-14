@@ -1,7 +1,7 @@
 package fm.bae.app.core
 
-import fm.bae.app.TEST_ACCESS_KEY
-import fm.bae.app.TEST_SECRET_KEY
+import fm.bae.app.INVITED_ACCOUNT
+import fm.bae.app.TestStorage
 import fm.bae.app.playback.AudioFocus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -17,7 +17,6 @@ import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeCancellation
 import java.io.File
@@ -31,12 +30,13 @@ internal const val SECOND_DEVICE = "Second Phone"
 /**
  * A second device in the test's process, with its home in [home], which comes to hold a library: a second person joins
  * on it with an invite, or the library's own person restores on it. Its host is built over the library's
- * [diagnostics], so it reaches the library's storage. It leaves the library closed, so it syncs nothing while a test
- * counts the app's work.
+ * [diagnostics], so it reaches the library's [storage]: on Dropbox, a second person signs in to their own account. It
+ * leaves the library closed, so it syncs nothing while a test counts the app's work.
  */
 internal class JoiningDevice(
     diagnostics: BridgeDiagnostics,
     home: File,
+    private val storage: TestStorage = TestStorage.S3,
 ) : AutoCloseable {
     private val host =
         BridgeHost(
@@ -49,6 +49,7 @@ internal class JoiningDevice(
 
     /** Asks to join with [invite] as [SECOND_PERSON], and returns the join once it waits for an answer. */
     fun askToJoin(invite: String): Deferred<BridgeBootstrapResult> {
+        storage.signIn(host, INVITED_ACCOUNT)
         val control = BridgeJoinControl()
         // As while its waiting screen shows, the join checks for the answer every few seconds.
         control.setScreenShown(true)
@@ -71,18 +72,20 @@ internal class JoiningDevice(
     fun finishJoining(join: Deferred<BridgeBootstrapResult>) = syncOnce(waiting { join.await() })
 
     /** Restores the library of the person whose restore code is [code]. */
-    fun restore(code: String) =
+    fun restore(code: String) {
+        storage.signIn(host, account = null)
         syncOnce(
             waiting {
                 host.restoreFromCode(
                     code,
-                    BridgeS3Credentials(TEST_ACCESS_KEY, TEST_SECRET_KEY),
+                    storage.restoreCredentials,
                     SECOND_DEVICE,
                     setup,
                     BridgeCancellation(),
                 )
             },
         )
+    }
 
     /** Opens the library [result] brought, waits for a sync pass to publish what the open wrote, and closes it. */
     private fun syncOnce(result: BridgeBootstrapResult) {

@@ -29,8 +29,19 @@ open class BaeTestApp : BaeApp() {
         File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
         super.onCreate()
         val starting = startingLibraries
-        if (starting is StartingLibraries.CopyOf && startupError == null) {
-            SharedLibraryStates.restore(this, host, starting.state)
+        if (startupError != null) return
+        when (starting) {
+            is StartingLibraries.CopyOf -> {
+                SharedLibraryStates.restore(this, host, starting.state)
+            }
+
+            is StartingLibraries.OnDropbox -> {
+                SharedLibraryStates.buildOnDropbox(this, host, diagnostics, starting.state, starting.dropbox)
+            }
+
+            is StartingLibraries.BuiltAtLaunch, StartingLibraries.NoLibrary -> {
+                Unit
+            }
         }
     }
 
@@ -41,7 +52,7 @@ open class BaeTestApp : BaeApp() {
                 UiTestLaunch(fixtureFile.absolutePath, starting.createLibraries)
             }
 
-            is StartingLibraries.CopyOf, StartingLibraries.NoLibrary -> {
+            is StartingLibraries.CopyOf, is StartingLibraries.OnDropbox, StartingLibraries.NoLibrary -> {
                 null
             }
         }
@@ -62,6 +73,7 @@ open class BaeTestApp : BaeApp() {
             host.close()
         }
         diagnostics.close()
+        (startingLibraries as? StartingLibraries.OnDropbox)?.dropbox?.close()
         super.onTerminate()
     }
 }
@@ -71,6 +83,15 @@ sealed interface StartingLibraries {
     /** A copy of [state], which the test process builds once and the app's startup writes into the device. */
     data class CopyOf(
         val state: SharedLibraryState,
+    ) : StartingLibraries
+
+    /**
+     * [state] with its storage on [dropbox], which the app's startup builds on the device itself: a state on a Dropbox
+     * folder has no copy. The app closes [dropbox] when it ends.
+     */
+    data class OnDropbox(
+        val state: SharedLibraryState,
+        val dropbox: TestDropbox,
     ) : StartingLibraries
 
     /**

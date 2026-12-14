@@ -1,8 +1,7 @@
 package fm.bae.app.core
 
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.TEST_ACCESS_KEY
-import fm.bae.app.TEST_SECRET_KEY
+import fm.bae.app.TestStorage
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import uniffi.bae_bridge_settings.BridgeInviteAccess
@@ -17,18 +16,17 @@ import uniffi.bae_bridge_sync.BridgeSyncInterface
 /** Run [wait], which ends on core's answer, and fail it when no answer comes within the hang guard. */
 internal fun <T> waiting(wait: suspend () -> T): T = runBlocking { withTimeout(HANG_GUARD_MS) { wait() } }
 
-/** The code of an invite to the library of [settings] for a person who joins in [role], which carries the S3 key. */
+/**
+ * The code of an invite to the library of [settings] for a person who joins in [role] and reaches its storage through
+ * [access]: by default with the test libraries' S3 key, which the code carries.
+ */
 internal fun inviteCodeOf(
     settings: BridgeSettingsInterface,
     role: BridgeMemberRole,
+    access: BridgeInviteAccess = TestStorage.S3.inviteAccess,
 ): String =
     waiting {
-        val invite =
-            settings.inviteMember(
-                role,
-                BridgeInviteAccess.S3AccessKey(TEST_ACCESS_KEY, TEST_SECRET_KEY),
-                BridgeInviteLifetime.SEVEN_DAYS,
-            )
+        val invite = settings.inviteMember(role, access, BridgeInviteLifetime.SEVEN_DAYS)
         val reads = settings.subscribeInvite(invite)
         try {
             var code: String? = null

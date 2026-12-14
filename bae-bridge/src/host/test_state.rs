@@ -11,7 +11,7 @@ use std::sync::Arc;
 /// The state of a host's libraries at one moment, as plain data: bae's own
 /// files under its app directory, its installation's stores and keychain, and
 /// what the in-memory storage its libraries sync with holds
-/// (`BridgeHost::copy_test_state`).
+/// (`BridgeHost::copy_test_state`). It holds no Dropbox folder.
 #[derive(uniffi::Object)]
 pub struct BridgeTestState {
     #[cfg(bae_phone)]
@@ -27,6 +27,11 @@ impl BridgeHost {
     pub async fn copy_test_state(self: Arc<Self>) -> Result<Arc<BridgeTestState>, BridgeError> {
         #[cfg(bae_phone)]
         {
+            if self.dropbox_device.get().is_some() {
+                return Err(BridgeError::internal(
+                    "a test state holds no Dropbox folder, and this host signs in to one",
+                ));
+            }
             self.operations
                 .clone()
                 .run("BridgeHost.copy_test_state", move || async move {

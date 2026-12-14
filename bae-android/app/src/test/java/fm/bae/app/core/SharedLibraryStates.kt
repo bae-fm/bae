@@ -2,7 +2,10 @@ package fm.bae.app.core
 
 import android.content.Context
 import fm.bae.app.SharedLibraryState
+import fm.bae.app.TestDropbox
+import fm.bae.app.TestStorage
 import fm.bae.app.createRunLibrary
+import fm.bae.app.createRunLibraryOnDropbox
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.runFixture
 import org.junit.Assert.assertEquals
@@ -17,6 +20,7 @@ import uniffi.bae_bridge.configureDiagnostics
 import uniffi.bae_bridge.initAppOnFixture
 import uniffi.bae_bridge_settings.BridgeAdminChangePlace
 import uniffi.bae_bridge_settings.BridgeAdminChangeState
+import uniffi.bae_bridge_settings.BridgeInviteAccess
 import uniffi.bae_bridge_settings.BridgeMemberRole
 import java.io.File
 import java.nio.file.Files
@@ -24,7 +28,8 @@ import java.nio.file.Files
 /**
  * The [SharedLibraryState]s of this test process. The first test that starts in a state builds it, on a device of its
  * own, and every test that starts in it, the first included, starts from a copy of it: Robolectric gives each test a
- * new app, and Bazel runs each test class in a process of its own.
+ * new app, and Bazel runs each test class in a process of its own. A state on a Dropbox folder has no copy, so each
+ * test builds its own ([buildOnDropbox]).
  */
 internal object SharedLibraryStates {
     private val built = mutableMapOf<SharedLibraryState, BridgeTestState>()
@@ -55,28 +60,7 @@ internal object SharedLibraryStates {
             try {
                 BridgeHost(diagnostics, BridgeAppDir(File(folder, "home").absolutePath), AudioFocus(context)).use { host ->
                     val libraryId = waiting { createRunLibrary(host) }
-                    val fixture = File(folder, "library.json").apply { writeText(runFixture().toString()) }
-                    val handle =
-                        initAppOnFixture(libraryId, false, fixture.absolutePath, host, BridgeLibraryOpening(host))
-                    try {
-                        awaitSync(handle)
-                        when (state) {
-                            SharedLibraryState.RunLibrary -> {
-                                Unit
-                            }
-
-                            is SharedLibraryState.WithSecondPerson -> {
-                                withJoiningDevice(diagnostics, folder) { addPerson(handle, it, state.role) }
-                            }
-
-                            SharedLibraryState.WithSecondDevice -> {
-                                withJoiningDevice(diagnostics, folder) { addOwnDevice(handle, it) }
-                            }
-                        }
-                    } finally {
-                        handle.closeLibrary(null)
-                        handle.close()
-                    }
+                    buildOn(host, diagnostics, folder, libraryId, state, TestStorage.S3)
                     waiting { host.copyTestState() }
                 }
             } finally {
@@ -87,11 +71,55 @@ internal object SharedLibraryStates {
         return built
     }
 
-    private fun withJoiningDevice(
+    /**
+     * Builds [state] on [host], the app's own, which holds no library yet, with its storage on [dropbox]: a state on
+     * a Dropbox folder has no copy.
+     */
+    fun buildOnDropbox(
+        context: Context,
+        host: BridgeHost,
+        diagnostics: BridgeDiagnostics,
+        state: SharedLibraryState,
+        dropbox: TestDropbox,
+    ) {
+        val storage = TestStorage.Dropbox(dropbox)
+        val folder = File(context.cacheDir, "dropbox-state").apply { mkdirs() }
+        val libraryId = waiting { createRunLibraryOnDropbox(host, dropbox) }
+        buildOn(host, diagnostics, folder, libraryId, state, storage)
+    }
+
+    /** Opens the run's library [libraryId] of [host] on its fixture, syncs it, adds what [state] holds, and closes it. */
+    private fun buildOn(
+        host: BridgeHost,
         diagnostics: BridgeDiagnostics,
         folder: File,
-        add: (JoiningDevice) -> Unit,
-    ) = JoiningDevice(diagnostics, File(folder, "joining-home")).use(add)
+        libraryId: String,
+        state: SharedLibraryState,
+        storage: TestStorage,
+    ) {
+        val fixture = File(folder, "library.json").apply { writeText(runFixture().toString()) }
+        val handle = initAppOnFixture(libraryId, false, fixture.absolutePath, host, BridgeLibraryOpening(host))
+        val joining = { JoiningDevice(diagnostics, File(folder, "joining-home"), storage) }
+        try {
+            awaitSync(handle)
+            when (state) {
+                SharedLibraryState.RunLibrary -> {
+                    Unit
+                }
+
+                is SharedLibraryState.WithSecondPerson -> {
+                    joining().use { addPerson(handle, it, storage.inviteAccess, state.role) }
+                }
+
+                SharedLibraryState.WithSecondDevice -> {
+                    joining().use { addOwnDevice(handle, it) }
+                }
+            }
+        } finally {
+            handle.closeLibrary(null)
+            handle.close()
+        }
+    }
 
     /**
      * [SECOND_PERSON] joins [handle]'s library in [role] on [device], and the library has synced them. The approval's
@@ -100,10 +128,11 @@ internal object SharedLibraryStates {
     private fun addPerson(
         handle: AppHandle,
         device: JoiningDevice,
+        access: BridgeInviteAccess,
         role: BridgeMemberRole,
     ) {
         val settings = handle.settings()
-        val join = device.askToJoin(inviteCodeOf(settings, role))
+        val join = device.askToJoin(inviteCodeOf(settings, role, access))
         answerJoinRequest(settings, handle.sync()) { settings.approveJoinRequest(it) }
         device.finishJoining(join)
         awaitSync(handle)

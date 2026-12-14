@@ -21,6 +21,7 @@ import uniffi.bae_bridge_settings.BridgeSavePreset
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /**
  * A device with no join or restore under way and no restore codes saved on
@@ -154,6 +155,15 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
 
     override suspend fun restoreTestState(state: BridgeTestState) {
         unfaked("restoreTestState")
+    }
+
+    override fun useTestDropbox(
+        tokenEndpoint: String,
+        account: String?,
+    ): BridgeStorageLocation = unfaked("useTestDropbox")
+
+    override fun setTestDropboxOnline(online: Boolean) {
+        unfaked("setTestDropboxOnline")
     }
 
     override suspend fun resumeJoin(

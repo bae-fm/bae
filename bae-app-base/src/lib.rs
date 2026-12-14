@@ -12,6 +12,8 @@ pub mod library_name;
 mod library_standing;
 mod local_lifecycle;
 pub mod manager;
+#[cfg(any(test, bae_phone))]
+mod memory_dropbox;
 #[cfg(feature = "memory-storage")]
 mod memory_storage;
 mod open_library;
@@ -38,6 +40,8 @@ pub use closing_step::ClosingStep;
 #[cfg(any(test, bae_phone))]
 pub use device_copy::{DeviceCopy, DeviceCopyError};
 pub use library_standing::{closed_library_standing, LibraryStanding, StandingState};
+#[cfg(any(test, bae_phone))]
+pub use memory_dropbox::{MemoryDropbox, MemoryDropboxDevice};
 
 pub use bae_store::StorageSetupSteps;
 pub use local_lifecycle::{

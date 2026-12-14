@@ -72,11 +72,18 @@ class TestCatalogs(
         }
     }
 
-    /** The path and query of the request [input] carries, whose head is read whole before it is answered. */
+    /** The path and query of the request [input] carries, which is read whole before it is answered. */
     private fun requestTarget(input: InputStream): String {
         val reader = input.bufferedReader(Charsets.ISO_8859_1)
         val requestLine = checkNotNull(reader.readLine()) { "a request with no request line" }
-        while (!reader.readLine().isNullOrEmpty()) Unit
+        var length = 0
+        while (true) {
+            val header = reader.readLine()
+            if (header.isNullOrEmpty()) break
+            if (header.startsWith("content-length:", ignoreCase = true)) length = header.substringAfter(':').trim().toInt()
+        }
+        // A body left unread would reset the connection as it closes, losing the answer. Each byte is one char.
+        repeat(length) { reader.read() }
         return requestLine.split(" ")[1]
     }
 
