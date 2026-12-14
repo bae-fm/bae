@@ -13,10 +13,6 @@ internal const val RUNS_FOR_EACH_ANSWER = "the page reads the answers of its rea
 /** Why a composable with two forms of one name may run for both. */
 internal const val TWO_FORMS = "the composable has two forms under one name, one calling the other, and both count"
 
-/** Why what shows playback may run once for each state. */
-internal const val VARIES_WITH_THE_FRAMES =
-    "playback sends its loading and playing states on its own time; the count when each state takes a frame of its own"
-
 /** Why the grid's cards may run again as their order changes. */
 internal const val ANOTHER_ALBUM_AT_EACH_PLACE = "the new order puts another album in each card's place"
 
@@ -98,10 +94,6 @@ internal const val FLING_FRAMES = "the swipe scrolls over several frames, and ea
 
 /** Why a page's reads may each lay out in a frame. */
 internal const val EACH_ANSWER_A_FRAME = "each of the page's reads answers on its own, and each answer lays out in a frame"
-
-/** Why playing from a menu may lay out in more frames. */
-internal const val MENU_THEN_PLAYBACK_STATES =
-    "the menu closes, and the now-playing bar lays out as each of playback's states arrives"
 
 /** Why adding to the queue from a menu may lay out in more frames. */
 internal const val MENU_THEN_SNACKBAR = "the menu closes over two frames, and then the snackbar shows"

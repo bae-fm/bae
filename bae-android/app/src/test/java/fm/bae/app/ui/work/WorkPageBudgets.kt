@@ -63,13 +63,6 @@ internal object WorkPageBudgets {
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("TrackCreditsSheet", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_WORK_PART, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AndroidIconButton", Interaction.PLAY_RECORDING, Work.COMPOSITIONS, 10, TWO_FORMS),
-            WorkBudgets.Exception("AndroidPlayPause", Interaction.PLAY_RECORDING, Work.COMPOSITIONS, 2, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidSeekBar", Interaction.PLAY_RECORDING, Work.COMPOSITIONS, 2, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidSeekBarContainer", Interaction.PLAY_RECORDING, Work.COMPOSITIONS, 2, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidTrackRow", Interaction.PLAY_RECORDING, Work.COMPOSITIONS, 4, MEASURED),
-            WorkBudgets.Exception("AndroidTransport", Interaction.PLAY_RECORDING, Work.COMPOSITIONS, 2, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("NowPlayingTransportButtons", Interaction.PLAY_RECORDING, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("WorkDetailContent", Interaction.SCROLL_WORK, Work.PLACEMENTS, 14, PLACED_TWICE_AS_SWIPE_STARTS),
         )
 
@@ -78,7 +71,6 @@ internal object WorkPageBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_ADD_RECORDING_TO_PLAYLIST, 37, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_CREDITS, 36, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_MENU, 2, MEASURED),
-            WorkBudgets.FrameException(Interaction.PLAY_RECORDING, 6, MENU_THEN_PLAYBACK_STATES),
             WorkBudgets.FrameException(Interaction.PLAY_RECORDING_NEXT, 5, MENU_THEN_SNACKBAR),
             WorkBudgets.FrameException(Interaction.QUEUE_RECORDING, 5, MENU_THEN_SNACKBAR),
             WorkBudgets.FrameException(Interaction.SCROLL_WORK, 13, FLING_FRAMES),

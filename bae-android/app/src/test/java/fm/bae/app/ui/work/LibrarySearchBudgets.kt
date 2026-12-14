@@ -44,28 +44,6 @@ internal object LibrarySearchBudgets {
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_SEARCH_TRACK, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_SEARCH_TRACK, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
             WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_SEARCH_WORK, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("AndroidIconButton", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 10, TWO_FORMS),
-            WorkBudgets.Exception("AndroidNowPlayingBar", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 2, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception(
-                "AndroidNowPlayingBarContainer",
-                Interaction.PLAY_SEARCH_TRACK,
-                Work.COMPOSITIONS,
-                2,
-                VARIES_WITH_THE_FRAMES,
-            ),
-            WorkBudgets.Exception("AndroidNowPlayingTrack", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 2, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidPlayPause", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 3, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidSeekBar", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 3, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidSeekBarContainer", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 3, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidTrackRow", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 6, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception("AndroidTransport", Interaction.PLAY_SEARCH_TRACK, Work.COMPOSITIONS, 3, VARIES_WITH_THE_FRAMES),
-            WorkBudgets.Exception(
-                "NowPlayingTransportButtons",
-                Interaction.PLAY_SEARCH_TRACK,
-                Work.COMPOSITIONS,
-                3,
-                VARIES_WITH_THE_FRAMES,
-            ),
             WorkBudgets.Exception("SearchResultsScreen", Interaction.TYPE_SEARCH, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception(
                 "SearchResultsScreen",
@@ -79,6 +57,5 @@ internal object LibrarySearchBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.OPEN_SEARCH_TRACK_MENU, 2, MEASURED),
-            WorkBudgets.FrameException(Interaction.PLAY_SEARCH_TRACK, 6, VARIES_WITH_THE_FRAMES),
         )
 }

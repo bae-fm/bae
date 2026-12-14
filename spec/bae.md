@@ -8098,6 +8098,12 @@ tests' budget table names each exception to a default: the composable or the
 window, the interaction, the number and the reason, which says what the app's
 code does that takes more work.
 
+An interaction that starts playback has no budget: its test checks what the
+screen shows and no counts. Playback writes that the track loads and then that
+it plays, and whether core reads the library between those two writes depends
+on the machine, so the work the same play takes differs from one run to the
+next.
+
 ### 11.5 What the Android app waits for
 
 A debug build of the Android app counts what it waits for core to answer: each

@@ -80,11 +80,17 @@ internal fun InAppRule.counting(interaction: () -> Unit): WorkCounter {
     return counter
 }
 
-/** Fails with each composable and View class that did more work in [interaction] than its budget allows. */
+/**
+ * Fails with each composable and View class that did more work in [interaction] than its budget allows; checks nothing
+ * for an interaction that counts no work ([Interaction.countsWork]).
+ */
 internal fun assertWithinBudget(
     interaction: Interaction,
     counter: WorkCounter,
-) = assertEquals(emptyList<String>(), WorkBudgets.overBudget(interaction, counter))
+) {
+    if (!interaction.countsWork) return
+    assertEquals(emptyList<String>(), WorkBudgets.overBudget(interaction, counter))
+}
 
 /** Opens the Library page of Settings, and waits for the app to settle. */
 internal fun InAppRule.openLibrarySettings() {
