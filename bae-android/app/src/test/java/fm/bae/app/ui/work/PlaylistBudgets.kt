@@ -33,7 +33,6 @@ internal object PlaylistBudgets {
             WorkBudgets.Exception("AndroidNowPlayingTrack", Interaction.PLAY_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidSeekBar", Interaction.PLAY_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidSeekBarContainer", Interaction.PLAY_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("NowPlayingTransportButtons", Interaction.PLAY_PLAYLIST, Work.COMPOSITIONS, 1, MEASURED),
             WorkBudgets.Exception("PlaylistEntry", Interaction.PLAY_PLAYLIST, Work.COMPOSITIONS, 6, MEASURED),
             WorkBudgets.Exception("AndroidIconButton", Interaction.PLAY_PLAYLIST_ENTRY, Work.COMPOSITIONS, 10, MEASURED),
             WorkBudgets.Exception("AndroidNowPlayingBar", Interaction.PLAY_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MEASURED),
