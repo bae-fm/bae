@@ -1,5 +1,5 @@
 {
-  "checksum": "fd3df5210e7f7d8c4f5f47baa22de31da87112f86bcce8f3d044080ec825eab4",
+  "checksum": "ee7b068e9cd764b5f2db2526cba5b9f8050b29b15f73ad2bd47f21895a5b2f7c",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -7048,7 +7048,6 @@
         },
         "edition": "2021"
       },
-      "disable_pipelining": true,
       "library_target_name": "coven_sync",
       "license": "Apache-2.0",
       "license_ids": [
