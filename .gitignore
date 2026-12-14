@@ -10,7 +10,6 @@
 # Rust build artifacts. No trailing slash: a checkout may link these paths to
 # folders elsewhere.
 /target
-/target-ra
 target-macos
 target-ios
 target-android
