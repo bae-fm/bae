@@ -2,26 +2,25 @@
 # Runs the iOS app's tests: with no names and no `--bundle`, every test of the
 # hosted tests (baeAppTests), which run inside the started app on the library
 # their bundle carries, of the UI tests (baeUITests), which launch the app as it
-# ships, and of BaeKit's view tests (baeKitTests), which launch no app, all on
-# an iOS simulator. With names, only the named Swift test types
-# (`Type` or `Type/test`) of one bundle, baeUITests unless `--bundle` names
-# another. Fails when a name ran no tests: xcodebuild passes a filter that
-# matches nothing, such as a file name.
+# ships, and of BaeKit's view tests (baeKitTests), which launch no app. The
+# hosted tests run on this Mac and the others on an iOS simulator. With names,
+# only the named Swift test types (`Type` or `Type/test`) of one bundle,
+# baeUITests unless `--bundle` names another. Fails when a name ran no tests:
+# xcodebuild passes a filter that matches nothing, such as a file name.
 #
-# `--bundle baeAppTests` runs the hosted tests in the iPhone app on this Mac
-# ("My Mac (Designed for iPad)"), with no simulator: a hosted test takes tens to
-# hundreds of milliseconds there, against seconds in the simulator, and the run
-# boots no device. The build signs the app with the developer team that
-# bae-macos/bae/Signing.local.xcconfig names, since this Mac installs no
-# unsigned iOS app, and with no entitlements, since the team's wildcard profile
-# signs no iCloud container and a hosted test's launch keeps its keys in an
-# in-memory keychain. A run of every test runs the hosted tests in the
-# simulator, so it also runs on a Mac with no such team.
+# The hosted tests run only in the iPhone app on this Mac ("My Mac (Designed for
+# iPad)"), with no simulator: a hosted test takes tens to hundreds of
+# milliseconds there, and the run boots no device. The build signs the app with
+# the developer team that bae-macos/bae/Signing.local.xcconfig names, since this
+# Mac installs no unsigned iOS app, and with no entitlements, since the team's
+# wildcard profile signs no iCloud container and a hosted test's launch keeps its
+# keys in an in-memory keychain. On a Mac whose checkout names no such
+# team, a run that includes the hosted tests fails.
 #
 # `--build-only` compiles the app and its tests and runs nothing: with no
-# `--bundle`, every bundle for the generic simulator destination (`.app-build`'s
-# `ios-tests` step), and with `--bundle baeAppTests` the hosted tests for this
-# Mac (its `ios-app-tests` step).
+# `--bundle`, the hosted tests for this Mac and the other bundles for the generic
+# simulator destination (`.app-build`'s `ios-tests` step), and with `--bundle
+# baeAppTests` the hosted tests alone (its `ios-app-tests` step).
 #
 # `--run-only` runs the tests a `--build-only` run already built, without
 # compiling anything, from the test plan in the products folder alone
@@ -83,19 +82,19 @@ fi
 
 # The schemes the run builds and runs: `bae` holds baeUITests and
 # baeKitTests, `baeAppTests` the hosted tests and `baeShots` the shots'.
-# Only the hosted tests named on their own run on this Mac.
-ON_MAC=false
+# The `baeAppTests` scheme runs on this Mac, and the others on a simulator.
 case "$BUNDLE_NAME" in
 "") SCHEMES=(bae baeAppTests) ;;
-baeAppTests)
-    SCHEMES=(baeAppTests)
-    ON_MAC=true
-    ;;
+baeAppTests) SCHEMES=(baeAppTests) ;;
 baeShots) SCHEMES=(baeShots) ;;
 *) SCHEMES=(bae) ;;
 esac
+ON_MAC=false
+[[ " ${SCHEMES[*]} " == *" baeAppTests "* ]] && ON_MAC=true
+ON_SIMULATOR=false
+[[ "$BUNDLE_NAME" != baeAppTests ]] && ON_SIMULATOR=true
 
-if [[ "$ACTION" != build-for-testing && "$ON_MAC" == false && -z "${BUILDS_SIMULATOR:-}" ]]; then
+if [[ "$ACTION" != build-for-testing && "$ON_SIMULATOR" == true && -z "${BUILDS_SIMULATOR:-}" ]]; then
     echo "BUILDS_SIMULATOR names no simulator: set it to the id of a booted iOS" >&2
     echo "simulator device, or run the tests with builds app-build --test." >&2
     exit 2
@@ -112,9 +111,8 @@ done
 RESULTS="$(mktemp -d)"
 trap 'rm -rf "$RESULTS"' EXIT
 
-# The iPhone app on this Mac, which needs the bridge's device slice. Every
-# other run is in the simulator, so the project's bridge step builds only that
-# slice.
+# The iPhone app on this Mac needs the bridge's device slice. A run only in the
+# simulator builds only the simulator's slice.
 if [[ "$ON_MAC" == true ]]; then
     MAC_DESTINATION='platform=macOS,arch=arm64,variant=Designed for iPad'
     SIGNING=bae-macos/bae/Signing.local.xcconfig
@@ -131,20 +129,20 @@ if [[ "$ON_MAC" == true ]]; then
     printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
         '<plist version="1.0"><dict/></plist>' > "$ENTITLEMENTS"
-    BUILD_ARGS=(
+    MAC_BUILD_ARGS=(
         -destination "$MAC_DESTINATION" -xcconfig "$SIGNING"
         CODE_SIGN_STYLE=Automatic CODE_SIGN_ENTITLEMENTS="$ENTITLEMENTS"
         TARGETED_DEVICE_FAMILY=1 SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD=YES
     )
 else
     export BAE_IOS_SIMULATOR_ONLY=YES
-    # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
-    # generic destination builds every simulator architecture.
-    BUILD_ARGS=(
-        -destination 'generic/platform=iOS Simulator' ARCHS=arm64
-        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
-    )
 fi
+# The xcframework's simulator slice is arm64 only (build-ios.sh), and a generic
+# destination builds every simulator architecture.
+SIMULATOR_BUILD_ARGS=(
+    -destination 'generic/platform=iOS Simulator' ARCHS=arm64
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+)
 
 status=0
 if [[ "$ACTION" != test-without-building ]]; then
@@ -164,9 +162,14 @@ if [[ "$ACTION" != test-without-building ]]; then
     (cd bae-ios/bae && xcodegen)
     xcode_resolve_packages bae-ios/bae/bae.xcodeproj "$XCODE_IOS_PACKAGES"
     for scheme in "${SCHEMES[@]}"; do
+        if [[ "$scheme" == baeAppTests ]]; then
+            build_args=("${MAC_BUILD_ARGS[@]}")
+        else
+            build_args=("${SIMULATOR_BUILD_ARGS[@]}")
+        fi
         xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$scheme" -configuration Debug \
             "${XCODE_IOS_ARGS[@]}" "${XCODE_IOS_PACKAGES_ARGS[@]}" "${XCODE_INDEXED_ARGS[@]}" \
-            ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "${BUILD_ARGS[@]}" build-for-testing
+            ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "${build_args[@]}" build-for-testing
     done
     # The program that adds the run's virtual display (below), built with the
     # shots harness's display, into the products folder that the run reads.
@@ -178,17 +181,6 @@ if [[ "$ACTION" != test-without-building ]]; then
             "$HARNESS/ShotDisplaySerial.swift" "$HARNESS/NSScreen+ShotDisplayNumber.swift" \
             "$HARNESS/Wait.swift" "$HARNESS/HangGuard.swift"
     fi
-fi
-# SwiftUI builds a screen's accessibility elements, which baeAppTests read the
-# screens through, only while the device asks apps for them, as it does while
-# an assistive technology runs. No XCUITest drives the hosted run, so turn on
-# the simulator's setting for it first. Apple documents no such setting; the
-# rule against undocumented defaults (no-swizzling-or-monkeypatching) names
-# this one as its exception.
-if [[ "$ACTION" != build-for-testing && "$ON_MAC" == false && " ${SCHEMES[*]} " == *" baeAppTests "* ]]; then
-    xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
-    xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write com.apple.Accessibility \
-        ApplicationAccessibilityEnabled -bool true
 fi
 # The iPhone app on this Mac moves its window onto a virtual display that
 # bae-ios/hosted-tests-display.swift, built above, adds and keeps until this
@@ -215,7 +207,7 @@ if [[ "$ACTION" != build-for-testing ]]; then
         # plan, so it needs neither the generated project nor the bridge's
         # framework.
         bundle="$RESULTS/$scheme.xcresult"
-        if [[ "$ON_MAC" == true ]]; then
+        if [[ "$scheme" == baeAppTests ]]; then
             plan="$(xcode_ios_test_plan "$scheme" mac)"
             destination="$MAC_DESTINATION"
         else

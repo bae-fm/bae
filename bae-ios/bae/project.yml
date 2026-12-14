@@ -56,9 +56,9 @@ targets:
           # Every file the last build of the bridge read, as cargo
           # recorded it, plus the lockfile and the crates' manifests, which
           # decide what it reads.
-          # The tests and the shots run only in the simulator, and their
-          # scripts set BAE_IOS_SIMULATOR_ONLY=YES to build only that slice;
-          # a build for a device needs both.
+          # A script whose run is only in the simulator, such as the shots',
+          # sets BAE_IOS_SIMULATOR_ONLY=YES to build only that slice; a build
+          # for a device needs both.
           if [ "${BAE_IOS_SIMULATOR_ONLY:-NO}" = YES ]; then
             DEP_INFO="target-ios/aarch64-apple-ios-sim/debug/libbae_bridge.d"
             SLICES="--simulator"
@@ -394,7 +394,7 @@ schemes:
     archive:
       config: Release
   # The hosted tests' scheme, which bae-ios/test.sh runs in the iPhone app on
-  # this Mac, and in the simulator for a run of every test.
+  # this Mac.
   baeAppTests:
     build:
       targets:

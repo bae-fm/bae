@@ -8308,7 +8308,7 @@ and then reads what it did. An optimized build counts nothing.
 The iOS app's hosted tests run inside the iPhone app on a Mac ("My Mac
 (Designed for iPad)"), with no simulator, on a library that their bundle
 carries: a hosted test takes tens to hundreds of milliseconds there, and the run
-boots no device. A run of every test runs them in the simulator. A run on the Mac
+boots no device. The run
 moves the iPhone app's window onto a virtual display that the test script adds,
 so the run never shows on the person's displays. The library names its audio
 files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
