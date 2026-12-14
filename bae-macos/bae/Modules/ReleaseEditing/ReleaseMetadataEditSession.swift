@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import MacComponents
 import MacServices
 import Observation
@@ -157,8 +158,9 @@ public final class ReleaseMetadataEditSession {
     private var following: ReleaseEditFollowing?
     private var operationTask: Task<Void, Never>?
     private var operationSerial = 0
-    /// The last change made to the form; the next waits for it.
-    private var lastChange: Task<Void, Never>?
+    /// The changes made to the form, which takes them in the order they were
+    /// made.
+    private let changes = SerialTasks()
 
     public init(
         releaseId: String,
@@ -361,26 +363,23 @@ public final class ReleaseMetadataEditSession {
     private func serially<Value: Sendable>(
         _ step: @escaping @MainActor () async throws -> Value
     ) async throws -> Value {
-        let previous = lastChange
-        let task = Task { @MainActor [form] in
-            await previous?.value
-            try Task.checkCancellation()
-            do {
-                let value = try await step()
-                self.facts = await form.facts()
-                return value
+        let task = changes.enqueue {
+            [self, form] () async -> Result<Value, any Error> in
+            guard !Task.isCancelled else {
+                return .failure(CancellationError())
             }
-            catch {
-                self.facts = await form.facts()
-                throw error
-            }
+            let outcome: Result<Value, any Error>
+            do { outcome = .success(try await step()) }
+            catch { outcome = .failure(error) }
+            facts = await form.facts()
+            return outcome
         }
-        lastChange = Task { _ = await task.result }
-        return try await withTaskCancellationHandler {
-            try await task.value
+        let outcome = await withTaskCancellationHandler {
+            await task.value
         } onCancel: {
             task.cancel()
         }
+        return try outcome.get()
     }
 
     private func begin(_ next: Operation) -> Int {
