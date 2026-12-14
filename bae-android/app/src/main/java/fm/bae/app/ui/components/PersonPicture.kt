@@ -9,24 +9,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_shared.BridgeImageRef
 
-/** A person's round picture, or an empty round tile for a person with none. */
+/** A person's round picture, or for a person with none an empty round tile filled with [emptyFill]. */
 @Composable
 fun PersonPicture(
     picture: BridgeImageRef?,
     size: Dp,
     modifier: Modifier = Modifier,
+    emptyFill: Color = BaeTheme.surfaces.missingArt,
 ) {
     if (picture == null) {
         Box(
             modifier
                 .size(size)
                 .clip(CircleShape)
-                .background(BaeTheme.surfaces.missingArt)
+                .background(emptyFill)
                 .countsLayout("PersonPicture"),
         )
     } else {
