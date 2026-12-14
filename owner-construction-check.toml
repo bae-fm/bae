@@ -788,9 +788,10 @@ task_types = [
     "BridgeHost::new",
     "BridgeHost::start",
     "BridgeHost::with_test_keyring",
-    # Both test-keyring constructors, the desktop's and a phone's, start
-    # their host through it.
+    # Both test-keyring constructors, the desktop's and a phone's, and the
+    # second device's start their host through it.
     "BridgeHost::start_with_test_keyring",
+    "BridgeHost::with_memory_storage",
     "BridgeHost::set_oauth_presenter",
     "start_handle",
     # The app opens a library through these, which hand it the handle the
@@ -824,6 +825,7 @@ task_types = [
 "bae-bridge/src/init.rs" = [
     "BridgeDiagnostics::core",
     "BridgeDiagnostics::sources",
+    "BridgeDiagnostics::over",
     "configure_diagnostics",
 ]
 # A library just set up opens.
@@ -974,6 +976,10 @@ task_types = [
 "bae-bridge-people/src/app_services.rs" = ["PeopleServices::new"]
 "bae-bridge-settings/src/app_services.rs" = ["SettingsServices::new"]
 "bae-bridge-transfers/src/app_services.rs" = ["TransfersServices::new"]
+"bae-app-base/src/memory_storage.rs" = [
+    "MemoryStorage::of_build",
+    "MemoryStorage::of_every_library",
+]
 "bae-audio/src/encode.rs" = [
     "StreamingEncoder::new",
     "StreamingEncoder::seekable",
