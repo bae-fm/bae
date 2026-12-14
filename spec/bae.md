@@ -6237,8 +6237,12 @@ screen without resetting, by *Cancel* on a Mac, Back on Android or a swipe
 from the screen's leading edge on iOS, returns to
 the open library, to the Mac's library list, or on a phone with no library
 open, to onboarding. A reset that fails returns to that screen saying
-"Could not reset from cloud", with *Retry*, which resets again without the
-warning the person already accepted.
+"Could not reset from cloud", with *Retry* when its category offers one (§9.6),
+which resets again without the warning the person already accepted. A reset
+fails as a busy database when another handle holds the library's copy, and as a
+local file (G.1) when the file system refuses a change to the library's files,
+such as while another process holds a file. Each cause can go away, so bae
+offers *Retry* for both. A restore and a join class these failures the same way.
 
 **A copy behind another installation resets at once.** When sync stops with
 coven's reason *Device ID in use* (this copy found another installation of
@@ -6255,9 +6259,9 @@ not synced." when N is above zero, then "bae did not keep M files that had not
 uploaded." when M is above zero, each with its own plural forms in every
 language. The counts are the edits and files coven's sync state says this
 copy had not sent, and with none unsent the app shows no notice. A reset
-that fails shows "Could not reset from cloud" with *Retry*, which resets
-again: a phone shows it on the screen that offers Reset from cloud, and a Mac
-on its welcome screen. When
+that fails shows "Could not reset from cloud", with *Retry*, which resets
+again, when its category offers one: a phone shows it on the screen that offers
+Reset from cloud, and a Mac on its welcome screen. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.

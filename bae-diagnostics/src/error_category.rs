@@ -382,11 +382,51 @@ pub fn bootstrap_category(error: &coven::BootstrapError) -> C {
         E::Directory(coven::BootstrapDirectoryError::Settings { store, .. }) => {
             C::UnfinishedInstallationUnreadable { library_id: store.to_string() }
         }
+        // Another handle holds the store, until it closes it.
+        E::Directory(coven::BootstrapDirectoryError::Lock(coven::StoreLockError::AlreadyOpen(
+            _,
+        ))) => C::DatabaseBusy,
+        E::Directory(
+            coven::BootstrapDirectoryError::File(error)
+            | coven::BootstrapDirectoryError::Lock(coven::StoreLockError::File(error)),
+        ) => file_change_category(error),
+        E::Directory(coven::BootstrapDirectoryError::Create(error)) => {
+            store_directory_category(error)
+        }
         E::Cancelled | E::Directory(_) => C::Internal,
         // The runtime is shutting down under the work: the process is
         // ending it, which no line the person reads can help with. A panic
         // in coven's work is a bug the person can only report.
         E::Shutdown(_) | E::Bug(_) => C::Internal,
+    }
+}
+
+/// Making or swapping a store's directory while it loads from storage failed.
+#[deny(clippy::wildcard_enum_match_arm)]
+fn store_directory_category(error: &coven::DirectoryCreationError) -> C {
+    use coven::DirectoryCreationError as E;
+    match error {
+        E::File(error) | E::Settings(coven::SettingsError::File(error)) => {
+            file_change_category(error)
+        }
+        E::Rollback { operation, .. } => store_directory_category(operation),
+        E::AlreadyExists(_) | E::Settings(_) | E::Published { .. } => C::Internal,
+    }
+}
+
+/// A file operation on a store's directory failed. What makes the file system
+/// refuse one, such as another process holding the file, can go away.
+#[deny(clippy::wildcard_enum_match_arm)]
+fn file_change_category(error: &coven::FileError) -> C {
+    use coven::FileError as E;
+    match error {
+        E::Io { .. } | E::HeldOpen { .. } | E::AfterReplace { .. } | E::AfterRemove { .. } => {
+            C::Storage(coven::StorageFailure::File)
+        }
+        E::Cleanup { operation, .. } => file_change_category(operation),
+        // bae chooses no file protection class, the runtime is shutting down
+        // under the work, or the work panicked.
+        E::DeviceLocked { .. } | E::Shutdown(_) | E::Bug(_) => C::Internal,
     }
 }
 

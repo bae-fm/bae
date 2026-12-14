@@ -577,3 +577,44 @@ fn an_unreadable_unfinished_installation_names_its_library() {
         UiErrorCategory::UnfinishedInstallationUnreadable { library_id: store.to_string() }
     );
 }
+
+fn refused_file() -> coven::FileError {
+    coven::FileError::Io {
+        operation: "move installation file",
+        path: "store.db".into(),
+        source: Box::new(std::io::Error::from(std::io::ErrorKind::PermissionDenied)),
+    }
+}
+
+/// What refuses a file change while a library loads from storage, such as
+/// another process holding the file, can go away, so asking again can pass.
+#[test]
+fn a_refused_file_change_while_loading_a_library_offers_retry() {
+    use coven::BootstrapDirectoryError as D;
+    use coven::DirectoryCreationError as Create;
+    let refused = [
+        D::Create(Create::File(refused_file())),
+        D::Create(Create::Settings(coven::SettingsError::File(refused_file()))),
+        D::Create(Create::Rollback {
+            operation: Box::new(Create::File(refused_file())),
+            cleanup: std::io::ErrorKind::PermissionDenied.into(),
+        }),
+        D::File(refused_file()),
+        D::Lock(coven::StoreLockError::File(refused_file())),
+    ];
+    for directory in refused {
+        let category = bootstrap_category(&coven::BootstrapError::Directory(directory));
+        assert_eq!(category, UiErrorCategory::Storage(coven::StorageFailure::File));
+        assert!(category.retry_can_help());
+    }
+}
+
+/// A store another handle holds is busy until that handle closes it.
+#[test]
+fn loading_a_library_another_handle_holds_is_busy() {
+    let store = coven::StoreId("00000000-0000-4000-8000-000000000001".parse().unwrap());
+    let held = coven::BootstrapError::Directory(coven::BootstrapDirectoryError::Lock(
+        coven::StoreLockError::AlreadyOpen(store),
+    ));
+    assert_eq!(bootstrap_category(&held), UiErrorCategory::DatabaseBusy);
+}
