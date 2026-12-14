@@ -16,6 +16,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::SyncUpdateRequired,
         BridgeErrorCategory::Import,
         BridgeErrorCategory::ImportData,
+        BridgeErrorCategory::UnreadablePicture,
         BridgeErrorCategory::MetadataTrackCount { folder_tracks: 12, release_tracks: 10 },
         BridgeErrorCategory::TiedMediums { sides: vec![BridgeSideHeading::Disc { disc: 2 }] },
         BridgeErrorCategory::ReleaseChangedSinceOpened,
