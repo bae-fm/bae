@@ -1122,6 +1122,7 @@ task_types = [
 ]
 "bae-playback/src/device_writer.rs" = ["DeviceWriter::new"]
 "bae-playback/src/preview_player.rs" = ["PreviewPlayer::new"]
+"bae-playback/src/progress/channel.rs" = ["progress_channel"]
 "bae-playback/src/progress/handle.rs" = ["PlaybackProgressHandle::new"]
 "bae-playback/src/renderer/media_source.rs" = ["RendererMediaSource::new"]
 "bae-playback/src/renderer/picker.rs" = ["CastPicker::new"]

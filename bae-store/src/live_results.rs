@@ -20,10 +20,9 @@
 
 use coven::task::{BugSinkRef, TaskFailed};
 use std::future::Future;
-use std::sync::{Arc, Mutex};
-
 #[cfg(debug_assertions)]
-use tokio::sync::watch;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 /// What one result of a coven live query is: a value or the query's error,
 /// and for a query with a request, the request and revision it answers. This
@@ -109,7 +108,10 @@ struct Held<L: LiveQueryEvent> {
 #[derive(Clone)]
 pub struct UndeliveredChanges {
     #[cfg(debug_assertions)]
-    count: Arc<watch::Sender<usize>>,
+    count: Arc<AtomicUsize>,
+    /// Wakes a test's wait when the count reaches zero.
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    emptied: Arc<tokio::sync::Notify>,
 }
 
 impl UndeliveredChanges {
@@ -119,34 +121,43 @@ impl UndeliveredChanges {
     pub fn new() -> Self {
         Self {
             #[cfg(debug_assertions)]
-            count: Arc::new(watch::Sender::new(0)),
+            count: Arc::new(AtomicUsize::new(0)),
+            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+            emptied: Arc::default(),
         }
     }
 
     /// How many changes are on their way.
     #[cfg(debug_assertions)]
     pub fn count(&self) -> usize {
-        *self.count.borrow()
+        self.count.load(Ordering::SeqCst)
     }
 
     /// Resolves once nothing that this count holds is on its way. A test with
     /// no live query of its own waits for this before it reads a row.
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub async fn none_left(&self) {
-        self.count
-            .subscribe()
-            .wait_for(|count| *count == 0)
-            .await
-            .expect("the count this waits on keeps the sender");
+        loop {
+            // Enabled before the read, so a part that drops between the read
+            // and the wait still wakes it.
+            let mut emptied = std::pin::pin!(self.emptied.notified());
+            emptied.as_mut().enable();
+            if self.count() == 0 {
+                return;
+            }
+            emptied.await;
+        }
     }
 
     /// One change's part of the count, from now until the part drops.
     pub fn start(&self) -> Undelivered {
         #[cfg(debug_assertions)]
-        self.count.send_modify(|count| *count += 1);
+        self.count.fetch_add(1, Ordering::SeqCst);
         Undelivered {
             #[cfg(debug_assertions)]
             count: Arc::clone(&self.count),
+            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+            emptied: Arc::clone(&self.emptied),
         }
     }
 }
@@ -158,16 +169,20 @@ impl UndeliveredChanges {
 #[derive(Debug)]
 pub struct Undelivered {
     #[cfg(debug_assertions)]
-    count: Arc<watch::Sender<usize>>,
+    count: Arc<AtomicUsize>,
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    emptied: Arc<tokio::sync::Notify>,
 }
 
 impl Clone for Undelivered {
     fn clone(&self) -> Self {
         #[cfg(debug_assertions)]
-        self.count.send_modify(|count| *count += 1);
+        self.count.fetch_add(1, Ordering::SeqCst);
         Self {
             #[cfg(debug_assertions)]
             count: Arc::clone(&self.count),
+            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+            emptied: Arc::clone(&self.emptied),
         }
     }
 }
@@ -175,7 +190,11 @@ impl Clone for Undelivered {
 impl Drop for Undelivered {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
-        self.count.send_modify(|count| *count -= 1);
+        let _before = self.count.fetch_sub(1, Ordering::SeqCst);
+        #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+        if _before == 1 {
+            self.emptied.notify_waiters();
+        }
     }
 }
 
