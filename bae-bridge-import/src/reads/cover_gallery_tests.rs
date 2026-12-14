@@ -140,16 +140,8 @@ async fn a_picker_lists_embedded_pictures_and_shows_the_chosen_one() {
     assert_eq!(
         listed,
         [
-            (
-                BridgeCoverKey::Embedded { hash: front_hash },
-                BridgeCoverImageType::Front,
-                2
-            ),
-            (
-                BridgeCoverKey::Embedded { hash: back_hash.clone() },
-                BridgeCoverImageType::Back,
-                1
-            ),
+            (BridgeCoverKey::Embedded { hash: front_hash }, BridgeCoverImageType::Front, 2),
+            (BridgeCoverKey::Embedded { hash: back_hash.clone() }, BridgeCoverImageType::Back, 1),
         ]
     );
     assert_eq!(
@@ -175,8 +167,7 @@ async fn a_picker_lists_the_fetched_covers_first_and_shows_the_chosen_one() {
     let gallery = read(&store, &tagged.key, None).await;
 
     assert_eq!(gallery.fetch, BridgeCoverFetch::Linked);
-    let catalog =
-        covers(&gallery, |kind| matches!(kind, BridgeGalleryGroupKind::Catalog { .. }));
+    let catalog = covers(&gallery, |kind| matches!(kind, BridgeGalleryGroupKind::Catalog { .. }));
     assert_eq!(
         catalog.into_iter().map(|cover| cover.key).collect::<Vec<_>>(),
         [front, back].map(|url| BridgeCoverKey::Remote { url: url.to_string() })
@@ -196,10 +187,8 @@ async fn another_folder_s_scan_leaves_the_picker_s_query_unmarked() {
     let root = temp.path().join("watched");
     let shown = scanned_tagged_candidate_choosing_its_back_picture(&store, &root).await;
     let mut live = subscribe_cover_gallery(&store);
-    let asked = Some(BridgeCoverGalleryRequest {
-        candidate_key: shown.key.clone().into(),
-        focus: None,
-    });
+    let asked =
+        Some(BridgeCoverGalleryRequest { candidate_key: shown.key.clone().into(), focus: None });
     live.requests().set(asked.clone()).unwrap();
     while live.next_inline().await.expect("the query stays open").request != asked {}
 

@@ -31,8 +31,8 @@ impl CoverGallerySubscription {
                 detail: "a candidate's picker has no saved cover to focus".to_string(),
             });
         }
-        let request = candidate_key
-            .map(|candidate_key| BridgeCoverGalleryRequest { candidate_key, focus });
+        let request =
+            candidate_key.map(|candidate_key| BridgeCoverGalleryRequest { candidate_key, focus });
         self.inner.set(request).map(|_revision| ()).map_err(BridgeError::from)
     }
 }

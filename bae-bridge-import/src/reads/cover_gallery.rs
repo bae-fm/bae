@@ -269,18 +269,16 @@ fn gallery_of(
         .iter()
         .flat_map(|group| group.pictures.iter().map(move |cover| (&group.kind, cover)))
         .collect();
-    let shown =
-        GalleryShown::of(&listed, total, |cover| cover.key.clone(), focus, chosen.as_ref()).map(
-            |shown| BridgeCoverShown {
-                picture: shown.picture,
-                group: BridgeGalleryGroupKind::from_core(shown.group),
-                position: shown.position,
-                total: shown.total,
-                neighbours: shown
-                    .neighbours
-                    .map(|around| BridgeGalleryNeighbours::from_core(around, |key| key)),
-            },
-        );
+    let shown = GalleryShown::of(&listed, total, |cover| cover.key.clone(), focus, chosen.as_ref())
+        .map(|shown| BridgeCoverShown {
+            picture: shown.picture,
+            group: BridgeGalleryGroupKind::from_core(shown.group),
+            position: shown.position,
+            total: shown.total,
+            neighbours: shown
+                .neighbours
+                .map(|around| BridgeGalleryNeighbours::from_core(around, |key| key)),
+        });
     Ok(BridgeCoverGallery {
         fetch: match fetched {
             None => BridgeCoverFetch::NotFetched,
