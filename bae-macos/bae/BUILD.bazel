@@ -358,6 +358,14 @@ bae_mac_ui_test(
 # BUILDS_SHOTS_* variables with --test_env.
 bae_mac_test(
     name = "baeShots",
+    # The multicolour accent (-2), in which the controls AppKit colours take
+    # bae's own AccentColor, whatever accent the drawing Mac is set to. AppKit
+    # reads the accent only as the process starts. The value is a property list
+    # integer because a bare -2 reads as another option.
+    command_line_args = [
+        "-AppleAccentColor",
+        "<integer>-2</integer>",
+    ],
     data = [":artwork"],
     opens_windows = True,
     shots = "baeShots.CaptureSceneTests",

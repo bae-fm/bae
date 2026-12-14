@@ -8319,6 +8319,10 @@ the checks of their motion. The shots' scenes of components, in
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
 scenes show.
 
+The Mac shots launch the app with the multicolour accent of macOS, so that the
+controls macOS colours draw bae's own accent colour, whatever accent the Mac
+that draws the shots is set to.
+
 The iPhone app is split the same way, into the folders in
 `bae-ios/bae/Modules`. Each folder imports only folders above it in this list:
 
