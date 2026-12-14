@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
@@ -316,7 +317,11 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeOpeningResetting() =
         shot("android.welcome.opening.resetting") {
-            ScreenScene { InProgressScreen(AppScreen.Resetting(BridgeBootstrapStatus.Loading, loadingSteps(done = 5uL, fraction = 0.5))) }
+            ScreenScene {
+                InProgressScreen(
+                    AppScreen.Resetting(mutableStateOf(BridgeBootstrapStatus.Loading), loadingSteps(done = 5uL, fraction = 0.5)),
+                )
+            }
         }
 
     /** A reset that stopped partway: the reset's line, centred, with Finish reset from cloud. */

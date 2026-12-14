@@ -179,3 +179,8 @@ internal const val MENU_THEN_DIALOG = "the menu opens over two frames, and then 
 /** Why picking from a setting's menu takes more frames. */
 internal const val MENU_THEN_STORED_CHOICE =
     "the tap lays out the row, the menu opens and closes over several frames, and then the stored choice shows"
+
+/** Why the reset's screen may run again. */
+internal const val SPINNER_GIVES_WAY_TO_STEPS =
+    "the screen runs as the reset's steps arrive, and again as a counted step starts or ends, which swaps " +
+        "its spinner for the step's bar"

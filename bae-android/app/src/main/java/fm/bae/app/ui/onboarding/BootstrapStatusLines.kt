@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,7 +118,7 @@ fun StatusLines(status: BridgeBootstrapStatus?) {
  */
 @Composable
 fun ResettingScreen(
-    status: BridgeBootstrapStatus?,
+    status: State<BridgeBootstrapStatus?>,
     steps: LatestSource<BridgeBootstrapStep>?,
     modifier: Modifier = Modifier,
 ) {
@@ -137,7 +138,9 @@ fun ResettingScreen(
                 modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
                 onStepping = { counting = it },
             ) {
-                if (status == null) {
+                // Read here, so a new report runs only the line it changes.
+                val reported = status.value
+                if (reported == null) {
                     Text(
                         text = stringResource(R.string.loading_resetting_device),
                         style = ThemeText.body.style,
@@ -145,7 +148,7 @@ fun ResettingScreen(
                         textAlign = TextAlign.Center,
                     )
                 } else {
-                    StatusLines(status)
+                    StatusLines(reported)
                 }
             }
         }

@@ -2,6 +2,8 @@ package fm.bae.app.session
 
 import android.content.Context
 import android.os.Looper
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import fm.bae.app.BaeLogger
@@ -118,12 +120,12 @@ sealed interface AppScreen {
 
     /**
      * A device reset loading its library from storage again; [status] is
-     * where it stands, null before its first report, and [steps] the counted
-     * step it runs, which the stream hands the screen; null before the reset
-     * starts.
+     * where it stands, null before its first report, which only what shows it
+     * reads, so a new report changes no screen; and [steps] the counted step it
+     * runs, which the stream hands the screen; null before the reset starts.
      */
     data class Resetting(
-        val status: BridgeBootstrapStatus?,
+        val status: State<BridgeBootstrapStatus?>,
         val steps: LatestSource<BridgeBootstrapStep>?,
     ) : InProgress
 
@@ -709,16 +711,15 @@ object AppSessionHolder {
         reset: suspend (BridgeLibrarySetup) -> BridgeBootstrapResult,
     ): BridgeBootstrapResult? {
         val app = context.applicationContext as BaeApp
-        onScreen(AppScreen.Resetting(status = null, steps = null))
+        val status = mutableStateOf<BridgeBootstrapStatus?>(null)
+        onScreen(AppScreen.Resetting(status, steps = null))
         return try {
             LibrarySetupStatus.of(app.host, appScope, app.bugs).use { setup ->
-                onScreen(AppScreen.Resetting(status = null, steps = setup.steps))
+                onScreen(AppScreen.Resetting(status, setup.steps))
                 coroutineScope {
                     val following =
                         launch {
-                            setup.followStates { state ->
-                                onScreen(AppScreen.Resetting(state.status, setup.steps))
-                            }
+                            setup.followStates { state -> status.value = state.status }
                         }
                     try {
                         reset(setup.setup)
