@@ -25,7 +25,13 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
     private val waiting = LinkedHashSet<ReadAnswerWait>()
 
     /** The answers that have arrived and wait for their turn, by their read; null while answers are not held. */
-    private var held: MutableMap<ReadAnswerWait, CompletableDeferred<Unit>>? = null
+    private var held: MutableMap<ReadAnswerWait, HeldAnswer>? = null
+
+    /** An answer that waits for its turn, with the number of its read or call ([open]). */
+    private class HeldAnswer(
+        val opening: Long,
+        val turn: CompletableDeferred<Unit> = CompletableDeferred(),
+    )
 
     /** The thread that had the answers held, which is the app's main thread. */
     private var holder: Thread? = null
@@ -65,12 +71,12 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
      * it did. The caller calls this only once nothing else can arrive before the app takes an answer.
      */
     fun releaseAnswer(): Boolean {
-        val turn =
+        val answer =
             synchronized(this) {
-                held?.let { answers -> answers.keys.minByOrNull { it.number }?.let(answers::remove) }
+                held?.let { answers -> answers.entries.minByOrNull { it.value.opening }?.let { answers.remove(it.key) } }
             } ?: return false
         // Outside the lock: completing may run the answer's reader at once.
-        turn.complete(Unit)
+        answer.turn.complete(Unit)
         return true
     }
 
@@ -89,41 +95,31 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
                 waiting -= wait
                 held?.remove(wait)
             }
-        turn?.complete(Unit)
+        turn?.turn?.complete(Unit)
     }
 
-    /** What an answer to [wait] waits on before it is handed on; null when it need not wait. */
+    /**
+     * What an answer to [wait], of the read or call numbered [opening], waits on before it is handed on; null when it
+     * need not wait.
+     */
     @Synchronized
-    internal fun turn(wait: ReadAnswerWait): CompletableDeferred<Unit>? =
-        held?.takeIf { wait in waiting }?.getOrPut(wait) { CompletableDeferred() }
+    internal fun turn(
+        wait: ReadAnswerWait,
+        opening: Long,
+    ): CompletableDeferred<Unit>? = held?.takeIf { wait in waiting }?.getOrPut(wait) { HeldAnswer(opening) }?.turn
 }
 
 /**
  * One read's wait for its answer, which [reads] counts from [ask] until [answer]: asking again while it waits, or
  * answering when it waits for nothing, changes nothing. Any thread may call either. With no [reads], it counts nothing.
  */
-class ReadAnswerWait private constructor(
+class ReadAnswerWait internal constructor(
     private val reads: UnansweredReads?,
-    /** Where the read or call stands in the order the app opened them; null for a wait that takes no turn. */
-    private val opening: Long?,
     /** Whether this is a one-shot call's wait ([whileAnswering]) rather than a read's. */
     internal val isCall: Boolean,
 ) {
-    /** A read's wait, opened now. */
-    constructor(reads: UnansweredReads?) : this(reads, reads?.open(), isCall = false)
-
-    internal val number: Long get() = checkNotNull(opening) { "a wait that takes no turn has no number" }
-
-    /** Another wait of the same read, for a value that answers nothing this wait asks, handed on in the read's place. */
-    internal fun anotherOfTheRead() = ReadAnswerWait(reads, opening, isCall = false)
-
-    internal companion object {
-        /** A one-shot call's wait, opened now. */
-        fun ofCall(reads: UnansweredReads?) = ReadAnswerWait(reads, reads?.open(), isCall = true)
-
-        /** A wait that is only counted: its value is handed on as it arrives. */
-        fun takingNoTurn(reads: UnansweredReads?) = ReadAnswerWait(reads, opening = null, isCall = false)
-    }
+    /** A read's wait. */
+    constructor(reads: UnansweredReads?) : this(reads, isCall = false)
 
     /** Whether the read was asked and waits for its answer, which [reads] counts. */
     internal val isAsked: Boolean get() = reads?.isWaiting(this) == true
@@ -137,11 +133,12 @@ class ReadAnswerWait private constructor(
     }
 
     /**
-     * Suspends an answer that has arrived until [UnansweredReads.releaseAnswer] hands it on; returns at once while
-     * answers are not held, and for a value that answers nothing because the read waits for none.
+     * Suspends an answer that has arrived until [UnansweredReads.releaseAnswer] hands it on, in the place [opening]
+     * gives its read or call ([UnansweredReads.open]); returns at once while answers are not held, and for a value that
+     * answers nothing because the read waits for none.
      */
-    suspend fun turn() {
-        reads?.turn(this)?.await()
+    internal suspend fun turn(opening: Long) {
+        reads?.turn(this, opening)?.await()
     }
 }
 
@@ -150,10 +147,11 @@ class ReadAnswerWait private constructor(
  * count as one until it returns and has had its turn, as a read's answer has.
  */
 suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
-    val wait = ReadAnswerWait.ofCall(this)
+    val opening = this?.open() ?: 0
+    val wait = ReadAnswerWait(this, isCall = true)
     wait.ask()
     try {
-        return call().also { wait.turn() }
+        return call().also { wait.turn(opening) }
     } finally {
         wait.answer()
     }

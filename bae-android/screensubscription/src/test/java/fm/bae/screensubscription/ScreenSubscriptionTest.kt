@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -239,6 +240,30 @@ class ScreenSubscriptionTest {
             assertEquals(listOf("first changed", "second changed"), values)
         }
 
+    /** A detail page's read makes its wait when the library opens and opens its read only when the page shows. */
+    @Test
+    fun aReadStandsWhereTheAppOpenedItNotWhereItsWaitWasMade() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            reads.holdAnswers()
+            val wait = ReadAnswerWait(reads)
+            val earlierSource = Pulls<String>()
+            val laterSource = Pulls<String>()
+            val values = mutableListOf<String>()
+            ScreenSubscription(earlierSource, screenScope() + reads, values::add, {})
+            wait.ask()
+            ScreenSubscription.answering(laterSource, screenScope() + reads, wait, values::add, {})
+            runCurrent()
+
+            laterSource.deliver("opened later")
+            earlierSource.deliver("opened earlier")
+            runCurrent()
+            assertTrue(reads.releaseAnswer())
+            runCurrent()
+
+            assertEquals(listOf("opened earlier"), values)
+        }
+
     @Test
     fun aCallIsUnansweredUntilItsAnswerArrives() =
         runTest(main) {
@@ -264,7 +289,7 @@ class ScreenSubscriptionTest {
         reads.holdAnswers()
 
         var failure: Throwable? = null
-        thread { failure = runCatching { ReadAnswerWait(reads) }.exceptionOrNull() }.join()
+        thread { failure = runCatching { runBlocking { reads.whileAnswering {} } }.exceptionOrNull() }.join()
 
         assertTrue("$failure", failure is IllegalStateException)
     }

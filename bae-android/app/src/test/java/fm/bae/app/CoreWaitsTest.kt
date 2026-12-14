@@ -2,7 +2,7 @@ package fm.bae.app
 
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakePlaylists
-import fm.bae.screensubscription.ReadAnswerWait
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -133,9 +133,7 @@ class CoreWaitsTest {
             val waiting = CoreWaits(changes)
             changes.following(AppHandle(NoHandle), handle)
             waiting.reads.holdAnswers()
-            val read = ReadAnswerWait(waiting.reads)
-            read.ask()
-            val handedOn = async(start = CoroutineStart.UNDISPATCHED) { read.turn() }
+            val handedOn = async(start = CoroutineStart.UNDISPATCHED) { waiting.reads.whileAnswering {} }
 
             assertEquals("core works on something", false, waiting.releaseHeld())
             works = 0uL

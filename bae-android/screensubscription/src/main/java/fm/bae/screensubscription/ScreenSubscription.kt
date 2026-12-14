@@ -54,7 +54,7 @@ class StartedSubscription<Value>(
  * the open has every one, and held answers are handed on only once no open runs.
  */
 suspend fun <Value> PulledSubscription<Value>.start(): StartedSubscription<Value> {
-    val first = ReadAnswerWait.takingNoTurn(currentCoroutineContext()[UnansweredReads])
+    val first = ReadAnswerWait(currentCoroutineContext()[UnansweredReads])
     first.ask()
     return try {
         StartedSubscription(next(), this)
@@ -92,7 +92,7 @@ suspend fun <Value> PulledSubscription<Value>.pullEach(
  * the screen there, until [stop] or until the subscription ends. The [UnansweredReads] of [scope]
  * counts a subscription that owes its first value until that value or a failure, or until it ends,
  * and a value that answers no wait, a change, from its arrival until it is handed on. Each value
- * takes its turn ([ReadAnswerWait.turn]) before it is handed on, so while answers are held the app
+ * takes its turn in the read's place before it is handed on, so while answers are held the app
  * draws each value apart, however close together core sends them. A stream of fast values takes no
  * turn and is counted nowhere.
  */
@@ -140,14 +140,11 @@ class ScreenSubscription<Value> private constructor(
 
     private var stopped = false
 
-    /** This read's wait, whose place among the app's reads each of its changes takes its turn in. */
-    private val read: ReadAnswerWait? =
-        when (answers) {
-            Answers.Changes -> ReadAnswerWait(reads)
-            Answers.FastValues -> null
-            is Answers.FirstValue -> answers.wait
-            is Answers.Requests -> answers.wait
-        }
+    /**
+     * Where this read stands in the order the app opened its reads and calls, which its values take their turns in; a
+     * stream of fast values takes none.
+     */
+    private val opening: Long = if (answers == Answers.FastValues) 0 else reads?.open() ?: 0
 
     private val pulls: Job =
         scope
@@ -176,7 +173,7 @@ class ScreenSubscription<Value> private constructor(
 
             is Answers.FirstValue -> {
                 if (answers.wait.isAsked) {
-                    answers.wait.turn()
+                    answers.wait.turn(opening)
                     answers.wait.answer()
                 } else {
                     changeTurn()
@@ -184,17 +181,18 @@ class ScreenSubscription<Value> private constructor(
             }
 
             is Answers.Requests -> {
-                if (answers.wait.isAsked) answers.wait.turn() else changeTurn()
+                if (answers.wait.isAsked) answers.wait.turn(opening) else changeTurn()
             }
         }
     }
 
     /** Count a change until its turn comes. */
     private suspend fun changeTurn() {
-        val change = checkNotNull(read) { "a stream of fast values takes no turn" }.anotherOfTheRead()
+        // A wait of its own: a change answers nothing the read's caller asks, and one may ask while the change waits.
+        val change = ReadAnswerWait(reads)
         change.ask()
         try {
-            change.turn()
+            change.turn(opening)
         } finally {
             change.answer()
         }
