@@ -4,11 +4,8 @@ package fm.bae.app.ui.work
  * The work the Pinning screen's interactions do: an entry for each composable over its default, which the budget
  * table adds to its own.
  */
-private const val VALUE_OR_MODIFIER = "returns a value or a modifier and emits no node; it runs with each run of its caller"
-private const val INSIDE_CALLER = "has no root node that counts layout in this interaction; no reason for work over the default is known"
 private const val ROW_BEFORE_REMOVAL =
     "the queue's counts can arrive before the rows' count does, and the row being cancelled then runs once more"
-private const val MEASURED_OVER_DEFAULT = "the count measured as the interaction runs; no reason for work over the default is known"
 
 internal val pinningNoRootNode: List<WorkBudgets.NoRootNode> =
     listOf(
@@ -52,20 +49,20 @@ internal val pinningNoRootNode: List<WorkBudgets.NoRootNode> =
 
 internal val pinningExceptions: List<WorkBudgets.Exception> =
     listOf(
-        WorkBudgets.Exception("AndroidIconButton", Interaction.BACK_FROM_PINNING, Work.COMPOSITIONS, 6, MEASURED_OVER_DEFAULT),
+        WorkBudgets.Exception("AndroidIconButton", Interaction.BACK_FROM_PINNING, Work.COMPOSITIONS, 6, MEASURED),
         WorkBudgets.Exception("DownloadsBody", Interaction.CANCEL_PIN, Work.COMPOSITIONS, 2, ROW_BEFORE_REMOVAL),
-        WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("DownloadsBody", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("AndroidButton", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("AndroidPinningRow", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("DownloadRowState", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("DownloadsBody", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 5, MEASURED_OVER_DEFAULT),
-        WorkBudgets.Exception("DownloadsList", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+        WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 2, MEASURED),
+        WorkBudgets.Exception("DownloadsBody", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 4, MEASURED),
+        WorkBudgets.Exception("AndroidButton", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, MEASURED),
+        WorkBudgets.Exception("AndroidPinningRow", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, MEASURED),
+        WorkBudgets.Exception("DownloadRowState", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, MEASURED),
+        WorkBudgets.Exception("DownloadsBody", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 5, MEASURED),
+        WorkBudgets.Exception("DownloadsList", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, MEASURED),
     )
 
 internal val pinningFrameExceptions: List<WorkBudgets.FrameException> =
     listOf(
-        WorkBudgets.FrameException(Interaction.BACK_FROM_PINNING, 3, MEASURED_OVER_DEFAULT),
-        WorkBudgets.FrameException(Interaction.OPEN_PINNING, 4, MEASURED_OVER_DEFAULT),
-        WorkBudgets.FrameException(Interaction.RESUME_PINNING, 3, MEASURED_OVER_DEFAULT),
+        WorkBudgets.FrameException(Interaction.BACK_FROM_PINNING, 3, MEASURED),
+        WorkBudgets.FrameException(Interaction.OPEN_PINNING, 4, MEASURED),
+        WorkBudgets.FrameException(Interaction.RESUME_PINNING, 3, MEASURED),
     )
