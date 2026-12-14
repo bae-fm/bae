@@ -89,16 +89,6 @@ fn agreements_of(cards: &[StoredCard]) -> Result<Vec<(String, RowAgreements)>, D
     Ok(agreements)
 }
 
-/// The cards the rows of a [`super::identify_state_rows::CandidateCardRows`]
-/// read hold, which list each pressing row in the order the pane draws them:
-/// consecutive rows of one card are its sections, and consecutive rows of one
-/// section are its pressing rows.
-pub(crate) fn candidate_cards_of(
-    rows: Vec<super::identify_state_rows::CandidateCardRowsRow>,
-) -> Result<bae_identify::MatchCards, DbError> {
-    match_cards_of(rows.into_iter().map(|row| row.cards.rows))
-}
-
 /// The cards the rows of a card rows fragment hold, which list each pressing
 /// row in the order the pane draws them.
 pub(crate) fn match_cards_of(
@@ -194,7 +184,7 @@ pub(crate) fn verdict_cards_of(
 }
 
 /// What a verdict states beside its cards, as cards that list none: the state
-/// of a key shows its cards through [`candidate_cards_of`] instead.
+/// of a key shows its cards through [`super::identify_state_rows::candidate_cards_of`] instead.
 pub(crate) fn verdict_facts_of(
     facts: Option<&super::card_fragments::VerdictFacts>,
 ) -> Result<VerdictCards, DbError> {

@@ -62,7 +62,16 @@ impl ImportServices {
             crate::reads::list_status::subscribe_import_counts(self.library.store()),
         )
     }
-    delegate_sync!(import, subscribe_candidate_cards => subscribe_candidate_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_identify::MatchCards>);
+    /// The match cards of the identify state `key`'s pane shows, until the
+    /// library closes.
+    pub(crate) fn subscribe_candidate_cards(
+        &self,
+        key: &bae_import::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<bae_identify::MatchCards> {
+        self.library.import().values_until_closed(
+            crate::reads::identify_state::subscribe_shown_cards(self.library.store(), key),
+        )
+    }
     /// The head of the typed search `key` holds, until the library
     /// closes.
     pub(crate) fn subscribe_candidate_search_head(
@@ -95,7 +104,16 @@ impl ImportServices {
             crate::reads::typed_search::subscribe_search_cards(self.library.store(), key),
         )
     }
-    delegate_sync!(import, subscribe_candidate_runtime => subscribe_candidate_runtime(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView>);
+    /// The identify state `key`'s pane shows and what runs for it, until the
+    /// library closes.
+    pub(crate) fn subscribe_candidate_runtime(
+        &self,
+        key: &bae_import::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView> {
+        self.library.import().values_until_closed(
+            crate::reads::identify_state::subscribe_runtime_view(self.library.store(), key),
+        )
+    }
 
     /// Identify an existing library release after the person opens the
     /// re-identify sheet, asking about what this session's choices say.

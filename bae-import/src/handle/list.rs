@@ -220,36 +220,6 @@ impl ImportServiceHandle {
         )
     }
 
-    /// The identify state `key`'s pane shows and what is in flight for it:
-    /// the first value at once, then a value after each write that changes
-    /// it. Closing the library ends it.
-    pub fn subscribe_candidate_runtime(
-        &self,
-        key: &crate::CandidateKey,
-    ) -> bae_store::live_query::LiveValues<crate::CandidateRuntimeView> {
-        bae_store::live_query::LiveValues::new(
-            self.services.tables.subscribe_candidate_runtime(key),
-            self.services.closing.child_token(),
-            self.bugs(),
-            self.services.store.undelivered_changes(),
-        )
-    }
-
-    /// The match cards of the identify state `key`'s pane shows: the first
-    /// value at once, then a value after each write that changes them.
-    /// Closing the library ends it.
-    pub fn subscribe_candidate_cards(
-        &self,
-        key: &crate::CandidateKey,
-    ) -> bae_store::live_query::LiveValues<bae_identify::MatchCards> {
-        bae_store::live_query::LiveValues::new(
-            self.services.tables.subscribe_candidate_cards(key),
-            self.services.closing.child_token(),
-            self.bugs(),
-            self.services.store.undelivered_changes(),
-        )
-    }
-
     /// One candidate as the pane reads it, once, with its standing among
     /// the candidates.
     #[cfg(any(test, feature = "test-utils"))]

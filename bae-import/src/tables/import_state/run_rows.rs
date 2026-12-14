@@ -377,23 +377,6 @@ impl ImportTables {
             .await
     }
 
-    /// The identify state `key`'s pane shows and what is running for it,
-    /// live: a value as each write of its standing, runs or stored verdict
-    /// leaves it.
-    pub(crate) fn subscribe_candidate_runtime(
-        &self,
-        key: &CandidateKey,
-    ) -> coven::LiveQuery<crate::CandidateRuntimeView, bae_store::DbError> {
-        self.store
-            .subscribe(super::identify_state_rows::IdentifyStateOfParams { key: key.clone() })
-            .process(|rows| {
-                super::identify_state_rows::runtime_view_of(bae_store::exactly_one::<
-                    super::identify_state_rows::IdentifyStateOfParams,
-                    _,
-                >(rows)?)
-            })
-    }
-
     /// What is in flight for `key`, live: a value as each write of its
     /// standing or runs leaves it.
     #[cfg(test)]
@@ -406,17 +389,6 @@ impl ImportTables {
             let stored = runtime_in(rows)?;
             Ok(crate::candidate_runtime::compose(&key, &stored))
         })
-    }
-
-    /// The match cards of the identify state `key`'s pane shows, live: a
-    /// value as each write of its standing, runs or verdict leaves them.
-    pub(crate) fn subscribe_candidate_cards(
-        &self,
-        key: &CandidateKey,
-    ) -> coven::LiveQuery<bae_identify::MatchCards, bae_store::DbError> {
-        self.store
-            .subscribe(super::identify_state_rows::CandidateCardRowsParams { key: key.clone() })
-            .process(super::cards_read::candidate_cards_of)
     }
 
     /// Start `run` from `key`'s wait for `files`, with `state` as the first

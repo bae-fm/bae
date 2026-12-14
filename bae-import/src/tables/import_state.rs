@@ -56,7 +56,7 @@ mod draft_values;
 pub(super) mod failure_rows;
 pub(crate) mod file_decision_rows;
 pub mod fragments;
-mod identify_state_rows;
+pub mod identify_state_rows;
 mod import_commit;
 mod layout;
 mod ledger_rows;
