@@ -2,12 +2,6 @@ package fm.bae.app.ui.work
 
 /** The work budgets of the composers list and a composer's Works section: each interaction's measured counts. */
 internal object ComposerBudgets {
-    private const val EMITS_NO_NODE = "emits no node that laid out in this interaction; the count measured as it ran"
-    private const val MEASURED = "the count measured in this interaction; no reason for work over the default is known"
-    private const val RUNS_FOR_EACH_WORK_READ = "the page reads the answers of its five reads itself, so it runs again for each answer"
-    private const val RUNS_FOR_EACH_PERSON_READ =
-        "the page reads its sections, its text and each section's rows itself, so it runs again for each answer"
-
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
             WorkBudgets.NoRootNode("AndroidMenu", Interaction.OPEN_COMPOSER, 1, EMITS_NO_NODE),
@@ -69,7 +63,7 @@ internal object ComposerBudgets {
             WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_PART_FROM_PERSON, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidLibraryRow", Interaction.OPEN_PART_FROM_PERSON, Work.COMPOSITIONS, 10, MEASURED),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.OPEN_PART_FROM_PERSON, Work.COMPOSITIONS, 6, MEASURED),
-            WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_PART_FROM_PERSON, Work.COMPOSITIONS, 6, RUNS_FOR_EACH_WORK_READ),
+            WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_PART_FROM_PERSON, Work.COMPOSITIONS, 6, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_WORKS_SECTION, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidLibraryRow", Interaction.OPEN_WORKS_SECTION, Work.COMPOSITIONS, 16, MEASURED),
         )

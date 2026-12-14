@@ -5,9 +5,6 @@ package fm.bae.app.ui.work
  * person's menu in the library's header: each interaction's measured counts.
  */
 internal object PersonPageBudgets {
-    private const val RUNS_FOR_EACH_PERSON_READ =
-        "the page reads its sections, its text and each section's rows itself, so it runs again for each answer"
-
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
             WorkBudgets.NoRootNode("AndroidMenu", Interaction.OPEN_ARTIST, 1, EMITS_NO_NODE),

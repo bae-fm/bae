@@ -2,12 +2,6 @@ package fm.bae.app.ui.work
 
 /** The work budgets of a work's page and its recordings' menu: each interaction's measured counts. */
 internal object WorkPageBudgets {
-    private const val EMITS_NO_NODE = "emits no node that laid out in this interaction; the count measured as it ran"
-    private const val MEASURED = "the count measured in this interaction; no reason for work over the default is known"
-    private const val RUNS_FOR_EACH_PERSON_READ =
-        "the page reads its sections, its text and each section's rows itself, so it runs again for each answer"
-    private const val RUNS_FOR_EACH_PAGE_READ = "the page reads the answers of its reads itself, so it runs again for each answer"
-
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
             WorkBudgets.NoRootNode("AndroidMenu", Interaction.CLOSE_WORK, 2, EMITS_NO_NODE),
@@ -232,16 +226,16 @@ internal object WorkPageBudgets {
             WorkBudgets.Exception("CoverTile", Interaction.OPEN_WORK_PART, Work.COMPOSITIONS, 17, MEASURED),
             WorkBudgets.Exception("SlotContent", Interaction.OPEN_WORK_PART, Work.COMPOSITIONS, 17, MEASURED),
             WorkBudgets.Exception("AlbumBarActions", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
+            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AlbumOptionsMenu", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
+            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 4, MEASURED),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 12, MEASURED),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AlbumBarActions", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
+            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AlbumOptionsMenu", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
+            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 4, MEASURED),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 12, MEASURED),
             WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, MEASURED),
@@ -260,9 +254,9 @@ internal object WorkPageBudgets {
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("TrackCreditsSheet", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AlbumBarActions", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
+            WorkBudgets.Exception("AlbumDetailScreen", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AlbumOptionsMenu", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumPageBody", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
+            WorkBudgets.Exception("AlbumPageBody", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AndroidIconButton", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 4, MEASURED),
             WorkBudgets.Exception("AndroidMenu", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 7, MEASURED),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 12, MEASURED),
