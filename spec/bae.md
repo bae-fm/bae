@@ -8062,7 +8062,7 @@ root node ends that node's modifier chain with a modifier that counts the
 layout questions, and a composable that emits no node of its own, or several,
 counts its composition runs alone. A commit hook refuses a composable, a View
 class or a position callback of the Android app that does not count its work,
-and a release build counts nothing.
+and an optimized build counts nothing.
 
 A test also reads each name's instances: the distinct nodes or Views that did
 layout work under it. An interaction test fails when a composable or View class
@@ -8125,7 +8125,8 @@ test also waits for a sync pass to end and for the app to show that nothing
 syncs. The test counts the app settled once nothing waits for core and the
 test's own idle wait finds nothing to compose, lay out or animate. A motion
 that repeats while it shows, such as the spinner, a looping drawing or a
-playing seek bar, never keeps the test waiting. A release build counts nothing.
+playing seek bar, never keeps the test waiting. An optimized build counts
+nothing.
 
 ### 11.6 Counted SwiftUI work
 
@@ -8141,7 +8142,7 @@ the modifier would hide, such as a form's section header or a grid's row,
 counts its body runs alone, and so does a view where the modifier would change
 what the window builds, such as the root of a view that AppKit or UIKit hosts.
 A commit hook refuses a view of the Mac app, the iOS app or BaeKit that does
-not count its work, and a release build counts nothing.
+not count its work, and an optimized build counts nothing.
 
 A test also reads, for each view type, how many of its instances ran their
 body and how many views of its bodies SwiftUI laid out, and the turns of the
@@ -8195,15 +8196,16 @@ interaction did. The app announces an event of a change's end only where the set
 cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the signal
 waits out. The app also announces the start of the side pane's spring, which the
-test's recorder times against the grid's springs. A release build counts nothing.
+test's recorder times against the grid's springs. An optimized build counts
+nothing.
 
 A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
 an end runs (the Core Animation animations of the windows' layers, which
 include UIKit's, and every SwiftUI animation), no read is unanswered, and core
 has delivered every change of the library's live queries. A hosted test performs an
-interaction and waits for the app to settle, and then reads what it did. A
-release build counts nothing.
+interaction and waits for the app to settle, and then reads what it did. An
+optimized build counts nothing.
 
 ### 11.8 The iOS app's hosted tests
 
