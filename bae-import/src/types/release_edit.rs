@@ -184,7 +184,9 @@ pub struct ReleaseEditSeed {
     pub display: crate::ReleaseEditDisplayContext,
     /// The sheet places a person can restore before saving.
     pub sheet_places: std::collections::BTreeMap<String, bae_types::mediums::MediumSide>,
-    pub album: DraftAlbum,
+    /// The album the release is in.
+    pub album_id: String,
+    pub album_line: AlbumLine,
 }
 
 /// What applying a catalog release in a release editor read: every value,

@@ -102,8 +102,7 @@ impl LibraryManager {
         Ok(self.records.get_files_for_release(release_id).await?)
     }
 
-    /// Test-only: the album a release is a release of, as the apps' service
-    /// reads it.
+    /// Test-only: the album a release is a release of.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn get_album_id_for_release(&self, release_id: &str) -> Result<String, LibraryError> {
         self.records

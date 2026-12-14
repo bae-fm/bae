@@ -46,7 +46,11 @@ async fn a_release_edit_form_names_the_album_its_save_files_under() {
     };
 
     let form = editor.open_release_edit(&release.id).await.unwrap();
-    assert_eq!(form.opened.album, named(&own));
+    assert_eq!(form.opened.album_id, own.id);
+    assert_eq!(
+        form.opened.album_line,
+        bae_import::AlbumLine::TitleAlone { title: own.title.clone() }
+    );
     let apply = |form, link| async move {
         editor
             .apply_release_edit_catalog(
@@ -142,13 +146,14 @@ async fn a_picked_new_album_files_the_release_under_a_fresh_album() {
     form.edit.set_album_people(vec![bae_import::Credited::plain(
         bae_import::PersonAssignment::named("Artist Name"),
     )]);
-    editor
+    let saved = editor
         .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
         .await
         .unwrap();
 
     let filed = manager.records.find_album_id_for_release(&release.id).await.unwrap().unwrap();
     assert_ne!(filed, own.id, "the release left its album for a new one");
+    assert_eq!(saved.opened.album_id, filed, "the saved form names the new album");
     assert_eq!(
         manager.records.find_album_id_for_release(&sibling.id).await.unwrap(),
         Some(own.id.clone()),

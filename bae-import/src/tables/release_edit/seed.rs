@@ -2,7 +2,7 @@
 //! on: the release's form, tracks and album as the library holds them.
 
 use super::*;
-use crate::{DraftAlbum, RawReleaseEdit, RawTrackEdit, TrackPersonAssignments};
+use crate::{RawReleaseEdit, RawTrackEdit, TrackPersonAssignments};
 use bae_records::records::release_edit_rows::EditorReleaseFacts;
 
 /// A release as the editor reads it: its detail, its album's title, year and
@@ -85,9 +85,7 @@ pub(crate) fn release_edit_seed(
         edit,
         display,
         sheet_places,
-        album: DraftAlbum::Named {
-            album_id: release.album_id,
-            line: crate::AlbumLine::of(album_title, artist_line),
-        },
+        album_id: release.album_id,
+        album_line: crate::AlbumLine::of(album_title, artist_line),
     })
 }

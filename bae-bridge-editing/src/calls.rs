@@ -78,15 +78,7 @@ forward! {
                 .release_editor()
                 .save_release_edit(form.inner.clone(), bae_import::GonePick::Unpick, lost)
                 .await?;
-            let album_id = this
-                .library
-                .records()
-                .find_album_id_for_release(&saved.release_id)
-                .await
-                .map_err(bae_app_base::LibraryError::from)?
-                .ok_or_else(|| bae_app_base::LibraryError::ReleaseMissing {
-                    release_id: saved.release_id.clone(),
-                })?;
+            let album_id = saved.opened.album_id.clone();
             Ok(crate::BridgeReleaseEditSaved { album_id, form: BridgeReleaseEditForm::of(saved) })
         }
     }
