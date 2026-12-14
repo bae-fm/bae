@@ -83,11 +83,7 @@ struct AlbumPageChangeTests {
             let over = try await run.overBudget(.deleteRelease) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Delete release")
-                let delete = try await run.layerControl(
-                    named: "Delete",
-                    "the question's Delete"
-                )
-                try run.press(delete)
+                try await run.pressInQuestion("Delete")
             }
             #expect(run.showsDetail(of: nil), "\(run.detailState())")
             try await run.openPage(of: PageAlbum.releaseDeleted)
@@ -107,11 +103,7 @@ struct AlbumPageChangeTests {
             let over = try await run.overBudget(.deleteAlbumFromPage) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Delete album…")
-                let delete = try await run.layerControl(
-                    named: "Delete",
-                    "the question's Delete"
-                )
-                try run.press(delete)
+                try await run.pressInQuestion("Delete")
             }
             #expect(run.showsDetail(of: nil), "\(run.detailState())")
             #expect(run.recording.card(PageAlbum.deleted) == nil)
@@ -122,6 +114,14 @@ struct AlbumPageChangeTests {
 }
 
 extension GridWindow {
+    /// Presses the button titled `title` of the question bae asks over the
+    /// window, once it shows.
+    fileprivate func pressInQuestion(_ title: String) async throws {
+        try await settled("the question to show") { questionPanel != nil }
+        let panel = try #require(questionPanel)
+        HostedInput.press(try button(title, of: panel))
+    }
+
     /// Opens the side pane on the playlist `name`'s page.
     fileprivate func openPlaylistPage(_ name: String) async throws {
         target.uiStore.openSidePane(.playlists)
