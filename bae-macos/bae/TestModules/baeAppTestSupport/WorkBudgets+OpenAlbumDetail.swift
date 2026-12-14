@@ -45,25 +45,4 @@ extension WorkBudgets {
             ),
         ]
     )
-
-    /// An exception for each number of `numbers`, which give each view
-    /// type's numbers in `interaction` with why it needs them.
-    static func exceptions(
-        of interaction: Interaction,
-        _ numbers: [(reason: String, views: [String: [ViewWork: Int]])]
-    ) -> [Exception] {
-        numbers.flatMap { reason, views in
-            views.flatMap { view, works in
-                works.map { work, number in
-                    Exception(
-                        view: view,
-                        interaction: interaction,
-                        work: work,
-                        number: number,
-                        reason: reason
-                    )
-                }
-            }
-        }
-    }
 }

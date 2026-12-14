@@ -83,6 +83,7 @@ bae_swift_test_library(
     module_name = "baeAppTestSupport",
     visibility = ["//visibility:public"],
     deps = [
+        "//BaeKit:WorkBudgetTable",
         "//BaeKit/Sources/BaeKit",
         "//BaeKit/Sources/BaeKitServices",
         "//BaeKit/Sources/BaeKitStore",

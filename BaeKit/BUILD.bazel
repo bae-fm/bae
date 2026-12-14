@@ -2,6 +2,7 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:swift_library.bzl", "parallel_swift_library")
 load("//BaeKit:swift.bzl", "APPLE_ONLY")
+load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 
 # BaeKit's modules, one for each folder of Sources but BaeBridge's, whose
 # BUILD files Gazelle writes (BaeKit/swift.bzl):
@@ -105,6 +106,25 @@ parallel_swift_library(
     ],
     module_name = "SilentCDAudio",
     visibility = ["//bae-ios/bae:__subpackages__"],
+)
+
+# The budgets of SwiftUI work, which each app's interaction tests fill with
+# their exceptions. It reads the counter, which only a debug build has.
+parallel_swift_library(
+    name = "WorkBudgetTable",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = ["UITestSupport/WorkBudgetTable.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ] + SWIFT_DEBUG_COPTS,
+    module_name = "WorkBudgetTable",
+    visibility = [
+        "//bae-ios/bae:__subpackages__",
+        "//bae-macos/bae:__subpackages__",
+    ],
+    deps = ["//BaeKit/Sources/BaeKitViews"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
