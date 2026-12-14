@@ -32,7 +32,7 @@ public struct IosFullPlayerContainer: ViewModifier {
                     }
                     .environment(
                         \.openLibraryRoute,
-                        { route in
+                        OpenLibraryRoute { route in
                             screens.closeFullPlayer()
                             open(route)
                         }
@@ -151,7 +151,7 @@ private struct IosFullPlayerScreen: View {
                         playback: playback,
                         queue: queue,
                         opener: opener,
-                        open: open
+                        open: { open($0) }
                     )
                 )
             },

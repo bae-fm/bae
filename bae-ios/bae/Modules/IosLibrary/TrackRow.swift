@@ -164,7 +164,7 @@ public struct TrackRow: View {
                 playback: playback,
                 queue: queue,
                 opener: opener,
-                open: open
+                open: { open($0) }
             ),
             tap: run
         )

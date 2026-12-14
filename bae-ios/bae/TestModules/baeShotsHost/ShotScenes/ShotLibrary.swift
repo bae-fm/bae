@@ -209,7 +209,7 @@ final class ShotLibrary {
         let defaults = BoardSettings.defaults()
         return ShotStage(
             NavigationStack { screen }
-                .environment(\.openLibraryRoute, { _ in })
+                .environment(\.openLibraryRoute, OpenLibraryRoute { _ in })
                 .defaultAppStorage(defaults)
                 .accessibilityHidden(covering != nil)
                 .overlay { covering }

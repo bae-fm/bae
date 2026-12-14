@@ -129,6 +129,7 @@ struct AlbumPage<Notice: View>: View {
                             releaseId: shown.id,
                             opener: opener
                         )
+                        .equatable()
                     }
                 }
                 AlbumReleaseDetailsContainer(releaseId: shown.id)
@@ -186,7 +187,7 @@ private struct UnplayableSheet: View, Identifiable {
 /// the track, or pauses or resumes it while it is the track playing, and the
 /// row reads what plays itself, so a play, pause or track change redraws
 /// only the rows it changes.
-private struct AlbumTrackRow: View {
+private struct AlbumTrackRow: View, Equatable {
     @CountsBody(AlbumTrackRow.self)
     private var countsBody
 
@@ -194,11 +195,32 @@ private struct AlbumTrackRow: View {
     let albumId: String
     let releaseId: String
     let opener: TrackMenuOpener
+    /// Whether the row's menu offers Add to playlist, which is all of the
+    /// opener that the equality reads.
+    private let offersAddToPlaylist: Bool
 
     @Environment(Playback.self)
     private var playback
     @Environment(PlaybackStore.self)
     private var playbackStore
+
+    init(track: Track, albumId: String, releaseId: String, opener: TrackMenuOpener) {
+        self.track = track
+        self.albumId = albumId
+        self.releaseId = releaseId
+        self.opener = opener
+        offersAddToPlaylist = opener.addToPlaylist != nil
+    }
+
+    /// Whether the row shows what `other` shows. The row's menu and tap act
+    /// on its track through the page's services, which stay while the page
+    /// shows the release, so two rows of the same values act alike, and
+    /// SwiftUI can skip the body of a row whose values stay when the page runs
+    /// its own.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.track == rhs.track && lhs.albumId == rhs.albumId && lhs.releaseId == rhs.releaseId
+            && lhs.offersAddToPlaylist == rhs.offersAddToPlaylist
+    }
 
     var body: some View {
         TrackRow(

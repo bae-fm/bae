@@ -56,7 +56,7 @@ public struct LibraryOpenScreen: View {
                     PlayFailureAlertContainer()
                     SessionAlertContainer()
                 }
-                .environment(\.openLibraryRoute, { path.append($0) })
+                .environment(\.openLibraryRoute, OpenLibraryRoute { path.append($0) })
             )
             .countsLayout(countsBody)
     }

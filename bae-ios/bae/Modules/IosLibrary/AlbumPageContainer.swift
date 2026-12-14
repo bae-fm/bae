@@ -42,9 +42,9 @@ public struct AlbumPageContainer: View {
     @State
     private var chosenReleaseId: String?
     /// The page's four reads, which show the album and the chosen release in
-    /// place.
+    /// place, made as the page first draws.
     @State
-    private var reader: AlbumPageReader?
+    private var reader = AlbumPageReaderBox()
 
     public init(albumId: String, back: Text, focus: AlbumTrackFocus? = nil) {
         self.albumId = albumId
@@ -70,7 +70,7 @@ public struct AlbumPageContainer: View {
                 AlbumScreen(
                     albumId: albumId,
                     back: back,
-                    reader: reader,
+                    reader: reader.reader(for: library),
                     focus: focus,
                     opener: opener,
                     onPickRelease: { chosenReleaseId = $0 }
@@ -82,15 +82,27 @@ public struct AlbumPageContainer: View {
         .task(id: request) { show() }
         .task {
             await Task.untilCancelled()
-            reader?.close()
+            reader.reader(for: library).close()
         }
         .countsLayout(countsBody)
     }
 
     private func show() {
-        let reader = reader ?? AlbumPageReader(library: library)
-        self.reader = reader
-        reader.show(request)
+        reader.reader(for: library).show(request)
+    }
+}
+
+/// The reader of an album page, made when the page first needs it. Making
+/// it changes no state, so the page draws no more for it.
+private final class AlbumPageReaderBox {
+    private var made: AlbumPageReader?
+
+    @MainActor
+    func reader(for library: Library) -> AlbumPageReader {
+        if let made { return made }
+        let reader = AlbumPageReader(library: library)
+        made = reader
+        return reader
     }
 }
 
@@ -106,7 +118,7 @@ private struct AlbumScreen: View {
 
     let albumId: String
     let back: Text
-    let reader: AlbumPageReader?
+    let reader: AlbumPageReader
     let focus: AlbumTrackFocus?
     let opener: TrackMenuOpener
     let onPickRelease: (String) -> Void
@@ -148,7 +160,7 @@ private struct AlbumScreen: View {
 
     /// What the reads have answered, or why one failed.
     private var state: DetailReadState<AlbumPageValue> {
-        guard let read = reader?.state else { return .reading }
+        let read = reader.state
         if let value = read.value { return .read(value) }
         if let error = read.error { return .failed(error) }
         return read.delivered ? .missing : .reading
@@ -173,7 +185,7 @@ private struct AlbumScreen: View {
                 DetailReadFailure(
                     title: Text("Could not load this album"),
                     error: error,
-                    retry: { reader?.retry() }
+                    retry: { reader.retry() }
                 )
             case .read(let detail):
                 AlbumPage(
@@ -199,7 +211,10 @@ private struct AlbumScreen: View {
             reader: $storageReader
         )
         // The last release's storage offers nothing for the next one.
-        .onChange(of: state.value?.release.id) { storage = .reading }
+        .onChange(of: state.value?.release.id) {
+            if case .reading = storage { return }
+            storage = .reading
+        }
         .confirmationDialog(
             Text("Delete this album?"),
             isPresented: $asksToDelete,

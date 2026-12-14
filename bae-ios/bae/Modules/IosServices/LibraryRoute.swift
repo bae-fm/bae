@@ -58,10 +58,28 @@ extension LibraryRoute {
     }
 }
 
+/// What pushes a screen over the library's views. Each `OpenLibraryRoute`
+/// of one place acts alike, through state that stays while the place shows,
+/// so two of them are equal and SwiftUI draws again no view that reads one
+/// when the place draws and makes another.
+public struct OpenLibraryRoute: Equatable {
+    private let push: (LibraryRoute) -> Void
+
+    public init(_ push: @escaping (LibraryRoute) -> Void) {
+        self.push = push
+    }
+
+    public func callAsFunction(_ route: LibraryRoute) {
+        push(route)
+    }
+
+    public static func == (_: Self, _: Self) -> Bool { true }
+}
+
 extension EnvironmentValues {
     /// Push a screen over the library's views.
     @Entry
-    public var openLibraryRoute: (LibraryRoute) -> Void = { _ in
+    public var openLibraryRoute = OpenLibraryRoute { _ in
         preconditionFailure("a library's screens run inside its navigation")
     }
 }

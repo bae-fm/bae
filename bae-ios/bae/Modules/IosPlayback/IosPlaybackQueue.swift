@@ -35,7 +35,7 @@ struct IosPlaybackQueue: View {
             // sheet, so the sheet closes first.
             .environment(
                 \.openLibraryRoute,
-                { route in
+                OpenLibraryRoute { route in
                     dismiss()
                     open(route)
                 }
