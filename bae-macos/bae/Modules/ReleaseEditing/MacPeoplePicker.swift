@@ -100,7 +100,7 @@ struct MacPeoplePicker: View {
             if let list = search?.list {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     foundPerson(list.row(at: index))
-                        .readTask(
+                        .readRowTask(
                             id: RowLoadID(epoch: list.loadEpoch, index: index)
                         ) {
                             await list.holdPage(containing: index)

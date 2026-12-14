@@ -11,7 +11,8 @@ import BaeKitViews
     /// the window waits to lay out, no motion with an end runs, and no read is
     /// unanswered. Animations that repeat until their view goes, such as the
     /// progress bar's march, the storage wait's arc, the logo and the text
-    /// caret's blink, never keep the app from settling.
+    /// caret's blink, never keep the app from settling, and neither does a
+    /// seek bar's fill that runs with what plays.
     @MainActor
     enum Settled {
         /// What keeps the app from settling, in words a test's failure

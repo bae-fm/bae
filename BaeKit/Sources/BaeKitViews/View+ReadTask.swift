@@ -19,6 +19,20 @@ extension View {
         #endif
     }
 
+    /// `task(id:_:)` for the read of a row of a lazy stack or grid. A debug
+    /// build counts it from the row's appearance until the task starts: the
+    /// container also builds rows that it never shows, whose task never runs.
+    public func readRowTask<ID: Equatable>(
+        id: ID,
+        _ action: @escaping @MainActor @Sendable () async -> Void
+    ) -> some View {
+        #if DEBUG
+            modifier(ScheduledRowRead(id: id, action: action))
+        #else
+            task(id: id) { await action() }
+        #endif
+    }
+
     /// `task(_:)` for a task that opens a read, started once as the view
     /// appears (`readTask(id:_:)`).
     public func readTask(
@@ -95,6 +109,27 @@ private struct ReadsOnce: Equatable, Sendable {}
                 scheduling.started(id)
                 await action()
             }
+        }
+    }
+
+    private struct ScheduledRowRead<ID: Equatable>: ViewModifier {
+        let id: ID
+        let action: @MainActor @Sendable () async -> Void
+
+        @State
+        private var scheduling = Scheduling<ID>()
+
+        func body(content: Content) -> some View {
+            content
+                // Runs as the row appears, and each time `id` changes while
+                // it shows.
+                .onChange(of: id, initial: true) { [scheduling] _, new in
+                    scheduling.schedule(new)
+                }
+                .task(id: id) { [scheduling, id] in
+                    scheduling.started(id)
+                    await action()
+                }
         }
     }
 

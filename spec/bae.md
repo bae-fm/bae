@@ -8253,12 +8253,15 @@ gave it the value. A result that playback reads for itself counts until
 playback has acted on it. Each read that a view schedules counts from the body
 that schedules it, or opens in the model instead of in `.task`: a view
 schedules a read through `readTask`, `readOnAppear` or `readOnChange`, which
-count it from the body until its task or action starts. A hosted test takes one
+count it from the body until its task or action starts, or, for the read of a
+row of a lazy stack or grid, through `readRowTask`, which counts it from the
+row's appearance, since the container builds rows that it never shows. A hosted test takes one
 calm reading as the sign that the app has settled. The motions are the
 Core Animation animations of the window's layers, such as the side pane's and
 the album grid's springs, and every SwiftUI animation. Animations that repeat until their view goes, such as the
 progress bar's march, the storage wait's arc, the logo and the text caret's
-blink, never keep the app from settling. BaeKit counts the unanswered reads in its read path, in debug
+blink, never keep the app from settling, and neither does a seek bar's fill
+while it runs with the track or preview clip that plays. BaeKit counts the unanswered reads in its read path, in debug
 builds only: each screen read until its first value or failure, each item a
 detail read moves to until the value of that item arrives, each image
 until it is decoded or fails, and each answer a fixture owes. A read that

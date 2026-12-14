@@ -47,7 +47,7 @@ where Row.ID: Sendable {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     row(index)
-                        .readTask(
+                        .readRowTask(
                             id: RowLoadID(epoch: list.loadEpoch, index: index)
                         ) {
                             await list.holdPage(containing: index)

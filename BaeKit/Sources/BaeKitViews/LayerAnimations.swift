@@ -1,6 +1,5 @@
-import BaeKit
-
 #if DEBUG
+    import BaeKit
     import QuartzCore
 
     /// The Core Animation animations with an end that run in a layer tree,
@@ -68,6 +67,7 @@ import BaeKit
             // An animation of no end, such as UIKit's match-bounds, which a
             // layer keeps for as long as its view stands, repeats until its
             // view goes.
+            guard !BarFill.runsWithPlayback(animation) else { return false }
             guard animation.repeatCount != .infinity,
                 animation.repeatDuration != .infinity,
                 animation.duration.isFinite
