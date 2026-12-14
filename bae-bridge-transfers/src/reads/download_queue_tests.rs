@@ -248,8 +248,13 @@ mod window_cost {
         })
     }
 
-    const SEEDS: KeptSeeds =
-        KeptSeeds { schema: bae_app_base::SCHEMA, version: SEED_VERSION, sizes: &SIZES, seed };
+    const SEEDS: KeptSeeds = KeptSeeds {
+        schema: bae_app_base::SCHEMA,
+        version: SEED_VERSION,
+        sizes: &SIZES,
+        seed,
+        seed_name: concat!(module_path!(), "::seed"),
+    };
 
     #[tokio::test]
     #[ignore = "measurement: run in release with --ignored --nocapture"]

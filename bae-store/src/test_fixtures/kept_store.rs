@@ -70,13 +70,18 @@ pub struct KeptSeeds {
     /// store from a copy of the store before it.
     pub sizes: &'static [u64],
     pub seed: SeedFn,
+    /// Whose seed `seed` is: the path of the function, or of the constant
+    /// whose closure writes the rows. A function pointer has no address that
+    /// stays the same across builds, so this name stands for it in the name of
+    /// the seeds' folder.
+    pub seed_name: &'static str,
 }
 
 impl KeptSeeds {
     /// The folder holding the kept seeds for this schema, this seed and this
-    /// coven: a change to the schema's SQL, to `version` or to the coven pin
-    /// names another folder, and KeptSeeds makes the seeds again in that
-    /// folder.
+    /// coven: a change to the schema's SQL, to `version`, to `seed_name`, to
+    /// `sizes` or to the coven pin names another folder, and KeptSeeds makes
+    /// the seeds again in that folder.
     fn root(&self) -> PathBuf {
         use sha2::{Digest, Sha256};
         let mut key = Sha256::new();
@@ -85,6 +90,8 @@ impl KeptSeeds {
             key.update(sql);
         }
         key.update(self.version.to_le_bytes());
+        key.update(self.seed_name.len().to_le_bytes());
+        key.update(self.seed_name);
         for size in self.sizes {
             key.update(size.to_le_bytes());
         }
@@ -204,7 +211,13 @@ pub async fn blank_store_in(
     ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
         Box::pin(async {})
     }
-    let blank = KeptSeeds { schema, version: 2, sizes: &[0], seed: nothing_to_seed };
+    let blank = KeptSeeds {
+        schema,
+        version: 2,
+        sizes: &[0],
+        seed: nothing_to_seed,
+        seed_name: concat!(module_path!(), "::nothing_to_seed"),
+    };
     let seed = blank.kept(0).await;
     coven::copy_tree(&seed.join("app"), coven_app_dir);
     open_over_saved_keychain(
@@ -253,4 +266,37 @@ fn read_store_id(seed: &Path) -> StoreId {
 
 fn parse_store_id(text: &str) -> StoreId {
     StoreId(uuid::Uuid::parse_str(text.trim()).expect("parse the store id"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn seeds_that_differ_in_their_seed_function_are_kept_apart() {
+        fn first<'a>(
+            _: &'a Store,
+            _: &'a Path,
+            _: u64,
+            _: u64,
+        ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+            Box::pin(async {})
+        }
+        fn second<'a>(
+            _: &'a Store,
+            _: &'a Path,
+            _: u64,
+            _: u64,
+        ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+            Box::pin(async {})
+        }
+        let kept = |seed: SeedFn, seed_name| KeptSeeds {
+            schema: Schema::new(&[]),
+            version: 1,
+            sizes: &[1],
+            seed,
+            seed_name,
+        };
+        assert_ne!(kept(first, "first").root(), kept(second, "second").root());
+    }
 }

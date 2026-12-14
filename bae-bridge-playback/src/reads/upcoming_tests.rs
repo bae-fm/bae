@@ -317,6 +317,7 @@ async fn upcoming_queue_window_cost() {
                     .unwrap()
             })
         },
+        seed_name: concat!(module_path!(), "::upcoming_queue_window_cost"),
     };
     for n in SIZES {
         let (store, _home) = seeds.seeded_copy(n).await;

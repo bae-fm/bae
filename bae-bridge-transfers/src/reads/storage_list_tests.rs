@@ -43,9 +43,7 @@ fn both_ways(field: Fields) -> [(Fields, Direction); 2] {
 }
 
 /// A library of 300 releases, each with an album, an artist and zero to three
-/// files, made once and copied by each test. Its version differs from the one
-/// of the browse lists’ library of the same schema and size, since a kept seed's
-/// folder is named for those and not for its seed.
+/// files, made once and copied by each test.
 const LIBRARY: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: 2,
@@ -53,6 +51,7 @@ const LIBRARY: KeptSeeds = KeptSeeds {
     seed: |store, originals, start, end| {
         Box::pin(super::cost_tests::seed(store, originals, start, end))
     },
+    seed_name: super::cost_tests::SEED_NAME,
 };
 
 /// A copy of [`LIBRARY`].

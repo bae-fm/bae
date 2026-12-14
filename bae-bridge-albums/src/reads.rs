@@ -26,6 +26,9 @@ mod tests {
     use std::path::Path;
     use std::pin::Pin;
 
+    /// The name of [`seed`] in a [`KeptSeeds`].
+    pub(super) const SEED_NAME: &str = concat!(module_path!(), "::seed");
+
     /// Rows `start..end` of the records' [`bulk_library`], as a kept seed's
     /// rows: albums, each with an artist, a release and a work.
     pub(super) fn seed<'a>(
@@ -40,8 +43,13 @@ mod tests {
     }
 
     /// A library of 300 albums, made once and copied by each test.
-    const LIBRARY: KeptSeeds =
-        KeptSeeds { schema: bae_app_base::SCHEMA, version: 1, sizes: &[300], seed };
+    const LIBRARY: KeptSeeds = KeptSeeds {
+        schema: bae_app_base::SCHEMA,
+        version: 1,
+        sizes: &[300],
+        seed,
+        seed_name: SEED_NAME,
+    };
 
     /// A copy of [`LIBRARY`].
     pub(super) async fn library() -> (Store, bae_util::test_files::TestFolder) {

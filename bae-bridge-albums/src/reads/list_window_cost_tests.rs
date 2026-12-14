@@ -28,6 +28,7 @@ const SEEDS: KeptSeeds = KeptSeeds {
     version: SEED_VERSION,
     sizes: &SIZES,
     seed: crate::reads::tests::seed,
+    seed_name: crate::reads::tests::SEED_NAME,
 };
 
 /// Every sort of the album grid by one criterion, one stacking every field

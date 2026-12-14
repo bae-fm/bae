@@ -29,6 +29,7 @@ const SCANNED: KeptSeeds = KeptSeeds {
             scanned_candidates(store, Path::new(WATCHED), names).await;
         })
     },
+    seed_name: concat!(module_path!(), "::SCANNED"),
 };
 
 /// A test's own copy of [`SCANNED`], the key of each of its releases, and the

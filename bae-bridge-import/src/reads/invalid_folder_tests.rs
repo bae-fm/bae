@@ -32,6 +32,7 @@ const SCANNED: KeptSeeds = KeptSeeds {
     version: 1,
     sizes: &[1],
     seed: |store, _, _, _| Box::pin(scan(store.clone())),
+    seed_name: concat!(module_path!(), "::SCANNED"),
 };
 
 /// The folder of [`WATCHED`] that failed validation.

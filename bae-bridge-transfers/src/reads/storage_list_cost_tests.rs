@@ -26,7 +26,11 @@ const SEEDS: KeptSeeds = KeptSeeds {
     version: SEED_VERSION,
     sizes: &SIZES,
     seed: |store, originals, start, end| Box::pin(seed(store, originals, start, end)),
+    seed_name: SEED_NAME,
 };
+
+/// The name of [`seed`] in a [`KeptSeeds`].
+pub(super) const SEED_NAME: &str = concat!(module_path!(), "::seed");
 
 /// Rows `start..end` of the tables the list reads: the records'
 /// [`bulk_library`] rows, then each release's zero to three files, staged on
