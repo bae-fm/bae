@@ -7221,15 +7221,6 @@
   "welcome-removing-steps",
   "switch-rules",
   "setup-rules",
-  "setup-code-gaps",
-  "code-settings",
-  "code-appearance",
-  "code-transfers",
-  "code-library",
-  "code-sync",
-  "code-people",
-  "code-name",
-  "code-welcome",
   "canvas-key-settings",
   "canvas-key-sync-setup",
   "canvas-key-sync",
@@ -7239,14 +7230,7 @@
   "row-library-invite-online",
   "row-library-invite-offline",
   "row-library-invite-failed",
-  "code-invite",
   "row-welcome-add",
-  "code-casting",
-  "code-playback",
-  "code-history",
-  "code-make-admin",
-  "code-rename",
-  "code-switch",
   "row-lib-flow-android",
   "row-lib-flow-mac",
   "lib-today",
@@ -7266,8 +7250,6 @@
   "row-composers-android",
   "row-composers-mac",
   "composers-today",
-  "code-ratings-playlists",
-  "code-album-catalog-popover",
   "row-store-mac",
   "row-store-mac-states",
   "row-sync-mac",
@@ -7279,7 +7261,6 @@
   "row-set-formats",
   "row-set-formats-note",
   "row-set-subsonic",
-  "row-set-subsonic-note",
   "row-set-automation",
   "row-set-automation-note",
   "row-open-android",
@@ -7321,19 +7302,10 @@
   "activity-progress",
   "set-import-discogs-tip",
   "row-set-storage",
-  "code-set-storage",
   "row-welcome-create",
-  "code-welcome-create",
-  "code-welcome-damaged-join",
   "row-library-s3-key",
-  "code-s3-key",
   "row-play-pin-android",
   "row-play-pin-mac",
-  "code-casting-pin",
-  "code-unplayable-tiles",
-  "code-long-catalog",
-  "code-identify",
-  "code-identify-records-differ",
   "row-ios-welcome-9",
   "row-ios-welcome-8",
   "row-ios-welcome-7",
@@ -7413,134 +7385,6 @@
    "w": 720,
    "x": 0,
    "y": -520
-  },
-  "code-appearance": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Order Theme (System, Light, Dark), then Tone, then Accent. Today both apps show Mode (System, Light, Dark), Accent color, Background tone (AppearanceSection.kt:82-91, AppearanceControls.swift:15-59). bae change.\n- \u201cTone\u201d and \u201cAccent\u201d in every locale. Today \u201cAccent color\u201d and \u201cBackground tone\u201d (strings.xml:235-236, AppearanceControls.swift:21, :59). bae change.\n- The Accent row names the chosen colour on its second line, in secondary, as Theme and Tone show theirs: \u201cPink\u201d (Android: the CardRow subtitle under \u201cAccent\u201d, from accent.label; macOS: under the Accent label, from accent.title). Both names exist already as the swatches' accessibility labels.",
-   "w": 420,
-   "x": 1422,
-   "y": 2952
-  },
-  "code-casting": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Playback settings hold the receivers as a group: the switch Play on other devices, its help text, and, while it is on, the receivers bae finds, drawn with the picker\u2019s own rows (tap to play on one; the one playing says Playing). They come from the same device-local table the picker reads, and bae browses only while the Playback settings or the picker is open. spec/bae.md \u00a77 \u201cFinding receivers\u201d says devices are searched for only while the picker is open; it changes to the picker or the Playback settings. Today the Casting page has the list\u2019s switch and no list (CastingSettingsTab.swift, SettingsCastSection.kt); the page goes and its contents move into Playback. bae change.\n- Until the first receiver answers, the list shows a spinner and \u201cLooking for receivers\u2026\u201d (MacSpinner, AndroidSpinner); it fills in as receivers answer, with no end state, since browsing runs while the settings are open.\n- Convert to shows while Play on other devices is on, as today (CastTranscodeFormatPicker).\n- Turning Play on other devices off while a receiver plays asks \u201cStop playing on <device>?\u201d with no second line; not drawn.\n- Android: the switch's explanation is a caption under the card, not the row's second line, which cut it off. Settings no longer has a Casting row; the Playback row's second line says whether Play on other devices is on.\n- The rows end in \u22ee (Android) or a \u22ef button (macOS) in place of Disconnect, as Welcome's library rows do: Details\u2026 on every row, and Disconnect on the one playing. The picker keeps Disconnect on its row. spec/bae.md \u00a77 \u201cPlay on in the Playback settings\u201d changes with it. bae change.\n- Details: a sheet (Android) or a popover off the \u22ef (macOS) titled with the receiver's name: Type (Chromecast, AirPlay, UPnP), Model, and Address. No status: the row already says Playing. The receiver list carries only id, name and kind today (BridgeCastReceiver); the model comes from what the receiver advertises (a Cast or AirPlay TXT record, a UPnP device description) and the address from where discovery found it (RendererDevice's connection), so both reach the device-local receiver table and the bridge. A receiver that states no model leaves the row out. bae change.",
-   "w": 420,
-   "x": 3786,
-   "y": 13720
-  },
-  "code-history": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Listening history offers Off, Only me and Everyone. Today two: Only me and Household (BridgeSharing Private, Household: bae-bridge/src/types/personal.rs:4, mirroring bae-db's people::Sharing; strings.xml:370-371, HistorySharingSection.kt). Off is a third value: bae records no new plays for the person while it is set, and plays recorded before stay as they were (work-history-off). Household reads Everyone in every locale. bae change (bae-db, the bridge, both apps), with spec/bae.md's history section.",
-   "w": 420,
-   "x": 3144,
-   "y": 32000
-  },
-  "code-invite": {
-   "page": "people",
-   "size": 24,
-   "text": "What the code needs for the invite boards (refs are main as of Nov 6):\n- The People list is followed by the invite: on macOS an \u201cInvite\u2026\u201d button under the box, on the right (today \u201cInvite a person\u2026\u201d, MembersSection.swift:100), \u201cInvite\u201d with a + on Android (today a filled \u201cInvite a person\u201d button after the list, MembersScreen.kt:356, strings.xml:347). bae change.\n- The form asks only what the storage shares with: their Dropbox, Microsoft or Apple Account email, or on S3 an access key, with a line saying why; on S3, Use my key instead (under the fields on Android, left of the footer on macOS) hands them your own key, saying that removing them later means a new key on each of your devices; then Create invite. No name, no role (everyone joins as Member), no in person or sent, a week to expire. Today: name, role, \u201cTheir account email\u201d or keys, In person or Send, an expiry, \u201cCreate invitation\u201d (InvitePersonSheet.swift, InviteDialog.kt). coven change (\u00a713.2: the join request carries the name, not the invite; one kind of invite, always approved by comparing the number; confirm \u00a714.3 lets two members share one S3 key), then bae; the spec's walk-through (spec/bae.md:2369) changes with it.\n- The invite screen, titled Invite: while sharing, a bar and \u201cSharing the library with <email>\u2026\u201d; offline, that the code shows once this device is online; then one MacScanCode or AndroidScanCode: what to do, the QR code alone (no code text beside it), Copy code and Share, how long until it expires (\u201cExpires in 7 days\u201d, relative, as InviteCodeSheet.swift does today) and that the request shows up within seconds. The code has no such shared view yet: InviteCodeSheet.swift and InviteShownDialog.kt each lay out the QR code themselves. Today one spinner and \u201cSharing the library. The code shows once this library syncs.\u201d online or not (InviteCodeSheet.swift:89, strings.xml:401); an in-person invite shows only the QR code, a sent one only the code; the title is the invitee's name. bae change.\n- While the invite screen is open, the app asks sync to check every 5 seconds, as Add device does (bae-members/src/membership/devices.rs, sync_often). Today nothing does for invites. bae change.\n- An open invite's row: its email (its key on S3), Invited, and a chevron that opens its screen; Shares access once online while offline; Joining once approved. No refresh button: today \u201cCheck for requests\u201d (MembersSection.swift:448, MembersScreen.kt InviteRow). bae change.\n- Their request: \u201c<name> wants to join\u201d, then \u201cApprove them if their screen shows this code:\u201d, the code, Decline and Approve. Today the request sheet shows the invitee's name, \u201cConfirmation number\u201d and the number, Close, Decline, Approve (MembersSection.swift JoinRequestSheet). bae change.\n- Cancel invite asks first: \u201cCancel this invite?\u201d with Keep. Today the same confirmation with core's words (core.invite.cancel_confirm.*). Matches; words only.\n- S3: the code screen also shows the key's ID and says to delete the key if nobody uses the invite (spec/bae.md:2412). Built (InviteCodeSheet.swift keyLine); not drawn yet.\n- A sharing failure a retry can't fix (no such account, say) ends the invite by itself, as a failed request check does (coven spec \u00a713.2). Its row becomes a notice, \u201cCouldn\u2019t invite: Dropbox has no account for it\u201d, with Dismiss; there is no failed screen to cancel from. A failure a retry can fix keeps retrying, the invite still Sharing. Today the invite stays open with coven's held reason, in its row and screen, until it is cancelled (InviteCodeSheet.swift:80, MembersSection.swift InviteRow). coven change (end the invite on a permanent sharing failure, keeping why for the app), then bae.",
-   "w": 420,
-   "x": 7558,
-   "y": 5644
-  },
-  "code-library": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Library is five rows, with Sync and People and devices on their own pages. Today both apps show everything inline (LibrarySettingsTab.swift:43-105, SettingsScreen.kt:109-198). bae change.\n- macOS: Library folder with Show in Finder replaces the Path row (LibrarySettingsTab.swift:45). bae change.\n- Removing the library leaves this page for the welcome list. Today it's here (LibrarySettingsTab.swift:105, SettingsScreen.kt:198). bae change.\n- The Sync row shows only the state; its cause, its fix and Last synced are on the Sync page. Today both apps show them under the Sync row. bae change.",
-   "w": 420,
-   "x": 4556,
-   "y": 26616
-  },
-  "code-make-admin": {
-   "page": "people",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- The change box (Changes from this device: Waiting to sync, then Done with Dismiss) shows on the page of the person it changes, above Role. It exists today, with waiting, done, refused, stopped and Dismiss, but on the Library page (AdminChangesSection.swift, shown from LibrarySettingsTab.swift:86) and on Android's people screen (MembersScreen.kt:183, SettingsLibraryModel.kt:121). A rename's change shows on the Library page, under Name. bae change: where it shows, not what it does.",
-   "w": 420,
-   "x": 2684,
-   "y": 16412
-  },
-  "code-name": {
-   "page": "people",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- The Name row renames your profile. The bridge has rename_profile, but no app calls it. bae change.\n- The Picture row picks and removes your picture, and each person's row starts with theirs. The bridge has set_avatar, which no app calls. The Mac's Avatar view (bae-macos/bae/Modules/MacComponents/Avatar.swift) draws a picture or initials, used today only for a playlist's owner; Android has none. The Mac's You section (bae-macos/bae/Modules/SettingsWindow/PeopleAndDevicesPage.swift:371) and Android's (bae-android/app/src/main/java/fm/bae/app/ui/settings/PeoplePages.kt:128) have no Picture row, and neither People list draws pictures. bae change.",
-   "w": 420,
-   "x": 5208,
-   "y": 2952
-  },
-  "code-people": {
-   "page": "people",
-   "size": 24,
-   "text": "What the code needs for these boards (refs are main as of Nov 6):\nPeople and devices\n- Two sections, You and People. Under You: a read-only Role row and a Devices row that opens Your devices. Today one People section with a You marker (MembersSection.swift:61, :292). bae change.\n- Add device pairs like an invite instead of showing the restore code. The code screen is a MacScanCode or AndroidScanCode: \u201cScan or enter the code on the new device.\u201d, the QR code alone, Copy code and Share, and \u201cWorks while this stays open. Once the new device enters it, its request shows up here within seconds.\u201d The request replaces it in place: \u201cTablet wants to join\u201d, then \u201cAdd it if its screen shows this code:\u201d, the code, Decline and Add. Closing the screen ends the pairing. On S3 only the QR code carries the access key; a device that enters the copied code asks for it. Today the screen shows the restore code as a QR code and text, with the S3 key line (AddDeviceSheet.swift, AddDeviceDialog.kt). coven change, then bae.\n- Your devices: each device, this one reading This device with no Remove (it leaves by removing the library from it, a device\u2019s can_remove, bae-members/src/membership/fragments.rs:50); then adding: on macOS an \u201cAdd device\u2026\u201d button under the box, on the right; on Android an \u201cAdd device\u201d row with a +, last. bae change.\n- Each other person is one row (role, device count) that opens their page: Role with Make admin or Make member, Remove from library in red, their devices. Today macOS lists people with their devices and buttons in one box (MembersSection.swift:63, :326), Android in one list (MembersScreen.kt:437). bae change.\n- \u201cRemove from library\u201d. Today Android reads \u201cRemove person\u201d (strings.xml:335) and macOS a trash glyph, \u201cRemove from the library\u201d (MembersSection.swift:313). bae change.\n- A member's person rows open nothing. coven lets a member read every person's devices; bae leaves that page out on purpose: a member has nothing to do there.\n- Android: Listening history is a choice of AndroidRadio rows in an AndroidDialog; the code has no radio row yet. bae change.\n- Android says \u201cthis device\u201d, never \u201cthis phone\u201d: today \u201cChanges from this phone\u201d, \u201cSaved on this phone\u201d and the recovery-code lines (strings.xml:384-397, :419). bae change, every locale.",
-   "w": 420,
-   "x": 7732,
-   "y": 260
-  },
-  "code-playback": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Countdown belongs to Pause between sides and discs: it sits right under it in the same group, with no divider between them (MacRow and AndroidRow `nested`). Today Android puts it in its own row after the switch (SettingsPlaybackSection.kt:54). bae change, macOS and Android.",
-   "w": 420,
-   "x": 1422,
-   "y": 5644
-  },
-  "code-ratings-playlists": {
-   "page": "home",
-   "size": 24,
-   "text": "What the code needs for ratings and playlists (no screen yet):\n- The bridge reads ratings, playlists and a playlist's entries once (`ratings()`, `playlists()`, `playlist_entries()`), so a screen would miss a change from another device. They become subscriptions, as `subscribe_people` is, with the screens that show them.\n- spec/bae.md \u00a710.2 (line 3846) already lists them as subscriptions; until then that line is wrong.",
-   "w": 460,
-   "x": 4380,
-   "y": 3032
-  },
-  "code-rename": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- The library is renamed from Library settings' Name row: Rename\u2026 on macOS, tapping the row on Android, then a field and Rename. rename_library exists (bae-bridge-settings/src/preferences.rs:100). Today macOS renames from the main menu (MainMenu.swift), Android from a Rename button under the name (SettingsLibrarySection.kt:179). bae change: where it starts.",
-   "w": 420,
-   "x": 2684,
-   "y": 29308
-  },
-  "code-settings": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Android: Settings is one long page today (SettingsScreen.kt:109). Here it's a list of rows that open pages, on cards, in macOS's order. bae change.\n- macOS: Transfers sits after Playback in the sidebar. Today it's after Formats (SettingsView.swift:9). bae change.\n- macOS: an amber Paused beside Transfers while uploads are paused. Not built. bae change.\n- Android: rows on cards (AndroidCard, AndroidRow) have no shared component in the code yet. bae change.",
-   "w": 420,
-   "x": 3176,
-   "y": 260
-  },
-  "code-switch": {
-   "page": "home",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Android switches libraries from the home screen's \u22ee menu: Libraries opens the list of this device's libraries, each with Remove. Today it is \u201cSwitch to another library on this device\u201d in Library settings (SettingsLibrarySection.kt:111), and the \u22ee menu holds Sort by, Shuffle library and Settings (decisions.md 2026-11-01). The list is the one the welcome screen shows (code-welcome). bae change, Android.",
-   "w": 420,
-   "x": 1424,
-   "y": 23848
-  },
-  "code-sync": {
-   "page": "sync",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Synced is green with a dot (MacRow and AndroidRow with tone success). Today the status line has no color (SyncStatusLine.swift:44). bae change.\n- S3 rows read Provider, Endpoint, Region, Bucket. Today both show Bucket, Region, Endpoint (CloudProviderConnectedSection.swift:15-19, SettingsSyncSection.kt:174-176). bae change.\n- No raw ids. Today macOS shows a Dropbox shared folder's or OneDrive folder's id under Folder, and iCloud's container (CloudProviderConnectedSection.swift:24, :26). bae change; the folder's name needs coven too (the Folder note).\n- Signed out names the storage: \u201cSign in to Dropbox\u2026\u201d. Today the button reads \u201cSign in\u201d (StorageSignIn.swift:32). bae change.\n- The top of every Sync page is one block: Status with the state, then its cause, its fix and Last synced, in that order, each only when it has one (Shared: Sync status). Today the status line shows the last failure under it with its details to copy (SyncStatusLine.swift:110, SyncStatusLine.kt:94). bae change.",
-   "w": 420,
-   "x": 9010,
-   "y": 260
-  },
-  "code-transfers": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- macOS: Pause uploads moves here from the Library pane (LibrarySettingsTab.swift:79). bae change.\n- Android: no Transfers page today. It gets one, with Pins at once. bae change.\n- Android: Pause uploads goes (SyncUploadPauseControl.kt, shown from SettingsSyncSection.kt). bae change.\n- \u201cUploads paused\u201d shows here, not on the Sync row. bae change.\n- macOS: Pause pinning beside Pause uploads, lasting across restarts as the upload pause does; either one paused shows the amber Paused beside Transfers, with an arrow for which: \u2191 uploads, \u2193 downloads, \u21c5 both (VoiceOver reads \u201cUploads paused\u201d, \u201cDownloads paused\u201d, \u201cUploads and downloads paused\u201d). Today the pin queue pauses only from the footer under the library list, and the spec doesn't say the pause survives a restart (spec/bae.md \u00a74.3). The caption says what the pause holds: \u201cPaused files keep their place and continue when you resume. Changes to the library still sync.\u201d (the upload pause holds release files, not writes: \u00a74.1). Today \u201cWhile paused, changes wait on this Mac\u2026\u201d. bae change.\n- Order: the pause switches first (macOS Pause uploads and Pause pinning, Android Pin over Wi-Fi only), then the counts. bae change.",
-   "w": 420,
-   "x": 3112,
-   "y": 11028
-  },
-  "code-welcome": {
-   "page": "welcome",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Both: the welcome's buttons are Scan code and Enter code, and the code says what it is for (spec/bae.md \u00a75.6 \u201cA new phone's first screen\u201d). macOS keeps Create new library beside them. Android has them today as Scan a code and Enter a code (strings.xml onboarding_scan_code, onboarding_enter_code), which drop the \u201ca\u201d, as the spec writes them; macOS shows Join library and Add device, which open the same scan-or-type screen (WelcomeChooseView.swift). bae change, the spec's macOS sentence in the same commit.\n- Android: the welcome screen has no library list (ui/onboarding). With libraries on the device, it gets one: each library\u2019s name, which opens it, and a \u22ee menu with Details\u2026 (a sheet with its last known sync status, colored as in Settings: Synced, or \u201cUnsent changes\u201d when this device holds some; when it last synced; and its provider, account and folder) and Remove\u2026, whose confirm is \u201cRemove \u201c<name>\u201d from this device?\u201d. Its Remove is in the accent, not red: the library stays in the cloud and on the person's other devices, so nothing is lost (red is kept for Delete and Reset this device). With unsent changes the confirm leads with an amber card, a warning sign and \u201cUnsent changes will be lost\u201d, then \u201cThe library will remain in the cloud and on your other devices.\u201d It shows no counts: the catalog\u2019s counted sentences (core.library.removal.unsent_writes and unsent_files) give way to the one line, and the spec\u2019s \u201cthe confirmation counts it\u201d changes with it. The list ends in an Add library row that opens a sheet with Scan code and Enter code, in place of the buttons on the screen. While a removal runs, the row shows its step with a spinner in place of the \u22ee. One that fails shows an alert, \u201cCouldn\u2019t remove \u201c<name>\u201d\u201d, with the error\u2019s line and Cancel and Retry, and the row goes back to its name; the spec\u2019s \u201cA removal that fails says why on the row, with Retry in place of Remove\u201d changes with it. bae change.\n- macOS: the list shows each library\u2019s name, which opens it on a click, and a \u22ef button with Details\u2026 (a popover off the \u22ef with its last known sync status, when it last synced, its provider, account and folder; it closes on a click outside) and Remove\u2026; right-clicking a row shows the same two. An Add library\u2026 button under the list opens a menu of Create new library\u2026, Scan code\u2026 and Enter code\u2026. While a removal runs, the row shows its step with a spinner in place of the \u22ef; one that fails shows an alert, \u201cCouldn\u2019t remove \u201c<name>\u201d\u201d, with the error\u2019s line and Retry and Cancel. With unsent changes the confirm shows the amber \u201cUnsent changes will be lost\u201d card. Remove is the default button, in the accent, not red, since nothing leaves the cloud. Today the rows have Open and Remove buttons and a second line (LocalLibrariesSection.swift), and a failed removal shows a callout above the list (RemovalErrorCallout, WelcomeChooseView.swift). bae change.\n- macOS: \u201cRemove \u201c<name>\u201d from this Mac?\u201d / \u201cThe library will remain in the cloud and on your other devices.\u201d Today \u201cRemove this library from this Mac?\u201d (LibrarySettingsTab.swift:133) and \u201cThis Mac leaves the library, then its copy is deleted. Removing needs a connection to your storage. \u2026\u201d (LibraryRemovalConfirmation.swift:22). bae change.\n- Joining from an invite: after the code reads, the person types their name (empty field, placeholder \u201cAppears on your profile, ratings and playlists\u201d), then waits on the code: \u201cTell <inviter> this code\u201d, the code, and a spinner with \u201cWaiting for <inviter> to let you in\u2026\u201d. No expiry, no countdown, no Check now: it checks every 5 seconds on its own while the screen is open, and on the doubling waits when it isn't. Today the name comes from the invite and the person types none, and the waiting screen shows the number, until when it waits, the next check and Check now (OnboardingScreen.kt:321, BootstrapCodeView.swift). The inviter's name needs the invite to carry it. coven change, then bae (the People note).\n- Invite ended: one screen, \u201cThis invite has ended. Ask <inviter> for a new one.\u201d, for a decline, a cancel, an expiry, or the inviting device gone. It shows when the waiting device finds the ended marker where its request was, or loses access to the storage: the decline takes the sharing back in the same pass, so access can go before the marker is read. Today a permission error reaches the app as it is (coven spec \u00a713.2: \u201cProvider permission errors reach the app, even when they come from access being taken back\u201d), and the ended text lists every cause (strings.xml onboarding_invite_ended). coven change (a join whose storage access is gone ends as an ended invite does), then bae.\n- Adding this device (a pairing code, scanned or typed on the welcome): \u201cCheck that your other device shows this code\u201d with \u201cThen add this device there.\u201d under it, the code, a spinner and \u201cWaiting for your other device\u2026\u201d, no Check now: it checks every 5 seconds while open. Declined, closed on the other device or lost access: \u201cThis code has ended. Open Add device on your other device for a new one.\u201d Today Welcome's Add device takes a restore code.\n- Android\u2019s new device: the sheep and \u201cbae\u201d centered in the space above the buttons, with \u201cYour music, everywhere\u201d under them, as on the Mac.\n- Both: the sheep and the word bob separately on Welcome, with the glow behind the sheep, as the design system\u2019s Logo section says, and stops with reduced motion.\n- Both: \u201cYour music, everywhere\u201d under the logo, in place of \u201cGet started with your music library.\u201d\n- macOS: one layout for the buttons, with or without libraries: Create new library on top as the default button, then Scan code and Enter code side by side under it, the three 240 wide. On a new Mac the logo and the buttons sit centered in the window. Today a new Mac stacks the three, each 240 wide (firstRunActions, WelcomeChooseView.swift:220), and with libraries they're a row of small buttons (populatedActions, :240).",
-   "w": 420,
-   "x": 12748,
-   "y": 3052
   },
   "composers-today": {
    "fill": "blue",
@@ -8190,15 +8034,6 @@
    "w": 240,
    "maxW": 2810
   },
-  "row-set-subsonic-note": {
-   "fill": "blue",
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards (SubsonicSettingsTab.swift):\n- The switch is what the person wants; the row's second line is what is happening, live from core as it changes (no Refresh): off, \u201cStream your library using a Subsonic app\u201d; running, \u201cRunning\u201d; on but not running, \u201cNot running\u201d, with why shown where it's fixed. The switch never springs back: core keeps it on and starts the server the moment nothing stands in the way.\n- No Save buttons. Port, Username and Password save on Return or on leaving the field (CommittedTextField), each on its own; the pop-up on choosing. A port or network change restarts the server, and the new address under Available on is the confirmation (no \u201cRestarting\u2026\u201d step). A username or password change applies to the next sign-in without a restart. A saved password shows as dots in the placeholder colour, since the app can't read it back; typing replaces it; no \u201cPassword saved\u201d line.\n- Why it isn't running, where it's fixed: no username or no password marks that row (field red, row's second line \u201cRequired to start the server\u201d, danger); today the server runs with no password and nobody can sign in, and a missing username is refused with a notice. A port another app holds marks Port: \u201cAnother app is using this port\u201d; one out of range, \u201cUse a number from 1 to 65535\u201d. Port is MacPortField: five digits wide, digits only. The chosen network gone: the line reads \u201cNot running: Wi-Fi isn\u2019t connected\u201d, no notice. Any other start failure: a danger notice under the switch, \u201cSubsonic server could not start\u201d, with Details.\n- \u201cAvailable on\u201d is a pop-up in place of the \u201cAllow connections from other devices on your network\u201d switch: This Mac only (127.0.0.1, the default), then each network interface that has an address, by the name System Settings gives its service (else the interface's own name, else its BSD name, such as \u201cutun4\u201d), with its IPv4 address (\u201cWi-Fi \u00b7 192.168.1.20\u201d, \u201cTailscale \u00b7 100.64.0.3\u201d), then Every network (0.0.0.0). The choice is stored as the interface (its BSD name, en0), not its address: a new address on it moves the server to that address. While it runs, the address an app connects to is the Available on row's second line, \u201cApps connect at http://<its address>:<port>\u201d on one network, http://localhost:<port> on This Mac only; with more than one address (Every network), \u201cApps connect at:\u201d and a bullet per address followed by its interface's name: \u201c\u2022 http://192.168.1.20:4533 (Wi-Fi)\u201d, \u201c\u2022 http://100.64.0.3:4533 (Tailscale)\u201d. Not running, no address. Never 0.0.0.0, and no /rest. Each address is MacCopyText: selectable, with a copy button after it while the pointer is over it. Core lists the interfaces and binds; the app names them. The menu lists only interfaces that have an address, except the chosen one: while it has none it stays, ticked, as \u201cWi-Fi \u00b7 not connected\u201d, and it drops out once another is chosen. Core watches address changes (the if-watch crate: macOS's network configuration notifications, Linux netlink, Windows' address-change notifications; it reports addresses only, so on each change core re-reads the interfaces with if-addrs, already in the build through mdns-sd) and moves, stops or starts the server as the chosen interface's IPv4 address comes, changes or goes. Today it binds once at start and never notices.\n- Username and Password sit together in a \u201cSign-in\u201d box, with the note \u201cSubsonic apps sign in with this username and password. The password is kept in this Mac\u2019s keychain.\u201d\n- On but not running, for any reason, it shows outside Settings too: the sidebar's Subsonic carries an \u201cOffline\u201d chip, as Library's does (warning; danger when it could not start), and the Activity panel's Needs Attention lists \u201cSubsonic server isn\u2019t running\u201d (same tone) with \u201cOpen Subsonic Settings\u201d, which closes the panel and opens this pane, and an \u00d7 that takes it out of the panel without fixing it; it comes back if the server stops again after running. Clicking the row opens the alert with why and the causes. The toolbar's Activity button carries its warning mark while the row is listed. Off is a choice: no chip, no row.\nEvery locale.",
-   "w": 460,
-   "x": 7440,
-   "y": 21764
-  },
   "row-settings-0": {
    "kind": "title1",
    "maxW": 3096,
@@ -8324,14 +8159,6 @@
    "w": 460,
    "x": 2560,
    "y": 3032
-  },
-  "setup-code-gaps": {
-   "page": "sync-setup",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Restore code at the end of setup: the bridge already returns it (BridgeStorageSetup.restore_code), but the macOS sheet drops it (SyncSetupWizard.swift connected). bae change.\n- Done lands on the Sync page with Restore code on it: bae change. The code can be fetched again any time (generate_restore_code).\n- Cancel while setup runs: coven can't stop a setup once it starts. Journaling setup (coven list) makes this Cancel real, and lets a crash resume or undo. coven change, then bae.\n- Not synced page, Sync page and their states: bae change, over coven's sync state, as the Sync row's boards and their note show.\n- Choose then Continue, and the browser opening on Continue: today each provider is a row that opens its form, and Dropbox and OneDrive wait for Sign in\u2026. bae change.\n- S3 row reads \u201cS3 storage you manage.\u201d Today the app\u2019s line lists storage services by name (BridgeCloudProvider+Setup.swift:13), Backblaze among them, which setup refuses (coven notes/providers.md). bae change.\n- Choose an empty folder: after Set up, setup checks the folder first (Checking the folder\u2026) and, if it holds anything, stops and returns to the list saying so. coven now refuses a Dropbox or OneDrive folder or S3 storage that holds anything else (StorageFailure::OwnLocationRequired, coven spec \u00a720.3). bae change: the check before Set up and the words.\n- New folder\u2026 on Dropbox (makes the folder and shares it): coven can't make and share a Dropbox folder; it calls sharing/share_folder only in its live tests (dropbox_live.rs:122). coven change, then bae.\n- One folder picker for Dropbox and OneDrive, the same view on each platform: the list, the empty-folder line, New folder\u2026 and its naming row, checking, not empty. Only the provider's facts differ: OneDrive folders open into others (where you are, \u203a), Dropbox's shared folders are one flat list and a new one is shared. Today macOS keeps one state for both (StorageFolderBrowser.swift) but draws two different lists (OAuthFolderSetup.swift:78-119), and Android has OneDriveBrowser.kt beside ProviderFolderChoice.kt. bae change.\n- S3 form: Endpoint, Region, Bucket, the key, in the Sync page's order; no Advanced. Today the form is Bucket, Region, Endpoint, keys (S3SetupForm.swift:43-52), with Profile and Detect settings in Advanced (:55-73); Key prefix is already gone. bae change.\n- S3 setup failing: the form comes back as typed. A region that doesn\u2019t match (RegionMismatch) shows under Region, missing S3 storage (ContainerNotFound) and S3 storage holding other files (OwnLocationRequired) under Bucket; any other failure at the top of the form. Today every failure shows below the fields, above Set up (SyncSetupWizard.swift:286), in the catalog\u2019s more general words (catalog.toml core.error.cloud_setup.*, core.error.category.credentials). bae change.\n- An S3 library takes all of an S3 storage that holds nothing else, as a Dropbox or OneDrive folder must. Built in coven (OwnLocationRequired); key prefixes are gone.\n- Everything else, the steps and their words, is what the code does today.\n- macOS: every sheet ends in a MacSheetFooter, the one primary button on the right. The code has no shared sheet footer yet. bae change.\n- Restore code view (setup's last step and the Sync page, its one home): masked with Copy, plus Show and Hide; shown, the code reads in groups of four (\u201cCVR1 ABCD EFGH \u2026\u201d) for writing on paper, and typed entry drops the spaces before decoding (coven has one spelling, format.md \u201cAs text\u201d). Caption: \u201cPrint this code or save it in a password manager. It gets you back into your library if you lose all your devices.\u201d; on S3 Android\u2019s \u201cYou\u2019ll also need your S3 access key and secret.\u201d stays. Today Android calls it \u201crecovery code\u201d (recovery_code_title, RecoveryCodeSection.kt) and shows it ungrouped; macOS has no Show (RecoveryCodeRevealTests.swift). Print\u2026 (Print on Android) prints one page: the QR code, the grouped code, the provider and account as decode_code_info gives them (never the library's name, which can change: coven \u00a713.1), the date, and how to use and keep it; the real code is about 250 characters. On S3 the printed code holds no access key. bae change, every locale.",
-   "w": 380,
-   "x": 1190,
-   "y": 260
   },
   "setup-rules": {
    "fill": "blue",
@@ -8463,7 +8290,7 @@
   "code-logo": {
    "page": "logo",
    "size": 24,
-   "text": "What the code needs for these boards:\n- App icons for iOS, Windows and Linux. Today only macOS and Android have one.\n- The sheep on Welcome on macOS, and on About on both. Android\u2019s Welcome has it, from an old PNG that still shows the line under the player.\n- The small sheep as the website\u2019s favicon. Today it\u2019s app-icon.png.\n- One logo view on each platform, the sheep over the word, used wherever they appear together. The word is bae-word.svg, in place of the wordmark text style in design/theme.toml.\n- The eight accents on the Accents boards in place of today's, with their new names: each one's fill, the text on it, its text color and its selected row. Today all eight are darker, with white text.\n- A new installation starts on midnight and pink. Today design/theme.toml starts it on plum.",
+   "text": "What the code needs for these boards:\n- App icons for iOS, Windows and Linux. Today only macOS and Android have one.\n- A new installation starts on midnight and pink. Today design/theme.toml starts it on plum.",
    "w": 420,
    "x": 2952,
    "y": 1200
@@ -8494,30 +8321,6 @@
    "y": 2520,
    "text": "How a transfer line counts (macOS and Android):\n- The count is releases done of the batch: \u201c1 of 3 releases\u201d. A release counts as done once all its files are.\n- The bar is bytes, not releases: the bytes done of the whole batch\u2019s bytes. It moves while a release\u2019s files transfer, even while the count stays put.\n- Uploads count the bytes the provider confirmed (coven\u2019s upload progress); pins and moves to This Mac count the bytes downloaded and verified.\n- A batch is everything the queue has held since it was last empty, so both the count\u2019s total and the bar\u2019s total only grow, and start over once the queue empties.\n- Syncing changes has no count, so its bar moves."
   },
-  "code-release-files": {
-   "page": "import",
-   "size": 24,
-   "text": "What the code needs: one Files view.\n- A release's files that are no track (a rip log, a cover image) show the same way in three places: a Found folder's pane, an imported release's pane, and the album's Edit release sheet. One view draws them in all three (the design system's MacReleaseFiles): a ruled Files heading, a line per file with its size, a document opening on click.\n- Today these are three separate views: Found draws file rows inside its track table (ImportMappingTable), Imported has its own list (ImportedReleasePane.filesSection), and Edit release lists no files. Replace all three with the one view; don't add a fourth.",
-   "w": 460,
-   "x": 4440,
-   "y": 4340
-  },
-  "code-release-files-edit": {
-   "page": "album",
-   "size": 24,
-   "text": "What the code needs: one Files view.\n- A release's files that are no track (a rip log, a cover image) show the same way in three places: a Found folder's pane, an imported release's pane, and the album's Edit release sheet. One view draws them in all three (the design system's MacReleaseFiles): a ruled Files heading, a line per file with its size, a document opening on click.\n- Today these are three separate views: Found draws file rows inside its track table (ImportMappingTable), Imported has its own list (ImportedReleasePane.filesSection), and Edit release lists no files. Replace all three with the one view; don't add a fourth.",
-   "w": 460,
-   "x": -560,
-   "y": 7324
-  },
-  "code-no-evidence-labels": {
-   "page": "import",
-   "size": 24,
-   "w": 460,
-   "x": 7400,
-   "y": 1620,
-   "text": "What the code needs: REMOVE the clue labels. Not optional.\n- No file, track or image in the import says which clue was read from it: no \"Disc ID\" label on the rip log or a CUE sheet's row, no \"Barcode\" label on an image. Remove them everywhere they show: the Found pane's track and file rows, the images gallery, the imported pane.\n- macOS: ImportEvidenceChip and every use (ImportMappingSourceCell, ImportMappingGallery, ImportSheetCaptionRow, ImportMappingTrackRow, ImportedReleasePane), their tests and strings; the bridge's file evidence goes when nothing reads it. Android the same."
-  },
   "set-import-discogs-tip": {
    "page": "settings",
    "x": 4330,
@@ -8526,14 +8329,6 @@
    "size": 24,
    "fill": "blue",
    "text": "The \u24d8 after Search MusicBrainz opens the lower popover: \u201cMusicBrainz\u201d is a link to musicbrainz.org; it needs no account or key, but not everyone knows what it is. The \u24d8 after Search Discogs opens the upper one. \u201cDiscogs\u201d and \u201cget your free API key\u201d are links, in the accent. The key is kept in this Mac\u2019s keychain, in an entry that stays on this device (coven\u2019s host secret).\n\nSearch Discogs works like any switch: it's always usable. Off, the key field under it is greyed; on, the field takes a key and Save checks it. Turning it off with a saved key asks first (\u201cTurn off Discogs?\u201d / \u201cYour saved key will be cleared.\u201d, Turn Off and Cancel), then clears the key. A working key shows \u201cKey saved\u201d as the row\u2019s second line, in secondary text, and no Remove: turning the switch off is how a key goes. Today the switch is greyed until a key validates (ImportSettingsTab.swift:108, `.disabled(!setting.canChange)`)."
-  },
-  "code-set-formats": {
-   "page": "settings",
-   "x": 4390,
-   "y": 20444,
-   "w": 420,
-   "size": 24,
-   "text": "What the code needs for these boards:\n- The Formats pane is \u201cSave as\u201d, in the sidebar and its title (SettingsView.swift, `.formats`); its list keeps the heading \u201cFormats\u201d, and the note \u201cFormats appear in Save as\u2026 on tracks and releases.\u201d goes.\n- Each format row ends in a \u22ef button (MoreMenu) with Edit\u2026 and Delete\u2026, in place of the Track and Release toggles and the minus (PresetRow, FormatsSettingsTab.swift). Clicking the row still opens the editor. Delete\u2026 asks as the minus does today.\n- A format keeps its Name, first in the editor, prefilled when added with the format's name and the next free number: \u201cFLAC\u201d, then \u201cFLAC (2)\u201d, \u201cFLAC (3)\u201d; while it is still that prefill, changing Format re-prefills it. Rows show only the name, no grey line; the save panel's Format pop-up lists the names, then a separator and Edit Formats\u2026, which opens Settings at the Save as pane in front of the save panel; the panel's pop-up follows any change made there, and a format added there is chosen in it. Names are unique on every add and edit: a taken name turns the Name field red with \u201cAnother format is named \u201cMP3\u201d.\u201d and Done off, and core refuses one; \u201c(2)\u201d is only the prefill. Two formats may save the same way. Names stay stored, not made from the settings: encoder settings to come will be more than a name can say.\n- \u201cAdd format\u2026\u201d is a button under the list, on the right, as Add library\u2026 is on Welcome; today \u201c+ Add format\u201d sits inside the box.\n- No Defaults section: Save as starts with the format last used for any save, track or release (one stored choice in place of default_track_save_preset and default_release_save_preset).\n- Track and Release go from the codebase: every format shows in Save as for tracks and releases. Core drops a preset's applies-to-track and applies-to-release.\n- The editor is Name, Format and its one quality setting, nothing else; Embed cover art moves to Extras, one setting for every format. Bit depth for FLAC, WAV and AIFF: \u201cSame as source\u201d (the default) or \u201c16-bit\u201d; core's SaveBitDepth becomes those two, so a CD stays 16-bit where a fixed 24 pads it today. Bitrate for MP3, AAC and Opus, a pop-up, not a text field.\n- The Format pop-up lists lossless first, then a separator, then lossy: FLAC, WAV, AIFF / MP3, AAC, Opus (core's SaveFormat::ALL order today: FLAC, MP3, AAC, Opus, WAV, AIFF).\n- Bitrates, from what each encoder does with bae's bit_rate (bae-audio/src/encode.rs sets bit_rate = kbps \u00d7 1000): MP3 is libmp3lame at a constant bitrate, which has only 14 legal values (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320) and rounds anything between, so its pop-up lists exactly those; AAC (FFmpeg's own encoder) 96, 128, 160, 192, 256, 320; Opus (libopus, max 510) 64, 96, 128, 160, 192, 256.\n- No Advanced. Every save writes one file per track by one rule: a track's gap goes at the end of the track before, and hidden audio before track 1 stays at the start of track 1 (today's AppendToPreviousIncludingHtoa). An image + CUE source is split at its track marks. Core drops SavePregapPlacement and single file + CUE.\n- A release save of a track already in the chosen format at the same depth copies its audio without re-encoding, writing tags, cover and name fresh.\n- Names: one box on the pane, out of each format's editor, with two naming fields labeled above them. File name names each track's file in every format (one stored pattern in place of each preset's save_preset_filename_token). Folder name names the folder a release save makes. A pattern is text with values in it as chips, an NSTokenField as Finder's rename Format field is: the person types between chips, and Delete after a chip or Forward Delete (fn-Delete) before it takes the whole chip out; chips still drag to reorder and come from the Add line. Stored as ordered pieces, each a value or typed text (save_filename_token and save_folder_token rows); rendering fills each value and keeps the text as typed, no longer joining with spaces, and an empty value leaves its text. Defaults: file [Track \u2116] [Title], with a typed space between; folder [Artist] - [Album]. Text is kept as typed: spaces are not collapsed or trimmed (sanitize_filename_stem collapses runs today). Typed text that can't make a name turns the field red, and the preview line, which now sits right under the field with the Add line below it, becomes the error: \u201cA name can\u2019t start with \u201c.\u201d.\u201d (typed text first in the pattern starting with .), \u201cA name can\u2019t contain \u201c/\u201d.\u201d (the first of \\ : ? * \" < > | / in typed text), \u201cA name can\u2019t be empty.\u201d (no pieces). The pattern is stored as typed; while it is invalid, saves name by its default pattern, and the error says nothing about that. A value's own characters are still written as coven writes a name (Some/Weird:Title \u2192 Some\uff0fWeird\uff1aTitle). Both patterns add Album year, the album's own year (album.year), beside Release year, the release's (shown_year: its own year, else the album's). Folder values: Artist, Album, Album year, Release year, Label, Catalog number; file values: Title, Artist, Album, Album year, Release year, Track \u2116, Disc \u2116, Track total.\n- Extras, all on: Embed cover art (from each format), Cover image in the folder (a release save writes cover.jpg) and Loudness tags (ReplayGain track and album gain and peak from the loudness measured at import).\n- Spec \u00a74.6 lists Save as's cases: one track converted; a whole release converted; an exact copy is Export.\n- Deleting the format last used makes the first remaining one the last used, in the same write; the only format left can't be deleted: its \u22ef menu shows Delete\u2026 off (e23d69e33).\nbae change, every locale."
   },
   "row-set-storage": {
    "page": "settings",
@@ -8544,14 +8339,6 @@
    "w": 240,
    "maxW": 4246
   },
-  "code-set-storage": {
-   "page": "settings",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- A Storage page on both: on macOS a Settings pane after Transfers (SettingsView.swift); on Android a row after Transfers in the Settings list (SettingsMenu.kt:56-83), its second line the total. bae change.\n- Sizes on this device, from core; nothing measures them today. Pinned: the pinned entries of coven's file cache. Cache: its unpinned entries in every namespace (release files, covers, artist images, avatars), with the Mac's catalog image cache (.bae/libraries/<id>/cache/remote-images-v2). Library: store.db, inputs.db, coven's settings and key files and its files/ folder. From before the reset: coven's discarded-device-* folders. Read when the page opens and again as they change. coven change (its per-namespace total, file_cache.rs:328, is crate-private and doesn't split pinned from unpinned) and bae change.\n- Clear Cache removes every unpinned entry and the catalog image cache in one go; pinned copies stay. Dimmed while the cache is empty. Nothing clears the cache today: evict_file is wrapped for tests only (bae-store coven_capabilities.rs:380). The old remote-images folder, left by 939b1aa76, goes. coven change and bae change.\n- Keep up to: 1 GB, 5 GB, 10 GB, 20 GB (the default), 50 GB; the limit on cached release files, per device. Pinned copies don't count toward it: today a namespace's total adds its pinned entries (coven file_cache_schema.rs:39-44), so 20 GB pinned leaves no room to cache a played track. bae sets it with set_cache_budget, which it never calls; the 20 GiB is fixed in bae-records/src/synced.rs:21-25. coven change and bae change.\n- Unpin removes the release's copies from this device at once, even with room in the cache. Today unpinning releases the pins and evicts the namespace only down to its budget (coven.md, Unpinning), so the copies stay as cache. coven change.\n- Ask before unpinning, on by default, per device: while on, Unpin asks first (the Unpin boards on the Library page), and Don't show this again there turns it off. Mac: .dialogSuppressionToggle on the alert. bae change.\n- From before the reset: shown only while a discarded-device folder exists, which today stays forever (coven device_reset.rs:24, 125-128). Delete\u2026 asks, then removes it. coven change (a call that deletes it) and bae change.\n- Local releases' originals stay in the person's folders and aren't counted.\nEvery locale.",
-   "w": 460,
-   "x": 3786,
-   "y": 23924
-  },
   "row-welcome-create": {
    "page": "welcome",
    "x": 0,
@@ -8560,14 +8347,6 @@
    "kind": "title1",
    "w": 240,
    "maxW": 1250
-  },
-  "code-welcome-create": {
-   "page": "welcome",
-   "size": 24,
-   "text": "What the code needs for this board:\n- Create new library\u2026 (the first-run button and the Add library menu, both with the ellipsis now) opens this step before anything is created: \u201cStart a new library\u201d, Your name (placeholder \u201cAppears on your profile, ratings and playlists\u201d), Cancel and Create, as joining asks (MacJoinName). Today Create starts at once with nothing asked (WelcomeChooseView.swift:274-296). bae change.\n- Create makes the library and the creator's profile with that name in one go: create_library takes the name (bae-bridge/src/host.rs:557 takes only the library's name, generated when none). Every member then has a name, so an invite reads the profile's name with no case for a missing one. bae change.\n- Create stays dimmed while the name is blank. Then the creating steps, as today.\n- Android has no Create, and gets none: a phone can't import music, so it joins a library a Mac made (decisions.md, 2026-11-11).\nEvery locale.",
-   "w": 420,
-   "x": 770,
-   "y": 23044
   },
   "row-saved-codes": {
    "page": "welcome",
@@ -8578,14 +8357,6 @@
    "w": 240,
    "maxW": 3000
   },
-  "code-saved-codes": {
-   "page": "welcome",
-   "size": 24,
-   "w": 460,
-   "x": 2524,
-   "y": 24012,
-   "text": "These boards (built in 17b9b0a3b):\n- Both: the restore codes saved for libraries not on this device show on Welcome under Your libraries, one row each: the library's name over its provider and account; a code bae can't read says \u201cRestore code can\u2019t be used\u201d over why and the library id. Each row ends in a \u22ef / \u22ee menu with Delete\u2026, which asks first. The Mac's section is \u201cSaved in iCloud Keychain\u201d, with its line under the box.\n- macOS: Restore is a button on the row. Android: tapping the row restores, as its note says."
-  },
   "row-sync-more": {
    "page": "sync",
    "x": 0,
@@ -8594,14 +8365,6 @@
    "kind": "title1",
    "w": 240,
    "maxW": 3200
-  },
-  "code-welcome-damaged-join": {
-   "page": "welcome",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- An unfinished join whose saved state cannot be read: its row, titled \"Unfinished join that cannot be read\" with the library\u2019s id under it, and Discard\u2026, which asks first and then discards it (coven discard_unfinished_installation) and lists the libraries again. An unfinished restore is the same with \"Unfinished restore that cannot be read\" and \"Discard the unfinished restore?\". Today coven\u2019s listing fails naming the store and the apps show nothing. bae change, every locale.\n- Android: a library that failed to open shows Could not open under its row, with Details and Reset from cloud\u2026, as the Mac\u2019s list does.",
-   "w": 420,
-   "x": 5894,
-   "y": 26724
   },
   "row-play-pin-android": {
    "kind": "title1",
@@ -8621,14 +8384,6 @@
    "x": 0,
    "y": 13568
   },
-  "code-casting-pin": {
-   "page": "loading",
-   "size": 24,
-   "w": 420,
-   "x": 3936,
-   "y": 11016,
-   "text": "What the code needs for these boards:\n- Playing on an AirPlay receiver that asks for a PIN or a password does not fail: core answers with the code it needs and why, and the app opens the sheet (macOS, on the main window, since the connection is the app's) or the dialog (Android: over the picker or the Playback settings, whichever is open, else over the app). Closing either picker leaves the sheet open. Cancel closes it, plays nothing and asks core nothing.\n- The PIN field is PinField: one box per digit, the digit count from core (4 today), digits shown as typed, digits only, leading zeros kept. Pair is off until every box is filled; a password's Pair is off while the field is empty. The password field is a secure text field. Android uses the number pad for the PIN.\n- The line under the title comes from core with the request, in every language: first pairing, asks every time, no longer knows this device, and the PIN or password variants. The title is Pair with and the receiver's name.\n- A wrong code keeps the sheet open: the line becomes Enter the PIN that Kitchen shows now, the boxes and the line under them turn red, the typed digits stay for the person to correct. A new PIN is on the receiver by then.\n- Pairing in progress: the field is off, a spinner and Pairing\u2026 show under it, Pair is off, Cancel works. The sheet closes when the receiver connects, or becomes the next state (a wrong code, or a refusal as an alert or in the picker).\n- Refusals are alerts on macOS titled Could not play on and then the receiver's name, as in Could not play on Kitchen, with core's line as the message and OK. On Android the same title and line are a quiet danger notice at the top of the picker while it is open, and the line alone is a snackbar otherwise. Each line is a core string in every language; Back off carries its duration formatted for the language.\n- A pairing lost while playing on a receiver is the playback error line, shown as every playback error is.\nEvery locale."
-  },
   "row-library-s3-key": {
    "kind": "title1",
    "maxW": 4700,
@@ -8637,94 +8392,6 @@
    "w": 240,
    "x": 9700,
    "y": 20
-  },
-  "code-s3-key": {
-   "page": "sync",
-   "size": 24,
-   "w": 420,
-   "x": 14400,
-   "y": 260,
-   "text": "What the code needs for these boards:\n- An S3 library\u2019s Sync page shows the key\u2019s id in the Cloud home rows, with Replace key\u2026 (Android: Replace key). The signed-out page shows the same rows. bae change; today neither shows it.\n- Replace key\u2026 and Sign in to S3\u2026 (Android: Sign in to S3) open the same S3 key sheet: Cancel, and Save, which stays off until both fields hold text. The welcome\u2019s S3 key sheet draws its fields from the same part.\n- Save checks the key with S3 storage and shows Checking the key with S3 storage\u2026 with only Cancel. A refused key keeps what was typed and says \u201cThis key was not accepted.\u201d above the fields. coven\u2019s one call for a new key does the check and the change.\n- After a save the sheet closes, the page shows the new key\u2019s id, and a dismissable line says to delete the old key, naming its id. bae keeps no record of the old id once the person dismisses the line or leaves the page. bae change."
-  },
-  "code-playlist-page": {
-   "page": "playlists",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- Clicking a playlist in the side pane's Playlists tab opens its page inside the pane, with a back button to the list in place of the pane's + while it is open, and the window keeps the library's view. The pane's tabs stay switchable, and the Playlists tab keeps the open playlist across tab switches, closing and reopening the pane, and Playlists in the person's menu. Today Playlists is a fourth view of the library (LibraryBrowserMode.playlists, bae-macos/bae/Modules/MacServices/UiStore.swift:16), which lists the playlists beside the page in the window (PlaylistsContent, bae-macos/bae/Modules/PlaybackPanes/Playlists/PlaylistsContent.swift). bae change, with the side pane's Playlists tab.\n- The page's header is laid out as the album page's: the picture beside a column of the name, 103pt, a little taller than that column, the owner on its own line, the count and length, then Play and \u22ef at the column's start. The \u22ef sits on a control's fill, as the album page's. The track numbers hang in the gutter, right-aligned in a 20pt column 8pt from the pane's edge, 10pt left of the picture's edge, so each cover lines up under the picture; MacListRow keeps its 56pt column in the window. Each track row has a 40pt cover and shows its credit line with no album, 3pt under the title. Shuffle moves into the \u22ef menu, which everyone gets: Shuffle, then the owner's Edit playlist\u2026 and Delete playlist\u2026. PlaylistDetailPane puts the buttons at the header's end and who sees it in a chip. On the person's own playlist who sees it is a lock or people glyph after the length; on one someone else shared, nothing about sharing shows. Deleting the open playlist returns the pane to the list, as the app clears the selection today. bae change.\n- New playlist\u2026 opens from the pane's +, and the playlist made opens in the pane. bae change.",
-   "w": 420,
-   "x": 4824,
-   "y": 1100
-  },
-  "code-history-empty": {
-   "page": "loading",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- History in the side pane, its whose-plays choice (Everyone or one person) at the end of the first day's heading, and one sentence when there are no plays to show: No plays yet, or No plays from and the person's name, with the choice under it as the empty state's action. Neither app lists plays today: the Mac's side pane is the queue alone (bae-macos/bae/Modules/PlaybackPanes/MacQueuePanel.swift). Core has no live query of plays for the bridge: bae-people's history read reaches no app. bae change, with the side pane's tabs.",
-   "w": 420,
-   "x": 15330,
-   "y": 7064
-  },
-  "code-history-empty-android": {
-   "page": "loading",
-   "size": 24,
-   "w": 420,
-   "x": 1476,
-   "y": 17716,
-   "text": "What the code needs for these boards:\n- A History screen listing plays, with the whose-plays choice at the end of its top bar; Android has none today. With no plays to show it says No plays yet, or No plays from and the person's name, as the library pages' EmptyList draws its line (bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryPageContent.kt). Core has no live query of plays for the bridge: bae-people's history read reaches no app. bae change."
-  },
-  "code-cast-owner-wait": {
-   "page": "loading",
-   "size": 24,
-   "text": "What the code needs for these boards:\n- While bae connects to a receiver, that receiver's own row shows a small spinner at its end, where Disconnect sits on the row of the receiver playing, and says Connecting\u2026 under its name in place of its kind. Once an AirPlay receiver has held bae's request for 5 seconds, the row says Accept on Kitchen\u2026 until the receiver answers, in italic on the Mac. This holds in the Play on popover or picker and in the Playback settings, on the Mac and on Android. Today the Mac draws a line over the receivers that says Connecting to Kitchen\u2026 (MacCastConnectingLine), Android draws a separate row that says the same (WaitingRow in bae-android/app/src/main/java/fm/bae/app/ui/components/AndroidCastRow.kt), and bae waits 10 seconds for any AirPlay reply (bae-cast/src/airplay). bae change.",
-   "w": 420,
-   "x": 5120,
-   "y": 7904
-  },
-  "code-unplayable-tiles": {
-   "page": "home",
-   "size": 24,
-   "w": 420,
-   "x": 1928,
-   "y": 240,
-   "text": "What the code needs for these boards:\n- An album this device can't play shows its tile dimmed in the library: the cover and words at opacity-dimmed, and the tile still opens the album. Today no tile has that state: MacAlbumTile (bae-macos/bae/Modules/AlbumGrid/MacAlbumTile.swift:6), MacArtistAlbumTile (bae-macos/bae/Modules/LibraryBrowse/MacArtistAlbumTile.swift:5) and AndroidAlbumTile (bae-android/app/src/main/java/fm/bae/app/ui/library/AndroidAlbumTile.kt:23) draw every album alike."
-  },
-  "code-long-catalog": {
-   "page": "import",
-   "size": 24,
-   "w": 420,
-   "x": 5936,
-   "y": 4700,
-   "text": "What the code needs for this board:\n- Each catalog number the folder offers that no release confirms is an off Catalog # chip: an outline, with its name and value in tertiary text (decision #2561). Today CatalogCandidateChip (bae-macos/bae/Modules/ReleaseEditing/CatalogCandidateChip.swift:7) draws it with MacIdentifierChip's outlined style, its value in mono and in primary text.\n- The band's chips draw in the looks off, on and found, with no catalog capsules or counts (decision #2561). Today MacIdentifierChip (bae-macos/bae/Modules/ReleaseEditing/MacIdentifierChip.swift:9) draws filled, outlined and struck, and ProviderCapsule (MacIdentifierChip.swift:200) draws each catalog's count.\n- The title search is one chip that reads Artist, its field, Title, its field. Today TitleSearchChip (bae-macos/bae/Modules/ReleaseEditing/MacIdentifierBand.swift:331) draws Title search and the words as a button.\n- The pressings are one table on one grid, with a dotted column for each identifier kind the band found (decision #2562). Today ReleaseGroupListView (bae-macos/bae/Modules/ReleaseEditing/ReleaseGroupListView.swift:6) draws each album's MacReleaseCard, with its label and catalog links (MacReleaseCard.swift:7), over MacPressingRows that show the edition and copy lines and the agreement badges (MacPressingRow.swift:180)."
-  },
-  "code-album-catalog-popover": {
-   "page": "home",
-   "size": 24,
-   "text": "What the code needs for the catalog links:\n- `ReleaseFactsLine` (bae-macos/bae/Modules/AlbumPage/MacAlbumPanel.swift, line 181) draws the links in a card of its own, in the window, at the button's left edge. The board draws them in bae's popover, centred under the button with its arrow pointing at it. The code presents `ReleaseRecordsCard` with `.macPopover` and drops the card's own fill, edge and shadow.",
-   "w": 460,
-   "x": 7480,
-   "y": 3032
-  },
-  "code-identify-records-differ": {
-   "page": "import",
-   "size": 24,
-   "w": 1400,
-   "x": 0,
-   "y": 5640,
-   "text": "What the code needs for this board:\n- The band's chips draw in the looks off, on and found, with no catalog capsules or counts (decision #2561). Today MacIdentifierChip (bae-macos/bae/Modules/ReleaseEditing/MacIdentifierChip.swift:9) draws filled, outlined and struck, and ProviderCapsule (MacIdentifierChip.swift:200) draws each catalog's count.\n- The title search is one chip that reads Artist, its field, Title, its field. Today TitleSearchChip (bae-macos/bae/Modules/ReleaseEditing/MacIdentifierBand.swift:331) draws Title search and the words as a button.\n- The pressings are one table on one grid, with a dotted column for each identifier kind the band found (decision #2562). Today ReleaseGroupListView (bae-macos/bae/Modules/ReleaseEditing/ReleaseGroupListView.swift:6) draws each album's MacReleaseCard, with its label and catalog links (MacReleaseCard.swift:7), over MacPressingRows that show the edition and copy lines and the agreement badges (MacPressingRow.swift:180).\n- A fact the records state differently shows every record's value in its own column, and the notes follow the details in italics. Today MacPressingRow puts them in the edition and copy lines, with a Notes badge (MacPressingRow.swift:194)."
-  },
-  "code-artist-picker": {
-   "page": "home",
-   "size": 24,
-   "text": "What the code needs for the four artist field boards (open, searching, a typed new name, Suggested):\n- The closed field shows New or a count of new people in the accent, and no other chip. Today ArtistAssignmentsSummary.identityBadge (bae-macos/bae/Modules/ReleaseEditing/ReleaseMetadataHeader.swift:199) also gives the in-library and to-choose counts, and MacAlbumArtistField draws the badge in the badge's own tone (MacAlbumArtistField.swift:107).\n- The open field is the people picker: the credits as library rows ending in a remove button, Suggested people, a Search field, found people and an Add row. Today ArtistAssignmentsEditor (MacAlbumArtistField.swift:127) lists the credits with their states, a search field and found artists with their other names, each in a 320 pt popover (MacAlbumArtistField.swift:66).\n- A found or suggested row picks its person, and the dropdown never opens a person's page. Today the editor's View in library button closes the popover and opens the artist's page (MacAlbumArtistField.swift:61, ReleaseMetadataHeader.swift:264).\n- The dropdown hangs from the middle of the bottom of the field. Today the popover opens with its arrow on the field's bottom edge (MacAlbumArtistField.swift:55).",
-   "w": 1200,
-   "x": 16796,
-   "y": 27760
-  },
-  "code-identify": {
-   "page": "import",
-   "size": 24,
-   "w": 640,
-   "x": 7940,
-   "y": 1620,
-   "text": "What the code needs for the three Identify boards in this row (Automatic found several, no Discogs key, Search):\n- The band's chips draw in the looks off, on and found, with no catalog capsules or counts (decision #2561). Today MacIdentifierChip (bae-macos/bae/Modules/ReleaseEditing/MacIdentifierChip.swift:9) draws filled, outlined and struck, and ProviderCapsule (MacIdentifierChip.swift:200) draws each catalog's count.\n- The title search is one chip that reads Artist, its field, Title, its field. Today TitleSearchChip (bae-macos/bae/Modules/ReleaseEditing/MacIdentifierBand.swift:331) draws Title search and the words as a button.\n- The pressings are one table on one grid, with a dotted column for each identifier kind the band found (decision #2562). Today ReleaseGroupListView (bae-macos/bae/Modules/ReleaseEditing/ReleaseGroupListView.swift:6) draws each album's MacReleaseCard, with its label and catalog links (MacReleaseCard.swift:7), over MacPressingRows that show the edition and copy lines and the agreement badges (MacPressingRow.swift:180).\n- On the Search board, a typed search's table has no identifier columns, and its rows show no catalog names."
   },
   "row-artist-names-android": {
    "page": "home",
