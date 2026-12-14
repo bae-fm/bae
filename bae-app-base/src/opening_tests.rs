@@ -91,7 +91,21 @@ fn a_bootstrap_that_fails_after_the_library_starts_closes_it() {
     let library_id = handle.store_id().to_string();
 
     let failed = super::bootstrap_opening(
-        super::Opening::Fixture(temp.path().join("no-such-fixture.json")),
+        // A release of an album the fixture lacks fails the write.
+        super::Opening::Fixture(Box::new(crate::LibraryFixture {
+            albums: Vec::new(),
+            releases: vec![crate::FixtureRelease {
+                album: "Album Title".to_string(),
+                tracks: crate::FixtureTracks::OneDisc(Vec::new()),
+                pictures: Vec::new(),
+            }],
+            #[cfg(desktop)]
+            watched_folders: Vec::new(),
+            playing: None,
+            playlists: Vec::new(),
+            works: Vec::new(),
+            storage: false,
+        })),
         app_dir,
         library_id,
         50,

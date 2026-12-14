@@ -27,6 +27,7 @@ fn fixture_of_albums(albums: Vec<crate::FixtureAlbum>) -> crate::LibraryFixture 
         playing: None,
         playlists: Vec::new(),
         works: Vec::new(),
+        storage: false,
     }
 }
 
@@ -496,6 +497,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
         playing: None,
         playlists: Vec::new(),
         works: Vec::new(),
+        storage: false,
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -570,6 +572,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
         playing: None,
         playlists: Vec::new(),
         works: Vec::new(),
+        storage: false,
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -647,6 +650,7 @@ fn fixture_playing(playing: crate::FixturePlaying) -> crate::LibraryFixture {
         playing: Some(playing),
         playlists: Vec::new(),
         works: Vec::new(),
+        storage: false,
     }
 }
 
@@ -900,4 +904,17 @@ fn a_fixtures_playing_album_reads_its_sheet_or_its_track_files() {
     };
     assert_eq!(tracks[0].title, "First Track");
     assert_eq!(tracks[0].file, std::path::Path::new("/01.wav"));
+}
+
+/// A fixture that cannot be read says which file it is.
+#[test]
+fn a_fixture_that_cannot_be_read_names_its_file() {
+    let dir = TestFolder::new();
+
+    let failed = crate::LibraryFixture::read(&dir.path().join("missing.json"));
+
+    let Err(error) = failed else {
+        panic!("a missing fixture must not read");
+    };
+    assert!(error.to_string().contains("missing.json"), "the failure names the fixture: {error}");
 }

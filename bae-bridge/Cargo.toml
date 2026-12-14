@@ -86,11 +86,6 @@ libsqlite3-sys = { workspace = true, features = ["session", "bundled"] }
 bae-app-desktop = { workspace = true }
 bae-import = { workspace = true }
 
-# The phones' build on a desktop host (bae-desktop-cfg's `bae_phone`) keeps
-# its libraries' storage in memory (`MemoryLocations`).
-[target.'cfg(bae_phone)'.dependencies]
-coven = { workspace = true, features = ["test-utils"] }
-
 [target.'cfg(target_os = "macos")'.dependencies]
 tracing-oslog = { workspace = true }
 
@@ -167,6 +162,10 @@ multicast = ["cast", "bae-app-base/multicast"]
 # macOS builds turn it on. It takes only those two, so a debug app builds none
 # of bae's other test support.
 test-keyring = ["coven/in-memory-keychain", "bae-app-dir/test-utils"]
+# coven's in-memory storage (`MemoryLocations`), which a library's builder
+# connects to in place of the storage its location names. The phones' build on
+# a desktop host and the Mac's debug build turn it on; no app's release does.
+memory-storage = ["coven/test-utils"]
 # A debug app's dev reset, which recreates its library from a profile file.
 # Debug macOS builds turn it on.
 dev-reset = ["bae-app-base/dev-reset"]

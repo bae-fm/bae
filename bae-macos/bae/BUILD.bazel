@@ -222,6 +222,7 @@ APP_TESTS = ["//bae-macos/bae/TestModules/baeAppTests"] + [
     "baeAppClosingTests",
     "baeAppShortLibraryTests",
     "baeAppLibraryChangeTests",
+    "baeAppStorageTests",
 ]]
 
 # The classes of baeAppTests that take seconds, in three groups of about 43 s
@@ -326,6 +327,20 @@ bae_mac_test(
     test_host = ":bae",
     timeout = "moderate",
     deps = ["//bae-macos/bae/TestModules/baeAppLibraryChangeTests"],
+)
+
+# The tests of a library with storage, which the app keeps in memory.
+bae_mac_test(
+    name = "baeAppStorageTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppStorageTests_library",
+    principal_class = "AppOpensItsLibrary",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = ["//bae-macos/bae/TestModules/baeAppStorageTests"],
 )
 
 # The UI tests, which launch the app and drive its windows.

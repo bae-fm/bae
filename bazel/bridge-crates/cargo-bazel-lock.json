@@ -1,5 +1,5 @@
 {
-  "checksum": "bba2d2820df8de507bdf002e6ba703b1c200fdd022057a93456ca1328aced8dd",
+  "checksum": "d0f2c6a56eab994a1b7db6e54c5c472b8f58f985c91dc8ef0bc1956d63b496ce",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -5781,9 +5781,6 @@
             "block-store"
           ],
           "selects": {
-            "aarch64-apple-darwin": [
-              "in-memory-keychain"
-            ],
             "aarch64-apple-ios": [
               "in-memory-keychain"
             ],
@@ -5875,8 +5872,7 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
-              "block-store",
-              "in-memory-keychain"
+              "block-store"
             ],
             "aarch64-apple-ios": [
               "block-store",
@@ -6211,9 +6207,6 @@
         "crate_features": {
           "common": [],
           "selects": {
-            "aarch64-apple-darwin": [
-              "in-memory-keychain"
-            ],
             "aarch64-apple-ios": [
               "in-memory-keychain"
             ],

@@ -119,12 +119,12 @@ rust_library(
         "//bazel/config:macos": [
             "//bae-diagnostics:bae-diagnostics",
             "//bae-util:bae-util",
-            "@crates_bridge//:coven-0.1.0",
-            "@crates_bridge//:tempfile-3.27.0",
-            "@crates_bridge//:thiserror-2.0.21",
-            "@crates_bridge//:tokio-1.53.3",
-            "@crates_bridge//:tracing-0.1.44",
-            "@crates_bridge//:uuid-1.28.0",
+            "@crates//:coven-0.1.0",
+            "@crates//:tempfile-3.27.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos_opt": [
             "//bae-diagnostics:bae-diagnostics",

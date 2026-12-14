@@ -25,7 +25,9 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo "  build: BAE_BRIDGE_FEATURES=cast $0"
     echo ""
     echo "  A debug build adds 'test-keyring', the in-memory keychain UI tests"
-    echo "  start the app with. Every build adds 'dev-reset', the --dev-reset"
+    echo "  start the app with, and 'memory-storage', the in-memory storage a"
+    echo "  hosted test's library keeps its storage in."
+    echo "  Every build adds 'dev-reset', the --dev-reset"
     echo "  launch argument, except the release the release workflow builds with"
     echo "  BAE_RELEASE_BUILD=1: that build is a release build, and every other"
     echo "  build is a dev build."
@@ -67,12 +69,14 @@ elif [[ "$HAS_DEV_RESET" == 0 ]]; then
     BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,dev-reset"
 fi
 # UI tests launch the debug app with an in-memory keychain, so they never touch
-# the login keychain.
+# the login keychain, and give a test's library storage kept in memory.
 if [[ "$CARGO_PROFILE" == "debug" ]]; then
-    case ",$BAE_BRIDGE_FEATURES," in
-        *,test-keyring,*) ;;
-        *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,test-keyring" ;;
-    esac
+    for feature in test-keyring memory-storage; do
+        case ",$BAE_BRIDGE_FEATURES," in
+            *,"$feature",*) ;;
+            *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,$feature" ;;
+        esac
+    done
 fi
 export BAE_BRIDGE_FEATURES
 

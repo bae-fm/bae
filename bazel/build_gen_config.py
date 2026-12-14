@@ -13,8 +13,8 @@ manifest the generator writes, which names every third-party crate of its
 configurations with the features cargo turned on, per target triple. `crates`
 (bazel/dev-crates/Cargo.toml) serves `dev`, `dev_linux`, `app_lint` and the
 phone host's configurations. `crates_bridge` (bazel/bridge-crates/Cargo.toml)
-serves the bridge configurations that an app ships, so the shipping bridge's
-own crates take no feature that only the workspace's tests turn on. `crates`
+serves the other bridge configurations, so a release's own crates take no
+feature that only the workspace's tests turn on. `crates`
 also has every configuration's build tools (the proc macros, the build
 scripts' dependencies and the crates below them), each with the features that
 any configuration turns on, and `crates_bridge` takes its tools from it, so
@@ -55,7 +55,8 @@ def _dev_feature(name, feature):
     )
 
 
-# The universe of the bridge configurations that an app ships.
+# The universe of the bridge configurations that take no third-party crate's
+# test feature.
 _SHIPPING = {"universe": "crates_bridge", "universe_folder": "bazel/bridge-crates"}
 
 
@@ -96,8 +97,10 @@ CONFIGS = [
     ),
     # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes
     # them (`--release`), without the in-memory keychain that only a debug
-    # build adds.
-    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring", "build-macos.sh", **_SHIPPING),  # noqa: F821
+    # build adds. The Mac's debug bridge also has coven's in-memory storage,
+    # for its hosted tests, so it takes its third-party crates from `crates`,
+    # where coven has `test-utils`.
+    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,memory-storage", "build-macos.sh"),  # noqa: F821
     _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     _bridge(
         "ios",
@@ -118,25 +121,25 @@ CONFIGS = [
     # The Android app's host tests load this one and no app ships it, so it
     # takes its third-party crates from `crates`, where coven has `test-utils`:
     # its libraries keep their storage in memory. The shipping bridges' crates
-    # stay without that feature, which the Mac's would otherwise share with it.
-    _bridge("phone_host", [HOST], "oauth-providers,cast", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
+    # stay without that feature.
+    _bridge("phone_host", [HOST], "oauth-providers,cast,memory-storage", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
     # `phone_host` for Linux, where the box runs the Android app's host tests
     # under --config=box: its third-party crates for Linux, as `dev_linux`'s.
     _bridge(
         "phone_host_linux",
         ["x86_64-unknown-linux-gnu"],
-        "oauth-providers,cast",
+        "oauth-providers,cast,memory-storage",
         "build-android-host.sh",
         cfgs=["bae_phone"],
     ),
     # Every member's libraries and binaries with the bridge features an app
-    # release turns on: all but the two that only Debug builds add. cargo turns
+    # release turns on: all but those that only Debug builds add. cargo turns
     # on what they imply.
     Config(  # noqa: F821
         "app_lint",
         [HOST],  # noqa: F821
         _workspace(
-            lambda name, feature: name == "bae-bridge" and feature not in ("default", "test-keyring", "dev-reset")
+            lambda name, feature: name == "bae-bridge" and feature not in ("default", "test-keyring", "memory-storage", "dev-reset")
         ),
         what="the workspace's libraries and binaries as the apps' releases build them",
     ),

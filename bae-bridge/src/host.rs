@@ -23,10 +23,9 @@ pub struct BridgeHost {
     /// ids that clock times: one pair for the host and each of its libraries.
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
-    /// The in-memory storage at each location, in which every library this
-    /// host builds keeps its storage.
-    #[cfg(bae_phone)]
-    memory_locations: Arc<coven::MemoryLocations>,
+    /// The libraries this host keeps in in-memory storage.
+    #[cfg(feature = "memory-storage")]
+    memory_storage: MemoryStorage,
     /// The installation's places for open files, which every library this
     /// host opens shares.
     files: coven::FileBudget,
@@ -73,25 +72,52 @@ impl BridgeHost {
     pub(crate) fn open_app(
         self: &Arc<Self>,
         library_id: String,
+        store: coven::StoreId,
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        self.open(LibrarySource::Registered(self.registered(library_id, opening)), restore_playback)
+        let library = self.registered(library_id, store, opening);
+        self.open(LibrarySource::Registered(library), restore_playback)
     }
 
     /// [`Self::open_app`] with the fixture a debug UI test left at `fixture`
-    /// written into the library before its services start.
+    /// written into the library before its services start. A fixture that
+    /// asks for storage keeps the library's storage in memory on this host,
+    /// and fails the open in a build that has no storage in memory.
     #[cfg(debug_assertions)]
     pub(crate) fn open_app_on_fixture(
         self: &Arc<Self>,
         fixture: std::path::PathBuf,
         library_id: String,
+        store: coven::StoreId,
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let source =
-            LibrarySource::Fixture { path: fixture, library: self.registered(library_id, opening) };
-        self.open(source, restore_playback)
+        let fixture = bae_app_base::LibraryFixture::read(&fixture)
+            .map_err(|error| BootstrapError::Internal(error.to_string()))
+            .and_then(|fixture| {
+                if fixture.storage {
+                    self.keep_in_memory(store)?;
+                }
+                Ok(Box::new(fixture))
+            });
+        let fixture = match fixture {
+            Ok(fixture) => fixture,
+            Err(error) => return self.opened(Err(OpenFailure::Failed(error))),
+        };
+        let library = self.registered(library_id, store, opening);
+        self.open(LibrarySource::Fixture { fixture, library }, restore_playback)
+    }
+
+    #[cfg(all(debug_assertions, feature = "memory-storage"))]
+    fn keep_in_memory(&self, store: coven::StoreId) -> Result<(), BootstrapError> {
+        self.memory_storage.keep(store);
+        Ok(())
+    }
+
+    #[cfg(all(debug_assertions, not(feature = "memory-storage")))]
+    fn keep_in_memory(&self, _store: coven::StoreId) -> Result<(), BootstrapError> {
+        Err(BootstrapError::Internal("this build keeps no storage in memory".to_string()))
     }
 
     /// The registered library `library_id` as this host opens it, its open's
@@ -99,11 +125,12 @@ impl BridgeHost {
     fn registered(
         &self,
         library_id: String,
+        store: coven::StoreId,
         opening: &crate::BridgeLibraryOpening,
     ) -> RegisteredLibrary {
         RegisteredLibrary {
             library_id,
-            builder: self.library_builder(),
+            builder: self.library_builder_of(store),
             on_progress: Box::new(opening.report()),
         }
     }
@@ -256,7 +283,7 @@ impl BridgeHost {
         bae_app_base::finish_deletion(
             &self.app_dir,
             &self.coven,
-            self.library_builder(),
+            self.library_builder_of(store),
             &self.diagnostics,
             store,
             &|step| steps.core(step),
@@ -275,11 +302,24 @@ impl BridgeHost {
         library.remove(&self.coven, &|step| steps.core(step)).await
     }
 
+    /// The builder of a library new to this host: one it creates, restores or
+    /// joins.
     fn library_builder(&self) -> coven::CovenBuilder {
+        self.builder(None)
+    }
+
+    /// The builder of `store`, a library on this device.
+    fn library_builder_of(&self, store: coven::StoreId) -> coven::CovenBuilder {
+        self.builder(Some(store))
+    }
+
+    fn builder(&self, store: Option<coven::StoreId>) -> coven::CovenBuilder {
         let builder = bae_store::store_builder(&self.coven, self.clock.clone(), self.ids.clone())
             .oauth_clients(self.oauth_clients.lock().expect(HOST_LOCK).clone());
-        #[cfg(bae_phone)]
-        let builder = builder.storage_connector(self.memory_locations.clone());
+        #[cfg(feature = "memory-storage")]
+        let builder = self.memory_storage.connect(builder, store);
+        #[cfg(not(feature = "memory-storage"))]
+        let _ = store;
         #[cfg(desktop)]
         {
             builder.oauth_presenter(Arc::new(coven::DesktopOAuthPresenter))
@@ -300,7 +340,7 @@ impl BridgeHost {
         files: coven::FileBudget,
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
-        #[cfg(bae_phone)] memory_locations: Arc<coven::MemoryLocations>,
+        #[cfg(feature = "memory-storage")] memory_storage: MemoryStorage,
         audio_focus: bae_playback::AudioFocus,
         receiver_discovery: ReceiverDiscovery,
     ) -> Result<Arc<Self>, BridgeError> {
@@ -319,8 +359,8 @@ impl BridgeHost {
             coven,
             clock,
             ids,
-            #[cfg(bae_phone)]
-            memory_locations,
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
             files,
             runtime: Some(runtime),
             oauth_clients: Mutex::new(coven::OAuthClients::new(None, None)),
@@ -345,7 +385,38 @@ impl BridgeHost {
         diagnostics: Arc<BridgeDiagnostics>,
         app_dir: Arc<BridgeAppDir>,
     ) -> Result<Arc<Self>, BridgeError> {
-        Self::start_with_test_keyring(diagnostics, app_dir, bae_playback::AudioFocus::Unshared)
+        #[cfg(feature = "memory-storage")]
+        let memory_storage = MemoryStorage::of_build(diagnostics.memory_locations());
+        Self::start_with_test_keyring(
+            diagnostics,
+            app_dir,
+            bae_playback::AudioFocus::Unshared,
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
+        )
+    }
+}
+
+/// A second device that a test makes: its keys stay in an in-memory keychain,
+/// as [`BridgeHost::with_test_keyring`]'s do, and every library it restores,
+/// joins or creates keeps its storage in the memory that `diagnostics` holds,
+/// so it reaches the storage of the libraries that the hosts over the same
+/// diagnostics keep there.
+#[cfg(all(any(test, feature = "test-keyring"), feature = "memory-storage", desktop))]
+#[uniffi::export]
+impl BridgeHost {
+    #[uniffi::constructor]
+    pub fn with_memory_storage(
+        diagnostics: Arc<BridgeDiagnostics>,
+        app_dir: Arc<BridgeAppDir>,
+    ) -> Result<Arc<Self>, BridgeError> {
+        let memory_storage = MemoryStorage::of_every_library(diagnostics.memory_locations());
+        Self::start_with_test_keyring(
+            diagnostics,
+            app_dir,
+            bae_playback::AudioFocus::Unshared,
+            memory_storage,
+        )
     }
 }
 
@@ -363,10 +434,14 @@ impl BridgeHost {
     ) -> Result<Arc<Self>, BridgeError> {
         let audio_focus =
             bae_bridge_playback::PlatformAudioFocus::new(audio_focus, diagnostics.core().clone());
+        #[cfg(feature = "memory-storage")]
+        let memory_storage = MemoryStorage::of_build(diagnostics.memory_locations());
         Self::start_with_test_keyring(
             diagnostics,
             app_dir,
             bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
         )
     }
 }
@@ -379,10 +454,9 @@ impl BridgeHost {
         diagnostics: Arc<BridgeDiagnostics>,
         app_dir: Arc<BridgeAppDir>,
         audio_focus: bae_playback::AudioFocus,
+        #[cfg(feature = "memory-storage")] memory_storage: MemoryStorage,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
-        #[cfg(bae_phone)]
-        let memory_locations = diagnostics.memory_locations();
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = coven::Coven::in_memory_sharing(
@@ -401,8 +475,8 @@ impl BridgeHost {
             files,
             clock,
             ids,
-            #[cfg(bae_phone)]
-            memory_locations,
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
             audio_focus,
             receiver_discovery,
         )
@@ -419,8 +493,8 @@ impl BridgeHost {
         app_dir: Arc<BridgeAppDir>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
-        #[cfg(bae_phone)]
-        let memory_locations = diagnostics.memory_locations();
+        #[cfg(feature = "memory-storage")]
+        let memory_storage = MemoryStorage::of_build(diagnostics.memory_locations());
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
@@ -431,8 +505,8 @@ impl BridgeHost {
             files,
             clock,
             ids,
-            #[cfg(bae_phone)]
-            memory_locations,
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
             bae_playback::AudioFocus::Unshared,
             ReceiverDiscovery::App,
         )
@@ -451,8 +525,8 @@ impl BridgeHost {
         audio_focus: Box<dyn bae_bridge_playback::BridgeAudioFocus>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
-        #[cfg(bae_phone)]
-        let memory_locations = diagnostics.memory_locations();
+        #[cfg(feature = "memory-storage")]
+        let memory_storage = MemoryStorage::of_build(diagnostics.memory_locations());
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
@@ -465,8 +539,8 @@ impl BridgeHost {
             files,
             clock,
             ids,
-            #[cfg(bae_phone)]
-            memory_locations,
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
             bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
             ReceiverDiscovery::App,
         )
@@ -746,8 +820,9 @@ pub fn init_app(
     host: Arc<BridgeHost>,
     opening: Arc<crate::BridgeLibraryOpening>,
 ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
-    host.wait_for_closing(registered_store(&library_id)?);
-    host.open_app(library_id, restore_playback, &opening)
+    let store = registered_store(&library_id)?;
+    host.wait_for_closing(store);
+    host.open_app(library_id, store, restore_playback, &opening)
 }
 
 #[cfg(debug_assertions)]
@@ -759,8 +834,9 @@ pub fn init_app_on_fixture(
     host: Arc<BridgeHost>,
     opening: Arc<crate::BridgeLibraryOpening>,
 ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
-    host.wait_for_closing(registered_store(&library_id)?);
-    host.open_app_on_fixture(fixture_path.into(), library_id, restore_playback, &opening)
+    let store = registered_store(&library_id)?;
+    host.wait_for_closing(store);
+    host.open_app_on_fixture(fixture_path.into(), library_id, store, restore_playback, &opening)
 }
 
 /// The store that `library_id` names. When the id names no store,
@@ -895,7 +971,11 @@ pub(crate) fn start_handle(
 mod bootstrap;
 pub use bootstrap::*;
 mod library_sessions;
+#[cfg(feature = "memory-storage")]
+mod memory_storage;
 pub(crate) use library_sessions::{CloseUnderWay, LibrarySessions, OpenCalls, OpenRecord};
+#[cfg(feature = "memory-storage")]
+use memory_storage::MemoryStorage;
 // The session tests stand in their own answer for an open library's standing.
 #[cfg(test)]
 pub(crate) use library_sessions::OpenStanding;

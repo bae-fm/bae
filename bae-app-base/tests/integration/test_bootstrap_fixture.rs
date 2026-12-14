@@ -55,9 +55,20 @@ fn open(
     installation: &coven::Coven,
 ) -> TestApp {
     let builder = bae_store::test_devices::test_builder(installation);
+    open_with(app_dir, library_id, fixture, installation, builder)
+}
+
+/// [`open`] with the store opened through `builder`.
+fn open_with(
+    app_dir: &AppDir,
+    library_id: &str,
+    fixture: std::path::PathBuf,
+    installation: &coven::Coven,
+    builder: coven::CovenBuilder,
+) -> TestApp {
     bootstrap(
         bae_app_base::LibrarySource::Fixture {
-            path: fixture,
+            fixture: Box::new(bae_app_base::LibraryFixture::read(&fixture).unwrap()),
             library: bae_app_base::RegisteredLibrary {
                 library_id: library_id.to_string(),
                 builder,
@@ -139,38 +150,52 @@ fn a_library_opens_watching_its_fixtures_folders() {
     assert!(candidate.is_some(), "the folder's candidate is listed");
 }
 
-/// A fixture that cannot be read fails the open, naming why.
+/// A fixture that asks for storage sets the library up on storage that the
+/// builder's in-memory locations hold, which another device over the same
+/// locations restores the library from.
 #[test]
-fn a_fixture_that_cannot_be_read_fails_the_open() {
-    let (dir, app_dir, library_id, _, installation) = library_with_fixture(serde_json::json!({}));
+fn a_fixture_with_storage_keeps_the_library_on_storage_in_memory() {
+    let (_dir, app_dir, library_id, fixture, installation) =
+        library_with_fixture(serde_json::json!({
+            "albums": [],
+            "watched_folders": [],
+            "playlists": [],
+            "works": [],
+            "storage": true,
+        }));
+    let locations =
+        std::sync::Arc::new(coven::MemoryLocations::new(std::sync::Arc::new(coven::SystemClock)));
 
-    let failed = bootstrap(
-        bae_app_base::LibrarySource::Fixture {
-            path: dir.path().join("missing.json"),
-            library: bae_app_base::RegisteredLibrary {
-                library_id,
-                builder: bae_store::test_devices::test_builder(&installation),
-                on_progress: Box::new(|_| ()),
-            },
-        },
-        app_dir.clone(),
-        200,
-        true,
-        bae_app_base::PlaybackOutput::Device(Box::new(
-            bae_playback::audio_output::FailingAudioDevice,
-        )),
-        bae_app_base::ReceiverDiscovery::Empty,
+    let app = open_with(
+        &app_dir,
+        &library_id,
+        fixture,
         &installation,
-        bae_diagnostics::Diagnostics::noop(),
-        std::sync::Arc::new(coven::SystemClock),
-        coven::FileBudget::for_test(),
-        std::sync::Arc::new(coven::SequentialIds::new()),
-        TestApp::start,
+        bae_store::test_devices::test_builder(&installation).storage_connector(locations.clone()),
     );
 
-    let Err(error) = failed else {
-        panic!("an open on a missing fixture must fail");
-    };
-    let error = error.error();
-    assert!(error.to_string().contains("missing.json"), "the failure names the fixture: {error}");
+    let code = app
+        .runtime
+        .block_on(app.library.store().generate_restore_code())
+        .expect("a library with storage has a restore code");
+    let second_dir = AppDir::temporary().unwrap();
+    let second = installation.another_device(second_dir.coven_app_dir());
+    let (_cancel, cancelled) = tokio::sync::watch::channel(false);
+    let restored = app
+        .runtime
+        .block_on(bae_app_base::restore_from_code(
+            bae_store::test_devices::test_builder(&second).storage_connector(locations),
+            &code,
+            Some(coven::S3Credentials {
+                access_key_id: "test-access".into(),
+                secret_access_key: coven::SecretText::new("test-secret".into()),
+            }),
+            "Second Device",
+            |_| {},
+            &cancelled,
+            &bae_diagnostics::Diagnostics::noop(),
+        ))
+        .expect("the second device restores the library from storage in memory");
+    assert_eq!(restored.store_id().to_string(), library_id);
+    app.runtime.block_on(restored.close()).unwrap();
 }

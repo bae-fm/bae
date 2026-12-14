@@ -33,7 +33,7 @@ impl BridgeHost {
                     let copy = bae_app_base::DeviceCopy::take(
                         &self.app_dir,
                         &self.coven,
-                        &self.memory_locations,
+                        self.memory_storage.locations(),
                     )
                     .await
                     .map_err(BridgeError::internal)?;
@@ -64,7 +64,7 @@ impl BridgeHost {
                 .run("BridgeHost.restore_test_state", move || async move {
                     state
                         .copy
-                        .write_into(&self.app_dir, &self.coven, &self.memory_locations)
+                        .write_into(&self.app_dir, &self.coven, self.memory_storage.locations())
                         .map_err(BridgeError::internal)
                 })
                 .await

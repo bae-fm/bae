@@ -84,10 +84,10 @@ pub struct BridgeDiagnostics {
     /// process starts, and handed on to the host and everything it builds.
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
-    /// The in-memory storage at each location the phones' build on a desktop
-    /// host names, which every host built over these diagnostics reaches:
-    /// made once here, on the same clock, and handed down.
-    #[cfg(bae_phone)]
+    /// coven's in-memory storage at each location, in the builds that have
+    /// it, which every host built over these diagnostics reaches: made once
+    /// here, on the same clock, and handed down.
+    #[cfg(feature = "memory-storage")]
     memory_locations: Arc<coven::MemoryLocations>,
 }
 
@@ -113,23 +113,35 @@ impl BridgeDiagnostics {
     }
 
     /// The in-memory storage that every host built over these diagnostics
-    /// keeps its libraries' storage in.
-    #[cfg(bae_phone)]
+    /// connects to for each library whose storage it keeps in memory.
+    #[cfg(feature = "memory-storage")]
     pub(crate) fn memory_locations(&self) -> Arc<coven::MemoryLocations> {
         self.memory_locations.clone()
+    }
+
+    /// The diagnostics a host is built over: the sink `inner`, and what the
+    /// process makes once beside it.
+    fn over(inner: Diagnostics, clock: coven::ClockRef, ids: coven::IdSourceRef) -> Self {
+        Self {
+            inner,
+            #[cfg(feature = "memory-storage")]
+            memory_locations: Arc::new(coven::MemoryLocations::new(clock.clone())),
+            clock,
+            ids,
+        }
     }
 
     #[cfg(test)]
     pub(crate) fn noop() -> Arc<Self> {
         let (clock, ids) = system_sources();
-        Arc::new(Self { inner: Diagnostics::noop(), clock, ids })
+        Arc::new(Self::over(Diagnostics::noop(), clock, ids))
     }
 
     /// A sink that sends nothing and reports each bug to `bugs`.
     #[cfg(test)]
     pub(crate) fn reporting_bugs_to(bugs: Arc<dyn bae_diagnostics::BugReporter>) -> Arc<Self> {
         let (clock, ids) = system_sources();
-        Arc::new(Self { inner: Diagnostics::noop().reporting_bugs_to(bugs), clock, ids })
+        Arc::new(Self::over(Diagnostics::noop().reporting_bugs_to(bugs), clock, ids))
     }
 }
 
@@ -182,13 +194,7 @@ pub fn configure_diagnostics(
             Diagnostics::noop().reporting_bugs_to(bugs)
         }
     };
-    Arc::new(BridgeDiagnostics {
-        inner,
-        #[cfg(bae_phone)]
-        memory_locations: Arc::new(coven::MemoryLocations::new(clock.clone())),
-        clock,
-        ids,
-    })
+    Arc::new(BridgeDiagnostics::over(inner, clock, ids))
 }
 
 mirror_enum! {

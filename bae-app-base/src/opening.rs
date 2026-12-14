@@ -291,12 +291,12 @@ pub enum LibrarySource {
     /// The live store a create, restore, join or device reset left open. The
     /// caller keeps the runtime that store was prepared on.
     Prepared(coven::CovenHandle),
-    /// A registered library with the [`crate::LibraryFixture`] at `path`
-    /// written into it before any of its services starts, so each starts on
-    /// the state the fixture names: what a debug UI test opens the app on.
+    /// A registered library with `fixture` written into it before any of its
+    /// services starts, so each starts on the state the fixture names: what a
+    /// debug UI test opens the app on.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
     Fixture {
-        path: std::path::PathBuf,
+        fixture: Box<crate::LibraryFixture>,
         library: RegisteredLibrary,
     },
 }
@@ -397,8 +397,8 @@ where
             (Opening::Stored, (handle.store_id().to_string(), LibraryOpening::Open(handle), None))
         }
         #[cfg(any(test, feature = "test-utils", debug_assertions))]
-        LibrarySource::Fixture { path, library } => {
-            (Opening::Fixture(path), library.located(installation)?)
+        LibrarySource::Fixture { fixture, library } => {
+            (Opening::Fixture(fixture), library.located(installation)?)
         }
     };
     bootstrap_opening(
@@ -505,10 +505,10 @@ enum Opening {
     /// What it stored, with every watched folder read again for what
     /// changed on disk while it was closed.
     Stored,
-    /// What it stored with the fixture at this path written over it first.
-    /// No watched folder is read: the fixture states what each one holds.
+    /// What it stored with this fixture written over it first. No watched
+    /// folder is read: the fixture states what each one holds.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
-    Fixture(std::path::PathBuf),
+    Fixture(Box<crate::LibraryFixture>),
 }
 
 /// Bring the library `opening` names up. `told` turns a failure met while
@@ -816,9 +816,7 @@ fn open_library(
         match opening {
             Opening::Stored => {}
             #[cfg(any(test, feature = "test-utils", debug_assertions))]
-            Opening::Fixture(path) => timing.stage(library_id, "write the fixture", || {
-                let fixture = crate::LibraryFixture::read(&path)
-                    .map_err(|error| BootstrapError::Internal(error.to_string()))?;
+            Opening::Fixture(fixture) => timing.stage(library_id, "write the fixture", || {
                 runtime
                     .block_on(library_manager.write_fixture(&fixture))
                     .map_err(|error| BootstrapError::Internal(error.to_string()))

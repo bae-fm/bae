@@ -177,9 +177,9 @@ rust_library(
         "//bazel/config:macos": [
             "//bae-catalogs:bae-catalogs",
             "//bae-types:bae-types",
-            "@crates_bridge//:serde-1.0.230",
-            "@crates_bridge//:tracing-0.1.44",
-            "@crates_bridge//:url-2.5.9",
+            "@crates//:serde-1.0.230",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_opt": [
             "//bae-catalogs:bae-catalogs",

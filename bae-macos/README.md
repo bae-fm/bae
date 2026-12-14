@@ -57,7 +57,7 @@ All commands run from the repo root.
 
     xcodebuild -project bae-macos/bae/bae.xcodeproj -scheme bae -configuration Release build
 
-The Xcode build runs `build-macos.sh` for the same configuration: Debug builds the Rust bridge in debug with the `test-keyring` feature, Release builds it with `--release` and without it. Both add `dev-reset`, because every build is a dev build unless the release workflow sets `BAE_RELEASE_BUILD=1`: a dev build accepts `--dev-reset` and never updates itself, and the release build (the notarized release) updates itself and has no `--dev-reset`. Debug and Release name only how the compiler builds the app.
+The Xcode build runs `build-macos.sh` for the same configuration: Debug builds the Rust bridge in debug with the `test-keyring` and `memory-storage` features, Release builds it with `--release` and without them. Both add `dev-reset`, because every build is a dev build unless the release workflow sets `BAE_RELEASE_BUILD=1`: a dev build accepts `--dev-reset` and never updates itself, and the release build (the notarized release) updates itself and has no `--dev-reset`. Debug and Release name only how the compiler builds the app.
 
 ## Tests
 
@@ -70,9 +70,10 @@ the Swift test type whose tests run:
 A UI test (baeUITests) launches the app, then clicks and types in its windows
 with the OS's input. Only the few launch smoke tests are UI tests. The tests of
 the app's windows and menus run inside a bae that is already started, in a window
-of their own, driven by events sent to that window (baeAppTests, and the four
+of their own, driven by events sent to that window (baeAppTests, and the five
 bundles that need a bae of their own, baeAppPlayingTests, baeAppClosingTests,
-baeAppShortLibraryTests and baeAppLibraryChangeTests). NativeLink runs a
+baeAppShortLibraryTests, baeAppLibraryChangeTests and baeAppStorageTests, whose
+library has storage that the app keeps in memory). NativeLink runs a
 target that opens windows only on a Mac whose screen is free.
 
 ## Formatting

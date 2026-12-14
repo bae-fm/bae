@@ -141,7 +141,7 @@ impl BridgeHost {
                 move || async move {
                     self.closed(store).await?;
                     match bae_app_base::restore_replacing_device(
-                        self.library_builder(),
+                        self.library_builder_of(store),
                         store,
                         &code,
                         credentials.map(BridgeS3Credentials::into_core),
@@ -188,7 +188,7 @@ impl BridgeHost {
                 move || async move {
                     self.closed(store).await?;
                     match bae_app_base::resume_replacement(
-                        self.library_builder(),
+                        self.library_builder_of(store),
                         store,
                         |status| steps.bootstrap(status, cancellable),
                         &cancel,
@@ -226,7 +226,7 @@ impl BridgeHost {
                     self.closed(store).await?;
                     match bae_app_base::finish_reset_signed_in(
                         &self.coven,
-                        self.library_builder(),
+                        self.library_builder_of(store),
                         store,
                         |status| steps.bootstrap(status, false),
                         &cancel,
@@ -539,7 +539,7 @@ impl BridgeDeviceReset {
             .run_to_completion(self.clone(), "reset device", move || async move {
                 self.host.closed(self.store).await?;
                 match bae_app_base::reset_device(
-                    self.host.library_builder(),
+                    self.host.library_builder_of(self.store),
                     self.store,
                     &self.device_name,
                     |status| steps.bootstrap(status, false),

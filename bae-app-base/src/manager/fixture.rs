@@ -47,6 +47,11 @@ pub struct LibraryFixture {
     pub playlists: Vec<FixturePlaylist>,
     /// The works the albums' tracks perform.
     pub works: Vec<FixtureWork>,
+    /// Whether the library has storage: S3, which writing the fixture sets
+    /// up on whatever serves the library's builder, so the host that opens a
+    /// fixture asking for it keeps the library's storage in memory.
+    #[serde(default)]
+    pub storage: bool,
 }
 
 /// One playlist of a [`LibraryFixture`]: `name`, holding `tracks` in order.
@@ -138,6 +143,8 @@ pub enum LibraryFixtureError {
     Invalid(String),
     #[error("write library fixture: {0}")]
     Write(#[from] LibraryError),
+    #[error("set up the library fixture's storage: {0}")]
+    Storage(#[from] bae_sync_status::SetupCallError),
     #[error("write a playlist of the library fixture: {0}")]
     Playlist(#[from] bae_members::collections::CollectionError),
     #[cfg(desktop)]
@@ -197,7 +204,8 @@ impl LibraryManager {
     /// second earlier, one artist row per distinct name; then its playlists,
     /// each the write that makes one; then
     /// its watched folders, each write the one the scan or identification
-    /// makes; then where playback resumes.
+    /// makes; then where playback resumes; then its storage, set up as the
+    /// person sets up S3.
     pub async fn write_fixture(&self, fixture: &LibraryFixture) -> Result<(), LibraryFixtureError> {
         let now = bae_store::utc_now(self.clock.as_ref());
         let playing = usize::from(fixture.playing.is_some());
@@ -286,6 +294,9 @@ impl LibraryManager {
         self.write_fixture_watched_folders(&fixture.watched_folders).await?;
         if let Some((release_id, track_id, position_ms)) = resume {
             self.write_resume_point(&release_id, track_id, Some(position_ms)).await?;
+        }
+        if fixture.storage {
+            self.sync_status.save_s3_config(fixture_storage(), &|_| {}).await?;
         }
         Ok(())
     }
@@ -418,6 +429,19 @@ impl LibraryManager {
                 content_type: bae_util::content_type::ContentType::Jpeg,
             },
         })
+    }
+}
+
+/// The S3 location and key of a fixture's storage. In-memory storage takes
+/// any key, and a second device that restores the library enters one.
+fn fixture_storage() -> bae_sync_status::S3ConfigData {
+    bae_sync_status::S3ConfigData {
+        bucket: "bae-test-library".to_string(),
+        region: "us-east-1".to_string(),
+        endpoint: None,
+        access_key: "test-access".to_string(),
+        secret_key: "test-secret".to_string(),
+        profile: None,
     }
 }
 

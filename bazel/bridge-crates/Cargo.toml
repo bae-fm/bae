@@ -99,11 +99,11 @@ core-foundation-0_10_1 = { package = "core-foundation", version = "=0.10.1", def
 core-foundation-0_9_4 = { package = "core-foundation", version = "=0.9.4", default-features = true, features = ["link"] }
 core-foundation-sys-0_8_7 = { package = "core-foundation-sys", version = "=0.8.7", default-features = true, features = ["link"] }
 coreaudio-rs-0_14_2 = { package = "coreaudio-rs", version = "=0.14.2", default-features = false, features = ["audio_toolbox", "core_audio"] }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false, features = ["block-store", "in-memory-keychain"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false, features = ["block-store", "in-memory-keychain"] }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false, features = ["block-store"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false, features = ["block-store"] }
 coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false }
 coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false, features = ["in-memory-keychain"] }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false }
 coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false }
 coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false, features = ["compiler"] }
 coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "5af234a010ac10db51502d56c5f5a3e8a272b6ca", default-features = false }

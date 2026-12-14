@@ -8223,7 +8223,10 @@ cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the signal
 waits out. The app also announces the start of the side pane's spring, which the
 test's recorder times against the grid's springs. An optimized build counts
-nothing.
+nothing. A debug build of the Mac app opens a hosted test's fixture library on
+storage that it keeps in memory when the fixture asks for storage, and a second
+device that the test makes in the same process reaches that storage. An
+optimized build has no storage in memory.
 
 A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with

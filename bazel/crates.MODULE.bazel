@@ -4,6 +4,7 @@ crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev
 
 # The third-party crates of every target of the workspace on this Mac;
 # and of every target of the workspace, for the Linux workers;
+# and of bae-bridge/build-macos.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of the workspace's libraries and binaries as the apps' releases build them;
@@ -22,8 +23,7 @@ crate.from_cargo(
 )
 use_repo(crate, "crates")
 
-# The third-party crates of bae-bridge/build-macos.sh, debug;
-# and of bae-bridge/build-macos.sh, release;
+# The third-party crates of bae-bridge/build-macos.sh, release;
 # and of bae-bridge/build-ios.sh, debug;
 # and of bae-bridge/build-ios.sh, release;
 # and of bae-bridge/build-android.sh, debug.

@@ -13,6 +13,7 @@ each window size of the grid tests. The library-change bundle credits one album
 to three artists and four albums to a fourth, and adds an album of twelve
 discs, 147 tracks in all, older than the 40. Every bundle but the playing one
 adds a watched folder of 200 import candidates, each stored state in turn.
+The storage bundle's library has storage.
 
 The script removes <root> first, so each run starts from the same library.
 bae-macos/test.sh runs it before a run of such a bundle, and Bazel's test of
@@ -157,6 +158,10 @@ else:
     fixture["watched_folders"] = [
         {"path": f"{root}/music", "candidates": candidates}
     ]
+
+if bundle == "baeAppStorageTests":
+    # The library has storage, which the app keeps in memory.
+    fixture["storage"] = True
 
 with open(f"{root}/library.json", "w") as file:
     json.dump(fixture, file)

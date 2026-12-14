@@ -39,10 +39,12 @@ fi
 # the build scripts read it; the build folder is its own, since the cfg
 # rebuilds every crate.
 echo "Building bae-bridge for the host's tests ($CARGO_PROFILE, features: ${BAE_BRIDGE_FEATURES:-(none)})..."
+# memory-storage, which exports nothing here, keeps every library's storage in
+# memory.
 ./scripts/cargo.sh build ${CARGO_FLAGS[@]+"${CARGO_FLAGS[@]}"} \
     --config 'build.rustflags=["--cfg","bae_phone"]' \
     --target-dir "$ANDROID_HOST_BRIDGE_TARGET_DIR" \
-    -p bae-bridge --features "$BAE_BRIDGE_FEATURES"
+    -p bae-bridge --features "${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}memory-storage"
 
 case "$(uname -s)" in
     Darwin) LIBRARY="libbae_bridge.dylib" ;;
