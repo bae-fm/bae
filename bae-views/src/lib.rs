@@ -95,11 +95,6 @@ impl LibraryViews {
     }
 }
 
-/// The count `count` a `COUNT(*)` read.
-fn list_count(count: i64) -> Result<u64, DbError> {
-    u64::try_from(count).map_err(|_error| DbError::unreadable("a list's count", count))
-}
-
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;

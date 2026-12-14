@@ -8,7 +8,8 @@ impl LibraryViews {
     /// How many artists the library views list.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn listed_artist_count(&self) -> Result<u64, DbError> {
-        list_count(self.store.read_row(ArtistListingLengthParams {}).await?.entries)
+        let listed = self.store.read_row(ArtistListingLengthParams {}).await?.entries;
+        bae_store::query::to_u64(listed, "a list's count")
     }
 }
 
