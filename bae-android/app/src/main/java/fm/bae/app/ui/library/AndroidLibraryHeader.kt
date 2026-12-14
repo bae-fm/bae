@@ -239,7 +239,7 @@ private fun LibraryViewHeading(
                     .clickable(
                         onClickLabel = stringResource(R.string.library_switch_view),
                         role = Role.Button,
-                    ) { state.openMenu = LibraryHeaderMenu.VIEWS }
+                    ) { state.open(LibraryHeaderMenu.VIEWS) }
                     .semantics { heading() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -257,8 +257,8 @@ private fun LibraryViewHeading(
             )
         }
         AndroidMenu(
-            expanded = state.openMenu == LibraryHeaderMenu.VIEWS,
-            onDismissRequest = { state.openMenu = null },
+            expanded = state.isOpen(LibraryHeaderMenu.VIEWS),
+            onDismissRequest = state::closeMenu,
         ) {
             LibraryViewMenuItems(state)
         }
@@ -278,7 +278,7 @@ internal fun LibraryViewMenuItems(state: LibraryBrowserState) {
             selected = mode == state.mode,
             onClick = {
                 state.mode = mode
-                state.openMenu = null
+                state.closeMenu()
             },
         )
     }

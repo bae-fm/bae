@@ -89,14 +89,14 @@ internal fun LibraryMoreMenu(
     onShuffleLibrary: () -> Unit,
     onLibraries: () -> Unit,
 ) {
-    val close = { state.openMenu = null }
+    val close = { state.closeMenu() }
     Box(modifier = Modifier.countsLayout("LibraryMoreMenu")) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             stringResource(R.string.more_options),
-            onClick = { state.openMenu = LibraryHeaderMenu.MORE },
+            onClick = { state.open(LibraryHeaderMenu.MORE) },
         )
-        AndroidMenu(expanded = state.openMenu == LibraryHeaderMenu.MORE, onDismissRequest = close) {
+        AndroidMenu(expanded = state.isOpen(LibraryHeaderMenu.MORE), onDismissRequest = close) {
             LibraryMoreMenuItems(state = state, onShuffleLibrary = onShuffleLibrary, onLibraries = onLibraries)
         }
     }
@@ -113,7 +113,7 @@ fun LibraryMoreMenuItems(
     onShuffleLibrary: () -> Unit,
     onLibraries: () -> Unit,
 ) {
-    val close = { state.openMenu = null }
+    val close = { state.closeMenu() }
     AndroidMenuHeading(stringResource(R.string.sort_by))
     ViewSortItems(state = state, close = close)
     AndroidMenuDivider()

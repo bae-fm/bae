@@ -63,7 +63,7 @@ fun PersonButton(
     modifier: Modifier = Modifier,
     onSettings: () -> Unit,
 ) {
-    val close = { state.openMenu = null }
+    val close = { state.closeMenu() }
     val choosing: (() -> Unit) -> () -> Unit = { action ->
         {
             close()
@@ -75,13 +75,13 @@ fun PersonButton(
         // The button names the menu: the picture hides itself from screen readers, since a row beside it names the
         // person.
         AndroidIconButton(
-            onClick = { state.openMenu = LibraryHeaderMenu.PERSON },
+            onClick = { state.open(LibraryHeaderMenu.PERSON) },
             modifier = Modifier.semantics { contentDescription = yourMenu },
         ) {
             Avatar(face = face, size = PERSON_PICTURE)
         }
         AndroidMenu(
-            expanded = state.openMenu == LibraryHeaderMenu.PERSON,
+            expanded = state.isOpen(LibraryHeaderMenu.PERSON),
             onDismissRequest = close,
         ) {
             PersonMenuItems(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,11 +40,14 @@ private val DEFAULT_ARTIST_SORT =
  * and each view's scroll. Owned above the stack in [fm.bae.app.activity.LibraryScreen] so they
  * survive while a pushed destination hides the browser.
  */
+@Stable
 class LibraryBrowserState {
     var searchOpen by mutableStateOf(false)
     var searchQuery by mutableStateOf("")
     var mode by mutableStateOf(LibraryBrowserMode.ALBUMS)
-    var openMenu by mutableStateOf<LibraryHeaderMenu?>(null)
+    // A state for each menu, so that a change to one menu runs no other menu's composables again. Only [open] and
+    // [closeMenu] write them, so at most one is true.
+    private val menusOpen = LibraryHeaderMenu.entries.associateWith { mutableStateOf(false) }
     var sortCriterion by mutableStateOf(DEFAULT_ALBUM_SORT)
     var groupAlbumsByArtist by mutableStateOf(false)
     var composerSortCriterion by mutableStateOf(DEFAULT_COMPOSER_SORT)
@@ -54,6 +58,18 @@ class LibraryBrowserState {
     val gridState = LazyGridState()
     val artistListState = LazyListState()
     val composerListState = LazyListState()
+
+    /** Whether [menu] is the header's open menu. */
+    fun isOpen(menu: LibraryHeaderMenu): Boolean = menusOpen.getValue(menu).value
+
+    /** Opens [menu], which closes any other. */
+    fun open(menu: LibraryHeaderMenu) {
+        menusOpen.forEach { (each, open) -> open.value = each == menu }
+    }
+
+    fun closeMenu() {
+        menusOpen.values.forEach { it.value = false }
+    }
 
     fun closeSearch() {
         searchOpen = false
