@@ -185,11 +185,21 @@ genrule(
 )
 
 # The iOS app's Swift bindings (build-ios.sh). Both slices compile the same
-# Rust, so the simulator's library gives the device's bindings too.
+# Rust, so either library gives the same bindings. The generator reads the
+# library that the build links (//bazel/ios:BaeBridgeFFI), so a build for the
+# simulator or for a device compiles the Rust of that one platform.
+alias(
+    name = "ios_bindings_library",
+    actual = select({
+        "//bazel/ios:simulator": ":ios_sim_staticlib",
+        "//conditions:default": ":ios_staticlib",
+    }),
+)
+
 genrule(
     name = "ios_swift_bindings",
     srcs = [
-        ":ios_sim_staticlib",
+        ":ios_bindings_library",
         ":ios_generator_config",
         "//bae-bridge:uniffi.toml",
         "//bae-bridge-shared:uniffi.toml",
@@ -217,7 +227,7 @@ genrule(
     cmd = GENERATE.format(
         config = ":ios_generator_config",
         language = "swift",
-        library = ":ios_sim_staticlib",
+        library = ":ios_bindings_library",
         out = "$(RULEDIR)/ios",
     ) + MODULE_MAP.format(out = "$(RULEDIR)/ios"),
     tools = GENERATE_TOOLS,
