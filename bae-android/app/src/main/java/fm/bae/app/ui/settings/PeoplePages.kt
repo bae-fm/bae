@@ -24,13 +24,13 @@ import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.faceOrTile
 import fm.bae.app.ui.navigation.PeoplePage
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeHistorySharing
-import uniffi.bae_bridge.BridgeInviteEntry
-import uniffi.bae_bridge.BridgeLibraryMember
-import uniffi.bae_bridge.BridgeMember
-import uniffi.bae_bridge.BridgeMembersView
-import uniffi.bae_bridge.BridgeProfile
+import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeHistorySharing
+import uniffi.bae_bridge_settings.BridgeInviteEntry
+import uniffi.bae_bridge_settings.BridgeLibraryMember
+import uniffi.bae_bridge_settings.BridgeMember
+import uniffi.bae_bridge_settings.BridgeMembersView
+import uniffi.bae_bridge_settings.BridgeProfile
 
 /**
  * What this person can do to themselves on the first page: rename, set or clear their picture, and choose who sees

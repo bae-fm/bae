@@ -53,11 +53,11 @@ import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeScreen
-import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeTelemetryEvent
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge.initApp
+import uniffi.bae_bridge_settings.BridgeStoreKeyState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeCancellation
@@ -897,8 +897,8 @@ object AppSessionHolder {
         val counted = appContext.coreWaits.counting(handle)
         val started =
             try {
-                if (counted.storeKeyState() == BridgeStoreKeyState.LOCKED) {
-                    counted.unlockStoreKey()
+                if (counted.settingsArea.storeKeyState() == BridgeStoreKeyState.LOCKED) {
+                    counted.settingsArea.unlockStoreKey()
                 }
                 SessionStartSubscriptions.start(counted)
             } catch (e: Exception) {

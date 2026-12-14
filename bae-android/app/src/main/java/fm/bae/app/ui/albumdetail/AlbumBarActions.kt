@@ -17,10 +17,10 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge_albums.BridgeAlbumRating
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
+import uniffi.bae_bridge_settings.BridgeRatingTarget
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeReleaseStorageAction
 
@@ -51,7 +51,7 @@ internal class AlbumHeartChoice(
         scope.launch {
             try {
                 session.messages.performAndWait("setHearted album $albumId") {
-                    session.appHandle.setHearted(BridgeRatingTarget.Album(albumId), hearted)
+                    session.appHandle.settingsArea.setHearted(BridgeRatingTarget.Album(albumId), hearted)
                 }
             } finally {
                 pending = null

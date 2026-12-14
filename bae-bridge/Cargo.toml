@@ -37,14 +37,15 @@ bae-bridge-people = { workspace = true }
 bae-bridge-playlists = { workspace = true }
 bae-bridge-albums = { workspace = true }
 bae-bridge-search = { workspace = true }
+bae-bridge-settings = { workspace = true }
 # The library's records and the store the bridge mirrors.
 bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
 bae-members = { workspace = true }
 bae-records = { workspace = true }
-# The preferences the settings screens mirror.
 # The playback service, its values and the renderers the bridge mirrors.
 bae-playback = { workspace = true }
+# The save preset the host makes, and the settings playback follows.
 bae-preferences = { workspace = true }
 # The stretch of a file a preview plays.
 bae-track-audio = { workspace = true }
@@ -72,11 +73,9 @@ url = { workspace = true }
 time = { workspace = true }
 # The errors the apps' reads fail with as they shape a row.
 rusqlite = { workspace = true }
-# The ids the apps' reads bind as one JSON list: the invites a read leaves
-# out, the albums the grid names and the releases the Storage Manager's
-# selection asks of.
+# The ids the apps' reads bind as one JSON list: the releases the Storage
+# Manager's selection asks of.
 serde_json = { workspace = true }
-uuid = { workspace = true, features = ["v4"] }
 libsqlite3-sys = { workspace = true, features = ["session", "bundled"] }
 
 # What only the desktop apps use: the servers, the identify views and verdicts
@@ -122,8 +121,6 @@ bae-members = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
 bae-playback = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
-# Builds the images the avatar tests pick and decodes what they store.
-image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
 # The validation-reason ↔ catalog cross-check test loads the master catalog.
 bae-loc = { workspace = true }
 # A test library's services, started through the composition root's own step.

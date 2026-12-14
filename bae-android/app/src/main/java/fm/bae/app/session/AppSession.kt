@@ -74,7 +74,7 @@ class OpenLibrary(
     val libraryQueries = LibraryQueryStores(library, runtime.scope)
 
     /** This device's person, whose picture ends the library's top bar. */
-    val person = PersonStore(appHandle, runtime.scope, runtime.bugs)
+    val person = PersonStore(appHandle.settingsArea, runtime.scope, runtime.bugs)
     val playback: BaeCorePlayer get() = runtime.playback
 
     // Every image the app shows resolves through this store, and its cache entries
@@ -161,7 +161,7 @@ class OpenLibrary(
         appHandle.setLocalTimeZone(DeviceTimeZone())
         person.start()
         memoryRelease = MemoryRelease(appContext, scope, appHandle::releaseMemory).also(MemoryRelease::start)
-        sortLanguage = SortLanguage(appContext, scope, appHandle::setSortLanguage).also(SortLanguage::start)
+        sortLanguage = SortLanguage(appContext, scope, appHandle.settingsArea::setSortLanguage).also(SortLanguage::start)
         observeNowPlayingForWidget(scope)
     }
 

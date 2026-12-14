@@ -12,7 +12,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidDisclosure
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeFormerDevice
+import uniffi.bae_bridge_settings.BridgeFormerDevice
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 
 /**

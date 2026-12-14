@@ -147,7 +147,7 @@ impl BridgeNamePatternError {
 }
 
 impl BridgeSavePreset {
-    pub(crate) fn from_core(preset: &bae_preferences::SavePreset) -> Self {
+    pub fn from_core(preset: &bae_preferences::SavePreset) -> Self {
         let bae_preferences::SavePreset { id, name, codec } = preset;
         BridgeSavePreset {
             id: id.clone(),
@@ -156,7 +156,7 @@ impl BridgeSavePreset {
         }
     }
 
-    pub(crate) fn into_core(self) -> bae_preferences::SavePreset {
+    pub fn into_core(self) -> bae_preferences::SavePreset {
         let BridgeSavePreset { id, name, codec } = self;
         bae_preferences::SavePreset { id, name, codec: codec.into_core() }
     }

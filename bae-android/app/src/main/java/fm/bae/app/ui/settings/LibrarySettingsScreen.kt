@@ -37,12 +37,12 @@ import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.navigation.LibraryDestination
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeAdminChange
-import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeRatedItems
-import uniffi.bae_bridge.BridgeRatingSystem
-import uniffi.bae_bridge.BridgeRatingSystems
+import uniffi.bae_bridge_settings.BridgeAdminChange
+import uniffi.bae_bridge_settings.BridgeAdminChangePlace
+import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeRatedItems
+import uniffi.bae_bridge_settings.BridgeRatingSystem
+import uniffi.bae_bridge_settings.BridgeRatingSystems
 
 /**
  * The open library: its name, with Rename for an admin, and rows that show where its sync and its people and devices
@@ -58,7 +58,7 @@ fun LibrarySettingsScreen(
     val scope = rememberScreenScope()
     val libraryName = rememberLibraryNameRead(session)
     val ratingSystems = rememberRatingSystemsRead(session)
-    val members = remember(session) { MembersModel(session.appHandle, session.errors, scope) }
+    val members = remember(session) { MembersModel(session.appHandle.settingsArea, session.errors, scope) }
     DisposableEffect(members) { onDispose(members.subscribe()) }
     LaunchedEffect(members) { members.adminChanges.show(BridgeAdminChangePlace.Library) }
     val line by session.syncStatusStore.line.collectAsState()
@@ -80,12 +80,12 @@ fun LibrarySettingsScreen(
         adminChanges =
             members.adminChangesAt(BridgeAdminChangePlace.Library),
         onDismissChange = { change ->
-            members.perform("dismiss an admin change") { session.appHandle.acknowledgeAdminChange(change.operation) }
+            members.perform("dismiss an admin change") { session.appHandle.settingsArea.acknowledgeAdminChange(change.operation) }
         },
         ratingSystems = { ratingSystems.value },
         onChangeRatingSystem = { items, system ->
             session.messages.performAndWait("set the rating system") {
-                session.appHandle.setRatingSystem(items, system)
+                session.appHandle.settingsArea.setRatingSystem(items, system)
             }
         },
         onBack = onBack,

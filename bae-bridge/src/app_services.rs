@@ -1,67 +1,8 @@
-/// Why switching a metadata source on or off failed: the preference was
-/// refused or could not be written, or the searches asking the source could
-/// not be closed after it was.
-#[derive(Debug, thiserror::Error)]
-pub enum MetadataSourceSwitchError {
-    #[error(transparent)]
-    Preference(#[from] bae_preferences::PreferencesError),
-    #[error(transparent)]
-    Searches(#[from] bae_app_base::LibraryError),
-}
-
-// Each delegate macro takes the method's attributes, such as its `cfg`,
-// first: rustc keeps no trace of a `cfg` on a macro's call, and the typed
-// lints tell test code by the `cfg` on the method.
-macro_rules! delegate_sync {
-    ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ret:ty) => {
-        $(#[$meta])*
-        pub fn $name(&self, $($arg: $ty),*) -> $ret {
-            self.library.$field().$target($($arg),*)
-        }
-    };
-}
-
-/// A live query of one of the library's parts, as a surface pulls its values.
-macro_rules! delegate_values_of {
-    ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $value:ty) => {
-        $(#[$meta])*
-        pub fn $name(&self, $($arg: $ty),*) -> bae_store::live_query::LiveValues<$value> {
-            self.library.manager().values_until_closed(self.library.$field().$target($($arg),*))
-        }
-    };
-}
-
-macro_rules! delegate_async {
-    ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ret:ty) => {
-        $(#[$meta])*
-        pub async fn $name(&self, $($arg: $ty),*) -> $ret {
-            self.library.$field().$target($($arg),*).await
-        }
-    };
-}
-
-/// A call to one of the library's parts, its failure told as a library error.
-macro_rules! delegate_lib {
-    ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ok:ty) => {
-        $(#[$meta])*
-        pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_app_base::LibraryError> {
-            Ok(self.library.$field().$target($($arg),*).await?)
-        }
-    };
-}
-
 /// The apps' library service: the calls the apps make on the open library.
 #[derive(Clone)]
 pub struct AppServices {
     library: bae_app_base::OpenLibrary,
 }
-
-/// The formats a save panel's menu lists, read live, with the one its pop-up
-/// shows chosen: the format the person selected while a row holds it, else
-/// the format the last save used. The selection changes in place through
-/// [`bae_store::live_query::LiveRead::set`].
-pub type LiveSaveChoice =
-    bae_store::live_query::LiveRead<String, Vec<crate::types::BridgeSaveChoiceRow>>;
 
 impl std::fmt::Debug for AppServices {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -81,84 +22,6 @@ impl AppServices {
         self.library.close().await
     }
 
-    /// The library's preferences as stored now, as the settings screens read
-    /// them.
-    pub async fn config(&self) -> Result<crate::types::BridgeConfig, bae_store::DbError> {
-        let manager = self.library.manager();
-        crate::reads::preferences::config(self.library.store(), &manager.library_path()).await
-    }
-
-    /// The library's preferences as the settings screens read them: the
-    /// first value at once, then one after each write that changes them.
-    pub fn subscribe_config(
-        &self,
-    ) -> bae_store::live_query::LiveValues<crate::types::BridgeConfig> {
-        let manager = self.library.manager();
-        manager.values_until_closed(crate::reads::preferences::subscribe_config(
-            self.library.store(),
-            &manager.library_path(),
-        ))
-    }
-
-    /// How this device saves as stored now.
-    pub async fn saving(&self) -> Result<crate::types::BridgeSaving, bae_store::DbError> {
-        crate::reads::saving::saving(self.library.store()).await
-    }
-
-    /// How this device saves: the first value at once, then one after each
-    /// change.
-    pub fn subscribe_saving(
-        &self,
-    ) -> bae_store::live_query::LiveValues<crate::types::BridgeSaving> {
-        self.library
-            .manager()
-            .values_until_closed(crate::reads::saving::subscribe_saving(self.library.store()))
-    }
-
-    /// The storage the library records for this device and person, as stored
-    /// now.
-    pub async fn recorded_storage(
-        &self,
-    ) -> Result<crate::types::BridgeRecordedStorage, bae_store::DbError> {
-        crate::reads::recorded_storage::recorded_storage(self.library.store()).await
-    }
-
-    /// The recorded storage: the first value at once, then one after each
-    /// change.
-    pub fn subscribe_recorded_storage(
-        &self,
-    ) -> bae_store::live_query::LiveValues<crate::types::BridgeRecordedStorage> {
-        self.library.manager().values_until_closed(
-            crate::reads::recorded_storage::subscribe_recorded_storage(self.library.store()),
-        )
-    }
-
-    /// The save formats in menu order, with the one a save panel shows for
-    /// the format `selected` chosen: that format while a row holds it, else
-    /// the one the last save used. To select another format, set it on the
-    /// same read.
-    pub fn subscribe_save_choice(&self, selected: String) -> LiveSaveChoice {
-        LiveSaveChoice::new(
-            self.library.manager().until_closed(crate::reads::saving::subscribe_save_choice(
-                self.library.store(),
-                selected,
-            )),
-            |_read, choice| Some(choice),
-        )
-    }
-
-    /// The save preset `id`, which the format editor reads live: none once no
-    /// preset has the id.
-    pub fn subscribe_save_preset(
-        &self,
-        id: String,
-    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeSavePreset>> {
-        self.library.manager().values_until_closed(crate::reads::saving::subscribe_save_preset(
-            self.library.store(),
-            id,
-        ))
-    }
-
     /// The part of the preferences `part` takes: the first value at once,
     /// then one after each write that changes it.
     pub fn follow_preferences<T: Clone + PartialEq + Send + 'static>(
@@ -173,71 +36,19 @@ impl AppServices {
     }
 
     delegate_async!(manager, preferences => preferences() -> Result<bae_preferences::Preferences, bae_store::DbError>);
+
     delegate_sync!(manager, library_path => library_path() -> std::path::PathBuf);
+
     delegate_sync!(store, store_id => store_id() -> coven::StoreId);
-    delegate_async!(secrets, ensure_mcp_token => ensure_mcp_token() -> Result<String, bae_preferences::SecretError>);
-    delegate_async!(secrets, set_mcp_token => set_mcp_token(token: String) -> Result<(), bae_preferences::SecretError>);
+
     delegate_async!(preferences, set_cast_enabled => set_cast_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
+
     delegate_async!(preferences, set_cast_transcode_format => set_cast_transcode_format(format: bae_preferences::CastTranscodeFormat) -> Result<(), bae_preferences::PreferencesError>);
-    pub fn store_key_state(&self) -> Result<coven::StoreKeyState, bae_app_base::LibraryError> {
-        Ok(self.library.store().store_key_state()?)
-    }
-    delegate_async!(preferences, set_max_concurrent_uploads => set_max_concurrent_uploads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_max_concurrent_downloads => set_max_concurrent_downloads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_side_pause_countdown => set_side_pause_countdown(countdown: bae_preferences::SidePauseCountdown) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_show_remaining_time => set_show_remaining_time(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_library_full_width => set_library_full_width(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_album_head_detail => set_album_head_detail(detail: bae_preferences::AlbumHeadDetail) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_ask_before_unpinning => set_ask_before_unpinning(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_identify_automatically => set_identify_automatically(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_import_when_identified => set_import_when_identified(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_import_destination => set_import_destination(destination: bae_preferences::ImportDestination) -> Result<(), bae_preferences::PreferencesError>);
 
-    /// Ask, or stop asking, one metadata source — the switch on the Find online
-    /// header and in Settings, which are two views of this one preference.
-    ///
-    /// Written here rather than delegated, because switching a source off is
-    /// not only a preference: everything already asking it has to stop, which
-    /// import does once the preference is written.
-    pub async fn set_metadata_source_enabled(
-        &self,
-        source: bae_catalogs::catalog::LookupCatalog,
-        enabled: bool,
-    ) -> Result<(), MetadataSourceSwitchError> {
-        self.library.preferences().set_metadata_source_enabled(source, enabled).await?;
-        #[cfg(desktop)]
-        if !enabled {
-            bae_import::stop_asking_metadata_source(
-                self.library.import(),
-                self.library.identification(),
-                source,
-            )
-            .await
-            .map_err(bae_app_base::LibraryError::from)?;
-        }
-        Ok(())
-    }
-
-    delegate_async!(preferences, add_save_preset => add_save_preset(preset: bae_preferences::SavePreset) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, replace_save_preset => replace_save_preset(preset: bae_preferences::SavePreset) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, delete_save_preset => delete_save_preset(id: String) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_save_embed_cover => set_save_embed_cover(on: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_save_cover_file => set_save_cover_file(on: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_save_loudness_tags => set_save_loudness_tags(on: bool) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_save_folder_pattern => set_save_folder_pattern(pattern: bae_preferences::SaveFolderPattern) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(preferences, set_save_filename_pattern => set_save_filename_pattern(pattern: bae_preferences::SaveFilenamePattern) -> Result<(), bae_preferences::PreferencesError>);
-    pub async fn rename_library(
-        &self,
-        name: &bae_store::EnteredName,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        Ok(self.library.membership().rename_store(name.as_str()).await?)
-    }
-    pub async fn unlock_store_key(&self) -> Result<(), bae_app_base::LibraryError> {
-        self.library.store().unlock_store_key().await?;
-        Ok(())
-    }
     delegate_sync!(store, trigger_sync => sync_now() -> ());
+
     delegate_lib!(store, release_memory => release_memory() -> ());
+
     /// Returns once coven's sync state says another installation uses this
     /// device's id and this copy is the one behind, with the edits and files
     /// this copy had not sent. Fails as cancelled when the library closes
@@ -247,25 +58,27 @@ impl AppServices {
     ) -> Result<coven::UnsentWork, bae_store::live_query::LiveQueryError> {
         self.library.manager().copy_behind().await
     }
+
     delegate_async!(manager, retry_now => retry_now() -> Result<impl std::future::Future<Output = bae_sync_status::SyncRetryOutcome> + Send + 'static, bae_app_base::LibraryError>);
+
     delegate_async!(manager, reconnect_sync => reconnect_sync() -> Result<(), bae_app_base::LibraryError>);
+
     delegate_sync!(store, cancel_storage_setup => cancel_storage_setup() -> coven::SetupCancellation);
+
     pub async fn dismiss_undone_storage_setup(
         &self,
         operation: coven::OperationId,
     ) -> Result<(), bae_app_base::LibraryError> {
         Ok(self.library.sync_status().acknowledge_undone_storage_setup(operation).await?)
     }
+
     delegate_async!(transfers, set_downloads_paused => set_downloads_paused(paused: bool) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(transfers, cancel_download => cancel_download(release_id: &str) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(transfers, retry_download => retry_download(release_id: &str) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(transfers, retry_downloads => retry_downloads() -> Result<(), bae_transfers::TransferError>);
-    /// Order this device's names in the language `tag` (a language tag, such
-    /// as the app's preferred language), as `Records::set_sort_language`
-    /// does.
-    pub async fn set_sort_language(&self, tag: &str) -> Result<(), bae_records::SortLanguageError> {
-        self.library.records().set_sort_language(tag).await
-    }
 
     /// A library image's bytes, a cover's copy picked by `pixels`, the
     /// longer edge of the slot that draws it.
@@ -280,13 +93,13 @@ impl AppServices {
     delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_app_base::LibraryError>);
 
     delegate_async!(transfers, unpin_releases => unpin_releases(release_ids: &[String]) -> Result<(), bae_transfers::TransferError>);
-    delegate_async!(manager, clear_cache => clear_cache() -> Result<(), bae_app_base::LibraryError>);
-    delegate_async!(manager, set_cache_limit => set_cache_limit(limit: bae_records::CacheLimit) -> Result<(), bae_app_base::LibraryError>);
-    delegate_async!(manager, delete_data_from_before_reset => delete_data_from_before_reset() -> Result<(), bae_app_base::LibraryError>);
-    delegate_values_of!(manager, subscribe_device_storage => subscribe_device_storage() -> bae_app_base::DeviceStorage);
+
     delegate_async!(transfers, upload_releases => upload_releases(release_ids: &[String]) -> Result<bae_transfers::UploadReleasesOutcome, bae_transfers::TransferError>);
+
     delegate_async!(#[cfg(desktop)] transfers, move_releases_to_this_device => move_releases_to_this_device(release_ids: Vec<String>, folder: &std::path::Path) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(sync_status, use_access_key => use_access_key(access_key_id: String, secret_access_key: coven::SecretText, cancel: &tokio::sync::watch::Receiver<bool>) -> bae_sync_status::AccessKeyOutcome);
+
     /// Set S3 up as the library's storage, telling `steps` each step coven
     /// runs.
     pub async fn save_s3_config(
@@ -300,83 +113,17 @@ impl AppServices {
         });
         Ok(setup)
     }
-    delegate_lib!(membership, generate_restore_code => generate_restore_code() -> bae_members::membership::RestoreCodeShare);
-    delegate_lib!(membership, remove_member => remove_member(member: &coven::MemberId) -> ());
-    pub fn subscribe_members(
-        &self,
-    ) -> bae_store::live_query::LiveValues<crate::types::BridgeMembership> {
-        let query = crate::reads::members::subscribe_members(self.library.store());
-        self.library.manager().values_until_closed(query)
-    }
-    delegate_async!(membership, this_device_name => this_device_name() -> Result<String, bae_store::DbError>);
-    delegate_sync!(membership, hold_invite_screen_sync => hold_invite_screen_sync() -> coven::SyncOftenGuard);
-    delegate_lib!(membership, add_device => add_device() -> bae_members::membership::AddingDevice);
-    delegate_values_of!(membership, follow_add_device => follow_add_device(pairing: coven::AddDeviceId) -> Option<coven::AddDeviceStatus>);
-    delegate_lib!(membership, approve_add_device => approve_add_device(request: &coven::AddDeviceRequest) -> ());
-    delegate_lib!(membership, decline_add_device => decline_add_device(request: &coven::AddDeviceRequest) -> ());
-    delegate_lib!(membership, end_add_device => end_add_device(pairing: coven::AddDeviceId) -> ());
-    delegate_lib!(membership, remove_device => remove_device_offering_cut_off(device: coven::DeviceId) -> bae_members::membership::DeviceRemoval);
-    delegate_lib!(membership, confirm_device_cut_off => confirm_device_cut_off(device: coven::DeviceId) -> bae_members::membership::DeviceCutOff);
-    delegate_lib!(membership, set_member_role => set_member_role(member: &coven::MemberId, role: coven::MemberRole) -> ());
-    pub(crate) fn subscribe_admin_changes(
-        &self,
-        request: crate::reads::admin_changes::AdminChangesRequest,
-    ) -> bae_store::live_query::LiveValues<crate::types::BridgeAdminChanges> {
-        let query = request.subscribe(self.library.store());
-        self.library.manager().values_until_closed(query)
-    }
-    delegate_lib!(membership, acknowledge_admin_change => acknowledge_admin_change(operation: coven::OperationId) -> ());
-    delegate_lib!(membership, invite_member => invite_member(role: coven::MemberRole, access: coven::InviteAccess, lifetime: coven::InviteLifetime) -> coven::InviteId);
-    /// This device's open invites, each with the pending record of its
-    /// operation when coven holds one.
-    pub fn subscribe_invites(
-        &self,
-    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgeInviteEntry>> {
-        let query = crate::reads::invites::subscribe_invites(self.library.store());
-        self.library.manager().values_until_closed(query)
-    }
-
-    /// The open invite `invite`, live: none once it has ended.
-    pub fn subscribe_invite(
-        &self,
-        invite: coven::InviteId,
-    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeInvite>> {
-        let query = crate::reads::invites::subscribe_invite(self.library.store(), invite);
-        self.library.manager().values_until_closed(query)
-    }
-
-    /// The first of this device's open invites whose join request waits for
-    /// the admin's decision, other than those in `closed`, live.
-    pub fn subscribe_waiting_join_request(
-        &self,
-        closed: Vec<coven::InviteId>,
-    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeInvite>> {
-        let query = crate::reads::invites::subscribe_waiting_request(self.library.store(), closed);
-        self.library.manager().values_until_closed(query)
-    }
-    delegate_lib!(membership, dismiss_refused_invite => dismiss_refused_invite(operation: coven::OperationId) -> ());
-    delegate_lib!(membership, approve_join_request => approve_join_request(request: &coven::JoinRequest) -> ());
-    delegate_lib!(store, decline_join_request => decline_join_request(request: &coven::JoinRequest) -> ());
-
-    /// Cancel an invite and take back its access. Once approval of its
-    /// person has begun, the invite can't be cancelled (§5.6).
-    pub async fn cancel_invite(
-        &self,
-        invite: &coven::InviteId,
-    ) -> Result<(), bae_app_base::LibraryError> {
-        match self.library.membership().cancel_invite(invite).await {
-            Err(error @ coven::SyncError::InvitationChanged) => {
-                Err(bae_app_base::LibraryError::InviteJoining(error))
-            }
-            result => Ok(result?),
-        }
-    }
 
     delegate_async!(transfers, retry_outbox_now => retry_outbox_now() -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(transfers, cancel_release_transition => cancel_release_transition(release_id: &str) -> Result<(), bae_transfers::TransferError>);
+
     delegate_lib!(store, set_sync_paused => set_uploads_paused(paused: bool) -> ());
+
     delegate_lib!(store, set_unmetered_only => set_unmetered_only(unmetered_only: bool) -> ());
+
     delegate_async!(transfers, enqueue_pins => enqueue_pins(release_ids: Vec<String>) -> Result<(), bae_transfers::TransferError>);
+
     pub async fn use_cloudkit(
         &self,
         steps: bae_store::StorageSetupSteps<'_>,
@@ -387,7 +134,9 @@ impl AppServices {
         });
         Ok(setup)
     }
+
     delegate_lib!(#[cfg(feature = "oauth-providers")] sync_status, sign_in => sign_in(provider: coven::CloudProvider) -> ());
+
     /// Sign in again to the account the library's storage location needs, and
     /// reconnect the location with the new sign-in.
     #[cfg(feature = "oauth-providers")]
@@ -405,6 +154,7 @@ impl AppServices {
         }
         Ok(setup)
     }
+
     /// Set up the OAuth provider `storage` names as the library's storage.
     #[cfg(feature = "oauth-providers")]
     pub async fn setup_oauth_storage(
@@ -419,42 +169,76 @@ impl AppServices {
             .event(bae_diagnostics::TelemetryEvent::CloudProviderConnected { provider });
         Ok(setup)
     }
+
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, onedrive_root => onedrive_root() -> coven::StorageFolder);
+
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, onedrive_folders => onedrive_folders(parent: &coven::StorageConfig) -> Vec<coven::StorageFolder>);
+
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_onedrive_folder => create_onedrive_folder(parent: &coven::StorageConfig, name: &str) -> coven::StorageFolder);
+
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, dropbox_shared_folders => dropbox_shared_folders() -> Vec<coven::StorageFolder>);
+
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_dropbox_shared_folder => create_dropbox_shared_folder(name: &str) -> coven::StorageFolder);
     delegate_async!(#[cfg(desktop)] transfers, enqueue_export => enqueue_export(release_id: &str, target_dir: std::path::PathBuf) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(#[cfg(desktop)] transfers, enqueue_release_save => enqueue_release_save(release_id: &str, target_dir: std::path::PathBuf, preset_id: &str) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(#[cfg(desktop)] transfers, save_track => save_track(track_id: &str, output_path: &std::path::Path, preset_id: &str) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(#[cfg(desktop)] transfers, save_track_suggested_name => save_track_suggested_name(track_id: &str) -> Result<String, bae_transfers::TransferError>);
+
     delegate_async!(#[cfg(desktop)] release_editor, apply_release_metadata_user_edit => apply_release_metadata_user_edit(release_id: &str, edit: &bae_import::ReleaseMetadataEdit) -> Result<(), bae_import::ReleaseEditError>);
+
     delegate_async!(#[cfg(desktop)] release_editor, change_release_pressing_fact => change_release_pressing_fact(release_id: &str, edit: bae_import::PressingFactEdit) -> Result<(), bae_import::ReleaseEditError>);
+
     delegate_async!(#[cfg(desktop)] transfers, set_outputs_paused => set_outputs_paused(paused: bool) -> Result<(), bae_transfers::TransferError>);
+
     delegate_async!(#[cfg(desktop)] transfers, cancel_output => cancel_output(release_id: &str) -> Result<(), bae_transfers::TransferError>);
 
     delegate_async!(playback, playback_play_release => play_release(release_id: String, start_track_id: Option<String>, shuffle: bool) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
+
     delegate_async!(playback, playback_play_releases => play_releases(release_ids: Vec<String>) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
+
     delegate_async!(playback, playback_play_tracks => play_tracks(tracks: bae_records::TrackList, start: bae_playback::tables::TracksStart) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
+
     delegate_async!(playback, playback_play_library_shuffled => play_library_shuffled() -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
+
     delegate_sync!(playback, playback_pause => pause() -> ());
+
     delegate_sync!(playback, playback_resume => resume() -> ());
+
     delegate_sync!(playback, playback_cancel_side_pause_countdown => cancel_side_pause_countdown() -> ());
+
     delegate_sync!(playback, playback_stop => stop() -> ());
+
     delegate_sync!(playback, playback_next => next() -> ());
+
     delegate_sync!(playback, playback_previous => previous() -> ());
+
     delegate_sync!(playback, playback_seek_by_ratio => seek_by_ratio(ratio: f64) -> ());
+
     delegate_sync!(playback, playback_set_volume_live => set_volume_live(volume: f32) -> ());
+
     delegate_sync!(playback, playback_set_muted => set_muted(muted: bool) -> ());
+
     delegate_sync!(playback, playback_set_local_zone => set_local_zone(zone: bae_playback::LocalZoneRef) -> ());
+
     delegate_sync!(playback, playback_play_on => play_on(link: bae_playback::renderer::RendererLink, device: bae_playback::renderer::CastReceiver, media_source: bae_playback::renderer::RendererMediaSource) -> ());
+
     delegate_sync!(playback, playback_play_on_airplay => play_on_airplay(sink: Box<dyn bae_playback::airplay_output::AirPlaySink>, device: bae_playback::renderer::CastReceiver) -> ());
+
     delegate_sync!(playback, playback_stop_remote => stop_remote() -> ());
+
     delegate_sync!(playback, playback_preview_play => preview_play(target: bae_track_audio::PreviewTarget) -> ());
+
     delegate_sync!(playback, playback_preview_stop => preview_stop() -> ());
+
     delegate_sync!(playback, playback_preview_toggle_pause => preview_toggle_pause() -> ());
+
     delegate_sync!(playback, playback_preview_set_paused => preview_set_paused(paused: bool) -> ());
+
     delegate_sync!(playback, playback_preview_seek_by_ratio => preview_seek_by_ratio(ratio: f64) -> ());
+
     /// Set the volume, sent at this call; the future answers once playback has stored it, or why it has not.
     pub fn playback_set_volume(
         &self,
@@ -649,11 +433,6 @@ impl AppServices {
         )
     }
 
-    delegate_lib!(store, library_name => store_name() -> String);
-    pub fn subscribe_library_name(&self) -> bae_store::live_query::LiveValues<String> {
-        self.library.manager().values_until_closed(self.library.store().subscribe_store_name())
-    }
-
     /// Whether the person paused uploads: the first value at once, then one
     /// after each change.
     pub fn subscribe_uploads_paused(&self) -> bae_store::live_query::LiveValues<bool> {
@@ -669,39 +448,12 @@ impl AppServices {
     delegate_lib!(store, is_sync_paused => uploads_paused() -> bool);
 
     delegate_sync!(transfers, watch_outbox_transfers => watch_outbox_transfers() -> bae_transfers::OutboxTransfersWatch);
+
     delegate_sync!(manager, watch_activity_bars => watch_activity_bars() -> bae_app_base::ActivityBarsWatch);
+
     delegate_sync!(transfers, watch_upload_file_transfers => watch_upload_file_transfers() -> bae_transfers::FileTransfersWatch);
+
     delegate_sync!(transfers, watch_pin_file_transfers => watch_pin_file_transfers() -> bae_transfers::FileTransfersWatch);
-
-    /// Set how playback evens out loudness on this device. The setting is
-    /// written first, then playback applies it at once to the track playing
-    /// and the one staged after it.
-    pub async fn set_replay_gain_mode(
-        &self,
-        mode: bae_preferences::ReplayGainMode,
-    ) -> Result<(), bae_preferences::PreferencesError> {
-        self.library.preferences().set_replay_gain_mode(mode).await?;
-        self.library.playback().set_replay_gain_mode(mode);
-        Ok(())
-    }
-
-    /// Set whether playback pauses between vinyl/cassette sides and CD discs. Turning it on
-    /// must take effect at the boundary already staged for gapless playback,
-    /// not just the next one: `preload_next_track` decides staging once, at
-    /// preload time, so writing the config alone leaves an already-staged
-    /// track to cross gaplessly. Turning it off needs no follow-up — the
-    /// drain-time gate (`side_pause_for_queue_front`) already re-reads the
-    /// config before every boundary.
-    pub async fn set_pause_between_sides(
-        &self,
-        enabled: bool,
-    ) -> Result<(), bae_preferences::PreferencesError> {
-        self.library.preferences().set_pause_between_sides(enabled).await?;
-        if enabled {
-            self.library.playback().reevaluate_side_pause_staging();
-        }
-        Ok(())
-    }
 }
 
 #[cfg(desktop)]
@@ -716,6 +468,7 @@ pub(crate) use picture_tiles::tiled_picture;
 #[cfg(desktop)]
 pub use picture_tiles::OutsidePicture;
 pub use picture_tiles::TiledPicture;
+mod history_reads;
 mod playback_reads;
 mod track_lists;
 pub(crate) use track_lists::track_choice;
@@ -730,7 +483,5 @@ mod storage_reads;
 #[cfg(test)]
 #[path = "app_services_tests.rs"]
 mod tests;
-
-mod personal;
 
 mod removal;

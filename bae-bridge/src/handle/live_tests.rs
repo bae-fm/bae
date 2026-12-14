@@ -98,7 +98,7 @@ fn a_feed_started_on_a_closed_library_never_runs() {
 fn closing_a_library_cancels_a_waiting_pull_before_its_store_closes() {
     let root = bae_util::test_files::TestFolder::new();
     let app = open_library(&root);
-    let members = app.subscribe_members();
+    let members = app.settings().subscribe_members();
     let caller = tokio::runtime::Runtime::new().unwrap();
     // The timeout's timer is made on the runtime, inside the future it runs.
     caller

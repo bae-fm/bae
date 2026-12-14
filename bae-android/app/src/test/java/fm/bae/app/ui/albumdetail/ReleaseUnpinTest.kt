@@ -6,6 +6,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.diagnosticDetail
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakeSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,17 +86,21 @@ class ReleaseUnpinTest {
     }
 
     private class RecordingHandle(
-        private val settingFailure: BridgeException? = null,
-    ) : FakeAppHandle() {
-        val calls = mutableListOf<String>()
+        settingFailure: BridgeException? = null,
+        val calls: MutableList<String> = mutableListOf(),
+    ) : FakeAppHandle(settings = RecordingSettings(calls, settingFailure)) {
+        override suspend fun unpinReleases(releaseIds: List<String>) {
+            calls.add("unpin ${releaseIds.joinToString()}")
+        }
+    }
 
+    private class RecordingSettings(
+        private val calls: MutableList<String>,
+        private val settingFailure: BridgeException?,
+    ) : FakeSettings() {
         override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
             calls.add("ask $enabled")
             settingFailure?.let { throw it }
-        }
-
-        override suspend fun unpinReleases(releaseIds: List<String>) {
-            calls.add("unpin ${releaseIds.joinToString()}")
         }
     }
 }

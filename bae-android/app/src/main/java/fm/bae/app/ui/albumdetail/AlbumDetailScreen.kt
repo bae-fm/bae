@@ -35,12 +35,12 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumRating
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleasePlayability
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
+import uniffi.bae_bridge_settings.BridgeRatingTarget
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeStars
@@ -325,7 +325,7 @@ private fun buildAlbumDetailCallbacks(
         },
         onRateAlbum = { stars ->
             session.messages.perform("setRating album ${release.albumId}") {
-                session.appHandle.setRating(BridgeRatingTarget.Album(release.albumId), stars)
+                session.appHandle.settingsArea.setRating(BridgeRatingTarget.Album(release.albumId), stars)
             }
         },
         track = track,

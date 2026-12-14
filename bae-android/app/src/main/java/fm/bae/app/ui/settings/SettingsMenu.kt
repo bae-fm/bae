@@ -23,8 +23,8 @@ import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.navigation.LibraryDestination
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeConfig
-import uniffi.bae_bridge.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeConfig
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
 
 /** The sections Settings opens as a page of its own. */
 enum class SettingsPage {

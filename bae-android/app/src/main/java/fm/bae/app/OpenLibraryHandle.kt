@@ -5,6 +5,7 @@ import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge_albums.BridgeAlbumsInterface
 import uniffi.bae_bridge_people.BridgePeopleInterface
 import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
+import uniffi.bae_bridge_settings.BridgeSettingsInterface
 
 /**
  * The bridge handle of one open library: every call the app makes on it, and
@@ -16,6 +17,7 @@ interface OpenLibraryHandle :
     val albumsArea: BridgeAlbumsInterface get() = albums()
     val peopleArea: BridgePeopleInterface get() = people()
     val playlistsArea: BridgePlaylistsInterface get() = playlists()
+    val settingsArea: BridgeSettingsInterface get() = settings()
 }
 
 /** The bridge's own [AppHandle] as the [OpenLibraryHandle] an open library owns. */

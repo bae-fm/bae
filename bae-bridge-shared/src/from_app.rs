@@ -45,3 +45,14 @@ pub fn invite(invite_id: &str) -> Result<coven::InviteId, BridgeError> {
 pub fn name(name: &str) -> Result<bae_store::EnteredName, BridgeError> {
     bae_store::EnteredName::parse(name).map_err(BridgeError::config)
 }
+
+/// Whether a name typed for a library, profile or playlist is blank, which
+/// core refuses.
+#[uniffi::export]
+pub fn entered_name_is_blank(text: String) -> bool {
+    bae_store::EnteredName::parse(&text).is_err()
+}
+
+#[cfg(test)]
+#[path = "from_app_tests.rs"]
+mod tests;

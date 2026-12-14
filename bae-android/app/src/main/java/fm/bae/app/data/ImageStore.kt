@@ -168,7 +168,7 @@ class ImageStore(
         fetchReleaseImageBytes = { releaseId, source, pixels ->
             handle.fetchReleaseImageBytes(releaseId, source, pixels)
         },
-        fetchAvatarBytes = { handle.avatar(it) },
+        fetchAvatarBytes = { handle.settingsArea.avatar(it) },
         fetchSourcePictureBytes = { handle.peopleArea.sourcePictureBytes(it) },
     )
 

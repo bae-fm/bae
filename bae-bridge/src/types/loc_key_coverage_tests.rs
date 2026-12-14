@@ -8,6 +8,7 @@
 
 use super::*;
 use bae_bridge_albums::{bridge_release_playability_line, BridgeReleasePlayability};
+use bae_bridge_settings::{bridge_provider_sign_out_key, BridgeProviderSignOut};
 use bae_types::credit_role::part::{Instrument, Voice};
 use bae_types::credit_role::{CreditRoleKind, QualifierKind};
 

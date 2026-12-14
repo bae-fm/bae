@@ -1,25 +1,14 @@
 package fm.bae.app.playback
 
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.AddDeviceStatusSubscription
-import uniffi.bae_bridge.BridgeAddDeviceStatus
 import uniffi.bae_bridge.BridgeDownloadCounts
-import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMediaControlPlayback
-import uniffi.bae_bridge.BridgeMembersView
-import uniffi.bae_bridge.BridgeMembership
 import uniffi.bae_bridge.BridgePreviewState
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.DownloadCountsSubscription
-import uniffi.bae_bridge.LibraryNameSubscription
 import uniffi.bae_bridge.MediaControlSubscription
-import uniffi.bae_bridge.MemberSubscription
-import uniffi.bae_bridge.MembersSubscription
-import uniffi.bae_bridge.MembersViewSubscription
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PreviewSubscription
 import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
@@ -43,8 +32,20 @@ import uniffi.bae_bridge_people.PersonShownTextSubscription
 import uniffi.bae_bridge_people.PersonSourceMenusSubscription
 import uniffi.bae_bridge_people.PersonSourcePicturesSubscription
 import uniffi.bae_bridge_people.SourcePictureKeptSubscription
+import uniffi.bae_bridge_settings.AddDeviceStatusSubscription
+import uniffi.bae_bridge_settings.BridgeAddDeviceStatus
+import uniffi.bae_bridge_settings.BridgeInvite
+import uniffi.bae_bridge_settings.BridgeLibraryMember
+import uniffi.bae_bridge_settings.BridgeMembersView
+import uniffi.bae_bridge_settings.BridgeMembership
+import uniffi.bae_bridge_settings.LibraryNameSubscription
+import uniffi.bae_bridge_settings.MemberSubscription
+import uniffi.bae_bridge_settings.MembersSubscription
+import uniffi.bae_bridge_settings.MembersViewSubscription
+import uniffi.bae_bridge_settings.OpenInviteSubscription
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
+import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
 
 /**
  * What a test hands a pulled subscription in place of core: each value or
@@ -77,7 +78,7 @@ internal class PullChannel<V> {
 }
 
 /** The library's name a test hands the app. */
-internal class FakeLibraryNameSubscription : LibraryNameSubscription(NoHandle) {
+internal class FakeLibraryNameSubscription : LibraryNameSubscription(SettingsNoHandle) {
     val pulls = PullChannel<String>()
 
     override suspend fun next(): String = pulls.next()
@@ -176,7 +177,7 @@ internal class FakeMergePreviewSubscription : MergePreviewSubscription(PeopleNoH
 }
 
 /** The library's people a test hands the app. */
-internal class FakePeopleSubscription : MembersViewSubscription(NoHandle) {
+internal class FakePeopleSubscription : MembersViewSubscription(SettingsNoHandle) {
     val pulls = PullChannel<BridgeMembersView>()
 
     override suspend fun next(): BridgeMembersView = pulls.next()
@@ -187,7 +188,7 @@ internal class FakePeopleSubscription : MembersViewSubscription(NoHandle) {
 }
 
 /** The library's members a test hands the app: a pull waits until a test delivers or the app cancels. */
-internal class FakeMembersSubscription : MembersSubscription(NoHandle) {
+internal class FakeMembersSubscription : MembersSubscription(SettingsNoHandle) {
     val pulls = PullChannel<BridgeMembership>()
 
     override suspend fun next(): BridgeMembership = pulls.next()
@@ -198,7 +199,7 @@ internal class FakeMembersSubscription : MembersSubscription(NoHandle) {
 }
 
 /** One person's page a test hands the app: the person, or null once they have left the library. */
-internal class FakePersonSubscription : MemberSubscription(NoHandle) {
+internal class FakePersonSubscription : MemberSubscription(SettingsNoHandle) {
     val pulls = PullChannel<BridgeLibraryMember?>()
 
     override suspend fun next(): BridgeLibraryMember? = pulls.next()
@@ -209,7 +210,7 @@ internal class FakePersonSubscription : MemberSubscription(NoHandle) {
 }
 
 /** One open invite, or none, as a test hands it to the app. */
-internal class FakeOpenInviteSubscription : OpenInviteSubscription(NoHandle) {
+internal class FakeOpenInviteSubscription : OpenInviteSubscription(SettingsNoHandle) {
     val pulls = PullChannel<BridgeInvite?>()
 
     override suspend fun next(): BridgeInvite? = pulls.next()
@@ -220,7 +221,7 @@ internal class FakeOpenInviteSubscription : OpenInviteSubscription(NoHandle) {
 }
 
 /** The pairing statuses a test hands the app. */
-internal class FakeAddDeviceStatusSubscription : AddDeviceStatusSubscription(NoHandle) {
+internal class FakeAddDeviceStatusSubscription : AddDeviceStatusSubscription(SettingsNoHandle) {
     val pulls = PullChannel<BridgeAddDeviceStatus>()
 
     override suspend fun next(): BridgeAddDeviceStatus = pulls.next()

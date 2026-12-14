@@ -12,6 +12,7 @@ extern crate bae_mirror;
 mod cancellation;
 #[cfg(desktop)]
 mod catalog_apply;
+mod delegate;
 mod detail;
 #[macro_use]
 pub mod fast_value_stream;

@@ -1,29 +1,13 @@
 package fm.bae.app.playback
 
 import fm.bae.app.BridgeFixtures
-import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.albumdetail.AlbumPage
 import kotlinx.coroutines.awaitCancellation
-import uniffi.bae_bridge.AddDeviceStatusSubscription
-import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.AirPlayCodePromptCallback
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
-import uniffi.bae_bridge.BridgeAddDevice
-import uniffi.bae_bridge.BridgeAddDeviceRequest
-import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeBrowsingFor
-import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeCopyReset
-import uniffi.bae_bridge.BridgeDeviceCutOff
-import uniffi.bae_bridge.BridgeDeviceRemoval
-import uniffi.bae_bridge.BridgeHistorySharing
-import uniffi.bae_bridge.BridgeInviteAccess
-import uniffi.bae_bridge.BridgeInviteLifetime
-import uniffi.bae_bridge.BridgeInviteScreenHold
-import uniffi.bae_bridge.BridgeJoinRequest
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
@@ -32,52 +16,30 @@ import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeLocalTimeZone
-import uniffi.bae_bridge.BridgeLoudness
-import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.BridgeMoveToThisDeviceFeeds
 import uniffi.bae_bridge.BridgeOutboxFeeds
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgePictureTiles
 import uniffi.bae_bridge.BridgeQueueLane
-import uniffi.bae_bridge.BridgeRatedItems
-import uniffi.bae_bridge.BridgeRatingSystem
-import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRepeatMode
-import uniffi.bae_bridge.BridgeRestoreCodeShare
-import uniffi.bae_bridge.BridgeSaveFilenamePiece
-import uniffi.bae_bridge.BridgeSaveFolderPiece
-import uniffi.bae_bridge.BridgeSavePreset
-import uniffi.bae_bridge.BridgeSavePresetWrite
 import uniffi.bae_bridge.BridgeSaveSyncConfig
 import uniffi.bae_bridge.BridgeSetupCancellation
 import uniffi.bae_bridge.BridgeStorageFilter
 import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge.BridgeStorageSort
-import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTrackChoice
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
-import uniffi.bae_bridge.ConfigSubscription
-import uniffi.bae_bridge.DeviceStorageSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.FastValueStream
-import uniffi.bae_bridge.InvitesSubscription
-import uniffi.bae_bridge.LibraryNameSubscription
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
-import uniffi.bae_bridge.MemberSubscription
-import uniffi.bae_bridge.MembersSubscription
-import uniffi.bae_bridge.MembersViewSubscription
 import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
-import uniffi.bae_bridge.RatingSystemsSubscription
-import uniffi.bae_bridge.SaveChoiceSubscription
-import uniffi.bae_bridge.SavePresetSubscription
 import uniffi.bae_bridge.StorageDownloadQueueSubscription
 import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
@@ -96,14 +58,10 @@ import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
-import uniffi.bae_bridge_shared.BridgeImportDestination
 import uniffi.bae_bridge_shared.BridgeListedTrack
-import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgePreviewTarget
-import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeSortCriterion
-import uniffi.bae_bridge_shared.BridgeStars
 import uniffi.bae_bridge_shared.BridgeTrackList
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
@@ -127,12 +85,14 @@ internal open class FakeAppHandle(
     private val searchTopPlayable: (query: String) -> BridgeTopPlayable? = { null },
     private val initialSearchError: (query: String) -> uniffi.bae_bridge_shared.BridgeException? = { null },
     var deliverSearchResultsImmediately: Boolean = true,
-) : SettingsFakeAppHandle() {
+    /** The settings calls, which a test that fakes one passes its own. */
+    val settings: FakeSettings = FakeSettings(),
+) : PlaylistFakeAppHandle() {
+    override fun settings(): FakeSettings = settings
+
     private val people = FakePeople(composerDetailRows, workChildren)
 
     override fun people(): FakePeople = people
-
-    override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
 
     private val albums = FakeAlbums(albumList, albumDetails, albumTracks, releaseDetails, releaseTracks)
 
@@ -160,17 +120,6 @@ internal open class FakeAppHandle(
 
     override suspend fun savePlaybackState() {}
 
-    /** The settings the handle answers, which a test delivers to. */
-    val config = FakeConfigSubscription()
-
-    override fun subscribeConfig(): ConfigSubscription = config
-
-    override fun subscribeSavePreset(id: String): SavePresetSubscription = unfaked("subscribeSavePreset")
-
-    override fun subscribeSaveChoice(selected: String): SaveChoiceSubscription = unfaked("subscribeSaveChoice")
-
-    override suspend fun getConfig(): BridgeConfig = unfaked("getConfig")
-
     /** The sync status the handle answers, which a test delivers to. */
     val syncStatus = FakeSyncStatusSubscription()
 
@@ -193,8 +142,6 @@ internal open class FakeAppHandle(
     val downloadCounts = FakeDownloadCountsSubscription()
 
     override fun subscribeDownloadCounts(): DownloadCountsSubscription = downloadCounts
-
-    override fun subscribeDeviceStorage(): DeviceStorageSubscription = unfaked("subscribeDeviceStorage")
 
     override fun feedDownloadTransfers(): FastValueStream = FakeFastValueStream()
 
@@ -390,8 +337,6 @@ internal open class FakeAppHandle(
         playbackFailureDismissals++
     }
 
-    override suspend fun clearCache(): Unit = unfaked("clearCache")
-
     override suspend fun clearPlayingFrom() {
         unfaked("clearPlayingFrom")
     }
@@ -399,12 +344,6 @@ internal open class FakeAppHandle(
     override suspend fun clearUpNext() {
         unfaked("clearUpNext")
     }
-
-    override suspend fun deleteDataFromBeforeReset(): Unit = unfaked("deleteDataFromBeforeReset")
-
-    override suspend fun generateRestoreCode(): BridgeRestoreCodeShare = unfaked("generateRestoreCode")
-
-    override suspend fun addDevice(): BridgeAddDevice = unfaked("addDevice")
 
     override suspend fun insertInQueue(
         trackIds: List<String>,
@@ -510,26 +449,6 @@ internal open class FakeAppHandle(
         unfaked("setMuted")
     }
 
-    override suspend fun setSaveCoverFile(on: Boolean) {
-        unfaked("setSaveCoverFile")
-    }
-
-    override suspend fun setSaveEmbedCover(on: Boolean) {
-        unfaked("setSaveEmbedCover")
-    }
-
-    override suspend fun setSaveLoudnessTags(on: Boolean) {
-        unfaked("setSaveLoudnessTags")
-    }
-
-    override suspend fun setFolderPieces(pieces: List<BridgeSaveFolderPiece>) {
-        unfaked("setFolderPieces")
-    }
-
-    override suspend fun setFilenamePieces(pieces: List<BridgeSaveFilenamePiece>) {
-        unfaked("setFilenamePieces")
-    }
-
     override suspend fun setRepeatMode(mode: BridgeRepeatMode) {
         unfaked("setRepeatMode")
     }
@@ -575,81 +494,6 @@ internal open class FakeAppHandle(
         y: UInt,
     ): ByteArray = unfaked("pictureTile")
 
-    override suspend fun renameLibrary(name: String) {
-        unfaked("renameLibrary")
-    }
-
-    override suspend fun setIdentifyAutomatically(enabled: Boolean) {
-        unfaked("setIdentifyAutomatically")
-    }
-
-    override suspend fun setImportDestination(destination: BridgeImportDestination) {
-        unfaked("setImportDestination")
-    }
-
-    override suspend fun setImportWhenIdentified(enabled: Boolean) {
-        unfaked("setImportWhenIdentified")
-    }
-
-    override suspend fun setLibraryFullWidth(enabled: Boolean) {
-        unfaked("setLibraryFullWidth")
-    }
-
-    override suspend fun setAlbumHeadDetail(detail: BridgeAlbumHeadDetail) {
-        unfaked("setAlbumHeadDetail")
-    }
-
-    override suspend fun setCacheLimit(choice: BridgeCacheLimitChoice): Unit = unfaked("setCacheLimit")
-
-    override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
-        unfaked("setAskBeforeUnpinning")
-    }
-
-    override suspend fun setMaxConcurrentDownloads(n: UInt) {
-        unfaked("setMaxConcurrentDownloads")
-    }
-
-    override suspend fun setMaxConcurrentUploads(n: UInt) {
-        unfaked("setMaxConcurrentUploads")
-    }
-
-    override suspend fun setMetadataSourceEnabled(
-        source: BridgeLookupCatalog,
-        enabled: Boolean,
-    ) {
-        unfaked("setMetadataSourceEnabled")
-    }
-
-    override suspend fun setLoudness(loudness: BridgeLoudness) {
-        unfaked("setLoudness")
-    }
-
-    override suspend fun setPauseBetweenSides(enabled: Boolean) {
-        unfaked("setPauseBetweenSides")
-    }
-
-    override suspend fun addSavePreset(preset: BridgeSavePreset): BridgeSavePresetWrite = unfaked("addSavePreset")
-
-    override suspend fun replaceSavePreset(preset: BridgeSavePreset): BridgeSavePresetWrite = unfaked("replaceSavePreset")
-
-    override suspend fun deleteSavePreset(id: String) {
-        unfaked("deleteSavePreset")
-    }
-
-    override suspend fun setShowRemainingTime(enabled: Boolean) {
-        unfaked("setShowRemainingTime")
-    }
-
-    override suspend fun setSidePauseCountdown(countdown: BridgeSidePauseCountdown) {
-        unfaked("setSidePauseCountdown")
-    }
-
-    override fun storeKeyState(): BridgeStoreKeyState = unfaked("storeKeyState")
-
-    override suspend fun unlockStoreKey() {
-        unfaked("unlockStoreKey")
-    }
-
     override suspend fun castTo(
         deviceId: String,
         prompt: AirPlayCodePromptCallback,
@@ -677,141 +521,6 @@ internal open class FakeAppHandle(
         unfaked("stopCasting")
     }
 
-    override suspend fun approveAddDevice(request: BridgeAddDeviceRequest) {
-        unfaked("approveAddDevice")
-    }
-
-    override suspend fun declineAddDevice(request: BridgeAddDeviceRequest) {
-        unfaked("declineAddDevice")
-    }
-
-    override suspend fun endAddDevice(pairing: String) {
-        unfaked("endAddDevice")
-    }
-
-    override suspend fun approveJoinRequest(request: BridgeJoinRequest) {
-        unfaked("approveJoinRequest")
-    }
-
-    override suspend fun cancelInvite(invite: String) {
-        unfaked("cancelInvite")
-    }
-
-    override suspend fun declineJoinRequest(request: BridgeJoinRequest) {
-        unfaked("declineJoinRequest")
-    }
-
-    override suspend fun inviteMember(
-        role: BridgeMemberRole,
-        access: BridgeInviteAccess,
-        lifetime: BridgeInviteLifetime,
-    ): String = unfaked("inviteMember")
-
-    override fun holdInviteScreenSync(): BridgeInviteScreenHold = unfaked("holdInviteScreenSync")
-
-    /** The people reads the app opened, newest last, which a test delivers to. */
-    val peopleReads = mutableListOf<FakePeopleSubscription>()
-
-    override fun subscribeMembersView(): MembersViewSubscription = FakePeopleSubscription().also { peopleReads += it }
-
-    /** The person subscriptions that `subscribeMember` opened, which a test delivers to. */
-    val persons = mutableListOf<Pair<String, FakePersonSubscription>>()
-
-    override fun subscribeMember(member: String): MemberSubscription = FakePersonSubscription().also { persons += member to it }
-
-    override suspend fun removeDevice(device: ULong): BridgeDeviceRemoval = unfaked("removeDevice")
-
-    override suspend fun confirmDeviceCutOff(device: ULong): BridgeDeviceCutOff = unfaked("confirmDeviceCutOff")
-
-    override suspend fun removeMember(member: String) {
-        unfaked("removeMember")
-    }
-
-    override suspend fun setMemberRole(
-        member: String,
-        role: BridgeMemberRole,
-    ) {
-        unfaked("setMemberRole")
-    }
-
-    /** This device's open invites the handle answers, which a test delivers to. */
-    val invites = FakeInvitesSubscription()
-
-    override fun subscribeInvites(): InvitesSubscription = invites
-
-    /** The reads of the waiting join request the app opened, each with the invites it left out, newest last. */
-    val waitingRequests = mutableListOf<Pair<List<String>, FakeOpenInviteSubscription>>()
-
-    override fun subscribeWaitingJoinRequest(closed: List<String>): OpenInviteSubscription =
-        FakeOpenInviteSubscription().also { waitingRequests += closed to it }
-
-    /** The reads of one invite the app opened, each with its invite id, newest last. */
-    val inviteReads = mutableListOf<Pair<String, FakeOpenInviteSubscription>>()
-
-    override fun subscribeInvite(invite: String): OpenInviteSubscription = FakeOpenInviteSubscription().also { inviteReads += invite to it }
-
-    /** The admin changes the handle answers, which a test delivers to. */
-    val adminChanges = FakeAdminChangesSubscription()
-
-    /** The places whose admin changes the app read, in order. */
-    val adminChangePlaces = mutableListOf<BridgeAdminChangePlace>()
-
-    override fun subscribeAdminChanges(place: BridgeAdminChangePlace): AdminChangesSubscription =
-        adminChanges.also { adminChangePlaces += place }
-
-    override suspend fun dismissRefusedInvite(operation: Long) {
-        unfaked("dismissRefusedInvite")
-    }
-
-    override suspend fun acknowledgeAdminChange(operation: Long) {
-        unfaked("acknowledgeAdminChange")
-    }
-
-    override fun subscribeMembers(): MembersSubscription = FakeMembersSubscription()
-
-    override fun followAddDevice(pairing: String): AddDeviceStatusSubscription = unfaked("followAddDevice")
-
-    override suspend fun avatar(member: String): ByteArray? = unfaked("avatar")
-
-    override suspend fun libraryName(): String = unfaked("libraryName")
-
-    override suspend fun renameProfile(name: String) {
-        unfaked("renameProfile")
-    }
-
-    override suspend fun setAvatar(bytes: ByteArray?) {
-        unfaked("setAvatar")
-    }
-
-    override suspend fun setHistorySharing(sharing: BridgeHistorySharing) {
-        unfaked("setHistorySharing")
-    }
-
-    override suspend fun setRating(
-        target: BridgeRatingTarget,
-        stars: BridgeStars?,
-    ) {
-        unfaked("setRating")
-    }
-
-    override fun subscribeLibraryName(): LibraryNameSubscription = unfaked("subscribeLibraryName")
-
-    override fun subscribeRatingSystems(): RatingSystemsSubscription = unfaked("subscribeRatingSystems")
-
-    override suspend fun setHearted(
-        target: BridgeRatingTarget,
-        hearted: Boolean,
-    ) {
-        unfaked("setHearted")
-    }
-
-    override suspend fun setRatingSystem(
-        items: BridgeRatedItems,
-        system: BridgeRatingSystem,
-    ) {
-        unfaked("setRatingSystem")
-    }
-
     override suspend fun removeLibrary(closing: BridgeLibraryClosing?): BridgeLibraryRemoval = unfaked("removeLibrary")
 
     override suspend fun cancelReleaseTransition(releaseId: String) {
@@ -823,9 +532,6 @@ internal open class FakeAppHandle(
     override suspend fun reconnectSync() {
         unfaked("reconnectSync")
     }
-
-    /** Every session tells its handle the app's language as it starts, so a fake that refused would fail every session's start. */
-    override suspend fun setSortLanguage(tag: String) {}
 
     override suspend fun releaseMemory() {
         unfaked("releaseMemory")

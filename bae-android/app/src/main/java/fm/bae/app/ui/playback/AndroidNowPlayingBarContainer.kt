@@ -123,7 +123,7 @@ private fun AndroidSidePause(
         onTurnOffPauseBetweenSides = {
             session.messages.perform("turn off pause-between-sides from the side-pause prompt") {
                 withContext(Dispatchers.IO) {
-                    session.appHandle.setPauseBetweenSides(false)
+                    session.appHandle.settingsArea.setPauseBetweenSides(false)
                 }
             }
         },

@@ -3,7 +3,7 @@ package fm.bae.app.shots
 import fm.bae.app.ui.components.AndroidUsageKey
 import fm.bae.app.ui.components.StorageUsageSegment
 import org.junit.Test
-import uniffi.bae_bridge.BridgeStorageKind
+import uniffi.bae_bridge_settings.BridgeStorageKind
 
 /** The component shots of `AndroidUsageKey`, one for each row of its preview. */
 class AndroidUsageKeyShots : BaeBoardShot() {

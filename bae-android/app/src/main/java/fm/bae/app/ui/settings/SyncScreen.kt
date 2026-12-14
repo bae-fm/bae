@@ -54,8 +54,8 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeStorageSetup
+import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
@@ -224,7 +224,7 @@ fun SyncScreen(
     val restoreCode =
         rememberRestoreCodeReveal(
             enabled = location != null,
-            generate = { session.appHandle.generateRestoreCode() },
+            generate = { session.appHandle.settingsArea.generateRestoreCode() },
         )
 
     val locationLabel = location?.let { storageLocationLabel(it) }

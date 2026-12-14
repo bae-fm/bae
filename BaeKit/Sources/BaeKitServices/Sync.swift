@@ -232,44 +232,60 @@ public final class Sync: Sendable, Observable {
             dismissUndoneStorageSetup: {
                 try await handle.dismissUndoneStorageSetup(operation: $0)
             },
-            generateRestoreCode: { try await handle.generateRestoreCode() },
+            generateRestoreCode: {
+                try await handle.settings().generateRestoreCode()
+            },
             addDevice: AddDeviceCalls(handle: handle),
-            removeMember: { try await handle.removeMember(member: $0) },
-            removeDevice: { try await handle.removeDevice(device: $0) },
+            removeMember: {
+                try await handle.settings().removeMember(member: $0)
+            },
+            removeDevice: {
+                try await handle.settings().removeDevice(device: $0)
+            },
             confirmDeviceCutOff: {
-                try await handle.confirmDeviceCutOff(device: $0)
+                try await handle.settings().confirmDeviceCutOff(device: $0)
             },
             setMemberRole: {
-                try await handle.setMemberRole(member: $0, role: $1)
+                try await handle.settings().setMemberRole(member: $0, role: $1)
             },
             acknowledgeAdminChange: {
-                try await handle.acknowledgeAdminChange(operation: $0)
+                try await handle.settings()
+                    .acknowledgeAdminChange(operation: $0)
             },
             dismissRefusedInvite: {
-                try await handle.dismissRefusedInvite(operation: $0)
+                try await handle.settings().dismissRefusedInvite(operation: $0)
             },
-            inviteMember: handle.inviteMember,
+            inviteMember: {
+                try await handle.settings()
+                    .inviteMember(role: $0, access: $1, lifetime: $2)
+            },
             approveJoinRequest: {
-                try await handle.approveJoinRequest(request: $0)
+                try await handle.settings().approveJoinRequest(request: $0)
             },
             declineJoinRequest: {
-                try await handle.declineJoinRequest(request: $0)
+                try await handle.settings().declineJoinRequest(request: $0)
             },
-            cancelInvite: { try await handle.cancelInvite(invite: $0) },
+            cancelInvite: {
+                try await handle.settings().cancelInvite(invite: $0)
+            },
             setHistorySharing: {
-                try await handle.setHistorySharing(sharing: $0)
+                try await handle.settings().setHistorySharing(sharing: $0)
             },
-            renameProfile: { try await handle.renameProfile(name: $0) },
-            setAvatar: { try await handle.setAvatar(bytes: $0) },
+            renameProfile: {
+                try await handle.settings().renameProfile(name: $0)
+            },
+            setAvatar: { try await handle.settings().setAvatar(bytes: $0) },
             retryOutbox: { try await handle.retryOutbox() },
-            renameLibrary: { try await handle.renameLibrary(name: $0) },
+            renameLibrary: {
+                try await handle.settings().renameLibrary(name: $0)
+            },
             cancelReleaseTransition: {
                 try await handle.cancelReleaseTransition(releaseId: $0)
             },
             setSyncPaused: { try await handle.setSyncPaused(paused: $0) },
             reconnectSync: { try await handle.reconnectSync() },
             setMaxConcurrentUploads: {
-                try await handle.setMaxConcurrentUploads(n: $0)
+                try await handle.settings().setMaxConcurrentUploads(n: $0)
             },
             nudges: SyncNudges(handle: handle)
         )

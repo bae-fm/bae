@@ -82,10 +82,10 @@ public final class Downloads: Sendable, Observable {
             cancelDownload: { try await handle.cancelDownload(releaseId: $0) },
             retryDownload: { try await handle.retryDownload(releaseId: $0) },
             setAskBeforeUnpinning: {
-                try await handle.setAskBeforeUnpinning(enabled: $0)
+                try await handle.settings().setAskBeforeUnpinning(enabled: $0)
             },
             setMaxConcurrentDownloads: {
-                try await handle.setMaxConcurrentDownloads(n: $0)
+                try await handle.settings().setMaxConcurrentDownloads(n: $0)
             }
         )
     }

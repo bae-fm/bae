@@ -157,12 +157,6 @@ forward! { AppHandle: async this => {
         this.save_storage(config_data, &steps).await
     }
 
-    /// This person's restore code to type, and for the QR the code that also
-    /// holds the S3 key this device holds.
-    fn generate_restore_code() -> crate::types::BridgeRestoreCodeShare {
-        Ok(crate::types::BridgeRestoreCodeShare::from_core(this.services.generate_restore_code().await?))
-    }
-
     /// Enqueue releases to pin for offline. They join the serial download
     /// queue; the worker drains them one at a time. Fails, queueing none of
     /// them, when a release's storage can't be read; the deep cloud download

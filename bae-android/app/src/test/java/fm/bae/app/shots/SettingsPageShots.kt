@@ -19,7 +19,7 @@ import fm.bae.app.ui.settings.AndroidSettingsTransfers
 import fm.bae.app.ui.settings.LoudnessChoices
 import fm.bae.app.ui.settings.SettingsSummaries
 import org.junit.Test
-import uniffi.bae_bridge.BridgeLoudness
+import uniffi.bae_bridge_settings.BridgeLoudness
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 

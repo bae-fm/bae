@@ -919,6 +919,7 @@ dependencies = [
  "bae-bridge-people",
  "bae-bridge-playlists",
  "bae-bridge-search",
+ "bae-bridge-settings",
  "bae-bridge-shared",
  "bae-catalogs",
  "bae-desktop-cfg",
@@ -942,7 +943,6 @@ dependencies = [
  "bae-util",
  "bae-views",
  "coven",
- "image",
  "keyring-core",
  "libsqlite3-sys",
  "rusqlite",
@@ -958,7 +958,6 @@ dependencies = [
  "tracing-subscriber",
  "uniffi",
  "url",
- "uuid",
 ]
 
 [[package]]
@@ -1062,6 +1061,35 @@ dependencies = [
  "bae-mirror",
  "bae-views",
  "uniffi",
+]
+
+[[package]]
+name = "bae-bridge-settings"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-app-desktop",
+ "bae-bridge-shared",
+ "bae-catalogs",
+ "bae-desktop-cfg",
+ "bae-diagnostics",
+ "bae-fragments-build",
+ "bae-import",
+ "bae-members",
+ "bae-mirror",
+ "bae-preferences",
+ "bae-records",
+ "bae-store",
+ "bae-sync-status",
+ "bae-util",
+ "coven",
+ "image",
+ "rusqlite",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uniffi",
+ "uuid",
 ]
 
 [[package]]

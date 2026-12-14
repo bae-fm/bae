@@ -2,34 +2,22 @@ package fm.bae.app.playback
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.AdminChangesSubscription
-import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeConfig
-import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeFastValueChange
-import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
-import uniffi.bae_bridge.BridgeRecordedStorage
-import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge.BridgeSyncing
 import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.CastReceiversSubscription
-import uniffi.bae_bridge.ConfigSubscription
-import uniffi.bae_bridge.DeviceStorageSubscription
 import uniffi.bae_bridge.FastValueStream
-import uniffi.bae_bridge.InvitesSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
-import uniffi.bae_bridge.RecordedStorageSubscription
 import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.SyncingSubscription
@@ -41,8 +29,21 @@ import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
 import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
 import uniffi.bae_bridge_playlists.PlaylistCountSubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
+import uniffi.bae_bridge_settings.AdminChangesSubscription
+import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeConfig
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeInvite
+import uniffi.bae_bridge_settings.BridgeInviteEntry
+import uniffi.bae_bridge_settings.BridgeRecordedStorage
+import uniffi.bae_bridge_settings.BridgeRefusedInvite
+import uniffi.bae_bridge_settings.ConfigSubscription
+import uniffi.bae_bridge_settings.DeviceStorageSubscription
+import uniffi.bae_bridge_settings.InvitesSubscription
+import uniffi.bae_bridge_settings.RecordedStorageSubscription
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
+import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
 
 /** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
 internal class FakeFastValueStream : FastValueStream(NoHandle) {
@@ -180,7 +181,7 @@ internal class FakePinningLineSubscription : PinningLineSubscription(NoHandle) {
 }
 
 /** Admin changes a test hands the app a list at a time: each pull waits for the next. */
-internal class FakeAdminChangesSubscription : AdminChangesSubscription(NoHandle) {
+internal class FakeAdminChangesSubscription : AdminChangesSubscription(SettingsNoHandle) {
     private val values = Channel<BridgeAdminChanges>(Channel.UNLIMITED)
 
     fun deliver(changes: BridgeAdminChanges) {
@@ -199,7 +200,7 @@ internal class FakeAdminChangesSubscription : AdminChangesSubscription(NoHandle)
 }
 
 /** Open invites a test hands the app a list at a time: each pull waits for the next. */
-internal class FakeInvitesSubscription : InvitesSubscription(NoHandle) {
+internal class FakeInvitesSubscription : InvitesSubscription(SettingsNoHandle) {
     private val values = Channel<List<BridgeInviteEntry>>(Channel.UNLIMITED)
 
     fun deliver(
@@ -221,7 +222,7 @@ internal class FakeInvitesSubscription : InvitesSubscription(NoHandle) {
 }
 
 /** The settings: a pull waits until a test delivers or the app cancels. */
-internal class FakeConfigSubscription : ConfigSubscription(NoHandle) {
+internal class FakeConfigSubscription : ConfigSubscription(SettingsNoHandle) {
     private val values = Channel<BridgeConfig>(Channel.UNLIMITED)
 
     fun deliver(config: BridgeConfig) {
@@ -240,7 +241,7 @@ internal class FakeConfigSubscription : ConfigSubscription(NoHandle) {
 }
 
 /** The recorded storage: a pull waits until a test delivers or the app cancels. */
-internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(NoHandle) {
+internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(SettingsNoHandle) {
     private val pulls = PullChannel<BridgeRecordedStorage>()
 
     fun deliver(recordedStorage: BridgeRecordedStorage) = pulls.deliver(recordedStorage)
@@ -296,7 +297,7 @@ internal class FakePlaybackTimelineSubscription : PlaybackTimelineSubscription(N
 }
 
 /** What the phone keeps, a value or a failed read at a time a test hands the app: each pull waits for the next. */
-internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(NoHandle) {
+internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(SettingsNoHandle) {
     private val pulls = Channel<Result<BridgeDeviceStorage>>(Channel.UNLIMITED)
 
     fun deliver(storage: BridgeDeviceStorage) {

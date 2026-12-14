@@ -31,10 +31,10 @@ import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.storageUsageSegments
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCacheLimit
-import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge.BridgeDeviceStorage
-import uniffi.bae_bridge.BridgeStorageKind
+import uniffi.bae_bridge_settings.BridgeCacheLimit
+import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeStorageKind
 
 /** The Storage page over what the phone keeps, and the changes it asks for. */
 @Composable

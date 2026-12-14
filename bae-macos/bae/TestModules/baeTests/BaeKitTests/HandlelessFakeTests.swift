@@ -16,7 +16,8 @@ struct HandlelessFakeTests {
             processExitsWith: .signal(SIGTRAP),
             observing: [\.standardErrorContent]
         ) {
-            _ = try await AppHandle(noHandle: AppHandle.NoHandle()).getConfig()
+            try await AppHandle(noHandle: AppHandle.NoHandle())
+                .releaseMemory()
         }
         let exit = try #require(result)
         let message = try #require(
@@ -24,7 +25,7 @@ struct HandlelessFakeTests {
         )
         #expect(
             message.contains(
-                "a handle-less AppHandle reached core from getConfig()"
+                "a handle-less AppHandle reached core from releaseMemory()"
             )
         )
     }

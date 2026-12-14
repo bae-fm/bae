@@ -35,9 +35,12 @@ public final class RatingSystemsStore {
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
-            subscribe: { PulledValues(handle.subscribeRatingSystems()) },
+            subscribe: {
+                PulledValues(handle.settings().subscribeRatingSystems())
+            },
             setSystem: {
-                try await handle.setRatingSystem(items: $0, system: $1)
+                try await handle.settings()
+                    .setRatingSystem(items: $0, system: $1)
             },
             showError: showError
         )

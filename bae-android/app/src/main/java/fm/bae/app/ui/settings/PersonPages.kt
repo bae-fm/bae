@@ -25,12 +25,12 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeActiveDevice
-import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeMember
-import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgeMemberRoleChange
+import uniffi.bae_bridge_settings.BridgeActiveDevice
+import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeMember
+import uniffi.bae_bridge_settings.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeMemberRoleChange
 
 /** A person's page with its bar, titled with their [name]. */
 @Composable

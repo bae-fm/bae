@@ -19,8 +19,8 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.navigation.LibraryDestination
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
 
 /** The dialog the Storage page has open over it. */
 private enum class StorageDialog { KeepUpTo, DeleteBeforeReset }
@@ -85,11 +85,11 @@ private fun LoadedStorage(
         storage = storage,
         asksBeforeUnpinning = config.askBeforeUnpinning,
         onBack = onBack,
-        onClearCache = { session.messages.perform("clear cache") { session.appHandle.clearCache() } },
+        onClearCache = { session.messages.perform("clear cache") { session.appHandle.settingsArea.clearCache() } },
         onKeepUpTo = { dialog = StorageDialog.KeepUpTo },
         onOpenReleases = { onPush(LibraryDestination.StorageReleases) },
         onAskBeforeUnpinning = { asks ->
-            session.messages.perform("set ask before unpinning") { session.appHandle.setAskBeforeUnpinning(asks) }
+            session.messages.perform("set ask before unpinning") { session.appHandle.settingsArea.setAskBeforeUnpinning(asks) }
         },
         onDeleteBeforeReset = { dialog = StorageDialog.DeleteBeforeReset },
     )
@@ -98,7 +98,7 @@ private fun LoadedStorage(
         StorageDialog.KeepUpTo -> {
             val choose: (BridgeCacheLimitChoice) -> Unit = { choice ->
                 dialog = null
-                session.messages.perform("set cache limit") { session.appHandle.setCacheLimit(choice) }
+                session.messages.perform("set cache limit") { session.appHandle.settingsArea.setCacheLimit(choice) }
             }
             AndroidDialog(
                 onDismissRequest = dismiss,
@@ -112,7 +112,7 @@ private fun LoadedStorage(
                 val confirm = {
                     dialog = null
                     session.messages.perform("delete data from before the reset") {
-                        session.appHandle.deleteDataFromBeforeReset()
+                        session.appHandle.settingsArea.deleteDataFromBeforeReset()
                     }
                 }
                 AndroidDialog(

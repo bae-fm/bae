@@ -10,13 +10,13 @@ import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
-import uniffi.bae_bridge.BridgeSavePreset
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreEntry
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.OpenedLibrary
+import uniffi.bae_bridge_settings.BridgeSavePreset
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeReplacedBy

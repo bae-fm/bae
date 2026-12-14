@@ -1,13 +1,13 @@
 //! This device's preferences, as the settings screens pull them.
 
-use super::super::tests::pull_until;
+use super::tests::pull_until;
 
 /// The preferences start at a new library's, with core's transfer limit, and
 /// follow each setter's write; cancelling ends the pulls.
 #[test]
 fn the_preferences_follow_each_write_until_cancelled() {
-    let handle = super::super::tests::fresh_bridge_handle();
-    let values = handle.handle().subscribe_config();
+    let handle = super::tests::fresh_bridge_handle();
+    let values = handle.handle().settings().subscribe_config();
 
     let first = pull_until(handle.handle(), || values.clone().next(), |_| true);
     assert!(!first.show_remaining_time);
@@ -23,13 +23,13 @@ fn the_preferences_follow_each_write_until_cancelled() {
     handle
         .handle()
         .runtime
-        .block_on(handle.handle().clone().set_show_remaining_time(true))
+        .block_on(handle.handle().settings().set_show_remaining_time(true))
         .unwrap();
     pull_until(handle.handle(), || values.clone().next(), |value| value.show_remaining_time);
     handle
         .handle()
         .runtime
-        .block_on(handle.handle().clone().set_max_concurrent_uploads(5))
+        .block_on(handle.handle().settings().set_max_concurrent_uploads(5))
         .unwrap();
     let changed = pull_until(
         handle.handle(),
@@ -40,7 +40,7 @@ fn the_preferences_follow_each_write_until_cancelled() {
     handle
         .handle()
         .runtime
-        .block_on(handle.handle().clone().set_ask_before_unpinning(false))
+        .block_on(handle.handle().settings().set_ask_before_unpinning(false))
         .unwrap();
     let unasked =
         pull_until(handle.handle(), || values.clone().next(), |value| !value.ask_before_unpinning);
@@ -57,15 +57,15 @@ fn the_preferences_follow_each_write_until_cancelled() {
 /// call.
 #[test]
 fn a_plain_read_answers_the_stored_preferences() {
-    let handle = super::super::tests::fresh_bridge_handle();
+    let handle = super::tests::fresh_bridge_handle();
     let runtime = &handle.handle().runtime;
 
-    let first = runtime.block_on(handle.handle().clone().get_config()).unwrap();
+    let first = runtime.block_on(handle.handle().settings().get_config()).unwrap();
     assert!(!first.show_remaining_time);
     assert_eq!(first.library_id.len(), 36, "{}", first.library_id);
 
-    runtime.block_on(handle.handle().clone().set_show_remaining_time(true)).unwrap();
-    let after = runtime.block_on(handle.handle().clone().get_config()).unwrap();
+    runtime.block_on(handle.handle().settings().set_show_remaining_time(true)).unwrap();
+    let after = runtime.block_on(handle.handle().settings().get_config()).unwrap();
     assert!(after.show_remaining_time, "the read answers the write before it");
     assert_eq!(after.library_id, first.library_id);
 }

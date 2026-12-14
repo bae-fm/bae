@@ -189,29 +189,40 @@ public final class Outputs: Sendable, Observable {
             },
             setOutputsPaused: { try await handle.setOutputsPaused(paused: $0) },
             cancelOutput: { try await handle.cancelOutput(releaseId: $0) },
-            subscribeSavePreset: { handle.subscribeSavePreset(id: $0) },
+            subscribeSavePreset: {
+                handle.settings().subscribeSavePreset(id: $0)
+            },
             subscribeSaveChoice: { selected in
-                let read = handle.subscribeSaveChoice(selected: selected)
+                let read = handle.settings()
+                    .subscribeSaveChoice(selected: selected)
                 return SaveChoiceRead(
                     values: PulledValues(read),
                     select: { try read.select(presetId: $0) }
                 )
             },
-            addSavePreset: { try await handle.addSavePreset(preset: $0) },
-            replaceSavePreset: {
-                try await handle.replaceSavePreset(preset: $0)
+            addSavePreset: {
+                try await handle.settings().addSavePreset(preset: $0)
             },
-            deleteSavePreset: { try await handle.deleteSavePreset(id: $0) },
+            replaceSavePreset: {
+                try await handle.settings().replaceSavePreset(preset: $0)
+            },
+            deleteSavePreset: {
+                try await handle.settings().deleteSavePreset(id: $0)
+            },
             setFilenamePieces: {
-                try await handle.setFilenamePieces(pieces: $0)
+                try await handle.settings().setFilenamePieces(pieces: $0)
             },
             setFolderPieces: {
-                try await handle.setFolderPieces(pieces: $0)
+                try await handle.settings().setFolderPieces(pieces: $0)
             },
-            setSaveEmbedCover: { try await handle.setSaveEmbedCover(on: $0) },
-            setSaveCoverFile: { try await handle.setSaveCoverFile(on: $0) },
+            setSaveEmbedCover: {
+                try await handle.settings().setSaveEmbedCover(on: $0)
+            },
+            setSaveCoverFile: {
+                try await handle.settings().setSaveCoverFile(on: $0)
+            },
             setSaveLoudnessTags: {
-                try await handle.setSaveLoudnessTags(on: $0)
+                try await handle.settings().setSaveLoudnessTags(on: $0)
             }
         )
     }

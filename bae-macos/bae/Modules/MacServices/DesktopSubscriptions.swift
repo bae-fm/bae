@@ -670,7 +670,7 @@ public final class DesktopSubscriptions {
             onError: { [uiStore] error in uiStore.showError(error) }
         )
         subsonic = ScreenSubscription(
-            appHandle.subscribeSubsonic(),
+            appHandle.settings().subscribeSubsonic(),
             onValue: { [subsonicStore] view in
                 subsonicStore.apply(view)
             },

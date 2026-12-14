@@ -185,16 +185,16 @@ public final class Playback: Sendable, Observable {
                 Self.answer(show) { try await handle.playLibraryShuffled() }
             },
             setPauseBetweenSides: {
-                try await handle.setPauseBetweenSides(enabled: $0)
+                try await handle.settings().setPauseBetweenSides(enabled: $0)
             },
             setSidePauseCountdown: {
-                try await handle.setSidePauseCountdown(countdown: $0)
+                try await handle.settings().setSidePauseCountdown(countdown: $0)
             },
             setLoudness: {
-                try await handle.setLoudness(loudness: $0)
+                try await handle.settings().setLoudness(loudness: $0)
             },
             setShowRemainingTime: {
-                try await handle.setShowRemainingTime(enabled: $0)
+                try await handle.settings().setShowRemainingTime(enabled: $0)
             },
             dismissFailure: { try await handle.dismissPlaybackFailure() }
         )

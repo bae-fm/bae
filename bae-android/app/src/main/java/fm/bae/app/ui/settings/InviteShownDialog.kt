@@ -38,9 +38,9 @@ import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeInviteShown
-import uniffi.bae_bridge.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeInvite
+import uniffi.bae_bridge_settings.BridgeInviteShown
+import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 private val logger = BaeLogger("bae.InviteShownDialog")
@@ -66,7 +66,7 @@ internal fun InviteShownDialog(
     val line by session.syncStatusStore.line.collectAsState()
     val offline = line.isOffline
     // The hold ends as the dialog leaves the screen.
-    val hold = remember { session.appHandle.holdInviteScreenSync() }
+    val hold = remember { session.appHandle.settingsArea.holdInviteScreenSync() }
     DisposableEffect(hold) { onDispose { hold.release() } }
     if (confirmingCancel) {
         CancelInviteConfirmDialog(
@@ -79,7 +79,7 @@ internal fun InviteShownDialog(
                     // Once the invite is cancelled, its live query returns no invite, and the screen closes
                     // this dialog.
                     performBridgeAction(logger, "cancel an invite", errors, { error = it }) {
-                        session.appHandle.cancelInvite(invite.id)
+                        session.appHandle.settingsArea.cancelInvite(invite.id)
                     }
                     busy = false
                 }

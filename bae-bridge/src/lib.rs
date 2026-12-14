@@ -12,6 +12,7 @@ bae_bridge_editing::uniffi_reexport_scaffolding!();
 bae_bridge_people::uniffi_reexport_scaffolding!();
 bae_bridge_playlists::uniffi_reexport_scaffolding!();
 bae_bridge_search::uniffi_reexport_scaffolding!();
+bae_bridge_settings::uniffi_reexport_scaffolding!();
 bae_bridge_shared::uniffi_reexport_scaffolding!();
 
 // The macro `bae_bridge_records`, which declares for uniffi each record that
@@ -24,7 +25,6 @@ mod app_dir;
 mod app_services;
 #[cfg(any(test, not(desktop)))]
 mod audio_focus;
-mod bridge_utils;
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
 mod handle;

@@ -42,10 +42,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeAddDevice
-import uniffi.bae_bridge.BridgeAddDeviceEnd
-import uniffi.bae_bridge.BridgeAddDeviceStatus
+import uniffi.bae_bridge_settings.BridgeAddDevice
+import uniffi.bae_bridge_settings.BridgeAddDeviceEnd
+import uniffi.bae_bridge_settings.BridgeAddDeviceStatus
+import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.AddDeviceDialog")
@@ -117,7 +117,7 @@ fun BridgeAddDeviceStatus.face(): AddDeviceFace =
  */
 @Composable
 fun AddDeviceDialog(
-    appHandle: AppHandleInterface,
+    settings: BridgeSettingsInterface,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -139,7 +139,7 @@ fun AddDeviceDialog(
     LaunchedEffect(Unit) {
         val started =
             try {
-                appHandle.addDevice()
+                settings.addDevice()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {
@@ -150,7 +150,7 @@ fun AddDeviceDialog(
         adding = started
         val following =
             ScreenSubscription(
-                appHandle.followAddDevice(started.id).let { pulled(it::next, it::cancel) },
+                settings.followAddDevice(started.id).let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { value -> status = value },
                 onError = { failure ->
@@ -165,7 +165,7 @@ fun AddDeviceDialog(
             // The dialog closed: the pairing ends, whatever its status.
             withContext(NonCancellable) {
                 try {
-                    appHandle.endAddDevice(started.id)
+                    settings.endAddDevice(started.id)
                 } catch (e: BridgeException) {
                     logger.error("Ending the pairing failed", e)
                 }
@@ -195,8 +195,8 @@ fun AddDeviceDialog(
         adding = adding,
         face = face,
         error = error,
-        onApprove = { request?.let { decide { appHandle.approveAddDevice(it) } } },
-        onDecline = { request?.let { decide { appHandle.declineAddDevice(it) } } },
+        onApprove = { request?.let { decide { settings.approveAddDevice(it) } } },
+        onDecline = { request?.let { decide { settings.declineAddDevice(it) } } },
         onDismiss = onDismiss,
         modifier = Modifier.countsLayout("AddDeviceDialog"),
     )

@@ -27,7 +27,7 @@ public final class SortLanguage {
         showError: @escaping @MainActor (Error) -> Void
     ) {
         self.init(
-            set: { try await handle.setSortLanguage(tag: $0) },
+            set: { try await handle.settings().setSortLanguage(tag: $0) },
             showError: showError
         )
     }

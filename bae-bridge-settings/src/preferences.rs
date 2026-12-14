@@ -1,7 +1,13 @@
-use super::*;
+//! This device's preferences for the library: the settings screens' reads of
+//! them and the calls that change them.
+
+use bae_bridge_shared::BridgeError;
+
+use crate::types::BridgeStoreKeyState;
+use crate::BridgeSettings;
 
 #[uniffi::export]
-impl AppHandle {
+impl BridgeSettings {
     /// This device's preferences for the library, as the settings screens
     /// show them: the first value at once, then one after each write that
     /// changes them.
@@ -62,7 +68,7 @@ impl AppHandle {
 
 // Every setter writes the preferences row, so each is an async call the host
 // awaits off its own thread.
-forward! { AppHandle: async this => {
+forward! { BridgeSettings: async this => {
     /// This device's preferences for the library as stored now, as the
     /// settings screens show them.
     fn get_config() -> crate::types::BridgeConfig {
@@ -240,13 +246,13 @@ forward! { AppHandle: async this => {
     }
 } }
 
-forward! { AppHandle: sync this => {
+forward! { BridgeSettings: sync this => {
     fn store_key_state() -> Result<BridgeStoreKeyState, BridgeError> {
         Ok(this.services.store_key_state()?.into())
     }
 } }
 
-forward! { AppHandle: async this => {
+forward! { BridgeSettings: async this => {
     fn unlock_store_key() -> () {
         this.services
             .unlock_store_key()
@@ -254,15 +260,3 @@ forward! { AppHandle: async this => {
         Ok(())
     }
 } }
-
-#[cfg(test)]
-#[path = "config_subscription_tests.rs"]
-mod config_subscription_tests;
-
-#[cfg(test)]
-#[path = "device_storage_tests.rs"]
-mod device_storage_tests;
-
-#[cfg(test)]
-#[path = "sort_language_tests.rs"]
-mod sort_language_tests;

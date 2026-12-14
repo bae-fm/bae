@@ -36,12 +36,15 @@ public final class Automation: Sendable, Observable {
                 guard let port = UInt16($1), port > 0 else {
                     throw AutomationValidationError.invalidPort
                 }
-                try await handle.setMcpServerConfig(enabled: $0, port: port)
+                try await handle.settings()
+                    .setMcpServerConfig(enabled: $0, port: port)
             },
-            getMcpServerStatus: { try await handle.getMcpServerStatus() },
-            getMcpToken: { try await handle.getMcpToken() },
-            generateMcpToken: { handle.generateMcpToken() },
-            setMcpToken: { try await handle.setMcpToken(token: $0) }
+            getMcpServerStatus: {
+                try await handle.settings().getMcpServerStatus()
+            },
+            getMcpToken: { try await handle.settings().getMcpToken() },
+            generateMcpToken: { handle.settings().generateMcpToken() },
+            setMcpToken: { try await handle.settings().setMcpToken(token: $0) }
         )
     }
 }

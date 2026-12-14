@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.sp
 import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeProfile
+import uniffi.bae_bridge_settings.BridgeProfile
 
 /** What an [Avatar] draws: the [initials] that stand in while the person has no [picture]. */
 class AvatarFace(

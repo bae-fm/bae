@@ -14,6 +14,7 @@ import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge_people.BridgePeople
 import uniffi.bae_bridge_playlists.BridgePlaylists
+import uniffi.bae_bridge_settings.BridgeSettings
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -64,17 +65,23 @@ class CoreWaitsTest {
             "each call the counted handle runs itself",
             setOf(
                 "closeLibrary",
-                "followAddDevice",
                 "previewPlay",
+                "subscribeListCount",
+                "subscribeListView",
+            ),
+            throwingCalls(AppHandle::class.java),
+        )
+        assertEquals(
+            "each synchronous settings call that can throw",
+            setOf(
+                "followAddDevice",
                 "storeKeyState",
                 "subscribeAdminChanges",
                 "subscribeInvite",
-                "subscribeListCount",
-                "subscribeListView",
                 "subscribeMember",
                 "subscribeWaitingJoinRequest",
             ),
-            throwingCalls(AppHandle::class.java),
+            throwingCalls(BridgeSettings::class.java),
         )
         assertEquals(
             "each synchronous people call that can throw",

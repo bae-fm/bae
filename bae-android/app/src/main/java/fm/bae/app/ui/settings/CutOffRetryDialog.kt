@@ -9,7 +9,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NARROW_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeDeviceCutOff
+import uniffi.bae_bridge_settings.BridgeDeviceCutOff
 
 /** The cut-off confirmation changed nothing: a request to the provider ran, or the removal hasn't arrived yet. */
 @Composable

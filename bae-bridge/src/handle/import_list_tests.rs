@@ -82,7 +82,7 @@ fn separating_the_selection_selects_the_releases_it_returns() {
     handle.handle().runtime.block_on(async {
         // Nothing but the test acts on the candidates: a run going would hold
         // back combining them.
-        handle.handle().services.set_identify_automatically(false).await.unwrap();
+        handle.handle().settings().set_identify_automatically(false).await.unwrap();
         handle.handle().services.import_add_watched_folder(music.clone()).await.unwrap();
     });
     let list = handle.handle().import_list();
@@ -135,7 +135,7 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
     let music = handle.root().canonicalize(&music);
     let key = coven::path_bytes(&music.join("Album"));
     handle.handle().runtime.block_on(async {
-        handle.handle().services.set_identify_automatically(false).await.unwrap();
+        handle.handle().settings().set_identify_automatically(false).await.unwrap();
         handle.handle().services.import_add_watched_folder(music.clone()).await.unwrap();
     });
     let list = handle.handle().import_list();

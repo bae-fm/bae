@@ -64,6 +64,7 @@ crate_order = [
     "bae-bridge-people",
     "bae-bridge-playlists",
     "bae-bridge-search",
+    "bae-bridge-settings",
     "bae-bridge",
 ]
 
@@ -79,6 +80,7 @@ capability_types = [
     "bae_bridge::app_services::AppServices",
     "bae_bridge_albums::app_services::AlbumsServices",
     "bae_bridge_people::app_services::PeopleServices",
+    "bae_bridge_settings::app_services::SettingsServices",
     "bae_app_base::open_library::OpenLibrary",
     "bae_import::extraction::analyzer::ArtworkAnalyzer",
     "bae_bridge::types::events_and_transfers::ArtworkAnalyzerCallback",
@@ -311,8 +313,8 @@ task_types = [
     "bae_store::live_query::CancellableLiveQuery",
     # One live query's results for an async reader, for as long as it reads.
     "bae_store::live_results::LiveResults",
-    "bae_bridge::screens::AddDeviceStatusSubscription",
-    "bae_bridge::screens::AdminChangesSubscription",
+    "bae_bridge_settings::screens::AddDeviceStatusSubscription",
+    "bae_bridge_settings::screens::AdminChangesSubscription",
     "bae_bridge_albums::screens::detail::AlbumHeadSubscription",
     "bae_bridge_albums::screens::detail::AlbumReleaseChoicesSubscription",
     "bae_bridge_albums::screens::detail::AlbumReleaseSubscription",
@@ -328,9 +330,9 @@ task_types = [
     "bae_bridge_shared::catalog_apply::CatalogApplyStepSubscription",
     "bae_bridge::screens::CastPickerListsNothingSubscription",
     "bae_bridge::screens::CastReceiversSubscription",
-    "bae_bridge::screens::ConfigSubscription",
+    "bae_bridge_settings::screens::ConfigSubscription",
     "bae_bridge::screens::cover_gallery::CoverGallerySubscription",
-    "bae_bridge::screens::DeviceStorageSubscription",
+    "bae_bridge_settings::screens::DeviceStorageSubscription",
     "bae_bridge::screens::DownloadCountsSubscription",
     "bae_bridge::screens::folder_images::FolderImagesSubscription",
     "bae_bridge::screens::FolderScansSubscription",
@@ -350,15 +352,15 @@ task_types = [
     "bae_bridge::screens::detail::InvalidCandidateFilesSubscription",
     "bae_bridge::screens::detail::InvalidCandidateHeadSubscription",
     "bae_bridge::screens::detail::InvalidCandidateImagesSubscription",
-    "bae_bridge::screens::InvitesSubscription",
-    "bae_bridge::screens::LibraryNameSubscription",
+    "bae_bridge_settings::screens::InvitesSubscription",
+    "bae_bridge_settings::screens::LibraryNameSubscription",
     "bae_bridge_search::screens::LibrarySearchSubscription",
     "bae_bridge::screens::lists::ListCountSubscription",
     "bae_bridge::screens::lists::ListPageSubscription",
     "bae_bridge::screens::lists::ListViewSubscription",
-    "bae_bridge::screens::MembersSubscription",
-    "bae_bridge::screens::OpenInviteSubscription",
-    "bae_bridge::screens::MembersViewSubscription",
+    "bae_bridge_settings::screens::MembersSubscription",
+    "bae_bridge_settings::screens::OpenInviteSubscription",
+    "bae_bridge_settings::screens::MembersViewSubscription",
     "bae_bridge_people::screens::detail::PersonEditTextSubscription",
     "bae_bridge_people::screens::detail::PersonHeadSubscription",
     "bae_bridge_people::screens::MergePreviewSubscription",
@@ -377,7 +379,7 @@ task_types = [
     "bae_bridge_people::screens::lists::PeopleListCountSubscription",
     "bae_bridge_people::screens::lists::PeopleListPageSubscription",
     "bae_bridge_people::screens::lists::PeopleListViewSubscription",
-    "bae_bridge::screens::MemberSubscription",
+    "bae_bridge_settings::screens::MemberSubscription",
     "bae_bridge::screens::PlaybackTimelineSubscription",
     "bae_bridge::screens::PlaybackValuesSubscription",
     "bae_bridge_playlists::screens::CanCreatePlaylistSubscription",
@@ -389,7 +391,7 @@ task_types = [
     "bae_bridge::screens::PreviewSubscription",
     "bae_bridge_playlists::screens::PlaylistsSubscription",
     "bae_bridge::screens::QueueStatusSubscription",
-    "bae_bridge::screens::RatingSystemsSubscription",
+    "bae_bridge_settings::screens::RatingSystemsSubscription",
     "bae_bridge::screens::SessionUpNextSubscription",
     "bae_bridge::screens::UpNextSubscription",
     "bae_bridge_albums::screens::detail::ReleaseDetailsSubscription",
@@ -403,10 +405,10 @@ task_types = [
     "bae_bridge_editing::screens::ReleaseEditTracksSubscription",
     "bae_bridge_albums::screens::files::ReleaseFilesSubscription",
     "bae_bridge_albums::screens::release_gallery::ReleaseGallerySubscription",
-    "bae_bridge::screens::SaveChoiceSubscription",
-    "bae_bridge::screens::SavePresetSubscription",
-    "bae_bridge::screens::SavingSubscription",
-    "bae_bridge::screens::RecordedStorageSubscription",
+    "bae_bridge_settings::screens::SaveChoiceSubscription",
+    "bae_bridge_settings::screens::SavePresetSubscription",
+    "bae_bridge_settings::screens::SavingSubscription",
+    "bae_bridge_settings::screens::RecordedStorageSubscription",
     "bae_bridge::screens::ScanningFoldersSubscription",
     "bae_bridge::screens::setup::SetupStatesSubscription",
     "bae_bridge::screens::storage::StorageDownloadQueueSubscription",
@@ -416,7 +418,7 @@ task_types = [
     "bae_bridge::screens::detail::StorageFileSubscription",
     "bae_bridge::screens::setup::StorageSetupFinishingSubscription",
     "bae_bridge::screens::storage::StorageUploadQueueSubscription",
-    "bae_bridge::screens::SubsonicSubscription",
+    "bae_bridge_settings::screens::SubsonicSubscription",
     "bae_bridge::screens::MovingToThisDeviceLineSubscription",
     "bae_bridge::screens::PinningLineSubscription",
     "bae_bridge::screens::SyncIndicatorSubscription",
@@ -615,6 +617,8 @@ task_types = [
 "bae_bridge_albums::BridgeAlbums" = "bae_bridge_albums::app_services::AlbumsServices"
 # The app's interface to the open library's people services.
 "bae_bridge_people::BridgePeople" = "bae_bridge_people::app_services::PeopleServices"
+# The app's interface to the open library's settings.
+"bae_bridge_settings::BridgeSettings" = "bae_bridge_settings::app_services::SettingsServices"
 # The open library's search calls, reached through its app handle.
 "bae_bridge_search::BridgeSearch" = "bae_bridge::handle::AppHandle"
 # The open library's release editing calls, reached through its app handle.
@@ -943,6 +947,7 @@ task_types = [
 "bae-bridge/src/app_services.rs" = ["AppServices::new"]
 "bae-bridge-albums/src/app_services.rs" = ["AlbumsServices::new"]
 "bae-bridge-people/src/app_services.rs" = ["PeopleServices::new"]
+"bae-bridge-settings/src/app_services.rs" = ["SettingsServices::new"]
 "bae-audio/src/encode.rs" = [
     "StreamingEncoder::new",
     "StreamingEncoder::seekable",

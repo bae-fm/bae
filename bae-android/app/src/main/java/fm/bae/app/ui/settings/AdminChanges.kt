@@ -17,11 +17,11 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.StatusChip
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeAdminChange
-import uniffi.bae_bridge.BridgeAdminChangeKind
-import uniffi.bae_bridge.BridgeAdminChangeState
-import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeAdminChange
+import uniffi.bae_bridge_settings.BridgeAdminChangeKind
+import uniffi.bae_bridge_settings.BridgeAdminChangeState
+import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeMemberRole
 
 /**
  * The admin changes this phone asked for that show in one place: renaming the library, changing a role, removing a

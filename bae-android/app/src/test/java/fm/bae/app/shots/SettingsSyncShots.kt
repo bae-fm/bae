@@ -7,8 +7,8 @@ import fm.bae.app.ui.settings.RestoreCodeState
 import fm.bae.app.ui.settings.S3KeyReplacement
 import fm.bae.app.ui.settings.s3KeyDialogParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgeRestoreCodeShare
+import uniffi.bae_bridge_settings.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeRestoreCodeShare
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
 import uniffi.bae_bridge_shared.BridgeFolderLabel

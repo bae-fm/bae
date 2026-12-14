@@ -275,6 +275,7 @@ genrule(
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-albums:check_srcs_rs",
+        "//bae-bridge-settings:check_srcs_rs",
     ],
     outs = ["uniffi_boundary_exports.json"],
     cmd = "$(execpath :uniffi_boundary_checker) --root=. --write-async-exports=$@",
@@ -312,6 +313,7 @@ package_tests(
     data = [
         "//bae-bridge-albums:check_srcs_rs",
         "//bae-bridge-editing:check_srcs_rs",
+        "//bae-bridge-settings:check_srcs_rs",
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-search:check_srcs_rs",
@@ -352,6 +354,7 @@ genrule(
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-albums:check_srcs_rs",
+        "//bae-bridge-settings:check_srcs_rs",
     ],
     outs = ["fast_value_stream_calls.json"],
     cmd = "$(execpath :fast_value_stream_boundary_checker) --root=. --write-stream-calls=$@",
@@ -371,6 +374,7 @@ package_tests(
     data = [
         "//bae-bridge-albums:check_srcs_rs",
         "//bae-bridge-editing:check_srcs_rs",
+        "//bae-bridge-settings:check_srcs_rs",
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-search:check_srcs_rs",

@@ -19,7 +19,7 @@ import fm.bae.app.ui.components.face
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeProfile
+import uniffi.bae_bridge_settings.BridgeProfile
 import java.io.IOException
 
 private val logger = BaeLogger("bae.PictureRows")

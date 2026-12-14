@@ -161,7 +161,7 @@ pub struct BridgeInvite {
     pub shown: BridgeInviteShown,
     /// Why coven holds the invite's work, when it does: a refused check or a
     /// failed grant, which cancelling the invite ends.
-    pub held: Option<crate::BridgePendingWait>,
+    pub held: Option<bae_bridge_shared::BridgePendingWait>,
 }
 /// An invite the provider refused to share the library's folder for, for a
 /// reason only a person can fix. It left the open invites; People shows a

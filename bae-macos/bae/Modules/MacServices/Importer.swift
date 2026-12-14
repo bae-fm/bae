@@ -272,19 +272,22 @@ extension ImportOperations {
                 try await handle.startImport(candidateKey: $0)
             },
             setIdentifyAutomatically: {
-                try await handle.setIdentifyAutomatically(enabled: $0)
+                try await handle.settings()
+                    .setIdentifyAutomatically(enabled: $0)
             },
             setMetadataSourceEnabled: {
-                try await handle.setMetadataSourceEnabled(
-                    source: $0,
-                    enabled: $1
-                )
+                try await handle.settings()
+                    .setMetadataSourceEnabled(
+                        source: $0,
+                        enabled: $1
+                    )
             },
             setImportWhenIdentified: {
-                try await handle.setImportWhenIdentified(enabled: $0)
+                try await handle.settings().setImportWhenIdentified(enabled: $0)
             },
             setImportDestination: {
-                try await handle.setImportDestination(destination: $0)
+                try await handle.settings()
+                    .setImportDestination(destination: $0)
             }
         )
     }

@@ -40,20 +40,20 @@ import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeActiveDevice
-import uniffi.bae_bridge.BridgeAdminChange
-import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeInviteEntry
-import uniffi.bae_bridge.BridgeInviteProgress
-import uniffi.bae_bridge.BridgeInviteShown
-import uniffi.bae_bridge.BridgeLibraryMember
-import uniffi.bae_bridge.BridgeMember
-import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgeMembersView
-import uniffi.bae_bridge.BridgeRefusedInvite
+import uniffi.bae_bridge_settings.BridgeActiveDevice
+import uniffi.bae_bridge_settings.BridgeAdminChange
+import uniffi.bae_bridge_settings.BridgeAdminChangePlace
+import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeInvite
+import uniffi.bae_bridge_settings.BridgeInviteEntry
+import uniffi.bae_bridge_settings.BridgeInviteProgress
+import uniffi.bae_bridge_settings.BridgeInviteShown
+import uniffi.bae_bridge_settings.BridgeLibraryMember
+import uniffi.bae_bridge_settings.BridgeMember
+import uniffi.bae_bridge_settings.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeMembersView
+import uniffi.bae_bridge_settings.BridgeRefusedInvite
+import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_shared.BridgeException
 
 private const val TAG = "bae.MembersScreen"
@@ -79,7 +79,7 @@ sealed interface PeopleRead {
  * that person's member id.
  */
 class MembersModel(
-    private val appHandle: AppHandleInterface,
+    private val settings: BridgeSettingsInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
 ) {
@@ -105,7 +105,7 @@ class MembersModel(
         KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>(
             scope,
             "the library's admin changes",
-            { place -> appHandle.subscribeAdminChanges(place).let { pulled(it::next, it::cancel) } },
+            { place -> settings.subscribeAdminChanges(place).let { pulled(it::next, it::cancel) } },
             ::showReadError,
         )
 
@@ -120,7 +120,7 @@ class MembersModel(
         KeyedRead<Set<String>, BridgeInvite?>(
             scope,
             "the waiting join request",
-            { closed -> appHandle.subscribeWaitingJoinRequest(closed.toList()).let { pulled(it::next, it::cancel) } },
+            { closed -> settings.subscribeWaitingJoinRequest(closed.toList()).let { pulled(it::next, it::cancel) } },
             ::showReadError,
         )
 
@@ -129,7 +129,7 @@ class MembersModel(
         KeyedRead<String, BridgeInvite?>(
             scope,
             "an invite",
-            { inviteId -> appHandle.subscribeInvite(inviteId).let { pulled(it::next, it::cancel) } },
+            { inviteId -> settings.subscribeInvite(inviteId).let { pulled(it::next, it::cancel) } },
             ::showReadError,
         )
 
@@ -138,7 +138,7 @@ class MembersModel(
         KeyedRead<String, BridgeLibraryMember?>(
             scope,
             "a person",
-            { memberId -> appHandle.subscribeMember(memberId).let { pulled(it::next, it::cancel) } },
+            { memberId -> settings.subscribeMember(memberId).let { pulled(it::next, it::cancel) } },
             ::showReadError,
         )
 
@@ -154,7 +154,7 @@ class MembersModel(
         val generation = peopleGeneration
         peopleSubscription =
             ScreenSubscription(
-                appHandle.subscribeMembersView().let { pulled(it::next, it::cancel) },
+                settings.subscribeMembersView().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { value -> if (generation == peopleGeneration) people = PeopleRead.Loaded(value) },
                 onError = { error ->
@@ -182,7 +182,7 @@ class MembersModel(
     fun subscribe(): () -> Unit {
         val members =
             ScreenSubscription(
-                appHandle.subscribeMembers().let { pulled(it::next, it::cancel) },
+                settings.subscribeMembers().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { value -> selfIsAdmin = value.selfIsAdmin },
                 onError = { error ->
@@ -193,7 +193,7 @@ class MembersModel(
         watchPeople()
         val open =
             ScreenSubscription(
-                appHandle.subscribeInvites().let { pulled(it::next, it::cancel) },
+                settings.subscribeInvites().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { value -> inviteEntries = value },
                 onError = { error ->
@@ -237,7 +237,7 @@ fun MembersScreen(
     opening: MembersOpening? = null,
 ) {
     val scope = rememberScreenScope()
-    val model = remember(session) { MembersModel(session.appHandle, session.errors, scope) }
+    val model = remember(session) { MembersModel(session.appHandle.settingsArea, session.errors, scope) }
     DisposableEffect(model) { onDispose(model.subscribe()) }
     val dialogs =
         remember {
@@ -336,12 +336,12 @@ private fun memberCallbacks(
     val handle = session.appHandle
     return MemberCallbacks(
         onInvite = { dialogs.inviting = true },
-        onSetRole = { member, role -> model.perform("set member role") { handle.setMemberRole(member.id, role) } },
+        onSetRole = { member, role -> model.perform("set member role") { handle.settingsArea.setMemberRole(member.id, role) } },
         onRemovePerson = { member, name -> dialogs.pendingRemoval = PendingRemoval.Person(member, name) },
         onRemoveDevice = { device -> dialogs.pendingRemoval = PendingRemoval.Device(device) },
         onAddDevice = { dialogs.addingDevice = true },
         onDismissChange = { change ->
-            model.perform("dismiss an admin change") { handle.acknowledgeAdminChange(change.operation) }
+            model.perform("dismiss an admin change") { handle.settingsArea.acknowledgeAdminChange(change.operation) }
         },
     )
 }

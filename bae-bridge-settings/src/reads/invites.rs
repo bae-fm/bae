@@ -194,7 +194,7 @@ impl ShownInvite {
             label,
             access: BridgeMemberAccess::from_core(invite.access),
             shown,
-            held: held.map(crate::BridgePendingWait::from_core),
+            held: held.map(bae_bridge_shared::BridgePendingWait::from_core),
         })
     }
 }

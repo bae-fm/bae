@@ -6,9 +6,12 @@
 #[test]
 fn the_sort_language_is_set_through_the_handle() {
     use bae_bridge_shared::{BridgeError, BridgeErrorCategory};
-    let handle = super::super::tests::fresh_bridge_handle();
+    let handle = super::tests::fresh_bridge_handle();
     let run = |tag: &str| {
-        handle.handle().runtime.block_on(handle.handle().clone().set_sort_language(tag.to_string()))
+        handle
+            .handle()
+            .runtime
+            .block_on(handle.handle().settings().set_sort_language(tag.to_string()))
     };
 
     run("sv").expect("a language tag is taken");

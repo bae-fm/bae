@@ -104,7 +104,7 @@ final class CommonSubscriptions {
             onError: onError
         )
         config = ScreenSubscription(
-            appHandle.subscribeConfig(),
+            appHandle.settings().subscribeConfig(),
             onValue: { [configStore] config in
                 configStore.applyConfigSnapshot(config)
             },
@@ -171,14 +171,14 @@ final class CommonSubscriptions {
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         saving = ScreenSubscription(
-            appHandle.subscribeSaving(),
+            appHandle.settings().subscribeSaving(),
             onValue: { [configStore] saving in
                 configStore.applySavingSnapshot(saving)
             },
             onError: onError
         )
         recordedStorage = ScreenSubscription(
-            appHandle.subscribeRecordedStorage(),
+            appHandle.settings().subscribeRecordedStorage(),
             onValue: { [configStore] recorded in
                 configStore.applyRecordedStorageSnapshot(recorded)
             },

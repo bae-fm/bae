@@ -3,17 +3,11 @@ package fm.bae.app
 import androidx.compose.runtime.staticCompositionLocalOf
 import fm.bae.app.uitest.coreUndeliveredChanges
 import fm.bae.screensubscription.UnansweredReads
-import uniffi.bae_bridge.AddDeviceStatusSubscription
-import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.AppHandle
-import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeList
-import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListViewSubscription
-import uniffi.bae_bridge.MemberSubscription
-import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge_people.BridgePeopleInterface
 import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.PeopleListCountSubscription
@@ -23,6 +17,13 @@ import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeTopPlayable
 import uniffi.bae_bridge_search.LibrarySearchSubscription
+import uniffi.bae_bridge_settings.AddDeviceStatusSubscription
+import uniffi.bae_bridge_settings.AdminChangesSubscription
+import uniffi.bae_bridge_settings.BridgeAdminChangePlace
+import uniffi.bae_bridge_settings.BridgeSettingsInterface
+import uniffi.bae_bridge_settings.BridgeStoreKeyState
+import uniffi.bae_bridge_settings.MemberSubscription
+import uniffi.bae_bridge_settings.OpenInviteSubscription
 import uniffi.bae_bridge_shared.BridgePreviewTarget
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -198,8 +199,6 @@ class BridgeCallsInFlight {
             whileRunning("previewPlay") { handle.previewPlay(target) }
         }
 
-        override fun storeKeyState(): BridgeStoreKeyState = whileRunning("storeKeyState") { handle.storeKeyState() }
-
         override fun subscribeListView(
             list: BridgeList,
             first: ULong,
@@ -249,20 +248,34 @@ class BridgeCallsInFlight {
             ) as BridgePlaylistsInterface
         }
 
-        override fun followAddDevice(pairing: String): AddDeviceStatusSubscription =
-            whileRunning("followAddDevice") { handle.followAddDevice(pairing) }
+        override val settingsArea: BridgeSettingsInterface by lazy {
+            val settings = handle.settingsArea
+            val counted =
+                Proxy.newProxyInstance(
+                    BridgeSettingsInterface::class.java.classLoader,
+                    arrayOf(BridgeSettingsInterface::class.java),
+                    CountingCalls(settings),
+                ) as BridgeSettingsInterface
+            object : BridgeSettingsInterface by counted {
+                // These calls can throw a bridge error before they return.
+                override fun storeKeyState(): BridgeStoreKeyState = whileRunning("storeKeyState") { settings.storeKeyState() }
 
-        override fun subscribeAdminChanges(place: BridgeAdminChangePlace): AdminChangesSubscription =
-            whileRunning("subscribeAdminChanges") { handle.subscribeAdminChanges(place) }
+                override fun followAddDevice(pairing: String): AddDeviceStatusSubscription =
+                    whileRunning("followAddDevice") { settings.followAddDevice(pairing) }
 
-        override fun subscribeInvite(invite: String): OpenInviteSubscription =
-            whileRunning("subscribeInvite") { handle.subscribeInvite(invite) }
+                override fun subscribeAdminChanges(place: BridgeAdminChangePlace): AdminChangesSubscription =
+                    whileRunning("subscribeAdminChanges") { settings.subscribeAdminChanges(place) }
 
-        override fun subscribeWaitingJoinRequest(closed: List<String>): OpenInviteSubscription =
-            whileRunning("subscribeWaitingJoinRequest") { handle.subscribeWaitingJoinRequest(closed) }
+                override fun subscribeInvite(invite: String): OpenInviteSubscription =
+                    whileRunning("subscribeInvite") { settings.subscribeInvite(invite) }
 
-        override fun subscribeMember(member: String): MemberSubscription =
-            whileRunning("subscribeMember") { handle.subscribeMember(member) }
+                override fun subscribeWaitingJoinRequest(closed: List<String>): OpenInviteSubscription =
+                    whileRunning("subscribeWaitingJoinRequest") { settings.subscribeWaitingJoinRequest(closed) }
+
+                override fun subscribeMember(member: String): MemberSubscription =
+                    whileRunning("subscribeMember") { settings.subscribeMember(member) }
+            }
+        }
 
         override fun search(): BridgeSearch {
             val search = whileRunning("search") { handle.search() }

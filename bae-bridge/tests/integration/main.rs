@@ -9,8 +9,6 @@ mod test_album_people;
 mod test_album_ratings;
 mod test_album_sort;
 mod test_album_while_importing;
-mod test_avatars;
-mod test_discogs_switch;
 mod test_first_selection;
 mod test_import_live_query_reruns;
 mod test_import_pane;

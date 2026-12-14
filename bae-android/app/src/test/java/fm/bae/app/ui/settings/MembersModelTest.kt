@@ -5,7 +5,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.Shown
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakeSettings
 import fm.bae.app.ui.PreviewData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,23 +15,23 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeAdminChange
-import uniffi.bae_bridge.BridgeAdminChangeKind
-import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgeAdminChangePlace.Library
-import uniffi.bae_bridge.BridgeAdminChangePlace.Members
-import uniffi.bae_bridge.BridgeAdminChangeState
-import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeInviteEntry
-import uniffi.bae_bridge.BridgeInviteProgress
-import uniffi.bae_bridge.BridgeInviteShown
-import uniffi.bae_bridge.BridgeLibraryMember
-import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgePlaybackErrorReason
-import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_settings.BridgeAdminChange
+import uniffi.bae_bridge_settings.BridgeAdminChangeKind
+import uniffi.bae_bridge_settings.BridgeAdminChangePlace
+import uniffi.bae_bridge_settings.BridgeAdminChangePlace.Library
+import uniffi.bae_bridge_settings.BridgeAdminChangePlace.Members
+import uniffi.bae_bridge_settings.BridgeAdminChangeState
+import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeInvite
+import uniffi.bae_bridge_settings.BridgeInviteEntry
+import uniffi.bae_bridge_settings.BridgeInviteProgress
+import uniffi.bae_bridge_settings.BridgeInviteShown
+import uniffi.bae_bridge_settings.BridgeLibraryMember
+import uniffi.bae_bridge_settings.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeMembersView
+import uniffi.bae_bridge_settings.BridgeRefusedInvite
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -48,12 +48,12 @@ import uniffi.bae_bridge_shared.BridgeSharingRefusal
 class MembersModelTest {
     @Test
     fun aFailedFirstReadShowsTheFailureAndRetrySubscribesAgain() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
 
         model.watchPeople()
-        handle.peopleReads
+        settings.peopleReads
             .last()
             .pulls
             .fail(offline())
@@ -62,7 +62,7 @@ class MembersModelTest {
 
         model.retry()
         assertEquals(PeopleRead.Loading, model.people)
-        handle.peopleReads
+        settings.peopleReads
             .last()
             .pulls
             .deliver(twoPeople)
@@ -73,18 +73,18 @@ class MembersModelTest {
 
     @Test
     fun aCancelledReadLeavesTheListAsItWas() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         model.watchPeople()
-        handle.peopleReads
+        settings.peopleReads
             .last()
             .pulls
             .deliver(twoPeople)
         shadowOf(Looper.getMainLooper()).idle()
         val loaded = model.people as PeopleRead.Loaded
 
-        handle.peopleReads
+        settings.peopleReads
             .last()
             .pulls
             .fail(BridgeException.Cancelled())
@@ -96,12 +96,12 @@ class MembersModelTest {
     /** Each value the people subscription pulls replaces the one shown, with its counts. */
     @Test
     fun eachPulledValueOfThePeopleReplacesTheShownOne() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         val stop = model.subscribe()
 
-        handle.peopleReads
+        settings.peopleReads
             .last()
             .pulls
             .deliver(twoPeople)
@@ -109,7 +109,7 @@ class MembersModelTest {
         assertEquals(PeopleRead.Loaded(twoPeople), model.people)
 
         val alone = BridgeMembersView(own = ana, others = emptyList(), members = 1uL, devices = 1uL)
-        handle.peopleReads
+        settings.peopleReads
             .last()
             .pulls
             .deliver(alone)
@@ -121,20 +121,20 @@ class MembersModelTest {
     /** A person's page follows the subscription keyed by their member id; when the person has left, the subscription delivers null. */
     @Test
     fun aPersonsPageFollowsTheSubscriptionKeyedByTheirMemberId() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
 
         model.person.show("member-2")
-        assertEquals(listOf("member-2"), handle.persons.map { it.first })
-        handle.persons
+        assertEquals(listOf("member-2"), settings.persons.map { it.first })
+        settings.persons
             .last()
             .second.pulls
             .deliver(ana)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(Shown("member-2", ana), model.person.shown)
 
-        handle.persons
+        settings.persons
             .last()
             .second.pulls
             .deliver(null)
@@ -152,9 +152,9 @@ class MembersModelTest {
      */
     @Test
     fun theWaitingRequestFollowsTheReadThatLeavesOutTheClosedInvites() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         val stop = model.subscribe()
         val request =
             BridgeInvite(
@@ -168,7 +168,7 @@ class MembersModelTest {
             )
 
         model.waitingRequest.show(emptySet())
-        handle.waitingRequests
+        settings.waitingRequests
             .last()
             .second.pulls
             .deliver(request)
@@ -176,9 +176,9 @@ class MembersModelTest {
         assertEquals(request, model.waitingRequest.shown?.value)
 
         model.waitingRequest.show(setOf("11"))
-        assertEquals(listOf(emptyList(), listOf("11")), handle.waitingRequests.map { it.first })
+        assertEquals(listOf(emptyList(), listOf("11")), settings.waitingRequests.map { it.first })
         assertEquals("the last request stays until the new read answers", request, model.waitingRequest.shown?.value)
-        handle.waitingRequests
+        settings.waitingRequests
             .last()
             .second.pulls
             .deliver(null)
@@ -190,9 +190,9 @@ class MembersModelTest {
     /** An invite's dialog follows the read keyed by its id; an invite that ended arrives as none. */
     @Test
     fun anInvitesDialogFollowsTheReadKeyedByItsId() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         val invite =
             BridgeInvite(
                 id = "11",
@@ -205,15 +205,15 @@ class MembersModelTest {
             )
 
         model.invite.show("11")
-        assertEquals(listOf("11"), handle.inviteReads.map { it.first })
-        handle.inviteReads
+        assertEquals(listOf("11"), settings.inviteReads.map { it.first })
+        settings.inviteReads
             .last()
             .second.pulls
             .deliver(invite)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(Shown("11", invite), model.invite.shown)
 
-        handle.inviteReads
+        settings.inviteReads
             .last()
             .second.pulls
             .deliver(null)
@@ -230,9 +230,9 @@ class MembersModelTest {
     /** Each list of invites the model pulls replaces the one it shows. */
     @Test
     fun eachPulledListOfInvitesReplacesTheShownOne() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         val stop = model.subscribe()
         assertEquals(emptyList<BridgeInviteEntry>(), model.inviteEntries)
 
@@ -246,11 +246,11 @@ class MembersModelTest {
                 shown = BridgeInviteShown.Code(code = "invite-code", progress = BridgeInviteProgress.Waiting),
                 held = null,
             )
-        handle.invites.deliver(listOf(invite))
+        settings.invites.deliver(listOf(invite))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf<BridgeInviteEntry>(BridgeInviteEntry.Open(invite)), model.inviteEntries)
 
-        handle.invites.deliver(emptyList())
+        settings.invites.deliver(emptyList())
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(emptyList<BridgeInviteEntry>(), model.inviteEntries)
         stop()
@@ -259,9 +259,9 @@ class MembersModelTest {
     /** An invite a sharing refusal ended arrives beside the open ones, in the order they came, and leaves with the list. */
     @Test
     fun anInviteARefusalEndedArrivesBesideTheOpenOnes() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         val stop = model.subscribe()
         val refused =
             BridgeRefusedInvite(
@@ -272,12 +272,12 @@ class MembersModelTest {
                 reasonKey = "core.invite.refused.invalid_address",
             )
 
-        handle.invites.deliver(emptyList(), refused = listOf(refused))
+        settings.invites.deliver(emptyList(), refused = listOf(refused))
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(listOf<BridgeInviteEntry>(BridgeInviteEntry.Refused(refused)), model.inviteEntries)
 
-        handle.invites.deliver(emptyList())
+        settings.invites.deliver(emptyList())
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(emptyList<BridgeInviteEntry>(), model.inviteEntries)
         stop()
@@ -289,12 +289,12 @@ class MembersModelTest {
      */
     @Test
     fun eachPulledListOfAdminChangesReplacesTheShownOne() {
-        val handle = FakeAppHandle()
+        val settings = FakeSettings()
         val model =
-            MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+            MembersModel(settings, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         val stop = model.subscribe()
         model.adminChanges.show(BridgeAdminChangePlace.Members)
-        assertEquals(listOf<BridgeAdminChangePlace>(BridgeAdminChangePlace.Members), handle.adminChangePlaces)
+        assertEquals(listOf<BridgeAdminChangePlace>(BridgeAdminChangePlace.Members), settings.adminChangePlaces)
         assertEquals(null, model.adminChangesAt(Members))
 
         val waiting =
@@ -303,12 +303,12 @@ class MembersModelTest {
                 change = BridgeAdminChangeKind.RemoveDevice(device = 4uL, name = "Tablet"),
                 state = BridgeAdminChangeState.Waiting,
             )
-        handle.adminChanges.deliver(BridgeAdminChanges(listOf(waiting), any = true))
+        settings.adminChanges.deliver(BridgeAdminChanges(listOf(waiting), any = true))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(BridgeAdminChanges(listOf(waiting), any = true), model.adminChangesAt(Members))
         assertEquals(null, model.adminChangesAt(Library))
 
-        handle.adminChanges.deliver(BridgeAdminChanges(emptyList(), any = false))
+        settings.adminChanges.deliver(BridgeAdminChanges(emptyList(), any = false))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(BridgeAdminChanges(emptyList(), any = false), model.adminChangesAt(Members))
         stop()

@@ -1,6 +1,12 @@
-use super::*;
-use crate::types::*;
+//! The library's people and devices: invites, join requests, adding and
+//! removing devices, roles, and this person's restore code.
+
 use std::sync::Arc;
+
+use bae_bridge_shared::BridgeError;
+
+use crate::types::*;
+use crate::BridgeSettings;
 
 /// Retains the authenticated request; callers cannot manufacture its authorization.
 #[derive(Debug, PartialEq, uniffi::Object)]
@@ -145,7 +151,7 @@ impl BridgeAddDeviceStatus {
     }
 }
 #[uniffi::export]
-impl AppHandle {
+impl BridgeSettings {
     /// The store's members and devices, now and after each change.
     pub fn subscribe_members(&self) -> Arc<crate::MembersSubscription> {
         crate::screens::members(self.services.subscribe_members(), self.runtime.clone())
@@ -234,7 +240,12 @@ impl AppHandle {
         ))
     }
 }
-forward! { AppHandle: async this => {
+forward! { BridgeSettings: async this => {
+    /// This person's restore code to type, and for the QR the code that also
+    /// holds the S3 key this device holds.
+    fn generate_restore_code() -> crate::types::BridgeRestoreCodeShare {
+        Ok(crate::types::BridgeRestoreCodeShare::from_core(this.services.generate_restore_code().await?))
+    }
     fn add_device()->BridgeAddDevice {Ok(BridgeAddDevice::from_core(this.services.add_device().await?))}
     fn remove_member(member:String)->() {Ok(this.services.remove_member(&bae_bridge_shared::from_app::member(&member)?).await?)}
     fn remove_device(device:u64)->BridgeDeviceRemoval {Ok(BridgeDeviceRemoval::from_core(this.services.remove_device(coven::DeviceId(device)).await?))}

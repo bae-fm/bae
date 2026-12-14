@@ -32,8 +32,10 @@ public final class LibraryNameStore {
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
-            subscribe: { PulledValues(handle.subscribeLibraryName()) },
-            current: { try await handle.libraryName() },
+            subscribe: {
+                PulledValues(handle.settings().subscribeLibraryName())
+            },
+            current: { try await handle.settings().libraryName() },
             showError: showError
         )
     }

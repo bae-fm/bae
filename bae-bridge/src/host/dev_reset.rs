@@ -152,8 +152,9 @@ impl BridgeHost {
             import_when_identified = profile.import_when_identified,
             "dev reset: setting the preferences"
         );
-        app.clone().set_identify_automatically(profile.identify_automatically).await?;
-        app.clone().set_import_when_identified(profile.import_when_identified).await?;
+        let settings = app.settings();
+        settings.clone().set_identify_automatically(profile.identify_automatically).await?;
+        settings.clone().set_import_when_identified(profile.import_when_identified).await?;
 
         steps.uncounted(bae_bridge_shared::BridgeSetupStep::ConnectingStorage);
         tracing::info!("dev reset: connecting S3 storage");
@@ -162,12 +163,12 @@ impl BridgeHost {
         app.save_storage(profile.sync_config, steps).await?;
 
         tracing::info!("dev reset: saving the Discogs key");
-        match app.clone().save_discogs_token(profile.discogs_token).await? {
-            crate::types::BridgeDiscogsSaveOutcome::Rejected => {
+        match settings.save_discogs_token(profile.discogs_token).await? {
+            bae_bridge_settings::BridgeDiscogsSaveOutcome::Rejected => {
                 Err(BridgeError::config("dev reset: Discogs rejected the profile's token"))
             }
-            crate::types::BridgeDiscogsSaveOutcome::Valid
-            | crate::types::BridgeDiscogsSaveOutcome::Unvalidated => Ok(()),
+            bae_bridge_settings::BridgeDiscogsSaveOutcome::Valid
+            | bae_bridge_settings::BridgeDiscogsSaveOutcome::Unvalidated => Ok(()),
         }
     }
 }

@@ -39,10 +39,14 @@ public struct AddDeviceCalls: Sendable {
     /// The production wiring over the open library's handle.
     public init(handle: any AppHandleProtocol) {
         self.init(
-            start: { try await handle.addDevice() },
-            approve: { try await handle.approveAddDevice(request: $0) },
-            decline: { try await handle.declineAddDevice(request: $0) },
-            end: { try await handle.endAddDevice(pairing: $0) }
+            start: { try await handle.settings().addDevice() },
+            approve: {
+                try await handle.settings().approveAddDevice(request: $0)
+            },
+            decline: {
+                try await handle.settings().declineAddDevice(request: $0)
+            },
+            end: { try await handle.settings().endAddDevice(pairing: $0) }
         )
     }
 }

@@ -13,8 +13,8 @@ fn an_opened_store_keeps_its_original_custody() {
     let id = opened.library_id();
     drop(opened);
     drop(host);
-    assert_eq!(caller.block_on(app.subscribe_config().next()).unwrap().library_id, id);
-    assert_eq!(caller.block_on(app.clone().library_name()).unwrap(), "Session Library");
+    assert_eq!(caller.block_on(app.settings().subscribe_config().next()).unwrap().library_id, id);
+    assert_eq!(caller.block_on(app.settings().library_name()).unwrap(), "Session Library");
     app.close_library(None).unwrap();
 }
 
@@ -161,7 +161,7 @@ fn another_call_under_way_crosses_as_that_call() {
 /// making that differs on every call.
 #[test]
 fn a_new_save_preset_is_cores_flac_preset_with_its_own_id() {
-    use crate::types::{
+    use bae_bridge_settings::{
         bridge_save_format_default_codec, bridge_save_format_name, BridgeSaveFormat,
     };
     let root = bae_util::test_files::TestFolder::new();

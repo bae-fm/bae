@@ -13,7 +13,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
 import fm.bae.app.playback.FakeAddDeviceStatusSubscription
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakeSettings
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,10 +21,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.AddDeviceStatusSubscription
-import uniffi.bae_bridge.BridgeAddDevice
-import uniffi.bae_bridge.BridgeAddDeviceEnd
-import uniffi.bae_bridge.BridgeAddDeviceStatus
+import uniffi.bae_bridge_settings.AddDeviceStatusSubscription
+import uniffi.bae_bridge_settings.BridgeAddDevice
+import uniffi.bae_bridge_settings.BridgeAddDeviceEnd
+import uniffi.bae_bridge_settings.BridgeAddDeviceStatus
 
 /**
  * While Add device shows the code it follows the pairing, says so once a new device is added, and ends the pairing
@@ -36,8 +36,8 @@ class AddDeviceDialogTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** A handle that keeps the pairing followed and its subscription, so the test delivers what the live read would. */
-    private class PairingHandle : FakeAppHandle() {
+    /** Settings that keep the pairing followed and its subscription, so the test delivers what the live read would. */
+    private class PairingSettings : FakeSettings() {
         val adding = BridgeAddDevice(id = "pairing-1", code = "CVP1 CODE", qrText = "CVP1-CODE")
         var followed: String? = null
         var subscription: FakeAddDeviceStatusSubscription? = null
@@ -59,18 +59,18 @@ class AddDeviceDialogTest {
 
     @Test
     fun theDialogSaysWhenThePersonsNewDeviceIsAddedAndEndsThePairingWhenItCloses() {
-        val handle = PairingHandle()
+        val settings = PairingSettings()
         var shown by mutableStateOf(true)
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AddDeviceDialog(appHandle = handle, onDismiss = { shown = false })
+                    if (shown) AddDeviceDialog(settings = settings, onDismiss = { shown = false })
                 }
             }
         }
         compose.waitForIdle()
-        val statuses = checkNotNull(handle.subscription) { "the dialog follows the pairing" }.pulls
-        assertEquals("the dialog follows the pairing its code came with", handle.adding.id, handle.followed)
+        val statuses = checkNotNull(settings.subscription) { "the dialog follows the pairing" }.pulls
+        assertEquals("the dialog follows the pairing its code came with", settings.adding.id, settings.followed)
 
         // The live read's first value: no request has come yet.
         statuses.deliver(BridgeAddDeviceStatus.Waiting(request = null))
@@ -86,28 +86,28 @@ class AddDeviceDialogTest {
         shown = false
         compose.waitForIdle()
         assertTrue("closing the dialog ends the subscription", statuses.cancelled)
-        assertEquals("closing the dialog ends the pairing", listOf(handle.adding.id), handle.ended)
+        assertEquals("closing the dialog ends the pairing", listOf(settings.adding.id), settings.ended)
     }
 
     @Test
     fun closingTheDialogStopsItsStatusBeforeItEndsThePairing() {
-        val handle = PairingHandle()
+        val settings = PairingSettings()
         var shown by mutableStateOf(true)
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AddDeviceDialog(appHandle = handle, onDismiss = { shown = false })
+                    if (shown) AddDeviceDialog(settings = settings, onDismiss = { shown = false })
                 }
             }
         }
         compose.waitForIdle()
-        val statuses = checkNotNull(handle.subscription).pulls
+        val statuses = checkNotNull(settings.subscription).pulls
         statuses.deliver(BridgeAddDeviceStatus.Waiting(request = null))
         compose.waitForIdle()
 
         shown = false
         compose.waitForIdle()
-        assertEquals(listOf(handle.adding.id), handle.ended)
+        assertEquals(listOf(settings.adding.id), settings.ended)
         assertEquals(
             "the dialog never takes the Forgotten status that ending the pairing delivers",
             BridgeAddDeviceStatus.Forgotten,
@@ -117,16 +117,16 @@ class AddDeviceDialogTest {
 
     @Test
     fun aForgottenPairingSaysItsCodeHasEnded() {
-        val handle = PairingHandle()
+        val settings = PairingSettings()
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    AddDeviceDialog(appHandle = handle, onDismiss = {})
+                    AddDeviceDialog(settings = settings, onDismiss = {})
                 }
             }
         }
         compose.waitForIdle()
-        checkNotNull(handle.subscription).pulls.deliver(BridgeAddDeviceStatus.Forgotten)
+        checkNotNull(settings.subscription).pulls.deliver(BridgeAddDeviceStatus.Forgotten)
         compose.waitForIdle()
         compose.onNodeWithText("This code has ended").assertIsDisplayed()
         compose.onNodeWithText("Choose Add device again for a new one.").assertIsDisplayed()
@@ -137,16 +137,16 @@ class AddDeviceDialogTest {
         end: BridgeAddDeviceEnd,
         vararg lines: String,
     ) {
-        val handle = PairingHandle()
+        val settings = PairingSettings()
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    AddDeviceDialog(appHandle = handle, onDismiss = {})
+                    AddDeviceDialog(settings = settings, onDismiss = {})
                 }
             }
         }
         compose.waitForIdle()
-        checkNotNull(handle.subscription).pulls.deliver(BridgeAddDeviceStatus.Ended(end))
+        checkNotNull(settings.subscription).pulls.deliver(BridgeAddDeviceStatus.Ended(end))
         compose.waitForIdle()
         lines.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("Done").assertIsDisplayed()
@@ -169,17 +169,17 @@ class AddDeviceDialogTest {
 
     @Test
     fun aDeclinedPairingClosesTheDialog() {
-        val handle = PairingHandle()
+        val settings = PairingSettings()
         var shown by mutableStateOf(true)
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AddDeviceDialog(appHandle = handle, onDismiss = { shown = false })
+                    if (shown) AddDeviceDialog(settings = settings, onDismiss = { shown = false })
                 }
             }
         }
         compose.waitForIdle()
-        checkNotNull(handle.subscription).pulls.deliver(BridgeAddDeviceStatus.Ended(BridgeAddDeviceEnd.Declined))
+        checkNotNull(settings.subscription).pulls.deliver(BridgeAddDeviceStatus.Ended(BridgeAddDeviceEnd.Declined))
         compose.waitForIdle()
         assertTrue("a declined pairing closes the dialog", !shown)
     }

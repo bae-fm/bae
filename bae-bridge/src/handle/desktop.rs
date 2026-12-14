@@ -130,12 +130,6 @@ impl AppHandle {
 forward! {
     #[cfg(desktop)]
     AppHandle: async this => {
-        /// The stored Discogs key, read from the keychain off the caller's
-        /// thread.
-        fn get_discogs_token() -> Option<String> {
-            Ok(this.services.get_discogs_token().await?)
-        }
-
         /// Start re-identifying an existing library release. Extraction resolves
         /// the release's disc ID and artwork from the library. Events stream
         /// through the same identify channel — the UI consumes them by candidate

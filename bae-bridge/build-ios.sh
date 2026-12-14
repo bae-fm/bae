@@ -254,7 +254,8 @@ SLICE_ARGUMENTS+=(-library "$SIM_MERGED" -headers "$SWIFT_BINDINGS_DIR/headers")
 # own freshness check below sees an unchanged build as unchanged.
 mkdir -p "$SWIFT_BINDINGS_DIR/headers"
 for header in bae_bridgeFFI.h bae_bridge_sharedFFI.h bae_bridge_editingFFI.h bae_bridge_peopleFFI.h \
-    bae_bridge_playlistsFFI.h bae_bridge_searchFFI.h bae_bridge_albumsFFI.h; do
+    bae_bridge_playlistsFFI.h bae_bridge_searchFFI.h bae_bridge_albumsFFI.h \
+    bae_bridge_settingsFFI.h; do
     cmp -s "$SWIFT_BINDINGS_DIR/$header" "$SWIFT_BINDINGS_DIR/headers/$header" ||
         cp "$SWIFT_BINDINGS_DIR/$header" "$SWIFT_BINDINGS_DIR/headers/"
 done

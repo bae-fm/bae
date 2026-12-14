@@ -1,0 +1,54 @@
+[package]
+name = "bae-bridge-settings"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+# The settings screens' reads are in this crate, so their fragments compile
+# here.
+links = "bae_bridge_settings_sql"
+
+[build-dependencies]
+# Sets the `desktop` cfg for the crate's desktop-only code.
+bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
+
+[dependencies]
+bae-app-base = { workspace = true }
+bae-bridge-shared = { workspace = true }
+bae-catalogs = { workspace = true }
+bae-members = { workspace = true }
+bae-mirror = { workspace = true }
+bae-preferences = { workspace = true }
+bae-records = { workspace = true }
+bae-store = { workspace = true }
+bae-sync-status = { workspace = true }
+coven = { workspace = true }
+# The ids of the invites a read leaves out, bound as one JSON list.
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uniffi = { workspace = true, features = ["tokio"] }
+tokio = { workspace = true, features = ["full"] }
+
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
+# The servers whose settings and status the desktop's settings screens show.
+bae-app-desktop = { workspace = true }
+# The Discogs key, and the searches a switched-off source closes.
+bae-import = { workspace = true }
+
+[dev-dependencies]
+bae-app-base = { workspace = true, features = ["test-utils"] }
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+bae-diagnostics = { workspace = true }
+bae-members = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+coven = { workspace = true, features = ["test-utils"] }
+# Builds the images the avatar tests pick and decodes what they store.
+image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
+rusqlite = { workspace = true }
+uuid = { workspace = true }
+
+[lints]
+workspace = true

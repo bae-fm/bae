@@ -48,10 +48,10 @@ extension AlbumWrites {
     static func live(_ handle: any AppHandleProtocol) -> AlbumWrites {
         AlbumWrites(
             setRating: {
-                try await handle.setRating(target: $0, stars: $1)
+                try await handle.settings().setRating(target: $0, stars: $1)
             },
             setHearted: {
-                try await handle.setHearted(target: $0, hearted: $1)
+                try await handle.settings().setHearted(target: $0, hearted: $1)
             },
             deleteAlbum: { try await handle.albums().deleteAlbum(albumId: $0) },
             setPrimaryRelease: {

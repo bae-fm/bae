@@ -53,6 +53,7 @@ EDITING_ROOT = "bae-bridge-editing/src"
 PEOPLE_ROOT = "bae-bridge-people/src"
 PLAYLISTS_ROOT = "bae-bridge-playlists/src"
 SEARCH_ROOT = "bae-bridge-search/src"
+SETTINGS_ROOT = "bae-bridge-settings/src"
 BRIDGE_ROOTS = (
     BRIDGE_ROOT,
     SHARED_ROOT,
@@ -61,6 +62,7 @@ BRIDGE_ROOTS = (
     PLAYLISTS_ROOT,
     SEARCH_ROOT,
     ALBUMS_ROOT,
+    SETTINGS_ROOT,
 )
 # The screens modules: the bridge's, and the shared crate's, whose macros
 # declare the pull objects.
@@ -81,6 +83,7 @@ LIBRARY_SERVICE_FILES = (
     "bae-bridge-albums/src/live_reads.rs",
     "bae-bridge-people/src/app_services.rs",
     "bae-bridge-people/src/live_reads.rs",
+    "bae-bridge-settings/src/app_services.rs",
 )
 LIBRARY_SERVICE_DIRS = (
     "bae-bridge/src/app_services/",
@@ -91,6 +94,7 @@ LIBRARY_SERVICE_DIRS = (
     "bae-bridge-albums/src/app_services/",
     "bae-bridge-albums/src/live_reads/",
     "bae-bridge-people/src/app_services/",
+    "bae-bridge-settings/src/app_services/",
 )
 
 # The callback interfaces the bridge may declare: platform services core

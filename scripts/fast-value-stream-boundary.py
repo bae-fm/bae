@@ -92,6 +92,7 @@ BRIDGE_ROOTS = (
     "bae-bridge-people/src",
     "bae-bridge-playlists/src",
     "bae-bridge-albums/src",
+    "bae-bridge-settings/src",
 )
 
 

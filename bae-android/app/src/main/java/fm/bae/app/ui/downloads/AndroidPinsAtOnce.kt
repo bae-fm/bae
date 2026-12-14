@@ -25,7 +25,7 @@ fun setDownloadConcurrency(
     option: UInt,
 ) {
     session.messages.perform("set download concurrency") {
-        withContext(Dispatchers.IO) { session.appHandle.setMaxConcurrentDownloads(option) }
+        withContext(Dispatchers.IO) { session.appHandle.settingsArea.setMaxConcurrentDownloads(option) }
     }
 }
 

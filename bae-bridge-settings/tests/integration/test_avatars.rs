@@ -23,7 +23,7 @@ async fn a_profile_names_each_new_avatar_at_once() {
     .await;
     let profiles = library.profiles().clone();
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
+    let (open, services) = crate::start_services(&library).await;
     let profile = own_profile(library.profiles()).await;
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
     let first_source = solid_png(16, 16, [120, 40, 200]);
@@ -71,7 +71,7 @@ async fn a_profile_names_each_new_avatar_at_once() {
     services.set_avatar(None).await.unwrap();
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
     assert_eq!(avatar().await, None);
-    services.close_for_test().await.unwrap();
+    open.close().await.unwrap();
 }
 
 /// A camera-sized photo is stored as a cover is: a JPEG downscaled to fit the
@@ -87,7 +87,7 @@ async fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
+    let (open, services) = crate::start_services(&library).await;
     let profile = own_profile(library.profiles()).await;
     let edge = bae_util::stored_image::STORED_MAX_EDGE;
     let photo = png(image::RgbImage::from_fn(edge * 5, edge * 10 / 3, |x, y| {
@@ -106,7 +106,7 @@ async fn an_oversized_avatar_is_stored_as_a_downscaled_jpeg() {
         (edge, edge * 2 / 3),
         "downscaled to fit the stored edge, aspect kept"
     );
-    services.close_for_test().await.unwrap();
+    open.close().await.unwrap();
 }
 
 /// A picked PNG is stored as a cover or an artist picture would be: the
@@ -121,7 +121,7 @@ async fn a_png_avatar_is_stored_as_covers_are() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
+    let (open, services) = crate::start_services(&library).await;
     let profile = own_profile(library.profiles()).await;
     let picked = solid_png(16, 16, [120, 40, 200]);
 
@@ -130,7 +130,7 @@ async fn a_png_avatar_is_stored_as_covers_are() {
     let stored = library.profiles().avatar(profile.id).await.unwrap().unwrap();
     assert_eq!(stored, bae_util::stored_image::stored_jpeg(&picked).unwrap());
     assert_eq!(image::guess_format(&stored).unwrap(), image::ImageFormat::Jpeg);
-    services.close_for_test().await.unwrap();
+    open.close().await.unwrap();
 }
 
 /// Bytes that are no image make no avatar: the setting is refused and the
@@ -145,7 +145,7 @@ async fn an_undecodable_avatar_is_refused() {
     )
     .await;
     connect_storage(library.manager(), library.store(), &storage).await;
-    let services = bae_bridge::test_services::start_services(&library).await.unwrap();
+    let (open, services) = crate::start_services(&library).await;
     let profile = own_profile(library.profiles()).await;
 
     let error = services
@@ -158,5 +158,5 @@ async fn an_undecodable_avatar_is_refused() {
         "{error}"
     );
     assert_eq!(library.profiles().avatar(profile.id).await.unwrap(), None);
-    services.close_for_test().await.unwrap();
+    open.close().await.unwrap();
 }

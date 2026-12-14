@@ -3,8 +3,8 @@ package fm.bae.app.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import uniffi.bae_bridge.BridgeConfig
-import uniffi.bae_bridge.BridgeRecordedStorage
+import uniffi.bae_bridge_settings.BridgeConfig
+import uniffi.bae_bridge_settings.BridgeRecordedStorage
 
 /**
  * Library configuration mirror, one flow for each live read the settings screens run: the preferences

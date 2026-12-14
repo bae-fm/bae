@@ -32,8 +32,8 @@ class SessionStartSubscriptionsTest {
                 override fun close() = Unit
             }
         val first = BridgeFixtures.downloadCounts(queued = 1u)
-        handle.config.deliver(BridgeFixtures.config())
-        handle.recordedStorage.deliver(BridgeFixtures.recordedStorage())
+        handle.settings.config.deliver(BridgeFixtures.config())
+        handle.settings.recordedStorage.deliver(BridgeFixtures.recordedStorage())
         handle.downloadCounts.pulls.deliver(first)
         handle.unmeteredOnly.pulls.deliver(true)
 
@@ -61,8 +61,8 @@ class SessionStartSubscriptionsTest {
     fun aFirstReadThatFailsFailsTheStart() {
         val handle = FakeAppHandle()
         val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "disk I/O error")
-        handle.config.deliver(BridgeFixtures.config())
-        handle.recordedStorage.deliver(BridgeFixtures.recordedStorage())
+        handle.settings.config.deliver(BridgeFixtures.config())
+        handle.settings.recordedStorage.deliver(BridgeFixtures.recordedStorage())
         handle.downloadCounts.pulls.fail(failure)
 
         val thrown =

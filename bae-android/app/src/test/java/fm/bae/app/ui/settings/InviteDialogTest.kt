@@ -13,15 +13,16 @@ import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LocalBugReports
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakeSettings
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeInviteAccess
-import uniffi.bae_bridge.BridgeInviteLifetime
-import uniffi.bae_bridge.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeInviteAccess
+import uniffi.bae_bridge_settings.BridgeInviteLifetime
+import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
@@ -42,8 +43,8 @@ class InviteDialogTest {
         val lifetime: BridgeInviteLifetime,
     )
 
-    /** A handle whose invite is made at once, as Ben's, with the role, access and lifetime asked for. */
-    private class InvitingHandle : FakeAppHandle() {
+    /** Settings whose invite is made at once, as Ben's, with the role, access and lifetime asked for. */
+    private class InvitingSettings : FakeSettings() {
         val asked = mutableListOf<Asked>()
 
         override suspend fun inviteMember(
@@ -88,8 +89,8 @@ class InviteDialogTest {
         choose: () -> Unit,
         expected: Asked,
     ) {
-        val handle = InvitingHandle()
-        val session = openTestLibrary(handle)
+        val settings = InvitingSettings()
+        val session = openTestLibrary(FakeAppHandle(settings = settings))
         val created = mutableListOf<String>()
         compose.setContent {
             TestTheme {
@@ -114,6 +115,6 @@ class InviteDialogTest {
         compose.waitUntil(HANG_GUARD_MS) { created.isNotEmpty() }
 
         assertEquals(listOf("invite-1"), created)
-        assertEquals(listOf(expected), handle.asked)
+        assertEquals(listOf(expected), settings.asked)
     }
 }

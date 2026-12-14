@@ -49,7 +49,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     assert!(pull_until(&handle, || Box::pin(moving.clone().next()), |_| true).is_none());
     let syncing = handle.subscribe_syncing();
     pull_until(&handle, || Box::pin(syncing.clone().next()), |_| true);
-    let people = handle.subscribe_members_view();
+    let people = handle.settings().subscribe_members_view();
     let alone = pull_until(&handle, || Box::pin(people.clone().next()), |_| true);
     // The creator is this device's person, with the profile the library's
     // creation gave them, and alone.
@@ -60,37 +60,41 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     );
     assert!(alone.others.is_empty() && alone.members == 1, "{alone:?}");
     assert!(matches!(
-        handle.subscribe_member("not a member id".to_string()),
+        handle.settings().subscribe_member("not a member id".to_string()),
         Err(bae_bridge_shared::BridgeError::Diagnostic {
             category: bae_bridge_shared::BridgeErrorCategory::Config,
             ..
         })
     ));
-    let invites = handle.subscribe_invites();
+    let invites = handle.settings().subscribe_invites();
     assert!(pull_until(&handle, || Box::pin(invites.clone().next()), |_| true).is_empty());
-    let unknown =
-        handle.subscribe_invite("2f1d6a3e-0000-4000-8000-000000000001".to_string()).unwrap();
+    let unknown = handle
+        .settings()
+        .subscribe_invite("2f1d6a3e-0000-4000-8000-000000000001".to_string())
+        .unwrap();
     assert!(pull_until(&handle, || Box::pin(unknown.clone().next()), |_| true).is_none());
     assert!(matches!(
-        handle.subscribe_invite("not an invite id".to_string()),
+        handle.settings().subscribe_invite("not an invite id".to_string()),
         Err(bae_bridge_shared::BridgeError::Diagnostic {
             category: bae_bridge_shared::BridgeErrorCategory::Config,
             ..
         })
     ));
-    let waiting = handle.subscribe_waiting_join_request(Vec::new()).unwrap();
+    let waiting = handle.settings().subscribe_waiting_join_request(Vec::new()).unwrap();
     assert!(pull_until(&handle, || Box::pin(waiting.clone().next()), |_| true).is_none());
-    let changes =
-        handle.subscribe_admin_changes(crate::types::BridgeAdminChangePlace::Members).unwrap();
+    let changes = handle
+        .settings()
+        .subscribe_admin_changes(bae_bridge_settings::BridgeAdminChangePlace::Members)
+        .unwrap();
     let none = pull_until(&handle, || Box::pin(changes.clone().next()), |_| true);
     assert!(!none.any && none.changes.is_empty(), "{none:?}");
 
-    let name = handle.subscribe_library_name();
+    let name = handle.settings().subscribe_library_name();
     pull_until(&handle, || Box::pin(name.clone().next()), |_| true);
     // The library starts with stars, and its creator, an admin, changes
     // how it shows the ratings of its tracks.
-    use crate::types::{BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems};
-    let systems = handle.subscribe_rating_systems();
+    use bae_bridge_settings::{BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems};
+    let systems = handle.settings().subscribe_rating_systems();
     let stars = BridgeRatingSystems {
         albums: BridgeRatingSystem::Stars,
         tracks: BridgeRatingSystem::Stars,
@@ -100,7 +104,9 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     handle
         .runtime
         .block_on(
-            handle.clone().set_rating_system(BridgeRatedItems::Tracks, BridgeRatingSystem::Heart),
+            handle
+                .settings()
+                .set_rating_system(BridgeRatedItems::Tracks, BridgeRatingSystem::Heart),
         )
         .unwrap();
     pull_until(
@@ -113,7 +119,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     // Its creator, an admin, sets the library's languages.
     handle
         .runtime
-        .block_on(handle.clone().set_library_languages(vec!["ru".into(), "en".into()]))
+        .block_on(handle.settings().set_library_languages(vec!["ru".into(), "en".into()]))
         .unwrap();
     // A person's page shows the bio and links of the device's language, and
     // nothing for a person who keeps none; a tag that is no language fails.
@@ -175,11 +181,13 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         bae_bridge_people::BridgeCatalogSearchState::NeedsKey
     );
     // The creator's own page follows them by member id.
-    let page = handle.subscribe_member(creator.membership.id.clone()).unwrap();
+    let page = handle.settings().subscribe_member(creator.membership.id.clone()).unwrap();
     let shown = pull_until(&handle, || Box::pin(page.clone().next()), Option::is_some).unwrap();
     assert_eq!(shown.membership.id, creator.membership.id);
-    let nobody =
-        handle.subscribe_member("00000000-0000-4000-8000-000000000099".to_string()).unwrap();
+    let nobody = handle
+        .settings()
+        .subscribe_member("00000000-0000-4000-8000-000000000099".to_string())
+        .unwrap();
     assert!(pull_until(&handle, || Box::pin(nobody.clone().next()), |_| true).is_none());
     // With a profile the person can make a playlist, and holds none yet.
     let can_create = handle.playlists().subscribe_can_create_playlist();

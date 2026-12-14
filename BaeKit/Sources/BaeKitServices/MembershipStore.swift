@@ -98,44 +98,45 @@ public final class MembershipStore {
             subscribeShown: { store in Self.followShown(handle, store: store) },
             subscribeMember: { store, memberId, apply in
                 Self.follow(
-                    try handle.subscribeMember(member: memberId),
+                    try handle.settings().subscribeMember(member: memberId),
                     store: store,
                     apply: apply
                 )
             },
             subscribeWaitingRequest: { store, closed, apply in
                 Self.follow(
-                    try handle.subscribeWaitingJoinRequest(
-                        closed: Array(closed)
-                    ),
+                    try handle.settings()
+                        .subscribeWaitingJoinRequest(
+                            closed: Array(closed)
+                        ),
                     store: store,
                     apply: apply
                 )
             },
             subscribeAdminChanges: { store, place, apply in
                 Self.follow(
-                    try handle.subscribeAdminChanges(place: place),
+                    try handle.settings().subscribeAdminChanges(place: place),
                     store: store,
                     apply: apply
                 )
             },
             subscribeInvite: { store, inviteId, apply in
                 Self.follow(
-                    try handle.subscribeInvite(invite: inviteId),
+                    try handle.settings().subscribeInvite(invite: inviteId),
                     store: store,
                     apply: apply
                 )
             },
             followAddDeviceStatus: { pairing, apply, fail in
                 let subscription = ScreenSubscription(
-                    try handle.followAddDevice(pairing: pairing),
+                    try handle.settings().followAddDevice(pairing: pairing),
                     onValue: apply,
                     onError: fail
                 )
                 return { subscription.stop() }
             },
             holdFrequentSync: {
-                let hold = handle.holdInviteScreenSync()
+                let hold = handle.settings().holdInviteScreenSync()
                 return { hold.release() }
             }
         )
@@ -317,14 +318,14 @@ extension MembershipStore {
     ) -> [AnyObject] {
         [
             ScreenSubscription(
-                handle.subscribeMembers(),
+                handle.settings().subscribeMembers(),
                 onValue: { [weak store] membership in
                     store?.membersChanged(membership)
                 },
                 onError: { [weak store] error in store?.fail(error) }
             ),
             ScreenSubscription(
-                handle.subscribeMembersView(),
+                handle.settings().subscribeMembersView(),
                 onValue: { [weak store] people in store?.people = people },
                 onError: { [weak store] error in store?.fail(error) }
             ),
@@ -337,7 +338,7 @@ extension MembershipStore {
     ) -> [AnyObject] {
         [
             ScreenSubscription(
-                handle.subscribeInvites(),
+                handle.settings().subscribeInvites(),
                 onValue: { [weak store] entries in
                     store?.inviteEntries = entries
                 },

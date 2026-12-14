@@ -97,9 +97,9 @@ struct AppearanceSettingsTabTests {
         }
         do {
             let configStore = ConfigStore(
-                config: Config(bridge: try await handle.getConfig()),
-                saving: try await handle.getSaving(),
-                recorded: try await handle.getRecordedStorage()
+                config: Config(bridge: try await handle.settings().getConfig()),
+                saving: try await handle.settings().getSaving(),
+                recorded: try await handle.settings().getRecordedStorage()
             )
             switch try await handle.removeLibrary(closing: nil) {
             case .removed:

@@ -5,7 +5,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ui.settings.listeningHistoryParts
 import fm.bae.app.ui.settings.renameProfileParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeHistorySharing
+import uniffi.bae_bridge_settings.BridgeHistorySharing
 
 /** The shots of the ready listening-history and your-name boards: what a person sets about themselves. */
 class SettingsYouShots : BaeBoardShot() {

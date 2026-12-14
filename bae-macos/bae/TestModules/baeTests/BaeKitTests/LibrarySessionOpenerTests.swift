@@ -248,16 +248,32 @@ private final class FakeHandle: LibrarySessionHandle, @unchecked Sendable {
 
     var didClose: Bool { closeFlag.isSet }
 
-    func getConfig() async throws -> BridgeConfig { config }
-    func getSaving() async throws -> BridgeSaving { .test }
-    func getRecordedStorage() async throws -> BridgeRecordedStorage {
-        .test()
-    }
+    func settings() -> BridgeSettings { FakeSettings(config: config) }
     func getUploadsPaused() async throws -> Bool {
         try outbox.get()
     }
     func closeLibrary(closing _: BridgeLibraryClosing?) throws {
         closeFlag.set()
+    }
+}
+
+/// The settings the opener reads off its fake handle.
+private final class FakeSettings: BridgeSettings, @unchecked Sendable {
+    private let config: BridgeConfig
+
+    init(config: BridgeConfig) {
+        self.config = config
+        super.init(noHandle: BridgeSettings.NoHandle())
+    }
+
+    required init(unsafeFromHandle _: UInt64) {
+        preconditionFailure("the opener fixture needs a config")
+    }
+
+    override func getConfig() async throws -> BridgeConfig { config }
+    override func getSaving() async throws -> BridgeSaving { .test }
+    override func getRecordedStorage() async throws -> BridgeRecordedStorage {
+        .test()
     }
 }
 

@@ -20,8 +20,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeHistorySharing
-import uniffi.bae_bridge.BridgeProfile
+import uniffi.bae_bridge_settings.BridgeHistorySharing
+import uniffi.bae_bridge_settings.BridgeProfile
 
 /**
  * The Picture row of You offers Remove picture only while the person has a picture, and both rows wait, drawing what the

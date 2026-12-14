@@ -254,10 +254,10 @@ extension Library {
             historyList: Self.historyList(handle),
             trackIdsOfChoices: Self.trackIdsOfChoices(handle),
             setLibraryFullWidth: {
-                try await handle.setLibraryFullWidth(enabled: $0)
+                try await handle.settings().setLibraryFullWidth(enabled: $0)
             },
             setAlbumHeadDetail: {
-                try await handle.setAlbumHeadDetail(detail: $0)
+                try await handle.settings().setAlbumHeadDetail(detail: $0)
             },
             playlistWrites: .live(handle),
             playlistReads: PlaylistReads(handle: handle),

@@ -33,8 +33,8 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.appearance.colors
 import fm.bae.app.ui.appearance.withTabularDigits
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeDeviceStorage
-import uniffi.bae_bridge.BridgeStorageKind
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeStorageKind
 
 /** One kind of what the phone keeps, as the bar and legend draw it: [share] of the bar, [size] in the legend. */
 data class StorageUsageSegment(

@@ -24,3 +24,7 @@ impl BridgeDeviceStop {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "device_stop_tests.rs"]
+mod tests;

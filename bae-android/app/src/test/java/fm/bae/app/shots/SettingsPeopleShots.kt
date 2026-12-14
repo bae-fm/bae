@@ -4,13 +4,13 @@ import fm.bae.app.ui.settings.AddDeviceFace
 import fm.bae.app.ui.settings.addDeviceParts
 import fm.bae.app.ui.settings.cutOffRetryParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeActiveDevice
-import uniffi.bae_bridge.BridgeAddDevice
-import uniffi.bae_bridge.BridgeAdminChangeState
-import uniffi.bae_bridge.BridgeDeviceCutOff
-import uniffi.bae_bridge.BridgeInviteShown
-import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgeRefusedInvite
+import uniffi.bae_bridge_settings.BridgeActiveDevice
+import uniffi.bae_bridge_settings.BridgeAddDevice
+import uniffi.bae_bridge_settings.BridgeAdminChangeState
+import uniffi.bae_bridge_settings.BridgeDeviceCutOff
+import uniffi.bae_bridge_settings.BridgeInviteShown
+import uniffi.bae_bridge_settings.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeRefusedInvite
 import uniffi.bae_bridge_shared.BridgeSharingRefusal
 
 /** The shots of the ready android.settings.people*, person*, devices* and add-device* boards: the pages of People and devices. */

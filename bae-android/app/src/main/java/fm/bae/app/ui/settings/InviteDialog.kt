@@ -42,9 +42,9 @@ import fm.bae.app.ui.components.closerToAbove
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeInviteAccess
-import uniffi.bae_bridge.BridgeInviteLifetime
-import uniffi.bae_bridge.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeInviteAccess
+import uniffi.bae_bridge_settings.BridgeInviteLifetime
+import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 private val logger = BaeLogger("bae.InviteDialog")
@@ -75,7 +75,7 @@ fun InviteDialog(
             error = null
             scope.launch {
                 performBridgeAction(logger, "invite a person", errors, { error = it }) {
-                    onCreated(session.appHandle.inviteMember(role, access, lifetime))
+                    onCreated(session.appHandle.settingsArea.inviteMember(role, access, lifetime))
                 }
                 busy = false
             }

@@ -171,10 +171,10 @@ struct InvitesSubscriptionTests {
         store.show()
         #expect(store.inviteEntries.isEmpty)
 
-        handle.deliverInvites([invite(id: "11")])
+        handle.fakeSettings.deliverInvites([invite(id: "11")])
         try await Wait.until { store.inviteEntries.map(\.rowId) == ["11"] }
 
-        handle.deliverInvites([])
+        handle.fakeSettings.deliverInvites([])
         try await Wait.until { store.inviteEntries.isEmpty }
     }
 
@@ -197,7 +197,10 @@ struct InvitesSubscriptionTests {
             refusal: .invalidAddress,
             reasonKey: "core.invite.refused.invalid_address"
         )
-        handle.deliverInvites([invite(id: "11")], refused: [refused])
+        handle.fakeSettings.deliverInvites(
+            [invite(id: "11")],
+            refused: [refused]
+        )
         try await Wait.until { store.inviteEntries.count == 2 }
 
         #expect(store.inviteEntries.first?.rowId == "11")
@@ -216,34 +219,42 @@ struct InvitesSubscriptionTests {
 
         store.start()
         #expect(
-            Set(handle.subscribed) == ["members", "membersView"],
+            Set(handle.fakeSettings.subscribed) == ["members", "membersView"],
             "the menu bar's admin read and the title bar's picture"
         )
 
         store.show()
-        #expect(Array(handle.subscribed.dropFirst(2)) == ["invites"])
-        handle.deliverInvites([invite(id: "11")])
+        #expect(
+            Array(handle.fakeSettings.subscribed.dropFirst(2)) == ["invites"]
+        )
+        handle.fakeSettings.deliverInvites([invite(id: "11")])
         try await Wait.until { store.inviteEntries.map(\.rowId) == ["11"] }
 
         store.hide()
-        try await Wait.until { handle.invitesCancels == 1 }
+        try await Wait.until { handle.fakeSettings.invitesCancels == 1 }
         #expect(
             store.inviteEntries.isEmpty,
             "the store clears the invites when the screen stops reading them"
         )
 
         store.show()
-        #expect(handle.subscribed.filter { $0 == "invites" }.count == 2)
+        #expect(
+            handle.fakeSettings.subscribed.filter { $0 == "invites" }.count == 2
+        )
 
         store.showAdminChanges(at: .library)
         store.showAdminChanges(at: .library)
         store.showAdminChanges(at: .members)
         #expect(
-            handle.subscribed.filter { $0.hasPrefix("adminChanges") }
+            handle.fakeSettings.subscribed.filter {
+                $0.hasPrefix("adminChanges")
+            }
                 == ["adminChanges library", "adminChanges members"],
             "showing a place again starts no second read"
         )
-        #expect(handle.subscribed.filter { $0 == "members" }.count == 1)
+        #expect(
+            handle.fakeSettings.subscribed.filter { $0 == "members" }.count == 1
+        )
     }
 
     @Test(
@@ -257,13 +268,23 @@ struct InvitesSubscriptionTests {
         )
         store.start()
         store.show()
-        #expect(handle.subscribed.filter { $0 == "membersView" }.count == 1)
+        #expect(
+            handle.fakeSettings.subscribed.filter { $0 == "membersView" }.count
+                == 1
+        )
 
         store.retry()
 
-        #expect(handle.subscribed.filter { $0 == "membersView" }.count == 2)
-        #expect(handle.subscribed.filter { $0 == "members" }.count == 2)
-        #expect(handle.subscribed.filter { $0 == "invites" }.count == 2)
+        #expect(
+            handle.fakeSettings.subscribed.filter { $0 == "membersView" }.count
+                == 2
+        )
+        #expect(
+            handle.fakeSettings.subscribed.filter { $0 == "members" }.count == 2
+        )
+        #expect(
+            handle.fakeSettings.subscribed.filter { $0 == "invites" }.count == 2
+        )
         #expect(store.error == nil)
     }
 
@@ -280,16 +301,21 @@ struct InvitesSubscriptionTests {
         store.show()
 
         store.showWaitingRequest(closed: [])
-        handle.waitingRequestReads.last?.read.values.deliver(invite(id: "11"))
+        handle.fakeSettings.waitingRequestReads.last?.read.values
+            .deliver(invite(id: "11"))
         try await Wait.until { store.waitingRequest.shown?.value?.id == "11" }
 
         store.showWaitingRequest(closed: ["11"])
-        #expect(handle.waitingRequestReads.map(\.closed) == [[], ["11"]])
+        #expect(
+            handle.fakeSettings.waitingRequestReads.map(\.closed) == [
+                [], ["11"],
+            ]
+        )
         #expect(
             store.waitingRequest.shown?.value?.id == "11",
             "the store keeps the waiting request until the new read returns its first value"
         )
-        handle.waitingRequestReads.last?.read.values.deliver(nil)
+        handle.fakeSettings.waitingRequestReads.last?.read.values.deliver(nil)
         try await Wait.until {
             store.waitingRequest.shown?.key == ["11"]
                 && store.waitingRequest.shown?.value == nil
@@ -309,11 +335,12 @@ struct InvitesSubscriptionTests {
         store.show()
 
         store.showInvite("11")
-        #expect(handle.inviteReads.map(\.inviteId) == ["11"])
-        handle.inviteReads.last?.read.values.deliver(invite(id: "11"))
+        #expect(handle.fakeSettings.inviteReads.map(\.inviteId) == ["11"])
+        handle.fakeSettings.inviteReads.last?.read.values
+            .deliver(invite(id: "11"))
         try await Wait.until { store.invite.shown?.value?.id == "11" }
 
-        handle.inviteReads.last?.read.values.deliver(nil)
+        handle.fakeSettings.inviteReads.last?.read.values.deliver(nil)
         try await Wait.until {
             store.invite.shown?.key == "11"
                 && store.invite.shown?.value == nil
@@ -343,15 +370,20 @@ struct LibraryNameStoreTests {
     func nameIsReadWhileFollowed() async throws {
         let handle = FakeAppHandle()
         let store = LibraryNameStore(handle: handle, showError: { _ in })
-        #expect(handle.subscribed.isEmpty, "nothing reads the name unasked")
+        #expect(
+            handle.fakeSettings.subscribed.isEmpty,
+            "nothing reads the name unasked"
+        )
 
         let following = Task { await store.follow() }
-        try await Wait.until { handle.subscribed == ["libraryName"] }
+        try await Wait.until {
+            handle.fakeSettings.subscribed == ["libraryName"]
+        }
         following.cancel()
         await following.value
 
         #expect(store.name == nil)
-        #expect(handle.subscribed == ["libraryName"])
+        #expect(handle.fakeSettings.subscribed == ["libraryName"])
     }
 
     @Test("opening the common subscriptions reads no library name")
@@ -360,8 +392,10 @@ struct LibraryNameStoreTests {
         let appService = makeAppService(handle: handle)
         appService.startCommonSubscriptions()
 
-        #expect(!handle.subscribed.contains("libraryName"))
-        #expect(Set(handle.subscribed) == ["members", "membersView"])
+        #expect(!handle.fakeSettings.subscribed.contains("libraryName"))
+        #expect(
+            Set(handle.fakeSettings.subscribed) == ["members", "membersView"]
+        )
     }
 }
 
@@ -561,17 +595,7 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
     private let syncStatus = FakeSyncStatus()
     private let syncIndicator = FakeSyncIndicator()
     private let uploadingLine = FakeUploadingLine()
-    private let invites = FakeInvites()
-    private let subscribedNames = CallLog<String>()
-
-    /// The membership and library-name reads opened so far, in order.
-    var subscribed: [String] { subscribedNames.all }
-    /// How many times an invites read has been ended.
-    var invitesCancels: Int { invites.cancels }
-
-    private func record(_ name: String) {
-        subscribedNames.record(name)
-    }
+    let fakeSettings = FakeSettings()
 
     func deliverSyncIndicator(_ indicator: BridgeSyncIndicator) {
         syncIndicator.values.deliver(indicator)
@@ -597,20 +621,10 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         super.init(unsafeFromHandle: handle)
     }
 
+    override func settings() -> BridgeSettings { fakeSettings }
+
     /// The service tells core the device's time zone as it is built.
     override func setLocalTimeZone(zone: BridgeLocalTimeZone) {}
-
-    override func subscribeConfig() -> ConfigSubscription {
-        SilentConfig()
-    }
-
-    override func subscribeSaving() -> SavingSubscription {
-        SilentSaving()
-    }
-
-    override func subscribeRecordedStorage() -> RecordedStorageSubscription {
-        SilentRecordedStorage()
-    }
 
     override func subscribeSyncStatus() -> SyncStatusSubscription {
         syncStatus
@@ -706,6 +720,70 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         NoCastReceivers()
     }
 
+    override func subscribeQueueStatus() -> QueueStatusSubscription {
+        queueStatus
+    }
+
+    override func subscribeUpNext() -> UpNextSubscription {
+        upNext
+    }
+
+    override func subscribePreview() -> PreviewSubscription {
+        preview
+    }
+
+    override func subscribeMediaControl() -> MediaControlSubscription {
+        mediaControl
+    }
+
+    func deliverPlayback(_ value: BridgePlaybackValues) {
+        playbackValues.deliver(value)
+    }
+
+    func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
+        self.timeline.deliver(timeline)
+    }
+
+    func deliverMedia(_ value: BridgeMediaControlPlayback) {
+        mediaControl.deliver(value)
+    }
+}
+
+/// The settings of [FakeAppHandle]: silent reads, and the membership and
+/// invite reads it records.
+private final class FakeSettings: BridgeSettings, @unchecked Sendable {
+    private let invites = FakeInvites()
+    private let subscribedNames = CallLog<String>()
+
+    /// The membership and library-name reads opened so far, in order.
+    var subscribed: [String] { subscribedNames.all }
+    /// How many times an invites read has been ended.
+    var invitesCancels: Int { invites.cancels }
+
+    private func record(_ name: String) {
+        subscribedNames.record(name)
+    }
+
+    init() {
+        super.init(noHandle: BridgeSettings.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("a fake has no core object")
+    }
+
+    override func subscribeConfig() -> ConfigSubscription {
+        SilentConfig()
+    }
+
+    override func subscribeSaving() -> SavingSubscription {
+        SilentSaving()
+    }
+
+    override func subscribeRecordedStorage() -> RecordedStorageSubscription {
+        SilentRecordedStorage()
+    }
+
     override func subscribeLibraryName() -> LibraryNameSubscription {
         record("libraryName")
         return SilentLibraryName()
@@ -773,33 +851,5 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
             value.map { .open(invite: $0) }
                 + refused.map { .refused(refused: $0) }
         )
-    }
-
-    override func subscribeQueueStatus() -> QueueStatusSubscription {
-        queueStatus
-    }
-
-    override func subscribeUpNext() -> UpNextSubscription {
-        upNext
-    }
-
-    override func subscribePreview() -> PreviewSubscription {
-        preview
-    }
-
-    override func subscribeMediaControl() -> MediaControlSubscription {
-        mediaControl
-    }
-
-    func deliverPlayback(_ value: BridgePlaybackValues) {
-        playbackValues.deliver(value)
-    }
-
-    func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
-        self.timeline.deliver(timeline)
-    }
-
-    func deliverMedia(_ value: BridgeMediaControlPlayback) {
-        mediaControl.deliver(value)
     }
 }

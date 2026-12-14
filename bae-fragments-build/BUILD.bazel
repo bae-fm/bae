@@ -303,6 +303,7 @@ rust_test(
         "//bae-bridge-people:files",
         "//bae-bridge-playlists:files",
         "//bae-bridge-search:files",
+        "//bae-bridge-settings:files",
         "//bae-bridge-shared:files",
         "//bae-bridge:files",
         "//bae-cast:files",

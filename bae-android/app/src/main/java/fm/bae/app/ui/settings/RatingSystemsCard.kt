@@ -21,9 +21,9 @@ import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeRatedItems
-import uniffi.bae_bridge.BridgeRatingSystem
-import uniffi.bae_bridge.BridgeRatingSystems
+import uniffi.bae_bridge_settings.BridgeRatedItems
+import uniffi.bae_bridge_settings.BridgeRatingSystem
+import uniffi.bae_bridge_settings.BridgeRatingSystems
 
 /**
  * The Ratings section of the Library page: how the library rates its albums and its tracks, each Stars, Heart or None,

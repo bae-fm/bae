@@ -79,7 +79,7 @@ internal fun RenameLibraryDialog(
                     errors = session.errors,
                     showError = { error = it },
                 ) {
-                    session.appHandle.renameLibrary(draft.trim())
+                    session.appHandle.settingsArea.renameLibrary(draft.trim())
                     renamed = true
                 }
                 saving = false

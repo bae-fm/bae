@@ -48,6 +48,7 @@ genrule(
         "bae_bridge_playlists",
         "bae_bridge_albums",
         "bae_bridge_search",
+        "bae_bridge_settings",
     ]
 ]
 
@@ -61,6 +62,7 @@ filegroup(
         ":bae_bridge_playlists_bindings",
         ":bae_bridge_albums_bindings",
         ":bae_bridge_search_bindings",
+        ":bae_bridge_settings_bindings",
     ],
     visibility = ["//BaeKit:__pkg__"],
 )
@@ -84,6 +86,7 @@ cc_library(
         "//bazel/bridge:bae_bridge_playlistsFFI.h",
         "//bazel/bridge:bae_bridge_albumsFFI.h",
         "//bazel/bridge:bae_bridge_searchFFI.h",
+        "//bazel/bridge:bae_bridge_settingsFFI.h",
     ],
     aspect_hints = [":ffi_module"],
     visibility = ["//BaeKit:__pkg__"],

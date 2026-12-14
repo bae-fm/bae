@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -18,7 +19,6 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.AppHandleInterface
 
 private val logger = BaeLogger("bae.ReleaseUnpin")
 
@@ -27,7 +27,7 @@ private val logger = BaeLogger("bae.ReleaseUnpin")
  * is under way, and why the last one failed. Its files leave this phone; the release stays in the cloud.
  */
 class ReleaseUnpin(
-    private val appHandle: AppHandleInterface,
+    private val appHandle: OpenLibraryHandle,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
 ) {
@@ -76,7 +76,7 @@ class ReleaseUnpin(
         scope.launch {
             try {
                 performBridgeAction(logger, "unpin release $releaseId", errors, { error = it }) {
-                    if (stopAsking) appHandle.setAskBeforeUnpinning(false)
+                    if (stopAsking) appHandle.settingsArea.setAskBeforeUnpinning(false)
                     appHandle.unpinReleases(listOf(releaseId))
                 }
             } finally {

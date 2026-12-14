@@ -1,5 +1,6 @@
 package fm.bae.app.session
 
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.data.CastStore
 import fm.bae.app.data.ConfigStore
 import fm.bae.app.data.DownloadStore
@@ -9,10 +10,9 @@ import fm.bae.app.data.SyncStatusStore
 import fm.bae.screensubscription.StartedSubscription
 import fm.bae.screensubscription.pulled
 import fm.bae.screensubscription.start
-import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDownloadCounts
-import uniffi.bae_bridge.BridgeRecordedStorage
+import uniffi.bae_bridge_settings.BridgeConfig
+import uniffi.bae_bridge_settings.BridgeRecordedStorage
 
 /**
  * The subscriptions an open library's stores are made with the first values of: the settings, the recorded
@@ -37,10 +37,18 @@ class SessionStartSubscriptions(
 
     companion object {
         /** Subscribe on [handle] and wait for each first value. A first read that fails throws its failure. */
-        suspend fun start(handle: AppHandleInterface) =
+        suspend fun start(handle: OpenLibraryHandle) =
             SessionStartSubscriptions(
-                config = handle.subscribeConfig().let { pulled(it::next, it::cancel) }.start(),
-                recordedStorage = handle.subscribeRecordedStorage().let { pulled(it::next, it::cancel) }.start(),
+                config =
+                    handle.settingsArea
+                        .subscribeConfig()
+                        .let { pulled(it::next, it::cancel) }
+                        .start(),
+                recordedStorage =
+                    handle.settingsArea
+                        .subscribeRecordedStorage()
+                        .let { pulled(it::next, it::cancel) }
+                        .start(),
                 downloadCounts = handle.subscribeDownloadCounts().let { pulled(it::next, it::cancel) }.start(),
                 unmeteredOnly = handle.subscribeUnmeteredOnly().let { pulled(it::next, it::cancel) }.start(),
             )

@@ -1,7 +1,7 @@
 package fm.bae.app.ui.settings
 
 import fm.bae.app.R
-import uniffi.bae_bridge.BridgeOperationRejection
+import uniffi.bae_bridge_settings.BridgeOperationRejection
 
 /** Why the library refused a change this device asked for, as a sentence. */
 internal fun BridgeOperationRejection.labelRes(): Int =

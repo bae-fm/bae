@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.ui.components.AndroidStorageUsage
 import fm.bae.app.ui.components.StorageUsageSegment
 import org.junit.Test
-import uniffi.bae_bridge.BridgeStorageKind
+import uniffi.bae_bridge_settings.BridgeStorageKind
 
 /** The component shots of `AndroidStorageUsage`, one for each row of its preview. */
 class AndroidStorageUsageShots : BaeBoardShot() {

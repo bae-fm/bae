@@ -10,6 +10,7 @@ members = [
     "bae-bridge-playlists",
     "bae-bridge-albums",
     "bae-bridge-search",
+    "bae-bridge-settings",
     "bae-bridge-shared",
     "bae-catalogs",
     "bae-cast",
@@ -122,6 +123,7 @@ bae-bridge-people = { path = "bae-bridge-people" }
 bae-bridge-playlists = { path = "bae-bridge-playlists" }
 bae-bridge-albums = { path = "bae-bridge-albums" }
 bae-bridge-search = { path = "bae-bridge-search" }
+bae-bridge-settings = { path = "bae-bridge-settings" }
 bae-bridge-shared = { path = "bae-bridge-shared" }
 bae-desktop-cfg = { path = "bae-desktop-cfg" }
 bae-fragments-build = { path = "bae-fragments-build" }

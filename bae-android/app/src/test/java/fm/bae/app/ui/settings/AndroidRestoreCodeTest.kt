@@ -24,8 +24,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeAddDevice
-import uniffi.bae_bridge.BridgeRestoreCodeShare
+import uniffi.bae_bridge_settings.BridgeAddDevice
+import uniffi.bae_bridge_settings.BridgeRestoreCodeShare
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 

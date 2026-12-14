@@ -1,17 +1,14 @@
 use crate::AppServices;
 use bae_bridge_albums::{AlbumsServices, BridgeAlbums};
 use bae_bridge_people::{BridgePeople, PeopleServices};
+use bae_bridge_settings::{BridgeSettings, SettingsServices};
 use bae_playback::QueueEntryId;
 use std::sync::PoisonError;
 use tracing::info;
 
-#[cfg(desktop)]
-use crate::types::BridgeDiscogsSaveOutcome;
-#[cfg(desktop)]
-use crate::types::BridgeServerStatus;
 use crate::types::{
     BridgeList, BridgePagedList, BridgeReleaseSummary, BridgeRepeatMode, BridgeSaveSyncConfig,
-    BridgeStorageFilter, BridgeStoreKeyState, BridgeUploadReleasesOutcome,
+    BridgeStorageFilter, BridgeUploadReleasesOutcome,
 };
 use bae_bridge_shared::{BridgeError, BridgeGallerySource, BridgePreviewTarget};
 
@@ -20,6 +17,7 @@ pub struct AppHandle {
     services: AppServices,
     albums: std::sync::Arc<AlbumsServices>,
     people: std::sync::Arc<PeopleServices>,
+    settings: std::sync::Arc<SettingsServices>,
     /// The open library the interfaces read.
     library: bae_app_base::OpenLibrary,
     /// The composition root's open library, which the handle closes or
@@ -37,11 +35,8 @@ pub struct AppHandle {
 
 mod base;
 mod cloud_operations;
-mod configuration;
 #[cfg(any(feature = "cast", desktop))]
 mod desktop;
-#[cfg(desktop)]
-mod desktop_services;
 mod fast_values;
 #[cfg(desktop)]
 mod import_list;
@@ -55,7 +50,6 @@ mod queue_projection;
 #[cfg(desktop)]
 mod release_grouping;
 pub(crate) mod root;
-mod service_status;
 mod subscriptions;
 mod sync_status;
 
@@ -289,6 +283,7 @@ impl AppHandle {
             services: AppServices::new(library.clone()),
             albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),
             people: std::sync::Arc::new(PeopleServices::new(library.clone())),
+            settings: std::sync::Arc::new(SettingsServices::new(library.clone())),
             library,
             root,
             runtime: bae_bridge_shared::OperationRuntime::new(
@@ -368,6 +363,12 @@ impl AppHandle {
         self.albums.bridge_handle(self.runtime.clone())
     }
 
+    /// The open library's preferences, profile, people and devices, and the
+    /// settings of the services beside it.
+    pub fn settings(&self) -> std::sync::Arc<BridgeSettings> {
+        self.settings.bridge_handle(self.runtime.clone(), &self.root)
+    }
+
     /// The open library's people pages and artist pickers.
     pub fn people(&self) -> std::sync::Arc<BridgePeople> {
         self.people.bridge_handle(self.runtime.clone())
@@ -419,12 +420,17 @@ pub(crate) mod tests;
 #[cfg(test)]
 mod session_tests;
 
-mod personal;
+#[cfg(test)]
+mod config_subscription_tests;
 
-pub use personal::*;
+#[cfg(test)]
+mod device_storage_tests;
 
-mod membership;
-pub use membership::*;
+#[cfg(test)]
+mod personal_tests;
+
+#[cfg(test)]
+mod sort_language_tests;
 
 mod removal;
 pub use removal::*;

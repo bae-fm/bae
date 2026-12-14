@@ -6,8 +6,8 @@ import fm.bae.app.ui.settings.AndroidSettingsLibrary
 import fm.bae.app.ui.settings.SyncRowSummary
 import fm.bae.app.ui.settings.renameLibraryParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeRatingSystem
-import uniffi.bae_bridge.BridgeRatingSystems
+import uniffi.bae_bridge_settings.BridgeRatingSystem
+import uniffi.bae_bridge_settings.BridgeRatingSystems
 
 /** The shots of the ready android.settings.library* boards. */
 class SettingsLibraryShots : BaeBoardShot() {

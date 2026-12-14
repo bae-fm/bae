@@ -16,7 +16,7 @@ import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.enteredNameIsBlank
+import uniffi.bae_bridge_shared.enteredNameIsBlank
 
 private val logger = BaeLogger("bae.NewPlaylistDialog")
 

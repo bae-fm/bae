@@ -30,11 +30,19 @@ public final class SubsonicServer: Sendable, Observable {
 
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            setEnabled: { try await handle.setSubsonicEnabled(enabled: $0) },
-            setPort: { try await handle.setSubsonicPort(port: $0) },
-            setUsername: { try await handle.setSubsonicUsername(username: $0) },
-            setNetwork: { try await handle.setSubsonicNetwork(network: $0) },
-            setPassword: { try await handle.setSubsonicPassword(password: $0) }
+            setEnabled: {
+                try await handle.settings().setSubsonicEnabled(enabled: $0)
+            },
+            setPort: { try await handle.settings().setSubsonicPort(port: $0) },
+            setUsername: {
+                try await handle.settings().setSubsonicUsername(username: $0)
+            },
+            setNetwork: {
+                try await handle.settings().setSubsonicNetwork(network: $0)
+            },
+            setPassword: {
+                try await handle.settings().setSubsonicPassword(password: $0)
+            }
         )
     }
 }

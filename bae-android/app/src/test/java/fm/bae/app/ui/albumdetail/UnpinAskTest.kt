@@ -11,6 +11,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakeSettings
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -123,15 +124,19 @@ class UnpinAskTest {
         override fun display(outcome: BridgePlayOutcome): DisplayError? = null
     }
 
-    private class RecordingHandle : FakeAppHandle() {
-        val calls = mutableListOf<String>()
-
-        override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
-            calls.add("ask $enabled")
-        }
-
+    private class RecordingHandle(
+        val calls: MutableList<String> = mutableListOf(),
+    ) : FakeAppHandle(settings = RecordingSettings(calls)) {
         override suspend fun unpinReleases(releaseIds: List<String>) {
             calls.add("unpin ${releaseIds.joinToString()}")
+        }
+    }
+
+    private class RecordingSettings(
+        private val calls: MutableList<String>,
+    ) : FakeSettings() {
+        override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
+            calls.add("ask $enabled")
         }
     }
 }

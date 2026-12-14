@@ -6,8 +6,8 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.LiveValue
-import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDeviceStorageSubscription
+import fm.bae.app.playback.FakeSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,7 +20,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
-import uniffi.bae_bridge.DeviceStorageSubscription
+import uniffi.bae_bridge_settings.DeviceStorageSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -42,8 +42,8 @@ class DeviceStorageModelTest {
 
     @Test
     fun nothingIsKnownBeforeTheFirstMeasurement() {
-        val handle = StorageHandle()
-        val model = DeviceStorageModel(handle, TestErrorDisplays, scope)
+        val settings = StorageSettings()
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
 
         model.watch()
         shadowOf(Looper.getMainLooper()).idle()
@@ -53,25 +53,25 @@ class DeviceStorageModelTest {
 
     @Test
     fun eachMeasurementReplacesTheLast() {
-        val handle = StorageHandle()
-        val model = DeviceStorageModel(handle, TestErrorDisplays, scope)
+        val settings = StorageSettings()
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
         model.watch()
 
-        handle.subscriptions.last().deliver(BridgeFixtures.deviceStorage())
+        settings.subscriptions.last().deliver(BridgeFixtures.deviceStorage())
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(LiveValue.Current(BridgeFixtures.deviceStorage()), model.read)
 
-        handle.subscriptions.last().deliver(BridgeFixtures.deviceStorage(beforeReset = 540_000_000uL))
+        settings.subscriptions.last().deliver(BridgeFixtures.deviceStorage(beforeReset = 540_000_000uL))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(LiveValue.Current(BridgeFixtures.deviceStorage(beforeReset = 540_000_000uL)), model.read)
     }
 
     @Test
     fun aFailedReadReplacesTheValueAndTheNextMeasurementReplacesTheFailure() {
-        val handle = StorageHandle()
-        val model = DeviceStorageModel(handle, TestErrorDisplays, scope)
+        val settings = StorageSettings()
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
         model.watch()
-        val pulls = handle.subscriptions.last()
+        val pulls = settings.subscriptions.last()
         pulls.deliver(BridgeFixtures.deviceStorage())
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -86,10 +86,10 @@ class DeviceStorageModelTest {
 
     @Test
     fun aCancelledReadLeavesTheValueAsItWas() {
-        val handle = StorageHandle()
-        val model = DeviceStorageModel(handle, TestErrorDisplays, scope)
+        val settings = StorageSettings()
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
         model.watch()
-        val pulls = handle.subscriptions.last()
+        val pulls = settings.subscriptions.last()
         pulls.deliver(BridgeFixtures.deviceStorage())
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -101,10 +101,10 @@ class DeviceStorageModelTest {
 
     @Test
     fun stoppingEndsTheSubscription() {
-        val handle = StorageHandle()
-        val model = DeviceStorageModel(handle, TestErrorDisplays, scope)
+        val settings = StorageSettings()
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
         model.watch()
-        val pulls = handle.subscriptions.last()
+        val pulls = settings.subscriptions.last()
 
         model.stop()
         shadowOf(Looper.getMainLooper()).idle()
@@ -125,7 +125,7 @@ class DeviceStorageModelTest {
         override fun display(outcome: BridgePlayOutcome): DisplayError? = null
     }
 
-    private class StorageHandle : FakeAppHandle() {
+    private class StorageSettings : FakeSettings() {
         val subscriptions = mutableListOf<FakeDeviceStorageSubscription>()
 
         override fun subscribeDeviceStorage(): DeviceStorageSubscription = FakeDeviceStorageSubscription().also(subscriptions::add)

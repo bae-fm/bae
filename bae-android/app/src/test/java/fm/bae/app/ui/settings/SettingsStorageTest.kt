@@ -27,6 +27,7 @@ import fm.bae.app.formatFileSize
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDeviceStorageSubscription
+import fm.bae.app.playback.FakeSettings
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.navigation.LibraryDestination
@@ -36,10 +37,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCacheLimitChoice
-import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.DeviceStorageSubscription
+import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.DeviceStorageSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 
@@ -231,7 +232,7 @@ class SettingsStorageTest {
         }
 
         compose.onNodeWithText("Clear cache").assertDoesNotExist()
-        handle.subscription.deliver(BridgeFixtures.deviceStorage(beforeReset = 540_000_000uL))
+        handle.storage.subscription.deliver(BridgeFixtures.deviceStorage(beforeReset = 540_000_000uL))
         compose.waitForIdle()
 
         compose.onNodeWithText("Clear cache").performScrollTo().performClick()
@@ -244,7 +245,7 @@ class SettingsStorageTest {
 
         assertEquals(
             listOf("clearCache", "setAskBeforeUnpinning(false)", "setCacheLimit(GB5)", "deleteDataFromBeforeReset"),
-            handle.calls,
+            handle.storage.calls,
         )
         compose.onNode(inDialog("Delete this data?")).assertDoesNotExist()
     }
@@ -261,7 +262,7 @@ class SettingsStorageTest {
             }
         }
 
-        handle.subscription.fail(BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline"))
+        handle.storage.subscription.fail(BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline"))
         compose.waitForIdle()
 
         compose.onNodeWithText("failed").assertExists()
@@ -300,8 +301,17 @@ class SettingsStorageTest {
             about = "Version 0.0-dev",
         )
 
-    /** A handle that records the storage commands in the order they arrive. */
-    private class StorageHandle : FakeAppHandle() {
+    /** A handle whose [StorageSettings] records the storage commands. */
+    private class StorageHandle(
+        val storage: StorageSettings = StorageSettings(),
+    ) : FakeAppHandle(settings = storage) {
+        override fun closeLibrary(closing: BridgeLibraryClosing?) = Unit
+
+        override fun close() = Unit
+    }
+
+    /** Settings that record the storage commands in the order they arrive. */
+    private class StorageSettings : FakeSettings() {
         val subscription = FakeDeviceStorageSubscription()
         val calls = mutableListOf<String>()
 
@@ -322,9 +332,5 @@ class SettingsStorageTest {
         override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
             calls += "setAskBeforeUnpinning($enabled)"
         }
-
-        override fun closeLibrary(closing: BridgeLibraryClosing?) = Unit
-
-        override fun close() = Unit
     }
 }

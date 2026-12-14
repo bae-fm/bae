@@ -1,4 +1,4 @@
-use super::super::*;
+use super::*;
 
 /// A format a save preset saves as: core's `SaveFormat`. A preset's codec is
 /// one format at its own settings.

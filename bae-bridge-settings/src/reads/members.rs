@@ -55,7 +55,7 @@ coven::fragment!(
 );
 
 // A person's profile as the people screens show it, with the version of their
-// avatar, which an app caches the image `AppHandle::avatar` reads under; it
+// avatar, which an app caches the image `BridgeSettings::avatar` reads under; it
 // moves whenever the avatar's bytes do, and when an avatar this device couldn't
 // read becomes readable. `initials` are the letters an avatar draws while the
 // person has no picture.

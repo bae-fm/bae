@@ -98,7 +98,7 @@ py_binary(
 # The generator's crate roots: the folder of each component of the library,
 # where it reads that component's uniffi.toml. Each root is relative to the
 # config's own folder, so the config's bytes are the same in every checkout.
-CRATE_ROOTS = "up=$$(echo $(@D) | sed 's|[^/][^/]*|..|g') && printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\nbae_bridge_shared = \"%s/bae-bridge-shared\"\\nbae_bridge_editing = \"%s/bae-bridge-editing\"\\nbae_bridge_people = \"%s/bae-bridge-people\"\\nbae_bridge_playlists = \"%s/bae-bridge-playlists\"\\nbae_bridge_search = \"%s/bae-bridge-search\"\\nbae_bridge_albums = \"%s/bae-bridge-albums\"\\n' $$up $$up $$up $$up $$up $$up $$up >> $@"
+CRATE_ROOTS = "up=$$(echo $(@D) | sed 's|[^/][^/]*|..|g') && printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\nbae_bridge_shared = \"%s/bae-bridge-shared\"\\nbae_bridge_editing = \"%s/bae-bridge-editing\"\\nbae_bridge_people = \"%s/bae-bridge-people\"\\nbae_bridge_playlists = \"%s/bae-bridge-playlists\"\\nbae_bridge_search = \"%s/bae-bridge-search\"\\nbae_bridge_albums = \"%s/bae-bridge-albums\"\\nbae_bridge_settings = \"%s/bae-bridge-settings\"\\n' $$up $$up $$up $$up $$up $$up $$up $$up >> $@"
 
 [
     genrule(
@@ -133,6 +133,7 @@ COMPONENTS = [
     "bae_bridge_playlists",
     "bae_bridge_albums",
     "bae_bridge_search",
+    "bae_bridge_settings",
 ]
 
 # Puts the committed module map, which lists every component's header, in the
@@ -160,6 +161,7 @@ genrule(
         "//bae-bridge-playlists:uniffi.toml",
         "//bae-bridge-albums:uniffi.toml",
         "//bae-bridge-search:uniffi.toml",
+        "//bae-bridge-settings:uniffi.toml",
         "//bae-bridge:bae_bridgeFFI.modulemap",
     ],
     outs = [
@@ -170,6 +172,7 @@ genrule(
         "bae_bridge_playlists.swift",
         "bae_bridge_albums.swift",
         "bae_bridge_search.swift",
+        "bae_bridge_settings.swift",
         "bae_bridgeFFI.h",
         "bae_bridge_sharedFFI.h",
         "bae_bridge_editingFFI.h",
@@ -177,6 +180,7 @@ genrule(
         "bae_bridge_playlistsFFI.h",
         "bae_bridge_albumsFFI.h",
         "bae_bridge_searchFFI.h",
+        "bae_bridge_settingsFFI.h",
         "bae_bridgeFFI.modulemap",
     ],
     cmd = GENERATE.format(
@@ -212,6 +216,7 @@ genrule(
         "//bae-bridge-playlists:uniffi.toml",
         "//bae-bridge-albums:uniffi.toml",
         "//bae-bridge-search:uniffi.toml",
+        "//bae-bridge-settings:uniffi.toml",
         "//bae-bridge:bae_bridgeFFI.modulemap",
     ],
     outs = [
@@ -222,6 +227,7 @@ genrule(
         "ios/bae_bridge_playlists.swift",
         "ios/bae_bridge_albums.swift",
         "ios/bae_bridge_search.swift",
+        "ios/bae_bridge_settings.swift",
         "ios/bae_bridgeFFI.h",
         "ios/bae_bridge_sharedFFI.h",
         "ios/bae_bridge_editingFFI.h",
@@ -229,6 +235,7 @@ genrule(
         "ios/bae_bridge_playlistsFFI.h",
         "ios/bae_bridge_albumsFFI.h",
         "ios/bae_bridge_searchFFI.h",
+        "ios/bae_bridge_settingsFFI.h",
         "ios/bae_bridgeFFI.modulemap",
     ],
     cmd = GENERATE.format(
@@ -254,6 +261,7 @@ genrule(
         "//bae-bridge-playlists:uniffi.toml",
         "//bae-bridge-albums:uniffi.toml",
         "//bae-bridge-search:uniffi.toml",
+        "//bae-bridge-settings:uniffi.toml",
     ],
     outs = [
         "kotlin/uniffi/bae_bridge/bae_bridge.kt",
@@ -263,6 +271,7 @@ genrule(
         "kotlin/uniffi/bae_bridge_playlists/bae_bridge_playlists.kt",
         "kotlin/uniffi/bae_bridge_albums/bae_bridge_albums.kt",
         "kotlin/uniffi/bae_bridge_search/bae_bridge_search.kt",
+        "kotlin/uniffi/bae_bridge_settings/bae_bridge_settings.kt",
     ],
     cmd = GENERATE.format(
         config = ":kotlin_generator_config",
@@ -287,6 +296,7 @@ genrule(
         "//bae-bridge-playlists:uniffi.toml",
         "//bae-bridge-albums:uniffi.toml",
         "//bae-bridge-search:uniffi.toml",
+        "//bae-bridge-settings:uniffi.toml",
     ],
     outs = [
         "phone-host-kotlin/uniffi/bae_bridge/bae_bridge.kt",
@@ -296,6 +306,7 @@ genrule(
         "phone-host-kotlin/uniffi/bae_bridge_playlists/bae_bridge_playlists.kt",
         "phone-host-kotlin/uniffi/bae_bridge_albums/bae_bridge_albums.kt",
         "phone-host-kotlin/uniffi/bae_bridge_search/bae_bridge_search.kt",
+        "phone-host-kotlin/uniffi/bae_bridge_settings/bae_bridge_settings.kt",
     ],
     cmd = GENERATE.format(
         config = ":kotlin_generator_config",

@@ -9,9 +9,9 @@ import fm.bae.app.ui.settings.inviteCodeParts
 import fm.bae.app.ui.settings.inviteFormParts
 import fm.bae.app.ui.settings.joinRequestParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeInviteProgress
-import uniffi.bae_bridge.BridgeInviteShown
+import uniffi.bae_bridge_settings.BridgeInvite
+import uniffi.bae_bridge_settings.BridgeInviteProgress
+import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The shots of the ready android.settings.invite.* boards: inviting a person, from the People and devices page. */

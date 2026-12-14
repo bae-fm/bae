@@ -18,9 +18,9 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.navigation.PeoplePage
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgeLibraryMember
-import uniffi.bae_bridge.BridgeMembersView
+import uniffi.bae_bridge_settings.BridgeAdminChangePlace
+import uniffi.bae_bridge_settings.BridgeLibraryMember
+import uniffi.bae_bridge_settings.BridgeMembersView
 
 // The pages of People and devices as the screen shows them once it has read the people.
 
@@ -163,13 +163,13 @@ internal fun pageTitle(
 internal fun youActions(session: OpenLibrary): YouActions =
     YouActions(
         errors = session.errors,
-        rename = { name -> session.appHandle.renameProfile(name) },
+        rename = { name -> session.appHandle.settingsArea.renameProfile(name) },
         setAvatar = { bytes ->
-            session.messages.performAndWait("set the avatar") { session.appHandle.setAvatar(bytes) }
+            session.messages.performAndWait("set the avatar") { session.appHandle.settingsArea.setAvatar(bytes) }
         },
         show = session.messages::show,
         setHistory = { chosen ->
-            session.messages.perform("set history sharing to $chosen") { session.appHandle.setHistorySharing(chosen) }
+            session.messages.perform("set history sharing to $chosen") { session.appHandle.settingsArea.setHistorySharing(chosen) }
         },
     )
 
@@ -181,6 +181,6 @@ internal fun inviteCallbacks(
     InviteCallbacks(
         onOpen = dialogs::open,
         onDismissRefused = { refused ->
-            model.perform("dismiss a refused invite") { session.appHandle.dismissRefusedInvite(refused.operation) }
+            model.perform("dismiss a refused invite") { session.appHandle.settingsArea.dismissRefusedInvite(refused.operation) }
         },
     )

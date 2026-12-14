@@ -54,13 +54,17 @@ class SettingsRead<Value>(
 @Composable
 internal fun rememberLibraryNameRead(session: OpenLibrary) =
     rememberSettingsRead(session, "the library's name") {
-        session.appHandle.subscribeLibraryName().let { pulled(it::next, it::cancel) }
+        session.appHandle.settingsArea
+            .subscribeLibraryName()
+            .let { pulled(it::next, it::cancel) }
     }
 
 @Composable
 internal fun rememberRatingSystemsRead(session: OpenLibrary) =
     rememberSettingsRead(session, "the library's rating systems") {
-        session.appHandle.subscribeRatingSystems().let { pulled(it::next, it::cancel) }
+        session.appHandle.settingsArea
+            .subscribeRatingSystems()
+            .let { pulled(it::next, it::cancel) }
     }
 
 @Composable

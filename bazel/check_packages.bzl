@@ -54,6 +54,7 @@ PACKAGES = {
     "bae-bridge-people": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-playlists": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-search": ["any", "bazel", "cargo", "rs", "toml"],
+    "bae-bridge-settings": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-shared": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-cast": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-catalogs": ["any", "bazel", "cargo", "json", "rs", "toml"],

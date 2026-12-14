@@ -11,7 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeFormerDevice
+import uniffi.bae_bridge_settings.BridgeFormerDevice
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 
 @RunWith(BaeRobolectricTestRunner::class)

@@ -14,8 +14,8 @@ import fm.bae.app.ui.settings.AndroidSettingsPlayback
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_settings.BridgeLoudness
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 

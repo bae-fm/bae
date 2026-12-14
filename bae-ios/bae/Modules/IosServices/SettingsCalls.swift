@@ -53,9 +53,9 @@ public final class SettingsCalls: Sendable, Observable {
 
     convenience init(handle: AppHandle) {
         self.init(
-            libraryName: { PulledValues(handle.subscribeLibraryName()) },
-            ratingSystems: { PulledValues(handle.subscribeRatingSystems()) },
-            setRatingSystem: { try await handle.setRatingSystem(items: $0, system: $1) },
+            libraryName: { PulledValues(handle.settings().subscribeLibraryName()) },
+            ratingSystems: { PulledValues(handle.settings().subscribeRatingSystems()) },
+            setRatingSystem: { try await handle.settings().setRatingSystem(items: $0, system: $1) },
             unmeteredOnly: { PulledValues(handle.subscribeUnmeteredOnly()) },
             setUnmeteredOnly: { try await handle.setUnmeteredOnly(unmeteredOnly: $0) },
             downloadCounts: { PulledValues(handle.subscribeDownloadCounts()) },

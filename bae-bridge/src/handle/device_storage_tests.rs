@@ -1,7 +1,7 @@
 //! What this device keeps, as the app pulls it.
 
-use super::super::tests::pull_until;
-use crate::types::{BridgeCacheLimitChoice, BridgeStorageKind};
+use super::tests::pull_until;
+use bae_bridge_settings::{BridgeCacheLimitChoice, BridgeStorageKind};
 
 /// A new library holds only its own files, offers every choice for how much
 /// audio to keep and starts at 20 GB; Keep up to follows its setter, and
@@ -9,8 +9,8 @@ use crate::types::{BridgeCacheLimitChoice, BridgeStorageKind};
 /// nothing to remove.
 #[test]
 fn the_storage_follows_keep_up_to_and_its_commands_answer() {
-    let handle = super::super::tests::fresh_bridge_handle();
-    let values = handle.handle().subscribe_device_storage();
+    let handle = super::tests::fresh_bridge_handle();
+    let values = handle.handle().settings().subscribe_device_storage();
 
     let first = pull_until(handle.handle(), || values.clone().next(), |_| true);
     assert_eq!(
@@ -29,7 +29,9 @@ fn the_storage_follows_keep_up_to_and_its_commands_answer() {
     );
 
     let runtime = &handle.handle().runtime;
-    runtime.block_on(handle.handle().clone().set_cache_limit(BridgeCacheLimitChoice::Gb5)).unwrap();
+    runtime
+        .block_on(handle.handle().settings().set_cache_limit(BridgeCacheLimitChoice::Gb5))
+        .unwrap();
     let changed = pull_until(
         handle.handle(),
         || values.clone().next(),
@@ -37,8 +39,8 @@ fn the_storage_follows_keep_up_to_and_its_commands_answer() {
     );
     assert_eq!(changed.cache_limit.bytes, 5_000_000_000);
 
-    runtime.block_on(handle.handle().clone().clear_cache()).unwrap();
-    runtime.block_on(handle.handle().clone().delete_data_from_before_reset()).unwrap();
+    runtime.block_on(handle.handle().settings().clear_cache()).unwrap();
+    runtime.block_on(handle.handle().settings().delete_data_from_before_reset()).unwrap();
 
     runtime.block_on(values.clone().cancel()).unwrap();
     assert!(matches!(

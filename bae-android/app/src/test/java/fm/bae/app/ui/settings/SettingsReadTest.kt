@@ -5,8 +5,8 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.LiveValue
-import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeLibraryNameSubscription
+import fm.bae.app.playback.FakeSettings
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +19,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
-import uniffi.bae_bridge.LibraryNameSubscription
+import uniffi.bae_bridge_settings.LibraryNameSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -47,11 +47,11 @@ class SettingsReadTest {
 
     @Test
     fun aFailedNameSubscriptionIsAFailureAndRetrySubscribesAgain() {
-        val handle = SettingsHandle()
-        val read = libraryNameRead(handle)
+        val settings = NameSettings()
+        val read = libraryNameRead(settings)
 
         read.watch()
-        handle.names
+        settings.names
             .last()
             .pulls
             .fail(offline())
@@ -59,21 +59,21 @@ class SettingsReadTest {
         assertEquals(LiveValue.Failed(DisplayError("couldn't reach the cloud")), read.state)
 
         read.watch()
-        handle.names
+        settings.names
             .last()
             .pulls
             .deliver("Household")
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(LiveValue.Current("Household"), read.state)
-        assertEquals(2, handle.names.size)
+        assertEquals(2, settings.names.size)
     }
 
     @Test
     fun aReplacedNameSubscriptionCannotOverwriteItsReplacement() {
-        val handle = SettingsHandle()
-        val read = libraryNameRead(handle)
+        val settings = NameSettings()
+        val read = libraryNameRead(settings)
         read.watch()
-        val replaced = handle.names.last().pulls
+        val replaced = settings.names.last().pulls
         read.watch()
 
         replaced.fail(offline())
@@ -84,16 +84,16 @@ class SettingsReadTest {
 
     @Test
     fun aCancelledNameSubscriptionLeavesTheNameAsItWas() {
-        val handle = SettingsHandle()
-        val read = libraryNameRead(handle)
+        val settings = NameSettings()
+        val read = libraryNameRead(settings)
         read.watch()
-        handle.names
+        settings.names
             .last()
             .pulls
             .deliver("Household")
         shadowOf(Looper.getMainLooper()).idle()
 
-        handle.names
+        settings.names
             .last()
             .pulls
             .fail(BridgeException.Cancelled())
@@ -102,9 +102,9 @@ class SettingsReadTest {
         assertEquals(LiveValue.Current("Household"), read.state)
     }
 
-    private fun libraryNameRead(handle: SettingsHandle) =
+    private fun libraryNameRead(settings: NameSettings) =
         SettingsRead("the library's name", TestErrorDisplays, scope) {
-            handle.subscribeLibraryName().let { pulled(it::next, it::cancel) }
+            settings.subscribeLibraryName().let { pulled(it::next, it::cancel) }
         }
 
     private fun offline() = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
@@ -121,7 +121,7 @@ class SettingsReadTest {
         override fun display(outcome: BridgePlayOutcome): DisplayError? = null
     }
 
-    private class SettingsHandle : FakeAppHandle() {
+    private class NameSettings : FakeSettings() {
         val names = mutableListOf<FakeLibraryNameSubscription>()
 
         override fun subscribeLibraryName(): LibraryNameSubscription = FakeLibraryNameSubscription().also(names::add)

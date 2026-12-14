@@ -624,7 +624,7 @@ fn reopening_a_library_released_on_its_runtime_waits_for_its_close() {
     let app = opened.open(false).unwrap();
     let id = opened.library_id();
     drop(opened);
-    let services = app.services.clone();
+    let settings = app.settings.clone();
 
     let runtime = app.runtime.clone();
     runtime
@@ -633,7 +633,7 @@ fn reopening_a_library_released_on_its_runtime_waits_for_its_close() {
     let opening = crate::BridgeLibraryOpening::new(host.clone());
     let reopened = crate::init_app(id, false, host, opening).expect("the library opens again");
 
-    let read = caller.block_on(services.library_name());
+    let read = caller.block_on(settings.library_name());
     assert!(
         matches!(
             &read,

@@ -28,13 +28,13 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NARROW_DIALOG_WIDTH
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeActiveDevice
-import uniffi.bae_bridge.BridgeDeviceCutOff
-import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeMember
-import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgeProviderSignOut
-import uniffi.bae_bridge.bridgeProviderSignOutKey
+import uniffi.bae_bridge_settings.BridgeActiveDevice
+import uniffi.bae_bridge_settings.BridgeDeviceCutOff
+import uniffi.bae_bridge_settings.BridgeInvite
+import uniffi.bae_bridge_settings.BridgeMember
+import uniffi.bae_bridge_settings.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeProviderSignOut
+import uniffi.bae_bridge_settings.bridgeProviderSignOutKey
 
 /** A removal waiting on the person's confirmation. */
 sealed interface PendingRemoval {
@@ -98,7 +98,7 @@ internal fun MembersDialogsShown(
 ) {
     InviteDialogsShown(session, model, dialogs)
     if (dialogs.addingDevice) {
-        AddDeviceDialog(appHandle = session.appHandle, onDismiss = { dialogs.addingDevice = false })
+        AddDeviceDialog(settings = session.appHandle.settingsArea, onDismiss = { dialogs.addingDevice = false })
     }
     dialogs.pendingRemoval?.let { removal ->
         RemovalConfirmDialog(
@@ -204,12 +204,12 @@ private fun remove(
 ) {
     when (removal) {
         is PendingRemoval.Person -> {
-            model.perform("remove a person") { session.appHandle.removeMember(removal.member.id) }
+            model.perform("remove a person") { session.appHandle.settingsArea.removeMember(removal.member.id) }
         }
 
         is PendingRemoval.Device -> {
             model.perform("remove a device") {
-                val removed = session.appHandle.removeDevice(removal.device.id)
+                val removed = session.appHandle.settingsArea.removeDevice(removal.device.id)
                 dialogs.signOut = removed.instruction?.let { CutOffStep(removal.device.id, it, removed.offersCutOff) }
             }
         }
@@ -224,7 +224,7 @@ private fun confirmCutOff(
     device: ULong,
 ) {
     model.perform("confirm a device cut off") {
-        val outcome = session.appHandle.confirmDeviceCutOff(device)
+        val outcome = session.appHandle.settingsArea.confirmDeviceCutOff(device)
         when (outcome) {
             BridgeDeviceCutOff.CONFIRMED -> {}
 
@@ -329,8 +329,8 @@ private fun JoinRequestDialog(
     JoinRequestDialogContent(
         name = info.name,
         confirmation = info.confirmation,
-        onApprove = { model.perform("approve a join request") { session.appHandle.approveJoinRequest(request) } },
-        onDecline = { model.perform("decline a join request") { session.appHandle.declineJoinRequest(request) } },
+        onApprove = { model.perform("approve a join request") { session.appHandle.settingsArea.approveJoinRequest(request) } },
+        onDecline = { model.perform("decline a join request") { session.appHandle.settingsArea.declineJoinRequest(request) } },
         onClose = onClose,
         modifier = Modifier.countsLayout("JoinRequestDialog"),
     )

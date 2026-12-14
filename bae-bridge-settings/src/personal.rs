@@ -1,8 +1,12 @@
-use super::*;
-use crate::types::*;
+//! This person's profile and ratings, and the library's name, languages and
+//! rating systems.
+
 use bae_bridge_shared::BridgeStars;
 
-forward! { AppHandle: async this => {
+use crate::types::*;
+use crate::BridgeSettings;
+
+forward! { BridgeSettings: async this => {
     fn rename_profile(name: String) -> () { Ok(this.services.rename_profile(&name).await?) }
     fn set_history_sharing(sharing: BridgeHistorySharing) -> () { Ok(this.services.set_history_sharing(sharing.into_core()).await?) }
     fn set_avatar(bytes: Option<Vec<u8>>) -> () { Ok(this.services.set_avatar(bytes).await?) }
@@ -17,15 +21,8 @@ forward! { AppHandle: async this => {
     fn library_name() -> String { Ok(this.services.library_name().await?) }
 } }
 
-/// Whether a name typed for a library, profile or playlist is blank, which
-/// core refuses.
 #[uniffi::export]
-pub fn entered_name_is_blank(text: String) -> bool {
-    bae_store::EnteredName::parse(&text).is_err()
-}
-
-#[uniffi::export]
-impl AppHandle {
+impl BridgeSettings {
     /// How the library shows ratings, now and after each change.
     pub fn subscribe_rating_systems(&self) -> std::sync::Arc<crate::RatingSystemsSubscription> {
         crate::screens::rating_systems(
@@ -39,7 +36,3 @@ impl AppHandle {
         crate::screens::library_name(self.services.subscribe_library_name(), self.runtime.clone())
     }
 }
-
-#[cfg(test)]
-#[path = "personal_tests.rs"]
-mod tests;

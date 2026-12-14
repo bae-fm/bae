@@ -243,6 +243,7 @@ EXTRA = {
 exports_files(["uniffi.toml"])
 """,
     "bae-bridge-albums": 'exports_files(["uniffi.toml"])',
+    "bae-bridge-settings": 'exports_files(["uniffi.toml"])',
     "bae-bridge-shared": """
 exports_files(["uniffi.toml"])
 """,

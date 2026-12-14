@@ -8,7 +8,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.settings.S3KeyReplacement
 import fm.bae.app.ui.settings.StorageSection
 import org.junit.Test
-import uniffi.bae_bridge.BridgeMemberAccess
+import uniffi.bae_bridge_settings.BridgeMemberAccess
 
 /** The component shots of `AndroidCloudHome`, one for each row of its preview. */
 class AndroidCloudHomeShots : BaeBoardShot() {

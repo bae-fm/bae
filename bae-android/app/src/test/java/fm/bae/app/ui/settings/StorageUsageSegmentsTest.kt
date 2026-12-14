@@ -8,7 +8,7 @@ import fm.bae.app.ui.components.storageUsageSegments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgeStorageKind
+import uniffi.bae_bridge_settings.BridgeStorageKind
 
 /** The usage bar's segments follow core's parts: their order, their share of the total, and a colour for each kind. */
 class StorageUsageSegmentsTest {

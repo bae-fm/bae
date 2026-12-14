@@ -95,8 +95,8 @@ internal fun testSession(
  * fresh stores takes them.
  */
 internal fun testStartSubscriptions(handle: FakeAppHandle): SessionStartSubscriptions {
-    handle.config.deliver(BridgeFixtures.config())
-    handle.recordedStorage.deliver(BridgeFixtures.recordedStorage())
+    handle.settings.config.deliver(BridgeFixtures.config())
+    handle.settings.recordedStorage.deliver(BridgeFixtures.recordedStorage())
     handle.downloadCounts.pulls.deliver(BridgeFixtures.downloadCounts())
     handle.unmeteredOnly.pulls.deliver(false)
     return runBlocking { SessionStartSubscriptions.start(handle) }

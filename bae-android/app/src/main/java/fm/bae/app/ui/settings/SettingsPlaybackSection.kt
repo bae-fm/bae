@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.R
 import fm.bae.app.RestorePlaybackPref
 import fm.bae.app.currentLocale
@@ -43,9 +42,10 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgeLoudness
+import uniffi.bae_bridge_settings.BridgeConfig
+import uniffi.bae_bridge_settings.BridgeLoudness
+import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 
@@ -96,9 +96,9 @@ internal fun SettingsPlaybackSection(
         connecting = { attemptState as? CastStart.Connecting },
         transcodeFormat = config.castTranscodeFormat,
         onBack = onBack,
-        onPauseBetweenSides = { session.update("pause", it, ioDispatcher, OpenLibraryHandle::setPauseBetweenSides) },
-        onCountdown = { session.update("countdown", it, ioDispatcher, OpenLibraryHandle::setSidePauseCountdown) },
-        onLoudness = { session.update("loudness", it, ioDispatcher, OpenLibraryHandle::setLoudness) },
+        onPauseBetweenSides = { session.update("pause", it, ioDispatcher, BridgeSettingsInterface::setPauseBetweenSides) },
+        onCountdown = { session.update("countdown", it, ioDispatcher, BridgeSettingsInterface::setSidePauseCountdown) },
+        onLoudness = { session.update("loudness", it, ioDispatcher, BridgeSettingsInterface::setLoudness) },
         onRestoreOnLaunch = { enabled ->
             restoreOnLaunch = enabled
             RestorePlaybackPref.save(context, enabled)
@@ -125,9 +125,9 @@ private fun <T> OpenLibrary.update(
     setting: String,
     value: T,
     ioDispatcher: CoroutineDispatcher,
-    change: suspend OpenLibraryHandle.(T) -> Unit,
+    change: suspend BridgeSettingsInterface.(T) -> Unit,
 ) {
-    messages.perform("update $setting setting") { withContext(ioDispatcher) { appHandle.change(value) } }
+    messages.perform("update $setting setting") { withContext(ioDispatcher) { appHandle.settingsArea.change(value) } }
 }
 
 /**

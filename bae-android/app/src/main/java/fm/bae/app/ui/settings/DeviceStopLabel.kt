@@ -1,7 +1,7 @@
 package fm.bae.app.ui.settings
 
 import fm.bae.app.R
-import uniffi.bae_bridge.BridgeDeviceStop
+import uniffi.bae_bridge_settings.BridgeDeviceStop
 
 /** Why this device stopped for good, ending a change it asked for before the change was made, as a sentence. */
 internal fun BridgeDeviceStop.labelRes(): Int =

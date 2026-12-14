@@ -24,6 +24,7 @@ import fm.bae.app.data.SyncLine
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.playback.FakeSettings
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.SessionActions
@@ -34,8 +35,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgeRestoreCodeShare
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
+import uniffi.bae_bridge_settings.BridgeRestoreCodeShare
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
@@ -119,9 +120,12 @@ class SyncScreenTest {
     /** A library on S3 storage whose sync shows [shown], over a handle that only makes its restore code. */
     private fun s3Session(shown: BridgeSyncShown): OpenLibrary {
         val handle =
-            object : FakeAppHandle() {
-                override suspend fun generateRestoreCode() = restoreCodeShare
-
+            object : FakeAppHandle(
+                settings =
+                    object : FakeSettings() {
+                        override suspend fun generateRestoreCode() = restoreCodeShare
+                    },
+            ) {
                 override fun closeLibrary(closing: BridgeLibraryClosing?) = Unit
 
                 override fun close() = Unit
@@ -144,9 +148,12 @@ class SyncScreenTest {
     @Test
     fun aFullDiskIsWordedForThePhone() {
         val handle =
-            object : FakeAppHandle() {
-                override suspend fun generateRestoreCode() = restoreCodeShare
-
+            object : FakeAppHandle(
+                settings =
+                    object : FakeSettings() {
+                        override suspend fun generateRestoreCode() = restoreCodeShare
+                    },
+            ) {
                 override fun closeLibrary(closing: BridgeLibraryClosing?) = Unit
 
                 override fun close() = Unit
@@ -229,9 +236,12 @@ class SyncScreenTest {
     fun aNewRestoreCodeIsEnteredFromTheStatus() {
         var restores = 0
         val handle =
-            object : FakeAppHandle() {
-                override suspend fun generateRestoreCode() = restoreCodeShare
-
+            object : FakeAppHandle(
+                settings =
+                    object : FakeSettings() {
+                        override suspend fun generateRestoreCode() = restoreCodeShare
+                    },
+            ) {
                 override fun closeLibrary(closing: BridgeLibraryClosing?) = Unit
 
                 override fun close() = Unit
@@ -291,12 +301,15 @@ class SyncScreenTest {
     fun theSyncPageHoldsTheRestoreCodeItMadeOnce() {
         var made = 0
         val handle =
-            object : FakeAppHandle() {
-                override suspend fun generateRestoreCode(): BridgeRestoreCodeShare {
-                    made += 1
-                    return restoreCodeShare
-                }
-
+            object : FakeAppHandle(
+                settings =
+                    object : FakeSettings() {
+                        override suspend fun generateRestoreCode(): BridgeRestoreCodeShare {
+                            made += 1
+                            return restoreCodeShare
+                        }
+                    },
+            ) {
                 override fun closeLibrary(closing: BridgeLibraryClosing?) = Unit
 
                 override fun close() = Unit

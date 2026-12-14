@@ -43,11 +43,15 @@ public final class DeviceStorageStore {
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
-            subscribe: { PulledValues(handle.subscribeDeviceStorage()) },
-            clearCache: { try await handle.clearCache() },
-            setCacheLimit: { try await handle.setCacheLimit(choice: $0) },
+            subscribe: {
+                PulledValues(handle.settings().subscribeDeviceStorage())
+            },
+            clearCache: { try await handle.settings().clearCache() },
+            setCacheLimit: {
+                try await handle.settings().setCacheLimit(choice: $0)
+            },
             deleteDataFromBeforeReset: {
-                try await handle.deleteDataFromBeforeReset()
+                try await handle.settings().deleteDataFromBeforeReset()
             },
             showError: showError
         )

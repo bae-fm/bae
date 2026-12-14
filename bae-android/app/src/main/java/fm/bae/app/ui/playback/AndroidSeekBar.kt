@@ -120,7 +120,7 @@ fun AndroidSeekBarContainer(
         // The config subscription re-renders the bar.
         onToggleRemaining = {
             perform("update show-remaining-time setting") {
-                session.appHandle.setShowRemainingTime(!showRemaining)
+                session.appHandle.settingsArea.setShowRemainingTime(!showRemaining)
             }
         },
         modifier = modifier.countsLayout("AndroidSeekBarContainer"),

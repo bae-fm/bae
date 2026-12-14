@@ -14,8 +14,8 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeSettingsInterface
 
 private val logger = BaeLogger("bae.DeviceStorageModel")
 
@@ -24,7 +24,7 @@ private val logger = BaeLogger("bae.DeviceStorageModel")
  * failed. Null before the first value; a failure replaces the value, and the next value replaces the failure.
  */
 class DeviceStorageModel(
-    private val appHandle: AppHandleInterface,
+    private val settings: BridgeSettingsInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
 ) {
@@ -38,7 +38,7 @@ class DeviceStorageModel(
         stop()
         subscription =
             ScreenSubscription(
-                appHandle.subscribeDeviceStorage().let { pulled(it::next, it::cancel) },
+                settings.subscribeDeviceStorage().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { read = LiveValue.Current(it) },
                 onError = { error ->
@@ -59,7 +59,7 @@ class DeviceStorageModel(
 @Composable
 internal fun rememberDeviceStorageModel(session: OpenLibrary): DeviceStorageModel {
     val scope = rememberScreenScope()
-    val model = remember(session) { DeviceStorageModel(session.appHandle, session.errors, scope) }
+    val model = remember(session) { DeviceStorageModel(session.appHandle.settingsArea, session.errors, scope) }
     DisposableEffect(model) {
         model.watch()
         onDispose { model.stop() }

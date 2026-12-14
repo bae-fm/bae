@@ -28,7 +28,7 @@ import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeHistorySharing
+import uniffi.bae_bridge_settings.BridgeHistorySharing
 
 private val logger = BaeLogger("bae.PeoplePages")
 

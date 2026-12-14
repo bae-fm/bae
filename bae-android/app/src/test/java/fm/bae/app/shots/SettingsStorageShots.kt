@@ -5,7 +5,7 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.settings.AndroidSettingsStorage
 import fm.bae.app.ui.settings.deleteBeforeResetParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeDeviceStorage
+import uniffi.bae_bridge_settings.BridgeDeviceStorage
 
 /** The shots of the ready android.settings.storage.* boards: what the phone keeps, and what a reset left. */
 class SettingsStorageShots : BaeBoardShot() {

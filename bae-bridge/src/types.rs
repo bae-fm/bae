@@ -1,3 +1,6 @@
+pub(crate) use bae_bridge_settings::BridgeSavePreset;
+#[cfg(desktop)]
+pub(crate) use bae_bridge_shared::BridgePendingWait;
 use bae_bridge_shared::*;
 pub(crate) use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumSearchResult, BridgeArtistSummary,
@@ -22,8 +25,8 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeListedTrack);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeWorkSummary);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeTermLabel);
 uniffi::use_remote_type!(bae_bridge_shared::Url);
+uniffi::use_remote_type!(bae_bridge_settings::BridgeSavePreset);
 
-mod admin_change;
 #[cfg(feature = "cast")]
 mod airplay_code;
 mod configuration;
@@ -32,16 +35,12 @@ mod conversion;
 #[cfg(desktop)]
 mod cover;
 mod cover_image;
-mod device_stop;
-mod device_storage;
 mod events_and_transfers;
 mod generated;
 #[cfg(desktop)]
 mod import;
 mod library_playback;
 mod live_results;
-mod operation_rejection;
-mod pending;
 mod picture;
 mod picture_tiles;
 mod playback_values;
@@ -52,23 +51,18 @@ mod storage;
 mod storage_inspector;
 mod sync_activity;
 
-pub use admin_change::*;
 #[cfg(feature = "cast")]
 pub use airplay_code::*;
 pub use configuration::*;
 #[cfg(desktop)]
 pub use cover::*;
 pub use cover_image::*;
-pub use device_stop::*;
-pub use device_storage::*;
 pub use events_and_transfers::*;
 pub use generated::*;
 #[cfg(desktop)]
 pub use import::*;
 pub use library_playback::*;
 pub use live_results::*;
-pub use operation_rejection::*;
-pub use pending::*;
 pub use picture::*;
 pub use picture_tiles::*;
 pub use playback_values::*;
@@ -92,9 +86,6 @@ mod record_tests;
 
 mod personal;
 pub use personal::*;
-
-mod membership;
-pub use membership::*;
 
 mod bootstrap;
 pub use bootstrap::*;

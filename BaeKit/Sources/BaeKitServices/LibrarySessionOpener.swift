@@ -6,9 +6,7 @@ import OSLog
 private let logger = Logger.bae("LibrarySessionOpener")
 
 public protocol LibrarySessionHandle: AnyObject, Sendable {
-    func getConfig() async throws -> BridgeConfig
-    func getSaving() async throws -> BridgeSaving
-    func getRecordedStorage() async throws -> BridgeRecordedStorage
+    func settings() -> BridgeSettings
     func getUploadsPaused() async throws -> Bool
     func closeLibrary(closing: BridgeLibraryClosing?) throws
 }
@@ -37,8 +35,8 @@ public struct LibrarySessionSeed: Sendable {
         -> Self
     {
         let uploadsPaused = try await handle.getUploadsPaused()
-        let saving = try await handle.getSaving()
-        let recordedStorage = try await handle.getRecordedStorage()
+        let saving = try await handle.settings().getSaving()
+        let recordedStorage = try await handle.settings().getRecordedStorage()
         return Self(
             uploadsPaused: uploadsPaused,
             saving: saving,
@@ -103,7 +101,7 @@ public final class LibrarySessionOpener<
                 do {
                     try Task.checkCancellation()
                     let seed = try await LibrarySessionSeed.read(from: handle)
-                    let config = try await handle.getConfig()
+                    let config = try await handle.settings().getConfig()
                     try Task.checkCancellation()
                     onOutcome(
                         .opened(self.makeService(handle, config, seed))

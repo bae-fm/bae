@@ -157,14 +157,13 @@ extension AddDevicePairing {
     }
 }
 
-/// A handle-less `AppHandle` that keeps the pairing followed and the
-/// subscription it handed out, so a test delivers what the live read would,
+/// A handle-less `AppHandle` whose settings keep the pairing followed and the
+/// subscription they handed out, so a test delivers what the live read would,
 /// and says when the subscription ends.
 private final class PairingHandle: AppHandle, @unchecked Sendable {
-    private let followed =
-        Recorded<(pairing: String, statuses: PairingStatuses)?>(nil)
-    var pairing: String? { followed.value?.pairing }
-    var statuses: PairingStatuses? { followed.value?.statuses }
+    private let pairingSettings = PairingSettings()
+    var pairing: String? { pairingSettings.followed.value?.pairing }
+    var statuses: PairingStatuses? { pairingSettings.followed.value?.statuses }
     var cancelled: Bool { statuses?.cancelled ?? false }
 
     init() {
@@ -173,6 +172,21 @@ private final class PairingHandle: AppHandle, @unchecked Sendable {
 
     required init(unsafeFromHandle handle: UInt64) {
         preconditionFailure("a fake handle has no core object")
+    }
+
+    override func settings() -> BridgeSettings { pairingSettings }
+}
+
+private final class PairingSettings: BridgeSettings, @unchecked Sendable {
+    let followed =
+        Recorded<(pairing: String, statuses: PairingStatuses)?>(nil)
+
+    init() {
+        super.init(noHandle: BridgeSettings.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("a fake has no core object")
     }
 
     override func followAddDevice(

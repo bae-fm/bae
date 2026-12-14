@@ -32,11 +32,13 @@ public final class Discogs: Sendable, Observable {
 
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            saveDiscogsToken: { try await handle.saveDiscogsToken(token: $0) },
-            revalidateDiscogsToken: {
-                try await handle.revalidateDiscogsToken()
+            saveDiscogsToken: {
+                try await handle.settings().saveDiscogsToken(token: $0)
             },
-            getDiscogsToken: { try await handle.getDiscogsToken() }
+            revalidateDiscogsToken: {
+                try await handle.settings().revalidateDiscogsToken()
+            },
+            getDiscogsToken: { try await handle.settings().getDiscogsToken() }
         )
     }
 
