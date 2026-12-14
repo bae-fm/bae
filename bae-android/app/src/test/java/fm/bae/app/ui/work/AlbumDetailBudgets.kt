@@ -5,9 +5,6 @@ package fm.bae.app.ui.work
  * the default. A count that differs from run to run, as playback's do, is the highest seen.
  */
 internal object AlbumDetailBudgets {
-    private const val BOTH_ROW_FORMS_VARY =
-        "both forms of the row run as its menu closes and as its mark changes, once for each playback state that " +
-            "takes a frame of its own"
     private const val CHOICE_THEN_SAVED_RATING =
         "the heart shows the person's choice at once and runs again as the saved rating answers with who hearts " +
             "the album, and once between them when the write returns before that answer"
@@ -19,7 +16,7 @@ internal object AlbumDetailBudgets {
         listOf(
             WorkBudgets.Exception("ArtistYearAndRating", Interaction.HEART_ALBUM, Work.COMPOSITIONS, 3, CHOICE_THEN_SAVED_RATING),
             WorkBudgets.Exception("GalleryThumbnail", Interaction.OPEN_GALLERY, Work.COMPOSITIONS, 4, MEASURED),
-            WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 3, CREDITS_SHEET_TWO_FORMS),
+            WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, CREDITS_SHEET_TWO_FORMS),
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("TrackCreditsSheet", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("GalleryThumbnail", Interaction.PICK_GALLERY_THUMBNAIL, Work.COMPOSITIONS, 2, RING_MOVES),
@@ -33,8 +30,9 @@ internal object AlbumDetailBudgets {
             WorkBudgets.Exception("AndroidAlbumDetailContent", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("Byline", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("ArtistYearAndRating", Interaction.UNHEART_ALBUM, Work.COMPOSITIONS, 3, CHOICE_THEN_SAVED_RATING),
-            WorkBudgets.Exception("AlbumBarActions", Interaction.UNPIN_ALBUM_WITHOUT_ASKING, Work.COMPOSITIONS, 2, UNPIN_THEN_STORAGE),
-            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.UNPIN_ALBUM_WITHOUT_ASKING, Work.COMPOSITIONS, 2, UNPIN_THEN_STORAGE),
+            WorkBudgets.Exception("AlbumBarActions", Interaction.UNPIN_ALBUM, Work.COMPOSITIONS, 2, UNPIN_THEN_STORAGE),
+            WorkBudgets.Exception("AlbumBarActions", Interaction.UNPIN_ALBUM_WITHOUT_ASKING, Work.COMPOSITIONS, 3, UNPIN_THEN_STORAGE),
+            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.UNPIN_ALBUM_WITHOUT_ASKING, Work.COMPOSITIONS, 3, UNPIN_THEN_STORAGE),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
@@ -49,8 +47,6 @@ internal object AlbumDetailBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_TRACK_CREDITS, 36, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_TRACK_MENU, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.PICK_GALLERY_THUMBNAIL, 4, MEASURED),
-            WorkBudgets.FrameException(Interaction.PLAY_ALBUM_NEXT, 4, MEASURED),
-            WorkBudgets.FrameException(Interaction.PLAY_TRACK_NEXT, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.UNHEART_ALBUM, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.UNPIN_ALBUM_WITHOUT_ASKING, 3, MEASURED),
         )

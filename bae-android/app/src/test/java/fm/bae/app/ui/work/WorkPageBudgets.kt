@@ -7,8 +7,8 @@ package fm.bae.app.ui.work
 internal object WorkPageBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
-            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 6, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 6, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
             WorkBudgets.Exception("PersonScreen", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception(
                 "AlbumBarActions",
@@ -59,7 +59,7 @@ internal object WorkPageBudgets {
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, TITLE_SHOWS_ONCE_HEADER_LEAVES),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
-            WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 3, CREDITS_SHEET_TWO_FORMS),
+            WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, CREDITS_SHEET_TWO_FORMS),
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("TrackCreditsSheet", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_WORK_PART, Work.COMPOSITIONS, 2, MEASURED),
@@ -71,7 +71,6 @@ internal object WorkPageBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_ADD_RECORDING_TO_PLAYLIST, 37, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_CREDITS, 36, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_MENU, 2, MEASURED),
-            WorkBudgets.FrameException(Interaction.PLAY_RECORDING_NEXT, 5, MENU_THEN_SNACKBAR),
             WorkBudgets.FrameException(Interaction.QUEUE_RECORDING, 5, MENU_THEN_SNACKBAR),
             WorkBudgets.FrameException(Interaction.SCROLL_WORK, 13, FLING_FRAMES),
         )

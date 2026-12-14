@@ -8,7 +8,7 @@ internal object LibraryMembersBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception("AddDeviceBody", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 2, DIALOG_STATES),
-            WorkBudgets.Exception("AddDeviceDialog", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 3, DIALOG_STATES),
+            WorkBudgets.Exception("AddDeviceDialog", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 2, DIALOG_STATES),
             WorkBudgets.Exception("AddDeviceDialogContent", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 2, DIALOG_STATES),
             WorkBudgets.Exception("AndroidDialog", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 2, DIALOG_STATES),
             WorkBudgets.Exception("AndroidDialogActions", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 2, DIALOG_STATES),
@@ -79,17 +79,16 @@ internal object LibraryMembersBudgets {
             WorkBudgets.Exception("AndroidDialog", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 3, DIALOG_STATES),
             WorkBudgets.Exception("AndroidDialogActions", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 3, DIALOG_STATES),
             WorkBudgets.Exception("AndroidDialogContent", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 3, DIALOG_STATES),
-            WorkBudgets.Exception("AndroidRow", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_STATE),
+            WorkBudgets.Exception("AndroidRow", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
             WorkBudgets.Exception("AndroidTextField", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 2, DIALOG_STATES),
             WorkBudgets.Exception("DialogActionButton", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 6, DIALOG_STATES),
             WorkBudgets.Exception("LoadedPeoplePage", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("RenameProfileDialog", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 4, DIALOG_STATES),
+            WorkBudgets.Exception("RenameProfileDialog", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 3, DIALOG_STATES),
             WorkBudgets.Exception("RenameProfileDialogContent", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 3, DIALOG_STATES),
             WorkBudgets.Exception("YouCard", Interaction.RENAME_PERSON, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("InviteDialogsShown", Interaction.REOPEN_INVITE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("YouCard", Interaction.SET_LISTENING_HISTORY, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidRow", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, PICK_THEN_STORED),
-            WorkBudgets.Exception("AndroidSheet", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 2, TWO_FORMS),
             WorkBudgets.Exception("RatingSystemRow", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, PICK_THEN_STORED),
             WorkBudgets.Exception("Subtitle", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, PICK_THEN_STORED),
             WorkBudgets.Exception("DialogActionButton", Interaction.USE_OWN_INVITE_KEY, Work.COMPOSITIONS, 2, DIALOG_STATES),
@@ -102,7 +101,7 @@ internal object LibraryMembersBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_INVITE, 4, RUNS_AS_EACH_READ_ANSWERS),
             WorkBudgets.FrameException(Interaction.OPEN_SYNC_FROM_LIBRARY, 4, RUNS_AS_EACH_READ_ANSWERS),
             WorkBudgets.FrameException(Interaction.RENAME_LIBRARY, 9, RUNS_FOR_EACH_STATE),
-            WorkBudgets.FrameException(Interaction.SET_LISTENING_HISTORY, 7, RUNS_FOR_EACH_STATE),
+            WorkBudgets.FrameException(Interaction.SET_LISTENING_HISTORY, 6, RUNS_FOR_EACH_STATE),
             WorkBudgets.FrameException(Interaction.SET_RATING_SYSTEM, 36, SHEET_SLIDES_UP),
         )
 }

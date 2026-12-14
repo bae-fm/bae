@@ -77,16 +77,16 @@ internal object LibraryBrowseBudgets {
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
-            WorkBudgets.FrameException(Interaction.GROUP_BY_ARTIST, 18, HEADING_SHRINKS),
-            WorkBudgets.FrameException(Interaction.REVERSE_ALBUM_SORT, 8, MEASURED),
-            WorkBudgets.FrameException(Interaction.REVERSE_ARTIST_SORT, 8, MEASURED),
-            WorkBudgets.FrameException(Interaction.REVERSE_COMPOSER_SORT, 8, MEASURED),
+            WorkBudgets.FrameException(Interaction.GROUP_BY_ARTIST, 16, HEADING_SHRINKS),
+            WorkBudgets.FrameException(Interaction.REVERSE_ALBUM_SORT, 6, MEASURED),
+            WorkBudgets.FrameException(Interaction.REVERSE_ARTIST_SORT, 5, MEASURED),
+            WorkBudgets.FrameException(Interaction.REVERSE_COMPOSER_SORT, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.SCROLL_ALBUMS, 18, HEADING_SHRINKS),
             WorkBudgets.FrameException(Interaction.SHOW_ALBUMS, 6, MEASURED),
             WorkBudgets.FrameException(Interaction.SHOW_ARTISTS, 7, MEASURED),
             WorkBudgets.FrameException(Interaction.SHOW_COMPOSERS, 7, MEASURED),
-            WorkBudgets.FrameException(Interaction.SORT_ALBUMS, 7, MEASURED),
-            WorkBudgets.FrameException(Interaction.SORT_ARTISTS, 8, MEASURED),
-            WorkBudgets.FrameException(Interaction.SORT_COMPOSERS, 8, MEASURED),
+            WorkBudgets.FrameException(Interaction.SORT_ALBUMS, 5, MEASURED),
+            WorkBudgets.FrameException(Interaction.SORT_ARTISTS, 5, MEASURED),
+            WorkBudgets.FrameException(Interaction.SORT_COMPOSERS, 5, MEASURED),
         )
 }

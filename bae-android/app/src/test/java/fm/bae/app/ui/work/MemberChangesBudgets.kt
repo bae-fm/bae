@@ -62,14 +62,15 @@ internal object MemberChangesBudgets {
             WorkBudgets.Exception("PictureRows", Interaction.REMOVE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("InviteDialogsShown", Interaction.REOPEN_JOIN_REQUEST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("ActivityDismissalsPruned", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AndroidRow", Interaction.SET_PICTURE, Work.COMPOSITIONS, 9, RUNS_FOR_EACH_STATE),
+            WorkBudgets.Exception("AndroidRow", Interaction.SET_PICTURE, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_STATE),
             WorkBudgets.Exception("Avatar", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
             WorkBudgets.Exception("ImageSlot", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, PICTURE_ARRIVES),
             WorkBudgets.Exception("LoadedPeoplePage", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PeopleContent", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PeopleHome", Interaction.SET_PICTURE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_STATE),
+            WorkBudgets.Exception("PeopleHome", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
             WorkBudgets.Exception("PictureRows", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("YouCard", Interaction.SET_PICTURE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_STATE),
+            WorkBudgets.Exception("SlotContent", Interaction.SET_PICTURE, Work.COMPOSITIONS, 3, PICTURE_ARRIVES),
+            WorkBudgets.Exception("YouCard", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

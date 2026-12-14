@@ -21,8 +21,6 @@ private const val SEARCH_THEN_MATCHES =
 private const val SWIPE_FRAMES = "the swipe scrolls over several frames, and each of them lays out"
 private const val OPENS_THEN_READS_ANSWER = "the screen or dialog opens, and each of its reads answers in a later frame"
 private const val MENU_THEN_SOURCES = "the menu opens with a spinner, and lays out again once the sources answer"
-private const val PICTURES_LOAD_IN_FRAMES =
-    "the pictures load off the main thread; the count when each that arrives takes a frame of its own"
 
 /**
  * The work budgets of a person's page, its editor, its pictures and the merge, and of the
@@ -45,6 +43,7 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("PersonPicturesPage", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, PICTURES_ANSWER_TWICE),
             WorkBudgets.Exception("PersonPicturesScreen", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PersonScreen", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("SlotContent", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 3, PICTURE_ARRIVES),
             WorkBudgets.Exception("PictureTile", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 4, TILE_FORMS_AND_ANSWERS),
             WorkBudgets.Exception("AndroidRadio", Interaction.CHOOSE_MERGE_NAME, Work.COMPOSITIONS, 2, CHECK_MOVES),
             WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
@@ -54,16 +53,16 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
             WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
             WorkBudgets.Exception("PersonScreen", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("AndroidSearchSection", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PersonPageContent", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 4, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 4, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
             WorkBudgets.Exception("PersonScreen", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("ActivityDismissalsPruned", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("ImageSlot", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, PICTURE_ARRIVES),
             WorkBudgets.Exception("PersonPicturesPage", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, PICTURES_ANSWER_TWICE),
             WorkBudgets.Exception("PersonPicturesScreen", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PersonScreen", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PictureTile", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 5, TILE_FORMS_AND_ANSWERS),
-            WorkBudgets.Exception("SlotContent", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 4, PICTURES_LOAD),
+            WorkBudgets.Exception("PictureTile", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 3, TILE_FORMS_AND_ANSWERS),
+            WorkBudgets.Exception("SlotContent", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 3, PICTURES_LOAD),
             WorkBudgets.Exception("AlbumBarActions", Interaction.OPEN_ALBUM_FROM_PERSON, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_PERSON, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AlbumOptionsMenu", Interaction.OPEN_ALBUM_FROM_PERSON, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS),
@@ -111,7 +110,6 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("PersonPageContent", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 4, RUNS_FOR_EACH_PERSON_READ),
             WorkBudgets.Exception("PersonPageOf", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 4, RUNS_FOR_EACH_PERSON_READ),
             WorkBudgets.Exception("PersonScreen", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_SAVED),
-            WorkBudgets.Exception("AndroidLibraryRow", Interaction.SEARCH_PERSON_LINK, Work.COMPOSITIONS, 2, TWO_FORMS),
             WorkBudgets.Exception("PersonLinkPage", Interaction.SEARCH_PERSON_LINK, Work.COMPOSITIONS, 3, SEARCH_THEN_MATCHES),
             WorkBudgets.Exception("PersonLinkScreen", Interaction.SEARCH_PERSON_LINK, Work.COMPOSITIONS, 3, SEARCH_THEN_MATCHES),
             WorkBudgets.Exception("PersonEditScreen", Interaction.SWITCH_EDIT_LANGUAGE, Work.COMPOSITIONS, 2, PICKS_LANGUAGE_THEN_ANSWER),
@@ -121,7 +119,6 @@ internal object PersonPageBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.CHOOSE_MERGE_NAME, 2, MEASURED),
-            WorkBudgets.FrameException(Interaction.KEEP_SOURCE_PICTURE, 3, PICTURES_LOAD_IN_FRAMES),
             WorkBudgets.FrameException(Interaction.OPEN_BIO_MENU, 3, MENU_THEN_SOURCES),
             WorkBudgets.FrameException(Interaction.OPEN_LINKS_MENU, 3, MENU_THEN_SOURCES),
             WorkBudgets.FrameException(Interaction.OPEN_MERGE, 4, OPENS_THEN_READS_ANSWER),
