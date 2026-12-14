@@ -116,6 +116,7 @@ fn albums(write: usize, per_write: usize) -> LibraryFixture {
         playlists: Vec::new(),
         works: Vec::new(),
         storage: false,
+        track_seconds: 1,
     }
 }
 

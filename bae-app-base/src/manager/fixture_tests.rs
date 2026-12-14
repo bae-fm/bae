@@ -28,6 +28,7 @@ fn fixture_of_albums(albums: Vec<crate::FixtureAlbum>) -> crate::LibraryFixture 
         playlists: Vec::new(),
         works: Vec::new(),
         storage: false,
+        track_seconds: 1,
     }
 }
 
@@ -217,6 +218,28 @@ async fn the_release_editor_opens_a_fixture_album() {
         ),
         (44_100, Some(16), 2)
     );
+}
+
+/// Each silent track plays as many seconds as the fixture states, one when
+/// its file states none.
+#[tokio::test]
+async fn a_fixtures_silent_tracks_play_as_long_as_it_states() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let mut fixture = fixture_of_albums(vec![fixture_album("Album", &["Artist"], &["Opening"])]);
+    fixture.track_seconds = 30;
+
+    manager.write_fixture(&fixture).await.unwrap();
+
+    let albums = listed_albums(&manager.store).await;
+    let release_id =
+        manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
+    let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
+    assert_eq!(tracks[0].duration_ms, 30_000);
+    let unstated: crate::LibraryFixture =
+        serde_json::from_str(r#"{"albums":[],"watched_folders":[],"playlists":[],"works":[]}"#)
+            .unwrap();
+    assert_eq!(unstated.track_seconds, 1);
 }
 
 /// An album credited to two artists is credited to both in order.
@@ -498,6 +521,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
         playlists: Vec::new(),
         works: Vec::new(),
         storage: false,
+        track_seconds: 1,
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -573,6 +597,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
         playlists: Vec::new(),
         works: Vec::new(),
         storage: false,
+        track_seconds: 1,
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -651,6 +676,7 @@ fn fixture_playing(playing: crate::FixturePlaying) -> crate::LibraryFixture {
         playlists: Vec::new(),
         works: Vec::new(),
         storage: false,
+        track_seconds: 1,
     }
 }
 

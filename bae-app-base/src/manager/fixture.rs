@@ -52,6 +52,14 @@ pub struct LibraryFixture {
     /// fixture asking for it keeps the library's storage in memory.
     #[serde(default)]
     pub storage: bool,
+    /// How many seconds each silent track of the albums and releases plays:
+    /// one when the file names none.
+    #[serde(default = "one_second")]
+    pub track_seconds: u32,
+}
+
+fn one_second() -> u32 {
+    1
 }
 
 /// One playlist of a [`LibraryFixture`]: `name`, holding `tracks` in order.
@@ -217,7 +225,7 @@ impl LibraryManager {
         let silence = if fixture.albums.iter().any(|album| !album.tracks.is_empty())
             || fixture.releases.iter().any(|release| !release.tracks.is_empty())
         {
-            Some(self.write_silence().await?)
+            Some(self.write_silence(fixture.track_seconds).await?)
         } else {
             None
         };

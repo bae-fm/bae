@@ -1,4 +1,4 @@
-//! The audio of a fixture album's tracks: each track plays a second of silent
+//! The audio of a fixture album's tracks: each track plays silent
 //! CD audio (16-bit, 44.1 kHz, two channels), stored as an import stores a
 //! folder of track files, so every screen the core serves for an imported
 //! album, the release editor among them, works on a fixture album.
@@ -36,13 +36,13 @@ pub(super) struct Silence {
 }
 
 impl LibraryManager {
-    /// Write the silent audio file in a folder of the system's temporary
+    /// Write `seconds` of silent audio to a file in a folder of the system's temporary
     /// folder that no other write uses, and read what it holds.
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: a debug UI test's fixture files, which no library holds"
     )]
-    pub(super) async fn write_silence(&self) -> Result<Silence, LibraryFixtureError> {
+    pub(super) async fn write_silence(&self, seconds: u32) -> Result<Silence, LibraryFixtureError> {
         let invalid = |detail: String| {
             LibraryFixtureError::Invalid(format!("the fixture's silent audio file: {detail}"))
         };
@@ -52,7 +52,7 @@ impl LibraryManager {
         self.diagnostics
             .blocking("write a fixture's silent audio", move || {
                 std::fs::create_dir_all(target.parent().expect("the file is in a folder"))
-                    .and_then(|()| std::fs::write(&target, silent_wav(1)))
+                    .and_then(|()| std::fs::write(&target, silent_wav(seconds)))
             })
             .await
             .map_err(|task| invalid(task.to_string()))?

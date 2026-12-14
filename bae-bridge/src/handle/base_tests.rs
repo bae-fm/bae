@@ -38,6 +38,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
         playlists: Vec::new(),
         works: Vec::new(),
         storage: false,
+        track_seconds: 1,
     });
     let list =
         bae_bridge_albums::BridgeAlbumsList::AlbumGrid { sort: Vec::new(), group_by_artist: false };
@@ -105,6 +106,7 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
             playlists: Vec::new(),
             works: Vec::new(),
             storage: false,
+            track_seconds: 1,
         },
         &fakes,
     );
