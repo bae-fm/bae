@@ -108,14 +108,12 @@ extension GridWindow {
         try click(at: CGPoint(x: box.minX + 8, y: box.midY))
     }
 
-    /// A double click at `point`, in points from the window's top left.
+    /// A double click at `point`, in points from the window's top left,
+    /// which the application takes from its queue as `queuedClick` does.
     func doubleClick(at point: CGPoint) throws {
         for count in 1...2 {
-            try HostedInput.click(
-                at: inWindow(point),
-                in: window,
-                count: count
-            )
+            try take(.leftMouseDown, at: point, count: count)
+            try take(.leftMouseUp, at: point, count: count)
         }
     }
 
@@ -142,7 +140,8 @@ extension GridWindow {
     private func take(
         _ type: NSEvent.EventType,
         at point: CGPoint,
-        modifiers: NSEvent.ModifierFlags = []
+        modifiers: NSEvent.ModifierFlags = [],
+        count: Int = 1
     ) throws {
         try autoreleasepool {
             let event = try #require(
@@ -154,7 +153,7 @@ extension GridWindow {
                     windowNumber: window.windowNumber,
                     context: nil,
                     eventNumber: 0,
-                    clickCount: 1,
+                    clickCount: count,
                     pressure: 1
                 )
             )
