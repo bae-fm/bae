@@ -20,7 +20,6 @@ enum BoardDetails {
             ]
         )
         return BridgeReleaseDetails(
-            releaseId: album.shownRelease.id,
             albumId: album.album.id,
             title: "Low Tide Hours",
             artistLine: .named("Mara Quill"),

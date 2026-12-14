@@ -63,7 +63,7 @@ extension ShotScene {
         })
         uiStore.presentSheet { _ in
             MacReleaseDetailsContainer(
-                releaseId: details.releaseId,
+                releaseId: boardAlbumDetail().shownRelease.id,
                 onDone: {}
             )
             .frame(width: 1_100, height: 820)

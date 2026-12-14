@@ -148,7 +148,6 @@ internal fun releaseDetails(): BridgeReleaseDetails {
             ),
         )
     return BridgeReleaseDetails(
-        releaseId = detail.shownRelease.id,
         albumId = detail.album.id,
         title = detail.album.title,
         artistLine = creditLineNamed("Mara Quill"),

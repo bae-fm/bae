@@ -92,7 +92,6 @@ extension ShotScene {
         ]
         .map { PreviewData.record($0, "\($0)-1") }
         return BridgeReleaseDetails(
-            releaseId: detail.shownRelease.id,
             albumId: detail.album.id,
             title: detail.album.title,
             artistLine: detail.album.artistLine,

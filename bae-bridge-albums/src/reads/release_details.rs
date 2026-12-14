@@ -38,7 +38,6 @@ coven::read!(
         work_rows: String,
     }
     record Option<BridgeReleaseDetails> {
-        release_id,
         album_id,
         title,
         artist_line: bae_bridge_shared::BridgeCreditLine =

@@ -121,7 +121,6 @@ android = [
     "BridgeRelease.album_id",
     "BridgeRelease.gallery_item_count",
     "BridgeRelease.offers_playback",
-    "BridgeReleaseDetails.release_id",
     "BridgeReleaseHead.phone_edition",
     "BridgeReleaseRoleSummary.album_id",
     "BridgeReleaseRoleSummary.album_title",
