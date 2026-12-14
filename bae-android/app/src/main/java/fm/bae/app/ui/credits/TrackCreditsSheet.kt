@@ -9,13 +9,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
+import fm.bae.app.data.collectShownFor
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -45,7 +45,7 @@ fun TrackCreditsSheet(
     onDismiss: () -> Unit,
 ) {
     val store = session.libraryQueries.trackCredits
-    val query by store.state.collectAsState()
+    val query by store.collectShownFor(target.trackId)
     LaunchedEffect(target.trackId, session) { store.activate(target.trackId) }
     DisposableEffect(target.trackId, session) { onDispose { store.deactivate(target.trackId) } }
 

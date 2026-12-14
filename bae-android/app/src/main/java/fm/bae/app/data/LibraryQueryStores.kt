@@ -1,5 +1,10 @@
 package fm.bae.app.data
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import fm.bae.app.BaeLogger
 import fm.bae.screensubscription.ReadAnswerWait
 import fm.bae.screensubscription.ScreenSubscription
@@ -59,6 +64,33 @@ val <Value> LiveQueryState<Value>.answer: Value?
     get() = (this as? LiveQueryState.Answered)?.value
 
 /**
+ * Where a detail read stands: the item it reads, none while it is closed, and that item's answer. Only [shownFor]
+ * gives the answer, so a screen names the item it draws and gets no other item's.
+ */
+data class DetailReading<Id, Value>(
+    private val item: Id?,
+    private val answer: LiveQueryState<Value?>,
+    private val sameItem: (Id, Id) -> Boolean,
+) {
+    /**
+     * The read's answer for [wanted]: its detail, or null once no such item exists; waiting while the read is closed
+     * or reads another item.
+     */
+    fun shownFor(wanted: Id): LiveQueryState<Value?> =
+        if (item != null && sameItem(item, wanted)) answer else LiveQueryState.Waiting
+}
+
+/**
+ * What this read answers for [item], a state that changes only when that answer does. Inline, so that the read is part
+ * of the composable that calls it, as `collectAsState` there would be.
+ */
+@Composable
+inline fun <Id, Value> DetailQueryStore<Id, Value>.collectShownFor(item: Id): State<LiveQueryState<Value?>> {
+    val reading = state.collectAsState()
+    return remember(reading, item) { derivedStateOf { reading.value.shownFor(item) } }
+}
+
+/**
  * One detail pane's live read, open while the pane shows an item: [activate] opens it or moves it to
  * the request the pane shows, [deactivate] ends it when the pane stops showing that item, and only a
  * value answering the request shown now reaches [state]. Two requests name the same item when
@@ -71,30 +103,22 @@ class DetailQueryStore<Id, Value>(
     private val open: () -> DetailRead<Id, Value>,
     private val sameItem: (Id, Id) -> Boolean = { a, b -> a == b },
 ) {
-    private val mutableState = MutableStateFlow<LiveQueryState<Value?>>(LiveQueryState.Waiting)
-
-    /** The read's answer for the item shown now: its detail, or null once no such item exists. */
-    val state: StateFlow<LiveQueryState<Value?>> = mutableState.asStateFlow()
     private var parameter: Id? = null
+    private val mutableState =
+        MutableStateFlow(DetailReading<Id, Value>(null, LiveQueryState.Waiting, sameItem))
+
+    /** The item the read reads now, with its answer. */
+    val state: StateFlow<DetailReading<Id, Value>> = mutableState.asStateFlow()
     private var read: DetailRead<Id, Value>? = null
     private var deliveries: ScreenSubscription<DetailDelivery<Id, Value>>? = null
     private val answer = ReadAnswerWait(scope.coroutineContext[UnansweredReads])
-
-    /**
-     * [stored], the value of [state], as the screen that shows the item [value] names draws it: waiting while the read
-     * still answers for another item, which it does until that screen's effect moves it.
-     */
-    fun shownFor(
-        value: Id,
-        stored: LiveQueryState<Value?>,
-    ): LiveQueryState<Value?> = if (parameter?.let { sameItem(it, value) } == false) LiveQueryState.Waiting else stored
 
     fun activate(value: Id) {
         val shown = parameter
         if (shown == value && read != null) return
         parameter = value
         if (shown == null || !sameItem(shown, value)) {
-            mutableState.value = LiveQueryState.Waiting
+            show(LiveQueryState.Waiting)
         }
         request(value)
     }
@@ -103,7 +127,7 @@ class DetailQueryStore<Id, Value>(
     fun retry() {
         val current = parameter ?: return
         closeRead()
-        mutableState.value = LiveQueryState.Waiting
+        show(LiveQueryState.Waiting)
         request(current)
     }
 
@@ -117,8 +141,11 @@ class DetailQueryStore<Id, Value>(
     fun cancel() {
         parameter = null
         closeRead()
-        // A screen that opens the read next draws what stands here before its effect moves the read.
-        mutableState.value = LiveQueryState.Waiting
+        show(LiveQueryState.Waiting)
+    }
+
+    private fun show(answer: LiveQueryState<Value?>) {
+        mutableState.value = DetailReading(parameter, answer, sameItem)
     }
 
     private fun request(value: Id) {
@@ -128,7 +155,7 @@ class DetailQueryStore<Id, Value>(
             current.setId(value)
         } catch (error: BridgeException) {
             answer.answer()
-            mutableState.value = LiveQueryState.Failed(error)
+            show(LiveQueryState.Failed(error))
         }
     }
 
@@ -144,14 +171,14 @@ class DetailQueryStore<Id, Value>(
         val shown = parameter
         if (shown != null && delivery.id == shown) {
             answer.answer()
-            mutableState.value = LiveQueryState.Answered(delivery.value)
+            show(LiveQueryState.Answered(delivery.value))
         }
     }
 
     private fun report(error: BridgeException) {
         if (parameter != null) {
             answer.answer()
-            mutableState.value = LiveQueryState.Failed(error)
+            show(LiveQueryState.Failed(error))
         } else {
             // Nothing is shown to report it on; the read goes on.
             logger.warning("detail read failed while showing nothing", error)

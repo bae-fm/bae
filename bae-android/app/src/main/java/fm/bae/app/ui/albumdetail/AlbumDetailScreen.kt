@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
+import fm.bae.app.data.collectShownFor
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidDetailScreen
@@ -100,15 +101,15 @@ fun AlbumDetailScreen(
     detailsOpens: DetailsOpens,
 ) {
     val queries = session.libraryQueries
-    val head = queries.albumHead.state.collectAsState()
-    val choices = queries.albumChoices.state.collectAsState()
-    val release = queries.albumRelease.state.collectAsState()
-    val trackList = queries.albumTrackList.state.collectAsState()
     var selectedReleaseId by remember(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
     // The page scrolls to the track it opened at, not to it again on the release the person picks.
     var requestedTrackId by remember(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
     val request =
         BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
+    val head = queries.albumHead.collectShownFor(albumId)
+    val choices = queries.albumChoices.collectShownFor(request)
+    val release = queries.albumRelease.collectShownFor(request)
+    val trackList = queries.albumTrackList.collectShownFor(request)
     // The screen reads what the four reads answer together, so it runs again when that changes and not for each.
     val together =
         remember(request, head, choices, release, trackList) {

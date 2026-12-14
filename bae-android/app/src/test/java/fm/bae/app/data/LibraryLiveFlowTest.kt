@@ -48,7 +48,9 @@ class LibraryLiveFlowTest {
             store.activate(request("album-2"))
             assertEquals(
                 "rel-album-2",
-                store.state.value.answer
+                store.state.value
+                    .shownFor(request("album-2"))
+                    .answer
                     ?.value
                     ?.releases
                     ?.first()
@@ -68,7 +70,9 @@ class LibraryLiveFlowTest {
             assertEquals(listOf(request("album-3")), second.requestedIds)
             assertEquals(
                 "rel-album-3",
-                store.state.value.answer
+                store.state.value
+                    .shownFor(request("album-3"))
+                    .answer
                     ?.value
                     ?.releases
                     ?.first()
@@ -91,7 +95,9 @@ class LibraryLiveFlowTest {
                 scope.launch {
                     store.state.collect {
                         shown +=
-                            it.answer
+                            it
+                                .shownFor(request("album-1"))
+                                .answer
                                 ?.value
                                 ?.releases
                                 ?.first()
@@ -112,6 +118,29 @@ class LibraryLiveFlowTest {
             scope.cancel()
         }
 
+    /** A page that shows another item draws none of the item the read still answers for. */
+    @Test
+    fun the_read_answers_only_for_the_item_it_reads() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+            val read = HeldDetailRead()
+            val store = DetailQueryStore(scope, { read })
+
+            store.activate("album-1")
+            read.answer("album-1")
+
+            assertEquals(
+                "detail of album-1",
+                store.state.value
+                    .shownFor("album-1")
+                    .answer,
+            )
+            assertEquals(LiveQueryState.Waiting, store.state.value.shownFor("album-2"))
+            store.deactivate("album-1")
+            assertEquals(LiveQueryState.Waiting, store.state.value.shownFor("album-1"))
+            scope.cancel()
+        }
+
     /** A failed read replaces the album the pane shows, and the read's next value replaces the failure. */
     @Test
     fun a_failed_read_replaces_the_album_until_the_read_answers_again() =
@@ -125,12 +154,14 @@ class LibraryLiveFlowTest {
             val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
 
             read.fail(failure)
-            assertEquals(LiveQueryState.Failed(failure), store.state.value)
+            assertEquals(LiveQueryState.Failed(failure), store.state.value.shownFor(request("album-1")))
 
             read.setId(request("album-1"))
             assertEquals(
                 "rel-album-1",
-                store.state.value.answer
+                store.state.value
+                    .shownFor(request("album-1"))
+                    .answer
                     ?.value
                     ?.releases
                     ?.first()

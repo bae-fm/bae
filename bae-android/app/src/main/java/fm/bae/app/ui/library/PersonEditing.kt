@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +22,7 @@ import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.answer
+import fm.bae.app.data.collectShownFor
 import fm.bae.app.displayError
 import fm.bae.app.namesLine
 import fm.bae.app.session.OpenLibrary
@@ -169,8 +169,8 @@ private fun rememberEditReads(
     asks: Boolean,
 ): EditReads {
     val texts = session.libraryQueries.personEditText
-    val text by texts.state.collectAsState()
     val request = BridgePersonEditTextRequest(personId, language)
+    val text by texts.collectShownFor(request)
     // The read closes only when the editor leaves, so a change of language keeps the text shown until the new one's
     // answers. The editor closes it with the request it opened it with last.
     val opened by rememberUpdatedState(request)

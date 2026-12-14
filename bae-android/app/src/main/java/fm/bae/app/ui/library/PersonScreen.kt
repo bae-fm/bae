@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,6 +24,7 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.answer
+import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidDialog
@@ -58,10 +58,7 @@ fun PersonScreen(
     modifier: Modifier = Modifier,
     onSeeAll: (PersonSeeAll) -> Unit,
 ) {
-    val stored by session.libraryQueries.person.state
-        .collectAsState()
-    // The person pages share one read, so a page that takes another person's place draws none of that person's head.
-    val query = session.libraryQueries.person.shownFor(personId, stored)
+    val query by session.libraryQueries.person.collectShownFor(personId)
     DisposableEffect(personId, session) {
         session.libraryQueries.person.activate(personId)
         onDispose { session.libraryQueries.person.deactivate(personId) }

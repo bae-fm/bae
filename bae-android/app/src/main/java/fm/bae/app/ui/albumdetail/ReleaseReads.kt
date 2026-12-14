@@ -62,14 +62,14 @@ private fun releaseStorage(
     releaseId: String?,
 ): State<LiveQueryState<BridgeReleaseStorageBand>> {
     val store = session.libraryQueries.releaseStorage
-    val query = store.state.collectAsState()
+    val reading = store.state.collectAsState()
     if (releaseId != null) {
         LaunchedEffect(releaseId, session) { store.activate(releaseId) }
         DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
     }
-    return remember(query, releaseId) {
+    return remember(reading, releaseId) {
         derivedStateOf {
-            when (val state = query.value) {
+            when (val state = releaseId?.let { reading.value.shownFor(it) } ?: LiveQueryState.Waiting) {
                 is LiveQueryState.Answered -> {
                     releaseId
                         ?.let { state.value.at(it) }
@@ -105,22 +105,14 @@ private fun releaseDetails(
     releaseId: String?,
 ): State<LiveQueryState<BridgeReleaseDetails?>> {
     val store = session.libraryQueries.releaseDetails
-    val query = store.state.collectAsState()
+    val reading = store.state.collectAsState()
     if (releaseId != null) {
         LaunchedEffect(releaseId, session) { store.activate(releaseId) }
         DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
     }
     // Read where the details draw, so a new answer redraws that block and not the page.
-    return remember(query, releaseId) {
-        derivedStateOf {
-            val state = query.value
-            val details = (state as? LiveQueryState.Answered)?.value
-            if (details != null && details.releaseId != releaseId) {
-                LiveQueryState.Waiting
-            } else {
-                state
-            }
-        }
+    return remember(reading, releaseId) {
+        derivedStateOf { releaseId?.let { reading.value.shownFor(it) } ?: LiveQueryState.Waiting }
     }
 }
 

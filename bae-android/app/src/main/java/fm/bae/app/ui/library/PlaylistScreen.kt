@@ -27,6 +27,7 @@ import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
+import fm.bae.app.data.collectShownFor
 import fm.bae.app.displayError
 import fm.bae.app.factsLine
 import fm.bae.app.session.OpenLibrary
@@ -65,12 +66,9 @@ fun PlaylistScreen(
     backLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    val headQuery by session.libraryQueries.playlistHead.state
-        .collectAsState()
-    val entriesQuery by session.libraryQueries.playlistEntries.state
-        .collectAsState()
-    // The head query is one shared slot that still holds the previous playlist right after navigation.
-    val head = headQuery.answer?.takeIf { it.summary.card.id == playlistId }
+    val headQuery by session.libraryQueries.playlistHead.collectShownFor(playlistId)
+    val entriesQuery by session.libraryQueries.playlistEntries.collectShownFor(playlistId)
+    val head = headQuery.answer
     val entries = entriesQuery.answer
     DisposableEffect(playlistId, session) {
         session.libraryQueries.showPlaylist(playlistId)

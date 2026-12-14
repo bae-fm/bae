@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
+import fm.bae.app.data.collectShownFor
 import fm.bae.app.metadataText
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidDetailScreen
@@ -99,11 +100,11 @@ fun WorkDetailScreen(
     onSelectAlbum: (String, String) -> Unit,
 ) {
     val queries = session.libraryQueries
-    val head by queries.workHead.state.collectAsState()
-    val parts by queries.workParts.state.collectAsState()
-    val releases by queries.workReleases.state.collectAsState()
-    val tracks by queries.workTracks.state.collectAsState()
-    val sections by queries.workSections.state.collectAsState()
+    val head by queries.workHead.collectShownFor(workId)
+    val parts by queries.workParts.collectShownFor(workId)
+    val releases by queries.workReleases.collectShownFor(workId)
+    val tracks by queries.workTracks.collectShownFor(workId)
+    val sections by queries.workSections.collectShownFor(workId)
     val query = workPageState(head, parts, releases, tracks, sections)
     val track = rememberTrackActions(session)
     val nowPlaying = session.playback.nowPlaying.collectAsState()

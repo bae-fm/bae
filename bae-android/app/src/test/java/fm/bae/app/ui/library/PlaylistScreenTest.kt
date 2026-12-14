@@ -104,8 +104,8 @@ class PlaylistScreenTest {
             }
         }
         compose.waitForIdle()
-        assertEquals(head, session.libraryQueries.playlistHead.state.value.answer)
-        assertEquals(entries, session.libraryQueries.playlistEntries.state.value.answer)
+        assertEquals(head, session.libraryQueries.playlistHead.state.value.shownFor(head.summary.card.id).answer)
+        assertEquals(entries, session.libraryQueries.playlistEntries.state.value.shownFor(head.summary.card.id).answer)
     }
 
     @Test
