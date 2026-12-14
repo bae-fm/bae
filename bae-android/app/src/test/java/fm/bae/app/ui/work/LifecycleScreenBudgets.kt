@@ -1,8 +1,8 @@
 package fm.bae.app.ui.work
 
 /**
- * The budget entries of the screens around opening and closing a library: a failed open, a reset that the app offers,
- * and a reset, restore or removal that stopped partway. [WorkBudgets] adds them to its own, each at the count measured
+ * The budget entries of the screens around opening and closing a library: a failed open, a reset or a restore that the
+ * app offers, a reset, restore or removal that stopped partway, and a removal's remaining files. [WorkBudgets] adds them to its own, each at the count measured
  * in its interaction.
  */
 internal object LifecycleScreenBudgets {
@@ -155,6 +155,64 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.FINISH_RESTORE_WITH_CODE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("runningTitle", Interaction.FINISH_RESTORE_WITH_CODE, 4, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("tonalColors", Interaction.FINISH_RESTORE_WITH_CODE, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("ActivityDismissalsPruned", Interaction.LEAVE_RESTORE_OFFERED, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.LEAVE_RESTORE_OFFERED, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.LEAVE_RESTORE_OFFERED, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PlaybackFailureSnackbar", Interaction.LEAVE_RESTORE_OFFERED, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionPictures", Interaction.LEAVE_RESTORE_OFFERED, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionScreen", Interaction.LEAVE_RESTORE_OFFERED, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.LEAVE_RESTORE_OFFERED, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.LEAVE_RESTORE_OFFERED, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.LEAVE_RESTORE_OFFERED, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberLibraryPage", Interaction.LEAVE_RESTORE_OFFERED, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.LEAVE_RESTORE_OFFERED, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.LEAVE_RESTORE_OFFERED, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("ActivityDismissalsPruned", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidActivityButton", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.RESTORE_OVER_COPY, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PlaybackFailureSnackbar", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("RunningLines", Interaction.RESTORE_OVER_COPY, 5, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionPictures", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionScreen", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("StatusLines", Interaction.RESTORE_OVER_COPY, 5, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.RESTORE_OVER_COPY, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.RESTORE_OVER_COPY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContainer", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("disabledContent", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.RESTORE_OVER_COPY, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberLibraryPage", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScanRequest", Interaction.RESTORE_OVER_COPY, 5, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.RESTORE_OVER_COPY, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("runningTitle", Interaction.RESTORE_OVER_COPY, 5, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("tonalColors", Interaction.RESTORE_OVER_COPY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("ActivityDismissalsPruned", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidActivityButton", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.RETRY_OPEN, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PlaybackFailureSnackbar", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionPictures", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionScreen", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.RETRY_OPEN, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.RETRY_OPEN, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.RETRY_OPEN, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberLibraryPage", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.RETRY_OPEN, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.RETRY_OPEN, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("ActivityDismissalsPruned", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidActivityButton", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.RETRY_REMAINING_FILES, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PlaybackFailureSnackbar", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionPictures", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionScreen", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.RETRY_REMAINING_FILES, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.RETRY_REMAINING_FILES, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.RETRY_REMAINING_FILES, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberLibraryPage", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.RETRY_REMAINING_FILES, 5, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -188,6 +246,18 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.Exception("OnboardingProgress", Interaction.FINISH_RESTORE_WITH_CODE, Work.COMPOSITIONS, 4, MEASURED),
             WorkBudgets.Exception("OnboardingSteps", Interaction.FINISH_RESTORE_WITH_CODE, Work.COMPOSITIONS, 4, MEASURED),
             WorkBudgets.Exception("RunningStep", Interaction.FINISH_RESTORE_WITH_CODE, Work.COMPOSITIONS, 4, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.LEAVE_RESTORE_OFFERED, Work.COMPOSITIONS, 7, MEASURED),
+            WorkBudgets.Exception("AndroidProgress", Interaction.LEAVE_RESTORE_OFFERED, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.RESTORE_OVER_COPY, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("AndroidProgress", Interaction.RESTORE_OVER_COPY, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("OnboardingProgress", Interaction.RESTORE_OVER_COPY, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("OnboardingSteps", Interaction.RESTORE_OVER_COPY, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("RetryIndicator", Interaction.RESTORE_OVER_COPY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("RunningStep", Interaction.RESTORE_OVER_COPY, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.RETRY_OPEN, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("AndroidProgress", Interaction.RETRY_OPEN, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.RETRY_REMAINING_FILES, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("AndroidProgress", Interaction.RETRY_REMAINING_FILES, Work.COMPOSITIONS, 5, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
@@ -200,5 +270,9 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.FrameException(Interaction.CANCEL_FINISH_REMOVAL, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.LEAVE_DELETION_UNFINISHED, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.FINISH_RESTORE_WITH_CODE, 8, MEASURED),
+            WorkBudgets.FrameException(Interaction.LEAVE_RESTORE_OFFERED, 4, MEASURED),
+            WorkBudgets.FrameException(Interaction.RESTORE_OVER_COPY, 9, MEASURED),
+            WorkBudgets.FrameException(Interaction.RETRY_OPEN, 3, MEASURED),
+            WorkBudgets.FrameException(Interaction.RETRY_REMAINING_FILES, 6, MEASURED),
         )
 }

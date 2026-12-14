@@ -824,6 +824,18 @@ enum class Interaction {
     /** Restore with the person's code on a restore that stopped partway finishes it. */
     FINISH_RESTORE_WITH_CODE,
 
+    /** Back on the screen that offers a restore over this phone's copy opens the library again. */
+    LEAVE_RESTORE_OFFERED,
+
+    /** Restore with the person's code on that screen restores the library over this phone's copy and opens it. */
+    RESTORE_OVER_COPY,
+
+    /** Retry after a library did not open opens it. */
+    RETRY_OPEN,
+
+    /** Retry on the screen for a removal's remaining files deletes them and opens another library. */
+    RETRY_REMAINING_FILES,
+
     /** A tap on a person's row on People opens their page. */
     OPEN_MEMBER_PAGE,
 

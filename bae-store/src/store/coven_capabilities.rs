@@ -414,6 +414,13 @@ impl Store {
         self.reported(self.inner.handle.restore_code().await)
     }
 
+    /// Replace this member's keys and return the restore code that carries the
+    /// new ones. Only a debug build has the call, for an app's test.
+    #[cfg(debug_assertions)]
+    pub async fn replace_member_keys(&self) -> Result<coven::SecretText, coven::SyncError> {
+        self.reported(self.inner.handle.replace_member_keys().await)
+    }
+
     /// Invite a new person: the write journals the invite, offline too,
     /// and a pass grants its access and fixes its code (§5.6). Re-inviting
     /// creates a fresh identity; the removed person's rows retain their

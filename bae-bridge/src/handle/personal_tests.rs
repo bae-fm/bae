@@ -173,3 +173,33 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
     });
     app.close_library(None).unwrap();
 }
+
+#[test]
+fn replacing_the_members_keys_changes_the_restore_code() {
+    let root = bae_util::test_files::TestFolder::new();
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_stack_size(16 * 1024 * 1024)
+        .enable_all()
+        .build()
+        .unwrap();
+    let (library, storage) = runtime.block_on(bae_app_base::test_libraries::storage_library(
+        root.path(),
+        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        bae_util::http::Http::for_test(),
+    ));
+    runtime.block_on(bae_app_base::test_libraries::connect_storage(
+        library.manager(),
+        library.store(),
+        &storage,
+    ));
+    let started = super::tests::start_test_handle(runtime, library, root);
+    let app = started.handle().clone();
+    app.runtime.block_on(async {
+        let before = app.settings().generate_restore_code().await.unwrap().qr_text;
+        let replaced = super::replace_member_keys(app.clone()).await.unwrap();
+        assert_ne!(replaced, before);
+        assert_eq!(app.settings().generate_restore_code().await.unwrap().qr_text, replaced);
+    });
+    app.close_library(None).unwrap();
+}

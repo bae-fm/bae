@@ -397,6 +397,26 @@ pub fn undelivered_live_query_changes(handle: std::sync::Arc<AppHandle>) -> u64 
     handle.library.store().undelivered_live_queries() as u64
 }
 
+/// In debug builds, replace the keys of the person who has `handle`'s library
+/// open, and return the restore code that carries the new ones: an interaction
+/// test's second device calls it, so that the first device's copy can't send
+/// and offers a restore. A function, not a method, for the reason
+/// [`undelivered_live_query_changes`] is one.
+#[cfg(debug_assertions)]
+#[uniffi::export]
+pub async fn replace_member_keys(
+    handle: std::sync::Arc<AppHandle>,
+) -> Result<String, BridgeError> {
+    let membership = handle.library.membership().clone();
+    handle
+        .runtime
+        .clone()
+        .run("replace_member_keys", move || async move {
+            Ok(membership.replace_member_keys().await.map_err(bae_app_base::LibraryError::from)?)
+        })
+        .await
+}
+
 #[cfg(test)]
 #[path = "handle_tests.rs"]
 pub(crate) mod tests;

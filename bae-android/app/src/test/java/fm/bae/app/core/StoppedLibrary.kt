@@ -57,6 +57,16 @@ internal fun BaeTestApp.allowSwaps() {
         .forEach { check(it.setWritable(true)) { "could not allow writing $it" } }
 }
 
+/**
+ * Makes deleting [folder] fail, as a removal deletes bae's own files for a library: the system refuses to remove a
+ * file from a folder that can't be written to. Returns the call that lets the deletion finish.
+ */
+internal fun stopDeletion(folder: File): () -> Unit {
+    val stuck = File(folder, STUCK)
+    check(stuck.mkdirs() && File(stuck, STUCK).createNewFile() && stuck.setWritable(false)) { "could not make $stuck" }
+    return { if (stuck.exists()) check(stuck.setWritable(true)) { "could not allow writing $stuck" } }
+}
+
 /** Runs [run] while nothing can be added to, renamed in or removed from [folder]. */
 internal fun <T> whileReadOnly(
     folder: File,
@@ -85,6 +95,6 @@ internal fun ComposeTestRule.waitThrough(text: String) {
     }
 }
 
-/** The name of the folder [stopSwaps] adds. */
+/** The name of the folder [stopSwaps] and [stopDeletion] add. */
 private const val STUCK = "stuck"
 private const val DAMAGED_BYTES = 4096
