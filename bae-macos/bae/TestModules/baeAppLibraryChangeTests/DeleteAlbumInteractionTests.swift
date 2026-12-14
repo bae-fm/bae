@@ -36,7 +36,7 @@ struct DeleteAlbumInteractionTests {
                         && run.recording.card(title) == nil
                 }
             ) {
-                try run.click(centerOf: delete, in: panel)
+                HostedInput.press(delete)
             }
 
             #expect(try !run.lists(title))

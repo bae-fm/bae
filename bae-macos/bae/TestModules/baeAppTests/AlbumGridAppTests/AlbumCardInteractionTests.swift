@@ -120,7 +120,7 @@ struct AlbumCardInteractionTests {
             let panel = try #require(run.questionPanel)
             let cancel = try run.button("Cancel", of: panel)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            try run.click(centerOf: cancel, in: panel)
+            HostedInput.press(cancel)
             try await run.settled("the question to close") {
                 run.questionPanel == nil
             }

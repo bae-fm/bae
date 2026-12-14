@@ -33,9 +33,11 @@ extension GridWindow {
         )
     }
 
-    /// Makes the window the application's key window, which the main menu's
-    /// commands and typed keys reach.
-    func focus() async throws {
+    /// Makes the window, or `sheet` while one is attached to it, the
+    /// application's key window, which the main menu's commands and typed keys
+    /// reach.
+    func focus(_ sheet: NSWindow? = nil) async throws {
+        let window = sheet ?? self.window
         if window.isKeyWindow { return }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)

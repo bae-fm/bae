@@ -6,6 +6,7 @@ import Testing
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
+@testable import baeTestSupport
 
 /// How an interaction test performs its interaction, counts the views' work
 /// for it and sends the input that only some of these tests need.
@@ -23,10 +24,8 @@ extension GridWindow {
     ) async throws -> [String] {
         // The person's input lands in the window they work in, in the active
         // app, both drawn as such.
-        // A question over the window has the keyboard itself.
-        if questionPanel == nil {
-            try await focus()
-        }
+        // While a question shows, that window is its sheet.
+        try await focus(questionPanel)
         try await settled("the app to be active") { NSApp.isActive }
         let counter = recorder.viewWork
         counter.startInteraction()
@@ -151,36 +150,22 @@ extension GridWindow {
         }
     }
 
-    /// The window of the question bae asks over this one, a child window of
-    /// it, while one shows.
+    /// The window of the alert that asks a question on this window, its
+    /// attached sheet, while one shows.
     var questionPanel: NSWindow? {
-        window.childWindows?.first { $0 is AlertPanel }
+        window.attachedSheet
     }
 
-    /// The enabled button named `name` of the question `panel` shows.
-    func button(_ name: String, of panel: NSWindow) throws
-        -> AccessibilityTree.Node
-    {
-        try #require(
-            try enabledControl(
-                of: .button,
-                in: panel,
-                subject: "the question",
-                named: { $0 == name }
-            ),
+    /// The enabled button titled `name` of the question `panel` shows. The
+    /// button comes from the alert's views: the accessibility tree lists no
+    /// window for a sheet.
+    func button(_ name: String, of panel: NSWindow) throws -> NSButton {
+        let content = try #require(panel.contentView)
+        return try #require(
+            SnapshotTestSupport.descendants(of: content)
+                .compactMap { $0 as? NSButton }
+                .first { $0.isEnabled && $0.title == name },
             "the question has no \(name) button"
-        )
-    }
-
-    /// Clicks the middle of `node`, an element of the question `panel` shows.
-    func click(
-        centerOf node: AccessibilityTree.Node,
-        in panel: NSWindow
-    ) throws {
-        let box = frame(of: node)
-        try HostedInput.press(
-            at: NSPoint(x: box.midX, y: panel.frame.height - box.midY),
-            in: panel
         )
     }
 
