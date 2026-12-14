@@ -150,7 +150,8 @@ struct TrackRowView: View, @MainActor Equatable {
     private func handleTap(rowPicked: Bool) {
         guard let picking else { return }
         let picked = uiStore.pickedTracks
-        let modifiers = NSEvent.modifierFlags
+        // The click's own modifiers, not the keyboard's as the gesture ends.
+        let modifiers = NSApp.currentEvent?.modifierFlags ?? []
         if modifiers.contains(.command) {
             picked.set(track.id, picked: !rowPicked)
         }
