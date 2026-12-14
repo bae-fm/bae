@@ -92,7 +92,7 @@ private fun MergeSign(
         text = sign,
         color = BaeTheme.colors.textTertiary,
         style = ThemeText.body.style,
-        modifier = modifier.clearAndSetSemantics {},
+        modifier = modifier.clearAndSetSemantics {}.countsLayout("MergeSign"),
     )
 }
 
