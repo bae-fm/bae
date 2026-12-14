@@ -74,38 +74,41 @@ fn run_constructs_and_polls_on_the_owned_runtime() {
 
 /// A call of the app's counts as a change on its way from when it is made
 /// until it returns; other work on the runtime counts nothing.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_call_counts_until_it_returns() {
-    let changes = UndeliveredChanges::new();
-    let operations = OperationRuntime::new(tokio::runtime::Handle::current(), Diagnostics::noop())
-        .counting_calls(changes.clone());
-    let (finish, finished) = oneshot::channel::<()>();
-    let (started, starting) = oneshot::channel::<()>();
-    let mut call = std::pin::pin!(operations.clone().call("test call", move || async move {
-        started.send(()).expect("the test waits for the call");
-        finished.await.expect("the test lets the call finish");
-        Ok(())
-    }));
-    tokio::select! {
-        biased;
-        _ = &mut call => panic!("the call waits to finish"),
-        started = starting => started.expect("the call starts"),
-    }
-    assert_eq!(changes.count(), 1);
+#[test]
+fn a_call_counts_until_it_returns() {
+    let owned = owned_runtime();
+    owned.block_on(async {
+        let changes = UndeliveredChanges::new();
+        let operations = OperationRuntime::new(owned.handle().clone(), Diagnostics::noop())
+            .counting_calls(changes.clone());
+        let (finish, finished) = oneshot::channel::<()>();
+        let (started, starting) = oneshot::channel::<()>();
+        let mut call = std::pin::pin!(operations.clone().call("test call", move || async move {
+            started.send(()).expect("the test waits for the call");
+            finished.await.expect("the test lets the call finish");
+            Ok(())
+        }));
+        tokio::select! {
+            biased;
+            _ = &mut call => panic!("the call waits to finish"),
+            started = starting => started.expect("the call starts"),
+        }
+        assert_eq!(changes.count(), 1);
 
-    finish.send(()).expect("the call still waits");
-    tokio::time::timeout(HANG_GUARD, call)
-        .await
-        .expect("the call returns")
-        .expect("the call succeeds");
-    assert_eq!(changes.count(), 0);
+        finish.send(()).expect("the call still waits");
+        tokio::time::timeout(HANG_GUARD, call)
+            .await
+            .expect("the call returns")
+            .expect("the call succeeds");
+        assert_eq!(changes.count(), 0);
 
-    let counted = changes.clone();
-    operations
-        .run("test read", move || async move { Ok(counted.count()) })
-        .await
-        .map(|during| assert_eq!(during, 0))
-        .expect("the read succeeds");
+        let counted = changes.clone();
+        operations
+            .run("test read", move || async move { Ok(counted.count()) })
+            .await
+            .map(|during| assert_eq!(during, 0))
+            .expect("the read succeeds");
+    });
 }
 
 #[tokio::test]

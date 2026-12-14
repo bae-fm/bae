@@ -45,9 +45,7 @@ async fn a_copy_s_library_opens_on_the_device_it_is_written_into() {
     device.write(&source.copy().await).unwrap();
 
     assert_eq!(device.app_dir.active_library_id().unwrap(), Some(store.id().to_string()));
-    let handle = device
-        .installation
-        .builder()
+    let handle = bae_store::store_builder(&device.installation, clock(), Arc::new(coven::UuidIds))
         .synced_tables(Vec::new())
         .migrations(Vec::new())
         .open(store.id(), |_| ())
