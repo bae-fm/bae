@@ -1,6 +1,5 @@
 import AppKit
 import BaeKit
-import BaeKitViews
 import Testing
 
 @testable import BaeKitViews
