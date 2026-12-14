@@ -96,20 +96,27 @@ async fn the_lightbox_shows_the_image_asked_for_between_its_neighbors() {
     );
 }
 
-/// The lightbox shows the first image when the folder holds none by the id
-/// asked for, a lone image has nothing before or after it, and a folder with
-/// no image shows none.
+/// The lightbox shows the first image when the folder has none by the id
+/// asked for.
 #[tokio::test]
-async fn the_lightbox_falls_back_to_the_first_image_and_a_lone_one_has_no_neighbors() {
+async fn the_lightbox_falls_back_to_the_first_image() {
     let (store, key, _temp) = folder_with(&["back.jpg", "cover.jpg"]).await;
     assert_eq!(
         shown(&read(&store, &key, Some("gone.jpg")).await),
         ("back.jpg".to_string(), Some(("cover.jpg".to_string(), "cover.jpg".to_string())))
     );
+}
 
+/// A folder's only image has no image before or after it.
+#[tokio::test]
+async fn a_lone_image_has_no_neighbors() {
     let (store, key, _temp) = folder_with(&["cover.jpg"]).await;
     assert_eq!(shown(&read(&store, &key, None).await), ("cover.jpg".to_string(), None));
+}
 
+/// The lightbox of a folder with no image shows none.
+#[tokio::test]
+async fn the_lightbox_of_a_folder_with_no_image_shows_none() {
     let (store, key, _temp) = folder_with(&[]).await;
     let empty = read(&store, &key, None).await;
     assert_eq!((empty.images.len(), empty.focus), (0, None));
