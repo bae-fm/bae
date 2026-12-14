@@ -136,8 +136,10 @@ impl BootstrapError {
         Ok(bae_diagnostics::UiError::diagnostic(category, self))
     }
 
-    /// A step of the open that failed in the database or over it, in the
-    /// class `category` gives the failure, with `detail` as its text.
+    /// A step of the open that failed in the database or over it, with
+    /// `detail` as its text. `category` says whether the database was busy or
+    /// damaged or the step met a bug; a failure of any other class is one of
+    /// the database's.
     fn of_step(category: bae_diagnostics::UiErrorCategory, detail: String) -> Self {
         use bae_diagnostics::UiErrorCategory as C;
         match category {
@@ -761,7 +763,7 @@ fn open_library(
     let started = (|| {
         let provider_configured = runtime
             .block_on(library_manager.is_sync_configured())
-            .map_err(|error| BootstrapError::of_step(error.category(), error.to_string()))?;
+            .map_err(|error| BootstrapError::Config(error.to_string()))?;
         // A storage setup running as the library opens was cut past its
         // point of no return (opening undid any before it), and commits its
         // location only once sync's connection finishes it.
