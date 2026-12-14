@@ -60,10 +60,12 @@ impl MemoryDropboxDevice {
             .storage_connector(self.connector.clone())
     }
 
-    /// Whether this device reaches Dropbox. While it doesn't, each of its
-    /// requests fails as one with no network does.
-    pub fn set_online(&self, online: bool) {
-        self.connector.set_online(online);
+    /// Whether the folder takes what any device writes to it. While it
+    /// doesn't, each write fails as one with no network does, so no change
+    /// reaches the folder, and reads still answer.
+    pub async fn set_folder_accepts_writes(&self, accepts: bool) {
+        let faults = coven::Faults { refuse_writes: !accepts, ..coven::Faults::none() };
+        self.connector.set_faults(faults).await;
     }
 }
 

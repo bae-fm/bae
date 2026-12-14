@@ -9,7 +9,6 @@ import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.activity.MainActivity
-import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
 import org.junit.Test
@@ -51,7 +50,7 @@ class DeviceCutOffInteractionTest {
 
     @Test
     fun confirmingBeforeTheRemovalSyncsAsksToRetry() {
-        removeTheSecondDeviceWhileSyncWaits()
+        removeTheSecondDeviceWhileTheFolderRefusesWrites()
 
         val counter =
             compose.counting {
@@ -66,7 +65,8 @@ class DeviceCutOffInteractionTest {
     @Test
     fun retryAfterTheRemovalSyncsCutsTheDeviceOff() {
         confirmTooEarly()
-        // Ends sync's wait, and the pass it runs takes the removal to the folder.
+        setFolderAcceptsWrites(true)
+        // Ends sync's wait after the writes it failed, and the pass it runs takes the removal to the folder.
         compose.awaitSync()
 
         val counter = compose.counting { compose.clickText("Retry") }
@@ -125,34 +125,32 @@ class DeviceCutOffInteractionTest {
     }
 
     /**
-     * Removes [SECOND_DEVICE] while sync waits out the failures of a time the phone was offline, so the removal stays
-     * on the phone until the person's next sync, and waits for the step at the provider.
+     * Removes [SECOND_DEVICE] while the folder takes no writes, so the removal stays on the phone, and waits for the
+     * step at the provider.
      */
-    private fun removeTheSecondDeviceWhileSyncWaits() {
+    private fun removeTheSecondDeviceWhileTheFolderRefusesWrites() {
         compose.startOnTheLibrary()
         compose.openPeople()
         compose.clickText("Devices")
         compose.waitForText(SECOND_DEVICE)
-        val host = (compose.activity.application as BaeTestApp).host
-        val sync = checkNotNull(AppSessionHolder.currentSession()) { "the app has opened no library" }.appHandle.sync()
-        host.setTestDropboxOnline(false)
-        // Each failed pass doubles the wait before the next, so sync makes none of its own for minutes.
-        repeat(OFFLINE_PASSES) { waiting { sync.retryNow() } }
-        host.setTestDropboxOnline(true)
+        setFolderAcceptsWrites(false)
         removeTheDeviceShown()
+    }
+
+    /** Whether the Dropbox folder takes what the phone writes (`BridgeHost::set_test_dropbox_accepts_writes`). */
+    private fun setFolderAcceptsWrites(accepts: Boolean) {
+        val host = (compose.activity.application as BaeTestApp).host
+        waiting { host.setTestDropboxAcceptsWrites(accepts) }
     }
 
     /** Confirms the cut-off of [SECOND_DEVICE] while its removal hasn't synced, and waits for the retry. */
     private fun confirmTooEarly() {
-        removeTheSecondDeviceWhileSyncWaits()
+        removeTheSecondDeviceWhileTheFolderRefusesWrites()
         compose.clickText("I cut off this device")
         compose.waitForText(RETRY_TITLE)
     }
 
     private companion object {
-        /** Failed passes enough that sync's wait after the last is over four minutes. */
-        const val OFFLINE_PASSES = 9
-
         const val PROVIDER_STEP = "Remove bae’s access in the provider’s account settings."
         const val RETRY_TITLE = "The removal has not reached this device yet"
     }

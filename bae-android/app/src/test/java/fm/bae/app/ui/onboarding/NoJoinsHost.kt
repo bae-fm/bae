@@ -162,8 +162,8 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         account: String?,
     ): BridgeStorageLocation = unfaked("useTestDropbox")
 
-    override fun setTestDropboxOnline(online: Boolean) {
-        unfaked("setTestDropboxOnline")
+    override suspend fun setTestDropboxAcceptsWrites(accepts: Boolean) {
+        unfaked("setTestDropboxAcceptsWrites")
     }
 
     override suspend fun resumeJoin(

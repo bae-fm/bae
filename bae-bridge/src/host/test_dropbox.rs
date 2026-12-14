@@ -7,7 +7,7 @@
 use super::BridgeHost;
 use bae_bridge_shared::{BridgeError, BridgeStorageLocation};
 
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 impl BridgeHost {
     /// Sign this host in to the Dropbox folder that every host built over the
     /// same diagnostics shares, as the folder's owner, or as `account`, another
@@ -42,21 +42,22 @@ impl BridgeHost {
         }
     }
 
-    /// Whether this host's libraries reach the folder, after
-    /// `use_test_dropbox`. While they don't, each of their requests fails as
-    /// one with no network does.
-    pub fn set_test_dropbox_online(&self, online: bool) -> Result<(), BridgeError> {
+    /// Whether the folder takes writes, from this host or any other, after
+    /// `use_test_dropbox`. While it doesn't, no change reaches it: each write
+    /// fails as one with no network does, and reads still answer.
+    pub async fn set_test_dropbox_accepts_writes(&self, accepts: bool) -> Result<(), BridgeError> {
         #[cfg(bae_phone)]
         {
             self.dropbox_device
                 .get()
                 .ok_or_else(|| BridgeError::internal("this host signs in to no Dropbox folder"))?
-                .set_online(online);
+                .set_folder_accepts_writes(accepts)
+                .await;
             Ok(())
         }
         #[cfg(not(bae_phone))]
         {
-            let _ = online;
+            let _ = accepts;
             Err(not_in_memory())
         }
     }

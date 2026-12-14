@@ -41,16 +41,13 @@ async fn synced_library(
     library
 }
 
-/// Failed passes enough that the wait after the last is over four minutes.
-const OFFLINE_PASSES: u32 = 9;
-
 async fn sync_pass(library: &TestLibrary) {
     library.manager().retry_now().await.unwrap().await;
 }
 
-/// The owner removes a tablet of their own while the laptop's sync waits out
-/// the failures of a time it was offline: they are offered the cut-off, and
-/// confirming it changes nothing until the removal has synced.
+/// The owner removes a tablet of their own while the folder takes no writes:
+/// they are offered the cut-off, and confirming it changes nothing until the
+/// removal has synced.
 #[test]
 fn a_removal_that_has_not_synced_cannot_be_confirmed_cut_off() {
     on_app_runtime(async {
@@ -98,13 +95,7 @@ fn a_removal_that_has_not_synced_cannot_be_confirmed_cut_off() {
         sync_pass(&laptop).await;
         tablet.manager().close().await.unwrap();
 
-        // Each failed pass doubles the wait before the next, so sync makes
-        // none of its own for minutes.
-        laptop_dropbox.set_online(false);
-        for _ in 0..OFFLINE_PASSES {
-            sync_pass(&laptop).await;
-        }
-        laptop_dropbox.set_online(true);
+        laptop_dropbox.set_folder_accepts_writes(false).await;
         let removal = laptop.membership().remove_device_offering_cut_off(tablet_id).await.unwrap();
         assert!(removal.offers_cut_off, "{removal:?}");
         assert_eq!(
@@ -112,6 +103,7 @@ fn a_removal_that_has_not_synced_cannot_be_confirmed_cut_off() {
             DeviceCutOff::DeviceNotGone
         );
 
+        laptop_dropbox.set_folder_accepts_writes(true).await;
         let outcome = laptop.manager().retry_now().await.unwrap().await;
         assert!(matches!(outcome, bae_sync_status::SyncRetryOutcome::Synced), "{outcome:?}");
         assert_eq!(
