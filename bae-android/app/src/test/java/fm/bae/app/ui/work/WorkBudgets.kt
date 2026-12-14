@@ -169,6 +169,21 @@ enum class Interaction {
     /** The All filter lists every release again. */
     FILTER_ALL_RELEASES,
 
+    /** The Pinning line of the Activity sheet opens the Pinning screen. */
+    OPEN_PINNING,
+
+    /** Resume on the Pinning screen lets the queued pins run. */
+    RESUME_PINNING,
+
+    /** The close button on a queued row takes the pin out of the queue. */
+    CANCEL_PIN,
+
+    /** A count under Pins at once on the Pinning screen sets how many pins run at once. */
+    SET_PINS_AT_ONCE_ON_PINNING,
+
+    /** Back from the Pinning screen shows the library screen. */
+    BACK_FROM_PINNING,
+
     /** Choosing Libraries in the library screen's ⋮ menu opens the Libraries screen. */
     OPEN_LIBRARIES,
 
@@ -530,6 +545,7 @@ object WorkBudgets {
         listOf(
             BudgetTable(noRootNode, exceptions, frameExceptions),
             BudgetTable(settingsNoRootNode, settingsExceptions, settingsFrameExceptions),
+            BudgetTable(pinningNoRootNode, pinningExceptions, pinningFrameExceptions),
             BudgetTable(LibraryScreenBudgets.noRootNode, LibraryScreenBudgets.exceptions, LibraryScreenBudgets.frameExceptions),
             BudgetTable(LibraryMembersBudgets.noRootNode, LibraryMembersBudgets.exceptions, LibraryMembersBudgets.frameExceptions),
             BudgetTable(WelcomeRestoreBudgets.noRootNode, WelcomeRestoreBudgets.exceptions, WelcomeRestoreBudgets.frameExceptions),
