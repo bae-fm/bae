@@ -198,7 +198,7 @@ private fun AppScreenRouter(
         }
 
         is AppScreen.Recovery -> {
-            RecoveryScreen(current, oauthProvidersError, modifier = root, onScreen = onScreen)
+            RecoveryScreen(current, oauthProvidersError, scope, modifier = root, onScreen = onScreen)
         }
 
         is AppScreen.RemovalIncomplete -> {
@@ -219,22 +219,25 @@ private fun AppScreenRouter(
     }
 }
 
-/** The screen that recovers a library that didn't open or can't sync, with its one call. */
+/**
+ * The screen that recovers a library that didn't open or can't sync, with its one call. The call runs in [scope],
+ * which outlives this screen: the call's progress screen replaces this one while the call runs.
+ */
 @Composable
 private fun RecoveryScreen(
     screen: AppScreen.Recovery,
     oauthProvidersError: String?,
+    scope: CoroutineScope,
     modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberScreenScope()
     val libraryId = screen.libraryId
     val lines = remember { bridgeRecoveryLines() }
     val root = modifier.countsLayout("RecoveryScreen")
     when (val current = screen) {
         is AppScreen.ResetOffered -> {
-            ResetOfferedRecovery(current, lines, modifier = root, onScreen = onScreen)
+            ResetOfferedRecovery(current, lines, scope, modifier = root, onScreen = onScreen)
         }
 
         is AppScreen.RestoreOffered -> {
@@ -248,6 +251,7 @@ private fun RecoveryScreen(
                     start = RestoreOver.Start.CODE,
                 ),
                 oauthProvidersError,
+                scope,
                 modifier = root,
                 onScreen = onScreen,
             )
@@ -275,6 +279,7 @@ private fun RecoveryScreen(
                     start = RestoreOver.Start.FINISH,
                 ),
                 oauthProvidersError,
+                scope,
                 modifier = root,
                 onScreen = onScreen,
             )
@@ -295,17 +300,17 @@ private fun RecoveryScreen(
 /**
  * The person's current restore code restores a library over this device's
  * copy, or finishes such a restore that stopped partway, as [restoreOver]
- * says; the restored library opens.
+ * says; the restored library opens, in [scope], which outlives this screen.
  */
 @Composable
 private fun RestoreOverScreen(
     restoreOver: RestoreOver,
     oauthProvidersError: String?,
+    scope: CoroutineScope,
     modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberScreenScope()
     OnboardingScreen(
         oauthProvidersError = oauthProvidersError,
         onBootstrapped = { result ->

@@ -39,9 +39,9 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.DeviceResetDialog
 import fm.bae.app.ui.work.countsLayout
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeRecoveryLines
@@ -137,16 +137,19 @@ fun ResetOfferedScreen(
     }
 }
 
-/** [ResetOfferedScreen] for [screen], whose reset a failure shows this screen again for, with why. */
+/**
+ * [ResetOfferedScreen] for [screen], whose reset a failure shows this screen again for, with why. The reset runs in
+ * [scope], which outlives this screen: the reset's progress screen replaces this one while it runs.
+ */
 @Composable
 internal fun ResetOfferedRecovery(
     screen: AppScreen.ResetOffered,
     lines: BridgeRecoveryLines,
+    scope: CoroutineScope,
     modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberScreenScope()
     val libraryId = screen.libraryId
     ResetOfferedScreen(
         libraryId = libraryId,
