@@ -50,10 +50,6 @@ object WorkBudgets {
     private const val SHOWS_NOTHING = "emits a node only while it has something to show, and shows nothing as the detail opens"
     private const val MEASURED_OVER_DEFAULT = "the count measured as the detail opens; no reason for work over the default is known"
 
-    private const val RUNS_AS_PAGE_ANSWERS = "runs as the page opens and again as its four reads have answered"
-    private const val RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE =
-        "shows the page's menu as the page answers, and runs again as the release's storage answers"
-
     private val noRootNode: List<NoRootNode> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
             listOf(

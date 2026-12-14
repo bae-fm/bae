@@ -20,7 +20,6 @@ private const val REUSED_LINK_ROW =
     "a link row that scrolls in takes the node of one that scrolled off, so the mark runs for more rows than it has nodes"
 private const val SEARCH_THEN_MATCHES =
     "the screen runs for a typed name, as its search starts and for the matches; the count when each takes a frame"
-private const val EACH_ANSWER_A_FRAME = "each of the page's reads answers on its own, and each answer lays out in a frame"
 private const val LIST_REOPENS = "the list opens its reads again, and their answers lay out after the page closes"
 private const val SWIPE_FRAMES = "the swipe scrolls over several frames, and each of them lays out"
 private const val OPENS_THEN_READS_ANSWER = "the screen or dialog opens, and each of its reads answers in a later frame"

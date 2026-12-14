@@ -8,11 +8,6 @@ internal object AlbumDetailBudgets {
     private const val BOTH_ROW_FORMS_VARY =
         "both forms of the row run as its menu closes and as its mark changes, once for each playback state that " +
             "takes a frame of its own"
-    private const val CREDITS_SHEET_TWO_FORMS =
-        "the sheet has two forms under one name, and the outer one runs again as the credits answer with the " +
-            "track's number"
-    private const val RUNS_AS_CREDITS_ANSWER =
-        "the sheet opens with a spinner and runs again as the credits answer with the track's number"
     private const val CHOICE_THEN_SAVED_RATING =
         "the heart shows the person's choice at once and runs again as the saved rating answers with who hearts " +
             "the album, and once between them when the write returns before that answer"

@@ -80,3 +80,53 @@ internal const val PERSON_MENU_AND_WHOSE_MENU =
 /** Why the Playlists list may run again after it opens. */
 internal const val CAN_CREATE_ANSWERS =
     "New playlist shows once the read of whether the person can make one answers, after the screen opens"
+
+/** Why the album page may run again after it opens. */
+internal const val RUNS_AS_PAGE_ANSWERS = "runs as the page opens and again as its four reads have answered"
+
+/** Why the album page's menu may run again. */
+internal const val RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE =
+    "shows the page's menu as the page answers, and runs again as the release's storage answers"
+
+/** Why the Credits sheet's outer form may run again. */
+internal const val CREDITS_SHEET_TWO_FORMS =
+    "the sheet has two forms under one name, and the outer one runs again as the credits answer with the " +
+        "track's number"
+
+/** Why what the Credits sheet holds may run again. */
+internal const val RUNS_AS_CREDITS_ANSWER =
+    "the sheet opens with a spinner and runs again as the credits answer with the track's number"
+
+/** Why the bar's title may run again as a page opens at a track. */
+internal const val TITLE_SHOWS_ONCE_HEADER_LEAVES =
+    "shows nothing as the page opens, and its picture and name once the page has scrolled to the track"
+
+/** Why the menus of the album page's rows may run as a track's menu closes. */
+internal const val CLOSED_PAGE_MENUS_RUN_WITH_PAGE =
+    "the album page's menu and its tracks' closed menus run with the page, and only one menu lays out"
+
+/** Why a list may be placed once more than the frames it scrolls in. */
+internal const val PLACED_TWICE_AS_SWIPE_STARTS = "the list is placed once in each frame of the swipe, and twice in the first"
+
+/** Why a scroll may lay out in more frames. */
+internal const val FLING_FRAMES = "the swipe scrolls over several frames, and each of them lays out what moves"
+
+/** Why a page's reads may each lay out in a frame. */
+internal const val EACH_ANSWER_A_FRAME = "each of the page's reads answers on its own, and each answer lays out in a frame"
+
+/** Why the library may lay out in more frames as a page closes over it. */
+internal const val LIBRARY_THEN_ROWS = "the library returns with its heading first, and its list and rows in later frames"
+
+/** Why opening a page may lay out in more frames. */
+internal const val PRESS_THEN_PAGE_ANSWERS =
+    "the pressed row lays out, then the new page, and then what each later answer of its reads shows"
+
+/** Why playing from a menu may lay out in more frames. */
+internal const val MENU_THEN_PLAYBACK_STATES =
+    "the menu closes, and the now-playing bar lays out as each of playback's states arrives"
+
+/** Why adding to the queue from a menu may lay out in more frames. */
+internal const val MENU_THEN_SNACKBAR = "the menu closes over two frames, and then the snackbar shows"
+
+/** Why a sheet may lay out in many frames. */
+internal const val SHEET_SLIDES_UP = "the sheet slides up, and each frame of the slide lays it out"
