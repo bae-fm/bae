@@ -12,6 +12,7 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreEntry
+import uniffi.bae_bridge.BridgeTestState
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.BridgeUnfinishedRestore
@@ -148,6 +149,12 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         setup: BridgeLibrarySetup,
         cancellation: BridgeCancellation,
     ): BridgeBootstrapResult = unfaked("resumeRestore")
+
+    override suspend fun copyTestState(): BridgeTestState = unfaked("copyTestState")
+
+    override suspend fun restoreTestState(state: BridgeTestState) {
+        unfaked("restoreTestState")
+    }
 
     override suspend fun resumeJoin(
         join: BridgeUnfinishedJoin,

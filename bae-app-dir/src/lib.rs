@@ -4,10 +4,14 @@
 //! namespace, and the transfer limits a library runs under before its
 //! preferences can be read.
 
+#[cfg(any(test, feature = "test-utils", bae_phone))]
+mod files_copy;
 mod removals;
 #[cfg(any(test, feature = "test-utils"))]
 mod test_support;
 
+#[cfg(any(test, feature = "test-utils", bae_phone))]
+pub use files_copy::AppDirFiles;
 pub use removals::RemovalLock;
 
 use std::num::{NonZeroU32, NonZeroUsize};

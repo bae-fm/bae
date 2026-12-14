@@ -902,6 +902,13 @@ pub(crate) use library_sessions::OpenStanding;
 #[cfg(all(feature = "dev-reset", desktop, unix))]
 mod dev_reset;
 mod steps;
+// An Android interaction test's copy of a host's libraries, which the
+// phones' build on a desktop host makes and the Android app's debug build
+// exports too, since both export the same bindings.
+#[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
+mod test_state;
+#[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
+pub use test_state::BridgeTestState;
 
 #[cfg(test)]
 #[path = "host_tests.rs"]
