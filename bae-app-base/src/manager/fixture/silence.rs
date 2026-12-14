@@ -72,7 +72,7 @@ impl LibraryManager {
         &self,
         silence: &Silence,
         discs: &[&[String]],
-        seeded: &mut SeededAlbum,
+        seeded: &mut SeededRelease,
         added: time::UtcDateTime,
     ) -> Result<(), LibraryFixtureError> {
         let count: usize = discs.iter().map(|titles| titles.len()).sum();

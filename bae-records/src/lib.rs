@@ -59,7 +59,7 @@ pub use records::{
     GonePicks, ReleaseEditPlan, ReleaseEditRefusal, ReleaseEditSaveError, ReleaseEditWrite,
 };
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
-pub use records::{SeededAlbum, SeededAudio, SeededWorks};
+pub use records::{SeededAlbum, SeededAudio, SeededPicture, SeededRelease, SeededWorks};
 pub use resolved_track_audio::TrackAudioError;
 pub use upload_progress::{UploadActivity, UploadProgress};
 

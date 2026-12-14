@@ -22,6 +22,7 @@ fn fixture_album(title: &str, artists: &[&str], tracks: &[&str]) -> crate::Fixtu
 fn fixture_of_albums(albums: Vec<crate::FixtureAlbum>) -> crate::LibraryFixture {
     crate::LibraryFixture {
         albums,
+        releases: Vec::new(),
         watched_folders: Vec::new(),
         playing: None,
         playlists: Vec::new(),
@@ -242,6 +243,46 @@ async fn a_fixture_albums_cover_is_its_releases_cover() {
     assert_eq!(stored, bae_util::stored_image::stored_jpeg(&temp_dir.read(&cover)).unwrap());
 }
 
+/// A fixture's release is another release of the album it names, after the
+/// album's own, with its tracks and its pictures.
+#[tokio::test]
+async fn a_fixture_release_is_another_release_of_its_album() {
+    let (test, temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let picture = temp_dir.write("front.jpg", {
+        let mut jpeg = std::io::Cursor::new(Vec::new());
+        ::image::RgbImage::from_pixel(4, 4, ::image::Rgb([200, 40, 40]))
+            .write_to(&mut jpeg, ::image::ImageFormat::Jpeg)
+            .unwrap();
+        jpeg.into_inner()
+    });
+    let mut fixture =
+        fixture_of_albums(vec![fixture_album("Album Title", &["Artist A"], &["One"])]);
+    fixture.releases = vec![crate::FixtureRelease {
+        album: "Album Title".to_string(),
+        tracks: crate::FixtureTracks::OneDisc(vec!["Two".to_string()]),
+        pictures: vec![picture],
+    }];
+
+    manager.write_fixture(&fixture).await.unwrap();
+
+    let albums = listed_albums(&manager.store).await;
+    assert_eq!(albums.len(), 1);
+    let releases = manager.records.get_releases_for_album(&albums[0].id).await.unwrap();
+    let mut titles = Vec::new();
+    for release in &releases {
+        let tracks = manager.records.get_tracks_for_release(&release.id).await.unwrap();
+        titles.push(tracks.into_iter().map(|track| track.title).collect::<Vec<_>>());
+    }
+    assert_eq!(titles, [["One"], ["Two"]]);
+    let files = manager.records.get_files_for_release(&releases[1].id).await.unwrap();
+    let front = files
+        .iter()
+        .find(|file| file.original_filename == "front.jpg")
+        .expect("the release has its picture");
+    assert!(manager.records.release_preview_file(&front.id).await.unwrap().is_some());
+}
+
 /// An album that credits no artist is no album a library holds, and the
 /// fixture naming it writes nothing.
 #[tokio::test]
@@ -412,6 +453,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
     ];
     let fixture = crate::LibraryFixture {
         albums: Vec::new(),
+        releases: Vec::new(),
         watched_folders: vec![crate::FixtureWatchedFolder {
             path: root.display().to_string(),
             candidates: states
@@ -485,6 +527,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
     let manager = test.library.manager();
     let fixture = crate::LibraryFixture {
         albums: Vec::new(),
+        releases: Vec::new(),
         watched_folders: vec![crate::FixtureWatchedFolder {
             path: temp_dir.path().join("watched").to_string_lossy().into_owned(),
             candidates: vec![
@@ -567,6 +610,7 @@ fn fixture_disc_image(folder: &TestFolder) -> std::path::PathBuf {
 fn fixture_playing(playing: crate::FixturePlaying) -> crate::LibraryFixture {
     crate::LibraryFixture {
         albums: Vec::new(),
+        releases: Vec::new(),
         watched_folders: Vec::new(),
         playing: Some(playing),
         playlists: Vec::new(),

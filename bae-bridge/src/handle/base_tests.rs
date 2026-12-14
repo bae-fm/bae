@@ -32,6 +32,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     };
     let handle = bridge_handle_holding(&bae_app_base::LibraryFixture {
         albums: vec![album("Deleted Album"), album("Kept Album")],
+        releases: Vec::new(),
         watched_folders: Vec::new(),
         playing: None,
         playlists: Vec::new(),
@@ -97,6 +98,7 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
                 album("First Album", "Artist Name A"),
                 album("Second Album", "Artist Name B"),
             ],
+            releases: Vec::new(),
             watched_folders: Vec::new(),
             playing: None,
             playlists: Vec::new(),

@@ -46,6 +46,7 @@ fn fixture(root: &std::path::Path) -> LibraryFixture {
         .collect();
     LibraryFixture {
         albums,
+        releases: Vec::new(),
         watched_folders: vec![FixtureWatchedFolder {
             path: root.to_string_lossy().into_owned(),
             candidates,

@@ -115,7 +115,7 @@ pub use release_with_files::ReleaseWithFiles;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod seeded_albums;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
-pub use seeded_albums::{SeededAlbum, SeededAudio, SeededWorks};
+pub use seeded_albums::{SeededAlbum, SeededAudio, SeededPicture, SeededRelease, SeededWorks};
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod test_capabilities;
 mod track;

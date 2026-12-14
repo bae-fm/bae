@@ -110,6 +110,7 @@ fn albums(write: usize, per_write: usize) -> LibraryFixture {
                 cover: None,
             })
             .collect(),
+        releases: Vec::new(),
         watched_folders: Vec::new(),
         playing: None,
         playlists: Vec::new(),

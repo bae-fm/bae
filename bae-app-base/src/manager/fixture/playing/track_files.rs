@@ -16,17 +16,18 @@ impl LibraryManager {
         added: time::UtcDateTime,
         artists: &mut Vec<DbPerson>,
     ) -> Result<(SeededAlbum, String), LibraryFixtureError> {
-        let mut seeded = self
-            .seeded_album(
-                &FixtureAlbum {
-                    title: playing.title.clone(),
-                    artists: playing.artists.clone(),
-                    tracks: FixtureTracks::OneDisc(Vec::new()),
-                    cover: None,
-                },
-                added,
-                artists,
-            )
+        let mut seeded = self.seeded_album(
+            &FixtureAlbum {
+                title: playing.title.clone(),
+                artists: playing.artists.clone(),
+                tracks: FixtureTracks::OneDisc(Vec::new()),
+                cover: None,
+            },
+            added,
+            artists,
+        )?;
+        let mut release = self
+            .seeded_release(&seeded.album, &FixtureTracks::OneDisc(Vec::new()), None, added)
             .await?;
         let mut audio = SeededAudio {
             files: Vec::with_capacity(tracks.len()),
@@ -60,7 +61,7 @@ impl LibraryManager {
             };
             // The album's one disc.
             let id = self
-                .lay_track_file(&lease, &mut seeded, &mut audio, 0, index, &source, added)
+                .lay_track_file(&lease, &mut release, &mut audio, 0, index, &source, added)
                 .await
                 .map_err(|detail| invalid(&detail))?;
             if index + 1 == playing.track as usize {
@@ -73,7 +74,8 @@ impl LibraryManager {
                 playing.track
             ))
         })?;
-        seeded.audio = Some(audio);
+        release.audio = Some(audio);
+        seeded.releases.push(release);
         Ok((seeded, current))
     }
 }

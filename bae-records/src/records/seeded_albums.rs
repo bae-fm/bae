@@ -5,22 +5,38 @@
 use super::*;
 
 /// One album as a fixture writes it: the album, the artists it credits after
-/// its own, its one release with that release's mediums and tracks, the cover
-/// the release shows with its copies, and the audio its tracks play.
+/// its own, and its releases.
 pub struct SeededAlbum {
     pub album: DbAlbum,
     pub credits: Vec<DbAlbumPerson>,
+    pub releases: Vec<SeededRelease>,
+}
+
+/// One release of a [`SeededAlbum`]: the release with its mediums and tracks,
+/// the cover it shows with its copies, the audio its tracks play and its
+/// image files.
+pub struct SeededRelease {
     pub release: DbRelease,
     /// The release's mediums in order, which its tracks sit on.
     pub mediums: Vec<DbReleaseMedium>,
     /// The release's tracks in playing order: medium by medium.
     pub tracks: Vec<DbTrack>,
     pub cover: Option<NewCover>,
-    /// `None` for an album whose tracks play nothing.
+    /// `None` for a release whose tracks play nothing.
     pub audio: Option<SeededAudio>,
+    /// The release's image files, in order.
+    pub pictures: Vec<SeededPicture>,
 }
 
-/// The audio of a [`SeededAlbum`]'s tracks: the release's files, each the
+/// One image file of a [`SeededRelease`]: its row, the user's own file as the
+/// audio's are, and the preview an import makes of it.
+pub struct SeededPicture {
+    pub file: NewReleaseFile,
+    pub original: coven::PreparedUserFile,
+    pub preview: NewReleasePreview,
+}
+
+/// The audio of a [`SeededRelease`]'s tracks: the release's files, each the
 /// user's own file read for the cloud as a cloud import stages it, and how
 /// each track's audio is laid out in them.
 pub struct SeededAudio {
@@ -38,35 +54,49 @@ pub struct SeededWorks {
     pub tracks: Vec<DbTrackWork>,
 }
 
-/// The rows of the seeded albums' files and layouts, in album order, and the
+/// The rows of the seeded releases' files and layouts, in release order, and the
 /// user's own files they reference, in the same order.
 struct SeededFiles {
     originals: Vec<coven::PreparedUserFile>,
     layouts: Vec<(Vec<NewReleaseFile>, Vec<DbAudioFormat>, Vec<DbAudioSegment>)>,
+    /// The previews of the image files, which the write stages first.
+    previews: Vec<NewReleasePreview>,
 }
 
 impl SeededFiles {
-    /// Take each album's audio out of `albums`, in order.
+    /// Take each release's audio and pictures out of `albums`, in order.
     fn take(albums: &mut [SeededAlbum]) -> Self {
         let mut originals = Vec::new();
         let mut layouts = Vec::new();
-        for seeded in albums {
-            if let Some(audio) = seeded.audio.take() {
-                let mut rows = Vec::with_capacity(audio.files.len());
-                for (file, prepared) in audio.files {
-                    originals.push(prepared);
-                    rows.push(file);
-                }
-                layouts.push((rows, audio.audio_formats, audio.audio_segments));
+        let mut previews = Vec::new();
+        for seeded in albums.iter_mut().flat_map(|album| &mut album.releases) {
+            let (mut files, audio_formats, audio_segments) = match seeded.audio.take() {
+                Some(audio) => (audio.files, audio.audio_formats, audio.audio_segments),
+                None => (Vec::new(), Vec::new(), Vec::new()),
+            };
+            for picture in seeded.pictures.drain(..) {
+                files.push((picture.file, picture.original));
+                previews.push(picture.preview);
             }
+            let mut rows = Vec::with_capacity(files.len());
+            for (file, prepared) in files {
+                originals.push(prepared);
+                rows.push(file);
+            }
+            layouts.push((rows, audio_formats, audio_segments));
         }
-        Self { originals, layouts }
+        Self { originals, layouts, previews }
     }
 
     /// Stage each original as a coven file and insert the files' rows, each
     /// referencing its original as an import stages it, then the layouts
-    /// reading them.
-    fn insert(self, sql: &WriteContext<'_>) -> Result<(), IdentityWriteError> {
+    /// reading them, then each preview's row, pointing at its staged file in
+    /// `preview_files`.
+    fn insert(
+        self,
+        sql: &WriteContext<'_>,
+        preview_files: &[coven::FileId],
+    ) -> Result<(), IdentityWriteError> {
         let files = self
             .originals
             .into_iter()
@@ -94,13 +124,16 @@ impl SeededFiles {
                 insert_audio_segment_row(sql, segment)?;
             }
         }
+        for (preview, file) in self.previews.iter().zip(preview_files) {
+            insert_preview_row(sql, preview, file)?;
+        }
         Ok(())
     }
 }
 
 impl Records {
-    /// Insert `people`, then every album with its credits, release, mediums,
-    /// tracks and cover, then `works` over those tracks, in one transaction: the
+    /// Insert `people`, then every album with its credits and each release's
+    /// mediums, tracks and cover, then `works` over those tracks, in one transaction: the
     /// library holds all of them or none.
     pub async fn insert_seeded_albums(
         &self,
@@ -108,10 +141,14 @@ impl Records {
         albums: Vec<SeededAlbum>,
         works: SeededWorks,
     ) -> Result<(), IdentityWriteError> {
-        // Each cover's copies, then each release file's original, are staged
-        // as coven files in album order, which the rows then reference.
-        let covers_to_stage: Vec<NewCover> =
-            albums.iter().filter_map(|seeded| seeded.cover.clone()).collect();
+        // Each cover's copies, each preview, then each release file's original,
+        // are staged as coven files in release order, which the rows then
+        // reference.
+        let covers_to_stage: Vec<NewCover> = albums
+            .iter()
+            .flat_map(|album| &album.releases)
+            .filter_map(|seeded| seeded.cover.clone())
+            .collect();
         let (albums, seeded_files) = {
             let mut albums = albums;
             let files = SeededFiles::take(&mut albums);
@@ -119,41 +156,53 @@ impl Records {
         };
         let pressing: Vec<super::label_resolution::PressingParts> = albums
             .iter()
+            .flat_map(|album| &album.releases)
             .map(|seeded| {
                 PressingParts::new(&*self.ids, self.store.now_utc(), &seeded.release.pressing)
             })
             .collect();
+        let previews_to_stage = seeded_files.previews.clone();
         self.store
             .write_staged(
                 move |batch| {
-                    Ok(covers_to_stage
+                    let covers = covers_to_stage
                         .iter()
                         .map(|cover| stage_cover(batch, cover))
-                        .collect::<Vec<StagedCover>>())
+                        .collect::<Vec<StagedCover>>();
+                    let previews = previews_to_stage
+                        .iter()
+                        .map(|preview| stage_preview(batch, preview))
+                        .collect::<Vec<coven::FileId>>();
+                    Ok((covers, previews))
                 },
-                move |sql, covers| {
+                move |sql, (covers, preview_files)| {
                     let tx = &sql;
                     let mut covers = covers.into_iter();
                     for artist in &artists {
                         insert_person_row(tx, artist)?;
                     }
-                    for (seeded, pressing) in albums.iter().zip(&pressing) {
-                        insert_album_row(tx, &seeded.album)?;
-                        for credit in &seeded.credits {
+                    let mut pressing = pressing.iter();
+                    for album in &albums {
+                        insert_album_row(tx, &album.album)?;
+                        for credit in &album.credits {
                             insert_album_person_row(tx, credit)?;
                         }
-                        insert_release_row(tx, &seeded.release, &pressing_write(pressing))?;
-                        for medium in &seeded.mediums {
-                            insert_release_medium_row(tx, medium)?;
-                        }
-                        for track in &seeded.tracks {
-                            insert_track_row(tx, track)?;
-                        }
-                        if let Some(cover) = &seeded.cover {
-                            let staged_cover = covers
-                                .next()
-                                .expect("every seeded cover has its files staged for it");
-                            upsert_cover_row(tx, cover, &staged_cover)?;
+                        for seeded in &album.releases {
+                            let pressing =
+                                pressing.next().expect("every seeded release has its pressing");
+                            insert_release_row(tx, &seeded.release, &pressing_write(pressing))?;
+                            for medium in &seeded.mediums {
+                                insert_release_medium_row(tx, medium)?;
+                            }
+                            for track in &seeded.tracks {
+                                insert_track_row(tx, track)?;
+                            }
+                            if let Some(cover) = &seeded.cover {
+                                let staged_cover = covers
+                                    .next()
+                                    .expect("every seeded cover has its files staged for it");
+                                upsert_cover_row(tx, cover, &staged_cover)?;
+                            }
                         }
                     }
                     for work in &works.works {
@@ -166,7 +215,7 @@ impl Records {
                         insert_track_work_row(tx, link)?;
                     }
                     // The files go in after every release.
-                    seeded_files.insert(tx)?;
+                    seeded_files.insert(tx, &preview_files)?;
                     Ok(())
                 },
             )

@@ -44,7 +44,8 @@ mod person;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use fixture::{
     FixtureAlbum, FixturePlaying, FixturePlayingAudio, FixturePlayingTrack, FixturePlaylist,
-    FixtureTrackName, FixtureTracks, FixtureWork, LibraryFixture, LibraryFixtureError,
+    FixtureRelease, FixtureTrackName, FixtureTracks, FixtureWork, LibraryFixture,
+    LibraryFixtureError,
 };
 #[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
 pub use fixture::{

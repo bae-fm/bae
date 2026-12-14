@@ -8,11 +8,12 @@
 use super::*;
 use bae_records::{
     DbAlbum, DbAlbumPerson, DbPerson, DbRelease, DbTrack, NewCover, NewCoverPicture, SeededAlbum,
-    SeededWorks,
+    SeededRelease, SeededWorks,
 };
 
 #[cfg(desktop)]
 mod import_list;
+mod pictures;
 mod playing;
 mod silence;
 mod track_file;
@@ -32,6 +33,10 @@ pub struct LibraryFixture {
     /// after the one before it, so a newest-first grid shows the last one on
     /// top.
     pub albums: Vec<FixtureAlbum>,
+    /// The albums' releases after each one's first, each added after every
+    /// album.
+    #[serde(default)]
+    pub releases: Vec<FixtureRelease>,
     /// The folders the library watches, in order, and what the import list
     /// lists under each.
     #[cfg(desktop)]
@@ -76,7 +81,20 @@ pub struct FixtureAlbum {
     pub cover: Option<PathBuf>,
 }
 
-/// The tracks of a [`FixtureAlbum`]'s release, each disc's titled in order.
+/// Another release of one of a [`LibraryFixture`]'s albums: the album titled
+/// `album` also has this release of `tracks`, whose gallery shows `pictures`.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct FixtureRelease {
+    pub album: String,
+    #[serde(flatten)]
+    pub tracks: FixtureTracks,
+    /// The release's JPEG image files, which its gallery orders by name.
+    /// Only a release with tracks can have them.
+    #[serde(default)]
+    pub pictures: Vec<PathBuf>,
+}
+
+/// The tracks of a fixture's release, each disc's titled in order.
 /// Each disc is a medium of unstated carrier, its tracks numbered from 1.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -153,6 +171,11 @@ impl LibraryFixture {
                 *cover = folder.join(&*cover);
             }
         }
+        for release in &mut self.releases {
+            for picture in &mut release.pictures {
+                *picture = folder.join(&*picture);
+            }
+        }
         if let Some(playing) = &mut self.playing {
             match &mut playing.audio {
                 #[cfg(desktop)]
@@ -168,8 +191,8 @@ impl LibraryFixture {
 }
 
 impl LibraryManager {
-    /// Write `fixture` into the library: its albums, the album playing
-    /// and the works their tracks perform in one transaction, the playing album
+    /// Write `fixture` into the library: its albums and their releases, the
+    /// album playing and the works their tracks perform in one transaction, the playing album
     /// added now, the last album a second before it and each before that a
     /// second earlier, one artist row per distinct name; then its playlists,
     /// each the write that makes one; then
@@ -183,25 +206,52 @@ impl LibraryManager {
         let mut artists: Vec<DbPerson> = Vec::new();
         let mut albums = Vec::with_capacity(count as usize);
         // A fixture of albums with no tracks has no audio to write.
-        let silence = if fixture.albums.iter().any(|album| !album.tracks.is_empty()) {
+        let silence = if fixture.albums.iter().any(|album| !album.tracks.is_empty())
+            || fixture.releases.iter().any(|release| !release.tracks.is_empty())
+        {
             Some(self.write_silence().await?)
         } else {
             None
         };
         for (index, album) in fixture.albums.iter().enumerate() {
             let added = added(index);
-            let mut seeded = self.seeded_album(album, added, &mut artists).await?;
+            let mut seeded = self.seeded_album(album, added, &mut artists)?;
+            let cover = album.cover.as_deref();
+            let mut release = self
+                .seeded_release(&seeded.album, &album.tracks, cover, added)
+                .await?;
             if let Some(silence) = &silence {
-                self.silent_tracks(silence, &album.tracks.discs(), &mut seeded, added).await?;
+                self.silent_tracks(silence, &album.tracks.discs(), &mut release, added).await?;
             }
+            seeded.releases.push(release);
             albums.push(seeded);
+        }
+        for (index, another) in fixture.releases.iter().enumerate() {
+            let album = albums
+                .iter_mut()
+                .find(|seeded| seeded.album.title == another.album)
+                .ok_or_else(|| {
+                    LibraryFixtureError::Invalid(format!(
+                        "a release of the album {}, which the fixture lacks",
+                        another.album
+                    ))
+                })?;
+            // After every album, so the album's own release stays its first.
+            let added = now + time::Duration::seconds(index as i64 + 1);
+            let mut release =
+                self.seeded_release(&album.album, &another.tracks, None, added).await?;
+            if let Some(silence) = &silence {
+                self.silent_tracks(silence, &another.tracks.discs(), &mut release, added).await?;
+            }
+            self.seeded_pictures(&another.pictures, &mut release, added).await?;
+            album.releases.push(release);
         }
         let resume = match &fixture.playing {
             Some(playing) => {
                 let (album, track_id) = self
                     .seeded_playing_album(playing, added(fixture.albums.len()), &mut artists)
                     .await?;
-                let release_id = album.release.id.clone();
+                let release_id = album.releases[0].release.id.clone();
                 albums.push(album);
                 Some((release_id, track_id, playing.position_ms))
             }
@@ -241,22 +291,18 @@ impl LibraryManager {
         Ok(())
     }
 
-    /// `album` as the rows its write inserts, with a medium for each of its
-    /// discs and no tracks (the caller lays them over audio), added at
-    /// `added`, with each artist it credits that `artists` does not hold yet
-    /// added to it.
-    async fn seeded_album(
+    /// `album`'s row and credits as its write inserts them, added at
+    /// `added`, with no release yet (the caller adds them), and each artist it
+    /// credits that `artists` does not hold yet added to it.
+    fn seeded_album(
         &self,
         album: &FixtureAlbum,
         added: time::UtcDateTime,
         artists: &mut Vec<DbPerson>,
     ) -> Result<SeededAlbum, LibraryFixtureError> {
-        let credited: Vec<String> =
-            album.artists.iter().map(|name| self.fixture_person(name, added, artists)).collect();
-        if credited.is_empty() {
+        if album.artists.is_empty() {
             return Err(LibraryFixtureError::NoPerson { album: album.title.clone() });
         }
-        let release_id = self.ids.new_id().to_string();
         let db_album = DbAlbum {
             id: self.ids.new_id().to_string(),
             title: album.title.clone(),
@@ -264,23 +310,39 @@ impl LibraryManager {
             is_compilation: false,
             created_at: added,
         };
-        let credits = credited
+        let credits = album
+            .artists
             .iter()
             .zip(0..)
-            .map(|(person_id, position)| {
-                DbAlbumPerson::new(self.ids.as_ref(), &db_album.id, person_id, position, added)
+            .map(|(name, position)| {
+                let person_id = self.fixture_person(name, added, artists);
+                DbAlbumPerson::new(self.ids.as_ref(), &db_album.id, &person_id, position, added)
             })
             .collect();
-        let mediums = fixture_mediums(self.ids.as_ref(), album, &release_id, added)?;
-        let cover = match &album.cover {
+        Ok(SeededAlbum { album: db_album, credits, releases: Vec::new() })
+    }
+
+    /// A release of `album` as the rows its write inserts, with a medium for
+    /// each disc of `tracks` and no tracks (the caller lays them over audio),
+    /// showing the image at `cover`, added at `added`.
+    async fn seeded_release(
+        &self,
+        album: &DbAlbum,
+        tracks: &FixtureTracks,
+        cover: Option<&std::path::Path>,
+        added: time::UtcDateTime,
+    ) -> Result<SeededRelease, LibraryFixtureError> {
+        let release_id = self.ids.new_id().to_string();
+        let mediums =
+            fixture_mediums(self.ids.as_ref(), &album.title, tracks, &release_id, added)?;
+        let cover = match cover {
             Some(path) => Some(self.fixture_cover(path, &release_id).await?),
             None => None,
         };
-        Ok(SeededAlbum {
-            credits,
+        Ok(SeededRelease {
             release: DbRelease {
                 id: release_id,
-                album_id: db_album.id.clone(),
+                album_id: album.id.clone(),
                 release_name: None,
                 pressing: bae_types::pressing::Pressing::blank(),
 
@@ -289,11 +351,11 @@ impl LibraryManager {
                 album_peak_linear: None,
                 created_at: added,
             },
-            album: db_album,
             mediums,
             tracks: Vec::new(),
             cover,
             audio: None,
+            pictures: Vec::new(),
         })
     }
 
@@ -361,18 +423,19 @@ impl LibraryManager {
     }
 }
 
-/// A medium of unstated carrier on `release_id` for each disc of `album`, in
-/// order. The fixture file states the discs, so a list of no disc, or a disc
+/// A medium of unstated carrier on `release_id` for each disc of `tracks`, a
+/// release of the album titled `title`, in order. The fixture file states the discs, so a list of no disc, or a disc
 /// of no track, refuses the fixture.
 fn fixture_mediums(
     ids: &dyn coven::IdSource,
-    album: &FixtureAlbum,
+    title: &str,
+    tracks: &FixtureTracks,
     release_id: &str,
     added: time::UtcDateTime,
 ) -> Result<Vec<bae_records::DbReleaseMedium>, LibraryFixtureError> {
     let invalid =
-        |detail: &str| LibraryFixtureError::Invalid(format!("the album {}: {detail}", album.title));
-    if let FixtureTracks::Discs(discs) = &album.tracks {
+        |detail: &str| LibraryFixtureError::Invalid(format!("the album {title}: {detail}"));
+    if let FixtureTracks::Discs(discs) = tracks {
         if discs.is_empty() {
             return Err(invalid("lists no disc"));
         }
@@ -380,7 +443,7 @@ fn fixture_mediums(
             return Err(invalid("lists a disc of no track"));
         }
     }
-    let count = album.tracks.discs().len();
+    let count = tracks.discs().len();
     if count > usize::from(u16::MAX) {
         return Err(invalid("has more discs than a release holds"));
     }
@@ -416,7 +479,8 @@ fn fixture_track_id(
     albums
         .iter()
         .filter(|album| album.album.title == name.album)
-        .flat_map(|album| &album.tracks)
+        .flat_map(|album| &album.releases)
+        .flat_map(|release| &release.tracks)
         .find(|track| track.title == name.track)
         .map(|track| track.id.clone())
         .ok_or_else(|| {

@@ -57,19 +57,20 @@ impl LibraryManager {
             .to_string();
         let analysis = Arc::new(CueFlacAnalysis { sheet_id, cue_sheet: sheet, audio_files });
 
-        let mut seeded = self
-            .seeded_album(
-                &FixtureAlbum {
-                    title: playing.title.clone(),
-                    artists: playing.artists.clone(),
-                    tracks: FixtureTracks::OneDisc(Vec::new()),
-                    cover: None,
-                },
-                added,
-                artists,
-            )
+        let mut seeded = self.seeded_album(
+            &FixtureAlbum {
+                title: playing.title.clone(),
+                artists: playing.artists.clone(),
+                tracks: FixtureTracks::OneDisc(Vec::new()),
+                cover: None,
+            },
+            added,
+            artists,
+        )?;
+        let mut release = self
+            .seeded_release(&seeded.album, &FixtureTracks::OneDisc(Vec::new()), None, added)
             .await?;
-        let release_id = seeded.release.id.clone();
+        let release_id = release.release.id.clone();
         let sheet_name = cue_sheet.to_string_lossy();
         let mut tracks_to_files = Vec::new();
         let mut current = None;
@@ -86,7 +87,7 @@ impl LibraryManager {
                 release_id: release_id.clone(),
                 title,
                 // The image is the album's one disc.
-                medium_id: seeded.mediums[0].id.clone(),
+                medium_id: release.mediums[0].id.clone(),
                 side: std::num::NonZeroU8::MIN,
                 track_number: std::num::NonZeroU32::new(track.number)
                     .ok_or_else(|| invalid(format!("track {} has no number", track.number)))?,
@@ -151,12 +152,13 @@ impl LibraryManager {
                 .map_err(|failed| invalid(failed.to_string()))?
                 .map_err(|error| invalid(error.to_string()))?
         };
-        seeded.tracks = tracks_to_files.into_iter().map(|track| track.db_track).collect();
-        seeded.audio = Some(SeededAudio {
+        release.tracks = tracks_to_files.into_iter().map(|track| track.db_track).collect();
+        release.audio = Some(SeededAudio {
             files,
             audio_formats: built.audio_formats,
             audio_segments: built.audio_segments,
         });
+        seeded.releases.push(release);
         Ok((seeded, current))
     }
 }
