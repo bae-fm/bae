@@ -167,6 +167,7 @@ public final class Outputs: Sendable, Observable {
     }
 
     public convenience init(handle: any AppHandleProtocol, host: BridgeHost) {
+        let settings = { @Sendable in handle.settings() }
         self.init(
             newSavePreset: {
                 try host.newSavePreset(
@@ -195,40 +196,32 @@ public final class Outputs: Sendable, Observable {
             cancelOutput: {
                 try await handle.transfers().cancelOutput(releaseId: $0)
             },
-            subscribeSavePreset: {
-                handle.settings().subscribeSavePreset(id: $0)
-            },
+            subscribeSavePreset: { settings().subscribeSavePreset(id: $0) },
             subscribeSaveChoice: { selected in
-                let read = handle.settings()
+                let read = settings()
                     .subscribeSaveChoice(selected: selected)
                 return SaveChoiceRead(
                     values: PulledValues(read),
                     select: { try read.select(presetId: $0) }
                 )
             },
-            addSavePreset: {
-                try await handle.settings().addSavePreset(preset: $0)
-            },
+            addSavePreset: { try await settings().addSavePreset(preset: $0) },
             replaceSavePreset: {
-                try await handle.settings().replaceSavePreset(preset: $0)
+                try await settings().replaceSavePreset(preset: $0)
             },
-            deleteSavePreset: {
-                try await handle.settings().deleteSavePreset(id: $0)
-            },
+            deleteSavePreset: { try await settings().deleteSavePreset(id: $0) },
             setFilenamePieces: {
-                try await handle.settings().setFilenamePieces(pieces: $0)
+                try await settings().setFilenamePieces(pieces: $0)
             },
             setFolderPieces: {
-                try await handle.settings().setFolderPieces(pieces: $0)
+                try await settings().setFolderPieces(pieces: $0)
             },
             setSaveEmbedCover: {
-                try await handle.settings().setSaveEmbedCover(on: $0)
+                try await settings().setSaveEmbedCover(on: $0)
             },
-            setSaveCoverFile: {
-                try await handle.settings().setSaveCoverFile(on: $0)
-            },
+            setSaveCoverFile: { try await settings().setSaveCoverFile(on: $0) },
             setSaveLoudnessTags: {
-                try await handle.settings().setSaveLoudnessTags(on: $0)
+                try await settings().setSaveLoudnessTags(on: $0)
             }
         )
     }
