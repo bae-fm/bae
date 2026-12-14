@@ -1,21 +1,19 @@
-//! Where each watched folder's scan stands, as one live query
-//! (`progress.sql`): each folder's status from its stored scan and what the
-//! folder scan coordinator holds of it, whether any folder has a problem,
-//! whether bae is scanning any folder, and the problems not among the alerts
-//! the app says it raised. Also the coordinator's writes of what it holds.
+//! Where each watched folder's scan stands: each folder's status from its
+//! stored scan and what the folder scan coordinator holds of it, which a
+//! screen reads through [`WatchedScanStatus`]. Also the coordinator's writes
+//! of what it holds.
 //!
 //! The found count moves with every folder a scan walks, so it is not read
 //! here: a screen reads it through
 //! [`fragments::ScanStanding`](super::fragments) on a query of its own, and
 //! when a scan stores a folder, coven runs only that query again, never a
-//! read of the queue.
+//! read of the statuses or the queue.
 
 #[cfg(test)]
 use super::test_reads::{scanning_folders_of, TestScanningFoldersParams};
 use super::*;
 use crate::folder_scan_status::{
-    FolderScanAlert, FolderScanProblem, FolderScanProgress, FolderScanStatus, HeldRootScan,
-    HeldRootScans, RaisedScanAlerts, StoredRootScan, StoredScan, StoredScanOutcome,
+    FolderScanStatus, HeldRootScan, HeldRootScans, StoredRootScan, StoredScan, StoredScanOutcome,
     WatchedFolderScanStatus,
 };
 #[cfg(test)]
@@ -49,47 +47,6 @@ coven::read!(
     ORDER BY shown.position
 "#
 );
-
-// Whether any folder's scan failed or left it not watched, and whether any
-// folder is being scanned, beside each problem owed an alert, in the order the
-// folders are listed: a failed or not-watched folder that is not among the
-// raised alerts `raised` names, a JSON array of each one's folder path in hex,
-// kind and detail. One row with no alert when none is owed.
-coven::read!(
-    FolderScanAlerts(raised: String) { has_problem: bool, scanning: bool },
-    r#"
-    SELECT EXISTS (SELECT 1 FROM folder_scan_status AS folder
-                   WHERE folder.status IN ('failed', 'unwatched')) AS has_problem,
-           EXISTS (SELECT 1 FROM folder_scan_status AS folder
-                   WHERE folder.status = 'scanning') AS scanning,
-           owed.*
-    FROM (SELECT 1) AS flags
-    LEFT JOIN @crate::tables::folder_scans::progress::WatchedScanStatus AS owed
-           ON owed.status IN ('failed', 'unwatched')
-          AND NOT EXISTS (SELECT 1 FROM json_each(:raised) AS alert
-                          WHERE unhex(alert.value ->> 0) = owed.watched_folder_path
-                            AND alert.value ->> 1 = owed.status
-                            AND alert.value ->> 2 = owed.detail)
-    ORDER BY owed.position
-"#
-);
-
-/// `raised` as the JSON array [`FolderScanAlerts`] binds.
-fn raised_alerts_json(raised: &RaisedScanAlerts) -> String {
-    serde_json::to_string(
-        &raised
-            .iter()
-            .map(|alert| {
-                let (kind, detail) = match &alert.problem {
-                    FolderScanProblem::Failed { error } => ("failed", error.as_str()),
-                    FolderScanProblem::NotWatched { reason } => ("unwatched", reason.message()),
-                };
-                (hex::encode(coven::path_bytes(&alert.folder.path)), kind, detail)
-            })
-            .collect::<Vec<_>>(),
-    )
-    .expect("raised alerts serialize as JSON")
-}
 
 /// A folder's status from the view's `status`, `detail` and `volume`.
 fn folder_scan_status(
@@ -137,75 +94,47 @@ fn folder_scan_status(
 }
 
 /// Each watched folder's status, in the order the folders are listed.
-fn load_folder_scan_statuses_on(
-    sql: &ReadContext<'_>,
+fn folder_scan_statuses_of(
+    rows: Vec<FolderScanStatusesRow>,
 ) -> Result<Vec<WatchedFolderScanStatus>, DbError> {
-    bae_store::statement_rows(sql, &FolderScanStatusesParams {})?
-        .into_iter()
-        .map(|row| watched_scan_status_of(row.shown))
+    rows.into_iter()
+        .map(|row| {
+            let shown = row.shown;
+            WatchedFolderScanStatus::stored(
+                shown.watched_folder_path,
+                shown.status,
+                shown.detail,
+                shown.unwatched_directory,
+                shown.unwatched_cause,
+                shown.volume,
+            )
+        })
         .collect()
 }
 
-/// A watched folder's status from its [`WatchedScanStatus`] row.
-fn watched_scan_status_of(row: WatchedScanStatus) -> Result<WatchedFolderScanStatus, DbError> {
-    let watched_folder_path = path_column::decode(row.watched_folder_path)?;
-    let directory = row.unwatched_directory.map(path_column::decode).transpose()?;
-    let status = folder_scan_status(
-        &watched_folder_path,
-        row.status,
-        row.detail,
-        directory.zip(row.unwatched_cause),
-        row.volume,
-    )?;
-    let folder = crate::WatchedFolder::from_path(watched_folder_path);
-    Ok(WatchedFolderScanStatus { status, folder })
-}
-
-/// The reads of where each watched folder's scan stands, with an alert for
-/// each problem not among `raised`.
-fn folder_scan_progress_read(
-    raised: &RaisedScanAlerts,
-) -> coven::Both<FolderScanStatusesParams, FolderScanAlertsParams> {
-    coven::Both(
-        FolderScanStatusesParams {},
-        FolderScanAlertsParams { raised: raised_alerts_json(raised) },
-    )
-}
-
-/// Where each watched folder's scan stands, as its reads return it.
-fn folder_scan_progress_of(
-    (statuses, alerts): (Vec<FolderScanStatusesRow>, Vec<FolderScanAlertsRow>),
-) -> Result<FolderScanProgress, DbError> {
-    let statuses = statuses
-        .into_iter()
-        .map(|row| watched_scan_status_of(row.shown))
-        .collect::<Result<_, _>>()?;
-    // Every row holds the same flags.
-    let (has_problem, scanning) = alerts
-        .first()
-        .map(|row| (row.has_problem, row.scanning))
-        .ok_or_else(|| DbError::unreadable("the folder scans' flags", None::<String>))?;
-    let alerts = alerts
-        .into_iter()
-        .filter_map(|row| row.owed)
-        .map(|owed| {
-            let status = watched_scan_status_of(owed)?;
-            let problem = match status.status {
-                FolderScanStatus::Failed { error, .. } => FolderScanProblem::Failed { error },
-                FolderScanStatus::NotWatched { reason, .. } => {
-                    FolderScanProblem::NotWatched { reason }
-                }
-                other => {
-                    return Err(DbError::unreadable(
-                        "folder_scan_status of an owed alert",
-                        format!("{other:?}"),
-                    ))
-                }
-            };
-            Ok(FolderScanAlert { folder: status.folder, problem })
-        })
-        .collect::<Result<_, DbError>>()?;
-    Ok(FolderScanProgress { statuses, has_problem, scanning, alerts })
+impl WatchedFolderScanStatus {
+    /// A watched folder's status from the columns of its
+    /// [`WatchedScanStatus`] row.
+    pub fn stored(
+        watched_folder_path: Vec<u8>,
+        status: String,
+        detail: Option<String>,
+        unwatched_directory: Option<Vec<u8>>,
+        unwatched_cause: Option<String>,
+        volume: Option<String>,
+    ) -> Result<Self, DbError> {
+        let watched_folder_path = path_column::decode(watched_folder_path)?;
+        let directory = unwatched_directory.map(path_column::decode).transpose()?;
+        let status = folder_scan_status(
+            &watched_folder_path,
+            status,
+            detail,
+            directory.zip(unwatched_cause),
+            volume,
+        )?;
+        let folder = crate::WatchedFolder::from_path(watched_folder_path);
+        Ok(Self { status, folder })
+    }
 }
 
 coven::write!(
@@ -402,31 +331,16 @@ impl ImportTables {
 
     /// Each watched folder's scan status now.
     pub async fn load_folder_scan_statuses(&self) -> Result<Vec<WatchedFolderScanStatus>, DbError> {
-        self.store.read(move |sql| load_folder_scan_statuses_on(&sql)).await
+        folder_scan_statuses_of(self.store.read_rows(FolderScanStatusesParams {}).await?)
     }
 
-    /// Where each watched folder's scan stands now, with an alert for each
-    /// problem not among `raised`.
-    #[cfg(test)]
-    pub(crate) async fn load_folder_scan_progress(
+    /// [`Self::load_folder_scan_statuses`], live, for a test that waits on a
+    /// scan.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub(crate) fn subscribe_folder_scan_statuses(
         &self,
-        raised: RaisedScanAlerts,
-    ) -> Result<FolderScanProgress, DbError> {
-        let reads = folder_scan_progress_read(&raised);
-        self.store.read(move |sql| folder_scan_progress_of(sql.reads(&reads)?)).await
-    }
-
-    /// Where each watched folder's scan stands, live, with an alert for each
-    /// problem not among the raised alerts the request names, which start as
-    /// none. A new request changes them on the same query.
-    pub fn subscribe_folder_scan_progress(
-        &self,
-    ) -> coven::ReconfigurableLiveQuery<RaisedScanAlerts, FolderScanProgress, DbError> {
-        self.store
-            .subscribe_reconfigurable(RaisedScanAlerts::new(), |raised| {
-                Ok(folder_scan_progress_read(raised))
-            })
-            .process(|_, read| folder_scan_progress_of(read))
+    ) -> coven::LiveQuery<Vec<WatchedFolderScanStatus>, DbError> {
+        self.store.subscribe(FolderScanStatusesParams {}).process(folder_scan_statuses_of)
     }
 
     /// Hold `root`'s scan as running, as the folder scan coordinator holds a

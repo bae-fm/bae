@@ -45,8 +45,8 @@ fn found_counts(folders: &[(std::path::PathBuf, u64)]) -> Vec<u64> {
 
 /// The only watched folder's status.
 async fn only_status(tables: &crate::tables::ImportTables) -> crate::FolderScanStatus {
-    let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
-    let [status] = <[_; 1]>::try_from(progress.statuses).expect("the library watches one root");
+    let statuses = tables.load_folder_scan_statuses().await.unwrap();
+    let [status] = <[_; 1]>::try_from(statuses).expect("the library watches one root");
     status.status
 }
 
@@ -56,39 +56,29 @@ const STOPPED: &str = "the scan stopped before bae stored its result";
 
 /// An open generation is scanning while the coordinator holds its folder as
 /// running, until the walk stores its outcome. The walk's stored folders do
-/// not wake the progress, whose next value is the outcome: the scanning
+/// not wake the statuses, whose next value is the outcome: the scanning
 /// folders' count has a read of its own.
 #[tokio::test]
-async fn progress_follows_the_walk_in_flight() {
+async fn statuses_follow_the_walk_in_flight() {
     let (tables, root, _temp) = watching_music().await;
     let root = &root;
     tables.hold_root_scans(running(root)).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     tables.save_folder_scan_item(root, generation, &scan_candidate(root, "first")).await.unwrap();
 
-    let mut live = tables.subscribe_folder_scan_progress();
-    let initial = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(
-        initial.statuses[0].status,
-        crate::FolderScanStatus::Scanning { on_network_volume: false }
-    );
-    assert!(!initial.has_problem);
-    assert!(initial.scanning);
+    let mut live = tables.subscribe_folder_scan_statuses();
+    let initial = live.next_inline().await.expect("the query stays open").unwrap();
+    assert_eq!(initial[0].status, crate::FolderScanStatus::Scanning { on_network_volume: false });
 
     tables.save_folder_scan_item(root, generation, &scan_candidate(root, "second")).await.unwrap();
 
     tables.finish_folder_scan(root, generation, None).await.unwrap();
     let complete = tokio::time::timeout(HANG_GUARD, live.next_inline())
         .await
-        .expect("finishing the scan wakes the progress")
+        .expect("finishing the scan wakes the statuses")
         .expect("the query stays open")
-        .result
         .unwrap();
-    assert_eq!(
-        complete.statuses[0].status,
-        crate::FolderScanStatus::Complete { on_network_volume: false }
-    );
-    assert!(!complete.scanning);
+    assert_eq!(complete[0].status, crate::FolderScanStatus::Complete { on_network_volume: false });
 }
 
 /// The scanning folders list each folder that the coordinator holds as
@@ -132,13 +122,10 @@ async fn an_unfinished_scan_nothing_reads_failed() {
     let (tables, root, _temp) = watching_music().await;
     tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
 
-    let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
     assert_eq!(
-        progress.statuses[0].status,
+        only_status(&tables).await,
         crate::FolderScanStatus::Failed { error: STOPPED.to_string(), on_network_volume: false }
     );
-    assert!(progress.has_problem);
-    assert!(!progress.scanning);
 }
 
 /// A failure the scan could not store is the folder's status, over whatever
@@ -178,15 +165,13 @@ async fn a_stored_outcome_stands_while_the_root_is_being_read() {
     tables.finish_folder_scan(&root, generation, Some("share disconnected")).await.unwrap();
     tables.hold_root_scans(running(&root)).await.unwrap();
 
-    let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
     assert_eq!(
-        progress.statuses[0].status,
+        only_status(&tables).await,
         crate::FolderScanStatus::Failed {
             error: "share disconnected".to_string(),
             on_network_volume: false
         }
     );
-    assert!(!progress.scanning);
 }
 
 /// A folder that no scan has opened a generation for shows Not scanned
@@ -197,18 +182,15 @@ async fn a_folder_with_no_scan_is_listed_once_its_failure_is_held() {
     let (tables, root, _temp) = watching_music().await;
     for held in [crate::folder_scan_status::HeldRootScans::new(), running(&root)] {
         tables.hold_root_scans(held).await.unwrap();
-        let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
-        assert_eq!(progress.statuses[0].status, crate::FolderScanStatus::NotScanned);
-        assert!(!progress.has_problem);
+        assert_eq!(only_status(&tables).await, crate::FolderScanStatus::NotScanned);
     }
 
     tables
         .hold_root_scans(unstored(&root, "the disk is full", crate::VolumeKind::Network))
         .await
         .unwrap();
-    let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
     assert_eq!(
-        progress.statuses,
+        tables.load_folder_scan_statuses().await.unwrap(),
         [crate::WatchedFolderScanStatus {
             folder: crate::WatchedFolder { path: root.clone(), name: "music".to_string() },
             status: crate::FolderScanStatus::Failed {
@@ -217,7 +199,6 @@ async fn a_folder_with_no_scan_is_listed_once_its_failure_is_held() {
             },
         }]
     );
-    assert!(progress.has_problem);
 }
 
 /// A tree that the scan read in full but bae could not watch every directory
@@ -236,18 +217,15 @@ async fn a_tree_read_but_not_watched_is_its_own_status() {
         .await
         .unwrap();
 
-    let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
+    let status = only_status(&tables).await;
     assert_eq!(
-        progress.statuses[0].status,
+        status,
         crate::FolderScanStatus::NotWatched {
             reason: unwatched(&root, "too many open files"),
             on_network_volume: false
         }
     );
-    assert!(progress.has_problem);
-    assert!(!progress.scanning);
-    let crate::FolderScanStatus::NotWatched { reason, .. } = progress.statuses[0].status.clone()
-    else {
+    let crate::FolderScanStatus::NotWatched { reason, .. } = status else {
         panic!("the scan reports the failed watch");
     };
     assert_eq!(reason.into_parts().0, "music/a");
@@ -286,101 +264,6 @@ fn unwatched(root: &std::path::Path, message: &str) -> crate::UnwatchedReason {
     crate::UnwatchedReason::of(root, watch_refusal(root, message)).unwrap()
 }
 
-/// The problems the folder scans list alerts for with `raised` as the alerts
-/// the app raised.
-async fn listed_alerts(
-    tables: &crate::tables::ImportTables,
-    raised: &[crate::FolderScanAlert],
-) -> Vec<crate::FolderScanProblem> {
-    tables
-        .load_folder_scan_progress(raised.iter().cloned().collect())
-        .await
-        .unwrap()
-        .alerts
-        .into_iter()
-        .map(|alert| alert.problem)
-        .collect()
-}
-
-/// The alert for `/music`'s `problem`.
-fn music_alert(
-    root: &std::path::Path,
-    problem: crate::FolderScanProblem,
-) -> crate::FolderScanAlert {
-    crate::FolderScanAlert {
-        folder: crate::WatchedFolder { path: root.to_path_buf(), name: "music".to_string() },
-        problem,
-    }
-}
-
-/// A failed scan's problem, for `error`.
-fn failed(error: &str) -> crate::FolderScanProblem {
-    crate::FolderScanProblem::Failed { error: error.to_string() }
-}
-
-/// The progress lists an alert for each folder's problem that is not among
-/// the alerts the app raised: a raised problem stays unlisted whatever stores
-/// it, and the progress lists a problem with another detail, or with the
-/// same detail of another kind.
-#[tokio::test]
-async fn the_progress_lists_each_problem_the_app_raised_no_alert_for() {
-    let (tables, root, _temp) = watching_music().await;
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    tables.finish_folder_scan(&root, generation, Some("offline")).await.unwrap();
-    let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
-    assert_eq!(progress.alerts, [music_alert(&root, failed("offline"))]);
-
-    let raised = [music_alert(&root, failed("offline"))];
-    assert_eq!(listed_alerts(&tables, &raised).await, []);
-
-    tables
-        .hold_root_scans(unstored(&root, "no such column", crate::VolumeKind::Local))
-        .await
-        .unwrap();
-    assert_eq!(listed_alerts(&tables, &raised).await, [failed("no such column")]);
-    tables.hold_root_scans(unstored(&root, "offline", crate::VolumeKind::Local)).await.unwrap();
-    assert_eq!(listed_alerts(&tables, &raised).await, []);
-
-    tables.hold_root_scans(crate::folder_scan_status::HeldRootScans::new()).await.unwrap();
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    tables
-        .finish_folder_scan_unwatched(&root, generation, &watch_refusal(&root, "offline"))
-        .await
-        .unwrap();
-    assert_eq!(
-        listed_alerts(&tables, &raised).await,
-        [crate::FolderScanProblem::NotWatched { reason: unwatched(&root, "offline") }]
-    );
-}
-
-/// A new request on the same live query changes the alerts it lists: the
-/// alerts the app raised drop out of the next value.
-#[tokio::test]
-async fn raising_an_alert_drops_it_from_the_live_progress() {
-    let (tables, root, _temp) = watching_music().await;
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    tables.finish_folder_scan(&root, generation, Some("offline")).await.unwrap();
-
-    let mut live = tables.subscribe_folder_scan_progress();
-    let first = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(first.alerts, [music_alert(&root, failed("offline"))]);
-
-    let raised = crate::RaisedScanAlerts::from([music_alert(&root, failed("offline"))]);
-    live.requests().set(raised.clone()).unwrap();
-    let after = tokio::time::timeout(HANG_GUARD, async {
-        loop {
-            let event = live.next_inline().await.expect("the query stays open");
-            if event.request == raised {
-                break event.result.unwrap();
-            }
-        }
-    })
-    .await
-    .expect("the new request delivers");
-    assert_eq!(after.alerts, []);
-    assert!(after.has_problem, "the folder's problem stands while its alert is raised");
-}
-
 /// The library opens with nothing the coordinator held.
 #[tokio::test]
 async fn opening_the_library_clears_what_the_coordinator_held() {
@@ -395,7 +278,7 @@ async fn opening_the_library_clears_what_the_coordinator_held() {
 }
 
 /// Whether a watched folder is on a network volume is what its scan recorded
-/// when it began — not something reading the progress asks the filesystem,
+/// when it began — not something reading the statuses asks the filesystem,
 /// which for a share that stopped answering would wait as long as the mount.
 /// A folder on this machine's disk recorded as network reads as network.
 #[tokio::test]
@@ -473,10 +356,10 @@ async fn stored_scans_list_the_folders_in_their_order() {
     );
 }
 
-/// The progress lists the folders in the order the person added them, which
-/// the query reads from their positions' index.
+/// The statuses and the scanning folders list the folders in the order the
+/// person added them, which each query reads from their positions' index.
 #[tokio::test]
-async fn progress_lists_the_folders_in_their_order_from_the_index() {
+async fn statuses_list_the_folders_in_their_order_from_the_index() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
     let roots = [
@@ -486,11 +369,8 @@ async fn progress_lists_the_folders_in_their_order_from_the_index() {
     for root in &roots {
         tables.add_watched_import_folder(root).await.unwrap();
     }
-    let progress = tables.load_folder_scan_progress(Default::default()).await.unwrap();
-    assert_eq!(
-        progress.statuses.iter().map(|status| status.folder.path.clone()).collect::<Vec<_>>(),
-        roots
-    );
+    let statuses = tables.load_folder_scan_statuses().await.unwrap();
+    assert_eq!(statuses.iter().map(|status| status.folder.path.clone()).collect::<Vec<_>>(), roots);
 
     let plans = db
         .read(|sql| {
@@ -580,7 +460,7 @@ async fn reading_the_scanning_folders_counts_off_an_index() {
     );
 }
 
-/// The progress read counts the folders of a scan's root and current
+/// The scanning folders' read counts the folders of a scan's root and current
 /// generation from the index of folder candidates, and bae stores no separate
 /// count.
 #[tokio::test]

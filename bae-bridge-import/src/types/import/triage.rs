@@ -197,12 +197,6 @@ impl BridgeWatchedFolder {
     }
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeWatchedFolderScanStatus {
-    pub folder: BridgeWatchedFolder,
-    pub status: BridgeFolderScanStatus,
-}
-
 /// The catalog key for a network folder's hover text; its argument is
 /// [`bridge_network_folder_check_minutes`].
 #[cfg_attr(desktop, uniffi::export)]
@@ -220,7 +214,7 @@ pub fn bridge_network_folder_check_minutes() -> u32 {
 /// A watched folder's scan status. `on_network_volume` says whether the
 /// folder is on a network volume, which is also checked on a schedule because
 /// a watch misses changes made on the server.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeFolderScanStatus {
     /// No scan has read the folder yet, so bae has not asked which volume
     /// it is on.

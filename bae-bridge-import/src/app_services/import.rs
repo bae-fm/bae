@@ -321,8 +321,10 @@ impl ImportServices {
     /// read starts with none.
     pub fn subscribe_folder_scans(&self) -> crate::live_reads::LiveFolderScans {
         bae_store::live_query::LiveRead::new(
-            self.library.manager().until_closed(self.library.import().subscribe_folder_scans()),
-            |_read, progress| Some(progress),
+            self.library.manager().until_closed(
+                crate::reads::folder_scans::subscribe_folder_scans(self.library.store()),
+            ),
+            |_read, scans| Some(scans),
         )
     }
 

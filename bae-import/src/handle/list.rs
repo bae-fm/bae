@@ -211,21 +211,6 @@ impl ImportServiceHandle {
         Ok(read.rows.into_iter().map(|(item, _key)| item).collect())
     }
 
-    /// Each watched folder's scan status, with an alert for each problem not
-    /// among the raised alerts the request names, which start as none: a
-    /// value after each write that changes it, whether a scan stored it or
-    /// the folder scan coordinator wrote what it keeps for the scans, and
-    /// after each new request.
-    pub fn subscribe_folder_scans(
-        &self,
-    ) -> coven::ReconfigurableLiveQuery<
-        crate::RaisedScanAlerts,
-        crate::FolderScanProgress,
-        bae_store::DbError,
-    > {
-        self.services.tables.subscribe_folder_scan_progress()
-    }
-
     /// How many entries each tab holds, for a test that waits on a scan: the
     /// first value at once, then a value after each write that moves one.
     /// Closing the library ends it. A screen reads each tab's count from its

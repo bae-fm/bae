@@ -215,9 +215,8 @@ pub use event_bus::{ImportEvent, ImportEventBus, ImportEvents, ScanEvent};
 pub use event_bus::{ImportProgressFeed, ScanEvents};
 pub use file_evidence::{EvidenceSignal, FileEvidence};
 pub use folder_scan_status::{
-    FolderScanAlert, FolderScanProblem, FolderScanProgress, FolderScanStatus, RaisedScanAlerts,
-    StoredRootScan, StoredScan, StoredScanOutcome, UnwatchedCause, UnwatchedReason, WatchRefusal,
-    WatchedFolderScanStatus,
+    FolderScanStatus, StoredRootScan, StoredScan, StoredScanOutcome, UnwatchedCause,
+    UnwatchedReason, WatchRefusal, WatchedFolderScanStatus,
 };
 pub use folder_scanner::{
     FolderCandidate, FolderReleaseDecision, FolderReleaseDecisionKey, InvalidCandidate,

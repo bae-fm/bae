@@ -1023,6 +1023,8 @@ dependencies = [
  "bae-types",
  "bae-util",
  "coven",
+ "hex",
+ "serde_json",
  "tokio",
  "tracing",
  "uniffi",

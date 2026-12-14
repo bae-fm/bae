@@ -133,8 +133,8 @@ async fn wait_for_candidates(
 async fn wait_for_folder_scans(
     f: &ImportFixture,
     what: &str,
-    accept: impl FnMut(&bae_import::FolderScanProgress) -> bool,
-) -> bae_import::FolderScanProgress {
+    accept: impl FnMut(&[bae_import::WatchedFolderScanStatus]) -> bool,
+) -> Vec<bae_import::WatchedFolderScanStatus> {
     tokio::time::timeout(HANG_GUARD, f.handle.wait_for_folder_scans(accept))
         .await
         .unwrap_or_else(|_| panic!("timed out waiting for {what}"))
@@ -258,7 +258,7 @@ async fn unavailable_watched_folder_remains_durable_and_reports_scan_failure() {
 
     f.handle.add_watched_folder(missing_key.to_path_buf()).await.unwrap();
     wait_for_folder_scans(&f, "unavailable watched root reports a failed scan", |scans| {
-        scans.statuses.iter().any(|status| {
+        scans.iter().any(|status| {
             status.folder.path == missing_key
                 && matches!(status.status, bae_import::FolderScanStatus::Failed { .. })
         })
@@ -286,14 +286,13 @@ async fn scan_whose_stored_decisions_cannot_be_read_records_the_failure() {
         .unwrap();
     f.handle.add_watched_folder(root_key.to_path_buf()).await.unwrap();
     let scans = wait_for_folder_scans(&f, "unreadable decisions leave a failed scan", |scans| {
-        scans.statuses.iter().any(|status| {
+        scans.iter().any(|status| {
             status.folder.path == root_key
                 && matches!(status.status, bae_import::FolderScanStatus::Failed { .. })
         })
     })
     .await;
     let error = scans
-        .statuses
         .into_iter()
         .find_map(|status| match status.status {
             bae_import::FolderScanStatus::Failed { error, .. } => Some(error),
@@ -378,7 +377,7 @@ fn album_dir(f: &ImportFixture, relative: &str) -> std::path::PathBuf {
 async fn wait_for_reads(f: &ImportFixture, what: &str, roots: &[&Path]) {
     wait_for_folder_scans(f, what, |scans| {
         roots.iter().all(|root| {
-            scans.statuses.iter().any(|status| {
+            scans.iter().any(|status| {
                 status.folder.path == *root
                     && matches!(status.status, bae_import::FolderScanStatus::Complete { .. })
             })
@@ -504,7 +503,6 @@ async fn refresh_missing_watched_folder_records_failure_and_preserves_candidates
         .expect("the refresh ran; what it found is the folder's status");
     let scans = wait_for_folder_scans(&f, "the failed refresh leaves its status", |scans| {
         scans
-            .statuses
             .iter()
             .any(|status| matches!(status.status, bae_import::FolderScanStatus::Failed { .. }))
     })
@@ -514,7 +512,7 @@ async fn refresh_missing_watched_folder_records_failure_and_preserves_candidates
     })
     .await;
     assert!(candidate_rows(&projection).iter().any(|row| row.candidate_key == album_key));
-    assert!(scans.statuses.iter().any(|status| {
+    assert!(scans.iter().any(|status| {
         status.folder.path == root_key
             && matches!(status.status, bae_import::FolderScanStatus::Failed { .. })
     }));

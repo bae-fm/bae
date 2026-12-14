@@ -434,22 +434,22 @@ async fn a_failure_the_store_refuses_is_the_roots_status_until_its_next_pass() {
     let (scan, _events) = test.scan();
     let (commands, command_rx) = tokio::sync::mpsc::unbounded_channel();
     let coordinator = start_coordinator(&scan, command_rx);
-    let progress = || async {
-        let progress = test.tables().load_folder_scan_progress(Default::default()).await.unwrap();
-        let [status] = <[_; 1]>::try_from(progress.statuses).expect("one root is watched");
+    let status = || async {
+        let statuses = test.tables().load_folder_scan_statuses().await.unwrap();
+        let [status] = <[_; 1]>::try_from(statuses).expect("one root is watched");
         status.status
     };
 
     assert_eq!(refresh(&commands, &root).await, Ok(()));
     assert_eq!(stored_outcome(&test.db).await, crate::StoredScanOutcome::Unfinished);
-    let crate::FolderScanStatus::Failed { error, .. } = progress().await else {
+    let crate::FolderScanStatus::Failed { error, .. } = status().await else {
         panic!("the unstored failure is the root's status");
     };
     assert!(error.contains(&root.to_string_lossy().into_owned()), "{error}");
 
     test.temp.create_folder(&root);
     assert_eq!(refresh(&commands, &root).await, Ok(()));
-    assert!(matches!(progress().await, crate::FolderScanStatus::Complete { .. }));
+    assert!(matches!(status().await, crate::FolderScanStatus::Complete { .. }));
 
     stop_coordinator(&commands, coordinator).await;
 }
@@ -471,8 +471,8 @@ async fn a_first_scan_that_cannot_begin_shows_as_failed() {
     let coordinator = start_coordinator(&scan, command_rx);
 
     assert_eq!(refresh(&commands, &root).await, Ok(()));
-    let progress = test.tables().load_folder_scan_progress(Default::default()).await.unwrap();
-    let [status] = <[_; 1]>::try_from(progress.statuses).expect("the watched folder is listed");
+    let statuses = test.tables().load_folder_scan_statuses().await.unwrap();
+    let [status] = <[_; 1]>::try_from(statuses).expect("the watched folder is listed");
     assert_eq!(status.folder.path, root);
     let crate::FolderScanStatus::Failed { error, on_network_volume } = status.status else {
         panic!("the folder's first scan failed");

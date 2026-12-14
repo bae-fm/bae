@@ -210,9 +210,8 @@ pub struct BridgeImportCounts {
     pub imports_in_flight: u32,
 }
 
-/// Where each watched folder's scan stands. Mirrors
-/// `bae_import::FolderScanProgress`.
-#[derive(Debug, Clone, uniffi::Record)]
+/// Where each watched folder's scan stands.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeFolderScans {
     /// Every watched root, in watched-folder order.
     pub statuses: Vec<BridgeWatchedFolderScanStatus>,
@@ -227,16 +226,7 @@ pub struct BridgeFolderScans {
     pub alerts: Vec<BridgeFolderScanAlert>,
 }
 
-/// A watched folder's problem, which the app raises an alert for once.
-/// Mirrors `bae_import::FolderScanAlert`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
-pub struct BridgeFolderScanAlert {
-    pub folder: BridgeWatchedFolder,
-    pub problem: BridgeFolderScanProblem,
-}
-
-/// What is wrong with a watched folder. Mirrors
-/// `bae_import::FolderScanProblem`.
+/// What is wrong with a watched folder.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum BridgeFolderScanProblem {
     /// The folder's scan failed, for this error, untranslated.

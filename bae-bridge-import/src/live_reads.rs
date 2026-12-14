@@ -51,7 +51,8 @@ pub type LiveCoverGallery =
 /// A live read of where each watched folder's scan stands, with an alert for
 /// each problem not among the alerts the app raised. The raised alerts change
 /// in place through [`LiveRead::set`].
-pub type LiveFolderScans = LiveRead<bae_import::RaisedScanAlerts, bae_import::FolderScanProgress>;
+pub type LiveFolderScans =
+    LiveRead<crate::reads::folder_scans::RaisedScanAlerts, crate::types::BridgeFolderScans>;
 
 /// A live read of the images the lightbox of a candidate's folder shows.
 /// The candidate and the image shown change in place through

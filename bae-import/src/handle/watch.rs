@@ -185,27 +185,26 @@ impl ImportServiceHandle {
             .map_err(|detail| crate::ImportError::Watch { detail })
     }
 
-    /// The first folder scans `accept` admits, waiting through the query's
-    /// values until one does.
+    /// The first folder scan statuses `accept` admits, waiting through the
+    /// query's values until one does.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn wait_for_folder_scans(
         &self,
-        mut accept: impl FnMut(&crate::FolderScanProgress) -> bool,
-    ) -> crate::FolderScanProgress {
+        mut accept: impl FnMut(&[crate::WatchedFolderScanStatus]) -> bool,
+    ) -> Vec<crate::WatchedFolderScanStatus> {
         let mut scans = bae_store::live_results::LiveResults::new(
-            self.services.tables.subscribe_folder_scan_progress(),
+            self.services.tables.subscribe_folder_scan_statuses(),
             self.services.diagnostics.bug_sink(),
             self.services.store.undelivered_changes(),
         );
         loop {
-            let progress = scans
+            let statuses = scans
                 .next()
                 .await
                 .expect("the folder scan query stays open")
-                .result
                 .expect("the folder scan query reads");
-            if accept(&progress) {
-                return progress;
+            if accept(&statuses) {
+                return statuses;
             }
         }
     }

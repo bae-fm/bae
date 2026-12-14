@@ -105,7 +105,7 @@ pulled_read! {
     /// raised on it as it raises them; it starts with none.
     FolderScansSubscription:
         crate::live_reads::LiveFolderScans => crate::types::BridgeFolderScans,
-    converted by crate::types::BridgeFolderScans::from_core,
+    converted by std::convert::identity,
     built by folder_scans
 }
 
@@ -119,8 +119,8 @@ impl FolderScansSubscription {
     ) -> Result<(), bae_bridge_shared::BridgeError> {
         let raised = raised
             .into_iter()
-            .map(crate::types::BridgeFolderScanAlert::into_core)
-            .collect::<Result<bae_import::RaisedScanAlerts, _>>()?;
+            .map(crate::reads::folder_scans::RaisedScanAlert::of)
+            .collect::<Result<crate::reads::folder_scans::RaisedScanAlerts, _>>()?;
         self.inner.set(raised).map(|_revision| ()).map_err(bae_bridge_shared::BridgeError::from)
     }
 }

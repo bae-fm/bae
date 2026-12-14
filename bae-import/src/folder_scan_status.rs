@@ -1,18 +1,16 @@
 //! Each watched folder's scan status: scanning, complete, failed, or
 //! read but not watched, each with whether the folder is on a network
-//! volume; whether bae is scanning any folder, for the list's chrome; and
-//! the problems whose alert the app has not raised yet.
+//! volume.
 //!
-//! One live query reads it all (`folder_scans/progress.sql`). The query puts
-//! each folder's stored scan beside the state the folder scan coordinator
-//! keeps for the folder that no scan stores: whether a pass is reading it,
-//! and a failure the scan could not store. The coordinator writes those rows
-//! in the step that changes them, and the import service empties them as the
-//! library opens, so a folder never shows as scanning with nothing scanning
-//! it. How many folders a scan has stored changes each time the scan stores
-//! one, so a live query of its own lists the folders bae is scanning with
-//! that count, and when a scan stores a folder, coven runs only that query
-//! again.
+//! The statuses' view (`folder_scan_status`) puts each folder's stored scan
+//! beside the state the folder scan coordinator keeps for the folder that no
+//! scan stores: whether a pass is reading it, and a failure the scan could
+//! not store. The coordinator writes those rows in the step that changes
+//! them, and the import service empties them as the library opens, so a
+//! folder never shows as scanning with nothing scanning it. How many folders
+//! a scan has stored changes each time the scan stores one, so a screen reads
+//! that count on a query of its own, and when a scan stores a folder, coven
+//! runs only that query again.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -58,7 +56,7 @@ pub enum FolderScanStatus {
 }
 
 /// The directory and error a failed watch reports.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WatchRefusal {
     /// The first directory that could not be watched, by its absolute path.
     pub directory: PathBuf,
@@ -80,7 +78,7 @@ impl std::fmt::Display for WatchRefusal {
 }
 
 /// Why the scan could not watch a directory under its root.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnwatchedReason {
     refusal: WatchRefusal,
     shown_directory: String,
@@ -101,6 +99,7 @@ impl UnwatchedReason {
         Ok(Self { refusal, shown_directory })
     }
 
+    #[cfg(test)]
     pub(crate) fn message(&self) -> &str {
         &self.refusal.message
     }
@@ -111,56 +110,12 @@ impl UnwatchedReason {
 }
 
 /// What kept a directory from being watched.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnwatchedCause {
     /// The system's limit on watched directories is reached.
     LimitReached,
     /// The system refused the watch for another reason.
     Refused,
-}
-
-/// Each watched folder's scan status, for the chrome around the list.
-///
-/// Read apart from the list, by its own live query, and sent on its own
-/// subscription: a scan re-confirms every folder it walks by moving its row
-/// to the scan's generation, which moves the found count and nothing the list
-/// shows. This query does not read the found count, which the scan
-/// indicator's own query reads, so the writes that change it do not run this
-/// query again.
-#[derive(Debug, Clone, PartialEq)]
-pub struct FolderScanProgress {
-    /// Every watched root, in watched-folder order.
-    pub statuses: Vec<WatchedFolderScanStatus>,
-    /// Whether any root's last scan failed or left it not watched.
-    pub has_problem: bool,
-    /// Whether bae is scanning any root, for the filter bar's scan
-    /// indicator.
-    pub scanning: bool,
-    /// Each root's problem that is not among the alerts the request says
-    /// the app raised, in watched-folder order.
-    pub alerts: Vec<FolderScanAlert>,
-}
-
-/// The problems the app raised an alert for while it runs, which the folder
-/// scans' query takes in its request: the query lists an alert for each
-/// problem not among them.
-pub type RaisedScanAlerts = std::collections::BTreeSet<FolderScanAlert>;
-
-/// A watched folder's problem, which the app raises an alert for once.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct FolderScanAlert {
-    pub folder: crate::WatchedFolder,
-    pub problem: FolderScanProblem,
-}
-
-/// What is wrong with a watched folder.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub enum FolderScanProblem {
-    /// The folder's scan failed, for this error, untranslated.
-    Failed { error: String },
-    /// The scan read the whole folder, and bae could not watch a directory
-    /// in it.
-    NotWatched { reason: UnwatchedReason },
 }
 
 /// One watched root's scan as its table row stores it.
