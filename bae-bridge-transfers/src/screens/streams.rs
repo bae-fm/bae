@@ -100,7 +100,7 @@ fn write_outbox_transfers(
     });
 }
 
-/// The streams [`AppHandle::feed_outbox_transfers`](crate::BridgeTransfers::feed_outbox_transfers) hands out,
+/// The streams [`BridgeTransfers::feed_outbox_transfers`](crate::BridgeTransfers::feed_outbox_transfers) hands out,
 /// written by one read of the outbox's transfers.
 pub(crate) fn outbox_transfer_feeds(
     runtime: OperationRuntime,
@@ -129,7 +129,7 @@ pub(crate) fn outbox_transfer_feeds(
     }
 }
 
-/// The stream [`AppHandle::feed_upload_file_shares`](crate::BridgeTransfers::feed_upload_file_shares) hands out.
+/// The stream [`BridgeTransfers::feed_upload_file_shares`](crate::BridgeTransfers::feed_upload_file_shares) hands out.
 pub(crate) fn upload_file_shares(
     runtime: OperationRuntime,
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
@@ -144,7 +144,7 @@ pub(crate) fn upload_file_shares(
     }))
 }
 
-/// The stream [`AppHandle::feed_pin_file_shares`](crate::BridgeTransfers::feed_pin_file_shares) hands out.
+/// The stream [`BridgeTransfers::feed_pin_file_shares`](crate::BridgeTransfers::feed_pin_file_shares) hands out.
 pub(crate) fn pin_file_shares(
     runtime: OperationRuntime,
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
@@ -165,7 +165,7 @@ fn pin_value(progress: bae_transfers::DownloadTransferProgress) -> BridgeTransfe
     }
 }
 
-/// The stream [`AppHandle::feed_download_transfers`](crate::BridgeTransfers::feed_download_transfers) hands out.
+/// The stream [`BridgeTransfers::feed_download_transfers`](crate::BridgeTransfers::feed_download_transfers) hands out.
 pub(crate) fn download_transfers(
     runtime: OperationRuntime,
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
@@ -194,7 +194,7 @@ fn write_move_to_this_device_transfers(
     }));
 }
 
-/// The pair of streams [`AppHandle::feed_move_to_this_device_transfers`](crate::BridgeTransfers::feed_move_to_this_device_transfers) hands out.
+/// The pair of streams [`BridgeTransfers::feed_move_to_this_device_transfers`](crate::BridgeTransfers::feed_move_to_this_device_transfers) hands out.
 pub(crate) fn move_to_this_device_transfers(
     runtime: OperationRuntime,
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),
@@ -216,7 +216,7 @@ pub(crate) fn move_to_this_device_transfers(
 // Gated on the target, not on `desktop`: bae-transfers gates `mod export` itself on
 // the target.
 #[cfg(desktop)]
-/// The stream [`AppHandle::feed_export_percents`](crate::BridgeTransfers::feed_export_percents) hands out.
+/// The stream [`BridgeTransfers::feed_export_percents`](crate::BridgeTransfers::feed_export_percents) hands out.
 pub(crate) fn export_percents(
     runtime: OperationRuntime,
     run: impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>),

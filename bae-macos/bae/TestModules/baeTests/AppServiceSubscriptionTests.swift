@@ -582,8 +582,6 @@ private var emptySeed: LibrarySessionSeed {
     )
 }
 
-/// A handle-less `AppHandle` that answers the reads the macOS `AppService`
-/// constructor and its subscriptions make, so a test can build the real
 /// The transfers area of `FakeAppHandle`, whose reads and feeds hand over
 /// nothing.
 private final class SilentTransfers: BridgeTransfers, @unchecked Sendable {
@@ -611,6 +609,8 @@ private final class SilentTransfers: BridgeTransfers, @unchecked Sendable {
     }
 }
 
+/// A handle-less `AppHandle` that answers the reads the macOS `AppService`
+/// constructor and its subscriptions make, so a test can build the real
 /// service without a live core.
 private final class FakeAppHandle: AppHandle, @unchecked Sendable {
     private let queueStatus = FakeQueueStatus()
