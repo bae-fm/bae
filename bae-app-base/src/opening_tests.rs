@@ -188,25 +188,27 @@ fn a_damaged_database_file_opens_as_damaged() {
     assert!(category.reset_from_cloud_replaces());
 }
 
-/// A database that can't take the call now, held by another process or
-/// waiting on coven's own work, takes it later: the open says it is busy,
-/// which Retry answers and a reset from the cloud does not replace.
-#[test]
-fn a_busy_database_opens_as_busy() {
-    let busy = [
-        coven::CovenError::Database(coven::DbError::ClaimPending),
-        coven::CovenError::Lock(coven::StoreLockError::AlreadyOpen(coven::StoreId(
-            uuid::Uuid::from_u128(1),
-        ))),
-    ];
-    for error in busy {
-        let failure = super::classify_open_error(bae_store::DbError::from(error));
+/// A database that can't take the call now takes it later: the open says it is
+/// busy, which Retry answers and a reset from the cloud does not replace.
+fn assert_opens_as_busy(error: coven::CovenError) {
+    let failure = super::classify_open_error(bae_store::DbError::from(error));
 
-        let bae_diagnostics::UiError::Diagnostic { category, .. } = failure.ui_error().unwrap();
-        assert_eq!(category, bae_diagnostics::UiErrorCategory::DatabaseBusy);
-        assert!(category.retry_can_help());
-        assert!(!category.reset_from_cloud_replaces());
-    }
+    let bae_diagnostics::UiError::Diagnostic { category, .. } = failure.ui_error().unwrap();
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::DatabaseBusy);
+    assert!(category.retry_can_help());
+    assert!(!category.reset_from_cloud_replaces());
+}
+
+#[test]
+fn a_database_waiting_on_covens_work_opens_as_busy() {
+    assert_opens_as_busy(coven::CovenError::Database(coven::DbError::ClaimPending));
+}
+
+#[test]
+fn a_database_another_holds_open_opens_as_busy() {
+    assert_opens_as_busy(coven::CovenError::Lock(coven::StoreLockError::AlreadyOpen(
+        coven::StoreId(uuid::Uuid::from_u128(1)),
+    )));
 }
 
 /// The store dir of a closed library created on `runtime` under `home`,
