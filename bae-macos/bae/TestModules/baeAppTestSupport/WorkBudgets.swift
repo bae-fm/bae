@@ -57,6 +57,8 @@ enum Interaction {
     case unpickAlbumCard
     /// A shift-click on a card picks the albums from the last pick to it.
     case pickAlbumCardRange
+    /// Play on a card's menu plays the album.
+    case playAlbumFromCardMenu
     /// Add to queue on a card's menu queues the album.
     case addAlbumToQueueFromCardMenu
     /// Add next on a card's menu queues the album next.
