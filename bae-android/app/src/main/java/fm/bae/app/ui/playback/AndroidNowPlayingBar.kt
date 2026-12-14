@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.R
@@ -139,8 +140,7 @@ fun AndroidNowPlayingTrack(
                 text = title,
                 style = ThemeText.rowTitle.style,
                 maxLines = 1,
-                // A title too long for the bar is cut where the space ends, not after its last whole word.
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (artist != null) {
@@ -149,6 +149,7 @@ fun AndroidNowPlayingTrack(
                     style = ThemeText.detail.style,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

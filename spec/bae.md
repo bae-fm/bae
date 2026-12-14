@@ -129,7 +129,8 @@ and spacing group them. At launch the iOS app opens the first
 library on the iPhone and shows the library screen, as the Android app
 does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with
-errors in alerts. The mini player's track opens the full player, which
+errors in alerts. On Android, a track's title or artists too long for the
+mini player end in an ellipsis. The mini player's track opens the full player, which
 opens the queue and the Play on sheet, and the person's menu opens Your devices with Add
 device's sheet, Invite someone for an admin, Playlists and History. The person's menu, after a divider,
 and the library screen's More menu, after Libraries, open Settings and its
