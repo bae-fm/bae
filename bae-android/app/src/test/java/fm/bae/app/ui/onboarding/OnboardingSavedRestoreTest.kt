@@ -66,7 +66,7 @@ class OnboardingSavedRestoreTest {
 
         val running = flow.step as OnboardingStep.Running
         assertEquals(OnboardingStep.RestoreSaved(code), running.from)
-        assertNull(running.state)
+        assertNull(running.state.value)
         assertEquals(listOf("saved-dropbox" to null), host.restored)
     }
 

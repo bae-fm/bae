@@ -45,7 +45,6 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.whileAnswering
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeCancellation
 
 internal val actionWidth = 220.dp
@@ -259,7 +258,7 @@ private fun RunningStep(
     step: OnboardingStep.Running,
     modifier: Modifier = Modifier,
 ) {
-    val cancellable = step.state?.cancellable == true
+    val cancellable by step.cancellable
     BackHandler(enabled = cancellable) { flow.cancel() }
     // The join checks for approval every few seconds while this screen
     // is started (core holds that exactly as long as it says so).
@@ -354,10 +353,11 @@ fun OnboardingProgress(
         )
         return
     }
-    val status = step.state?.status
-    if (step.from is OnboardingStep.Pair && status is BridgeBootstrapStatus.WaitingForApproval) {
+    val approval by step.approvalWait
+    val waiting = approval
+    if (step.from is OnboardingStep.Pair && waiting != null) {
         PairingWaitingStep(
-            confirmation = status.confirmation,
+            confirmation = waiting.confirmation,
             onBack = onBack,
             modifier = modifier.countsLayout("OnboardingProgress"),
         )
@@ -409,7 +409,8 @@ internal fun RunningLines(
             modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
             onStepping = { counting = it },
         ) {
-            StatusLines(step.state?.status)
+            // Read here, so a new report runs only the lines it changes.
+            StatusLines(step.state.value?.status)
         }
     }
 }

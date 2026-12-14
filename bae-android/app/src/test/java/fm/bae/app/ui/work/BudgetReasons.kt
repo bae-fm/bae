@@ -184,3 +184,8 @@ internal const val MENU_THEN_STORED_CHOICE =
 internal const val SPINNER_GIVES_WAY_TO_STEPS =
     "the screen runs as the reset's steps arrive, and again as a counted step starts or ends, which swaps " +
         "its spinner for the step's bar"
+
+/** Why a running restore or join may run again. */
+internal const val CANCEL_ARRIVES =
+    "runs as the call starts, and again as core says whether it can be cancelled or that it waits for " +
+        "approval"

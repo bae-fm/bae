@@ -3,6 +3,7 @@ package fm.bae.app.ui.onboarding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -12,7 +13,6 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidStep
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeInviteInfo
-import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 
 /**
  * A join: "Tell <inviter> this code" over the confirmation number with the
@@ -28,19 +28,20 @@ internal fun JoinProgress(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    val status = step.state?.status
+    val approval by step.approvalWait
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
         modifier = modifier.fillMaxSize().countsLayout("JoinProgress"),
     ) {
-        if (status is BridgeBootstrapStatus.WaitingForApproval) {
+        val waiting = approval
+        if (waiting != null) {
             AndroidStep(
                 title = stringResource(R.string.onboarding_tell_code, invite.inviter),
                 modifier = Modifier.weight(1f),
             ) {
                 AndroidMatchCode(
-                    status.confirmation,
+                    waiting.confirmation,
                     waiting = stringResource(R.string.onboarding_waiting_for_inviter, invite.inviter),
                 )
             }

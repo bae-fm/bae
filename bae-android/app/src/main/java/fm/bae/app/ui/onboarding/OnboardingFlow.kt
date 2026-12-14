@@ -1,6 +1,8 @@
 package fm.bae.app.ui.onboarding
 
 import android.content.Context
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +30,7 @@ import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.decodeCodeInfo
 import uniffi.bae_bridge_shared.BridgeBootstrapState
+import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeCloudProvider
@@ -194,7 +197,8 @@ sealed interface OnboardingStep {
     /**
      * A restore with [from], or a join when [from] is an invite, running;
      * [state] is core's latest report of where it stands and whether it can
-     * still be cancelled, null until the first arrives, and [steps] the
+     * still be cancelled, null until the first arrives, which only what shows
+     * it reads, so a new report changes no step; and [steps] the
      * counted step it runs, opening or loading, which its line draws each
      * frame. A restore over this device's copy just opens it when this device
      * holds the code's keys, and [openSteps] are that open's steps; null for
@@ -202,10 +206,20 @@ sealed interface OnboardingStep {
      */
     data class Running(
         val from: Attempt,
-        val state: BridgeBootstrapState?,
+        val state: State<BridgeBootstrapState?>,
         val steps: LatestSource<BridgeBootstrapStep>,
         val openSteps: LatestSource<BridgeOpenProgress>? = null,
-    ) : OnboardingStep
+    ) : OnboardingStep {
+        /** Whether core says the call can still be cancelled. Its reader runs only when this changes. */
+        val cancellable: State<Boolean> = derivedStateOf { state.value?.cancellable == true }
+
+        /**
+         * The wait for approval core reports, null while the call waits for
+         * none. Its reader runs only when this changes.
+         */
+        val approvalWait: State<BridgeBootstrapStatus.WaitingForApproval?> =
+            derivedStateOf { state.value?.status as? BridgeBootstrapStatus.WaitingForApproval }
+    }
 }
 
 /**
@@ -649,17 +663,15 @@ class OnboardingFlow(
     ) {
         error = null
         val setup = core.newSetupStatus()
-        step = OnboardingStep.Running(from, state = null, steps = setup.steps, openSteps = opening?.steps)
+        val state = mutableStateOf<BridgeBootstrapState?>(null)
+        step = OnboardingStep.Running(from, state, steps = setup.steps, openSteps = opening?.steps)
         cancellation = cancel
         // Started even when the scope is already cancelled, so the setup made
         // above is closed by the `finally` below.
         scope.launch(start = CoroutineStart.ATOMIC) {
             val following =
                 launch {
-                    setup.followStates { state ->
-                        val current = step
-                        if (current is OnboardingStep.Running) step = current.copy(state = state)
-                    }
+                    setup.followStates { reported -> state.value = reported }
                 }
             try {
                 val result = start(setup.setup)

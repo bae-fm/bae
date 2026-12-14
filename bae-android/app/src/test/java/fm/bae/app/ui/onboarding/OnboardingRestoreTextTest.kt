@@ -1,6 +1,7 @@
 package fm.bae.app.ui.onboarding
 
 import android.app.Application
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -89,7 +90,7 @@ class OnboardingRestoreTextTest {
                 OnboardingProgress(
                     OnboardingStep.Running(
                         restore(CodeEntry.NewDevice),
-                        BridgeBootstrapState(BridgeBootstrapStatus.Connecting, cancellable = true),
+                        mutableStateOf(BridgeBootstrapState(BridgeBootstrapStatus.Connecting, cancellable = true)),
                         LatestStream.bootstrapSteps().only,
                     ),
                     onCancel = {},
@@ -109,7 +110,7 @@ class OnboardingRestoreTextTest {
                 OnboardingProgress(
                     OnboardingStep.Running(
                         restore(restoreOver),
-                        BridgeBootstrapState(BridgeBootstrapStatus.Connecting, cancellable = true),
+                        mutableStateOf(BridgeBootstrapState(BridgeBootstrapStatus.Connecting, cancellable = true)),
                         LatestStream.bootstrapSteps().only,
                     ),
                     onCancel = {},

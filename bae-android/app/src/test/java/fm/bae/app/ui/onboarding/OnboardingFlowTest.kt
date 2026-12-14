@@ -354,7 +354,7 @@ class OnboardingFlowTest {
 
         val running = flow.step as OnboardingStep.Running
         assertEquals(OnboardingStep.Restore(CODE, info.metadata, CodeEntry.NewDevice), running.from)
-        assertNull(running.state)
+        assertNull(running.state.value)
         assertEquals(listOf(CODE), host.restoredCodes)
     }
 
@@ -372,7 +372,7 @@ class OnboardingFlowTest {
 
         val running = flow.step as OnboardingStep.Running
         assertEquals(OnboardingStep.Restore(CODE, info.metadata, CodeEntry.NewDevice), running.from)
-        assertEquals(loading, running.state)
+        assertEquals(loading, running.state.value)
     }
 
     @Test

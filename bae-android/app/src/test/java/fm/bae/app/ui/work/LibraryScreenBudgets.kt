@@ -158,12 +158,12 @@ internal object LibraryScreenBudgets {
             WorkBudgets.NoRootNode("disabledContent", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("filledColors", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberScanRequest", Interaction.ENTER_INVITE, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("RunningLines", Interaction.JOIN_WITH_INVITE, 3, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("RunningLines", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
             WorkBudgets.NoRootNode("StatusLines", Interaction.JOIN_WITH_INVITE, 3, SHOWS_EACH_STATE),
             WorkBudgets.NoRootNode("color", Interaction.JOIN_WITH_INVITE, 2, SHOWS_EACH_STATE),
             WorkBudgets.NoRootNode("disabledContainer", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
             WorkBudgets.NoRootNode("disabledContent", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
-            WorkBudgets.NoRootNode("rememberScanRequest", Interaction.JOIN_WITH_INVITE, 4, SHOWS_EACH_STATE),
+            WorkBudgets.NoRootNode("rememberScanRequest", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
             WorkBudgets.NoRootNode("tonalColors", Interaction.JOIN_WITH_INVITE, 1, SHOWS_EACH_STATE),
         )
 
@@ -228,10 +228,9 @@ internal object LibraryScreenBudgets {
             WorkBudgets.Exception("AndroidIconButton", Interaction.ENTER_INVITE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidIconButton", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 2, SHOWS_EACH_STATE),
             WorkBudgets.Exception("AndroidProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 3, SHOWS_EACH_STATE),
-            WorkBudgets.Exception("JoinProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
-            WorkBudgets.Exception("OnboardingProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
-            WorkBudgets.Exception("OnboardingSteps", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
-            WorkBudgets.Exception("RunningStep", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 4, SHOWS_EACH_STATE),
+            WorkBudgets.Exception("JoinProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 3, CANCEL_ARRIVES),
+            WorkBudgets.Exception("OnboardingProgress", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 3, CANCEL_ARRIVES),
+            WorkBudgets.Exception("RunningStep", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 3, CANCEL_ARRIVES),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

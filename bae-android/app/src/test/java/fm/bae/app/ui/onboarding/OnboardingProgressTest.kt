@@ -2,6 +2,7 @@ package fm.bae.app.ui.onboarding
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -68,9 +69,11 @@ class OnboardingProgressTest {
         val waiting =
             OnboardingStep.Running(
                 invite,
-                BridgeBootstrapState(
-                    BridgeBootstrapStatus.WaitingForApproval(confirmation = "041 778"),
-                    cancellable = false,
+                mutableStateOf(
+                    BridgeBootstrapState(
+                        BridgeBootstrapStatus.WaitingForApproval(confirmation = "041 778"),
+                        cancellable = false,
+                    ),
                 ),
                 LatestStream.bootstrapSteps().only,
             )
@@ -95,7 +98,7 @@ class OnboardingProgressTest {
         val connecting =
             OnboardingStep.Running(
                 invite,
-                BridgeBootstrapState(BridgeBootstrapStatus.Connecting, cancellable = true),
+                mutableStateOf(BridgeBootstrapState(BridgeBootstrapStatus.Connecting, cancellable = true)),
                 LatestStream.bootstrapSteps().only,
             )
         compose.settleInBaeLook {

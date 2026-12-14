@@ -355,7 +355,7 @@ class WelcomeShots : BaeBoardShot() {
                                         ),
                                     entry = CodeEntry.NewDevice,
                                 ),
-                            state = BridgeBootstrapState(BridgeBootstrapStatus.Loading, cancellable = true),
+                            state = mutableStateOf(BridgeBootstrapState(BridgeBootstrapStatus.Loading, cancellable = true)),
                             steps = loadingSteps(),
                         ),
                     onCancel = {},
@@ -407,12 +407,14 @@ class WelcomeShots : BaeBoardShot() {
                                     entry = CodeEntry.NewDevice,
                                 ),
                             state =
-                                BridgeBootstrapState(
-                                    status =
-                                        BridgeBootstrapStatus.WaitingForApproval(
-                                            confirmation = "412 778",
-                                        ),
-                                    cancellable = false,
+                                mutableStateOf(
+                                    BridgeBootstrapState(
+                                        status =
+                                            BridgeBootstrapStatus.WaitingForApproval(
+                                                confirmation = "412 778",
+                                            ),
+                                        cancellable = false,
+                                    ),
                                 ),
                             steps = LatestStream.bootstrapSteps().only,
                         ),
