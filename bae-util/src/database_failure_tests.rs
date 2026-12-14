@@ -39,13 +39,21 @@ fn a_stopped_handle_refuses_unless_damage_stopped_it() {
     assert_eq!(damaged.database_failure(), DatabaseFailure::Damaged);
 }
 
-/// SQLite's busy or locked answer is busy when it stays inside coven's error,
-/// as it does from a restore, a join or a library's creation.
+/// SQLite's error with `code` as coven keeps it for a restore, a join or a
+/// library's creation.
+fn sqlite_inside_coven(code: std::ffi::c_int) -> coven::CovenError {
+    let sqlite = rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
+    coven::CovenError::Database(coven::DbError::Sqlite(sqlite))
+}
+
 #[test]
 fn sqlite_busy_inside_coven_is_busy() {
-    for code in [rusqlite::ffi::SQLITE_BUSY, rusqlite::ffi::SQLITE_LOCKED] {
-        let sqlite = rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
-        let store = coven::CovenError::Database(coven::DbError::Sqlite(sqlite));
-        assert_eq!(store.database_failure(), DatabaseFailure::Busy);
-    }
+    let store = sqlite_inside_coven(rusqlite::ffi::SQLITE_BUSY);
+    assert_eq!(store.database_failure(), DatabaseFailure::Busy);
+}
+
+#[test]
+fn sqlite_locked_inside_coven_is_busy() {
+    let store = sqlite_inside_coven(rusqlite::ffi::SQLITE_LOCKED);
+    assert_eq!(store.database_failure(), DatabaseFailure::Busy);
 }
