@@ -131,17 +131,18 @@ private fun RetryIndicator(
     refreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val line by session.syncStatusStore.line.collectAsState()
     Column(modifier = modifier.countsLayout("RetryIndicator"), horizontalAlignment = Alignment.CenterHorizontally) {
         PullToRefreshDefaults.Indicator(state = state, isRefreshing = refreshing)
-        val text = syncLineText(context, line)
-        if (refreshing && text != null) {
-            Text(
-                text = text,
-                style = ThemeText.detail.style,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // Read only while the retry runs, so that a change of the status reruns nothing that doesn't show it.
+        if (refreshing) {
+            val line by session.syncStatusStore.line.collectAsState()
+            syncLineText(LocalContext.current, line)?.let { text ->
+                Text(
+                    text = text,
+                    style = ThemeText.detail.style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
