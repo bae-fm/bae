@@ -82,6 +82,7 @@ async fn a_fixture_work_is_composed_and_performed() {
         title: "Work Title".to_string(),
         composers: vec!["Composer C".to_string()],
         tracks: vec![playlist_track("Album Title", "Two")],
+        part_of: None,
     }];
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -95,6 +96,37 @@ async fn a_fixture_work_is_composed_and_performed() {
         bae_views::test_fixtures::listed_composers(&manager.store).await,
         [("Composer C".to_string(), 1)],
         "the fixture credits one composer"
+    );
+}
+
+/// A fixture's part lands under the work it names, in the order the fixture
+/// lists the parts.
+#[tokio::test]
+async fn a_fixture_work_lists_its_parts_in_order() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let mut fixture =
+        fixture_of_albums(vec![fixture_album("Album Title", &["Artist A"], &["One", "Two"])]);
+    let work = |title: &str, track: Option<&str>, part_of: Option<&str>| crate::FixtureWork {
+        title: title.to_string(),
+        composers: vec!["Composer C".to_string()],
+        tracks: track.map(|track| playlist_track("Album Title", track)).into_iter().collect(),
+        part_of: part_of.map(str::to_string),
+    };
+    fixture.works = vec![
+        work("Suite", None, None),
+        work("Second Movement", Some("One"), Some("Suite")),
+        work("First Movement", Some("Two"), Some("Suite")),
+    ];
+
+    manager.write_fixture(&fixture).await.unwrap();
+
+    assert_eq!(
+        bae_records::test_fixtures::library_rows::named_work_parts(&manager.store).await,
+        [
+            ("Suite".to_string(), "Second Movement".to_string()),
+            ("Suite".to_string(), "First Movement".to_string()),
+        ],
     );
 }
 

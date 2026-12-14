@@ -54,6 +54,18 @@ coven::read!(
 "#
 );
 
+// Each part of a work, by the two titles, in its work's order.
+coven::read!(
+    NamedWorkParts { work: String, part: String },
+    r#"
+    SELECT parent.title AS work, child.title AS part
+    FROM work_parts AS membership
+    JOIN works AS parent ON parent.id = membership.parent_work_id
+    JOIN works AS child ON child.id = membership.child_work_id
+    ORDER BY parent.title, membership.position
+"#
+);
+
 // How many tracks the library holds.
 coven::read!(TrackCount { tracks: u64 }, "SELECT COUNT(*) AS tracks FROM tracks AS track");
 
@@ -192,6 +204,13 @@ pub async fn work_ids(store: &Store) -> Vec<String> {
 pub async fn named_works(store: &Store) -> Vec<(String, Option<String>)> {
     let rows = store.read_rows(NamedWorksParams {}).await.unwrap();
     rows.into_iter().map(|row| (row.title, row.composers)).collect()
+}
+
+/// Each part of a work of `store`, as the work's title and the part's, by the
+/// work's title and then in the work's order.
+pub async fn named_work_parts(store: &Store) -> Vec<(String, String)> {
+    let rows = store.read_rows(NamedWorkPartsParams {}).await.unwrap();
+    rows.into_iter().map(|row| (row.work, row.part)).collect()
 }
 
 /// How many tracks `store` holds.

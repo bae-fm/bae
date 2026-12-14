@@ -46,11 +46,12 @@ pub struct SeededAudio {
 }
 
 /// The works a fixture's tracks perform: the works, their composers' credits,
-/// and the tracks that perform each.
+/// the works that are parts of others, and the tracks that perform each.
 #[derive(Default)]
 pub struct SeededWorks {
     pub works: Vec<DbWork>,
     pub credits: Vec<DbWorkPerson>,
+    pub parts: Vec<DbWorkPart>,
     pub tracks: Vec<DbTrackWork>,
 }
 
@@ -210,6 +211,9 @@ impl Records {
                     }
                     for credit in &works.credits {
                         insert_work_person_row(tx, credit)?;
+                    }
+                    for part in &works.parts {
+                        insert_work_part_row(tx, part)?;
                     }
                     for link in &works.tracks {
                         insert_track_work_row(tx, link)?;
