@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -97,8 +101,20 @@ fun PersonPageContent(
             }
         }
         for (section in sections) {
-            stickyHeader(key = "heading-${section.title}") {
-                Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            stickyHeader(key = "heading-${section.title}") { index ->
+                // A heading at or above the first visible item is the pinned one.
+                val pinned by remember(state, index) { derivedStateOf { state.firstVisibleItemIndex >= index } }
+                Box(
+                    modifier =
+                        Modifier
+                            .background(MaterialTheme.colorScheme.background)
+                            // TalkBack sorts by place on screen, and the pinned heading covers a row that starts
+                            // above it, so the pinned heading takes an earlier place than the rows.
+                            .semantics {
+                                isTraversalGroup = true
+                                if (pinned) traversalIndex = -1f
+                            },
+                ) {
                     AndroidSearchSection(
                         title = section.title,
                         count = section.section.count.toInt(),

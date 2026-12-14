@@ -999,7 +999,8 @@ the person plays there, listed by name; a person bae has no picture of gets an
 empty picture. Each section counts and lists the people at the other end of the
 page's person's memberships. A
 section heading stays pinned under the bar while its rows scroll, on a Mac at
-the top of the card. On a Mac the links run down a sidebar at the top right of
+the top of the card. On Android, TalkBack reads the pinned heading before the
+rows under it. On a Mac the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.
 Each link shows its site's mark and no web address. Each link is a row with the
 mark, then the site's name in the accent, and on a Mac the links have no label
