@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
@@ -19,10 +18,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge.BridgeList
 
 /**
  * The person's interactions with the History screen, in the app's own activity over the real core. The run's library
- * starts with no plays, so a test that needs one plays a track of the album until core records the play.
+ * starts with no plays, so a test that needs one plays a track of the album, waits until core records the play,
+ * and pauses, so no later track's play arrives.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
@@ -32,22 +33,33 @@ class HistoryInteractionTest : InteractionOnCore() {
     @Before
     fun openTheLibrary() = openLibrary()
 
-    /** Plays [played] from the album's page, and returns to the library. */
+    /**
+     * Plays [played] from the album's page, waits until core has recorded the play, pauses, and returns to the
+     * library.
+     */
     private fun playATrack() {
         compose.onNodeWithText(TWELVE_DISC_ALBUM).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(played).performClick()
-        compose.waitForIdle()
+        awaitTheRecordedPlay()
+        compose.onLibrary("pausing") { it.playbackArea.pause() }
         goBack()
     }
 
-    /** Opens History once core has recorded the play of [played], which the screen shows as its row. */
+    /** Waits until core's count of History's plays, which core sends again on each change, has a play. */
+    private fun awaitTheRecordedPlay() =
+        compose.onLibrary("recording the play") { handle ->
+            handle.subscribeListCount(BridgeList.History(null)).use { count ->
+                do {
+                    val plays = count.next().rows
+                } while (plays == 0uL)
+            }
+        }
+
+    /** Opens History, which holds the play of [played]. */
     private fun openHistoryWithAPlay() {
         playATrack()
         chooseFromPersonMenu("History")
-        // The play counts once half of its second has played, which no signal of the app tells.
-        compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodesWithText(played).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitForIdle()
     }
 
     @Test
@@ -95,10 +107,7 @@ class HistoryInteractionTest : InteractionOnCore() {
         compose.onNodeWithContentDescription("Your menu").performClick()
         perform(
             Interaction.OPEN_HISTORY_WITH_A_PLAY,
-            action = {
-                compose.onNodeWithText("History").performClick()
-                compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodesWithText(played).fetchSemanticsNodes().isNotEmpty() }
-            },
+            action = { compose.onNodeWithText("History").performClick() },
             shows = {
                 compose.onNodeWithText("Today").assertIsDisplayed()
                 compose.onNodeWithText(played).assertIsDisplayed()

@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
@@ -45,12 +44,7 @@ class PlayerInteractionTest : InteractionOnCore() {
 
     /** The bar names [title] as the playing track. */
     private fun showsPlaying(title: String) {
-        compose.waitUntil(HANG_GUARD_MS) {
-            compose
-                .onAllNodes(hasContentDescription("Now playing, $title", substring = true))
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
+        compose.onNode(hasContentDescription("Now playing, $title", substring = true)).assertExists()
     }
 
     @Test

@@ -2,9 +2,6 @@ package fm.bae.app.ui.work
 
 /** The work budgets of History's interactions: each interaction's measured counts, with why each is over the default. */
 internal object HistoryBudgets {
-    private const val PLAY_ARRIVES =
-        "the play reaches History while the test waits for it, in one change or in several, so the count differs from run to run"
-
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
             WorkBudgets.NoRootNode("rememberShownPage", Interaction.OPEN_PLAY_ALBUM, 6, EMITS_NO_NODE),
@@ -35,10 +32,10 @@ internal object HistoryBudgets {
             WorkBudgets.NoRootNode("TrackPlaylistAddShown", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("androidMenuColor", Interaction.OPEN_HISTORY_WITH_A_PLAY, 3, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("color", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("heldForMenu", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("heldForMenu", Interaction.OPEN_HISTORY_WITH_A_PLAY, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("historyEmptyText", Interaction.OPEN_HISTORY_WITH_A_PLAY, 4, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("menuActionsForScreenReaders", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
-            WorkBudgets.NoRootNode("opensMenuOnLongPress", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("menuActionsForScreenReaders", Interaction.OPEN_HISTORY_WITH_A_PLAY, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("opensMenuOnLongPress", Interaction.OPEN_HISTORY_WITH_A_PLAY, 2, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberCanCreatePlaylist", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberDetailsOpens", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberHistoryPage", Interaction.OPEN_HISTORY_WITH_A_PLAY, 1, EMITS_NO_NODE),
@@ -139,7 +136,7 @@ internal object HistoryBudgets {
             WorkBudgets.Exception("HistoryContent", Interaction.OPEN_HISTORY, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AndroidTrackRow", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidTrackRow", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 4, MEASURED),
             WorkBudgets.Exception("HistoryContent", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 4, MEASURED),
             WorkBudgets.Exception("WhoseMenu", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AlbumBarActions", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 3, MEASURED),
@@ -169,13 +166,16 @@ internal object HistoryBudgets {
             WorkBudgets.Exception("TrackListItemRow", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 24, MEASURED),
             WorkBudgets.Exception("TrackTexts", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 22, MEASURED),
             WorkBudgets.Exception("RetryIndicator", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("Avatar", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("PlayRow", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("TrackTexts", Interaction.OPEN_HISTORY_WITH_A_PLAY, Work.COMPOSITIONS, 2, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.OPEN_HISTORY, 5, MEASURED),
-            WorkBudgets.FrameException(Interaction.OPEN_HISTORY_WITH_A_PLAY, 9, PLAY_ARRIVES),
             WorkBudgets.FrameException(Interaction.OPEN_PLAY_ALBUM, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_PLAY_ALBUM_FROM_MENU, 9, MEASURED),
+            WorkBudgets.FrameException(Interaction.OPEN_HISTORY_WITH_A_PLAY, 7, MEASURED),
         )
 }

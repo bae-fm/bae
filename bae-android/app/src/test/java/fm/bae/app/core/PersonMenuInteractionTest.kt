@@ -43,11 +43,11 @@ class PersonMenuInteractionTest : InteractionOnCore() {
         openMenu()
         perform(
             Interaction.ADD_DEVICE_FROM_MENU,
-            action = {
-                compose.onNodeWithText("Add device").performClick()
-                compose.waitForText("Scan or enter the code on the new device.")
+            action = { compose.onNodeWithText("Add device").performClick() },
+            shows = {
+                compose.onNodeWithText("Add a device").assertIsDisplayed()
+                compose.onNodeWithText("Scan or enter the code on the new device.").assertIsDisplayed()
             },
-            shows = { compose.onNodeWithText("Add a device").assertIsDisplayed() },
         )
     }
 
