@@ -1,8 +1,10 @@
-//! The images and files of a folder that failed validation, as the pane looking
-//! into it reads them.
+//! The head, images and files of a folder that failed validation, as the pane
+//! looking into it reads them.
 
-use super::{subscribe_invalid_files, subscribe_invalid_images};
-use crate::types::{BridgeCandidateImages, BridgeInvalidCandidateFiles};
+use super::{subscribe_invalid_files, subscribe_invalid_head, subscribe_invalid_images};
+use crate::types::{
+    BridgeCandidateImages, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeInvalidReason,
+};
 use bae_bridge_shared::{BridgeAudioDamage, BridgeMappingRole};
 use bae_import::folder_scanner::{
     AudioDamage, CategorizedFiles, FileVersion, InvalidCandidate, ProposedRole, ScanItem,
@@ -96,6 +98,10 @@ where
     .expect("the request delivers")
 }
 
+async fn head(scanned: &Scanned, key: &CandidateKey) -> Option<BridgeInvalidCandidate> {
+    read_at(subscribe_invalid_head(&scanned.store), key).await
+}
+
 async fn images(scanned: &Scanned, key: &CandidateKey) -> Option<BridgeCandidateImages> {
     read_at(subscribe_invalid_images(&scanned.store), key).await
 }
@@ -113,6 +119,17 @@ fn previewing(files: &BridgeInvalidCandidateFiles) -> Vec<(&str, Option<bool>)> 
             (file.file_id.as_str(), file.audition.as_ref().map(|audition| audition.previewing))
         })
         .collect()
+}
+
+/// The head names the folder at the key the read is set to and says why it
+/// failed.
+#[tokio::test]
+async fn the_broken_folder_s_head_says_why_the_folder_failed() {
+    let scanned = scanned().await;
+    let head = head(&scanned, &scanned.invalid).await.expect("the key names a broken folder");
+    assert_eq!(head.candidate_key, Vec::<u8>::from(scanned.invalid.clone()));
+    assert_eq!(head.source_folder_name, "Half Copied");
+    assert_eq!(head.reason, BridgeInvalidReason::DamagedAudio { count: 1 });
 }
 
 /// The images are read in the folder's order, each named by its file's own
@@ -151,10 +168,11 @@ async fn the_broken_folder_s_other_files_are_read_with_what_each_is() {
     );
 }
 
-/// Both reads show nothing for a folder that passed validation.
+/// The reads show nothing for a folder that passed validation.
 #[tokio::test]
-async fn a_folder_that_passed_has_no_broken_folder_files() {
+async fn a_folder_that_passed_reads_as_no_broken_folder() {
     let scanned = scanned().await;
+    assert!(head(&scanned, &scanned.valid).await.is_none());
     assert!(images(&scanned, &scanned.valid).await.is_none());
     assert!(files(&scanned, &scanned.valid).await.is_none());
 }

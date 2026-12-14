@@ -175,12 +175,20 @@ impl InvalidColumns {
 
 // The scan row of the folder that failed validation stored at `key`; no row
 // for no key, or a key of any other folder.
-coven::read!(
-    InvalidScan(key: Option<CandidateKey>),
+coven::fragment!(
+    InvalidFolderAt(key: Option<crate::CandidateKey>),
     r#"
     SELECT listed.*
     FROM @crate::tables::folder_scans::listed_fragments::ListedScan AS listed
     WHERE listed.listed_key = :key AND listed.listed_invalid_reason IS NOT NULL
+"#
+);
+
+coven::read!(
+    InvalidScan(key: Option<crate::CandidateKey>),
+    r#"
+    SELECT folder.*
+    FROM @crate::tables::folder_scans::invalid::InvalidFolderAt(key: :key) AS folder
 "#
 );
 
@@ -193,18 +201,12 @@ pub(crate) fn load_invalid_row(
     key: &CandidateKey,
 ) -> Result<Option<InvalidRow>, DbError> {
     let request = InvalidScanParams { key: Some(key.clone()) };
-    bae_store::statement_optional(sql, &request)?.map(invalid_row_of).transpose()
+    bae_store::statement_optional(sql, &request)?.map(|row| invalid_row_of(row.folder)).transpose()
 }
 
-/// The head of the pane of the folder that failed validation, from the rows
-/// of its read; `None` when the read names no such folder.
-pub(crate) fn invalid_head_of(rows: Vec<InvalidScanRow>) -> Result<Option<InvalidRow>, DbError> {
-    bae_store::at_most_one::<InvalidScanParams, _>(rows)?.map(invalid_row_of).transpose()
-}
-
-/// The folder that failed validation, from its scan row.
-fn invalid_row_of(row: InvalidScanRow) -> Result<InvalidRow, DbError> {
-    let scan = row.listed;
+/// The folder that failed validation as [`InvalidFolderAt`] states it.
+pub fn invalid_row_of(folder: InvalidFolderAt) -> Result<InvalidRow, DbError> {
+    let scan = folder.listed;
     let key = CandidateKey::from(scan.listed_key);
     // The statement keeps the rows that store a reason.
     let reason = scan.listed_invalid_reason.ok_or_else(|| {

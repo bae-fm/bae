@@ -335,20 +335,6 @@ impl ImportServiceHandle {
         self.services.tables.subscribe_import_candidate_left_out(initial)
     }
 
-    /// The live read of the head of the folder that failed validation the
-    /// request names; `None` for no key or a key naming no such folder.
-    /// Setting a new key points the same query at another folder.
-    pub fn subscribe_invalid_candidate_head(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<crate::triage::InvalidRow>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_invalid_candidate_head(initial)
-    }
-
     /// The first tab counts `accept` admits, waiting through the query's
     /// values until one does. The counts land after the commit they reflect,
     /// so a test that just observed a scan event waits here for the read.

@@ -1,12 +1,21 @@
-//! The files of a folder that failed validation, as the pane looking into it
-//! shows them: its images, and every other file with what it is.
+//! A folder that failed validation, as the pane looking into it shows it: its
+//! head, its images, and every other file with what it is.
 
-use crate::types::{BridgeCandidateImages, BridgeInvalidCandidateFiles};
+use crate::types::{BridgeCandidateImages, BridgeInvalidCandidate, BridgeInvalidCandidateFiles};
 use bae_bridge_shared::{BridgeMappingFile, BridgeMappingImage};
 use bae_import::folder_scanner::FileVersion;
+use bae_import::tables::folder_scans::invalid::invalid_row_of;
 use bae_import::{CandidateKey, FileAudition, MappingFile, MappingImage, MappingRole};
 use bae_store::{DbError, Store};
 use bae_track_audio::PreviewTarget;
+
+coven::read!(
+    InvalidHead(key: Option<bae_import::CandidateKey>),
+    r#"
+    SELECT folder.*
+    FROM @bae_import::tables::folder_scans::invalid::InvalidFolderAt(key: :key) AS folder
+"#
+);
 
 // Each image of a folder that failed validation.
 coven::fragment!(
@@ -77,6 +86,14 @@ coven::read!(
 "#
 );
 
+/// The folder as the head of its pane shows it; `None` when the read names no
+/// folder that failed validation.
+fn head_of(rows: Vec<InvalidHeadRow>) -> Result<Option<BridgeInvalidCandidate>, DbError> {
+    bae_store::at_most_one::<InvalidHeadParams, _>(rows)?
+        .map(|row| Ok(BridgeInvalidCandidate::from_core(invalid_row_of(row.folder)?)))
+        .transpose()
+}
+
 /// The folder's images as the gallery shows them; `None` where it has none.
 fn images_of(rows: Vec<InvalidImagesRow>) -> Result<Option<BridgeCandidateImages>, DbError> {
     let images = rows
@@ -124,6 +141,18 @@ fn files_of(
         })
         .collect::<Result<Vec<_>, DbError>>()?;
     Ok((!files.is_empty()).then_some(BridgeInvalidCandidateFiles { files }))
+}
+
+/// The head of the folder that failed validation at the key the read is set
+/// to, live. A new key points the same query at another folder.
+pub(crate) fn subscribe_invalid_head(
+    store: &Store,
+) -> coven::ReconfigurableLiveQuery<Option<CandidateKey>, Option<BridgeInvalidCandidate>, DbError> {
+    store
+        .subscribe_reconfigurable(None, |key: &Option<CandidateKey>| {
+            Ok(InvalidHeadParams { key: key.clone() })
+        })
+        .process(|_, rows| head_of(rows))
 }
 
 /// The images of the folder that failed validation at the key the read is set

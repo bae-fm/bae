@@ -93,13 +93,10 @@ async fn audio_deeper_than_32_bits_lists_its_folder_as_one_bae_cannot_import() {
         rows.iter().map(|row| (row.folder_name.as_str(), &row.reason)).collect::<Vec<_>>(),
         [("Loose", &too_deep()), ("Split", &too_deep())]
     );
-    let head = tables
-        .subscribe_invalid_candidate_head(Some(rows[1].candidate_key.clone()))
-        .next_inline()
+    let loaded = tables
+        .load_invalid_row(&rows[1].candidate_key)
         .await
-        .expect("the query stays open")
-        .result
         .unwrap()
         .expect("the key names a folder bae can't import");
-    assert_eq!(head, rows[1]);
+    assert_eq!(loaded, rows[1]);
 }

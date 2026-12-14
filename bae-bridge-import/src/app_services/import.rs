@@ -336,10 +336,6 @@ import_candidate_parts! {
     /// The audio an import of the import pane's candidate's draft leaves out.
     subscribe_import_candidate_left_out
         => LiveImportCandidateLeftOut, subscribe_candidate_left_out;
-    /// The head of the folder that failed validation the import pane looks
-    /// into.
-    subscribe_invalid_candidate_head
-        => LiveInvalidCandidateHead, subscribe_invalid_candidate_head;
 }
 
 #[cfg(desktop)]
@@ -380,6 +376,21 @@ impl ImportServices {
                 crate::reads::folder_scans::subscribe_folder_scans(self.library.store()),
             ),
             |_read, scans| Some(scans),
+        )
+    }
+
+    /// The head of the folder that failed validation the import pane looks
+    /// into, which starts with no key.
+    pub fn subscribe_invalid_candidate_head(
+        &self,
+    ) -> bae_bridge_shared::live_reads::LiveDetail<
+        crate::types::BridgeInvalidCandidate,
+        bae_import::CandidateKey,
+    > {
+        bae_bridge_shared::live_reads::detail_read(
+            self.library.manager(),
+            crate::reads::invalid_folder::subscribe_invalid_head(self.library.store()),
+            |head| head,
         )
     }
 

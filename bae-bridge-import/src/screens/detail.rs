@@ -26,17 +26,12 @@ impl DetailValue for crate::types::BridgeLeftOutAudio {
     type Core = bae_import::LeftOutAudio;
 }
 
-impl DetailValue for crate::types::BridgeInvalidCandidate {
-    type Core = bae_import::triage::InvalidRow;
-}
-
 detail_subscription! {
     object: InvalidCandidateHeadSubscription,
     built by invalid_candidate_head,
     snapshot: BridgeInvalidCandidateHeadSnapshot,
-    value: crate::types::BridgeInvalidCandidate,
+    record: crate::types::BridgeInvalidCandidate,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: crate::live_reads::LiveInvalidCandidateHead,
 }
 
 detail_subscription! {

@@ -97,7 +97,7 @@ mirror_struct! {
 
 /// A folder that looks like a release but failed validation, listed under
 /// Skipped with its reason, as what the scan read of it.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeInvalidCandidate {
     /// Its folder's path, or its grouping's key.
     pub candidate_key: Vec<u8>,

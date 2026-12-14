@@ -22,7 +22,7 @@ mod dates;
 mod file_decisions;
 mod file_reads;
 pub mod fragments;
-mod invalid;
+pub mod invalid;
 pub(crate) mod listed_fragments;
 mod progress;
 pub(super) mod read;
@@ -48,9 +48,7 @@ use std::path::{Path, PathBuf};
 pub(crate) use self::cover_choice::cover_choice_of;
 pub(super) use self::cover_choice::{cover_refusal, CoverVersionColumns};
 pub use self::invalid::skipped_file_role;
-pub(super) use self::invalid::{
-    invalid_head_of, InvalidColumns, InvalidScanParams, StoredImage, StoredReason,
-};
+pub(super) use self::invalid::{InvalidColumns, StoredImage, StoredReason};
 pub(crate) use self::read::CandidateRow;
 pub(super) use self::read::{load_item_by_key, RowSources};
 /// Named only by a test that commits a reading under a stamp it took.

@@ -683,15 +683,12 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
     assert_eq!(listed, std::slice::from_ref(&row));
     assert_eq!(list.selection.count, 1, "the list selects the folder like any row");
 
-    let head = tables
-        .subscribe_invalid_candidate_head(Some(key.clone()))
-        .next_inline()
+    let loaded = tables
+        .load_invalid_row(&key)
         .await
-        .expect("the query stays open")
-        .result
         .unwrap()
         .expect("the key names a folder that failed validation");
-    assert_eq!(head, row);
+    assert_eq!(loaded, row);
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let again = tables
         .save_folder_scan_item(&root, generation, &ScanItem::Invalid(invalid))
@@ -699,25 +696,6 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
         .unwrap()
         .expect("the scan entry is written");
     assert!(!again.changed(), "the folder read the same is stored unchanged");
-}
-
-/// The head of the pane that shows a folder that failed validation reads
-/// nothing for a folder that passed it: its statement matches only a folder the
-/// scan stored as invalid.
-#[tokio::test]
-async fn the_skipped_pane_reads_nothing_for_a_valid_folder() {
-    let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    let valid = scanned(&db, &root, "Passed").await;
-
-    let head = tables
-        .subscribe_invalid_candidate_head(Some(valid.key()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    assert!(head.is_none(), "{head:?}");
 }
 
 /// A stored draft that cannot be drawn over its folder's audio fails the

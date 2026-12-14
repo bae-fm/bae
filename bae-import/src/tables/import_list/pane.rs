@@ -219,7 +219,6 @@ macro_rules! key_params {
 }
 
 key_params!(
-    folder_scans::InvalidScanParams,
     PaneHeadParams,
     PaneSummaryParams,
     PaneAlbumArtistsParams,
@@ -325,19 +324,6 @@ impl ImportTables {
     ) -> CandidatePartRead<Option<LeftOutAudio>> {
         follow_candidate::<PaneLeftOutParams, _>(&self.store, initial, |rows| {
             super::mapping_rows::left_out_of(rows)
-        })
-    }
-
-    /// The head of the folder that failed validation at the key the read is
-    /// set to, live: the folder's row, which the pane of a broken folder
-    /// opens on. `None` for no key, or a key naming no folder the scan stored
-    /// as invalid, which clears a selection.
-    pub(crate) fn subscribe_invalid_candidate_head(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<crate::triage::InvalidRow>> {
-        follow_candidate::<folder_scans::InvalidScanParams, _>(&self.store, initial, |rows| {
-            Ok(folder_scans::invalid_head_of(rows)?)
         })
     }
 
