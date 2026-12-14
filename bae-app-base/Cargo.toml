@@ -182,6 +182,10 @@ oauth-providers = ["bae-store/oauth-providers", "bae-sync-status/oauth-providers
 # A debug app's dev reset: the profile it recreates its library from. Debug
 # macOS bridge builds turn it on; release builds leave it out.
 dev-reset = ["bae-app-dir/dev-reset", "dep:toml"]
+# coven's in-memory storage (`MemoryLocations`), which a library's builder
+# connects to in place of the storage its location names (`MemoryStorage`).
+# The bridge's `memory-storage` turns it on.
+memory-storage = ["coven/test-utils"]
 # Forwards coven's test-utils so bae-app-base's own integration tests get the
 # re-exported clock/id fakes (FixedClock, …), bae-app-dir's so the fixtures
 # can put an app directory at a test's path, bae-store's, bae-records', bae-members' and
@@ -196,7 +200,7 @@ dev-reset = ["bae-app-dir/dev-reset", "dep:toml"]
 # fixtures are built from, bae-catalogs's so they get the catalog clients'
 # test constructors, and bae-local-cache's so they get the tile cache's and the
 # image cache's.
-test-utils = ["coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-members/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-local-cache/test-utils", "bae-cast/test-utils"]
+test-utils = ["memory-storage", "coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-members/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-local-cache/test-utils", "bae-cast/test-utils"]
 
 [lints]
 workspace = true

@@ -4,6 +4,7 @@
 
 use bae_app_base::bootstrap;
 use bae_app_base::create_library;
+use bae_app_base::MemoryStorage;
 use bae_app_dir::AppDir;
 use bae_util::test_files::TestFolder;
 
@@ -54,26 +55,36 @@ fn open(
     fixture: std::path::PathBuf,
     installation: &coven::Coven,
 ) -> TestApp {
-    let builder = bae_store::test_devices::test_builder(installation);
-    open_with(app_dir, library_id, fixture, installation, builder)
+    open_keeping_storage_in(app_dir, library_id, fixture, installation, memory_storage().1)
 }
 
-/// [`open`] with the store opened through `builder`.
-fn open_with(
+/// The memory a host's libraries keep their storage in, and the host's record
+/// of which libraries do.
+fn memory_storage() -> (std::sync::Arc<coven::MemoryLocations>, std::sync::Arc<MemoryStorage>) {
+    let locations =
+        std::sync::Arc::new(coven::MemoryLocations::new(std::sync::Arc::new(coven::SystemClock)));
+    let storage = std::sync::Arc::new(MemoryStorage::of_build(locations.clone()));
+    (locations, storage)
+}
+
+/// [`open`] by a host that keeps storage in `memory_storage`.
+fn open_keeping_storage_in(
     app_dir: &AppDir,
     library_id: &str,
     fixture: std::path::PathBuf,
     installation: &coven::Coven,
-    builder: coven::CovenBuilder,
+    memory_storage: std::sync::Arc<MemoryStorage>,
 ) -> TestApp {
+    let builder = bae_store::test_devices::test_builder(installation);
     bootstrap(
         bae_app_base::LibrarySource::Fixture {
-            fixture: Box::new(bae_app_base::LibraryFixture::read(&fixture).unwrap()),
+            path: fixture,
             library: bae_app_base::RegisteredLibrary {
                 library_id: library_id.to_string(),
                 builder,
                 on_progress: Box::new(|_| ()),
             },
+            memory_storage,
         },
         app_dir.clone(),
         200,
@@ -150,9 +161,9 @@ fn a_library_opens_watching_its_fixtures_folders() {
     assert!(candidate.is_some(), "the folder's candidate is listed");
 }
 
-/// A fixture that asks for storage sets the library up on storage that the
-/// builder's in-memory locations hold, which another device over the same
-/// locations restores the library from.
+/// A fixture that asks for storage sets the library up on storage in the
+/// host's memory, which another device over the same memory restores the
+/// library from.
 #[test]
 fn a_fixture_with_storage_keeps_the_library_on_storage_in_memory() {
     let (_dir, app_dir, library_id, fixture, installation) =
@@ -163,16 +174,9 @@ fn a_fixture_with_storage_keeps_the_library_on_storage_in_memory() {
             "works": [],
             "storage": true,
         }));
-    let locations =
-        std::sync::Arc::new(coven::MemoryLocations::new(std::sync::Arc::new(coven::SystemClock)));
+    let (locations, storage) = memory_storage();
 
-    let app = open_with(
-        &app_dir,
-        &library_id,
-        fixture,
-        &installation,
-        bae_store::test_devices::test_builder(&installation).storage_connector(locations.clone()),
-    );
+    let app = open_keeping_storage_in(&app_dir, &library_id, fixture, &installation, storage);
 
     let code = app
         .runtime
@@ -198,4 +202,41 @@ fn a_fixture_with_storage_keeps_the_library_on_storage_in_memory() {
         .expect("the second device restores the library from storage in memory");
     assert_eq!(restored.store_id().to_string(), library_id);
     app.runtime.block_on(restored.close()).unwrap();
+}
+
+/// A fixture that cannot be read fails the open, naming why.
+#[test]
+fn a_fixture_that_cannot_be_read_fails_the_open() {
+    let (dir, app_dir, library_id, _, installation) = library_with_fixture(serde_json::json!({}));
+
+    let failed = bootstrap(
+        bae_app_base::LibrarySource::Fixture {
+            path: dir.path().join("missing.json"),
+            library: bae_app_base::RegisteredLibrary {
+                library_id,
+                builder: bae_store::test_devices::test_builder(&installation),
+                on_progress: Box::new(|_| ()),
+            },
+            memory_storage: memory_storage().1,
+        },
+        app_dir.clone(),
+        200,
+        true,
+        bae_app_base::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
+        bae_app_base::ReceiverDiscovery::Empty,
+        &installation,
+        bae_diagnostics::Diagnostics::noop(),
+        std::sync::Arc::new(coven::SystemClock),
+        coven::FileBudget::for_test(),
+        std::sync::Arc::new(coven::SequentialIds::new()),
+        TestApp::start,
+    );
+
+    let Err(error) = failed else {
+        panic!("an open on a missing fixture must fail");
+    };
+    let error = error.error();
+    assert!(error.to_string().contains("missing.json"), "the failure names the fixture: {error}");
 }

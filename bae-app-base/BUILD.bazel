@@ -37,6 +37,7 @@ cargo_build_script(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -44,6 +45,7 @@ cargo_build_script(
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -51,6 +53,7 @@ cargo_build_script(
         "//bazel/config:macos": [
             "default",
             "dev-reset",
+            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:macos_opt": [
@@ -72,14 +75,17 @@ cargo_build_script(
         ],
         "//bazel/config:phone_host": [
             "default",
+            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:phone_host_linux": [
             "default",
+            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:app_lint": [
             "default",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -281,6 +287,7 @@ rust_library(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -288,6 +295,7 @@ rust_library(
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -295,6 +303,7 @@ rust_library(
         "//bazel/config:macos": [
             "default",
             "dev-reset",
+            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:macos_opt": [
@@ -316,14 +325,17 @@ rust_library(
         ],
         "//bazel/config:phone_host": [
             "default",
+            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:phone_host_linux": [
             "default",
+            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:app_lint": [
             "default",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -678,6 +690,7 @@ rust_test(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -685,6 +698,7 @@ rust_test(
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -813,6 +827,7 @@ rust_test(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -820,6 +835,7 @@ rust_test(
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -984,6 +1000,7 @@ rust_test(
         "//bazel/config:dev": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",
@@ -991,6 +1008,7 @@ rust_test(
         "//bazel/config:dev_linux": [
             "default",
             "dev-reset",
+            "memory-storage",
             "multicast",
             "oauth-providers",
             "test-utils",

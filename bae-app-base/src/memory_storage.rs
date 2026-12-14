@@ -9,7 +9,8 @@ use std::sync::{Arc, Mutex};
 
 const KEPT_LOCK: &str = "libraries kept in memory lock";
 
-pub(crate) struct MemoryStorage {
+/// The libraries of one host that keep their storage in memory.
+pub struct MemoryStorage {
     /// The in-memory storage at each location, which every host built over
     /// the same diagnostics reaches.
     locations: Arc<coven::MemoryLocations>,
@@ -24,30 +25,35 @@ enum Libraries {
 
 impl MemoryStorage {
     /// What this build's own host keeps in memory, over `locations`.
-    pub(crate) fn of_build(locations: Arc<coven::MemoryLocations>) -> Self {
+    pub fn of_build(locations: Arc<coven::MemoryLocations>) -> Self {
         let libraries =
             if cfg!(bae_phone) { Libraries::Every } else { Libraries::Fixtures(Mutex::default()) };
         Self { locations, libraries }
     }
 
     /// Every library's storage, over `locations`.
-    #[cfg(all(any(test, feature = "test-keyring"), desktop))]
-    pub(crate) fn of_every_library(locations: Arc<coven::MemoryLocations>) -> Self {
+    pub fn of_every_library(locations: Arc<coven::MemoryLocations>) -> Self {
         Self { locations, libraries: Libraries::Every }
     }
 
-    /// Keep `store`'s storage in memory from now on.
-    #[cfg(debug_assertions)]
-    pub(crate) fn keep(&self, store: coven::StoreId) {
+    /// Keep `store`'s storage in memory from now on, and connect `builder`,
+    /// `store`'s, to it.
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
+    pub(crate) fn keep(
+        &self,
+        builder: coven::CovenBuilder,
+        store: coven::StoreId,
+    ) -> coven::CovenBuilder {
         if let Libraries::Fixtures(stores) = &self.libraries {
             stores.lock().expect(KEPT_LOCK).insert(store);
         }
+        self.connect(builder, Some(store))
     }
 
     /// `builder`, connecting to the in-memory storage when it is kept there:
     /// `store` names the library the builder is for, or is `None` for a
     /// library new to the host.
-    pub(crate) fn connect(
+    pub fn connect(
         &self,
         builder: coven::CovenBuilder,
         store: Option<coven::StoreId>,
@@ -66,8 +72,7 @@ impl MemoryStorage {
     }
 
     /// The storage at each location.
-    #[cfg(bae_phone)]
-    pub(crate) fn locations(&self) -> &coven::MemoryLocations {
+    pub fn locations(&self) -> &coven::MemoryLocations {
         &self.locations
     }
 }

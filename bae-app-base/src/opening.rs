@@ -291,13 +291,18 @@ pub enum LibrarySource {
     /// The live store a create, restore, join or device reset left open. The
     /// caller keeps the runtime that store was prepared on.
     Prepared(coven::CovenHandle),
-    /// A registered library with `fixture` written into it before any of its
-    /// services starts, so each starts on the state the fixture names: what a
-    /// debug UI test opens the app on.
+    /// A registered library with the [`crate::LibraryFixture`] at `path`
+    /// written into it before any of its services starts, so each starts on
+    /// the state the fixture names: what a debug UI test opens the app on. A
+    /// fixture that asks for storage keeps the library's storage in
+    /// `memory_storage`, and fails the open in a build that has no storage in
+    /// memory.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
     Fixture {
-        fixture: Box<crate::LibraryFixture>,
+        path: std::path::PathBuf,
         library: RegisteredLibrary,
+        #[cfg(feature = "memory-storage")]
+        memory_storage: std::sync::Arc<crate::MemoryStorage>,
     },
 }
 
@@ -397,8 +402,32 @@ where
             (Opening::Stored, (handle.store_id().to_string(), LibraryOpening::Open(handle), None))
         }
         #[cfg(any(test, feature = "test-utils", debug_assertions))]
-        LibrarySource::Fixture { fixture, library } => {
-            (Opening::Fixture(fixture), library.located(installation)?)
+        LibrarySource::Fixture {
+            path,
+            library,
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
+        } => {
+            let fixture = crate::LibraryFixture::read(&path)
+                .map_err(|error| BootstrapError::Internal(error.to_string()))?;
+            let library = if fixture.storage {
+                #[cfg(feature = "memory-storage")]
+                {
+                    let store = registered_store(&library.library_id)?;
+                    let builder = memory_storage.keep(library.builder, store);
+                    RegisteredLibrary { builder, ..library }
+                }
+                #[cfg(not(feature = "memory-storage"))]
+                {
+                    return Err(BootstrapError::Internal(
+                        "this build keeps no storage in memory".to_string(),
+                    )
+                    .into());
+                }
+            } else {
+                library
+            };
+            (Opening::Fixture(Box::new(fixture)), library.located(installation)?)
         }
     };
     bootstrap_opening(

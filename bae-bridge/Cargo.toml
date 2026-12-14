@@ -165,7 +165,7 @@ test-keyring = ["coven/in-memory-keychain", "bae-app-dir/test-utils"]
 # coven's in-memory storage (`MemoryLocations`), which a library's builder
 # connects to in place of the storage its location names. The phones' build on
 # a desktop host and the Mac's debug build turn it on; no app's release does.
-memory-storage = ["coven/test-utils"]
+memory-storage = ["bae-app-base/memory-storage", "coven/test-utils"]
 # A debug app's dev reset, which recreates its library from a profile file.
 # Debug macOS builds turn it on.
 dev-reset = ["bae-app-base/dev-reset"]

@@ -12,6 +12,8 @@ pub mod library_name;
 mod library_standing;
 mod local_lifecycle;
 pub mod manager;
+#[cfg(feature = "memory-storage")]
+mod memory_storage;
 mod open_library;
 mod opening;
 mod saved_restore_codes;
@@ -43,6 +45,8 @@ pub use local_lifecycle::{
     LibraryRemovalError, UnfinishedRemoval,
 };
 pub use manager::*;
+#[cfg(feature = "memory-storage")]
+pub use memory_storage::MemoryStorage;
 pub use open_library::OpenLibrary;
 pub use opening::{
     bootstrap, BootstrapError, LibrarySource, OpenFailure, OpenProgressReport, ReceiverDiscovery,
