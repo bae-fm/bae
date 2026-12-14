@@ -228,8 +228,7 @@ extension AlbumGridDocumentView {
     override func accessibilityChildrenInNavigationOrder()
         -> [any NSAccessibilityElementProtocol]?
     {
-        accessibilityChildren()?
-            .compactMap { $0 as? any NSAccessibilityElementProtocol }
+        accessibilityChildren().map(NSAccessibility.navigationElements)
     }
 }
 

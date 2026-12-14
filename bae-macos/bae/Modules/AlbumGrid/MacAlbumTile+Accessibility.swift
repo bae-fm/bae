@@ -1,5 +1,9 @@
 import AppKit
+import BaeKit
 import MacComponents
+import os.log
+
+private let albumGridAccessibilityLogger = Logger.bae("AlbumGridAccessibility")
 
 /// A card is a group for VoiceOver, which reads its words, then the controls
 /// on its cover from the top: its title, artist line and year in that order,
@@ -34,8 +38,9 @@ extension MacAlbumTile {
         // The ⋯ button's hosting view is a container: VoiceOver reads the
         // pop-up button inside it, which stands where the tile stands now.
         if let optionsButton, optionsButton.superview === self {
-            let shown = NSAccessibility.unignoredChildren(from: [optionsButton])
-                .compactMap { $0 as? any NSAccessibilityElementProtocol }
+            let shown = NSAccessibility.navigationElements(
+                NSAccessibility.unignoredChildren(from: [optionsButton])
+            )
             if !shown.isEmpty { return words + shown + retry }
         }
         return words + [elements.options] + retry
@@ -145,6 +150,26 @@ extension MacAlbumTile {
             fromView: superview,
             rect: frame.offsetBy(dx: modelFrame.minX, dy: modelFrame.minY)
         )
+    }
+}
+
+extension NSAccessibility {
+    /// `children` as the elements of a navigation order, which lists
+    /// accessibility elements only. Logs each child that is none, because
+    /// VoiceOver does not reach it.
+    static func navigationElements(
+        _ children: [Any]
+    ) -> [any NSAccessibilityElementProtocol] {
+        children.compactMap { child in
+            guard let element = child as? any NSAccessibilityElementProtocol
+            else {
+                albumGridAccessibilityLogger.warning(
+                    "VoiceOver's order leaves out a \(type(of: child)), which is no accessibility element"
+                )
+                return nil
+            }
+            return element
+        }
     }
 }
 
