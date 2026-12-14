@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import BaeKitViews
 import SwiftUI
 import Testing
 
@@ -28,6 +29,7 @@ struct ReleaseEditorSearchTests {
             opened: try await editor.openReleaseEdit(releaseId),
             commands: editor.editCommands()
         )
+        let counter = ViewWorkCounter()
         try await TestCatalogs.serving([
             TestCatalogs.Answer(
                 part: "/ws/2/release?query=",
@@ -47,22 +49,29 @@ struct ReleaseEditorSearchTests {
                     images: .release,
                     onSaved: { _ in }
                 )
-                .frame(width: Self.size.width, height: Self.size.height),
+                .frame(width: Self.size.width, height: Self.size.height)
+                .environment(\.viewWorkCounter, counter),
                 in: .mainWindow,
                 size: Self.size
             ) { window, host in
                 try await AppHostedWindow.putOnDisplay(window)
-                try await search(for: "Harbor Kettle", in: window, host: host)
+                try await search(
+                    for: "Harbor Kettle",
+                    in: window,
+                    host: host,
+                    counting: counter
+                )
             }
         }
     }
 
     /// Opens the editor's Search, types `artist`, presses Return and waits for
-    /// the catalog's release to list.
+    /// the catalog's release to list, with `counter` counting from the Return.
     private func search(
         for artist: String,
         in window: NSWindow,
-        host: NSView
+        host: NSView,
+        counting counter: ViewWorkCounter
     ) async throws {
         let core = try await GridHost.service()
         // The editor draws once the release's parts have arrived.
@@ -92,6 +101,14 @@ struct ReleaseEditorSearchTests {
         #expect(HostedInput.focus(field, in: window))
         let typing = try #require(field.currentEditor() as? NSTextView)
         typing.insertText(artist, replacementRange: typing.selectedRange())
+        try await Wait.untilSettled(
+            "the search form to take the artist",
+            window: window,
+            core: core
+        ) {
+            field.stringValue == artist
+        }
+        counter.startInteraction()
         try HostedInput.keyDown(.return, in: window)
         try await Wait.untilSettled(
             "the search to list \(Self.found)",
@@ -105,6 +122,8 @@ struct ReleaseEditorSearchTests {
                         .contains { $0?.contains(Self.found) == true }
                 }
         }
+        let over = WorkBudgets.overBudget(.searchCatalog, counter: counter)
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
     }
 
     /// The identify bar's Search, the only button of that name while no search

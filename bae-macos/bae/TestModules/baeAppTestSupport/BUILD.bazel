@@ -39,6 +39,7 @@ bae_swift_test_library(
         "WorkBudgets.swift",
         "WorkBudgets+ChangeAlbumDetail.swift",
         "WorkBudgets+OpenAlbumDetail.swift",
+        "WorkBudgets+SearchCatalog.swift",
         "WorkCount.swift",
     ],
     module_name = "baeAppTestSupport",

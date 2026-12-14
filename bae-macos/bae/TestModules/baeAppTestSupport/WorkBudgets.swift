@@ -7,6 +7,9 @@ enum Interaction {
     case openAlbumDetail
     /// A click on Less or More changes the album header's Detail setting.
     case changeAlbumDetail
+    /// Return in the release editor's typed search lists the releases the
+    /// catalog answers with.
+    case searchCatalog
 }
 
 extension ViewWork {
@@ -53,11 +56,12 @@ enum WorkBudgets {
     }
 
     private static let turnExceptions = [
-        openAlbumDetailTurns, changeAlbumDetailTurns,
+        openAlbumDetailTurns, changeAlbumDetailTurns, searchCatalogTurns,
     ]
 
     private static let exceptions =
         openAlbumDetailExceptions + changeAlbumDetailExceptions
+        + searchCatalogExceptions
 
     /// Each view type whose work in `interaction` `counter` counted over its
     /// budget, with its counts and its budget, and the window, when it laid
