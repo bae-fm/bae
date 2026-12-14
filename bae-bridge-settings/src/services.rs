@@ -19,11 +19,11 @@ forward! { BridgeSettings: async this => {
     /// The MCP bearer token, created the first time it is asked for. A
     /// keychain call, so it runs off the caller's thread.
     fn get_mcp_token() -> String {
-        Ok(this.services.library.secrets().ensure_mcp_token().await?)
+        Ok(this.library.secrets().ensure_mcp_token().await?)
     }
 
     fn set_mcp_token(token: String) -> () {
-        this.services.library.secrets().set_mcp_token(token).await?;
+        this.library.secrets().set_mcp_token(token).await?;
         Ok(())
     }
 } }
@@ -34,7 +34,7 @@ impl BridgeSettings {
     /// networks to choose from and whether a password is saved. The first
     /// value at once, then one each time any of it changes.
     pub fn subscribe_subsonic(&self) -> std::sync::Arc<crate::SubsonicSubscription> {
-        crate::screens::subsonic(self.services.servers.subscribe_subsonic(), self.runtime.clone())
+        crate::screens::subsonic(self.servers.subscribe_subsonic(), self.runtime.clone())
     }
 }
 
@@ -42,12 +42,11 @@ forward! { BridgeSettings: async this => {
     /// The stored Discogs key, read from the keychain off the caller's
     /// thread.
     fn get_discogs_token() -> Option<String> {
-        Ok(this.services.library.import().discogs_token().await?)
+        Ok(this.library.import().discogs_token().await?)
     }
 
     fn set_mcp_server_config(enabled: bool, port: u16) -> () {
-        this.services
-            .servers
+        this.servers
             .set_mcp_config(bae_preferences::McpConfig { enabled, port })
             .await
             .map_err(BridgeError::config)
@@ -55,28 +54,28 @@ forward! { BridgeSettings: async this => {
 
     fn get_mcp_server_status() -> BridgeServerStatus {
         Ok(BridgeServerStatus::from_core(
-            this.services.servers.mcp_server_status().await,
+            this.servers.mcp_server_status().await,
         ))
     }
 
     fn set_subsonic_enabled(enabled: bool) -> () {
-        Ok(this.services.servers.set_subsonic_enabled(enabled).await?)
+        Ok(this.servers.set_subsonic_enabled(enabled).await?)
     }
 
     fn set_subsonic_port(port: u32) -> () {
-        Ok(this.services.servers.set_subsonic_port(port).await?)
+        Ok(this.servers.set_subsonic_port(port).await?)
     }
 
     fn set_subsonic_username(username: String) -> () {
-        Ok(this.services.servers.set_subsonic_username(username).await?)
+        Ok(this.servers.set_subsonic_username(username).await?)
     }
 
     fn set_subsonic_network(network: crate::types::BridgeSubsonicNetwork) -> () {
-        Ok(this.services.servers.set_subsonic_network(network.into_core()).await?)
+        Ok(this.servers.set_subsonic_network(network.into_core()).await?)
     }
 
     fn set_subsonic_password(password: String) -> () {
-        Ok(this.services.servers.set_subsonic_password(&password).await?)
+        Ok(this.servers.set_subsonic_password(&password).await?)
     }
 
     /// Validate then persist a Discogs API token, returning what happened so the
@@ -85,8 +84,7 @@ forward! { BridgeSettings: async this => {
     /// (identification). Mobile reads token status from `subscribe_config`
     /// but never writes.
     fn save_discogs_token(token: String) -> BridgeDiscogsSaveOutcome {
-        this.services
-            .library
+        this.library
             .import()
             .save_discogs_token(&token)
             .await
@@ -98,8 +96,7 @@ forward! { BridgeSettings: async this => {
     /// stored or it's already settled. Called at app launch and settings-tab
     /// open for the offline-saved case.
     fn revalidate_discogs_token() -> () {
-        this.services
-            .library
+        this.library
             .import()
             .revalidate_discogs_token()
             .await

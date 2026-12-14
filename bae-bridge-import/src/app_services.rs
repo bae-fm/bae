@@ -13,7 +13,7 @@ pub use selection::SelectionActionFailure;
 /// The calls Mac import makes on the open library.
 #[derive(Clone)]
 pub struct ImportServices {
-    pub(crate) library: bae_app_base::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
 }
 
 impl ImportServices {
@@ -26,11 +26,11 @@ impl ImportServices {
     pub(crate) fn deliver_until(
         &self,
         stop: bae_app_base::CancellationToken,
-        writes: Writes<ImportServices>,
+        writes: Writes<bae_app_base::OpenLibrary>,
     ) {
-        let services = self.clone();
+        let library = self.library.clone();
         let diagnostics = self.library.diagnostics().clone();
-        deliver_until(&self.library, diagnostics, stop, async move { writes(&services).await });
+        deliver_until(&self.library, diagnostics, stop, async move { writes(&library).await });
     }
 
     /// Open the view of the list `reads` reads, with the rows `visible` on

@@ -4,9 +4,9 @@
 mod test_avatars;
 mod test_discogs_switch;
 
-/// The settings' services over `library`, opened through the desktop's root on
-/// `runtime`, with playback on a device that plays nothing and no stored queue
-/// restored, with the open library, which closes it.
+/// The settings' services over `library`, opened on `runtime`, with playback
+/// on a device that plays nothing and no stored queue restored, with the open
+/// library, which closes it.
 pub(crate) fn start_services(
     runtime: &tokio::runtime::Runtime,
     library: &bae_app_base::test_libraries::TestLibrary,
@@ -14,11 +14,6 @@ pub(crate) fn start_services(
     let open = runtime
         .block_on(bae_app_base::test_libraries::start_services(library))
         .expect("the test library's services start");
-    let desktop = bae_app_desktop::DesktopLibrary::start(
-        open.clone(),
-        runtime,
-        bae_diagnostics::Diagnostics::noop(),
-    )
-    .expect("the desktop's servers start");
-    (open, bae_bridge_settings::SettingsServices::new(&desktop))
+    let services = bae_bridge_settings::SettingsServices::new(open.clone());
+    (open, services)
 }

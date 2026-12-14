@@ -11,7 +11,7 @@ forward! { BridgePeople: async this => {
 
     /// Change the person `person_id` as `edit` says, in one write: their name, other names and the bio and links of each language it changes.
     fn edit_person(person_id: String, edit: crate::types::BridgePersonEdit) -> () {
-        Ok(this.services.library.records().edit_person(&person_id, edit.into_core()?).await.map_err(bae_app_base::LibraryError::from)?)
+        Ok(this.library.records().edit_person(&person_id, edit.into_core()?).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
     /// Link the person `person_id` to the record `record_id` in `catalog`. A
@@ -34,7 +34,7 @@ forward! { BridgePeople: async this => {
         bytes: Vec<u8>,
         origin_url: Option<String>,
     ) -> String {
-        Ok(this.services.library.records().keep_person_image(this.services.library.diagnostics(), &person_id, bytes, origin_url).await.map_err(bae_app_base::LibraryError::from)?)
+        Ok(this.library.records().keep_person_image(this.library.diagnostics(), &person_id, bytes, origin_url).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
     /// Keep the picture a source shows at `url` for the person `person_id`;
@@ -96,12 +96,12 @@ forward! { BridgePeople: async this => {
     /// Make the kept picture `picture_id` the main picture of the person
     /// `person_id`.
     fn set_main_person_picture(person_id: String, picture_id: String) -> () {
-        Ok(this.services.library.records().set_main_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
+        Ok(this.library.records().set_main_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
     /// Remove the kept picture `picture_id` of the person `person_id`.
     fn remove_person_picture(person_id: String, picture_id: String) -> () {
-        Ok(this.services.library.records().remove_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
+        Ok(this.library.records().remove_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
     /// Merge the artists `person_id` and `other_person_id`, which the person
@@ -112,6 +112,6 @@ forward! { BridgePeople: async this => {
         other_person_id: String,
         kept: crate::types::BridgeKeptName,
     ) -> () {
-        Ok(this.services.library.records().merge_people(&person_id, &other_person_id, kept.into_core()).await.map_err(bae_app_base::LibraryError::from)?)
+        Ok(this.library.records().merge_people(&person_id, &other_person_id, kept.into_core()).await.map_err(bae_app_base::LibraryError::from)?)
     }
 }}

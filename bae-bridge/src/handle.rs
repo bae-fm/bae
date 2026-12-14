@@ -1,5 +1,7 @@
 use crate::AppServices;
 use bae_bridge_albums::{AlbumsServices, BridgeAlbums};
+#[cfg(desktop)]
+use bae_bridge_import::{BridgeImport, ImportServices};
 use bae_bridge_people::{BridgePeople, PeopleServices};
 use bae_bridge_settings::{BridgeSettings, SettingsServices};
 use bae_bridge_transfers::{BridgeTransfers, TransfersServices};
@@ -16,6 +18,12 @@ pub struct AppHandle {
     people: std::sync::Arc<PeopleServices>,
     settings: std::sync::Arc<SettingsServices>,
     transfers: std::sync::Arc<TransfersServices>,
+    #[cfg(desktop)]
+    import: std::sync::Arc<ImportServices>,
+    /// The MCP and Subsonic servers over the library, which the settings
+    /// object sets and watches.
+    #[cfg(desktop)]
+    servers: std::sync::Arc<bae_app_desktop::DesktopServices>,
     /// The open library the interfaces read.
     library: bae_app_base::OpenLibrary,
     /// The composition root's open library, which the handle closes or
@@ -237,8 +245,8 @@ fn end(ending: Ending, closing: impl std::future::Future<Output = Closing>) -> O
 #[uniffi::export]
 impl AppHandle {
     /// The calls Mac import makes on the open library.
-    pub fn import(&self) -> std::sync::Arc<bae_bridge_import::BridgeImport> {
-        bae_bridge_import::BridgeImport::new(self.library.clone(), self.runtime.clone())
+    pub fn import(&self) -> std::sync::Arc<BridgeImport> {
+        BridgeImport::new(self.import.clone(), self.library.clone(), self.runtime.clone())
     }
 
     /// The calls a release editor makes on the open library.
@@ -291,8 +299,12 @@ impl AppHandle {
             services: AppServices::new(library.clone()),
             albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),
             people: std::sync::Arc::new(PeopleServices::new(library.clone())),
-            settings: std::sync::Arc::new(SettingsServices::new(&root)),
+            settings: std::sync::Arc::new(SettingsServices::new(library.clone())),
             transfers: std::sync::Arc::new(TransfersServices::new(library.clone())),
+            #[cfg(desktop)]
+            import: std::sync::Arc::new(ImportServices::new(library.clone())),
+            #[cfg(desktop)]
+            servers: root.servers().clone(),
             library,
             root,
             runtime: bae_bridge_shared::OperationRuntime::new(
@@ -341,23 +353,29 @@ impl Drop for AppHandle {
 impl AppHandle {
     /// The open library's album grid, browse lists, album pages and release details.
     pub fn albums(&self) -> std::sync::Arc<BridgeAlbums> {
-        self.albums.bridge_handle(self.runtime.clone())
+        BridgeAlbums::new(self.albums.clone(), self.library.clone(), self.runtime.clone())
     }
 
     /// The open library's preferences, profile, people and devices, and the
     /// settings of the services beside it.
     pub fn settings(&self) -> std::sync::Arc<BridgeSettings> {
-        self.settings.bridge_handle(self.runtime.clone())
+        BridgeSettings::new(
+            self.settings.clone(),
+            self.library.clone(),
+            #[cfg(desktop)]
+            self.servers.clone(),
+            self.runtime.clone(),
+        )
     }
 
     /// The open library's Storage Manager, transfer queues and saves.
     pub fn transfers(&self) -> std::sync::Arc<BridgeTransfers> {
-        self.transfers.bridge_handle(self.runtime.clone())
+        BridgeTransfers::new(self.transfers.clone(), self.library.clone(), self.runtime.clone())
     }
 
     /// The open library's people pages and artist pickers.
     pub fn people(&self) -> std::sync::Arc<BridgePeople> {
-        self.people.bridge_handle(self.runtime.clone())
+        BridgePeople::new(self.people.clone(), self.library.clone(), self.runtime.clone())
     }
 
     /// Close the library so nothing of this process holds its files: close it

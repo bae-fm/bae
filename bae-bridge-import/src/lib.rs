@@ -52,15 +52,20 @@ pub use types::*;
 #[cfg(desktop)]
 #[derive(uniffi::Object)]
 pub struct BridgeImport {
-    services: ImportServices,
+    services: Arc<ImportServices>,
+    library: bae_app_base::OpenLibrary,
     runtime: OperationRuntime,
 }
 
 #[cfg(desktop)]
 impl BridgeImport {
     /// Make the import object for a library on its runtime.
-    pub fn new(library: bae_app_base::OpenLibrary, runtime: OperationRuntime) -> Arc<Self> {
-        Arc::new(Self { services: ImportServices::new(library), runtime })
+    pub fn new(
+        services: Arc<ImportServices>,
+        library: bae_app_base::OpenLibrary,
+        runtime: OperationRuntime,
+    ) -> Arc<Self> {
+        Arc::new(Self { services, library, runtime })
     }
 }
 

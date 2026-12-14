@@ -32,12 +32,17 @@ pub use types::*;
 #[derive(uniffi::Object)]
 pub struct BridgePeople {
     services: Arc<PeopleServices>,
+    library: bae_app_base::OpenLibrary,
     runtime: OperationRuntime,
 }
 
-impl PeopleServices {
-    /// Make an interface handle on this library's people services.
-    pub fn bridge_handle(self: &Arc<Self>, runtime: OperationRuntime) -> Arc<BridgePeople> {
-        Arc::new(BridgePeople { services: self.clone(), runtime })
+impl BridgePeople {
+    /// Make the people object for a library on its runtime.
+    pub fn new(
+        services: Arc<PeopleServices>,
+        library: bae_app_base::OpenLibrary,
+        runtime: OperationRuntime,
+    ) -> Arc<Self> {
+        Arc::new(Self { services, library, runtime })
     }
 }

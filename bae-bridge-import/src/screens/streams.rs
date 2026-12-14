@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::types::BridgeImportFastValue;
-use crate::ImportServices;
 use bae_bridge_shared::fast_value_stream::{feed, Writes};
 use bae_bridge_shared::OperationRuntime;
 
@@ -18,10 +17,10 @@ bae_bridge_shared::fast_value_stream! {
 /// The stream [`BridgeImport::feed_import_percents`](crate::BridgeImport::feed_import_percents) hands out.
 pub(crate) fn import_percents(
     runtime: OperationRuntime,
-    run: impl FnOnce(bae_app_base::CancellationToken, Writes<ImportServices>),
+    run: impl FnOnce(bae_app_base::CancellationToken, Writes<bae_app_base::OpenLibrary>),
 ) -> Arc<ImportFastValueStream> {
-    ImportFastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut percents = services.library.import().watch_import_percents();
+    ImportFastValueStream::over(feed(runtime, run, move |library, writer| {
+        let mut percents = library.import().watch_import_percents();
         async move {
             loop {
                 let held: HashMap<Vec<u8>, BridgeImportFastValue> = percents

@@ -8,7 +8,7 @@ mod release_gallery_reads;
 
 #[derive(Clone)]
 pub struct AlbumsServices {
-    pub(crate) library: bae_app_base::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
 }
 
 impl AlbumsServices {

@@ -175,9 +175,7 @@ impl BridgeSettings {
     /// released: an invite's screen holds it while it shows.
     pub fn hold_invite_screen_sync(&self) -> Arc<BridgeInviteScreenHold> {
         Arc::new(BridgeInviteScreenHold {
-            guard: std::sync::Mutex::new(Some(
-                self.services.library.membership().hold_invite_screen_sync(),
-            )),
+            guard: std::sync::Mutex::new(Some(self.library.membership().hold_invite_screen_sync())),
         })
     }
     /// The person using this device, the other people, and how many people
@@ -246,20 +244,20 @@ forward! { BridgeSettings: async this => {
     /// This person's restore code to type, and for the QR the code that also
     /// holds the S3 key this device holds.
     fn generate_restore_code() -> crate::types::BridgeRestoreCodeShare {
-        Ok(crate::types::BridgeRestoreCodeShare::from_core(this.services.library.membership().generate_restore_code().await.map_err(bae_app_base::LibraryError::from)?))
+        Ok(crate::types::BridgeRestoreCodeShare::from_core(this.library.membership().generate_restore_code().await.map_err(bae_app_base::LibraryError::from)?))
     }
-    fn add_device()->BridgeAddDevice {Ok(BridgeAddDevice::from_core(this.services.library.membership().add_device().await.map_err(bae_app_base::LibraryError::from)?))}
-    fn remove_member(member:String)->() {Ok(this.services.library.membership().remove_member(&bae_bridge_shared::from_app::member(&member)?).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn remove_device(device:u64)->BridgeDeviceRemoval {Ok(BridgeDeviceRemoval::from_core(this.services.library.membership().remove_device_offering_cut_off(coven::DeviceId(device)).await.map_err(bae_app_base::LibraryError::from)?))}
-    fn confirm_device_cut_off(device:u64)->BridgeDeviceCutOff {Ok(BridgeDeviceCutOff::from_core(this.services.library.membership().confirm_device_cut_off(coven::DeviceId(device)).await.map_err(bae_app_base::LibraryError::from)?))}
-    fn acknowledge_admin_change(operation:i64)->() {Ok(this.services.library.membership().acknowledge_admin_change(coven::OperationId(operation)).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn set_member_role(member:String,role:BridgeMemberRole)->() {Ok(this.services.library.membership().set_member_role(&bae_bridge_shared::from_app::member(&member)?,role.into_core()).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn invite_member(role:BridgeMemberRole,access:BridgeInviteAccess,lifetime:BridgeInviteLifetime)->String {Ok(this.services.library.membership().invite_member(role.into_core(),access.into_core(),lifetime.into_core()).await.map_err(bae_app_base::LibraryError::from)?.0.to_string())}
-    fn dismiss_refused_invite(operation:i64)->() {Ok(this.services.library.membership().dismiss_refused_invite(coven::OperationId(operation)).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn approve_join_request(request:Arc<BridgeJoinRequest>)->() {Ok(this.services.library.membership().approve_join_request(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn decline_join_request(request:Arc<BridgeJoinRequest>)->() {Ok(this.services.library.store().decline_join_request(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn approve_add_device(request:Arc<BridgeAddDeviceRequest>)->() {Ok(this.services.library.membership().approve_add_device(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn decline_add_device(request:Arc<BridgeAddDeviceRequest>)->() {Ok(this.services.library.membership().decline_add_device(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
-    fn end_add_device(pairing:String)->() {Ok(this.services.library.membership().end_add_device(coven::AddDeviceId(pairing.parse().map_err(BridgeError::config)?)).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn add_device()->BridgeAddDevice {Ok(BridgeAddDevice::from_core(this.library.membership().add_device().await.map_err(bae_app_base::LibraryError::from)?))}
+    fn remove_member(member:String)->() {Ok(this.library.membership().remove_member(&bae_bridge_shared::from_app::member(&member)?).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn remove_device(device:u64)->BridgeDeviceRemoval {Ok(BridgeDeviceRemoval::from_core(this.library.membership().remove_device_offering_cut_off(coven::DeviceId(device)).await.map_err(bae_app_base::LibraryError::from)?))}
+    fn confirm_device_cut_off(device:u64)->BridgeDeviceCutOff {Ok(BridgeDeviceCutOff::from_core(this.library.membership().confirm_device_cut_off(coven::DeviceId(device)).await.map_err(bae_app_base::LibraryError::from)?))}
+    fn acknowledge_admin_change(operation:i64)->() {Ok(this.library.membership().acknowledge_admin_change(coven::OperationId(operation)).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn set_member_role(member:String,role:BridgeMemberRole)->() {Ok(this.library.membership().set_member_role(&bae_bridge_shared::from_app::member(&member)?,role.into_core()).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn invite_member(role:BridgeMemberRole,access:BridgeInviteAccess,lifetime:BridgeInviteLifetime)->String {Ok(this.library.membership().invite_member(role.into_core(),access.into_core(),lifetime.into_core()).await.map_err(bae_app_base::LibraryError::from)?.0.to_string())}
+    fn dismiss_refused_invite(operation:i64)->() {Ok(this.library.membership().dismiss_refused_invite(coven::OperationId(operation)).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn approve_join_request(request:Arc<BridgeJoinRequest>)->() {Ok(this.library.membership().approve_join_request(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn decline_join_request(request:Arc<BridgeJoinRequest>)->() {Ok(this.library.store().decline_join_request(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn approve_add_device(request:Arc<BridgeAddDeviceRequest>)->() {Ok(this.library.membership().approve_add_device(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn decline_add_device(request:Arc<BridgeAddDeviceRequest>)->() {Ok(this.library.membership().decline_add_device(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
+    fn end_add_device(pairing:String)->() {Ok(this.library.membership().end_add_device(coven::AddDeviceId(pairing.parse().map_err(BridgeError::config)?)).await.map_err(bae_app_base::LibraryError::from)?)}
     fn cancel_invite(invite:String)->() {Ok(this.services.cancel_invite(&bae_bridge_shared::from_app::invite(&invite)?).await?)}
 } }

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::BridgeImport;
+use crate::{BridgeImport, ImportServices};
 
 #[uniffi::export]
 impl BridgeImport {
@@ -12,7 +12,11 @@ impl BridgeImport {
     /// folds the app shows in their request, and it hands out the progress of
     /// the bulk actions over the app's selection.
     pub fn import_list(&self) -> std::sync::Arc<crate::ImportList> {
-        crate::screens::import_list(self.services.clone(), self.runtime.clone())
+        crate::screens::import_list(
+            ImportServices::clone(&self.services),
+            self.library.clone(),
+            self.runtime.clone(),
+        )
     }
 
     /// Where each watched folder's scan stands, now and as it changes.
@@ -39,9 +43,7 @@ impl BridgeImport {
     /// The app subscribes to its step, then passes it as `apply` to
     /// `select_candidate_release`.
     pub fn catalog_apply(&self) -> std::sync::Arc<bae_bridge_shared::BridgeCatalogApply> {
-        bae_bridge_shared::BridgeCatalogApply::new(
-            self.services.library.import().new_catalog_apply(),
-        )
+        bae_bridge_shared::BridgeCatalogApply::new(self.library.import().new_catalog_apply())
     }
 
     /// The network read `apply` waits on, now and as it changes; `None`
@@ -51,7 +53,7 @@ impl BridgeImport {
         apply: std::sync::Arc<bae_bridge_shared::BridgeCatalogApply>,
     ) -> std::sync::Arc<bae_bridge_shared::CatalogApplyStepSubscription> {
         bae_bridge_shared::CatalogApplyStepSubscription::new(
-            self.services.library.import().subscribe_catalog_apply_step(apply.id()),
+            self.library.import().subscribe_catalog_apply_step(apply.id()),
             self.runtime.clone(),
         )
     }

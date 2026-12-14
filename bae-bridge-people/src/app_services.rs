@@ -20,7 +20,7 @@ pub(crate) use person_source_menus::{
 
 #[derive(Clone)]
 pub struct PeopleServices {
-    pub(crate) library: bae_app_base::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
 }
 
 impl PeopleServices {

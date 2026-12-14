@@ -18,7 +18,7 @@ forward! {
         /// `end_release_identification`. Its events come under the key
         /// `bridge_reidentify_key` gives for the release.
         fn auto_identify_release(release_id: String) -> () {
-            Ok(this.services.library.import().identify_release(release_id).await.map_err(bae_app_base::LibraryError::from)?)
+            Ok(this.library.import().identify_release(release_id).await.map_err(bae_app_base::LibraryError::from)?)
         }
 
         /// Make one change to what a library release's session asks about, and
@@ -27,9 +27,7 @@ forward! {
             release_id: String,
             edit: crate::types::BridgeLookupChoiceEdit,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .edit_release_lookup_choices(release_id, edit.into_core())
                 .await.map_err(bae_app_base::LibraryError::from)?)
@@ -44,9 +42,7 @@ forward! {
             candidate_key: Vec<u8>,
             query: crate::types::BridgeSearchQuery,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .pane_start_candidate_search(candidate_key.into(), query.into_core())
                 .await?)
@@ -56,9 +52,7 @@ forward! {
         /// what the others found. Asks nothing when the candidate has no
         /// search, or none of its providers failed.
         fn retry_candidate_search(candidate_key: Vec<u8>) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .retry_candidate_search(candidate_key.into())
                 .await?)
@@ -69,7 +63,7 @@ forward! {
         /// command that goes back to the draft.
         fn keep_candidate_draft(candidate_key: Vec<u8>) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
-                this.services.library.import().pane_keep_own_draft(&candidate_key.into()).await?,
+                this.library.import().pane_keep_own_draft(&candidate_key.into()).await?,
             ))
         }
 
@@ -78,7 +72,7 @@ forward! {
         /// — a pane command that goes back to the draft.
         fn link_candidate_shared_album(candidate_key: Vec<u8>) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
-                this.services.library.import().pane_link_shared_album(&candidate_key.into()).await?,
+                this.library.import().pane_link_shared_album(&candidate_key.into()).await?,
             ))
         }
 
@@ -97,8 +91,7 @@ forward! {
             apply: Option<std::sync::Arc<bae_bridge_shared::BridgeCatalogApply>>,
         ) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
-                this.services
-                    .library
+                this.library
                     .import()
                     .pane_select_release(
                         candidate_key.into(),
@@ -113,7 +106,7 @@ forward! {
         /// The release link stays as it is.
         fn read_candidate_file_tags(candidate_key: Vec<u8>) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
-                this.services.library.import().pane_read_file_tags(candidate_key.into()).await?,
+                this.library.import().pane_read_file_tags(candidate_key.into()).await?,
             ))
         }
 
@@ -121,16 +114,14 @@ forward! {
         /// stays as it is.
         fn unlink_candidate_release(candidate_key: Vec<u8>) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
-                this.services.library.import().pane_unlink_release(&candidate_key.into()).await?,
+                this.library.import().pane_unlink_release(&candidate_key.into()).await?,
             ))
         }
 
         /// Clear the candidate's draft metadata and source without changing any
         /// physical file or track decisions.
         fn clear_candidate_metadata(candidate_key: Vec<u8>) -> u64 {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .clear_candidate_metadata(candidate_key.into())
                 .await?)
@@ -140,8 +131,7 @@ forward! {
         /// the watched folder that already covers it. The folder's releases
         /// appear in the import list as its read finds them.
         fn add_watched_folder(path: Vec<u8>) -> () {
-            this.services
-                .library
+            this.library
                 .import()
                 .add_watched_folder(bae_bridge_shared::from_app::path(path)?)
                 .await
@@ -150,8 +140,7 @@ forward! {
 
         /// Take every candidate off the identification queue.
         fn cancel_all_identification() -> () {
-            this.services
-                .library
+            this.library
                 .identification()
                 .cancel_all()
                 .await
@@ -162,17 +151,14 @@ forward! {
         /// queue, ending its run if one started — storing nothing, and go back
         /// to the draft.
         fn cancel_candidate_identification(candidate_key: Vec<u8>) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .identification()
                 .pane_cancel_identification(&candidate_key.into())
                 .await?)
         }
 
         fn remove_watched_folder(path: Vec<u8>) -> () {
-            this.services
-                .library
+            this.library
                 .import()
                 .remove_watched_folder(bae_bridge_shared::from_app::path(path)?)
                 .await
@@ -180,8 +166,7 @@ forward! {
         }
 
         fn refresh_watched_folder(path: Vec<u8>) -> () {
-            this.services
-                .library
+            this.library
                 .import()
                 .refresh_watched_folder(bae_bridge_shared::from_app::path(path)?)
                 .await
@@ -205,9 +190,7 @@ forward! {
             file_reference: String,
             audio_file_id: Option<String>,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_sheet_binding(candidate_key.into(), sheet_file_id, file_reference, audio_file_id)
                 .await?)
@@ -229,9 +212,7 @@ forward! {
             sheet_file_id: String,
             place: bae_bridge_shared::BridgeSheetPlace,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_sheet_place(candidate_key.into(), sheet_file_id, place.into_core())
                 .await?)
@@ -241,16 +222,14 @@ forward! {
         /// choice says, a pane command.
         fn start_import(candidate_key: Vec<u8>) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
-                this.services.library.import().pane_start_import(&candidate_key.into()).await?,
+                this.library.import().pane_start_import(&candidate_key.into()).await?,
             ))
         }
 
         /// Record the cover the user chose for a candidate. Nothing comes back:
         /// the per-candidate subscription delivers the pane's next value.
         fn set_candidate_cover(candidate_key: Vec<u8>, cover: BridgeCoverSelection) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_cover(&candidate_key.into(), cover.into_core())
                 .await?)
@@ -268,8 +247,7 @@ forward! {
             pixels: u32,
             turn: std::sync::Arc<bae_bridge_shared::BridgePictureTurnSignal>,
         ) -> Vec<u8> {
-            this.services
-                .library
+            this.library
                 .import()
                 .read_picture(source.into_picture()?, pixels, turn.watched())
                 .await
@@ -280,9 +258,7 @@ forward! {
         /// sheet) named by its file id, decoded from the encoding it was
         /// written in.
         fn read_candidate_document(candidate_key: Vec<u8>, file_id: String) -> String {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .read_candidate_document(&candidate_key.into(), &file_id)
                 .await?)
@@ -291,9 +267,7 @@ forward! {
         /// Record what the person picked for the album a candidate files
         /// under: a library album, a new one, or the album its records name.
         fn set_candidate_album(candidate_key: Vec<u8>, pick: bae_bridge_shared::BridgeAlbumPick) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_album(&candidate_key.into(), pick.into_core())
                 .await?)
@@ -303,9 +277,7 @@ forward! {
         /// as it stood, picked row and all, when there is one, and a run
         /// started when there is none.
         fn identify_automatically(candidate_key: Vec<u8>) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .identification()
                 .pane_identify_automatically(candidate_key.into())
                 .await?)
@@ -314,9 +286,7 @@ forward! {
         /// End a library release's re-identify session: stop its
         /// identification and forget what it asked about.
         fn end_release_identification(release_id: String) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .end_release_identification(&release_id)
                 .await?)
@@ -331,8 +301,7 @@ forward! {
             edit: crate::types::BridgeLookupChoiceEdit,
         ) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
-                this.services
-                    .library
+                this.library
                     .identification()
                     .pane_edit_lookup_choices(candidate_key.into(), edit.into_core())
                     .await?,
@@ -346,9 +315,7 @@ forward! {
             field: bae_bridge_shared::BridgeCandidateEditField,
             value: String,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
@@ -365,9 +332,7 @@ forward! {
             candidate_key: Vec<u8>,
             labels: Vec<bae_bridge_shared::BridgeRawLabelEdit>,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
@@ -383,9 +348,7 @@ forward! {
 
         /// Record the candidate's barcode rows as the user left them.
         fn set_candidate_barcodes(candidate_key: Vec<u8>, barcodes: Vec<String>) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
@@ -399,9 +362,7 @@ forward! {
             candidate_key: Vec<u8>,
             fact: bae_bridge_shared::BridgePressingFactEdit,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
@@ -416,9 +377,7 @@ forward! {
             candidate_key: Vec<u8>,
             track: bae_bridge_shared::BridgeRawTrackEdit,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_track_edit(&candidate_key.into(), track.into_core())
                 .await?)
@@ -430,9 +389,7 @@ forward! {
             track_ids: Vec<String>,
             assignments: bae_bridge_shared::BridgeTrackPersonAssignments,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_track_people(
                     &candidate_key.into(),
@@ -448,9 +405,7 @@ forward! {
             candidate_key: Vec<u8>,
             assignments: Vec<bae_bridge_shared::BridgeCredited>,
         ) -> () {
-            Ok(this
-                .services
-                .library
+            Ok(this.library
                 .import()
                 .set_candidate_album_people(
                     &candidate_key.into(),
@@ -466,8 +421,7 @@ forward! {
         /// picker and store it in place of the last fetch's. `cover_gallery`
         /// reads it.
         fn refresh_candidate_covers(candidate_key: Vec<u8>) -> () {
-            this.services
-                .library
+            this.library
                 .import()
                 .refresh_candidate_covers(&candidate_key.into())
                 .await
@@ -477,8 +431,7 @@ forward! {
         /// Fetch what the catalogs offer the library release's cover picker
         /// and store it in place of the last fetch's. `cover_gallery` reads it.
         fn refresh_release_covers(release_id: String) -> () {
-            this.services
-                .library
+            this.library
                 .import()
                 .refresh_release_covers(&release_id)
                 .await
@@ -499,8 +452,7 @@ forward! {
             image: bae_bridge_shared::BridgeRemoteImageSet,
             pixels: u32,
         ) -> Option<Vec<u8>> {
-            this.services
-                .library
+            this.library
                 .import()
                 .fetch_remote_image_bytes(image.into_core(), Some(pixels))
                 .await
@@ -511,9 +463,7 @@ forward! {
     /// The folders the release at `key` is read from, as coven's bytes for
     /// each path.
     fn candidate_source_folders(key: Vec<u8>) -> Vec<Vec<u8>> {
-        Ok(this
-            .services
-            .library
+        Ok(this.library
             .import()
             .candidate_source_folders(&key.into())
             .await
@@ -526,9 +476,7 @@ forward! {
     /// Read every release below the folder `key` names as one — a group
     /// header's "Combine as one release" — and answer with its key.
     fn combine_folder(key: crate::types::BridgeFolderReleaseDecisionKey) -> Vec<u8> {
-        Ok(this
-            .services
-            .library
+        Ok(this.library
             .import()
             .combine_folder(key.into_core()?)
             .await
@@ -539,8 +487,7 @@ forward! {
     /// Read the release at `key` as the folders it is made of — a broken
     /// combined row's "Keep as separate releases", which selects nothing.
     fn separate_candidate(key: Vec<u8>) -> () {
-        this.services
-            .library
+        this.library
             .import()
             .separate_candidate(&key.into())
             .await
@@ -566,12 +513,12 @@ forward! {
         /// those inputs from, so its sheet starts its runs with
         /// `auto_identify_release` instead.
         fn rerun_identify_for_candidate(candidate_key: Vec<u8>) {
-            this.services.library.identification().rerun_identify(candidate_key.into());
+            this.library.identification().rerun_identify(candidate_key.into());
         }
 
         /// Cancel every import that has not begun writing its release.
         fn cancel_all_imports() {
-            this.services.library.import().cancel_all_imports_in_background();
+            this.library.import().cancel_all_imports_in_background();
         }
     }
 }

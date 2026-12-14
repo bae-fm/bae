@@ -33,12 +33,17 @@ pub use types::*;
 #[derive(uniffi::Object)]
 pub struct BridgeAlbums {
     services: Arc<AlbumsServices>,
+    library: bae_app_base::OpenLibrary,
     runtime: OperationRuntime,
 }
 
-impl AlbumsServices {
-    /// Make an interface handle on this library's album services.
-    pub fn bridge_handle(self: &Arc<Self>, runtime: OperationRuntime) -> Arc<BridgeAlbums> {
-        Arc::new(BridgeAlbums { services: self.clone(), runtime })
+impl BridgeAlbums {
+    /// Make the albums object for a library on its runtime.
+    pub fn new(
+        services: Arc<AlbumsServices>,
+        library: bae_app_base::OpenLibrary,
+        runtime: OperationRuntime,
+    ) -> Arc<Self> {
+        Arc::new(Self { services, library, runtime })
     }
 }

@@ -627,26 +627,6 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
-# The app's interface to the open library's album services.
-"bae_bridge_albums::BridgeAlbums" = "bae_bridge_albums::app_services::AlbumsServices"
-# The app's interface to the open library's people services.
-"bae_bridge_people::BridgePeople" = "bae_bridge_people::app_services::PeopleServices"
-# The app's interface to the open library's settings.
-"bae_bridge_settings::BridgeSettings" = "bae_bridge_settings::app_services::SettingsServices"
-# The app's interface to the open library's transfer services.
-"bae_bridge_transfers::BridgeTransfers" = "bae_bridge_transfers::app_services::TransfersServices"
-# The open library's search calls, reached through its app handle.
-"bae_bridge_search::BridgeSearch" = "bae_bridge::handle::AppHandle"
-# The open library's release editing calls, reached through its app handle.
-"bae_bridge_editing::BridgeEditing" = "bae_bridge::handle::AppHandle"
-# The open library's playback calls, reached through its app handle.
-"bae_bridge_playback::BridgePlayback" = "bae_bridge::handle::AppHandle"
-# The open library's playlist calls, reached through its app handle.
-"bae_bridge_playlists::BridgePlaylists" = "bae_bridge::handle::AppHandle"
-# The open library's import calls, reached through its app handle.
-"bae_bridge_import::BridgeImport" = "bae_bridge::handle::AppHandle"
-# The open library's sync and storage calls, reached through its app handle.
-"bae_bridge_sync::BridgeSync" = "bae_bridge::handle::AppHandle"
 # Where one close or removal writes its steps: the send end of the stream
 # the app pulls from the closing it made.
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"
@@ -713,6 +693,21 @@ task_types = [
 # place among a volume's, each held for its one piece of work.
 "bae_pictures::flights::Waiter" = "bae_pictures::flights::Flights"
 "bae_pictures::gate::Permit" = "bae_pictures::gate::Volumes"
+
+# Facets (Appendix F.3): each exposes part of its owner's methods and keeps
+# only what that owner keeps.
+[facets]
+# The open library's calls, one object for each area of the apps.
+"bae_bridge_albums::BridgeAlbums" = "bae_bridge::handle::AppHandle"
+"bae_bridge_editing::BridgeEditing" = "bae_bridge::handle::AppHandle"
+"bae_bridge_import::BridgeImport" = "bae_bridge::handle::AppHandle"
+"bae_bridge_people::BridgePeople" = "bae_bridge::handle::AppHandle"
+"bae_bridge_playback::BridgePlayback" = "bae_bridge::handle::AppHandle"
+"bae_bridge_playlists::BridgePlaylists" = "bae_bridge::handle::AppHandle"
+"bae_bridge_search::BridgeSearch" = "bae_bridge::handle::AppHandle"
+"bae_bridge_settings::BridgeSettings" = "bae_bridge::handle::AppHandle"
+"bae_bridge_sync::BridgeSync" = "bae_bridge::handle::AppHandle"
+"bae_bridge_transfers::BridgeTransfers" = "bae_bridge::handle::AppHandle"
 
 # Where the app opens: the bootstrap builds the runtime, the clock, the ids,
 # the HTTP client and the library's owners once, and starts the services that

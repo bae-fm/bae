@@ -32,12 +32,26 @@ pub use types::*;
 #[derive(uniffi::Object)]
 pub struct BridgeSettings {
     services: Arc<SettingsServices>,
+    library: bae_app_base::OpenLibrary,
+    #[cfg(desktop)]
+    servers: Arc<bae_app_desktop::DesktopServices>,
     runtime: OperationRuntime,
 }
 
-impl SettingsServices {
-    /// Make an interface handle on this library's settings.
-    pub fn bridge_handle(self: &Arc<Self>, runtime: OperationRuntime) -> Arc<BridgeSettings> {
-        Arc::new(BridgeSettings { services: self.clone(), runtime })
+impl BridgeSettings {
+    /// Make the settings object for a library on its runtime.
+    pub fn new(
+        services: Arc<SettingsServices>,
+        library: bae_app_base::OpenLibrary,
+        #[cfg(desktop)] servers: Arc<bae_app_desktop::DesktopServices>,
+        runtime: OperationRuntime,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            services,
+            library,
+            #[cfg(desktop)]
+            servers,
+            runtime,
+        })
     }
 }

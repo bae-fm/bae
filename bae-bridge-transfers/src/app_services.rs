@@ -10,7 +10,7 @@ use bae_bridge_shared::fast_value_stream::{deliver_until, Writes};
 
 #[derive(Clone)]
 pub struct TransfersServices {
-    pub(crate) library: bae_app_base::OpenLibrary,
+    library: bae_app_base::OpenLibrary,
 }
 
 impl TransfersServices {
@@ -23,10 +23,10 @@ impl TransfersServices {
     pub(crate) fn deliver_until(
         &self,
         stop: bae_app_base::CancellationToken,
-        writes: Writes<TransfersServices>,
+        writes: Writes<bae_app_base::OpenLibrary>,
     ) {
-        let services = self.clone();
+        let library = self.library.clone();
         let diagnostics = self.library.diagnostics().clone();
-        deliver_until(&self.library, diagnostics, stop, async move { writes(&services).await });
+        deliver_until(&self.library, diagnostics, stop, async move { writes(&library).await });
     }
 }

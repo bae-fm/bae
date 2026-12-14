@@ -74,8 +74,7 @@ forward! { BridgeAlbums: async this => {
     }
 
     fn set_primary_release(album_id: String, release_id: String) -> () {
-        this.services
-            .library
+        this.library
             .records()
             .set_album_primary_release(&album_id, &release_id)
             .await
@@ -84,11 +83,11 @@ forward! { BridgeAlbums: async this => {
     }
 
     fn delete_album(album_id: String) -> () {
-        Ok(this.services.library.records().delete_requested_album(&album_id).await.map_err(bae_app_base::LibraryError::from)?)
+        Ok(this.library.records().delete_requested_album(&album_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
     fn delete_release(release_id: String) -> () {
-        Ok(this.services.library.records().delete_requested_release(&release_id).await.map_err(bae_app_base::LibraryError::from)?)
+        Ok(this.library.records().delete_requested_release(&release_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
 } }
@@ -113,8 +112,7 @@ forward! {
                 BridgeCoverSelection::EmbeddedCover { hash } => CoverSelection::Embedded { hash },
             };
 
-            this.services
-                .library
+            this.library
                 .manager()
                 .change_cover(&release_id, core_selection)
                 .await
@@ -124,7 +122,7 @@ forward! {
         /// track sheet) named by its release file id, decoded from the
         /// encoding it was written in.
         fn read_release_document(release_id: String, file_id: String) -> String {
-            Ok(this.services.library.manager().read_release_document(&release_id, &file_id).await?)
+            Ok(this.library.manager().read_release_document(&release_id, &file_id).await?)
         }
 
     }

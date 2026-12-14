@@ -15,6 +15,7 @@ use bae_bridge_shared::BridgeError;
 #[derive(uniffi::Object)]
 pub struct ImportList {
     services: crate::ImportServices,
+    library: bae_app_base::OpenLibrary,
     runtime: bae_bridge_shared::OperationRuntime,
     /// Where the next bulk action reports how far it has got: the stream
     /// [`Self::selection_action_progress`] last handed out.
@@ -24,10 +25,12 @@ pub struct ImportList {
 
 pub(crate) fn import_list(
     services: crate::ImportServices,
+    library: bae_app_base::OpenLibrary,
     runtime: bae_bridge_shared::OperationRuntime,
 ) -> std::sync::Arc<ImportList> {
     std::sync::Arc::new(ImportList {
         services,
+        library,
         selection_progress: bae_bridge_shared::fast_value_stream::ProgressStream::new(
             runtime.clone(),
         ),
@@ -87,7 +90,7 @@ impl ImportList {
     /// read live.
     pub fn subscribe_filter_entries(&self) -> std::sync::Arc<ImportFilterEntriesSubscription> {
         import_filter_entries(
-            self.services.library.import().subscribe_filter_entries(),
+            self.library.import().subscribe_filter_entries(),
             self.runtime.clone(),
         )
     }
@@ -161,8 +164,7 @@ impl ImportList {
         runtime
             .run("ImportList.view_change", move || async move {
                 Ok(crate::types::BridgeImportListViewChange::from_core(
-                    self.services
-                        .library
+                    self.library
                         .import()
                         .list_view_change(before.into_core()?, after.into_core()?, keys(selected))
                         .await?,
@@ -185,7 +187,6 @@ impl ImportList {
         runtime
             .run("ImportList.reveal_candidate", move || async move {
                 Ok(self
-                    .services
                     .library
                     .import()
                     .reveal_candidate(request.into_core()?, &candidate_key.into())
@@ -206,7 +207,6 @@ impl ImportList {
         runtime
             .run("ImportList.candidate_position", move || async move {
                 Ok(self
-                    .services
                     .library
                     .import()
                     .candidate_position(request.into_core()?, &candidate_key.into())
@@ -224,7 +224,6 @@ impl ImportList {
         runtime
             .run("ImportList.first_identifying_candidate", move || async move {
                 Ok(self
-                    .services
                     .library
                     .import()
                     .first_identifying_candidate(order.into_core())
@@ -243,7 +242,7 @@ impl ImportList {
         let runtime = self.runtime.clone();
         runtime
             .run("ImportList.keys", move || async move {
-                Ok(bytes(self.services.library.import().list_keys(request.into_core()?).await?))
+                Ok(bytes(self.library.import().list_keys(request.into_core()?).await?))
             })
             .await
     }
@@ -263,8 +262,7 @@ impl ImportList {
         runtime
             .run("ImportList.keys_between", move || async move {
                 Ok(bytes(
-                    self.services
-                        .library
+                    self.library
                         .import()
                         .list_keys_between(request.into_core()?, from.into(), to.into())
                         .await?,
@@ -391,7 +389,6 @@ impl ImportList {
         acting: Option<bae_import::CandidateAction>,
     ) -> Result<bae_import::selection::SelectedRows, BridgeError> {
         Ok(self
-            .services
             .library
             .import()
             .list_selected(request.into_core()?, keys(selected), acting)

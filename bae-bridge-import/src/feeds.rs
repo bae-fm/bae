@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use crate::screens::ImportFastValueStream;
-use crate::{BridgeImport, ImportServices};
+use crate::BridgeImport;
 use bae_bridge_shared::fast_value_stream::Writes;
 
 impl BridgeImport {
@@ -14,7 +14,7 @@ impl BridgeImport {
     /// is cancelled or dropped or the library closes.
     fn run_feed(
         &self,
-    ) -> impl FnOnce(bae_app_base::CancellationToken, Writes<ImportServices>) + '_ {
+    ) -> impl FnOnce(bae_app_base::CancellationToken, Writes<bae_app_base::OpenLibrary>) + '_ {
         |stop, writes| self.services.deliver_until(stop, writes)
     }
 }
