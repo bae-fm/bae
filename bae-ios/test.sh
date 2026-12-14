@@ -31,8 +31,8 @@
 # `simulator ios` line). A run with no flag
 # builds and then runs the same way.
 #
-# Every test has a minute to finish (`-test-timeouts-enabled`), as in
-# bae-macos/test.sh.
+# Every test but baeShots' one has a minute to finish
+# (`-test-timeouts-enabled`), as in bae-macos/test.sh.
 #
 # `--bundle baeShots` (after the action flag) names the shots' UI test
 # instead, which the `baeShots` scheme builds with the shots host app: the
@@ -222,8 +222,12 @@ if [[ "$ACTION" != build-for-testing ]]; then
             plan="$(xcode_ios_test_plan "$scheme")"
             destination="id=$BUILDS_SIMULATOR"
         fi
+        # baeShots' one test draws every scene, so no limit for one test
+        # holds it.
+        limit=(-test-timeouts-enabled YES -default-test-execution-time-allowance 60)
+        [[ "$scheme" == baeShots ]] && limit=()
         xcodebuild -xctestrun "$plan" -destination "$destination" -resultBundlePath "$bundle" \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
+            ${limit[@]+"${limit[@]}"} \
             ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
         # A run that failed before testing leaves no bundle; its own status
         # says so.

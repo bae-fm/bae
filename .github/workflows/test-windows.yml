@@ -1,0 +1,104 @@
+name: Windows tests
+
+# The Windows release's gate, which release-windows.yml calls: every test of the
+# workspace's crates on both architectures, and the Avalonia app's tests. The
+# release builds nothing unless every job here passes. The Avalonia app has no
+# screens yet, so it has no UI tests and no shots.
+
+on:
+  workflow_call:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  test:
+    name: ${{ matrix.arch.name }}
+    runs-on: ${{ matrix.arch.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          - name: x64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            ffmpeg_arch: x86_64
+          - name: arm64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            ffmpeg_arch: aarch64
+    env:
+      # Every step builds into the bridge's target dir (build-windows.sh sets
+      # the same), so the tests reuse the dependencies the bridge build
+      # compiled.
+      CARGO_TARGET_DIR: target-windows
+      # The features that compile the tests that need them: cargo leaves out a
+      # test target whose `required-features` are off.
+      TEST_FEATURES: bae-app-base/test-utils,bae-bridge/test-utils,bae-bridge-import/test-utils,bae-cast/discovery-test
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/setup-windows-bae
+        with:
+          target: ${{ matrix.arch.target }}
+          ffmpeg-arch: ${{ matrix.arch.ffmpeg_arch }}
+
+      - name: Build the Windows bridge (full edition)
+        id: bridge
+        # Windows has no cloudkit (Apple-only); full here is OAuth plus desktop.
+        shell: bash
+        run: BAE_BRIDGE_TARGET=${{ matrix.arch.target }} BAE_BRIDGE_FEATURES=oauth-providers,cast BAE_BRIDGE_CSHARP_BINDINGS_DIR=bae-bridge/csharp-bindings-full ./bae-bridge/build-windows.sh
+
+      - name: Put the bridge on PATH
+        # `dotnet test` probes the test binary's own directory and PATH, and
+        # nothing copies the bridge into the former.
+        shell: pwsh
+        run: echo "$PWD\target-windows\${{ matrix.arch.target }}\debug" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Smoke-test the Avalonia app
+        # Loads uniffi_bae_bridge.dll (on PATH, above) through the generated
+        # bindings and calls the bridge the way the app's window does.
+        run: dotnet test bae-avalonia\bae-avalonia.Tests -c Debug --logger "console;verbosity=normal"
+
+      # The Rust tests below run once the bridge built, whatever failed since,
+      # and all run: a run that stopped at its first failure hid every failure
+      # after it.
+      - name: Install cargo-nextest
+        id: nextest
+        if: ${{ !cancelled() && steps.bridge.conclusion == 'success' }}
+        uses: taiki-e/install-action@nextest
+
+      - name: Run the tests (full edition)
+        # The tests make their stores under the system temporary directory,
+        # which on the x64 runner is on C:, its OS disk, where file creation
+        # and fsync are slower than on D:, which holds the runner's own
+        # temporary directory. The ARM runner has only C:.
+        #
+        # nextest runs each test in its own process: the tests that check which
+        # files their process holds open would otherwise see other tests'
+        # files.
+        if: ${{ !cancelled() && steps.nextest.conclusion == 'success' }}
+        shell: bash
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+        run: cargo nextest run --no-fail-fast --workspace --target ${{ matrix.arch.target }} --features "$TEST_FEATURES,bae-bridge/oauth-providers,bae-bridge/cast"
+
+      - name: Run the tests (baeium)
+        if: ${{ !cancelled() && steps.nextest.conclusion == 'success' }}
+        shell: bash
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+        run: cargo nextest run --no-fail-fast --workspace --target ${{ matrix.arch.target }} --features "$TEST_FEATURES,bae-bridge/cast"
+
+      - name: Run the documentation tests
+        if: ${{ !cancelled() && steps.bridge.conclusion == 'success' }}
+        shell: bash
+        run: cargo test --doc --no-fail-fast --workspace --target ${{ matrix.arch.target }} --features "$TEST_FEATURES,bae-bridge/oauth-providers,bae-bridge/cast"

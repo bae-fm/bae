@@ -1,0 +1,76 @@
+name: Rust tests
+
+# The Rust tests of a release's platform, on a runner of that platform (the
+# iPhone release's run on the Mac, the Android release's on Linux): the unit,
+# integration and documentation tests of every crate of the workspace, once with
+# the full edition's features and once with baeium's.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref to checkout'
+        required: false
+        type: string
+        default: ''
+      runner:
+        description: 'The runner label: a macOS or a Linux one.'
+        required: true
+        type: string
+      full:
+        description: "The bridge features of the platform's full edition"
+        required: true
+        type: string
+      baeium:
+        description: "The bridge features of the platform's baeium edition"
+        required: true
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  # The features that compile the tests that need them: cargo leaves out a test
+  # target whose `required-features` are off.
+  TEST_FEATURES: bae-app-base/test-utils,bae-bridge/test-utils,bae-bridge-import/test-utils,bae-cast/discovery-test
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ${{ inputs.runner }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.ref || github.sha }}
+
+    - name: Free disk space
+      if: runner.os == 'Linux'
+      # Two feature sets' builds don't fit the default disk.
+      uses: ./.github/actions/free-ubuntu-runner-disk
+
+    - name: Setup Linux environment
+      if: runner.os == 'Linux'
+      uses: ./.github/actions/setup-linux
+
+    - name: Setup macOS environment
+      if: runner.os == 'macOS'
+      uses: ./.github/actions/setup-macos
+
+    - name: Setup Rust environment
+      uses: ./.github/actions/setup-rust
+
+    # nextest runs each test in its own process: the tests that check which
+    # files their process holds open would otherwise see other tests' files.
+    - name: Install cargo-nextest
+      uses: taiki-e/install-action@nextest
+
+    - name: Run the tests (full edition)
+      run: cargo nextest run --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.full }}"
+
+    - name: Run the tests (baeium)
+      if: ${{ !cancelled() }}
+      run: cargo nextest run --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.baeium }}"
+
+    - name: Run the documentation tests
+      if: ${{ !cancelled() }}
+      run: cargo test --doc --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.full }}"

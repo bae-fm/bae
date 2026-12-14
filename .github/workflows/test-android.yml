@@ -1,0 +1,96 @@
+name: Android tests
+
+# The Android release's gate, which release-android.yml calls: every unit test
+# of the app in both editions, the tests of its library modules, and the shots.
+# The release builds nothing unless every job here passes. The Rust tests run on
+# Linux, since cargo runs no test on a device.
+
+on:
+  workflow_call:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  rust:
+    name: Rust
+    uses: ./.github/workflows/test-rust.yml
+    with:
+      runner: ubuntu-latest
+      full: bae-bridge/oauth-providers,bae-bridge/cast
+      baeium: bae-bridge/cast
+
+  app:
+    name: Android app (${{ matrix.edition }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [full, baeium]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+
+    - uses: ./.github/actions/prepare-android
+      with:
+        edition: ${{ matrix.edition }}
+
+    # The tests compile against the bindings, which a debug cross-compile
+    # writes.
+    - name: Cross-compile bae-bridge for Android
+      run: ./bae-bridge/build-android.sh
+
+    # The unit tests that drive the app over the real core load bae-bridge
+    # built for this runner as the phones' build, which links the host's FFmpeg
+    # and libvips. The Linux setup installs them and points the environment at
+    # them, so it runs after the cross-compile, whose bindgen reads the Android
+    # FFmpeg's headers.
+    - name: Setup Linux build environment
+      uses: ./.github/actions/setup-linux
+
+    - name: Build bae-bridge for the unit tests
+      # Fails when the host library's exports differ from the Android
+      # library's bindings, which the app compiles against.
+      run: ./bae-bridge/build-android-host.sh
+
+    # The unit tests compile builds' shots harness, which Gradle has builds write.
+    - uses: ./.github/actions/install-builds
+
+    # The full edition's run takes the shots, since the boards draw its app:
+    # board sizes in the environment are what ask the shot tests for shots.
+    - name: Run the unit tests
+      # Robolectric/JVM tests (no device), over the app and its library
+      # modules.
+      run: |
+        if [ "${{ matrix.edition }}" = "full" ]; then
+          export TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
+          mkdir -p "$TEST_UNDECLARED_OUTPUTS_DIR"
+          BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app android)"
+          export BUILDS_SHOTS_BOARD_SIZES
+        fi
+        cd bae-android
+        ./gradlew "test${GRADLE_FLAVOR}DebugUnitTest" :fastvalues:testDebugUnitTest \
+          :screensubscription:testDebugUnitTest --continue --no-daemon
+
+    # Only the full edition's bridge answers every field screen-fields.toml
+    # names. Reads the debug classes the unit tests compiled.
+    - name: Check screen fields
+      if: matrix.edition == 'full'
+      run: scripts/check-screen-fields.sh android
+
+    - name: Compare the shots with their boards
+      if: ${{ !cancelled() && matrix.edition == 'full' }}
+      run: |
+        ls "$RUNNER_TEMP/shots-taken"
+        builds shots run --app android --taken "$RUNNER_TEMP/shots-taken"
+
+    - name: Keep the shots report
+      if: ${{ failure() && matrix.edition == 'full' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: shots-android
+        path: shots/
+        if-no-files-found: ignore
+        retention-days: 7

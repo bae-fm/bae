@@ -1,9 +1,8 @@
 name: Android build (reusable)
 
-# The Android build that release-android.yml calls. Cross-compiles bae-bridge
-# for the NDK targets and assembles the APK: with profile=release, a signed APK
-# uploaded as the `bae-android-release` artifact; with profile=debug, the app's
-# unit tests and a debug APK.
+# The Android build that release-android.yml calls, once its tests pass
+# (test-android.yml). Cross-compiles bae-bridge for the NDK targets and
+# assembles a signed APK, uploaded as the `bae-android-release` artifact.
 #
 # Runs on Linux: the NDK cross-compiles for Android from a Linux host (the build
 # scripts derive the toolchain's prebuilt/linux-x86_64 dir).
@@ -11,10 +10,6 @@ name: Android build (reusable)
 on:
   workflow_call:
     inputs:
-      profile:
-        description: 'debug or release. release passes --release to build-android.sh, assembles a signed APK, and uploads it.'
-        type: string
-        default: debug
       edition:
         description: "full (the bae product, OAuth providers on) or baeium (S3-only). Picks the cargo feature set and the matching Gradle product flavor."
         type: string
@@ -61,105 +56,20 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v6
 
-    - name: Free disk space
-      # The NDK, cross-built FFmpeg, and Gradle outputs do not fit alongside
-      # toolchains this job never uses on the GitHub-hosted Ubuntu image.
-      uses: ./.github/actions/free-ubuntu-runner-disk
-
-    - name: Install native build tools
-      # libclang backs ffmpeg-sys bindgen for the Android targets; nasm backs
-      # native crypto assembly. No host FFmpeg or audio device is needed.
-      run: |
-        # The runner image's apt sources for software this job never installs
-        # fail the index refresh when their mirrors do; see setup-linux.
-        sudo rm -f \
-          /etc/apt/sources.list.d/azure-cli.* \
-          /etc/apt/sources.list.d/microsoft-prod.* \
-          /etc/apt/sources.list.d/packages-microsoft-prod.* \
-          /etc/apt/sources.list.d/google-chrome.*
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends clang libclang-dev nasm
-
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
+    - uses: ./.github/actions/prepare-android
+      with:
+        edition: ${{ inputs.edition }}
 
     - name: Check Rust formatting
       run: cargo fmt --all -- --check
-
-    - name: Resolve edition (cargo feature set + Gradle flavor)
-      # build-android.sh reads BAE_BRIDGE_FEATURES to pick the bindings; the
-      # Gradle flavor must match (full → OAuth bindings + src/full; baeium →
-      # S3-only bindings + the always-null OAuthLinker). Casting ships in every
-      # edition, so `cast` is in both sets and is what makes the baeium set
-      # non-empty.
-      run: |
-        if [ "${{ inputs.edition }}" = "baeium" ]; then
-          {
-            echo "BAE_BRIDGE_FEATURES=cast"
-            echo "GRADLE_FLAVOR=Baeium"
-            echo "APK_FLAVOR=baeium"
-            echo "EDITION_APK=baeium-android.apk"
-          } >> "$GITHUB_ENV"
-        else
-          {
-            echo "BAE_BRIDGE_FEATURES=oauth-providers,cast"
-            echo "GRADLE_FLAVOR=Full"
-            echo "APK_FLAVOR=full"
-            echo "EDITION_APK=bae-android.apk"
-          } >> "$GITHUB_ENV"
-        fi
-
-    - name: Setup Android toolchain
-      uses: ./.github/actions/setup-android
-
-    - name: Cache Gradle's downloads
-      # Gradle's dependencies and wrapper, Robolectric's Android runtimes
-      # among them (bae-android/build.gradle.kts), so a run fetches from
-      # Maven only what changed since the cache was saved.
-      uses: actions/cache@v5
-      with:
-        path: |
-          ~/.gradle/caches/modules-2
-          ~/.gradle/wrapper
-        key: gradle-${{ hashFiles('bae-android/**/*.gradle.kts', 'bae-android/gradle.properties', 'bae-android/gradle/wrapper/gradle-wrapper.properties') }}
-        restore-keys: gradle-
-
-    - name: Cache Android FFmpeg
-      id: ffmpeg-cache
-      uses: actions/cache@v5
-      with:
-        path: bae-ffmpeg/android
-        # Keyed on the download script and the release it downloads.
-        key: ffmpeg-android-${{ hashFiles('scripts/build-ffmpeg-android.sh', 'scripts/bae-ffmpeg-release') }}
-
-    - name: Download Android FFmpeg (on cache miss)
-      if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
-      run: ./scripts/build-ffmpeg-android.sh
-
-    - name: Cache Android libvips
-      uses: actions/cache@v5
-      with:
-        path: |
-          ~/.cache/bae-libvips
-          ~/.cache/bae-libvips-build
-        # Keyed on the build scripts and the release they build.
-        key: libvips-android-${{ hashFiles('scripts/bae-libvips-release', 'scripts/build-libvips.sh', 'scripts/build-libvips-android.sh', 'scripts/libvips/**') }}
-
-    - name: Build Android libvips
-      # Built from source into ~/.cache/bae-libvips when the cache holds none,
-      # and linked at bae-libvips, where build-android.sh and
-      # clippy-android.sh find each arch's dist.
-      run: ./scripts/build-libvips-android.sh
 
     - name: Clippy (Android target)
       # A host clippy never compiles the Android-only code.
       run: ./bae-bridge/clippy-android.sh
 
     - name: Set release version + stamps
-      # Release stamps an explicit version/code and the source commits into the
-      # build; debug leaves these unset so build.gradle.kts uses its dev
-      # defaults.
-      if: inputs.profile == 'release'
+      # A release stamps an explicit version/code and the source commits into
+      # the build.
       env:
         BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
         BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
@@ -179,41 +89,11 @@ jobs:
     - name: Cross-compile bae-bridge for Android
       # Builds bae-bridge for aarch64 + x86_64 android, generates the Kotlin
       # bindings, and stages the .so files into the app's jniLibs.
-      run: ./bae-bridge/build-android.sh ${{ inputs.profile == 'release' && '--release' || '' }}
+      run: ./bae-bridge/build-android.sh --release
 
-    # The unit tests that drive the app over the real core load bae-bridge
-    # built for this runner as the phones' build, which links the host's FFmpeg
-    # and libvips. The Linux setup installs them and points the environment at
-    # them, so it runs after the cross-compile, whose bindgen reads the Android
-    # FFmpeg's headers.
-    - name: Setup Linux build environment
-      if: inputs.profile != 'release'
-      uses: ./.github/actions/setup-linux
-
-    - name: Build bae-bridge for the unit tests
-      # Fails when the host library's exports differ from the Android
-      # library's bindings, which the app compiles against.
-      if: inputs.profile != 'release'
-      run: ./bae-bridge/build-android-host.sh
-
-    # The unit tests compile builds' shots harness, which Gradle has builds write.
+    # Android Lint reads the test sources, whose shots harness Gradle has
+    # builds write.
     - uses: ./.github/actions/install-builds
-
-    - name: Run app unit tests
-      # Robolectric/JVM tests (no device) over the app's playback and reducer
-      # logic — including the audio-focus resume policy — and over the real
-      # core. Needs the generated bindings from the cross-compile step above to
-      # compile the test sources. A release build runs none: the tests over the
-      # real core open their library through a debug build's export
-      # (init_app_on_fixture), which the release bindings lack.
-      if: inputs.profile != 'release'
-      run: cd bae-android && ./gradlew "test${GRADLE_FLAVOR}DebugUnitTest" --no-daemon
-
-    # Only the full edition's bridge answers every field screen-fields.toml
-    # names. Reads the debug classes the unit tests compiled.
-    - name: Check screen fields
-      if: inputs.edition == 'full' && inputs.profile != 'release'
-      run: scripts/check-screen-fields.sh android
 
     - name: Check Kotlin formatting
       # ktlint on hand-written sources only. Generated bindings live under
@@ -260,21 +140,13 @@ jobs:
           bae-android/app/build/intermediates/lint_intermediate_text_report/*/*/lint-results-*.txt
 
     - name: Decode signing keystore
-      if: inputs.profile == 'release'
       env:
         ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       run: |
         echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bae-release.jks"
         echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/bae-release.jks" >> "$GITHUB_ENV"
 
-    - name: Assemble debug APK
-      if: inputs.profile != 'release'
-      # Compiles the Kotlin app against the generated bindings and staged .so's,
-      # catching binding drift on top of the Rust cross-compile.
-      run: cd bae-android && ./gradlew "assemble${GRADLE_FLAVOR}Debug" --no-daemon
-
     - name: Assemble signed release APK
-      if: inputs.profile == 'release'
       working-directory: bae-android
       env:
         ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -283,7 +155,6 @@ jobs:
       run: ./gradlew "assemble${GRADLE_FLAVOR}Release" --no-daemon
 
     - name: Locate and verify signed APK
-      if: inputs.profile == 'release'
       run: |
         # app-<flavor>-release.apk is the signed output; an -unsigned suffix means
         # the signing config did not apply, so target the signed name explicitly
@@ -303,15 +174,10 @@ jobs:
       # Every lib/<abi>/ folder must also ship the same libraries, or a device
       # of that ABI installs an app that can't load the bridge.
       run: |
-        if [[ "${{ inputs.profile }}" == release ]]; then
-          APK="$EDITION_APK"
-        else
-          APK="bae-android/app/build/outputs/apk/${APK_FLAVOR}/debug/app-${APK_FLAVOR}-debug.apk"
-        fi
-        python3 scripts/check-bundled-libraries.py --platform android "$APK"
+        python3 scripts/check-bundled-libraries.py --platform android "$EDITION_APK"
 
     - name: Upload Android native symbols to Sentry
-      if: inputs.profile == 'release' && inputs.edition == 'full'
+      if: inputs.edition == 'full'
       env:
         SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -325,7 +191,6 @@ jobs:
         sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" bae-android/debug-symbols
 
     - name: Upload signed APK artifact
-      if: inputs.profile == 'release'
       uses: actions/upload-artifact@v7
       with:
         # Edition-specific so the full and baeium release jobs don't collide.

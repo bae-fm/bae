@@ -23,7 +23,7 @@
 # compiling anything: the `macos-tests-run` step of `.app-build` follows the
 # `macos-tests` step with it.
 #
-# Every test has a minute to finish (`-test-timeouts-enabled`): a test that
+# Every test but baeShots' one has a minute to finish (`-test-timeouts-enabled`): a test that
 # runs past it is killed, reported failed by name, and the run goes on with the
 # rest. XCTest rounds an allowance up to whole minutes, so 60 is the least there
 # is. A test that legitimately needs longer sets `executionTimeAllowance` itself
@@ -218,8 +218,11 @@ if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeApp*Tests ]]; then
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
     TESTS_STARTED=$SECONDS
+    # baeShots' one test draws every scene, so no limit for one test holds it.
+    limit=(-test-timeouts-enabled YES -default-test-execution-time-allowance 60)
+    [[ "$BUNDLE_NAME" == baeShots ]] && limit=()
     xcodebuild_tests "$BUNDLE_NAME" -resultBundlePath "$BUNDLE" \
-        -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
+        ${limit[@]+"${limit[@]}"} \
         ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
 fi
 

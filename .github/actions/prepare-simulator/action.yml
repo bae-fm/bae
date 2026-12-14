@@ -1,0 +1,70 @@
+name: 'Prepare an iOS simulator'
+description: 'Create an iPhone 17 simulator, launch the built app on it once, and name it in BUILDS_SIMULATOR'
+
+runs:
+  using: 'composite'
+  steps:
+    # On an iPhone 17, whose screen, 402 by 874 points, is the iOS screen
+    # component's (design/system/components/IosScreen).
+    - name: Create and boot the simulator
+      shell: bash
+      run: |
+        DEVICE_TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17
+        BUILDS_SIMULATOR="$(xcrun simctl create builds "$DEVICE_TYPE")"
+        echo "BUILDS_SIMULATOR=$BUILDS_SIMULATOR" >> "$GITHUB_ENV"
+        # When a command fails here, as when the device's session is gone at
+        # the first spawn after a boot, the host's log of the simulator
+        # service and of the runtime's mounted image says why. The caller
+        # keeps it.
+        host_log() {
+          /usr/bin/log show --last 20m --info --debug \
+            --predicate 'subsystem BEGINSWITH "com.apple.CoreSimulator" OR process IN {"cryptexd", "CoreSimulatorService", "SimLaunchHost", "launchd_sim"}' \
+            > "$RUNNER_TEMP/simulator-host.log" \
+            || echo "The host's simulator log could not be read."
+        }
+        trap host_log ERR
+        # A new device's first boot runs its data migration, and on this
+        # runner that boot can end with the device not booted, or listed as
+        # booted with a session that is gone at the first spawn. The tests
+        # run on a second boot, which runs no migration. The session can be
+        # gone after the second boot too, which host_log records.
+        xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b \
+          || echo "The simulator's first boot failed."
+        xcrun simctl shutdown "$BUILDS_SIMULATOR" \
+          || echo "The simulator was not booted after its first boot."
+        xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
+        # A new device shows the keyboard's swipe-typing introduction, with a
+        # Continue button of its own, the first time a test types into it.
+        xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write \
+          com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+        # A new device starts the system's drag service on the first drag,
+        # and on this runner the app's main thread waits more than a second
+        # for it, so the first drag test's press, drag and release reach the
+        # app together. The service starts here, and stays running.
+        xcrun simctl spawn "$BUILDS_SIMULATOR" launchctl kickstart \
+          user/501/com.apple.DragUI.druid
+        # The app's first launch on a new device takes about 40 s on this
+        # runner, most of the first test's minute, so the app launches once
+        # here, until it logs its launch (two minutes at most), and quits. It
+        # launches as a UI test's launch does, in a temporary bae directory
+        # with an in-memory keychain, so it leaves the tests nothing. Perl
+        # waits for the log stream to end before it exits, and the stream's
+        # simctl can outlive a TERM, so it is killed.
+        source scripts/xcode-trees.sh
+        APP="$XCODE_IOS_TREE/Build/Products/Debug-iphonesimulator/bae.app"
+        APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+        xcrun simctl install "$BUILDS_SIMULATOR" "$APP"
+        perl -e '
+          my $pid = open(my $log, "-|", @ARGV) or die "log stream: $!";
+          $SIG{ALRM} = sub { kill "KILL", $pid; die "The app logged no launch in two minutes.\n" };
+          alarm 120;
+          while (<$log>) {
+            if (/\[fm\.bae\.desktop:BaeApp\] application launched/) { kill "KILL", $pid; exit 0 }
+          }
+          die "The app log ended before the launch.\n";
+        ' -- xcrun simctl spawn "$BUILDS_SIMULATOR" log stream --level info \
+          --predicate 'subsystem == "fm.bae.desktop" AND eventMessage == "application launched"' &
+        LAUNCHED=$!
+        SIMCTL_CHILD_BAE_UI_TESTING=1 xcrun simctl launch "$BUILDS_SIMULATOR" "$APP_ID"
+        wait "$LAUNCHED" || echo "The tests start without a finished first launch."
+        xcrun simctl terminate "$BUILDS_SIMULATOR" "$APP_ID"

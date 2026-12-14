@@ -2,8 +2,9 @@ name: Release Android
 
 # Cuts a signed Android release: an independent 0.N version line (android-v*
 # tags) and a monotonic versionCode (the run number). The build itself is the
-# android-build reusable workflow in
-# release mode; this workflow only computes the version and publishes the result.
+# android-build reusable
+# workflow; this workflow computes the version, runs the tests and publishes the
+# result.
 
 on:
   workflow_dispatch:
@@ -26,9 +27,13 @@ jobs:
       label: Android
       version: ${{ inputs.version }}
 
+  test:
+    name: Test
+    uses: ./.github/workflows/test-android.yml
+
   build:
     name: Build signed APK
-    needs: calculate-version
+    needs: [calculate-version, test]
     # Build both editions from the one source: full (bae, OAuth providers on,
     # applicationId fm.bae.app) and baeium (S3-only, fm.bae.app.baeium).
     # They install side by side. android-build.yml names the output per edition
@@ -38,7 +43,6 @@ jobs:
         edition: [full, baeium]
     uses: ./.github/workflows/android-build.yml
     with:
-      profile: release
       edition: ${{ matrix.edition }}
       version: ${{ needs.calculate-version.outputs.version }}
       version_code: ${{ github.run_number }}

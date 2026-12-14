@@ -1,0 +1,60 @@
+name: 'Setup Windows Build Environment'
+description: 'Install Rust, Python, libvips, FFmpeg and the C# bindgen that bae-bridge and the Avalonia app build with'
+
+inputs:
+  target:
+    description: 'The Rust target triple of the runner'
+    required: true
+  ffmpeg-arch:
+    description: 'x86_64 or aarch64: the FFmpeg and libvips dists to use'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Rust (pinned toolchain)
+      uses: dtolnay/rust-toolchain@master
+      with:
+        toolchain: "1.100.1"
+        targets: ${{ inputs.target }}
+
+    - name: Setup sccache
+      uses: ./.github/actions/setup-windows-sccache
+
+    - name: Set LIBCLANG_PATH (LLVM pre-installed on both Windows runners)
+      shell: pwsh
+      run: |
+        echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+    - name: Set up Python
+      # scripts/check-bundled-libraries.py reads the DLLs' imports.
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.x"
+
+    - name: Setup libvips (Windows ${{ inputs.ffmpeg-arch }})
+      uses: ./.github/actions/setup-libvips
+      with:
+        target: windows-${{ inputs.ffmpeg-arch }}
+
+    - name: Fetch bae-ffmpeg (Windows ${{ inputs.ffmpeg-arch }})
+      shell: pwsh
+      run: |
+        # The release scripts/bae-ffmpeg-release pins; its DLLs may import
+        # only each other and Windows' own DLLs.
+        $version = (Get-Content scripts\bae-ffmpeg-release -Raw).Trim()
+        $dist = "$PWD\bae-ffmpeg\dist"
+        New-Item -ItemType Directory -Force -Path $dist | Out-Null
+        $url = "https://github.com/bae-fm/bae-ffmpeg/releases/download/$version/ffmpeg-windows-${{ inputs.ffmpeg-arch }}.zip"
+        curl.exe -fsSL --retry 5 --retry-delay 3 $url -o ffmpeg.zip
+        Expand-Archive -Path ffmpeg.zip -DestinationPath $dist -Force
+        python scripts\check-bundled-libraries.py "$dist\bin"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        New-Item -ItemType Directory -Force -Path "$dist\lib" | Out-Null
+        Copy-Item "$dist\bin\*.lib" "$dist\lib\" -Force
+        echo "FFMPEG_DIR=$dist" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        echo "BINDGEN_EXTRA_CLANG_ARGS=-I$dist\include" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        echo "$dist\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+    - name: Install uniffi-bindgen-cs
+      uses: ./.github/actions/install-uniffi-bindgen-cs

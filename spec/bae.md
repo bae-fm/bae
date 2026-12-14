@@ -8310,6 +8310,13 @@ components, and its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses. `baeShots` contains
 the test that takes the scenes.
 
+### 11.10 Releases
+
+bae publishes each release of the Mac, iPhone, Android and Windows apps on
+GitHub, which builds it there from source. bae publishes a release only once
+every test of its platform passes, the shots among them. A shot fails when it
+differs from its board.
+
 ---
 ## Appendix A. Schema
 

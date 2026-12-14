@@ -1,4 +1,8 @@
-name: CI
+name: macOS tests
+
+# The macOS release's gate, which release-macos.yml calls: every test of the Mac
+# app, the shots among them, and the checks of its build. The release builds
+# nothing unless every job here passes.
 
 on:
   workflow_call:
@@ -14,6 +18,15 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  rust:
+    name: Rust
+    uses: ./.github/workflows/test-rust.yml
+    with:
+      ref: ${{ inputs.ref }}
+      runner: macos-26
+      full: bae-bridge/oauth-providers,bae-bridge/cloudkit,bae-bridge/cast,bae-bridge/dev-reset
+      baeium: bae-bridge/cast
+
   test:
     name: macOS app
     runs-on: macos-26
@@ -90,16 +103,21 @@ jobs:
           BAE_SKIP_RUST_BRIDGE=YES "${XCODE_MACOS_UNSIGNED_ARGS[@]}" \
           -resultBundlePath "$RUNNER_TEMP/baeTests.xcresult" test
 
-    - name: Run the tests in the started bae (baeAppTests)
+    - name: Run the tests in the started bae (every baeApp bundle)
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      timeout-minutes: 30
+      timeout-minutes: 90
       # GitHub's macOS images turn on Reduce Motion and Reduce Transparency.
       # These tests watch the app move and read its pictures, so they run as
       # on a Mac with both off.
       run: |
         defaults write com.apple.universalaccess reduceMotion -bool false
         defaults write com.apple.universalaccess reduceTransparency -bool false
-        BAE_TEST_RESULTS="$RUNNER_TEMP/baeAppTests" bae-macos/test.sh --bundle baeAppTests
+        status=0
+        for bundle in baeAppTests baeAppPlayingTests baeAppClosingTests \
+          baeAppShortLibraryTests baeAppLibraryChangeTests; do
+          BAE_TEST_RESULTS="$RUNNER_TEMP/baeAppTests" bae-macos/test.sh --bundle "$bundle" || status=1
+        done
+        exit "$status"
 
     # The log does not say why a UI test's app stopped; the bundle holds its
     # crash report and screenshots.
@@ -118,7 +136,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: baeAppTests-xcresult
-        path: ${{ runner.temp }}/baeAppTests/baeAppTests.xcresult
+        path: ${{ runner.temp }}/baeAppTests/*.xcresult
         if-no-files-found: ignore
         retention-days: 7
 
@@ -173,6 +191,48 @@ jobs:
         /tmp/swiftui-environment-audit \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX" \
           bae-macos/bae/Modules
+
+  shots:
+    # The shots harness draws every scene in the app, and `builds shots run`
+    # compares each with its board. A finding fails the job.
+    name: macOS shots
+    runs-on: macos-26
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.ref || github.sha }}
+
+    - name: Setup macOS environment
+      uses: ./.github/actions/setup-macos
+
+    - name: Setup Rust environment
+      uses: ./.github/actions/setup-rust
+
+    - uses: ./.github/actions/install-builds
+
+    - name: Take the shots
+      run: |
+        brew install xcodegen
+        export TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
+        mkdir -p "$TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR"
+        TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app mac --windows)"
+        export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES
+        export TEST_RUNNER_BUILDS_SHOTS_WINDOWS=1
+        bae-macos/test.sh --bundle baeShots
+        ls "$RUNNER_TEMP/shots-taken"
+
+    - name: Compare the shots with their boards
+      run: builds shots run --app mac --windows --taken "$RUNNER_TEMP/shots-taken"
+
+    - name: Keep the shots report
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: shots-macos
+        path: shots/
+        if-no-files-found: ignore
+        retention-days: 7
 
   feature-parity:
     # The split between the baeium (S3-only) build and the full build is enforced
@@ -244,7 +304,7 @@ jobs:
         status=0
         for test in scripts/tests/*-test.py; do
           echo "::group::$test"
-          python3 "$test" || status=1
+          python3 "$test" -v || status=1
           echo "::endgroup::"
         done
         exit "$status"

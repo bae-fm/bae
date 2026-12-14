@@ -4,13 +4,19 @@ description: 'Install builds from agent-instructions at the commit bae pins, and
 runs:
   using: 'composite'
   steps:
-    # The agent-instructions commit builds comes from. It has the shots
-    # checker inside it (`builds shots`), with the shots harness the macOS
-    # test bundles and the Android unit tests compile.
+    # The agent-instructions commit builds comes from, which MODULE.bazel pins
+    # for the shots harness. It has the shots checker inside it (`builds
+    # shots`), with the harness the apps' tests compile.
     - name: Name the agent-instructions commit
       id: pin
       shell: bash
-      run: echo "rev=f224979f4b00ed2d33d0288dbaff910ecc4bde63" >> "$GITHUB_OUTPUT"
+      run: |
+        python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+        import pathlib, re
+        module = pathlib.Path("MODULE.bazel").read_text()
+        pin = re.search(r'name = "shots_harness",[^)]*?commit = "([0-9a-f]{40})"', module)
+        print("rev=" + pin.group(1))
+        EOF
     # builds compiles on Linux too, since `builds host setup` builds it on
     # Linux hosts. It goes in a folder of its own outside ~/.local/bin, so
     # scripts/cargo.sh still runs cargo itself on CI.
