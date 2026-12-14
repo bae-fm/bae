@@ -103,6 +103,9 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                 }
             }
         }
+        // VoiceOver reads a source's name and its thumbnails before the next
+        // source's name.
+        .accessibilityElement(children: .contain)
     }
 
     private func thumbnail(_ item: Item) -> some View {
