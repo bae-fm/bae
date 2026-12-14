@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -152,6 +153,7 @@ private fun PersonPageOf(
     val uriHandler = LocalUriHandler.current
     var asking by remember(head.personId) { mutableStateOf<BridgeWebLink?>(null) }
     val id = head.personId
+    val name = head.name
     val sections = rememberPersonRead(session, id, "a person's sections") { it.personSections(id) }
     val deviceLanguage = LocalConfiguration.current.locales[0].toLanguageTag()
     val text = rememberPersonRead(session, id, "a person's text") { it.personShownText(id, deviceLanguage) }
@@ -169,9 +171,10 @@ private fun PersonPageOf(
         sections = shown,
         state = listState,
         opens = opens,
+        // Takes the id and the name alone, so that the headings are skipped as the rest of the head changes.
         onSeeAll = { section ->
-            val title = resources.getString(R.string.person_see_all_title, section.title, head.name)
-            onSeeAll(PersonSeeAll(PersonSectionRequest(head.personId, section.kind), title))
+            val title = resources.getString(R.string.person_see_all_title, section.title, name)
+            onSeeAll(PersonSeeAll(PersonSectionRequest(id, section.kind), title))
         },
         onOpenLink = { link -> if (link.opensAtOnce) uriHandler.openUri(link.url) else asking = link },
         modifier = Modifier.countsLayout("PersonPageOf"),
@@ -257,8 +260,10 @@ private fun rememberSectionShown(
         store.reportVisibleRange(0, maxOf(section.shown.toInt(), 1) - 1)
         onDispose { store.deactivate() }
     }
-    val failure = (store.state as? ListPageState.Failed)?.error
-    return PersonSectionShown(section, title, failure, store::rowAt)
+    // Derived, so that the page runs again only for a failure: the store's count and rows answer into the list's items.
+    val failure by remember(store) { derivedStateOf { (store.state as? ListPageState.Failed)?.error } }
+    // Kept while the section is the same, so that its heading does not run again as the page's other reads answer.
+    return remember(store, section, title, failure) { PersonSectionShown(section, title, failure, store::rowAt) }
 }
 
 /** What the question a link to another site asks first says and offers: where the link goes, with Cancel and Open. */
