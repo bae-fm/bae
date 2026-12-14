@@ -76,3 +76,9 @@ rustflags = ["-C", "target-feature=+crt-static"]
 # from FFMPEG_DIR's lib folder, which the runner puts on LD_LIBRARY_PATH.
 [target.'cfg(target_os = "linux")']
 runner = "scripts/cargo-runner-linux.sh"
+
+# coven names its build by the build id the linker writes into the library
+# that holds its code (coven's spec §19.1), and the NDK's clang asks the
+# linker for none. Bazel's NDK toolchain passes its own --build-id.
+[target.'cfg(target_os = "android")']
+rustflags = ["-C", "link-arg=-Wl,--build-id=sha1"]
