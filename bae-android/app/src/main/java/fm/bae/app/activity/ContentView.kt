@@ -22,8 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BugReports
+import fm.bae.app.CoreWaits
 import fm.bae.app.FailedStep
 import fm.bae.app.LocalBugReports
+import fm.bae.app.LocalCoreWaits
 import fm.bae.app.OAuthProviders
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
@@ -157,8 +159,9 @@ private fun AppScreenRouter(
 ) {
     val context = LocalContext.current
     val scope = rememberScreenScope()
+    val coreWaits = LocalCoreWaits.current
     val removalAsks = remember { Channel<BridgeLibrary>(Channel.CONFLATED) }
-    val routing = Routing(context, scope, onScreen, removalAsks)
+    val routing = Routing(context, coreWaits, scope, onScreen, removalAsks)
     val root = modifier.countsLayout("AppScreenRouter")
     when (val current = screen) {
         is AppScreen.InProgress -> {
@@ -170,7 +173,7 @@ private fun AppScreenRouter(
                 modifier = root,
                 oauthProvidersError = oauthProvidersError,
                 onBootstrapped = { result ->
-                    scope.launch { AppSessionHolder.openBootstrapped(context, result, notice = null, onScreen) }
+                    scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, notice = null, onScreen) }
                 },
                 restoreOver = null,
                 libraryActions =
@@ -232,6 +235,7 @@ private fun RecoveryScreen(
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
+    val coreWaits = LocalCoreWaits.current
     val libraryId = screen.libraryId
     val lines = remember { bridgeRecoveryLines() }
     val root = modifier.countsLayout("RecoveryScreen")
@@ -261,7 +265,7 @@ private fun RecoveryScreen(
             ResetUnfinishedScreen(
                 error = current.error,
                 lines = lines,
-                onFinish = { scope.launch { AppSessionHolder.finishReset(context, libraryId, onScreen) } },
+                onFinish = { scope.launch { AppSessionHolder.finishReset(context, coreWaits, libraryId, onScreen) } },
                 onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
                 modifier = root,
             )
@@ -311,10 +315,11 @@ private fun RestoreOverScreen(
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
+    val coreWaits = LocalCoreWaits.current
     OnboardingScreen(
         oauthProvidersError = oauthProvidersError,
         onBootstrapped = { result ->
-            scope.launch { AppSessionHolder.openBootstrapped(context, result, notice = null, onScreen) }
+            scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, notice = null, onScreen) }
         },
         restoreOver = restoreOver,
         modifier = modifier.countsLayout("RestoreOverScreen"),
@@ -329,7 +334,7 @@ private fun RestoreOverScreen(
 private fun Routing.openListed(library: BridgeLibrary) {
     when (val state = library.state) {
         is BridgeLibraryState.ReplacementUnfinished -> {
-            scope.launch { AppSessionHolder.finish(context, library.id, state.by, onScreen) }
+            scope.launch { AppSessionHolder.finish(context, coreWaits, library.id, state.by, onScreen) }
         }
 
         is BridgeLibraryState.DeletionUnfinished -> {
@@ -349,6 +354,7 @@ private fun Routing.openListed(library: BridgeLibrary) {
  */
 private class Routing(
     val context: Context,
+    val coreWaits: CoreWaits?,
     val scope: CoroutineScope,
     val onScreen: (AppScreen) -> Unit,
     val removalAsks: SendChannel<BridgeLibrary>,
@@ -382,7 +388,7 @@ private fun Routing.sessionActions(
     switchLibrary = { library -> openListed(library) },
     resetDevice = { reset ->
         scope.launch {
-            AppSessionHolder.resetOffered(context, session.libraryId, reset, onScreen)
+            AppSessionHolder.resetOffered(context, coreWaits, session.libraryId, reset, onScreen)
         }
     },
     restoreFromCode = { scope.launch { AppSessionHolder.presentDeviceRestore(context, onScreen) } },

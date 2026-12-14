@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import fm.bae.app.BaeLogger
+import fm.bae.app.CoreWaits
 import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.LocaleErrorDisplays
@@ -262,7 +263,7 @@ object AppSessionHolder {
             logger.error("opening library $libraryId failed", e)
             when (e) {
                 is BridgeOpenException.ReplacementUnfinished -> {
-                    finish(context, libraryId, e.by, onScreen)
+                    finish(context, app.coreWaits, libraryId, e.by, onScreen)
                 }
 
                 is BridgeOpenException.ResetFromCloud -> {
@@ -318,12 +319,13 @@ object AppSessionHolder {
      */
     suspend fun finish(
         context: Context,
+        coreWaits: CoreWaits?,
         libraryId: String,
         by: BridgeReplacedBy,
         onScreen: (AppScreen) -> Unit,
     ) {
         when (by) {
-            BridgeReplacedBy.RESET -> finishReset(context, libraryId, onScreen)
+            BridgeReplacedBy.RESET -> finishReset(context, coreWaits, libraryId, onScreen)
             BridgeReplacedBy.RESTORE -> onScreen(AppScreen.RestoreUnfinished(libraryId))
         }
     }
@@ -338,11 +340,12 @@ object AppSessionHolder {
      */
     suspend fun openBootstrapped(
         context: Context,
+        coreWaits: CoreWaits?,
         result: BridgeBootstrapResult,
         notice: DisplayError?,
         onScreen: (AppScreen) -> Unit,
     ) {
-        (context.applicationContext as BaeApp).coreWaits.during("openBootstrapped") {
+        coreWaits.during("openBootstrapped") {
             openBootstrappedCounted(context, result, notice, onScreen)
         }
     }
@@ -449,10 +452,11 @@ object AppSessionHolder {
     /** [resetDevice] from the screen that offered it: a failed reset shows that screen again with why. */
     suspend fun resetOffered(
         context: Context,
+        coreWaits: CoreWaits?,
         libraryId: String,
         reset: BridgeDeviceReset,
         onScreen: (AppScreen) -> Unit,
-    ) = resetDevice(context, libraryId, reset, onScreen, notice = null)
+    ) = resetDevice(context, coreWaits, libraryId, reset, onScreen, notice = null)
 
     /**
      * Core decided [reset]: another installation uses this device's id and this copy is the one behind. Reset
@@ -462,6 +466,7 @@ object AppSessionHolder {
      */
     private suspend fun resetCopyBehind(
         context: Context,
+        coreWaits: CoreWaits?,
         libraryId: String,
         reset: BridgeCopyReset,
         onScreen: (AppScreen) -> Unit,
@@ -475,7 +480,7 @@ object AppSessionHolder {
                 DisplayError(text, detail = null, offersRetry = false)
             }
         val prepared = prepareDeviceReset(context, libraryId).reset
-        resetDevice(context, libraryId, prepared, onScreen, notice)
+        resetDevice(context, coreWaits, libraryId, prepared, onScreen, notice)
     }
 
     /**
@@ -488,6 +493,7 @@ object AppSessionHolder {
      */
     private suspend fun resetDevice(
         context: Context,
+        coreWaits: CoreWaits?,
         libraryId: String,
         reset: BridgeDeviceReset,
         onScreen: (AppScreen) -> Unit,
@@ -499,7 +505,7 @@ object AppSessionHolder {
         }
         val failed = { failure: ScreenFailure? -> AppScreen.ResetOffered(libraryId, failure) }
         val result = resetShowing(context, libraryId, onScreen, failed) { setup -> reset.confirm(setup) } ?: return
-        openBootstrapped(context, result, notice, onScreen)
+        openBootstrapped(context, coreWaits, result, notice, onScreen)
     }
 
     /**
@@ -510,6 +516,7 @@ object AppSessionHolder {
      */
     suspend fun finishReset(
         context: Context,
+        coreWaits: CoreWaits?,
         libraryId: String,
         onScreen: (AppScreen) -> Unit,
     ) {
@@ -521,7 +528,7 @@ object AppSessionHolder {
                 // cancels this.
                 host.resumeReplacement(libraryId, BridgeReplacedBy.RESET, setup, BridgeCancellation())
             } ?: return
-        openBootstrapped(context, result, notice = null, onScreen)
+        openBootstrapped(context, coreWaits, result, notice = null, onScreen)
     }
 
     /**
@@ -768,7 +775,7 @@ object AppSessionHolder {
             )
         current = session
         session.wireUp(sessionScope, started)
-        waitForCopyReset(sessionScope, libraryId, handle, appContext, onScreen)
+        waitForCopyReset(sessionScope, libraryId, handle, appContext, appContext.coreWaits, onScreen)
         diagnostics.event(BridgeTelemetryEvent.ScreenOpened(BridgeScreen.LIBRARY))
         return session
     }
@@ -801,6 +808,7 @@ object AppSessionHolder {
         libraryId: String,
         handle: AppHandle,
         context: Context,
+        coreWaits: CoreWaits?,
         onScreen: (AppScreen) -> Unit,
     ) {
         sessionScope.launch {
@@ -814,7 +822,7 @@ object AppSessionHolder {
                     logger.debug("the wait for a copy reset of $libraryId ended because bae is shutting down", e)
                     return@launch
                 }
-            appScope.launch { resetCopyBehind(context, libraryId, reset, onScreen) }
+            appScope.launch { resetCopyBehind(context, coreWaits, libraryId, reset, onScreen) }
         }
     }
 }

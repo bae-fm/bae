@@ -22,6 +22,7 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.FailedStep
+import fm.bae.app.LocalCoreWaits
 import fm.bae.app.LocaleErrorDisplays
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
@@ -150,6 +151,7 @@ internal fun ResetOfferedRecovery(
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
+    val coreWaits = LocalCoreWaits.current
     val libraryId = screen.libraryId
     ResetOfferedScreen(
         libraryId = libraryId,
@@ -157,7 +159,7 @@ internal fun ResetOfferedRecovery(
         lines = lines,
         prepare = { AppSessionHolder.prepareDeviceReset(context, libraryId) },
         errors = remember(context) { LocaleErrorDisplays(context) },
-        onReset = { scope.launch { AppSessionHolder.resetOffered(context, libraryId, it, onScreen) } },
+        onReset = { scope.launch { AppSessionHolder.resetOffered(context, coreWaits, libraryId, it, onScreen) } },
         onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
         modifier = modifier.countsLayout("ResetOfferedRecovery"),
     )
