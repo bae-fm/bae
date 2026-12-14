@@ -67,7 +67,6 @@ struct PictureRows: View {
     /// Write the picture `read` returns, or clear it with none. `read` is
     /// sendable, so it runs off the main actor.
     private func save(_ read: @escaping @Sendable () async throws -> Data?) {
-        guard !isSaving else { return }
         saving = Task {
             defer { saving = nil }
             let bytes: Data?
