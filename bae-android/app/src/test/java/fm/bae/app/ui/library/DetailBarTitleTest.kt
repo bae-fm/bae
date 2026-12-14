@@ -43,12 +43,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_playlists.BridgePlaylistHead
 
 /**
- * The album, work and playlist pages show their subject in the bar once their header has scrolled under it, and
- * nothing while the header shows.
+ * The album and playlist pages show their subject in the bar once their header has scrolled under it, and nothing while
+ * the header shows.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -129,29 +128,6 @@ class DetailBarTitleTest {
                 details = detailsRead(null),
                 detailsOpens = noDetailsOpens,
                 state = state,
-            )
-        }
-    }
-
-    @Test
-    fun aWorkPageShowsTheWorkInTheBarOnceItsRowIsGone() {
-        val work = BridgeFixtures.workSummary(workId = "work-1", title = "Bar Work")
-        val detail =
-            WorkPage(
-                work = work,
-                parts = (1..60).map { BridgeFixtures.workSummary(workId = "part-$it", title = "Part $it") },
-                releases = emptyList(),
-                tracks = emptyList(),
-                sections = BridgeWorkSections(childWorkCount = 60uL, releaseCount = 0uL, trackCount = 0uL),
-            )
-        show(BarSubject(work.title, BarPicture.Cover(work.representativeCover))) { state ->
-            WorkDetailContent(
-                detail = detail,
-                listState = state,
-                track = noTrackActions,
-                currentTrackId = { null },
-                onSelectWork = {},
-                onSelectAlbum = { _, _ -> },
             )
         }
     }

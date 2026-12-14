@@ -666,6 +666,60 @@ enum class Interaction {
 
     /** A double tap zooms the gallery's picture. */
     ZOOM_GALLERY_PICTURE,
+
+    /** A tap on a composer's row in the composers list opens the composer's page. */
+    OPEN_COMPOSER,
+
+    /** Back on a composer's page returns to the composers list. */
+    CLOSE_COMPOSER,
+
+    /** A swipe scrolls the composers list and shrinks the heading. */
+    SCROLL_COMPOSERS,
+
+    /** A pull on the composers list retries sync. */
+    PULL_TO_RETRY_SYNC_ON_COMPOSERS,
+
+    /** A tap on a part on a person's page opens the work it is part of. */
+    OPEN_PART_FROM_PERSON,
+
+    /** See all on the Works section of a person's page lists every work. */
+    OPEN_WORKS_SECTION,
+
+    /** Back on a work's page returns to the page before it. */
+    CLOSE_WORK,
+
+    /** A swipe scrolls a work's page and shows the work in the bar. */
+    SCROLL_WORK,
+
+    /** A tap on a part on a work's page opens the part's page. */
+    OPEN_WORK_PART,
+
+    /** A tap on a release on a work's page opens its album. */
+    OPEN_ALBUM_FROM_WORK,
+
+    /** A tap on a recording on a work's page opens its album. */
+    OPEN_RECORDING,
+
+    /** A long press on a recording opens its menu. */
+    OPEN_RECORDING_MENU,
+
+    /** Play in a recording's menu plays it. */
+    PLAY_RECORDING,
+
+    /** Play next in a recording's menu puts it at the front of Up next. */
+    PLAY_RECORDING_NEXT,
+
+    /** Add to queue in a recording's menu puts it at the end of Up next. */
+    QUEUE_RECORDING,
+
+    /** Add to playlist… in a recording's menu opens the sheet of the person's playlists. */
+    OPEN_ADD_RECORDING_TO_PLAYLIST,
+
+    /** Credits in a recording's menu shows the track's credits. */
+    OPEN_RECORDING_CREDITS,
+
+    /** Go to album in a recording's menu opens its album. */
+    GO_TO_RECORDING_ALBUM,
 }
 
 /**
@@ -790,6 +844,8 @@ object WorkBudgets {
             BudgetTable(HistoryBudgets.noRootNode, HistoryBudgets.exceptions, HistoryBudgets.frameExceptions),
             BudgetTable(PersonPageBudgets.noRootNode, PersonPageBudgets.exceptions, PersonPageBudgets.frameExceptions),
             BudgetTable(AlbumDetailBudgets.noRootNode, AlbumDetailBudgets.exceptions, AlbumDetailBudgets.frameExceptions),
+            BudgetTable(ComposerBudgets.noRootNode, ComposerBudgets.exceptions, ComposerBudgets.frameExceptions),
+            BudgetTable(WorkPageBudgets.noRootNode, WorkPageBudgets.exceptions, WorkPageBudgets.frameExceptions),
         )
 
     private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)
