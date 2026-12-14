@@ -2,10 +2,7 @@ package fm.bae.app.playback
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.albumdetail.AlbumPage
-import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeAccessKeyOutcome
-import uniffi.bae_bridge.BridgeCopyReset
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeList
@@ -14,8 +11,6 @@ import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgePictureTiles
-import uniffi.bae_bridge.BridgeSetupCancellation
-import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTrackChoice
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.ListCountSubscription
@@ -31,7 +26,6 @@ import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.BridgeTopPlayable
 import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
-import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
@@ -208,32 +202,4 @@ internal open class FakeAppHandle(
     override suspend fun releaseMemory() {
         unfaked("releaseMemory")
     }
-
-    override suspend fun retryNow(): BridgeSyncRetryOutcome = unfaked("retryNow")
-
-    override suspend fun useAccessKey(
-        accessKeyId: String,
-        secretAccessKey: String,
-        cancellation: BridgeCancellation,
-    ): BridgeAccessKeyOutcome = unfaked("useAccessKey")
-
-    /**
-     * A session waits for a copy reset from its start, and this copy is never behind: the wait ends only when the
-     * session cancels it.
-     */
-    override suspend fun copyReset(): BridgeCopyReset = awaitCancellation()
-
-    override suspend fun retryOutbox() {
-        unfaked("retryOutbox")
-    }
-
-    override fun cancelStorageSetup(): BridgeSetupCancellation = unfaked("cancelStorageSetup")
-
-    override suspend fun dismissUndoneStorageSetup(operation: Long) {
-        unfaked("dismissUndoneStorageSetup")
-    }
-
-    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean): Unit = unfaked("setUnmeteredOnly")
-
-    override suspend fun setSyncPaused(paused: Boolean): Unit = unfaked("setSyncPaused")
 }
