@@ -765,6 +765,45 @@ enum class Interaction {
 
     /** Go to album in a recording's menu opens its album. */
     GO_TO_RECORDING_ALBUM,
+
+    /** Reset from cloud on the screen that offers it shows the reset's warning. */
+    OPEN_RESET_WARNING,
+
+    /** Cancel on the reset's warning leaves the reset offered. */
+    CANCEL_RESET,
+
+    /** Reset on the warning loads the library from storage again and opens it. */
+    CONFIRM_RESET,
+
+    /** Details on the screen that offers a reset shows why the library did not open. */
+    SHOW_OPEN_FAILURE_DETAILS,
+
+    /** Back on the screen that offers a reset returns to the open library. */
+    LEAVE_RESET_OFFERED,
+
+    /** Finish reset from cloud on a reset that stopped partway finishes it and opens the library. */
+    FINISH_RESET,
+
+    /** Back on a reset that stopped partway returns to the open library. */
+    LEAVE_RESET_UNFINISHED,
+
+    /** Finish removing on a removal that stopped partway removes the library. */
+    FINISH_REMOVAL,
+
+    /** Cancel on a removal that stopped partway returns to the open library. */
+    CANCEL_FINISH_REMOVAL,
+
+    /** Back on a removal that stopped partway returns to the open library. */
+    LEAVE_DELETION_UNFINISHED,
+
+    /** Details on the screen of a library that did not open shows why. */
+    SHOW_FAILED_SCREEN_DETAILS,
+
+    /** Back on a restore that stopped partway leaves the library waiting for it. */
+    LEAVE_RESTORE_UNFINISHED,
+
+    /** Restore with the person's code on a restore that stopped partway finishes it. */
+    FINISH_RESTORE_WITH_CODE,
 }
 
 /**
@@ -891,6 +930,11 @@ object WorkBudgets {
             BudgetTable(AlbumDetailBudgets.noRootNode, AlbumDetailBudgets.exceptions, AlbumDetailBudgets.frameExceptions),
             BudgetTable(ComposerBudgets.noRootNode, ComposerBudgets.exceptions, ComposerBudgets.frameExceptions),
             BudgetTable(WorkPageBudgets.noRootNode, WorkPageBudgets.exceptions, WorkPageBudgets.frameExceptions),
+            BudgetTable(
+                LifecycleScreenBudgets.noRootNode,
+                LifecycleScreenBudgets.exceptions,
+                LifecycleScreenBudgets.frameExceptions,
+            ),
         )
 
     private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)
