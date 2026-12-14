@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import Combine
@@ -128,10 +129,9 @@ public final class ImportListSlot {
         [CheckedContinuation<
             Void, Never
         >] = []
-    /// The last change asked for, which the next one waits on so the changes
-    /// reach core in the order they were made.
+    /// The changes asked for, which reach core in the order they were made.
     @ObservationIgnored
-    private var changeTask: Task<Void, Never>?
+    private let changes = SerialTasks()
     /// Set when a read failed. The reads behind a failed one are finished,
     /// so the next change has to build a new list rather than read under
     /// the list whose reads have ended.
@@ -297,7 +297,7 @@ extension ImportListSlot {
     /// reveal: until the new list is on screen, the slot changes neither the
     /// view nor the selection.
     public func revealCandidate(_ candidateKey: Data) async throws -> Int? {
-        let reveal = enqueue {
+        let reveal = changes.enqueue {
             [self] () async -> Result<Int?, any Error> in
             do {
                 let handle = try await firstShown().handle
@@ -353,22 +353,7 @@ extension ImportListSlot {
             return
         }
         guard current != nil else { return }
-        enqueue { [self] in await reconcile() }
-    }
-
-    /// Run `work` after the changes asked for before it have finished, so
-    /// core gets them in the order the person made them.
-    @discardableResult
-    private func enqueue<Value: Sendable>(
-        _ work: @escaping @MainActor () async -> Value
-    ) -> Task<Value, Never> {
-        let previous = changeTask
-        let task = Task { @MainActor in
-            await previous?.value
-            return await work()
-        }
-        changeTask = Task { @MainActor in _ = await task.value }
-        return task
+        changes.enqueue { [self] in await reconcile() }
     }
 
     /// Show the list under the view and folds asked for now, unless it is
@@ -506,7 +491,7 @@ extension ImportListSlot {
         open(at: 0)
         // The list was read under the request asked for when it was built;
         // one asked for since is asked for now.
-        enqueue { [self] in await reconcile() }
+        changes.enqueue { [self] in await reconcile() }
     }
 
     /// Open the reads that follow what surrounds the list; they end with the
@@ -617,7 +602,7 @@ extension ImportListSlot {
             return
         }
         guard current != nil else { return }
-        enqueue { [self] in await reconcile() }
+        changes.enqueue { [self] in await reconcile() }
     }
 }
 

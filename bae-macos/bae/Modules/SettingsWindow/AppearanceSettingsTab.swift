@@ -92,7 +92,7 @@ final class AlbumDetailWrite {
             let unanswered = UnansweredCount()
             unanswered.change(by: 1)
         #endif
-        let task = library.enqueueAlbumHeadDetailWrite { [weak self] in
+        let task = library.albumHeadDetailWrites.enqueue { [weak self] in
             #if DEBUG
                 defer { unanswered.change(by: -1) }
             #endif
