@@ -161,7 +161,7 @@ class PersonEditBoardShots : BaeBoardShot() {
 }
 
 /** Where the bio's menu opens on the editor board, under the bio's label. */
-private val BIO_MENU_TOP = 426.dp
+private val BIO_MENU_TOP = 428.dp
 
 private const val ENGLISH_BIO =
     "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. " +
