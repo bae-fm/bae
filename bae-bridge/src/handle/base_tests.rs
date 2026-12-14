@@ -1,7 +1,5 @@
 //! Library writes through the bridge object the platforms hold.
 
-use std::sync::Arc;
-
 /// A handle over a fresh library holding `fixture`, built the way the app
 /// builds one.
 fn bridge_handle_holding(
