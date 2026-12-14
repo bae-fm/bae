@@ -25,7 +25,7 @@ const HOST_TEST_RECEIVERS_FILE: &str = "host-test-receivers.json";
 const HOST_TEST_CATALOG_SERVER_FILE: &str = "host-test-catalog-server";
 /// The file an Android host test writes to have the keychain refuse the next
 /// listing, in the app directory
-/// (`AppDir::take_host_test_keychain_refusal`).
+/// (`AppDir::refuse_host_test_keychain`).
 #[cfg(bae_phone)]
 const HOST_TEST_KEYCHAIN_REFUSAL_FILE: &str = "host-test-keychain-refusal";
 
@@ -208,20 +208,23 @@ impl AppDir {
         read_optional_file(&self.path.join(HOST_TEST_CATALOG_SERVER_FILE))
     }
 
-    /// Whether an Android host test asked for the next listing's first
-    /// keychain call to be refused, as a keychain locked this second refuses
-    /// it. The phones' build on a desktop host (`bae_phone`) takes the
-    /// request, which deletes the test's file, so it refuses once.
+    /// Refuses `coven`'s next keychain call, as a keychain locked this second
+    /// refuses it, when an Android host test asked for that. The phones' build
+    /// on a desktop host (`bae_phone`) takes the request, which deletes the
+    /// test's file, so it refuses once.
     #[cfg(bae_phone)]
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: bae's own directory, which coven does not own"
     )]
-    pub fn take_host_test_keychain_refusal(&self) -> Result<bool, AppDirError> {
+    fn refuse_host_test_keychain(&self, coven: &coven::Coven) -> Result<(), AppDirError> {
         let path = self.path.join(HOST_TEST_KEYCHAIN_REFUSAL_FILE);
         match std::fs::remove_file(&path) {
-            Ok(()) => Ok(true),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Ok(()) => {
+                coven.fail_next_keychain_operation();
+                Ok(())
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(bae_util::fs::io_error_at(&path, error).into()),
         }
     }
@@ -287,6 +290,8 @@ impl AppDir {
         coven: &coven::Coven,
         bugs: &dyn coven::task::BugSink,
     ) -> Result<LibraryListing, AppDirError> {
+        #[cfg(bae_phone)]
+        self.refuse_host_test_keychain(coven)?;
         let active_id = self.active_library_id()?;
         let mut libraries = Vec::new();
         let listed = coven.stores().await.map_err(|error| coven::task::reported(bugs, error))?;

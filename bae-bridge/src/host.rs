@@ -513,10 +513,6 @@ impl BridgeHost {
         self.operations
             .clone()
             .run("BridgeHost.list_libraries", move || async move {
-                #[cfg(bae_phone)]
-                if self.app_dir.take_host_test_keychain_refusal()? {
-                    self.coven.fail_next_keychain_operation();
-                }
                 crate::BridgeLibraryListing::from_core(
                     self.app_dir.discover_libraries(&self.coven, &self.diagnostics).await?,
                 )
