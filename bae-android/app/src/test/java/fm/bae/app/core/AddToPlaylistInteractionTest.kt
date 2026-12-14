@@ -1,6 +1,7 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
@@ -57,6 +58,19 @@ class AddToPlaylistInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText("New playlist…").assertIsDisplayed()
                 compose.onNodeWithText(LONG_PLAYLIST).assertIsDisplayed()
                 compose.onNodeWithText(SHORT_PLAYLIST).assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun newPlaylistInTheSheetOpensItsDialog() {
+        openTheSheet()
+        perform(
+            Interaction.OPEN_NEW_PLAYLIST_FROM_SHEET,
+            action = { compose.onNodeWithText("New playlist…").performClick() },
+            shows = {
+                compose.onNodeWithText("New playlist").assertIsDisplayed()
+                compose.onNodeWithText("Create").assertIsNotEnabled()
             },
         )
     }

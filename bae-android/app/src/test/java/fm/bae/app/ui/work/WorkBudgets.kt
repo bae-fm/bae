@@ -547,6 +547,30 @@ enum class Interaction {
     /** A tap on Delete in the delete question deletes the playlist and returns to the list. */
     DELETE_PLAYLIST,
 
+    /** New playlist in the Playlists list opens the dialog that makes a playlist. */
+    OPEN_NEW_PLAYLIST,
+
+    /** A tap on Everyone in the New playlist dialog chooses who sees the playlist. */
+    CHOOSE_PLAYLIST_SHARING,
+
+    /** Cancel closes the New playlist dialog and makes no playlist. */
+    CANCEL_NEW_PLAYLIST,
+
+    /** Create in the New playlist dialog makes the playlist and opens its page. */
+    CREATE_PLAYLIST,
+
+    /** Edit playlist… in a playlist's options menu opens the dialog of its name and who sees it. */
+    OPEN_EDIT_PLAYLIST,
+
+    /** Cancel closes the Edit playlist dialog and writes nothing. */
+    CANCEL_EDIT_PLAYLIST,
+
+    /** Save in the Edit playlist dialog writes the playlist's name and who sees it. */
+    SAVE_PLAYLIST_EDIT,
+
+    /** New playlist… in the Add to playlist sheet opens the dialog that makes a playlist with the track. */
+    OPEN_NEW_PLAYLIST_FROM_SHEET,
+
     /** Add to playlist… in a track's menu opens the sheet of the person's playlists. */
     OPEN_ADD_TO_PLAYLIST,
 

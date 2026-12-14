@@ -3,11 +3,15 @@ package fm.bae.app.core
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
@@ -23,7 +27,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The person's interactions with a playlist's page, in the app's own activity over the real core: playing it, its
- * entries' menus and moves, and its options menu with the Delete dialog.
+ * entries' menus and moves, and its options menu with the Edit and Delete dialogs.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
@@ -31,6 +35,8 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
     private companion object {
         /** Longer than any motion of a move or of the now-playing bar. */
         const val SETTLED_MS = 2_000L
+
+        const val NEW_NAME = "Running"
     }
 
     private val first = twelveDiscTrack(1, 1)
@@ -155,6 +161,59 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 assertTrue(isAbove(third, second))
             },
         )
+
+    private fun replaceName(name: String) {
+        compose.onNode(hasSetTextAction()).performTextReplacement(name)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun editPlaylistStartsOnItsNameAndWhoSeesIt() =
+        perform(
+            Interaction.OPEN_EDIT_PLAYLIST,
+            action = { openOptions("Edit playlist…") },
+            shows = {
+                compose.onNodeWithText("Edit playlist").assertIsDisplayed()
+                compose.onNode(hasSetTextAction() and hasText(LONG_PLAYLIST)).assertIsDisplayed()
+                compose.onNodeWithText("Only you see this playlist.").assertIsDisplayed()
+            },
+        )
+
+    @Test
+    fun cancelLeavesThePlaylistAsItWas() {
+        openOptions("Edit playlist…")
+        replaceName(NEW_NAME)
+        perform(
+            Interaction.CANCEL_EDIT_PLAYLIST,
+            action = { compose.onNodeWithText("Cancel").performClick() },
+            shows = {
+                compose.onNodeWithText("Save").assertDoesNotExist()
+                compose.onNodeWithText(NEW_NAME).assertDoesNotExist()
+                compose.onAllNodesWithText(LONG_PLAYLIST).onFirst().assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun saveWritesTheNewNameAndWhoSeesIt() {
+        openOptions("Edit playlist…")
+        replaceName(NEW_NAME)
+        compose.clickText("Everyone")
+        perform(
+            Interaction.SAVE_PLAYLIST_EDIT,
+            action = { compose.onNodeWithText("Save").performClick() },
+            shows = {
+                compose.onNodeWithText("Save").assertDoesNotExist()
+                compose.onAllNodesWithText(NEW_NAME).onFirst().assertIsDisplayed()
+                compose.onNodeWithText(LONG_PLAYLIST).assertDoesNotExist()
+            },
+        )
+        // The dialog opens again on what Save wrote.
+        openOptions("Edit playlist…")
+        compose
+            .onNodeWithText("Everyone in the library sees this playlist and can play it. Only you can change it.")
+            .assertIsDisplayed()
+    }
 
     @Test
     fun deletePlaylistAsksFirst() =
