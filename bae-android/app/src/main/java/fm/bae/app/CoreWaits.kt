@@ -267,7 +267,10 @@ class BridgeCallsInFlight {
                 ) as BridgeSettingsInterface
             object : BridgeSettingsInterface by counted {
                 // These calls can throw a bridge error before they return.
-                override fun storeKeyState(): BridgeStoreKeyState = whileRunning("storeKeyState") { settings.storeKeyState() }
+                override fun storeKeyState(): BridgeStoreKeyState =
+                    whileRunning("storeKeyState") {
+                        settings.storeKeyState()
+                    }
 
                 override fun followAddDevice(pairing: String): AddDeviceStatusSubscription =
                     whileRunning("followAddDevice") { settings.followAddDevice(pairing) }

@@ -161,7 +161,8 @@ class OpenLibrary(
         appHandle.setLocalTimeZone(DeviceTimeZone())
         person.start()
         memoryRelease = MemoryRelease(appContext, scope, appHandle::releaseMemory).also(MemoryRelease::start)
-        sortLanguage = SortLanguage(appContext, scope, appHandle.settingsArea::setSortLanguage).also(SortLanguage::start)
+        sortLanguage =
+            SortLanguage(appContext, scope, appHandle.settingsArea::setSortLanguage).also(SortLanguage::start)
         observeNowPlayingForWidget(scope)
     }
 

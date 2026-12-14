@@ -169,7 +169,9 @@ internal fun youActions(session: OpenLibrary): YouActions =
         },
         show = session.messages::show,
         setHistory = { chosen ->
-            session.messages.perform("set history sharing to $chosen") { session.appHandle.settingsArea.setHistorySharing(chosen) }
+            session.messages.perform("set history sharing to $chosen") {
+                session.appHandle.settingsArea.setHistorySharing(chosen)
+            }
         },
     )
 
@@ -181,6 +183,8 @@ internal fun inviteCallbacks(
     InviteCallbacks(
         onOpen = dialogs::open,
         onDismissRefused = { refused ->
-            model.perform("dismiss a refused invite") { session.appHandle.settingsArea.dismissRefusedInvite(refused.operation) }
+            model.perform("dismiss a refused invite") {
+                session.appHandle.settingsArea.dismissRefusedInvite(refused.operation)
+            }
         },
     )

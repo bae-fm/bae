@@ -329,8 +329,12 @@ private fun JoinRequestDialog(
     JoinRequestDialogContent(
         name = info.name,
         confirmation = info.confirmation,
-        onApprove = { model.perform("approve a join request") { session.appHandle.settingsArea.approveJoinRequest(request) } },
-        onDecline = { model.perform("decline a join request") { session.appHandle.settingsArea.declineJoinRequest(request) } },
+        onApprove = {
+            model.perform("approve a join request") { session.appHandle.settingsArea.approveJoinRequest(request) }
+        },
+        onDecline = {
+            model.perform("decline a join request") { session.appHandle.settingsArea.declineJoinRequest(request) }
+        },
         onClose = onClose,
         modifier = Modifier.countsLayout("JoinRequestDialog"),
     )

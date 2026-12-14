@@ -89,7 +89,9 @@ private fun LoadedStorage(
         onKeepUpTo = { dialog = StorageDialog.KeepUpTo },
         onOpenReleases = { onPush(LibraryDestination.StorageReleases) },
         onAskBeforeUnpinning = { asks ->
-            session.messages.perform("set ask before unpinning") { session.appHandle.settingsArea.setAskBeforeUnpinning(asks) }
+            session.messages.perform("set ask before unpinning") {
+                session.appHandle.settingsArea.setAskBeforeUnpinning(asks)
+            }
         },
         onDeleteBeforeReset = { dialog = StorageDialog.DeleteBeforeReset },
     )

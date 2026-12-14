@@ -336,7 +336,9 @@ private fun memberCallbacks(
     val handle = session.appHandle
     return MemberCallbacks(
         onInvite = { dialogs.inviting = true },
-        onSetRole = { member, role -> model.perform("set member role") { handle.settingsArea.setMemberRole(member.id, role) } },
+        onSetRole = { member, role ->
+            model.perform("set member role") { handle.settingsArea.setMemberRole(member.id, role) }
+        },
         onRemovePerson = { member, name -> dialogs.pendingRemoval = PendingRemoval.Person(member, name) },
         onRemoveDevice = { device -> dialogs.pendingRemoval = PendingRemoval.Device(device) },
         onAddDevice = { dialogs.addingDevice = true },

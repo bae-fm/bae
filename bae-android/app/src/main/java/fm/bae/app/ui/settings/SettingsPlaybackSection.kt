@@ -96,7 +96,9 @@ internal fun SettingsPlaybackSection(
         connecting = { attemptState as? CastStart.Connecting },
         transcodeFormat = config.castTranscodeFormat,
         onBack = onBack,
-        onPauseBetweenSides = { session.update("pause", it, ioDispatcher, BridgeSettingsInterface::setPauseBetweenSides) },
+        onPauseBetweenSides = {
+            session.update("pause", it, ioDispatcher, BridgeSettingsInterface::setPauseBetweenSides)
+        },
         onCountdown = { session.update("countdown", it, ioDispatcher, BridgeSettingsInterface::setSidePauseCountdown) },
         onLoudness = { session.update("loudness", it, ioDispatcher, BridgeSettingsInterface::setLoudness) },
         onRestoreOnLaunch = { enabled ->

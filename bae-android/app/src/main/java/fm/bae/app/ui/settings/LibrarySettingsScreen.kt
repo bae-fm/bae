@@ -80,7 +80,9 @@ fun LibrarySettingsScreen(
         adminChanges =
             members.adminChangesAt(BridgeAdminChangePlace.Library),
         onDismissChange = { change ->
-            members.perform("dismiss an admin change") { session.appHandle.settingsArea.acknowledgeAdminChange(change.operation) }
+            members.perform("dismiss an admin change") {
+                session.appHandle.settingsArea.acknowledgeAdminChange(change.operation)
+            }
         },
         ratingSystems = { ratingSystems.value },
         onChangeRatingSystem = { items, system ->
