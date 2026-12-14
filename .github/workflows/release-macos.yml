@@ -419,6 +419,8 @@ jobs:
     needs: [calculate-version, build]
     runs-on: ubuntu-latest
     permissions:
+      # Reading the run's jobs and their logs.
+      actions: read
       contents: write
     steps:
     - name: Checkout the built commit
@@ -442,6 +444,10 @@ jobs:
         name: bae-macOS-dSYM
         path: dist
 
+    - uses: ./.github/actions/release-log
+      with:
+        file: dist/bae-macos-build.log
+
     # The tag is created by the release action via the Releases API, not `git
     # push`: the workflow token may not push a tag whose commit touches workflow
     # files when main's workflow files moved during the build ("refusing to
@@ -459,6 +465,7 @@ jobs:
           dist/bae-macos.dmg
           dist/baeium-macos.dmg
           dist/bae.dSYM.zip
+          dist/bae-macos-build.log
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

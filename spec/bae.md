@@ -8315,7 +8315,8 @@ the test that takes the scenes.
 bae publishes each release of the Mac, iPhone, Android and Windows apps on
 GitHub, which builds it there from source. bae publishes a release only once
 every test of its platform passes, the shots among them. A shot fails when it
-differs from its board.
+differs from its board. Each release has its build log attached, which shows
+what GitHub built and which tests ran and passed.
 
 ---
 ## Appendix A. Schema

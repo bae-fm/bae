@@ -275,8 +275,14 @@ jobs:
     needs: [calculate-version, build]
     runs-on: ubuntu-latest
     permissions:
+      # Reading the run's jobs and their logs.
+      actions: read
       contents: write
     steps:
+    # The action below, which collects the log, is the checkout's.
+    - name: Checkout the built commit
+      uses: actions/checkout@v6
+
     - name: Download both arches' packages
       # Filenames are distinct across arches (the channel is in them), so merging
       # every velopack/ dir into one is collision-free.
@@ -285,6 +291,10 @@ jobs:
         pattern: bae-windows-release-*
         path: release-assets
         merge-multiple: true
+
+    - uses: ./.github/actions/release-log
+      with:
+        file: release-assets/bae-windows-build.log
 
     # The tag is created by the release action via the Releases API, not `git
     # push`: the workflow token may not push a tag whose commit touches workflow

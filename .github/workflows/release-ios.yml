@@ -213,6 +213,8 @@ jobs:
     needs: [calculate-version, build]
     runs-on: ubuntu-latest
     permissions:
+      # Reading the run's jobs and their logs.
+      actions: read
       contents: write
     steps:
     - name: Checkout the built commit
@@ -235,6 +237,10 @@ jobs:
         name: bae-iOS-dSYM
         path: dist
 
+    - uses: ./.github/actions/release-log
+      with:
+        file: dist/bae-ios-build.log
+
     # The tag is created by the release action via the Releases API, not `git
     # push`: the workflow token may not push a tag whose commit touches workflow
     # files when main's workflow files moved during the build ("refusing to
@@ -251,6 +257,7 @@ jobs:
           dist/bae-ios.ipa
           dist/baeium-ios.ipa
           dist/bae-ios.dSYM.zip
+          dist/bae-ios-build.log
         body: |
           iOS builds are **unsigned** .ipa files for sideloading — install with
           AltStore, Sideloadly, or Xcode (they re-sign with your own Apple ID, no

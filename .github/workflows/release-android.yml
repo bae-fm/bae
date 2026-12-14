@@ -53,8 +53,14 @@ jobs:
     needs: [calculate-version, build]
     runs-on: ubuntu-latest
     permissions:
+      # Reading the run's jobs and their logs.
+      actions: read
       contents: write
     steps:
+    # The action below, which collects the log, is the checkout's.
+    - name: Checkout the built commit
+      uses: actions/checkout@v6
+
     - name: Download both editions' signed APKs
       uses: actions/download-artifact@v8
       with:
@@ -62,6 +68,10 @@ jobs:
         # dir → bae-android.apk + baeium-android.apk.
         pattern: bae-android-release-*
         merge-multiple: true
+
+    - uses: ./.github/actions/release-log
+      with:
+        file: bae-android-build.log
 
     # The tag is created by the release action via the Releases API, not `git
     # push`: the workflow token may not push a tag whose commit touches workflow
@@ -77,6 +87,7 @@ jobs:
         files: |
           bae-android.apk
           baeium-android.apk
+          bae-android-build.log
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,32 @@
+name: 'Collect the build log'
+description: "Write the logs of this run's finished jobs, the tests among them, to one file for the release to attach"
+
+inputs:
+  file:
+    description: 'The file to write'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    # GitHub's own log of each job, so the file holds what each step printed.
+    # The job that collects them has no log until it ends, and a skipped job
+    # has none. A job whose log GitHub does not give fails the release.
+    - name: Collect the jobs' logs
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        LOG: ${{ inputs.file }}
+      run: |
+        set -euo pipefail
+        jobs="$(gh api --paginate \
+          "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+          --jq '.jobs[] | select(.status == "completed" and .conclusion != "skipped") | [.id, .name] | @tsv')"
+        mkdir -p "$(dirname "$LOG")"
+        {
+          echo "Built from $GITHUB_REPOSITORY by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          while IFS=$'\t' read -r id name; do
+            printf '\n===== %s =====\n' "$name"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs"
+          done <<< "$jobs"
+        } > "$LOG"
