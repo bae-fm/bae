@@ -78,10 +78,11 @@ struct MacPlaylistPage: View {
         .sheet(item: $editing) { sheet in
             EditPlaylistSheet(
                 // While the sheet closes, it shows the state it had before
-                // `editing` became nil.
+                // `editing` became nil, and writes nothing back: its name
+                // field ends editing after Cancel.
                 state: Binding(
                     get: { editing ?? sheet },
-                    set: { editing = $0 }
+                    set: { editing? = $0 }
                 ),
                 onCancel: { editing = nil },
                 onSave: { save($0) }

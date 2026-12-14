@@ -208,10 +208,11 @@ struct MainWindowRoot: View {
             ) { sheet in
                 RenameLibrarySheet(
                     // While the sheet closes, it shows the state it had before
-                    // `renameLibrarySheet` became nil.
+                    // `renameLibrarySheet` became nil, and writes nothing
+                    // back: its name field ends editing after Cancel.
                     state: Binding(
                         get: { appDelegate.renameLibrarySheet ?? sheet },
-                        set: { appDelegate.renameLibrarySheet = $0 }
+                        set: { appDelegate.renameLibrarySheet? = $0 }
                     ),
                     onCancel: { appDelegate.renameLibrarySheet = nil },
                     onCommit: { newName in

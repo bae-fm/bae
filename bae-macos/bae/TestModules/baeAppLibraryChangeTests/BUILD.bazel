@@ -12,6 +12,7 @@ bae_swift_test_library(
         "LibrarySortInteractionTests.swift",
         "PinnedHeadingTests.swift",
         "SearchArtistInteractionTests.swift",
+        "SheetCancelInteractionTests.swift",
     ],
     module_name = "baeAppLibraryChangeTests",
     deps = [
