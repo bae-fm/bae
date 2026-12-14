@@ -80,6 +80,15 @@ class DetailQueryStore<Id, Value>(
     private var deliveries: ScreenSubscription<DetailDelivery<Id, Value>>? = null
     private val answer = ReadAnswerWait(scope.coroutineContext[UnansweredReads])
 
+    /**
+     * [stored], the value of [state], as the screen that shows the item [value] names draws it: waiting while the read
+     * still answers for another item, which it does until that screen's effect moves it.
+     */
+    fun shownFor(
+        value: Id,
+        stored: LiveQueryState<Value?>,
+    ): LiveQueryState<Value?> = if (parameter?.let { sameItem(it, value) } == false) LiveQueryState.Waiting else stored
+
     fun activate(value: Id) {
         val shown = parameter
         if (shown == value && read != null) return
@@ -108,6 +117,8 @@ class DetailQueryStore<Id, Value>(
     fun cancel() {
         parameter = null
         closeRead()
+        // A screen that opens the read next draws what stands here before its effect moves the read.
+        mutableState.value = LiveQueryState.Waiting
     }
 
     private fun request(value: Id) {

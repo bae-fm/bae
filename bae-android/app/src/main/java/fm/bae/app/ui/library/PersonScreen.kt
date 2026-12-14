@@ -58,8 +58,10 @@ fun PersonScreen(
     modifier: Modifier = Modifier,
     onSeeAll: (PersonSeeAll) -> Unit,
 ) {
-    val query by session.libraryQueries.person.state
+    val stored by session.libraryQueries.person.state
         .collectAsState()
+    // The person pages share one read, so a page that takes another person's place draws none of that person's head.
+    val query = session.libraryQueries.person.shownFor(personId, stored)
     DisposableEffect(personId, session) {
         session.libraryQueries.person.activate(personId)
         onDispose { session.libraryQueries.person.deactivate(personId) }
