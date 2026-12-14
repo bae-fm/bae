@@ -9,11 +9,11 @@ extension BugReports {
     public static func reportAndTell(
         _ operation: String,
         detail: String,
-        reporter: BugReports?,
-        messages: SessionMessages?,
+        reporter: BugReports,
+        messages: SessionMessages,
         logger: BaeLogger
     ) {
         let error = logger.reportBug(operation: operation, detail: detail, to: reporter)
-        messages?.show(error)
+        messages.show(error)
     }
 }

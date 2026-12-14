@@ -339,9 +339,9 @@ public struct IosPageScrollAnchor: UIViewRepresentable {
     let scroll: IosPageScroll
 
     @Environment(BugReports.self)
-    private var bugReports: BugReports?
+    private var bugReports
     @Environment(SessionMessages.self)
-    private var messages: SessionMessages?
+    private var messages
 
     fileprivate struct Attachment {
         let scroll: IosPageScroll
