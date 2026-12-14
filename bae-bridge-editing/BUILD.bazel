@@ -158,7 +158,6 @@ rust_library(
             "//bae-bridge-shared:bae-bridge-shared",
             "//bae-import:bae-import",
             "//bae-mirror:bae-mirror",
-            "//bae-types:bae-types",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_linux": [
@@ -166,7 +165,6 @@ rust_library(
             "//bae-bridge-shared:bae-bridge-shared",
             "//bae-import:bae-import",
             "//bae-mirror:bae-mirror",
-            "//bae-types:bae-types",
             "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:macos": [
@@ -174,7 +172,6 @@ rust_library(
             "//bae-bridge-shared:bae-bridge-shared",
             "//bae-import:bae-import",
             "//bae-mirror:bae-mirror",
-            "//bae-types:bae-types",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:macos_opt": [
@@ -182,7 +179,6 @@ rust_library(
             "//bae-bridge-shared:bae-bridge-shared",
             "//bae-import:bae-import",
             "//bae-mirror:bae-mirror",
-            "//bae-types:bae-types",
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:ios": [
@@ -220,7 +216,6 @@ rust_library(
             "//bae-bridge-shared:bae-bridge-shared",
             "//bae-import:bae-import",
             "//bae-mirror:bae-mirror",
-            "//bae-types:bae-types",
             "@crates//:uniffi-0.32.2",
         ],
         "//conditions:default": [],
@@ -260,7 +255,6 @@ rust_test(
         "//bae-bridge-shared:files",
         "//bae-import:files",
         "//bae-mirror:files",
-        "//bae-types:files",
         "//bazel/deps:ffmpeg",
         "//bazel/deps:libvips",
         ":files",

@@ -315,12 +315,11 @@ struct ImportMappingPaneTests {
 extension ImportMappingPaneTests {
     // Both standalone files and whole containers provide importable audio.
     @MainActor
-    @Test("nothing disables the commit")
-    func nothingDisablesTheCommit() {
+    @Test("files and containers each give track rows")
+    func filesAndContainersGiveTrackRows() {
         let unanswered = MappingFixtures.store(
             mapping: MappingFixtures.thirteenFileTable
         )
-        #expect(MappingFixtures.isCommittable(unanswered))
         #expect(
             MappingFixtures.mapping(of: unanswered)?.trackRows.count == 13
         )
@@ -329,7 +328,6 @@ extension ImportMappingPaneTests {
         let unbacked = MappingFixtures.store(
             mapping: MappingFixtures.unboundSheetTable
         )
-        #expect(MappingFixtures.isCommittable(unbacked))
         #expect(MappingFixtures.mapping(of: unbacked)?.trackRows.count == 1)
     }
 

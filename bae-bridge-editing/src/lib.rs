@@ -25,9 +25,8 @@ mod form;
 #[cfg(desktop)]
 mod screens;
 #[cfg(desktop)]
-mod shape;
-#[cfg(desktop)]
 mod subscriptions;
+#[cfg(desktop)]
 mod types;
 
 #[cfg(desktop)]
@@ -35,7 +34,6 @@ pub use form::BridgeReleaseEditForm;
 #[cfg(desktop)]
 pub use screens::*;
 #[cfg(desktop)]
-pub use shape::shape_release_edit;
 pub use types::*;
 
 /// The apps' release editing calls for one open library.

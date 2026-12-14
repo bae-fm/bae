@@ -20,8 +20,8 @@
 //! A name on its own moves the value. A parenthesized converter names the
 //! surface type on the other side of a nested conversion:
 //!
-//! - `pressing: (BridgePressingEdit)` — the value converts on its own
-//! - `tracks: (each BridgeTrackUserEdit)` — every element of a collection
+//! - `pressing: (BridgeRawPressingEdit)` — the value converts on its own
+//! - `tracks: (each BridgeRawTrackEdit)` — every element of a collection
 //!   converts; the container is whatever the two sides declare, which is a
 //!   `Vec` on most fields and a set on some
 //! - `cover: (opt BridgeImageRef)` — an `Option` of one
@@ -93,13 +93,13 @@ macro_rules! mirror_into {
 /// ```ignore
 /// mirror_struct! {
 ///     #[cfg(desktop)]
-///     BridgeReleaseUserEdit = bae_import::ReleaseUserEdit,
+///     BridgeRawReleaseEdit = bae_import::RawReleaseEdit,
 ///     from_core: pub(crate) fn,
 ///     into_core: pub(crate) fn,
 ///     fields: {
 ///         album_title,
-///         album_person_assignments: (each BridgePersonAssignment),
-///         pressing: (BridgePressingEdit),
+///         album_person_assignments: (each BridgeCredited),
+///         pressing: (BridgeRawPressingEdit),
 ///     },
 /// }
 /// ```

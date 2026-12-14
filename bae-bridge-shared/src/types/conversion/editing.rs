@@ -131,7 +131,6 @@ mirror_struct! {
 mirror_struct! {
     BridgeRawReleaseEdit = bae_import::RawReleaseEdit,
     from_core: pub fn,
-    into_core: pub fn,
     fields: {
         album_title,
         album_person_assignments: (each BridgeCredited),

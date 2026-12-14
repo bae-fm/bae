@@ -473,19 +473,6 @@ extension MappingFixtures {
     static func mapping(of store: ImportStore) -> PreviewMappingTable? {
         store.selectedCandidates[candidateKey]?.draft.mapping
     }
-
-    /// Whether the core can shape what the pane would commit into a savable
-    /// release — the only thing standing between the commit bar's button and an
-    /// import.
-    @MainActor
-    static func isCommittable(_ store: ImportStore) -> Bool {
-        guard let candidate = store.selectedCandidates[candidateKey],
-            var edit = candidate.draft.summary?.metadataDraft
-        else { return false }
-        edit.tracks = candidate.draft.mapping.trackRows.map(\.track)
-        if case .valid = shapeReleaseEdit(raw: edit) { return true }
-        return false
-    }
 }
 
 extension ImportStore {
