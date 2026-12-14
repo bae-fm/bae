@@ -20,8 +20,7 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @bae_import::tables::import_state::identify_state_rows::ShownCardRows(key: :key) AS shown
-    ORDER BY shown.card_order, shown.section_number, shown.row_kind = 'narrowed_out',
-        shown.row_order
+    ORDER BY shown.drawn_place
 "#
 );
 

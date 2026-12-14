@@ -227,8 +227,7 @@ coven::read!(
     r#"
     SELECT cards.*
     FROM @crate::tables::import_state::search_reads::TypedSearchCardRows(key: :key) AS cards
-    ORDER BY cards.card_order, cards.section_number, cards.row_kind = 'narrowed_out',
-        cards.row_order
+    ORDER BY cards.drawn_place
 "#
 );
 

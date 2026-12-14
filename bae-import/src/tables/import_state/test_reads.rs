@@ -16,8 +16,7 @@ coven::read!(
     LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCardRows(
         owner: (SELECT :content_hash AS content_hash, NULL AS identify_run)) AS cards
         ON cards.card_owner_row = facts.facts_row
-    ORDER BY cards.card_order, cards.section_number, cards.row_kind = 'narrowed_out',
-        cards.row_order
+    ORDER BY cards.drawn_place
 "#
 );
 

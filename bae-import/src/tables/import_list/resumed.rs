@@ -35,8 +35,7 @@ coven::read!(
     LEFT JOIN @crate::tables::import_state::card_fragments::KeyOwnerCards(
         keys: (SELECT :key AS candidate_key)) AS owner_cards
         ON owner_cards.cards_key = resumed.resumed_key
-    ORDER BY owner_cards.owner_kind, owner_cards.card_order, owner_cards.section_number,
-        owner_cards.row_kind = 'narrowed_out', owner_cards.row_order
+    ORDER BY owner_cards.owner_kind, owner_cards.drawn_place
 "#
 );
 

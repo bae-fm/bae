@@ -3,8 +3,10 @@
 //! hands it the releases of each list, their records and the list's id.
 //!
 //! [`CardRows`] lays each list out as one row for each pressing row, in the
-//! order the pane draws them, the lists one after another. [`Cards`] wraps those rows as one nested JSON
-//! document, for the reads that carry the cards inside a value of their own.
+//! order the pane draws them, the lists one after another, and numbers each
+//! row's place in that order (`drawn_place`), which the statements that spread
+//! it order by. [`Cards`] wraps those rows as one nested JSON document, for the
+//! reads that carry the cards inside a value of their own.
 
 coven::fragment!(
     CardRows with
@@ -30,6 +32,7 @@ coven::fragment!(
         section_number: i64,
         row_kind: String,
         row_order: sql,
+        drawn_place: sql,
         pressing_row: String
     },
     r#"
@@ -106,6 +109,8 @@ coven::fragment!(
                     ) AS card_cover, json(c.sources) AS card_sources, json(c.headings) AS card_headings,
                     c.year_min AS card_year_min, c.year_max AS card_year_max,
                     r.section AS section_number, r.kind AS row_kind, r.row_order AS row_order,
+                    row_number() OVER (ORDER BY c.list, c.card_order, r.section,
+                        r.kind = 'narrowed_out', r.row_order) AS drawn_place,
                     json(r.row) AS pressing_row
     FROM (
                     SELECT t.*
@@ -113,7 +118,7 @@ coven::fragment!(
                         WHERE t.list IN (SELECT DISTINCT members.list FROM members)
                 ) AS c
     JOIN rowj AS r ON r.list = c.list AND r.card = c.card
-    ORDER BY c.list, c.card_order, r.section, r.kind = 'narrowed_out', r.row_order
+    ORDER BY drawn_place
 "#);
 
 coven::fragment!(

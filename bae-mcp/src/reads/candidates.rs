@@ -137,8 +137,7 @@ coven::read!(
         SELECT p.placement_key AS candidate_key
         FROM @bae_import::tables::import_list::placement::Placement AS p
         WHERE p.placement_kind IN ('candidate', 'invalid'))) AS listed
-    ORDER BY listed.listed_candidate_key, listed.owner_kind, listed.card_order,
-        listed.section_number, listed.row_kind = 'narrowed_out', listed.row_order
+    ORDER BY listed.listed_candidate_key, listed.owner_kind, listed.drawn_place
 "#
 );
 
@@ -148,8 +147,7 @@ coven::read!(
     SELECT listed.*
     FROM @crate::reads::candidates::ListedCandidateRows(
         keys: (SELECT :key AS candidate_key)) AS listed
-    ORDER BY listed.owner_kind, listed.card_order, listed.section_number,
-        listed.row_kind = 'narrowed_out', listed.row_order
+    ORDER BY listed.owner_kind, listed.drawn_place
 "#
 );
 

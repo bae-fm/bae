@@ -84,8 +84,7 @@ coven::read!(
     LEFT JOIN @crate::tables::import_state::card_fragments::KeyOwnerCards(
         keys: (SELECT :key AS candidate_key)) AS cards
         ON cards.cards_key = runtime.runtime_key AND cards.owner_kind = 'run'
-    ORDER BY cards.card_order, cards.section_number, cards.row_kind = 'narrowed_out',
-        cards.row_order
+    ORDER BY cards.drawn_place
 "#
 );
 
@@ -105,8 +104,7 @@ coven::read!(
     LEFT JOIN @crate::tables::import_state::card_fragments::KeyOwnerCards(
         keys: (SELECT * FROM keys)) AS cards
         ON cards.cards_key = runtime.runtime_key AND cards.owner_kind = 'run'
-    ORDER BY runtime.runtime_key, cards.card_order, cards.section_number,
-        cards.row_kind = 'narrowed_out', cards.row_order
+    ORDER BY runtime.runtime_key, cards.drawn_place
 "#
 );
 
