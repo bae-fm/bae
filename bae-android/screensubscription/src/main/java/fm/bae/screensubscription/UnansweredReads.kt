@@ -6,8 +6,9 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * The reads the app asked for that have not answered yet: each subscription until its first value, each request a
- * screen's read moves to until the value that answers it, and each one-shot call whose answer a screen shows, such as
- * a save of a file of the app's own ([whileAnswering]). A debug build of the app puts one in the coroutine context of
+ * screen's read moves to until the value that answers it, each change a read receives until it is handed on, and each
+ * one-shot call whose answer a screen shows, such as a save of a file of the app's own or a picture's load
+ * ([whileAnswering]). A debug build of the app puts one in the coroutine context of
  * each scope that reads, and an interaction test waits until it counts none; a read in a scope with none is counted
  * nowhere.
  *
@@ -48,6 +49,9 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
     }
 
     @Synchronized
+    internal fun isWaiting(wait: ReadAnswerWait): Boolean = wait in waiting
+
+    @Synchronized
     internal fun asked(wait: ReadAnswerWait) {
         waiting += wait
     }
@@ -75,6 +79,9 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
 class ReadAnswerWait(
     private val reads: UnansweredReads?,
 ) {
+    /** Whether the read was asked and waits for its answer, which [reads] counts. */
+    internal val isAsked: Boolean get() = reads?.isWaiting(this) == true
+
     fun ask() {
         reads?.asked(this)
     }

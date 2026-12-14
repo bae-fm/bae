@@ -8108,16 +8108,16 @@ The app also counts each load of a picture, and of the levels and tiles a
 viewer zooms, from the request until the picture is handed to what asked for
 it, since a picture decodes on a thread of its own after core has answered.
 
-Core answers on threads of its own, and a save writes on one, so how many
-answers arrive between two frames, and so how often a screen redraws, would
-depend on how busy the machine is. An interaction test therefore has the app
-hold each answer that arrives, a live read's, a save's, a pull's retry's or one
-of the welcome's two calls', and take them one at a time, in the order the app
-asked, each once the app has nothing left to compose, lay out or animate. A
-value that answers nothing, such as a change of a live read that has already
-answered, is not held. The app takes no value of a fast stream, such as a
-library close's steps, while a test counts this way: how many values core sends
-depends on how long the call that sends them takes.
+Core answers on threads of its own, a save writes on one and a picture decodes
+on one, so how many values arrive between two frames, and so how often a screen
+redraws, would depend on how busy the machine is. An interaction test therefore
+has the app hold each value that arrives, a live read's first value or a later
+change of it, a save's, a picture's, a pull's retry's or one of the welcome's
+two calls', and take them one at a time, in the order they were asked for or
+arrived, each once the app has nothing left to compose, lay out or animate. The
+app takes no value of a fast stream, such as a library close's steps, while a
+test counts this way: how many values core sends depends on how long the call
+that sends them takes.
 
 A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts, in each open library, what is still on its way to

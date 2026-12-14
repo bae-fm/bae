@@ -16,6 +16,7 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.finishOnMain
 import fm.bae.app.session.AppSessionHolder
+import fm.bae.app.session.BaeApp
 import fm.bae.app.ui.work.Interaction
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -93,14 +94,16 @@ class DownloadsInteractionTest {
     fun cancelTakesThePinOutOfTheQueue() {
         openPinning()
         val session = checkNotNull(AppSessionHolder.currentSession()) { "the app has opened no library" }
+        val reads = checkNotNull((compose.activity.application as BaeApp).coreWaits).reads
 
         // Core sends the queue's counts and the rows' count in either order. The clock stands still until both have
-        // arrived, so one frame shows both and the screen's work does not depend on which came first.
+        // arrived and been handed on, so one frame shows both and the screen's work does not depend on which came first.
         val counter =
             compose.counting {
                 compose.mainClock.autoAdvance = false
                 compose.onNodeWithContentDescription("Cancel").performClick()
                 compose.waitUntil(HANG_GUARD_MS) {
+                    reads.releaseAnswer()
                     shadowOf(Looper.getMainLooper()).idle()
                     (session.downloadStore.state.value as? LiveValue.Current)?.value?.hasEntries == false &&
                         session.browserPages.downloads.state == ListPageState.Counted(0)

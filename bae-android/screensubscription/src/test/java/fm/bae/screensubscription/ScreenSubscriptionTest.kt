@@ -218,7 +218,7 @@ class ScreenSubscriptionTest {
         }
 
     @Test
-    fun aValueThatAnswersNothingIsHandedOnAtOnceWhileAnswersAreHeld() =
+    fun aChangeTakesItsTurnWhileAnswersAreHeld() =
         runTest(main) {
             val reads = UnansweredReads()
             reads.holdAnswers()
@@ -228,11 +228,38 @@ class ScreenSubscriptionTest {
             source.deliver("first")
             runCurrent()
             reads.releaseAnswer()
-
-            source.deliver("changed")
             runCurrent()
 
-            assertEquals(listOf("first", "changed"), values)
+            source.deliver("changed")
+            source.deliver("changed again")
+            runCurrent()
+            assertEquals("no change reaches the screen before its turn", listOf("first"), values)
+            assertEquals(1, reads.count)
+
+            assertTrue(reads.releaseAnswer())
+            runCurrent()
+            assertEquals("each change has a turn of its own", listOf("first", "changed"), values)
+            assertTrue(reads.releaseAnswer())
+            runCurrent()
+
+            assertEquals(listOf("first", "changed", "changed again"), values)
+            assertEquals(0, reads.count)
+        }
+
+    @Test
+    fun aFastValueIsHandedToNoScreenWhileAnswersAreHeld() =
+        runTest(main) {
+            val reads = UnansweredReads()
+            reads.holdAnswers()
+            val source = Pulls<String>()
+            val values = mutableListOf<String>()
+            ScreenSubscription.ofFastValues(source, screenScope() + reads, values::add, {})
+
+            source.deliver("moved")
+            runCurrent()
+
+            assertEquals(emptyList<String>(), values)
+            assertEquals(0, reads.count)
         }
 
     @Test
@@ -279,6 +306,8 @@ class ScreenSubscriptionTest {
 
             wait.answer()
             source.deliver("next")
+            runCurrent()
+            assertTrue(reads.releaseAnswer())
             runCurrent()
 
             assertEquals("the read goes on handing on its values", listOf("held", "next"), values)

@@ -7,9 +7,9 @@ import androidx.compose.ui.test.IdlingResource
  * unanswered and no call running. The rule's own idle covers the rest of the app's settling: composition, layout,
  * and each motion with an end.
  *
- * It also paces core's answers: [waits] holds each one that arrives, and the rule, which asks this resource only once
- * the app has nothing left to compose or lay out, has the next one handed on. So the app takes the answers one at a
- * time, in the order it asked, and does the same work in every run, however its threads are scheduled.
+ * It also paces what core sends: [waits] holds each answer and each change that arrives, and the rule, which asks
+ * this resource only once the app has nothing left to compose or lay out, has the next one handed on. So the app takes
+ * them one at a time, in the order it asked, and does the same work in every run, however its threads are scheduled.
  */
 internal class CoreAnswered(
     private val waits: CoreWaits,
