@@ -9,6 +9,7 @@ use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::MetadataRef;
 use bae_preferences::{CatalogAvailability, SourceAvailability};
 use bae_store::test_fixtures::empty_db;
+use std::collections::BTreeMap;
 
 /// A library that asks every catalog it can — what these tests search from
 /// unless they are about a catalog that is not asked.
@@ -156,10 +157,10 @@ async fn two_landings_on_one_run_both_stand() {
     assert_eq!(landed.query, search_query());
     assert_eq!(
         landed.sources,
-        [
+        BTreeMap::from([
             (LookupCatalog::MusicBrainz, SourceSearch::Done { found: 2 }),
             (LookupCatalog::Discogs, SourceSearch::Done { found: 1 }),
-        ]
+        ])
     );
     let ids = |results: Vec<MetadataResult>| {
         results.into_iter().map(|result| result.release_id).collect::<Vec<_>>()
@@ -168,8 +169,8 @@ async fn two_landings_on_one_run_both_stand() {
     assert_eq!(ids(returned(&tables, run, LookupCatalog::Discogs).await), ["dg-1"]);
 }
 
-/// A started search lists every catalog in the library's order, searching
-/// where the library asks it, and asks only those: a catalog switched off and
+/// A started search holds a part for every catalog, searching where the
+/// library asks it, and asks only those: a catalog switched off and
 /// one that needs a credential each say which they are.
 #[tokio::test]
 async fn a_started_search_asks_only_the_catalogs_the_library_asks() {
@@ -182,10 +183,10 @@ async fn a_started_search_asks_only_the_catalogs_the_library_asks() {
     let search = search_of(&tables, key).await.unwrap();
     assert_eq!(
         search.sources,
-        [
+        BTreeMap::from([
             (LookupCatalog::MusicBrainz, SourceSearch::Off),
             (LookupCatalog::Discogs, SourceSearch::Searching),
-        ]
+        ])
     );
     assert_eq!(search.status, SearchStatus::Searching);
 
@@ -193,10 +194,10 @@ async fn a_started_search_asks_only_the_catalogs_the_library_asks() {
     assert_eq!(asked, [LookupCatalog::MusicBrainz]);
     assert_eq!(
         search_of(&tables, key).await.unwrap().sources,
-        [
+        BTreeMap::from([
             (LookupCatalog::MusicBrainz, SourceSearch::Searching),
             (LookupCatalog::Discogs, SourceSearch::NotConfigured),
-        ]
+        ])
     );
 }
 

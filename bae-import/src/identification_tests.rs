@@ -361,7 +361,7 @@ impl Fixture {
     pub(crate) async fn await_search_sources(
         &self,
         key: &crate::CandidateKey,
-        wanted: impl Fn(&[(bae_catalogs::catalog::LookupCatalog, crate::SourceSearch)]) -> bool,
+        wanted: impl Fn(&BTreeMap<bae_catalogs::catalog::LookupCatalog, crate::SourceSearch>) -> bool,
     ) {
         let mut sources = self.context.tables.subscribe_candidate_search_sources(key);
         live_until(&mut sources, |parts| wanted(parts)).await;

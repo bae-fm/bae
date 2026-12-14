@@ -28,6 +28,8 @@ use bae_catalogs::search::SearchQuery;
 use bae_catalogs::Failure;
 #[cfg(test)]
 use bae_identify::release_group::ReleaseGroup;
+#[cfg(test)]
+use std::collections::BTreeMap;
 
 /// The run a stored search is on: what each catalog's answer names to land
 /// on it. A new search for a key is on a new run, and no run is used twice.
@@ -107,7 +109,7 @@ pub struct SearchHead {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CandidateSearch {
     pub query: SearchQuery,
-    pub sources: Vec<(LookupCatalog, SourceSearch)>,
+    pub sources: BTreeMap<LookupCatalog, SourceSearch>,
     pub groups: Vec<ReleaseGroup>,
     pub status: SearchStatus,
 }
@@ -117,6 +119,6 @@ impl CandidateSearch {
     /// This source's part of the search, or `None` for a source the search was
     /// not started with.
     pub(crate) fn source(&self, source: LookupCatalog) -> Option<&SourceSearch> {
-        self.sources.iter().find(|(candidate, _)| *candidate == source).map(|(_, state)| state)
+        self.sources.get(&source)
     }
 }

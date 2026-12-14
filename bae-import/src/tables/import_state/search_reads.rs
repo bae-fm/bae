@@ -11,6 +11,8 @@ use super::*;
 use crate::candidate_search::{SearchHead, SourceSearch, TypedSearchHead};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::{Failure, InternalFailure};
+#[cfg(test)]
+use std::collections::BTreeMap;
 
 // The head of the search `key` holds, always one row: the typed search's query
 // as columns and where it stands as a whole, empty while the key holds none,
@@ -201,7 +203,9 @@ pub fn search_cards_of(
     Ok(match_cards_of(rows.into_iter().map(|row| row.rows))?.groups)
 }
 
-// The three fragments as the domain's tests read them.
+// The three fragments as the domain's tests read them: what a search's writes
+// stored, with each catalog's part under its catalog. The tests of the pane's
+// reads check the order the pane lists the catalogs in.
 #[cfg(test)]
 coven::read!(
     SearchHeadOf(key: crate::CandidateKey),
@@ -217,7 +221,6 @@ coven::read!(
     r#"
     SELECT part.*
     FROM @crate::tables::import_state::search_reads::SearchSourceParts(key: :key) AS part
-    ORDER BY part.position
 "#
 );
 
@@ -237,7 +240,7 @@ impl crate::tables::ImportTables {
     pub(crate) fn subscribe_candidate_search_sources(
         &self,
         key: &crate::CandidateKey,
-    ) -> coven::LiveQuery<Vec<(LookupCatalog, SourceSearch)>, DbError> {
+    ) -> coven::LiveQuery<BTreeMap<LookupCatalog, SourceSearch>, DbError> {
         self.store
             .subscribe(SearchSourcesOfParams { key: key.clone() })
             .process(|rows| rows.into_iter().map(|row| search_source_of(row.part)).collect())
