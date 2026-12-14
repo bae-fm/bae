@@ -1,0 +1,147 @@
+import BaeKit
+import CoreGraphics
+import Testing
+
+@testable import MacServices
+@testable import bae
+@testable import baeAppTestSupport
+
+/// The person groups the album grid by artist, scrolls it and opens an artist
+/// from a heading, in a window of the running app over this bundle's library,
+/// where several artists have albums.
+///
+/// Spec, §2.1: grouped by artist, the grid lists an album under each artist
+/// its credits show; each group carries the artist's picture and name; the
+/// heading of the artist whose albums are at the top stays pinned there, and
+/// the heading and the pinned strip open the artist.
+@MainActor
+@Suite("The album grid grouped by artist")
+struct GroupedGridInteractionTests {
+    @Test("Group by artist gives each artist a heading over their albums")
+    func groupByArtistGivesEachArtistAHeading() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let box = try run.middle(of: "Group by artist", as: .checkBox)
+
+            let over = try await run.overBudget(
+                .groupAlbumsByArtist,
+                settling: "the headings to show",
+                until: { !run.headingSlots().isEmpty }
+            ) {
+                try run.click(at: box)
+            }
+
+            #expect(try run.element(named: "Artist", as: .button) != nil)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Group by artist again shows the flat grid")
+    func groupByArtistAgainShowsTheFlatGrid() async throws {
+        try await GridWindow.open(.landscape) { run in
+            try await run.groupByArtist()
+            let box = try run.middle(of: "Group by artist", as: .checkBox)
+
+            let over = try await run.overBudget(
+                .ungroupAlbums,
+                settling: "the headings to go",
+                until: {
+                    run.headingSlots().isEmpty
+                        && run.recording.cardRows().count >= 2
+                }
+            ) {
+                try run.click(at: box)
+            }
+
+            #expect(try run.element(named: "Artist", as: .button) == nil)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A scroll of the grouped grid pins the artist's heading")
+    func scrollPinsTheArtistsHeading() async throws {
+        try await GridWindow.open(.landscape) { run in
+            try await run.groupByArtist()
+
+            let over = try await run.overBudget(
+                .scrollGroupedAlbumGrid,
+                settling: "the strip to show",
+                until: { run.recording.passes().last?.pinned != nil }
+            ) {
+                try await run.scroll(by: 300)
+            }
+
+            let pass = try #require(run.recording.passes().last)
+            let strip = try #require(pass.pinned)
+            #expect(abs(strip.minY - pass.visible.minY) <= 3)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A click on an artist's heading opens the artist")
+    func headingOpensTheArtist() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let uiStore = run.target.uiStore
+            try await run.groupByArtist()
+            // The artists after the first have few albums, so their pages
+            // show every row they build.
+            try await run.scroll(to: .end)
+            let heading = try run.middle(of: "Guest Two")
+
+            let over = try await run.overBudget(
+                .openArtistFromGridHeading,
+                settling: "the artist's page to open",
+                until: { !uiStore.libraryPages.isEmpty }
+            ) {
+                try run.click(at: heading)
+            }
+
+            try Self.expectPage(of: "Guest Two", run)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A click on the pinned strip opens its artist")
+    func pinnedStripOpensTheArtist() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let uiStore = run.target.uiStore
+            try await run.groupByArtist()
+            try await run.scroll(to: .end)
+            try await run.settled("the strip to show") {
+                run.recording.passes().last?.pinned != nil
+            }
+            let strip = try #require(run.recording.passes().last?.pinned)
+            let point = CGPoint(x: strip.midX, y: strip.midY)
+            // VoiceOver reads the strip before the headings.
+            let artist = try #require(
+                run.buttonNames().first { Self.shortArtists.contains($0) },
+                "no artist's strip shows: \(run.buttonNames())"
+            )
+
+            let over = try await run.overBudget(
+                .openArtistFromPinnedStrip,
+                settling: "the artist's page to open",
+                until: { !uiStore.libraryPages.isEmpty }
+            ) {
+                try run.click(at: point)
+            }
+
+            try Self.expectPage(of: artist, run)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The artists of few albums, whose groups are at the grid's end.
+    private static let shortArtists = [
+        "Guest One", "Guest Two", "Guest Three", "Guest Four", "Singer",
+    ]
+
+    /// The page of the artist named `name` shows in place of the grid, with
+    /// Back.
+    private static func expectPage(of name: String, _ run: GridWindow) throws {
+        #expect(try run.lists(name))
+        #expect(
+            run.buttonNames().contains { $0.hasPrefix("Back to") },
+            "the window has no Back: \(run.buttonNames())"
+        )
+    }
+}

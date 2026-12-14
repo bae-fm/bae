@@ -15,6 +15,7 @@ bae_swift_test_library(
         "LibrarySectionSwitchTests.swift",
         "LibrarySidePaneSpringTests.swift",
         "LibrarySidePaneTests.swift",
+        "LibraryViewInteractionTests.swift",
         "LibraryWindowResizeTests.swift",
     ],
     module_name = "GridAppTests",

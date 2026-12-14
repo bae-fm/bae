@@ -258,6 +258,8 @@ final class GridWindow {
         uiStore.selectAlbum(nil)
         uiStore.setSidePanePresented(false)
         uiStore.navigateToLibraryRoot()
+        // The albums view, with no page open over it.
+        uiStore.setLibraryBrowserMode(.albums)
         session.albumSelection.clear()
         if session.albumGrouping.byArtist {
             session.setGroupAlbumsByArtist(false)

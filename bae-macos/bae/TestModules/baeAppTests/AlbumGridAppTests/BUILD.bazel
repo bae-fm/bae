@@ -3,13 +3,14 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "AlbumGridAppTests",
     srcs = [
+        "AlbumCardInteractionTests.swift",
         "AlbumCardTests.swift",
+        "AlbumDetailInteractionTests.swift",
         "AlbumGridCellsTests.swift",
         "AlbumGridColumnChangeTests.swift",
         "AlbumGridResizeTests.swift",
         "AlbumGridRevealTests.swift",
         "LibraryHeadingTests.swift",
-        "PinnedHeadingClickTests.swift",
     ],
     module_name = "AlbumGridAppTests",
     deps = [

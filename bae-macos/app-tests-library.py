@@ -5,7 +5,8 @@ The `baeApp` schemes start the host app on a fresh home, <root>/home, and the
 library written here (bae-macos/bae/project.yml), which the bundle's tests read
 and none writes, but the playing bundle's Previous test, which moves playback
 and so leaves its other tests to read the playing track from the bar: 40 albums
-of 8 tracks, the oldest of 60, each with a cover of one flat colour. The bundle
+of 8 tracks, the oldest of 60, each with a cover of one flat colour; in the
+baeAppTests and library-change bundles two of them perform a work each. The bundle
 that plays an album adds one, a CUE image of 40 tracks paused five seconds into
 the 38th, which has two seconds of pregap and follows a track of three. The
 short library's bundle keeps the first six albums alone, two rows of cards at
@@ -131,7 +132,23 @@ if bundle == "baeAppLibraryChangeTests":
             ],
         },
     )
-fixture = {"albums": albums, "watched_folders": [], "playlists": [], "works": []}
+# Two works for the composers view and search: a track of the sixth and of the
+# seventh album each performs one, by a composer of its own. The short
+# library holds no seventh album, and no test of it reads a composer.
+works = [
+    {
+        "title": f"Work {number:02d}",
+        "composers": [f"Composer {number:02d}"],
+        "tracks": [
+            {"album": f"Album {index:02d}", "track": f"Album {index:02d} Track 1"}
+        ],
+        "part_of": None,
+    }
+    for number, index in enumerate([5, 6], start=1)
+]
+if bundle not in ("baeAppTests", "baeAppLibraryChangeTests"):
+    works = []
+fixture = {"albums": albums, "watched_folders": [], "playlists": [], "works": works}
 
 if bundle == "baeAppPlayingTests":
     # (title, seconds, pregap seconds) of each track of the playing album.

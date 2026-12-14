@@ -1,0 +1,151 @@
+import AppKit
+import BaeKit
+import BaeKitViews
+import Testing
+
+@testable import BaeKitViews
+@testable import ShotsHarness
+@testable import bae
+
+/// How an interaction test performs its interaction, counts the views' work
+/// for it and sends the input that only some of these tests need.
+extension GridWindow {
+    /// Performs `interaction` with `perform`, waits until the app has settled
+    /// and `shows` holds, and returns each view type over its budget, counted
+    /// from the input on. `shows` reads state and the grid's recording, not
+    /// the accessibility tree: reading the tree starts SwiftUI transactions of
+    /// its own.
+    func overBudget(
+        _ interaction: Interaction,
+        settling what: String,
+        until shows: @MainActor () throws -> Bool = { true },
+        _ perform: @MainActor () async throws -> Void
+    ) async throws -> [String] {
+        // The person's input lands in the window they work in, in the active
+        // app, both drawn as such.
+        // A question over the window has the keyboard itself.
+        if questionPanel == nil {
+            try await focus()
+        }
+        try await settled("the app to be active") { NSApp.isActive }
+        let counter = recorder.viewWork
+        counter.startInteraction()
+        try await perform()
+        try await settled(what, shows)
+        return WorkBudgets.overBudget(interaction, counter: counter)
+    }
+
+    /// The middle of the control of `role` named `name`, in points from the
+    /// window's top left.
+    func middle(of name: String, as role: Role = .button) throws -> CGPoint {
+        let box = frame(of: try control(name, as: role))
+        return CGPoint(x: box.midX, y: box.midY)
+    }
+
+    /// Clicks at `point`, which opens one of bae's menus, and presses the
+    /// menu's line titled `line`.
+    func choose(_ line: String, fromMenuAt point: CGPoint) async throws {
+        try click(at: point)
+        try await Wait.until("the menu to open") { OpenMenu.lines() != nil }
+        let lines = try #require(OpenMenu.lines())
+        let item = try #require(
+            lines.first { $0.accessibilityLabel() == line },
+            "the menu lists \(lines.compactMap { $0.accessibilityLabel() })"
+        )
+        #expect(item.accessibilityPerformPress())
+    }
+
+    /// Chooses the line titled `line` of the menu a right click on the card
+    /// titled `title` opens: the view under the click gives the menu, and the
+    /// line runs as `choose(_:in:)` runs the main menu's. A menu opened on
+    /// screen tracks the mouse in a loop of its own, which no event sent to
+    /// the window ends, so the menu is not opened.
+    func chooseFromCardMenu(_ line: String, of title: String) throws {
+        let card = try #require(
+            recording.card(title),
+            "\(title) is not drawn in view"
+        )
+        let location = NSPoint(
+            x: card.frame.midX,
+            y: window.frame.height - card.frame.midY
+        )
+        try autoreleasepool {
+            let event = try #require(
+                NSEvent.mouseEvent(
+                    with: .rightMouseDown,
+                    location: location,
+                    modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber,
+                    context: nil,
+                    eventNumber: 0,
+                    clickCount: 1,
+                    pressure: 1
+                )
+            )
+            var view = window.contentView?.superview?.hitTest(location)
+            while let found = view, found.menu(for: event) == nil {
+                view = found.superview
+            }
+            let menu = try #require(
+                view?.menu(for: event),
+                "a right click on \(title) opens no menu"
+            )
+            let index = menu.indexOfItem(withTitle: line)
+            try #require(
+                index >= 0,
+                "the card's menu lists \(menu.items.map(\.title))"
+            )
+            menu.performActionForItem(at: index)
+        }
+    }
+
+    /// The window of the question bae asks over this one, a child window of
+    /// it, while one shows.
+    var questionPanel: NSWindow? {
+        window.childWindows?.first { $0 is AlertPanel }
+    }
+
+    /// The enabled button named `name` of the question `panel` shows.
+    func button(_ name: String, of panel: NSWindow) throws
+        -> AccessibilityTree.Node
+    {
+        try #require(
+            try enabledControl(
+                of: .button,
+                in: panel,
+                subject: "the question",
+                named: { $0 == name }
+            ),
+            "the question has no \(name) button"
+        )
+    }
+
+    /// Clicks the middle of `node`, an element of the question `panel` shows.
+    func click(
+        centerOf node: AccessibilityTree.Node,
+        in panel: NSWindow
+    ) throws {
+        let box = frame(of: node)
+        try HostedInput.press(
+            at: NSPoint(x: box.midX, y: panel.frame.height - box.midY),
+            in: panel
+        )
+    }
+
+    /// The titles of the headings and cards the grid's last pass draws.
+    func headingSlots() -> [String] {
+        (recording.passes().last?.slots.keys)
+            .map { keys in keys.filter { $0.hasPrefix("heading") }.sorted() }
+            ?? []
+    }
+
+    /// Turns on *Group by artist*, as the setup of an interaction with the
+    /// grouped grid, and returns once the headings stand.
+    func groupByArtist() async throws {
+        try press("Group by artist", as: .checkBox)
+        try await settled("the grid to group by artist") {
+            !headingSlots().isEmpty
+        }
+    }
+}

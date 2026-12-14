@@ -57,8 +57,10 @@ extension GridWindow {
     /// The accessibility roles of the controls the tests press.
     enum Role: String {
         case button = "AXButton"
+        case popUpButton = "AXPopUpButton"
         case checkBox = "AXCheckBox"
         case tab = "AXRadioButton"
+        case textField = "AXTextField"
     }
 
     /// Clicks the middle of the control of `role` that the accessibility tree
