@@ -3,6 +3,7 @@ import BaeKit
 import SwiftUI
 import Testing
 
+@testable import BaeKitServices
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
@@ -61,6 +62,57 @@ struct MacThumbnailStripTests {
         }
     }
 
+    /// Spec §3.7: each thumbnail keeps its picture's shape and is
+    /// `size-thumbnail` tall.
+    @Test("Each thumbnail keeps its picture's shape")
+    func thumbnailsKeepTheirPicturesShapes() async throws {
+        let size = NSSize(width: 600, height: 90)
+        let square = item("Square")
+        let spread = item("Spread")
+        let squarePNG = try makePngBytes(width: 64, height: 64)
+        let spreadPNG = try makePngBytes(width: 128, height: 64)
+        let images = ImageStore(fetchLibraryImageBytes: { ref, _ in
+            ref.id == "Spread" ? spreadPNG : squarePNG
+        })
+        let height = MacThumbnailStripLayout.thumbnailHeight
+        let view = MacThumbnailStrip(
+            groups: [
+                LightboxGroup(title: "Pictures", items: [square, spread])
+            ],
+            current: square.id,
+            onSelect: { _ in },
+            onClickBeside: {}
+        ) { item in
+            Artwork(
+                content: item.image,
+                contentMode: .fit,
+                pointSize: 2 * height,
+                cornerRadius: nil
+            )
+        }
+        .environment(images)
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
+            window,
+            host in
+            try await Wait.until(
+                notices: [Wait.Notice(ImageStore.didStoreImage, of: nil)]
+            ) {
+                [square, spread].allSatisfy {
+                    images.cachedImage(
+                        $0.image,
+                        pointSize: 2 * height,
+                        displayScale: window.backingScaleFactor
+                    ) != nil
+                }
+            }
+            try await SnapshotTestSupport.settle(host)
+            let squareWidth = try width(of: "Square", in: window)
+            let spreadWidth = try width(of: "Spread", in: window)
+            #expect(squareWidth == Double(height))
+            #expect(spreadWidth == Double(2 * height))
+        }
+    }
+
     /// The person drags the window's edge while the strip shows. The scroll
     /// view sizes the strip's room at its ends, so no step of the drag builds
     /// a thumbnail again, and the shown thumbnail stays at the centre.
@@ -107,6 +159,13 @@ struct MacThumbnailStripTests {
         try AccessibilityTree.read(of: window, subject: "the strip").nodes
             .first { $0.controlName == name }
             .map { $0.center(in: window).x }
+    }
+
+    /// The width of the thumbnail named `name`.
+    private func width(of name: String, in window: NSWindow) throws -> Double? {
+        try AccessibilityTree.read(of: window, subject: "the strip").nodes
+            .first { $0.controlName == name }
+            .map(\.width)
     }
 
     private func item(_ name: String) -> LightboxItem {

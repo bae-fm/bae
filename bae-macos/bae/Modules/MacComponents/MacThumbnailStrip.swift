@@ -136,5 +136,8 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                 .accessibilityHidden(true)
         }
         .frame(height: MacThumbnailStripLayout.thumbnailHeight)
+        // The picture and the ring both accept any width, so without this
+        // the row shares its width equally among its thumbnails.
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
