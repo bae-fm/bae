@@ -11,8 +11,9 @@ import SwiftUI
 
 extension ShotScene {
     /// The album page's cover sheet (`mac.album.change-cover`), over the
-    /// library window with the album open: the release's cover, two covers
-    /// from Discogs and three image files of the release.
+    /// library window with the album open: the release the lightbox boards
+    /// draw, with its image files, embedded pictures and the catalogs'
+    /// pictures.
     static let albumCoverScenes: [ShotScene] = [
         ShotScene(
             id: "mac.album.change-cover",
@@ -45,10 +46,9 @@ extension ShotScene {
             albumCount: 4,
             openAlbum: true
         )
-        let gallery =
-            linked
-            ? boardReleaseGallery()
-            : boardReleaseGallery(remotes: [], linked: false)
+        let gallery = lightboxGallery(
+            catalogs: linked ? .stored : .unlinked
+        )
         let images = coverGalleryImages(of: "Low Tide Hours")
         uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { _ in
             CoverSheetView(

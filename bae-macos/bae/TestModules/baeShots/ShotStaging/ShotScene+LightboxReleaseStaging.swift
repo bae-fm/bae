@@ -1,0 +1,176 @@
+import BaeKit
+
+@testable import Fixtures
+@testable import MacServices
+@testable import ShotsHarness
+
+/// The catalogs' pictures of the board's release.
+enum BoardCatalogs {
+    /// This device has stored their lists.
+    case stored
+    /// This device has yet to store their lists, and core waits on them.
+    case awaited
+    /// This device has no list of theirs, and core waits on none.
+    case unlisted
+    /// The release names no catalog release.
+    case unlinked
+}
+
+extension ShotScene {
+    /// The catalogs' pictures of the board's release, each catalog's by what
+    /// they show.
+    static let coverArtTypes: [BridgeCoverImageType] = [
+        .front, .back, .booklet, .booklet, .medium, .tray, .spine, .liner,
+    ]
+    static let discogsTypes: [BridgeCoverImageType] = [
+        .front, .back, .booklet, .booklet, .booklet,
+    ]
+
+    nonisolated static let coverArtFrontUrl = catalogUrl(
+        "caa",
+        0,
+        .front
+    )
+    nonisolated static let discogsFrontUrl = catalogUrl(
+        "discogs",
+        0,
+        .front
+    )
+
+    /// The address of a catalog's picture. Its last part is what the picture
+    /// shows, which names the art the board draws for it.
+    nonisolated static func catalogUrl(
+        _ catalog: String,
+        _ position: Int,
+        _ type: BridgeCoverImageType
+    ) -> String {
+        "https://lightbox.example/\(catalog)-\(position)/"
+            + "\(String(describing: type).capitalized).jpg"
+    }
+
+    /// What core reads for the release the lightbox, Change cover and cover
+    /// gallery boards draw: four image files, two embedded pictures, and,
+    /// with `catalogs` stored, the pictures of the Cover Art Archive and
+    /// Discogs.
+    static func lightboxGallery(
+        cover: BridgeCoverKey = .file(fileId: "front.jpg"),
+        catalogs: BoardCatalogs = .stored
+    ) -> BridgeReleaseGallery {
+        let coverArt = coverArtTypes.enumerated()
+            .map { position, type in
+                catalogPicture(
+                    url: catalogUrl("caa", position, type),
+                    type: type,
+                    source: .musicBrainz,
+                    cover: cover
+                )
+            }
+        let discogs = discogsTypes.enumerated()
+            .map { position, type in
+                catalogPicture(
+                    url: catalogUrl("discogs", position, type),
+                    type: type,
+                    source: .discogs,
+                    cover: cover
+                )
+            }
+        let catalogGroups = [
+            group(.catalog(sourceName: "Cover Art Archive"), coverArt),
+            group(.catalog(sourceName: "Discogs"), discogs),
+        ]
+        var gallery = releaseGallery(
+            groups: [
+                group(.releaseFiles, filePictures(cover: cover)),
+                group(.embedded, embeddedPictures),
+            ] + (catalogs == .stored ? catalogGroups : []),
+            cover: cover
+        )
+        gallery.catalogLinked = catalogs != .unlinked
+        if catalogs == .awaited {
+            gallery.pending = ["Discogs"]
+            gallery.waiting = true
+        }
+        return gallery
+    }
+
+    static func releaseGallery(
+        groups: [BridgeReleasePictureGroup],
+        cover: BridgeCoverKey
+    ) -> BridgeReleaseGallery {
+        BridgeReleaseGallery(
+            groups: groups,
+            pending: [],
+            catalogLinked: true,
+            waiting: false,
+            cover: cover,
+            showsStrip: true,
+            shown: nil
+        )
+    }
+
+    static func group(
+        _ kind: BridgeGalleryGroupKind,
+        _ pictures: [BridgeReleasePicture],
+        waiting: Bool = false
+    ) -> BridgeReleasePictureGroup {
+        BridgeReleasePictureGroup(
+            kind: kind,
+            count: UInt32(pictures.count),
+            waiting: waiting,
+            pictures: pictures
+        )
+    }
+
+    static func filePictures(cover: BridgeCoverKey)
+        -> [BridgeReleasePicture]
+    {
+        ["front.jpg", "back.jpg", "booklet.jpg", "disc.jpg"]
+            .map {
+                boardPicture(
+                    file: $0,
+                    releaseId: "rel-board-0",
+                    isCover: cover == .file(fileId: $0)
+                )
+            }
+    }
+
+    /// The release's embedded pictures, each named by what it shows.
+    static var embeddedPictures: [BridgeReleasePicture] {
+        [(BridgeCoverImageType.front, 8), (.back, 1)]
+            .map { type, fileCount in
+                let name = String(describing: type).capitalized
+                return BridgeReleasePicture(
+                    key: .embedded(hash: name),
+                    image: .releaseImage(
+                        releaseId: "rel-board-0",
+                        source: .embeddedPicture(pictureId: name)
+                    ),
+                    name: .embedded(
+                        pictureType: type,
+                        fileCount: UInt32(fileCount)
+                    ),
+                    selection: .embeddedCover(hash: name),
+                    isCover: false
+                )
+            }
+    }
+
+    static func catalogPicture(
+        url: String,
+        type: BridgeCoverImageType,
+        source: BridgeCatalog,
+        cover: BridgeCoverKey
+    ) -> BridgeReleasePicture {
+        let choice = PreviewData.catalogCoverChoice(
+            BridgeRemoteImageSet(url: url, downscaled: []),
+            source: source
+        )
+        return BridgeReleasePicture(
+            key: .remote(url: url),
+            image: choice.image,
+            name: .catalog(label: .gallery(types: [type], comment: "")),
+            selection: choice.selection,
+            isCover: cover == .remote(url: url)
+        )
+    }
+}

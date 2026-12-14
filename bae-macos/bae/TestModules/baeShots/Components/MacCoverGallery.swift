@@ -14,34 +14,34 @@ extension ShotScene {
         component(
             "mac.component.cover-gallery.resting",
             width: 842,
-            height: 528,
+            height: 820,
             images: coverGalleryImages()
         ) {
-            coverGallery(boardReleaseGallery())
+            coverGallery(lightboxGallery())
         },
         component(
             "mac.component.cover-gallery.no-linked-release",
             width: 842,
-            height: 528,
+            height: 820,
             images: coverGalleryImages()
         ) {
-            coverGallery(boardReleaseGallery(remotes: [], linked: false))
+            coverGallery(lightboxGallery(catalogs: .unlinked))
         },
         component(
             "mac.component.cover-gallery.fetching",
             width: 842,
-            height: 528,
+            height: 820,
             images: coverGalleryImages()
         ) {
             coverGallery(
-                boardReleaseGallery(remotes: [], listed: false),
+                lightboxGallery(catalogs: .awaited),
                 isLookingUp: true
             )
         },
         component(
             "mac.component.cover-gallery.waiting-catalog",
             width: 842,
-            height: 528,
+            height: 820,
             images: coverGalleryImages()
         ) {
             coverGallery(waitingCatalogGallery(), isLookingUp: true)
@@ -49,11 +49,11 @@ extension ShotScene {
         component(
             "mac.component.cover-gallery.fetch-failed",
             width: 842,
-            height: 528,
+            height: 820,
             images: coverGalleryImages()
         ) {
             coverGallery(
-                boardReleaseGallery(remotes: []),
+                lightboxGallery(catalogs: .unlisted),
                 lookupFailure: DisplayError(line: "Fetch failed")
             )
         },
@@ -87,7 +87,7 @@ extension ShotScene {
     /// The release's image files, and Discogs a section that still waits on
     /// its list, which this device has not stored.
     private static func waitingCatalogGallery() -> BridgeReleaseGallery {
-        var gallery = boardReleaseGallery(remotes: [], listed: false)
+        var gallery = lightboxGallery(catalogs: .awaited)
         gallery.groups.append(
             BridgeReleasePictureGroup(
                 kind: .catalog(sourceName: "Discogs"),
@@ -117,6 +117,6 @@ extension ShotScene {
             onSelect: { _ in },
             onDone: {}
         )
-        .frame(width: 842, height: 528)
+        .frame(width: 842, height: 820)
     }
 }

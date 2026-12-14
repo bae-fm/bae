@@ -211,16 +211,19 @@ public struct Artwork: View {
         let image = displayedImage
         // The art view must exist from the first frame, since a view inserted
         // mid-animation snaps to its final position.
-        return ZStack {
-            placeholderView
-                .opacity(image == nil ? 1 : 0)
-            Image(nsImage: image ?? Self.emptyImage)
-                .resizable()
-                .aspectRatio(contentMode: contentMode)
-                // Without art the layer is only a stand-in; clicks reach the
-                // placeholder beneath it, whose failed state is a button.
-                .allowsHitTesting(image != nil)
-        }
+        // The placeholder is behind the art and takes its size, so fitted
+        // art is as large as its picture and no larger, square until the
+        // picture arrives.
+        return Image(nsImage: image ?? Self.emptyImage)
+            .resizable()
+            .aspectRatio(contentMode: contentMode)
+            // Without art the layer is only a stand-in; clicks reach the
+            // placeholder beneath it, whose failed state is a button.
+            .allowsHitTesting(image != nil)
+            .background {
+                placeholderView
+                    .opacity(image == nil ? 1 : 0)
+            }
     }
 
     @ViewBuilder

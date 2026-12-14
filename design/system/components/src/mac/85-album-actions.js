@@ -8,7 +8,7 @@
   var COVER_TILE_HEIGHT = 112;
   function MacCoverTile(props) {
     var ratio = Number(props.ratio || 1), width = COVER_TILE_HEIGHT * ratio;
-    return h('button', { type: 'button', className: 'bae-plainbtn bae-m-ctile', style: { width: width }, 'aria-label': props.name + (props.cover ? ', cover' : ''), 'aria-current': props.selected ? 'true' : null },
+    return h('button', { type: 'button', className: 'bae-plainbtn bae-m-ctile', style: { width: width }, 'aria-label': props.name + (props.cover ? ', Cover' : ''), 'aria-current': props.selected ? 'true' : null },
       h('span', { className: cx('bae-m-ctile-img', props.selected && 'bae-m-ctile-sel'), style: { width: width, height: COVER_TILE_HEIGHT } }, h(Artwork, { title: props.image || props.name, className: 'bae-m-ctile-fill', radius: 'radius-artwork' })),
       h('span', { className: 'bae-m-ctile-title' }, h('span', { className: 'bae-ellipsis bae-m-ctile-name' }, props.name), props.cover ? h(StatusChip, null, 'Cover') : null),
       props.detail ? h('span', { className: 'bae-ellipsis bae-muted bae-m-detail' }, props.detail) : null);
@@ -25,7 +25,7 @@
       h(MacButton, { kind: 'primary', off: !!props.saved }, 'Use as cover'));
   }
   // The cover gallery: Change cover and Done over a list of sections, one per source in this order: Your files, Embedded (only when the release has embedded pictures), then one per catalog that offered pictures. Each heading is the heading type with the section's count after it in secondary text, and stays at the top of the list, on the sheet's face, while its pictures scroll under it. Beside the list, the preview with Use as cover.
-  // `files`: the release files' names. `embedded`: each embedded picture as `Type/files`, the files that hold it ("Front/8"), none for a release with none. `catalogs`: each catalog and its pictures, `Catalog:Front,Back;Other catalog:Front` (a picture's name is what it shows). A name with "booklet" is a 2:1 spread.
+  // `files`: the release files' names. `embedded`: each embedded picture as `Type/files`, the files that hold it ("Front/8"), none for a release with none. `catalogs`: each catalog and its pictures, `Catalog:Front,Back;Other catalog:Front` (a picture's name is what it shows). A name with "booklet" or "liner" is a 2:1 spread.
   // `cover`: the tile that carries the Cover chip, `Section:name` (the first release file unless given), or `orphan` for a saved cover that no listed picture matches, a tile of its own in a first section named Cover. `selected`: the tile the preview shows, as `cover` names one (the saved cover unless given). `album`: the saved cover's picture.
   // `remote`: `unlinked` (no linked release: its block stands where the catalog sections would be), `fetching`, or `failed` (the notice with Retry); each takes the catalog sections' place. `scrolled`: a section's name, to draw the list scrolled until that section's heading is stuck at the top, with the rule under it.
   function MacCoverGallery(props) {
@@ -42,7 +42,7 @@
     if (embedded.length) sections.push({ title: 'Embedded', tiles: embedded });
     catalogs.forEach(function (c) { sections.push({ title: c.name, tiles: c.pictures.map(function (n) { return { name: n }; }) }); });
     var all = [];
-    sections.forEach(function (sec) { sec.tiles.forEach(function (t) { t.section = sec.title; t.key = sec.title + ':' + t.name; t.isCover = t.key === cover; t.ratio = /booklet/i.test(t.name) ? 2 : 1; t.image = t.isCover ? album : scanPicture(album, t.name); all.push(t); }); });
+    sections.forEach(function (sec) { sec.tiles.forEach(function (t) { t.section = sec.title; t.key = sec.title + ':' + t.name; t.isCover = t.key === cover; t.ratio = /booklet|liner/i.test(t.name) ? 2 : 1; t.image = t.isCover ? album : scanPicture(album, t.name); all.push(t); }); });
     var sel = all.filter(function (t) { return t.key === (props.selected || cover); })[0] || all[0];
     var heading = function (sec, stuck) { return h('div', { className: cx('bae-m-cgal-head', stuck && 'bae-m-cgal-stuck') }, sec.title, h('span', { className: 'bae-muted', style: { fontWeight: 'var(--type-body-weight)' } }, String(sec.tiles.length))); };
     var scroller = React.useRef(null);
@@ -52,7 +52,7 @@
     });
     var block = function (title, body) { return h('div', { className: 'bae-m-cgal-sec' }, h('div', { className: 'bae-m-cgal-head' }, title), body); };
     var note = remote === 'unlinked' ? h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--space-related)' } }, h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, 'No linked release'), h('div', { className: 'bae-muted' }, 'Link a Discogs or MusicBrainz release to browse its artwork.'), h(MacButton, null, 'Find release…'))
-      : remote === 'fetching' ? h('div', { className: 'bae-muted', style: { display: 'flex', alignItems: 'center', gap: 'var(--space-related)' } }, h(MacSpinner, { label: 'Fetching pictures' }), 'Fetching pictures…')
+      : remote === 'fetching' ? h('div', { className: 'bae-muted', style: { display: 'flex', alignItems: 'center', gap: 'var(--space-related)' } }, h(MacSpinner, { label: 'Fetching pictures…' }), h('span', { className: 'bae-m-detail' }, 'Fetching pictures…'))
       : remote === 'failed' ? h(MacNotice, { tone: 'danger', title: 'Fetch failed', action: 'Retry' }) : null;
     return h('div', { className: 'bae-m-cgal' },
       h(MacModalHeader, { title: props.title || 'Change cover', large: true }, h(MacButton, null, 'Done')),
@@ -63,7 +63,7 @@
               heading(sec, props.scrolled === sec.title),
               h('div', { className: 'bae-m-cgal-row' }, sec.tiles.map(function (t, i) { return h(MacCoverTile, { key: i, name: t.name, detail: t.detail, image: t.image, ratio: t.ratio, cover: t.isCover, selected: t === sel }); })));
           }),
-          note ? h('div', { className: 'bae-m-cgal-sec' }, note) : null)),
+          note ? h('div', { className: 'bae-m-cgal-sec bae-m-cgal-note' }, note) : null)),
         h('div', { className: 'bae-m-cgal-right' }, h(MacCoverPreview, { name: sel.name, image: sel.image, ratio: sel.ratio, source: sel.section === 'Cover' ? 'Library' : sel.section, position: all.indexOf(sel) + 1, count: all.length, saved: sel.isCover }))));
   }
   // The lightbox's thumbnails, each source's under its name (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as the lightbox takes them), along the foot under the caption. Each thumbnail is a button named by its picture's name and is `size-thumbnail` tall in the picture's own shape; the shown one has the accent ring.

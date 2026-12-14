@@ -24,6 +24,10 @@ struct MacCoverTile: View {
     let onFocus: () -> Void
     let onOpenLightbox: () -> Void
 
+    private static let ringWidth: CGFloat = 2
+    /// How far outside the picture the ring's outer edge is.
+    private static let ringReach = ThemeSpace.line + ringWidth
+
     var body: some View {
         Button(action: onFocus) {
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
@@ -40,12 +44,17 @@ struct MacCoverTile: View {
                 // The picture's own corners, which Artwork leaves to the
                 // view around it when it fits its picture.
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
+                // The ring is outside the picture, so it shows on a white
+                // scan, and takes none of the layout.
                 .overlay {
-                    RoundedRectangle(cornerRadius: ThemeRadius.artwork)
-                        .strokeBorder(
-                            selected ? Theme.accent : .clear,
-                            lineWidth: 2
-                        )
+                    RoundedRectangle(
+                        cornerRadius: ThemeRadius.artwork + Self.ringReach
+                    )
+                    .strokeBorder(
+                        selected ? Theme.accent : .clear,
+                        lineWidth: Self.ringWidth
+                    )
+                    .padding(-Self.ringReach)
                 }
                 HStack(spacing: ThemeSpace.compact) {
                     Text(verbatim: picture.label)

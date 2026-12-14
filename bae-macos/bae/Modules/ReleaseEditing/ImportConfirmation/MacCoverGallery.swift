@@ -37,6 +37,10 @@ struct MacCoverGallery: View {
     @State
     private var showsLightbox = false
 
+    /// Whether the list of sections is scrolled from its top.
+    @State
+    private var scrolled = false
+
     @FocusState
     private var previewFocused: Bool
 
@@ -85,7 +89,8 @@ struct MacCoverGallery: View {
                     } header: {
                         MacCoverSectionHeading(
                             title: group.title,
-                            count: group.count
+                            count: group.count,
+                            scrolled: scrolled
                         )
                     }
                 }
@@ -96,6 +101,11 @@ struct MacCoverGallery: View {
             .padding(.bottom, ThemeSpace.section)
         }
         .coordinateSpace(name: MacCoverSectionHeading.space)
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > 0.5
+        } action: { _, isScrolled in
+            scrolled = isScrolled
+        }
         .frame(maxWidth: .infinity)
     }
 
@@ -277,31 +287,35 @@ private struct MacCoverSectionHeading: View {
 
     let title: String
     let count: Int
+    /// Whether the list is scrolled from its top, where the first heading
+    /// stands with no picture under it.
+    let scrolled: Bool
 
-    /// Whether the heading is at the top of the list, over the pictures.
+    /// Whether the heading is at the top of the list.
     @State
-    private var stuck = false
+    private var atTop = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                MacHeadingCount(
-                    title: Text(verbatim: title),
-                    count: Text(count, format: .number).monospacedDigit()
-                )
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, ThemeSpace.section)
-            .padding(.top, ThemeSpace.section)
-            .padding(.bottom, ThemeSpace.related)
+        HStack(spacing: 0) {
+            MacHeadingCount(
+                title: Text(verbatim: title),
+                count: Text(count, format: .number).monospacedDigit()
+            )
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, ThemeSpace.section)
+        .padding(.top, ThemeSpace.section)
+        .padding(.bottom, ThemeSpace.related)
+        // The rule takes none of the layout.
+        .overlay(alignment: .bottom) {
             MacHairline()
-                .opacity(stuck ? 1 : 0)
+                .opacity(atTop && scrolled ? 1 : 0)
         }
         .background(Theme.surfaceElevated)
         .onGeometryChange(for: Bool.self) {
             $0.frame(in: .named(Self.space)).minY <= 0.5
         } action: {
-            stuck = $0
+            atTop = $0
         }
         .countsLayout(countsBody)
     }

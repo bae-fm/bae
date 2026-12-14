@@ -45,8 +45,6 @@ struct MacCoverPreview: View {
                             cornerRadius: nil,
                             turn: .focused
                         )
-                        .frame(maxWidth: .infinity)
-                        .frame(height: Self.stageHeight)
                         .clipShape(
                             RoundedRectangle(cornerRadius: ThemeRadius.artwork)
                         )
@@ -60,14 +58,20 @@ struct MacCoverPreview: View {
                     .focusEffectDisabled()
                     .focused(previewFocused)
                     .disabled(isSaving)
-                    Text(verbatim: picture.label)
-                        .themeText(.heading)
-                        .multilineTextAlignment(.center)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(verbatim: picture.sourceLabel)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
+                    // The button is as large as its picture, in the middle
+                    // of the stage.
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Self.stageHeight)
+                    VStack(spacing: 0) {
+                        Text(verbatim: picture.label)
+                            .themeText(.heading)
+                            .multilineTextAlignment(.center)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: picture.sourceLabel)
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                     HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
                         stepButton(
                             "chevron.backward",
@@ -85,7 +89,6 @@ struct MacCoverPreview: View {
                     }
                     .buttonStyle(.accentPlain)
                     .disabled(neighbors == nil || isSaving)
-                    .padding(.bottom, ThemeSpace.related)
                     MacButton("Use as cover", kind: .primary, action: onUse)
                         .keyboardShortcut(.defaultAction)
                         .disabled(!canUse || isSaving)
