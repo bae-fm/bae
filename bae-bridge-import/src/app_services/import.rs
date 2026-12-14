@@ -1,10 +1,10 @@
-//! The import surface of [`AppServices`]: identification triggers, the import
+//! The import surface of [`ImportServices`]: identification triggers, the import
 //! event bus, and the list and per-candidate subscriptions.
 
-use super::*;
+use super::ImportServices;
 use bae_import::ImportCandidateHead;
 
-impl AppServices {
+impl ImportServices {
     delegate_async!(import, import_candidate_source_folders => candidate_source_folders(key: &bae_import::CandidateKey) -> Result<Vec<std::path::PathBuf>, bae_import::ImportError>);
     delegate_async!(import, import_combine_candidates => combine_candidates(keys: Vec<bae_import::CandidateKey>) -> Result<bae_import::CandidateKey, bae_import::ImportError>);
     delegate_async!(import, import_combine_folder => combine_folder(folder: bae_import::FolderReleaseDecisionKey) -> Result<bae_import::CandidateKey, bae_import::ImportError>);
@@ -13,11 +13,6 @@ impl AppServices {
     delegate_async!(import, import_cancel => cancel_import(candidate_key: &bae_import::CandidateKey) -> Result<(), bae_import::ImportError>);
     delegate_sync!(import, import_cancel_all_in_background => cancel_all_imports_in_background() -> ());
     delegate_async!(import, import_remove_watched_folder => remove_watched_folder(path: std::path::PathBuf) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_scan_watched_folders => scan_watched_folders() -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_watched_folders => watched_folders() -> Result<Vec<bae_import::WatchedFolder>, bae_import::ImportError>);
-    delegate_sync!(#[cfg(any(test, feature = "test-utils"))] import, import_emit_event_for_test => emit_event_for_test(event: bae_import::ImportEvent) -> ());
-    delegate_async!(import, import_holds_candidate => holds_candidate(key: &bae_import::CandidateKey) -> Result<bool, bae_import::ImportError>);
-    delegate_async!(import, import_read_watched_folders => read_watched_folders() -> Result<Vec<bae_import::WatchedFolderScanStatus>, bae_import::ImportError>);
     delegate_async!(import, import_set_candidate_skipped => set_candidate_skipped(candidate_key: bae_import::CandidateKey, skipped: bool) -> Result<(), bae_import::ImportError>);
     delegate_async!(import, import_search_with_status => search_with_status(query: bae_catalogs::SearchQuery, source: bae_catalogs::catalog::LookupCatalog) -> Result<bae_import::GroupedSearchResults, bae_import::ImportError>);
     delegate_async!(import, import_retry_candidate_search => retry_candidate_search(candidate_key: bae_import::CandidateKey) -> Result<(), bae_import::ImportError>);
@@ -103,29 +98,6 @@ impl AppServices {
     /// Take every candidate off the identification queue.
     pub async fn cancel_all_identification(&self) -> Result<(), bae_import::ImportError> {
         self.library.identification().cancel_all().await
-    }
-
-    /// Claim a candidate the way committing an import does, for a test with
-    /// no worker behind it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn claim_candidate_for_import_for_test(
-        &self,
-        candidate_key: &bae_import::CandidateKey,
-        import_id: &str,
-    ) {
-        self.library.import().claim_candidate_for_import_for_test(candidate_key, import_id).await;
-    }
-
-    /// Move an import's claim the way the worker's steps do, for a test with
-    /// no worker behind it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn move_candidate_import_for_test(
-        &self,
-        candidate_key: &bae_import::CandidateKey,
-        import_id: &str,
-        step: bae_import::ImportStep,
-    ) {
-        self.library.import().move_candidate_import_for_test(candidate_key, import_id, step).await;
     }
 
     /// Each running import's percent, by candidate key, as its import last
@@ -269,7 +241,7 @@ impl AppServices {
 macro_rules! import_candidate_parts {
     ($($(#[$doc:meta])* $subscribe:ident => $read:ident, $handle:ident;)+) => {
         #[cfg(desktop)]
-        impl AppServices {$(
+        impl ImportServices {$(
             $(#[$doc])*
             pub fn $subscribe(&self) -> crate::live_reads::$read {
                 self.import_candidate_part_read(self.library.import().$handle(None))
@@ -316,7 +288,7 @@ import_candidate_parts! {
 }
 
 #[cfg(desktop)]
-impl AppServices {
+impl ImportServices {
     /// Return a live read of the covers that the cover picker shows for the
     /// import candidate this subscription names, updated as they change. To
     /// show another candidate, set it on the same read. The read delivers

@@ -17,11 +17,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
-import uniffi.bae_bridge.BridgePictureTurn
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgePictureTurn
 import java.io.ByteArrayInputStream
 import kotlin.coroutines.cancellation.CancellationException
 

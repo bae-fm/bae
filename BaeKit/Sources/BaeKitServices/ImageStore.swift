@@ -824,10 +824,11 @@ extension ImageStore {
         ) -> @Sendable (BridgeRemoteImageSet, UInt32) async throws -> Data? {
             {
                 guard
-                    let bytes = try await handle.fetchRemoteImageBytes(
-                        image: $0,
-                        pixels: $1
-                    )
+                    let bytes = try await handle.import()
+                        .fetchRemoteImageBytes(
+                            image: $0,
+                            pixels: $1
+                        )
                 else {
                     return nil
                 }
@@ -846,11 +847,12 @@ extension ImageStore {
         {
             {
                 Data(
-                    try await handle.picture(
-                        source: $0,
-                        pixels: $1,
-                        turn: $2
-                    )
+                    try await handle.import()
+                        .picture(
+                            source: $0,
+                            pixels: $1,
+                            turn: $2
+                        )
                 )
             }
         }

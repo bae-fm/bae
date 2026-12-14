@@ -36,14 +36,8 @@ mod cloud_operations;
 #[cfg(desktop)]
 mod desktop;
 mod fast_values;
-#[cfg(desktop)]
-mod import_list;
-#[cfg(desktop)]
-mod import_projection;
 mod live;
 mod memory;
-#[cfg(desktop)]
-mod release_grouping;
 pub(crate) mod root;
 mod subscriptions;
 mod sync_status;
@@ -243,6 +237,11 @@ fn end(ending: Ending, closing: impl std::future::Future<Output = Closing>) -> O
 #[cfg(desktop)]
 #[uniffi::export]
 impl AppHandle {
+    /// The calls Mac import makes on the open library.
+    pub fn import(&self) -> std::sync::Arc<bae_bridge_import::BridgeImport> {
+        bae_bridge_import::BridgeImport::new(self.library.clone(), self.runtime.clone())
+    }
+
     /// The calls a release editor makes on the open library.
     pub fn editing(&self) -> std::sync::Arc<bae_bridge_editing::BridgeEditing> {
         bae_bridge_editing::BridgeEditing::new(self.library.clone(), self.runtime.clone())

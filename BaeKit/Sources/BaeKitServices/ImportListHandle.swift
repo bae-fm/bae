@@ -19,18 +19,6 @@ import Foundation
         }
     }
 
-    extension BridgeListRows {
-        /// The items of an import list's window.
-        fileprivate var importItems: [BridgeImportListItem] {
-            guard case .import(let items) = self else {
-                preconditionFailure(
-                    "the import list delivered rows of another list"
-                )
-            }
-            return items
-        }
-    }
-
     /// The import list: its view and count as the generic list reads them
     /// under a request, the reads of what surrounds the list, and the reads
     /// that answer what a view or a fold changes. Each call that reads rows
@@ -103,11 +91,7 @@ import Foundation
         public init(list: ImportList) {
             self.init(
                 queries: { request in
-                    BridgeListQueries(
-                        importList: list,
-                        request: request,
-                        rows: { $0.importItems }
-                    )
+                    BridgeListQueries(importList: list, request: request)
                 },
                 summary: { PulledValues(list.subscribeSummary()) },
                 filterEntries: {

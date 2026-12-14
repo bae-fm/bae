@@ -308,28 +308,6 @@ fn enqueue_export_missing_release_does_not_panic() {
     ));
 }
 
-/// The text pools the search head carries cross for the search form's
-/// autocomplete; a head with none crosses with none.
-#[cfg(desktop)]
-#[test]
-fn a_search_head_s_signals_cross_with_it() {
-    let head = |signals: Option<bae_identify::signals::TextSignal>| {
-        crate::types::BridgeSearchHead::from_core(bae_import::SearchHead { typed: None, signals })
-    };
-    let crossed = head(Some(bae_identify::signals::TextSignal::Settled {
-        catalogs: vec!["CAT-1".to_string()],
-        free_text: vec!["Album Title".to_string()],
-    }))
-    .signals
-    .expect("the head's signals cross with it");
-    let crate::types::BridgeTextSignal::Settled { catalogs, free_text } = crossed.text else {
-        panic!("a settled text signal crosses as settled, got {:?}", crossed.text);
-    };
-    assert_eq!(free_text, vec!["Album Title".to_string()]);
-    assert_eq!(catalogs, vec!["CAT-1".to_string()]);
-    assert!(head(None).signals.is_none(), "a head with no signals carries none");
-}
-
 #[test]
 fn upload_progress_keeps_the_counts_and_their_phase() {
     let value = bae_bridge_shared::BridgeUploadProgress::from_core(bae_records::UploadProgress {
@@ -528,35 +506,6 @@ fn a_providers_wait_crosses_with_a_countdown_to_when_sync_resumes() {
             }),
         })
     );
-}
-
-/// One candidate's runtime pulled end to end: a key with nothing stored reads
-/// as idle, and cancelling ends the pulls.
-#[cfg(desktop)]
-mod candidate_runtime {
-    use super::*;
-
-    #[test]
-    fn a_key_with_nothing_stored_reads_idle_and_cancelling_ends_the_pulls() {
-        let handle = fresh_bridge_handle();
-        let key = b"/watch/Album Title".to_vec();
-        let watching = handle.handle().subscribe_candidate_runtime(key.clone());
-        let idle = pull_until(handle.handle(), || watching.clone().next(), |_| true);
-        assert!(matches!(
-            idle.identify_state,
-            crate::types::BridgeShownIdentifyState::State {
-                state: crate::types::BridgeIdentifyState::Idle
-            }
-        ));
-
-        // Cancelling ends the pulls: a pull after it answers that it was
-        // cancelled.
-        handle.handle().runtime.block_on(watching.clone().cancel()).unwrap();
-        assert!(matches!(
-            handle.handle().runtime.block_on(watching.clone().next()),
-            Err(bae_bridge_shared::BridgeError::Cancelled)
-        ));
-    }
 }
 
 /// Dropping a handle with its library syncing closes the library before the

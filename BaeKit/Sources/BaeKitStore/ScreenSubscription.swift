@@ -325,6 +325,8 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension CoverGallerySubscription: PulledSubscription {}
     extension FolderImagesSubscription: PulledSubscription {}
 
+    extension ImportListViewSubscription: PulledSubscription {}
+    extension ImportListCountSubscription: PulledSubscription {}
     extension ImportSummarySubscription: PulledSubscription {}
     extension ImportFilterEntriesSubscription: PulledSubscription {}
     extension ImportSelectionSubscription: PulledSubscription {}

@@ -31,8 +31,6 @@ pub enum BridgeFastValue {
     /// The share of a transfer line's batch bytes done, from 0 to 1; keyed
     /// by the Activity line, under the key `BridgeActivityLine` gives it.
     BatchShare { fraction: f64 },
-    /// How far through its step a running import is; keyed by candidate.
-    ImportPercent { percent: u32 },
     /// How far an open of a library has come; a stream's one key, `""`,
     /// while the open runs a step.
     OpenProgress { progress: super::BridgeOpenProgress },
@@ -48,8 +46,4 @@ pub enum BridgeFastValue {
     /// The step a library's close or removal runs; a stream's one key, `""`,
     /// while it runs one.
     ClosingStep { progress: super::BridgeClosingProgress },
-    /// How far a bulk action over an import list's selection has got; a
-    /// stream's one key, `""`, while the action runs.
-    #[cfg(desktop)]
-    SelectionActionProgress { progress: super::BridgeSelectionActionProgress },
 }

@@ -541,7 +541,7 @@ extension ImportListSlot {
             narrowed: BridgeNarrowedCount? = nil
         ) -> ImportListSlot {
             let tab = uiStore.importCandidateTab
-            let extra = BridgeListCountExtra.import(
+            let extra = LibraryListCount.Extra.importing(
                 narrowed: narrowed,
                 tabs: tabCounts
             )
@@ -560,7 +560,7 @@ extension ImportListSlot {
                 queries: handle.queries(slot.asked),
                 onError: { _ in }
             )
-            list.preloadRows(rows: items, extra: .library(extra))
+            list.preloadRows(rows: items, extra: extra)
             slot.current = ShownImportList(
                 handle: handle,
                 list: list,
@@ -667,19 +667,19 @@ extension PaginatedList<BridgeImportListItem> {
 
     /// What core sends with the import list's count beside its rows: how
     /// many rows the filters keep, and how many rows each tab holds. The
-    /// value is `nil` until core delivers the count. Core sends an import
-    /// list's count with the import kind of extra only, so any other kind
-    /// stops the app.
+    /// value is `nil` until core delivers the count. An import list's reads
+    /// deliver the import list's count only, so any other count stops the
+    /// app.
     fileprivate var importCount:
         (narrowed: BridgeNarrowedCount?, tabs: BridgeTriageTabCounts)?
     {
         guard let count else { return nil }
-        guard case .import(let narrowed, let tabs)? = count.extra else {
+        guard case .importing(let importCount) = count else {
             preconditionFailure(
-                "the import list's count carried \(count)"
+                "the import list's count was \(count)"
             )
         }
-        return (narrowed, tabs)
+        return (importCount.narrowed, importCount.tabs)
     }
 }
 

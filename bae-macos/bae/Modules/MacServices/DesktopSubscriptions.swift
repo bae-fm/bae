@@ -24,42 +24,42 @@ extension ImportCandidateQueries {
     /// The queries over `appHandle`'s subscriptions.
     init(appHandle: AppHandle) {
         head = Self.query(
-            appHandle.subscribeImportCandidateHead,
+            appHandle.import().subscribeImportCandidateHead,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         summary = Self.query(
-            appHandle.subscribeImportCandidateSummary,
+            appHandle.import().subscribeImportCandidateSummary,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         albumArtists = Self.query(
-            appHandle.subscribeImportCandidateAlbumArtists,
+            appHandle.import().subscribeImportCandidateAlbumArtists,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         tracks = Self.query(
-            appHandle.subscribeImportCandidateTracks,
+            appHandle.import().subscribeImportCandidateTracks,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         files = Self.query(
-            appHandle.subscribeImportCandidateFiles,
+            appHandle.import().subscribeImportCandidateFiles,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         images = Self.query(
-            appHandle.subscribeImportCandidateImages,
+            appHandle.import().subscribeImportCandidateImages,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         filedAlbum = Self.query(
-            appHandle.subscribeImportCandidateFiledAlbum,
+            appHandle.import().subscribeImportCandidateFiledAlbum,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         leftOut = Self.query(
-            appHandle.subscribeImportCandidateLeftOut,
+            appHandle.import().subscribeImportCandidateLeftOut,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
@@ -325,17 +325,17 @@ extension InvalidCandidateQueries {
     /// The queries over `appHandle`'s subscriptions.
     init(appHandle: AppHandle) {
         head = ImportCandidateQueries.query(
-            appHandle.subscribeInvalidCandidateHead,
+            appHandle.import().subscribeInvalidCandidateHead,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         images = ImportCandidateQueries.query(
-            appHandle.subscribeInvalidCandidateImages,
+            appHandle.import().subscribeInvalidCandidateImages,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         files = ImportCandidateQueries.query(
-            appHandle.subscribeInvalidCandidateFiles,
+            appHandle.import().subscribeInvalidCandidateFiles,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
@@ -546,7 +546,7 @@ public final class DesktopSubscriptions {
             importStore: importStore,
             uiStore: uiStore
         )
-        let list = appHandle.importList()
+        let list = appHandle.import().importList()
         let importSelection = ImportSelection(
             operations: .live(list: list, bugReporter: bugReporter),
             onError: { [uiStore] in uiStore.showError($0) }
@@ -651,7 +651,7 @@ public final class DesktopSubscriptions {
     public func start() {
         precondition(folderScans == nil)
         startFeeds()
-        let scans = appHandle.subscribeFolderScans()
+        let scans = appHandle.import().subscribeFolderScans()
         importStore.setRaisedScanAlerts = { raised in
             try scans.setRaised(raised: raised)
         }
@@ -663,7 +663,7 @@ public final class DesktopSubscriptions {
             onError: { [uiStore] error in uiStore.showError(error) }
         )
         scanningFolders = ScreenSubscription(
-            appHandle.subscribeScanningFolders(),
+            appHandle.import().subscribeScanningFolders(),
             onValue: { [importStore] folders in
                 importStore.applyScanningFolders(folders)
             },
@@ -677,7 +677,7 @@ public final class DesktopSubscriptions {
             onError: { [uiStore] error in uiStore.showError(error) }
         )
         importCounts = ScreenSubscription(
-            appHandle.subscribeImportCounts(),
+            appHandle.import().subscribeImportCounts(),
             onValue: { [importStore] counts in
                 importStore.applyImportCounts(counts)
             },

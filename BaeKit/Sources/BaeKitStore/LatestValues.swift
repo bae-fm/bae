@@ -50,6 +50,16 @@ extension TransfersFastValueStream: FastStream {
     }
 }
 
+#if os(macOS)
+    extension ImportFastValueStream: FastStream {
+        public static func keyed(
+            _ changes: [BridgeImportFastValueChange]
+        ) -> [(key: Data, value: BridgeImportFastValue?)] {
+            changes.map { (key: $0.key, value: $0.value) }
+        }
+    }
+#endif
+
 /// The values of each key of one fast stream, handed to the native views
 /// that draw a key. Until it is fed it holds nothing, and a shot's holds
 /// fixed values that nothing feeds. It keeps each key's latest value, so a
@@ -489,33 +499,35 @@ extension LatestStream where Value == UInt8 {
     #endif
 }
 
-extension LatestStream where Value == UInt32 {
-    /// How far through its step each running import is, by candidate key;
-    /// a shot's holds `values` and nothing feeds it.
-    public static func importPercents(holding values: [Data: Value] = [:])
-        -> LatestStream
-    {
-        LatestStream(holding: values) {
-            (value: BridgeFastValue) in
-            if case .importPercent(let percent) = value {
-                percent
-            }
-            else {
-                nil
+#if os(macOS)
+    extension LatestStream where Value == UInt32 {
+        /// How far through its step each running import is, by candidate key;
+        /// a shot's holds `values` and nothing feeds it.
+        public static func importPercents(holding values: [Data: Value] = [:])
+            -> LatestStream
+        {
+            LatestStream(holding: values) {
+                (value: BridgeImportFastValue) in
+                if case .importPercent(let percent) = value {
+                    percent
+                }
+                else {
+                    nil
+                }
             }
         }
-    }
 
-    #if os(macOS)
         /// Fill from core.
         public func feed(
             from appHandle: AppHandle,
             bugReporter: any BridgeBugReporter
         ) -> LatestFeed {
-            fed(bugReporter: bugReporter) { appHandle.feedImportPercents() }
+            fed(bugReporter: bugReporter) {
+                appHandle.import().feedImportPercents()
+            }
         }
-    #endif
-}
+    }
+#endif
 
 #if os(macOS)
     extension LatestStream where Value == BridgeSelectionActionProgress {
@@ -525,7 +537,7 @@ extension LatestStream where Value == UInt32 {
             -> LatestStream
         {
             LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-                (value: BridgeFastValue) in
+                (value: BridgeImportFastValue) in
                 if case .selectionActionProgress(let progress) = value {
                     progress
                 }

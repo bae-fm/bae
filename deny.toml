@@ -108,13 +108,14 @@ deny = [
     { crate = "bae-cast", wrappers = ["bae-app-base"], reason = "Only bae-app-base starts the casting interface" },
     { crate = "bae-bridge-albums", wrappers = ["bae-bridge"], reason = "bae-bridge gives the apps access to the albums interface" },
     { crate = "bae-bridge-editing", wrappers = ["bae-bridge"], reason = "the apps reach release editing through bae-bridge" },
+    { crate = "bae-bridge-import", wrappers = ["bae-bridge"], reason = "the apps reach Mac import through bae-bridge" },
     { crate = "bae-bridge-people", wrappers = ["bae-bridge"], reason = "bae-bridge gives the apps access to the people interface" },
     { crate = "bae-bridge-playback", wrappers = ["bae-bridge"], reason = "the apps reach playback through bae-bridge" },
     { crate = "bae-bridge-playlists", wrappers = ["bae-bridge"], reason = "the apps reach playlists through bae-bridge" },
     { crate = "bae-bridge-search", wrappers = ["bae-bridge"], reason = "the apps reach library search through bae-bridge" },
     { crate = "bae-bridge-settings", wrappers = ["bae-bridge"], reason = "the apps reach the settings through bae-bridge" },
     { crate = "bae-bridge-transfers", wrappers = ["bae-bridge"], reason = "bae-bridge gives the apps access to the transfers interface" },
-    { crate = "bae-bridge-shared", wrappers = ["bae-bridge", "bae-bridge-albums", "bae-bridge-editing", "bae-bridge-people", "bae-bridge-playback", "bae-bridge-playlists", "bae-bridge-search", "bae-bridge-settings", "bae-bridge-transfers"], reason = "bae-bridge-shared is the apps' interface's own code; only the bridge's crates use it" },
+    { crate = "bae-bridge-shared", wrappers = ["bae-bridge", "bae-bridge-albums", "bae-bridge-editing", "bae-bridge-import", "bae-bridge-people", "bae-bridge-playback", "bae-bridge-playlists", "bae-bridge-search", "bae-bridge-settings", "bae-bridge-transfers"], reason = "bae-bridge-shared is the apps' interface's own code; only the bridge's crates use it" },
 ]
 
 [sources]

@@ -75,15 +75,9 @@ final class MutableImportList: @unchecked Sendable {
         return LibraryListCount(
             rows: rows,
             items: rows,
-            extra: .library(
-                .import(
-                    narrowed: nil,
-                    tabs: BridgeTriageTabCounts(
-                        pending: 0,
-                        done: 0,
-                        skipped: 0
-                    )
-                )
+            extra: .importing(
+                narrowed: nil,
+                tabs: BridgeTriageTabCounts(pending: 0, done: 0, skipped: 0)
             )
         )
     }

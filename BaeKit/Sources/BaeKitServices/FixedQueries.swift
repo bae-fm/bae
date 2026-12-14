@@ -291,7 +291,7 @@ import BaeKitStore
             public static func fixed(
                 items: [BridgeImportListItem],
                 tab: BridgeTriageTab,
-                extra: BridgeListCountExtra = .import(
+                extra: LibraryListCount.Extra = .importing(
                     narrowed: nil,
                     tabs: BridgeTriageTabCounts(pending: 0, done: 0, skipped: 0)
                 )
@@ -300,7 +300,7 @@ import BaeKitStore
                     .fixed(
                         items,
                         answers: UnansweredCount(),
-                        extra: .library(extra)
+                        extra: extra
                     )
                 return ImportListHandle(
                     queries: { _ in queries },

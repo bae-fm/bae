@@ -9,3 +9,13 @@ pub struct BridgeCoverChoice {
     pub selection: BridgeCoverSelection,
     pub image: BridgeCoverImageSource,
 }
+
+/// A cover a catalog offers, with what a picker says of it.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeRemoteCover {
+    pub cover_choice: BridgeCoverChoice,
+    /// The service that serves the image ("Cover Art Archive", "Discogs"), a
+    /// proper noun.
+    pub source_name: String,
+    pub label: BridgeCoverLabel,
+}

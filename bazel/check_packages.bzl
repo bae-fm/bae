@@ -51,6 +51,7 @@ PACKAGES = {
     "bae-bridge": ["any", "bazel", "cargo", "py", "rs", "sh", "toml"],
     "bae-bridge-albums": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-editing": ["any", "bazel", "cargo", "rs", "toml"],
+    "bae-bridge-import": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-people": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-playback": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-playlists": ["any", "bazel", "cargo", "rs", "toml"],

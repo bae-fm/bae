@@ -32,13 +32,3 @@ impl AppHandle {
         crate::screens::activity_bars(self.runtime.clone(), self.run_feed())
     }
 }
-
-#[cfg(desktop)]
-#[uniffi::export]
-impl AppHandle {
-    /// Write how far through its step each running import is into a stream
-    /// by candidate key.
-    pub fn feed_import_percents(&self) -> Arc<FastValueStream> {
-        crate::screens::import_percents(self.runtime.clone(), self.run_feed())
-    }
-}

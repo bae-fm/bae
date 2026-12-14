@@ -1,9 +1,9 @@
-//! Acting on the import list's selection on [`AppServices`]. The surface
+//! Acting on the import list's selection on [`ImportServices`]. The surface
 //! keeps the selected keys, a read of the list it shows
-//! ([`AppServices::import_list_selected`]) gives the selected rows it shows,
+//! ([`ImportServices::import_list_selected`]) gives the selected rows it shows,
 //! and the caller hands those rows here, in the order the list shows them.
 
-use super::*;
+use super::ImportServices;
 use bae_import::selection::SelectedRows;
 use bae_import::triage::CandidateAction;
 use bae_import::ImportError;
@@ -16,7 +16,7 @@ pub struct SelectionActionFailure {
     pub error: ImportError,
 }
 
-impl AppServices {
+impl ImportServices {
     /// The folders of every selected candidate, for a surface to show where
     /// they are.
     pub async fn import_selection_source_folders(

@@ -45,12 +45,22 @@ public enum LibraryListCount: Sendable, Equatable {
     case transfers(BridgeTransfersListCount)
     /// The upcoming tracks' count, each row one track.
     case upcoming(UInt64)
+    #if os(macOS)
+        case importing(BridgeImportListCount)
+    #endif
 
     /// What a count carries beside its numbers, for a fixed list.
     public enum Extra: Sendable, Equatable {
         case library(BridgeListCountExtra)
         case albums(BridgeAlbumsListCountExtra)
         case transfers(BridgeTransfersListCountExtra)
+        #if os(macOS)
+            /// The import list counts no items apart from its rows.
+            case importing(
+                narrowed: BridgeNarrowedCount?,
+                tabs: BridgeTriageTabCounts
+            )
+        #endif
     }
 
     public init(rows: UInt64, items: UInt64, extra: Extra) {
@@ -71,6 +81,16 @@ public enum LibraryListCount: Sendable, Equatable {
                     extra: extra
                 )
             )
+        #if os(macOS)
+            case .importing(let narrowed, let tabs):
+                self = .importing(
+                    BridgeImportListCount(
+                        rows: rows,
+                        narrowed: narrowed,
+                        tabs: tabs
+                    )
+                )
+        #endif
         }
     }
 
@@ -80,6 +100,9 @@ public enum LibraryListCount: Sendable, Equatable {
         case .albums(let count): count.rows
         case .transfers(let count): count.rows
         case .upcoming(let tracks): tracks
+        #if os(macOS)
+            case .importing(let count): count.rows
+        #endif
         }
     }
 
@@ -89,11 +112,14 @@ public enum LibraryListCount: Sendable, Equatable {
         case .albums(let count): count.items
         case .transfers(let count): count.items
         case .upcoming(let tracks): tracks
+        #if os(macOS)
+            case .importing(let count): count.rows
+        #endif
         }
     }
 
-    /// What the count of a list the handle reads carries; nil for an album
-    /// or browse list's count.
+    /// What the count of a list the handle reads carries; nil for any other
+    /// list's count.
     public var extra: BridgeListCountExtra? {
         guard case .library(let count) = self else { return nil }
         return count.extra
@@ -138,36 +164,6 @@ public struct BridgeListQueries<Row: Sendable>: Sendable {
     }
 }
 
-/// The two list calls, which `AppHandle` and, on the desktop, the import
-/// list both make.
-protocol ListCalls: Sendable {
-    func subscribeListView(first: UInt64, last: UInt64) throws
-        -> ListViewSubscription
-    func subscribeListCount() throws -> ListCountSubscription
-}
-
-extension AppHandleProtocol {
-    /// The calls of `list`, as `ListCalls` makes them.
-    func calls(of list: BridgeList) -> any ListCalls {
-        AppHandleListCalls(handle: self, list: list)
-    }
-}
-
-private struct AppHandleListCalls: ListCalls {
-    let handle: any AppHandleProtocol
-    let list: BridgeList
-
-    func subscribeListView(first: UInt64, last: UInt64) throws
-        -> ListViewSubscription
-    {
-        try handle.subscribeListView(list: list, first: first, last: last)
-    }
-
-    func subscribeListCount() throws -> ListCountSubscription {
-        try handle.subscribeListCount(list: list)
-    }
-}
-
 extension BridgeListQueries {
     /// The reads of `list` through `handle`, taking its rows out of the
     /// variant of `BridgeListRows` they come in.
@@ -181,26 +177,14 @@ extension BridgeListQueries {
         rows: @escaping @Sendable (BridgeListRows) -> [Row]
     ) {
         self.init(
-            calls: handle.calls(of: list),
-            sections: sections,
-            rows: rows
-        )
-    }
-
-    fileprivate init(
-        calls: any ListCalls,
-        sections: (
-            @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
-        )?,
-        rows: @escaping @Sendable (BridgeListRows) -> [Row]
-    ) {
-        self.init(
-            subscribeView: { try calls.subscribeListView(first: $0, last: $1) },
+            subscribeView: {
+                try handle.subscribeListView(list: list, first: $0, last: $1)
+            },
             setVisible: { $0.setVisible(first: $1, last: $2) },
             start: { $0.start },
             rows: { rows($0.rows) },
             count: {
-                PulledValues(try calls.subscribeListCount()) {
+                PulledValues(try handle.subscribeListCount(list: list)) {
                     LibraryListCount.library($0)
                 }
             },
@@ -240,37 +224,30 @@ extension BridgeListQueries {
 }
 
 #if os(macOS)
-    /// The calls of the import list under `request`.
-    private struct ImportListCalls: ListCalls {
-        let list: ImportList
-        let request: BridgeImportListRequest
-
-        func subscribeListView(first: UInt64, last: UInt64) throws
-            -> ListViewSubscription
-        {
-            try list.subscribeListView(
-                request: request,
-                first: first,
-                last: last
-            )
-        }
-
-        func subscribeListCount() throws -> ListCountSubscription {
-            try list.subscribeListCount(request: request)
-        }
-    }
-
-    extension BridgeListQueries {
+    extension BridgeListQueries where Row == BridgeImportListItem {
         /// The reads of the import list `list` under `request`.
         public init(
             importList list: ImportList,
-            request: BridgeImportListRequest,
-            rows: @escaping @Sendable (BridgeListRows) -> [Row]
+            request: BridgeImportListRequest
         ) {
             self.init(
-                calls: ImportListCalls(list: list, request: request),
-                sections: nil,
-                rows: rows
+                subscribeView: {
+                    try list.subscribeListView(
+                        request: request,
+                        first: $0,
+                        last: $1
+                    )
+                },
+                setVisible: { $0.setVisible(first: $1, last: $2) },
+                start: { $0.start },
+                rows: { $0.rows },
+                count: {
+                    PulledValues(
+                        try list.subscribeListCount(request: request)
+                    ) {
+                        LibraryListCount.importing($0)
+                    }
+                }
             )
         }
     }

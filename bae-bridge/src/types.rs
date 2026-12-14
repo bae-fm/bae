@@ -26,18 +26,10 @@ uniffi::use_remote_type!(bae_bridge_shared::Url);
 uniffi::use_remote_type!(bae_bridge_settings::BridgeSavePreset);
 
 mod configuration;
-#[cfg(desktop)]
-mod conversion;
-#[cfg(desktop)]
-mod cover;
-mod cover_image;
 mod events_and_transfers;
 mod generated;
-#[cfg(desktop)]
-mod import;
 mod library_playback;
 mod live_results;
-mod picture;
 mod picture_tiles;
 mod pressing;
 mod storage;
@@ -45,16 +37,10 @@ mod sync_activity;
 mod track_choice;
 
 pub use configuration::*;
-#[cfg(desktop)]
-pub use cover::*;
-pub use cover_image::*;
 pub use events_and_transfers::*;
 pub use generated::*;
-#[cfg(desktop)]
-pub use import::*;
 pub use library_playback::*;
 pub use live_results::*;
-pub use picture::*;
 pub use picture_tiles::*;
 pub use pressing::*;
 pub use storage::*;

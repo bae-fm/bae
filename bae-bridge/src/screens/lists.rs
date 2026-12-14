@@ -46,13 +46,6 @@ impl BridgeListRows {
             crate::lists::ListRows::History(rows) => BridgeListRows::History {
                 rows: rows.into_iter().map(crate::types::BridgeHistoryPlay::from_core).collect(),
             },
-            #[cfg(desktop)]
-            crate::lists::ListRows::Import(items) => BridgeListRows::Import {
-                items: items
-                    .into_iter()
-                    .map(crate::types::BridgeImportListItem::from_core)
-                    .collect(),
-            },
         }
     }
 }
@@ -68,14 +61,6 @@ impl BridgeListCountExtra {
                     .collect(),
                 shown: crate::types::BridgeHistoryShown::from_core(shown),
             },
-            #[cfg(desktop)]
-            ListCountExtra::Import { narrowed, tabs } => {
-                let bae_import::TriageTabCounts { pending, done, skipped } = tabs;
-                BridgeListCountExtra::Import {
-                    narrowed: narrowed.map(bae_bridge_shared::BridgeNarrowedCount::from_core),
-                    tabs: crate::types::BridgeTriageTabCounts { pending, done, skipped },
-                }
-            }
         }
     }
 }

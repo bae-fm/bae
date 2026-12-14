@@ -1,4 +1,4 @@
-//! Live reads of import and storage details.
+//! Live reads of the details of import candidates and invalid folders.
 
 use bae_bridge_shared::{detail_subscription, DetailValue};
 

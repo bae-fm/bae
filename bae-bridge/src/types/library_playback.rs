@@ -1,4 +1,3 @@
-use super::{BridgeCoverChoice, BridgeCoverLabel};
 use bae_bridge_shared::BridgeReplacedBy;
 
 /// The site whose mark a link to the catalog draws: the catalog's own where
@@ -98,13 +97,4 @@ pub fn bridge_audio_channels_key(channels: i64) -> Option<String> {
         2 => Some("core.audio.channels.stereo".to_string()),
         _ => None,
     }
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeRemoteCover {
-    pub cover_choice: BridgeCoverChoice,
-    /// The service that serves the image ("Cover Art Archive", "Discogs"), a
-    /// proper noun.
-    pub source_name: String,
-    pub label: BridgeCoverLabel,
 }

@@ -13,7 +13,7 @@ use std::sync::Arc;
 /// The app's services over a library whose providers are `provider`, and the
 /// import service under them.
 struct Library {
-    services: AppServices,
+    services: ImportServices,
     import: ImportServiceHandle,
     identification: bae_import::IdentificationHandle,
     db: bae_store::Store,
@@ -55,7 +55,7 @@ impl Library {
             .expect("the test library's services start");
         let import = open.import().clone();
         let identification = open.identification().clone();
-        let services = AppServices::new(open);
+        let services = ImportServices::new(open);
         let root = temp.create_folder("watched");
         Self { services, import, identification, db, provider, root, temp_folder: temp }
     }

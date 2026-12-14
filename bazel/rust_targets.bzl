@@ -37,6 +37,11 @@ RUST_TARGETS = {
         "bae-bridge-editing/build.rs": False,
         "bae-bridge-editing/src/lib.rs": False,
     },
+    "bae-bridge-import": {
+        "bae-bridge-import/build.rs": False,
+        "bae-bridge-import/src/lib.rs": False,
+        "bae-bridge-import/tests/integration/main.rs": True,
+    },
     "bae-bridge-people": {
         "bae-bridge-people/build.rs": False,
         "bae-bridge-people/src/lib.rs": False,

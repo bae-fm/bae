@@ -1,7 +1,7 @@
 package fm.bae.app.data
 
 import kotlinx.coroutines.CompletableDeferred
-import uniffi.bae_bridge.BridgePictureTurn
+import uniffi.bae_bridge_shared.BridgePictureTurn
 import kotlin.coroutines.cancellation.CancellationException
 
 /**

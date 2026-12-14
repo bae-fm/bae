@@ -8,7 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgePictureTurn
+import uniffi.bae_bridge_shared.BridgePictureTurn
 
 /** What the decode queue promises: the highest turn starts first, and no place is lost to a request that leaves. */
 class DecodeQueueTest {

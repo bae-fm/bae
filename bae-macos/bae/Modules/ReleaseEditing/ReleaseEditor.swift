@@ -155,10 +155,11 @@ public final class ReleaseEditor: Observable {
                     .readReleaseDocument(releaseId: $0, fileId: $1)
             },
             refreshCandidateCovers: {
-                try await handle.refreshCandidateCovers(candidateKey: $0)
+                try await handle.import()
+                    .refreshCandidateCovers(candidateKey: $0)
             },
             refreshReleaseCovers: {
-                try await handle.refreshReleaseCovers(releaseId: $0)
+                try await handle.import().refreshReleaseCovers(releaseId: $0)
             },
             releaseGallery: {
                 KeyedDetailQuery(handle.albums().subscribeReleaseGallery())

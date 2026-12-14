@@ -9,6 +9,7 @@ extern crate bae_bridge_shared;
 // The static and shared libraries keep each component's exports.
 bae_bridge_albums::uniffi_reexport_scaffolding!();
 bae_bridge_editing::uniffi_reexport_scaffolding!();
+bae_bridge_import::uniffi_reexport_scaffolding!();
 bae_bridge_people::uniffi_reexport_scaffolding!();
 bae_bridge_playback::uniffi_reexport_scaffolding!();
 bae_bridge_playlists::uniffi_reexport_scaffolding!();
@@ -29,7 +30,6 @@ mod handle;
 mod host;
 mod init;
 pub mod lists;
-pub mod live_reads;
 mod oauth;
 pub mod reads;
 mod screens;

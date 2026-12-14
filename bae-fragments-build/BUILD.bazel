@@ -300,6 +300,7 @@ rust_test(
         "//bae-audio:files",
         "//bae-bridge-albums:files",
         "//bae-bridge-editing:files",
+        "//bae-bridge-import:files",
         "//bae-bridge-people:files",
         "//bae-bridge-playback:files",
         "//bae-bridge-playlists:files",

@@ -5,9 +5,8 @@
 
 use bae_bridge_shared::BridgeError;
 
-/// The import tab's list. Its view and count are the same live reads every
-/// list has (`subscribe_list_view` and `subscribe_list_count`), here taking
-/// the request the app shows; the list opens a separate live read for its
+/// The import tab's list. Its view and count (`subscribe_list_view` and
+/// `subscribe_list_count`) take the request the app shows; the list opens a separate live read for its
 /// summary, Found's filter entries and what the selected rows hold. The app
 /// keeps the view, the folded groups and the keys of the rows the person
 /// selected, and passes the request and the keys to each call that reads or
@@ -15,16 +14,16 @@ use bae_bridge_shared::BridgeError;
 /// request.
 #[derive(uniffi::Object)]
 pub struct ImportList {
-    services: crate::AppServices,
+    services: crate::ImportServices,
     runtime: bae_bridge_shared::OperationRuntime,
     /// Where the next bulk action reports how far it has got: the stream
     /// [`Self::selection_action_progress`] last handed out.
     selection_progress:
-        bae_bridge_shared::fast_value_stream::ProgressStream<crate::types::BridgeFastValue>,
+        bae_bridge_shared::fast_value_stream::ProgressStream<crate::types::BridgeImportFastValue>,
 }
 
 pub(crate) fn import_list(
-    services: crate::AppServices,
+    services: crate::ImportServices,
     runtime: bae_bridge_shared::OperationRuntime,
 ) -> std::sync::Arc<ImportList> {
     std::sync::Arc::new(ImportList {
@@ -43,8 +42,10 @@ impl ImportList {
     /// an action runs, and nothing once it ends. A stream handed out before
     /// it holds no later action's progress, and a cancelled one holds
     /// nothing from then on, a running action's included.
-    pub fn selection_action_progress(&self) -> std::sync::Arc<super::FastValueStream> {
-        super::FastValueStream::over(self.selection_progress.feed())
+    pub fn selection_action_progress(
+        &self,
+    ) -> std::sync::Arc<crate::screens::ImportFastValueStream> {
+        crate::screens::ImportFastValueStream::over(self.selection_progress.feed())
     }
 
     /// Read the list `request` shows through its view, which keeps one live
@@ -55,7 +56,7 @@ impl ImportList {
         request: crate::types::BridgeImportListRequest,
         first: u64,
         last: u64,
-    ) -> Result<std::sync::Arc<crate::ListViewSubscription>, BridgeError> {
+    ) -> Result<std::sync::Arc<crate::screens::ImportListViewSubscription>, BridgeError> {
         Ok(crate::screens::list_view(
             self.services.open_list_view(
                 self.services.import_list_reads(request.into_core()?),
@@ -70,7 +71,7 @@ impl ImportList {
     pub fn subscribe_list_count(
         &self,
         request: crate::types::BridgeImportListRequest,
-    ) -> Result<std::sync::Arc<crate::ListCountSubscription>, BridgeError> {
+    ) -> Result<std::sync::Arc<crate::screens::ImportListCountSubscription>, BridgeError> {
         Ok(crate::screens::list_count(
             self.services.import_list_count(request.into_core()?),
             self.runtime.clone(),
@@ -347,11 +348,13 @@ impl ImportList {
                         &self.selected(request, selected, Some(action.into_core())).await?,
                         action.into_core(),
                         |completed, total| {
-                            progress.set(crate::types::BridgeFastValue::SelectionActionProgress {
-                                progress: crate::types::BridgeSelectionActionProgress::new(
-                                    completed, total,
-                                ),
-                            });
+                            progress.set(
+                                crate::types::BridgeImportFastValue::SelectionActionProgress {
+                                    progress: crate::types::BridgeSelectionActionProgress::new(
+                                        completed, total,
+                                    ),
+                                },
+                            );
                         },
                     )
                     .await

@@ -3,7 +3,6 @@
 //! only way such values reach an app. Each function here builds a stream and
 //! the feed that writes it; the handle runs the feed as the library's work.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::AppServices;
@@ -57,35 +56,6 @@ fn write_activity_bar(
             writer.remove_and_fail(&key, BridgeError::database_query(error), count.as_ref())
         }
     }
-}
-
-#[cfg(desktop)]
-/// The stream [`AppHandle::feed_import_percents`](crate::AppHandle::feed_import_percents) hands out.
-pub(crate) fn import_percents(
-    runtime: OperationRuntime,
-    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
-) -> Arc<FastValueStream> {
-    FastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut percents = services.watch_import_percents();
-        async move {
-            loop {
-                let held: HashMap<Vec<u8>, BridgeFastValue> = percents
-                    .percents()
-                    .iter()
-                    .map(|(key, percent)| {
-                        (
-                            key.as_bytes().to_vec(),
-                            BridgeFastValue::ImportPercent { percent: *percent },
-                        )
-                    })
-                    .collect();
-                writer.reset(held);
-                if percents.changed().await.is_err() {
-                    return;
-                }
-            }
-        }
-    }))
 }
 
 #[cfg(test)]

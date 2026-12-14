@@ -1,20 +1,20 @@
-//! The import list's live reads on [`AppServices`], in the shapes every list
+//! The import list's live reads on [`ImportServices`], in the shapes every list
 //! uses: the reads a request opens (its window and a key's position) and its
 //! count, then the summary, Found's filter entries and the selection. Each read
 //! takes the request the surface shows, and ends when the library closes.
 
-use super::*;
+use super::ImportServices;
 use bae_import::ImportListRequest;
 use bae_store::live_query::LiveValues;
 
-impl AppServices {
+impl ImportServices {
     /// The reads the list `request` shows opens: its window, which sends the
     /// window's rows at once, again after each write the window reads, and
     /// again each time the view moves the window; the position of a key; and
     /// the key at a position.
     pub fn import_list_reads(&self, request: ImportListRequest) -> crate::lists::ListReads {
         let (for_position, for_key) = (request.clone(), request.clone());
-        super::list_reads::list_reads(
+        bae_bridge_shared::lists::reads::list_reads(
             self,
             move |services, window| services.subscribe_import_list_window(request.clone(), window),
             move |services, key| services.subscribe_import_list_position(for_position.clone(), key),
@@ -35,11 +35,7 @@ impl AppServices {
             self.library.import().subscribe_list_window(request, window),
             |_read, read: bae_import::ImportWindow| {
                 let (items, keys) = read.rows.into_iter().unzip();
-                Some(crate::lists::ListWindowValue {
-                    window: read.window,
-                    rows: crate::lists::ListRows::Import(items),
-                    keys,
-                })
+                Some(crate::lists::ListWindowValue { window: read.window, rows: items, keys })
             },
         )
     }
@@ -55,11 +51,8 @@ impl AppServices {
             self.library.import().subscribe_list_count(request).process(|count| {
                 Ok(crate::lists::ListCount {
                     rows: count.rows,
-                    items: count.rows,
-                    extra: crate::lists::ListCountExtra::Import {
-                        narrowed: count.narrowed,
-                        tabs: count.tabs,
-                    },
+                    narrowed: count.narrowed,
+                    tabs: count.tabs,
                 })
             }),
         )

@@ -74,6 +74,7 @@ pub use message::*;
 pub use open_error::*;
 pub use pending::*;
 pub use personal::*;
+pub use picture::*;
 pub use play_outcome::*;
 pub use playback_values::*;
 pub use pressing::*;

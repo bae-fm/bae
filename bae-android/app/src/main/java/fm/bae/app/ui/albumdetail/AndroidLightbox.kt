@@ -75,13 +75,13 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgePictureTurn
 import uniffi.bae_bridge_albums.BridgePictureName
 import uniffi.bae_bridge_albums.BridgeReleaseShown
 import uniffi.bae_bridge_shared.BridgeCoverImageType
 import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgePictureTurn
 import uniffi.bae_bridge_shared.bridgeCoverImageTypeKey
 
 private const val DISMISS_THRESHOLD_DP = 150f

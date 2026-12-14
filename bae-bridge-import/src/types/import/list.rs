@@ -174,6 +174,20 @@ pub struct BridgeImportQueueSummary {
     pub has_groups: bool,
 }
 
+/// How many of a tab's entries a narrowed list shows, of how many it has.
+/// Mirrors `bae_import::NarrowedCount`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeNarrowedCount {
+    pub shown: u32,
+    pub total: u32,
+}
+
+mirror_struct! {
+    BridgeNarrowedCount = bae_import::NarrowedCount,
+    from_core: pub(crate) fn,
+    fields: { shown, total },
+}
+
 /// How many entries each import tab holds. Mirrors
 /// `bae_import::TriageTabCounts`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]

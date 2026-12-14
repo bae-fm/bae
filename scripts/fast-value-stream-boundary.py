@@ -94,6 +94,7 @@ BRIDGE_ROOTS = (
     BRIDGE_ROOT,
     "bae-bridge-shared/src",
     "bae-bridge-editing/src",
+    "bae-bridge-import/src",
     "bae-bridge-people/src",
     "bae-bridge-playback/src",
     "bae-bridge-playlists/src",

@@ -1,9 +1,9 @@
 //! The import pane's commands: the import service's and the identification
 //! queue's own.
 
-use super::*;
+use super::ImportServices;
 
-impl AppServices {
+impl ImportServices {
     delegate_async!(import, pane_start_import => pane_start_import(candidate_key: &bae_import::CandidateKey) -> Result<bae_import::PaneOutcome, bae_import::ImportError>);
     delegate_async!(import, pane_select_release => pane_select_release(candidate_key: bae_import::CandidateKey, link: bae_identify::PressingLink, steps: bae_import::CatalogApplySteps) -> Result<bae_import::PaneOutcome, bae_import::ImportError>);
     delegate_async!(import, pane_read_file_tags => pane_read_file_tags(candidate_key: bae_import::CandidateKey) -> Result<bae_import::PaneOutcome, bae_import::ImportError>);

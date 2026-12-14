@@ -203,6 +203,7 @@ def async_exports(root: Path) -> set[str]:
             "bae-bridge",
             "bae-bridge-shared",
             "bae-bridge-editing",
+            "bae-bridge-import",
             "bae-bridge-people",
             "bae-bridge-playback",
             "bae-bridge-playlists",

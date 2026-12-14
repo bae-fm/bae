@@ -17,9 +17,6 @@ pub enum ListRows {
     SearchAlbums(Vec<bae_views::album_detail::AlbumSearchResult>),
     /// History's plays, newest first.
     History(Vec<bae_views::history::HistoryRow>),
-    /// The import list's items.
-    #[cfg(desktop)]
-    Import(Vec<bae_import::ImportListItem>),
 }
 
 /// One delivery of a list's count: how many rows it has, which sizes its
@@ -43,14 +40,6 @@ pub enum ListCountExtra {
     History {
         members: Vec<bae_views::history::HistoryMember>,
         shown: bae_views::history::HistoryShown,
-    },
-    /// The import list's count while filters narrow it: how many of its
-    /// tab's entries the filters keep. The variant also holds the count of
-    /// every tab.
-    #[cfg(desktop)]
-    Import {
-        narrowed: Option<bae_import::NarrowedCount>,
-        tabs: bae_import::TriageTabCounts,
     },
 }
 

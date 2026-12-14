@@ -8,7 +8,7 @@ use bae_util::test_files::TestFolder;
 
 /// The pane's values until one `accept` admits.
 async fn until(
-    pane: &bae_bridge::live_reads::LiveImportCandidate,
+    pane: &bae_bridge_import::live_reads::LiveImportCandidate,
     accept: impl Fn(&ImportCandidateHead) -> bool,
 ) -> ImportCandidateHead {
     tokio::time::timeout(HANG_GUARD, async {

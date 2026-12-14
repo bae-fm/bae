@@ -1,19 +1,72 @@
 //! The import list's selection through the bridge object the macOS app holds.
 
+use crate::screens::{BridgeImportListWindow, ImportListViewSubscription};
 use crate::types::{
     BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder, BridgeImportListRequest,
-    BridgeImportListView, BridgeListRows, BridgePendingFilter, BridgeSelectionSummary,
-    BridgeTriageTab,
+    BridgeImportListView, BridgePendingFilter, BridgeSelectionSummary, BridgeTriageTab,
 };
-use crate::BridgeListView;
+use crate::BridgeImport;
 use std::sync::Arc;
 
+/// The import object over a fresh library in its own temporary directory, on
+/// the runtime its calls run on. The fields drop in order: the object, then
+/// the library's close on the runtime, then the runtime and the directory.
+struct TestImport {
+    import: Arc<BridgeImport>,
+    library: bae_app_base::OpenLibrary,
+    runtime: tokio::runtime::Runtime,
+    root: bae_util::test_files::TestFolder,
+}
+
+impl TestImport {
+    fn fresh() -> Self {
+        let root = bae_util::test_files::TestFolder::new();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .thread_stack_size(16 * 1024 * 1024)
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        let app_dir = bae_app_dir::AppDir::under_home(root.path()).unwrap();
+        let sources = bae_app_base::test_libraries::TestSources::system();
+        let (_installation, handle) =
+            runtime.block_on(bae_store::test_fixtures::kept_store::blank_store_in(
+                bae_app_base::SCHEMA,
+                &app_dir.coven_app_dir(),
+                &sources,
+                |builder| builder,
+            ));
+        let library = runtime.block_on(async {
+            let library = bae_app_base::test_libraries::test_library_from_handle(
+                handle,
+                root.path(),
+                bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+                bae_util::http::Http::for_test(),
+                &sources,
+            )
+            .await;
+            bae_app_base::test_libraries::start_services(&library)
+                .await
+                .expect("the test library's services start")
+        });
+        let operations = bae_bridge_shared::OperationRuntime::new(
+            runtime.handle().clone(),
+            bae_diagnostics::Diagnostics::noop(),
+        );
+        let import = BridgeImport::new(library.clone(), operations);
+        Self { import, library, runtime, root }
+    }
+}
+
+impl Drop for TestImport {
+    fn drop(&mut self) {
+        self.runtime.block_on(self.library.close()).expect("the test library closes");
+    }
+}
+
 /// The candidate keys the view shows, top to bottom.
-fn rows(value: &BridgeListView) -> Vec<Vec<u8>> {
-    let BridgeListRows::Import { items, .. } = &value.rows else {
-        panic!("the import list's window holds the import list's rows");
-    };
-    items
+fn rows(value: &BridgeImportListWindow) -> Vec<Vec<u8>> {
+    value
+        .rows
         .iter()
         .filter_map(|item| match item {
             BridgeImportListItem::Candidate { row, .. } => Some(row.candidate_key.clone()),
@@ -24,10 +77,10 @@ fn rows(value: &BridgeListView) -> Vec<Vec<u8>> {
 
 /// The view's values until one `accept` admits.
 fn until(
-    handle: &crate::handle::AppHandle,
-    window: &Arc<crate::ListViewSubscription>,
-    accept: impl Fn(&BridgeListView) -> bool,
-) -> BridgeListView {
+    handle: &TestImport,
+    window: &Arc<ImportListViewSubscription>,
+    accept: impl Fn(&BridgeImportListWindow) -> bool,
+) -> BridgeImportListWindow {
     handle.runtime.block_on(async {
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
             loop {
@@ -44,7 +97,7 @@ fn until(
 
 /// The selection's values until one `accept` admits.
 fn until_selected(
-    handle: &crate::handle::AppHandle,
+    handle: &TestImport,
     selection: &Arc<crate::ImportSelectionSubscription>,
     accept: impl Fn(&BridgeSelectionSummary) -> bool,
 ) -> BridgeSelectionSummary {
@@ -67,25 +120,25 @@ fn until_selected(
 /// the keys the app selects next.
 #[test]
 fn separating_the_selection_selects_the_releases_it_returns() {
-    let handle = crate::handle::tests::fresh_bridge_handle();
+    let handle = TestImport::fresh();
     let fixture = bae_import::test_fixtures::flac_dir().join("01 Test Track 1.flac");
-    let music = handle.root().join("music");
+    let music = handle.root.join("music");
     for part in ["Part A", "Part B"] {
         let folder = music.join("Collection").join(part);
-        handle.root().copy_fixture(&fixture, folder.join("01.flac"));
+        handle.root.copy_fixture(&fixture, folder.join("01.flac"));
     }
-    let music = handle.root().canonicalize(&music);
+    let music = handle.root.canonicalize(&music);
     let parts: Vec<Vec<u8>> = ["Part A", "Part B"]
         .iter()
         .map(|part| coven::path_bytes(&music.join("Collection").join(part)))
         .collect();
-    handle.handle().runtime.block_on(async {
+    handle.runtime.block_on(async {
         // Nothing but the test acts on the candidates: a run going would hold
         // back combining them.
-        handle.handle().settings().set_identify_automatically(false).await.unwrap();
-        handle.handle().services.import_add_watched_folder(music.clone()).await.unwrap();
+        handle.library.preferences().set_identify_automatically(false).await.unwrap();
+        handle.import.services.import_add_watched_folder(music.clone()).await.unwrap();
     });
-    let list = handle.handle().import_list();
+    let list = handle.import.import_list();
     let request = BridgeImportListRequest {
         view: BridgeImportListView {
             tab: BridgeTriageTab::Pending,
@@ -97,28 +150,26 @@ fn separating_the_selection_selects_the_releases_it_returns() {
     };
     let window = list.subscribe_list_view(request.clone(), 0, 9).unwrap();
     let selection = list.subscribe_selection();
-    until(handle.handle(), &window, |value| rows(value) == parts);
+    until(&handle, &window, |value| rows(value) == parts);
 
     selection.set_selected(parts.clone()).unwrap();
-    until_selected(handle.handle(), &selection, |summary| summary.count == 2);
+    until_selected(&handle, &selection, |summary| summary.count == 2);
     let combined = handle
-        .handle()
         .runtime
         .block_on(list.clone().combine_selection(request.clone(), parts.clone()))
         .unwrap();
     selection.set_selected(vec![combined.clone()]).unwrap();
-    until_selected(handle.handle(), &selection, |summary| summary.count == 1);
-    until(handle.handle(), &window, |value| rows(value) == vec![combined.clone()]);
+    until_selected(&handle, &selection, |summary| summary.count == 1);
+    until(&handle, &window, |value| rows(value) == vec![combined.clone()]);
 
     let returned = handle
-        .handle()
         .runtime
         .block_on(list.clone().separate_selection(request.clone(), vec![combined.clone()]))
         .unwrap();
     assert_eq!(returned, parts);
-    until(handle.handle(), &window, |value| rows(value) == parts);
+    until(&handle, &window, |value| rows(value) == parts);
     selection.set_selected(returned).unwrap();
-    let separated = until_selected(handle.handle(), &selection, |summary| summary.count == 2);
+    let separated = until_selected(&handle, &selection, |summary| summary.count == 2);
     assert_eq!(separated.count, 2);
 }
 
@@ -127,18 +178,18 @@ fn separating_the_selection_selects_the_releases_it_returns() {
 /// stream, an action run after writes nothing into it.
 #[test]
 fn a_cancelled_progress_stream_hears_no_later_action() {
-    let handle = crate::handle::tests::fresh_bridge_handle();
+    let handle = TestImport::fresh();
     let fixture = bae_import::test_fixtures::flac_dir().join("01 Test Track 1.flac");
-    let music = handle.root().join("music");
+    let music = handle.root.join("music");
     let folder = music.join("Album");
-    handle.root().copy_fixture(&fixture, folder.join("01.flac"));
-    let music = handle.root().canonicalize(&music);
+    handle.root.copy_fixture(&fixture, folder.join("01.flac"));
+    let music = handle.root.canonicalize(&music);
     let key = coven::path_bytes(&music.join("Album"));
-    handle.handle().runtime.block_on(async {
-        handle.handle().settings().set_identify_automatically(false).await.unwrap();
-        handle.handle().services.import_add_watched_folder(music.clone()).await.unwrap();
+    handle.runtime.block_on(async {
+        handle.library.preferences().set_identify_automatically(false).await.unwrap();
+        handle.import.services.import_add_watched_folder(music.clone()).await.unwrap();
     });
-    let list = handle.handle().import_list();
+    let list = handle.import.import_list();
     let request = BridgeImportListRequest {
         view: BridgeImportListView {
             tab: BridgeTriageTab::Pending,
@@ -150,13 +201,12 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
     };
     let window = list.subscribe_list_view(request.clone(), 0, 9).unwrap();
     let selection = list.subscribe_selection();
-    until(handle.handle(), &window, |value| rows(value) == [key.clone()]);
+    until(&handle, &window, |value| rows(value) == [key.clone()]);
     selection.set_selected(vec![key.clone()]).unwrap();
-    until_selected(handle.handle(), &selection, |summary| summary.count == 1);
+    until_selected(&handle, &selection, |summary| summary.count == 1);
 
     let progress = list.selection_action_progress();
     handle
-        .handle()
         .runtime
         .block_on(list.clone().run_selection_action(
             request.clone(),
@@ -169,12 +219,14 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
         matches!(
             written.as_slice(),
             [
-                crate::screens::BridgeFastValueChange {
-                    value: Some(crate::types::BridgeFastValue::SelectionActionProgress { .. }),
+                crate::screens::BridgeImportFastValueChange {
+                    value: Some(
+                        crate::types::BridgeImportFastValue::SelectionActionProgress { .. }
+                    ),
                     ..
                 },
                 ..,
-                crate::screens::BridgeFastValueChange { value: None, .. },
+                crate::screens::BridgeImportFastValueChange { value: None, .. },
             ]
         ),
         "the action's progress came and went: {written:?}"
@@ -183,7 +235,6 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
 
     progress.cancel();
     handle
-        .handle()
         .runtime
         .block_on(list.clone().run_selection_action(
             request.clone(),
@@ -192,7 +243,7 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
         ))
         .unwrap();
     assert_eq!(
-        handle.handle().runtime.block_on(progress.clone().next()),
+        handle.runtime.block_on(progress.clone().next()),
         Err(bae_bridge_shared::BridgeError::Cancelled),
         "a cancelled stream hears no later action"
     );
@@ -203,11 +254,10 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
 /// gave it, as every import failure does, not as a plain import failure.
 #[test]
 fn a_grouping_refusal_crosses_in_the_class_core_gave_it() {
-    let handle = crate::handle::tests::fresh_bridge_handle();
+    let handle = TestImport::fresh();
     let error = handle
-        .handle()
         .runtime
-        .block_on(handle.handle().clone().candidate_source_folders(b"no-such-candidate".to_vec()))
+        .block_on(handle.import.clone().candidate_source_folders(b"no-such-candidate".to_vec()))
         .unwrap_err();
     assert!(
         matches!(
@@ -219,4 +269,28 @@ fn a_grouping_refusal_crosses_in_the_class_core_gave_it() {
         ),
         "{error:?}"
     );
+}
+
+/// One candidate's runtime pulled end to end: a key with nothing stored reads
+/// as idle, and cancelling ends the pulls.
+#[test]
+fn a_key_with_nothing_stored_reads_idle_and_cancelling_ends_the_pulls() {
+    let handle = TestImport::fresh();
+    let key = b"/watch/Album Title".to_vec();
+    let watching = handle.import.subscribe_candidate_runtime(key.clone());
+    let idle = handle.runtime.block_on(watching.clone().next()).expect("the pull reads");
+    assert!(matches!(
+        idle.identify_state,
+        crate::types::BridgeShownIdentifyState::State {
+            state: crate::types::BridgeIdentifyState::Idle
+        }
+    ));
+
+    // Cancelling ends the pulls: a pull after it answers that it was
+    // cancelled.
+    handle.runtime.block_on(watching.clone().cancel()).unwrap();
+    assert!(matches!(
+        handle.runtime.block_on(watching.clone().next()),
+        Err(bae_bridge_shared::BridgeError::Cancelled)
+    ));
 }

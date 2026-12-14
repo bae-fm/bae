@@ -33,6 +33,7 @@ bae-app-dir = { workspace = true }
 # What every area of the bridge uses.
 bae-bridge-shared = { workspace = true }
 bae-bridge-editing = { workspace = true }
+bae-bridge-import = { workspace = true }
 bae-bridge-people = { workspace = true }
 bae-bridge-playback = { workspace = true }
 bae-bridge-playlists = { workspace = true }
@@ -78,13 +79,10 @@ time = { workspace = true }
 serde_json = { workspace = true }
 libsqlite3-sys = { workspace = true, features = ["session", "bundled"] }
 
-# What only the desktop apps use: the servers, the identify views and verdicts
-# the import screens mirror, and the import screens' candidates, drafts and
-# queue.
+# What only the desktop apps use: the servers, and the import service that the
+# artwork analyzer, the metadata sources and the Discogs key go to.
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 bae-app-desktop = { workspace = true }
-# The Subsonic server's state the bridge mirrors.
-bae-identify = { workspace = true }
 bae-import = { workspace = true }
 
 # The phones' build on a desktop host (bae-desktop-cfg's `bae_phone`) keeps
@@ -127,8 +125,6 @@ bae-loc = { workspace = true }
 bae-app-base = { workspace = true, features = ["test-utils"] }
 # The fixture audio the import list tests scan.
 bae-import = { workspace = true, features = ["test-utils"] }
-# The tests read the cards the identify rules fold in memory.
-bae-identify = { workspace = true, features = ["test-utils"] }
 # The tests read a library's albums through the views' test reads.
 bae-views = { workspace = true, features = ["test-utils"] }
 # The test that an image the host cannot decode reaches the person reads the

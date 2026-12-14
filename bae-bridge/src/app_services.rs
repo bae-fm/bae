@@ -47,6 +47,16 @@ impl AppServices {
     delegate_sync!(manager, library_path => library_path() -> std::path::PathBuf);
 
     delegate_sync!(store, store_id => store_id() -> coven::StoreId);
+    /// Register the platform's artwork analyzer, which extraction reads
+    /// barcodes and text off a candidate's images with.
+    #[cfg(desktop)]
+    pub fn extraction_register_analyzer(
+        &self,
+        analyzer: std::sync::Arc<dyn bae_import::extraction::ArtworkAnalyzer>,
+    ) {
+        self.library.import().register_artwork_analyzer(analyzer);
+    }
+
     delegate_sync!(store, trigger_sync => sync_now() -> ());
 
     delegate_lib!(store, release_memory => release_memory() -> ());
@@ -243,13 +253,7 @@ impl AppServices {
     delegate_sync!(transfers, watch_pin_file_transfers => watch_pin_file_transfers() -> bae_transfers::FileTransfersWatch);
 }
 
-#[cfg(desktop)]
-mod import;
-#[cfg(desktop)]
-mod import_list_reads;
 mod list_reads;
-#[cfg(desktop)]
-mod pane;
 mod picture_tiles;
 pub(crate) use picture_tiles::tiled_picture;
 #[cfg(desktop)]
@@ -259,8 +263,6 @@ mod history_reads;
 mod track_lists;
 pub(crate) use track_lists::track_choice;
 pub use track_lists::TrackChoice;
-#[cfg(desktop)]
-mod selection;
 #[cfg(test)]
 #[path = "app_services_tests.rs"]
 mod tests;

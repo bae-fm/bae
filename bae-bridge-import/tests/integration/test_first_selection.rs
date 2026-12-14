@@ -4,8 +4,8 @@
 //! library holds 10,000 albums of 10 tracks and one watched folder of 1,000
 //! identified candidates. Run explicitly in Debug:
 //!
-//!   BUILDS_CARGO_HOST=local scripts/cargo.sh test -p bae-bridge --features test-utils \
-//!     --test integration -- test_first_selection:: --ignored --nocapture
+//!   builds bazel test //bae-bridge-import:test_integration \
+//!     --test_arg=test_first_selection:: --test_arg=--ignored --test_arg=--nocapture
 //!
 //! `scripts/perf.sh run first-selection` runs it in the release profile.
 //! It prints the time of the first value and of each selection, and their
@@ -65,9 +65,8 @@ async fn the_import_pane_first_selection() {
     test_library.preferences().set_identify_automatically(false).await.unwrap();
     let root = temp.path().join("watched");
     test_library.manager().write_fixture(&fixture(&root)).await.expect("write the fixture");
-    let services = bae_bridge::test_services::start_services(&test_library)
-        .await
-        .expect("the test library's services start");
+    let services =
+        crate::start_services(&test_library).await.expect("the test library's services start");
 
     let work = test_library.store().track_work_for_test().await.unwrap();
     work.take();

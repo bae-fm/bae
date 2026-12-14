@@ -653,8 +653,8 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         syncStatus
     }
 
-    override func importList() -> ImportList {
-        UntouchedImportList()
+    override func `import`() -> BridgeImport {
+        UntouchedImport()
     }
 
     override func transfers() -> BridgeTransfers {

@@ -61,6 +61,7 @@ crate_order = [
     "bae-bridge-shared",
     "bae-bridge-albums",
     "bae-bridge-editing",
+    "bae-bridge-import",
     "bae-bridge-people",
     "bae-bridge-playback",
     "bae-bridge-playlists",
@@ -81,6 +82,7 @@ capability_types = [
     "bae_playback::airplay_output::AirPlayStreamControl",
     "bae_bridge::app_services::AppServices",
     "bae_bridge_albums::app_services::AlbumsServices",
+    "bae_bridge_import::app_services::ImportServices",
     "bae_bridge_people::app_services::PeopleServices",
     "bae_bridge_settings::app_services::SettingsServices",
     "bae_bridge_transfers::app_services::TransfersServices",
@@ -311,7 +313,7 @@ task_types = [
     "bae_bridge_albums::live_reads::LiveReleaseFiles",
     "bae_bridge_transfers::live_reads::LiveStorageSelection",
     "bae_bridge_shared::live_reads::detail_snapshot::LiveDetail",
-    "bae_bridge::live_reads::import_candidate::LiveImportCandidate",
+    "bae_bridge_import::live_reads::import_candidate::LiveImportCandidate",
     "bae_store::live_query::values::LiveValues",
     "bae_store::live_query::CancellableLiveQuery",
     # One live query's results for an async reader, for as long as it reads.
@@ -325,39 +327,41 @@ task_types = [
     "bae_bridge_albums::screens::AlbumPlaceSubscription",
     "bae_bridge_albums::screens::AlbumSectionsSubscription",
     "bae_bridge_albums::screens::browse::AlbumSelectionSubscription",
-    "bae_bridge::screens::CandidateCardsSubscription",
-    "bae_bridge::screens::CandidateSearchCardsSubscription",
-    "bae_bridge::screens::CandidateSearchHeadSubscription",
-    "bae_bridge::screens::CandidateSearchSourcesSubscription",
-    "bae_bridge::screens::CandidateRuntimeSubscription",
+    "bae_bridge_import::screens::CandidateCardsSubscription",
+    "bae_bridge_import::screens::CandidateSearchCardsSubscription",
+    "bae_bridge_import::screens::CandidateSearchHeadSubscription",
+    "bae_bridge_import::screens::CandidateSearchSourcesSubscription",
+    "bae_bridge_import::screens::CandidateRuntimeSubscription",
     "bae_bridge_shared::catalog_apply::CatalogApplyStepSubscription",
     "bae_bridge_playback::screens::CastPickerListsNothingSubscription",
     "bae_bridge_playback::screens::CastReceiversSubscription",
     "bae_bridge_settings::screens::ConfigSubscription",
-    "bae_bridge::screens::cover_gallery::CoverGallerySubscription",
+    "bae_bridge_import::screens::cover_gallery::CoverGallerySubscription",
     "bae_bridge_settings::screens::DeviceStorageSubscription",
     "bae_bridge_transfers::screens::DownloadCountsSubscription",
-    "bae_bridge::screens::folder_images::FolderImagesSubscription",
-    "bae_bridge::screens::FolderScansSubscription",
-    "bae_bridge::screens::detail::ImportCandidateAlbumArtistsSubscription",
-    "bae_bridge::screens::detail::ImportCandidateFiledAlbumSubscription",
-    "bae_bridge::screens::detail::ImportCandidateFilesSubscription",
-    "bae_bridge::screens::detail::ImportCandidateHeadSubscription",
-    "bae_bridge::screens::detail::ImportCandidateImagesSubscription",
-    "bae_bridge::screens::detail::ImportCandidateLeftOutSubscription",
-    "bae_bridge::screens::detail::ImportCandidateSummarySubscription",
-    "bae_bridge::screens::detail::ImportCandidateTracksSubscription",
-    "bae_bridge::screens::ImportCountsSubscription",
-    "bae_bridge::screens::import_list::ImportFilterEntriesSubscription",
-    "bae_bridge::screens::import_list::ImportList",
-    "bae_bridge::screens::import_list::ImportSelectionSubscription",
-    "bae_bridge::screens::import_list::ImportSummarySubscription",
-    "bae_bridge::screens::detail::InvalidCandidateFilesSubscription",
-    "bae_bridge::screens::detail::InvalidCandidateHeadSubscription",
-    "bae_bridge::screens::detail::InvalidCandidateImagesSubscription",
+    "bae_bridge_import::screens::folder_images::FolderImagesSubscription",
+    "bae_bridge_import::screens::FolderScansSubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateAlbumArtistsSubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateFiledAlbumSubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateFilesSubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateHeadSubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateImagesSubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateLeftOutSubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateSummarySubscription",
+    "bae_bridge_import::screens::detail::ImportCandidateTracksSubscription",
+    "bae_bridge_import::screens::ImportCountsSubscription",
+    "bae_bridge_import::screens::import_list::ImportFilterEntriesSubscription",
+    "bae_bridge_import::screens::import_list::ImportList",
+    "bae_bridge_import::screens::import_list::ImportSelectionSubscription",
+    "bae_bridge_import::screens::import_list::ImportSummarySubscription",
+    "bae_bridge_import::screens::detail::InvalidCandidateFilesSubscription",
+    "bae_bridge_import::screens::detail::InvalidCandidateHeadSubscription",
+    "bae_bridge_import::screens::detail::InvalidCandidateImagesSubscription",
     "bae_bridge_settings::screens::InvitesSubscription",
     "bae_bridge_settings::screens::LibraryNameSubscription",
     "bae_bridge_search::screens::LibrarySearchSubscription",
+    "bae_bridge_import::screens::lists::ImportListCountSubscription",
+    "bae_bridge_import::screens::lists::ImportListViewSubscription",
     "bae_bridge::screens::lists::ListCountSubscription",
     "bae_bridge::screens::lists::ListPageSubscription",
     "bae_bridge::screens::lists::ListViewSubscription",
@@ -412,11 +416,11 @@ task_types = [
     "bae_bridge_editing::screens::ReleaseEditTracksSubscription",
     "bae_bridge_albums::screens::files::ReleaseFilesSubscription",
     "bae_bridge_albums::screens::release_gallery::ReleaseGallerySubscription",
+    "bae_bridge_settings::screens::RecordedStorageSubscription",
     "bae_bridge_settings::screens::SaveChoiceSubscription",
     "bae_bridge_settings::screens::SavePresetSubscription",
     "bae_bridge_settings::screens::SavingSubscription",
-    "bae_bridge_settings::screens::RecordedStorageSubscription",
-    "bae_bridge::screens::ScanningFoldersSubscription",
+    "bae_bridge_import::screens::ScanningFoldersSubscription",
     "bae_bridge::screens::setup::SetupStatesSubscription",
     "bae_bridge_transfers::screens::storage::StorageDownloadQueueSubscription",
     "bae_bridge_transfers::screens::storage::StorageOutputQueueSubscription",
@@ -444,6 +448,7 @@ task_types = [
     "bae_bridge::screens::streams::FastValueStream",
     "bae_bridge_transfers::screens::streams::TransfersFastValueStream",
     "bae_bridge_playback::screens::TrackBufferedStream",
+    "bae_bridge_import::screens::streams::ImportFastValueStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.
     "bae_subsonic::status::SubsonicWatch",
     "bae_util::server::ServerWatch",
@@ -638,6 +643,8 @@ task_types = [
 "bae_bridge_playback::BridgePlayback" = "bae_bridge::handle::AppHandle"
 # The open library's playlist calls, reached through its app handle.
 "bae_bridge_playlists::BridgePlaylists" = "bae_bridge::handle::AppHandle"
+# The open library's import calls, reached through its app handle.
+"bae_bridge_import::BridgeImport" = "bae_bridge::handle::AppHandle"
 # Where one close or removal writes its steps: the send end of the stream
 # the app pulls from the closing it made.
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"
@@ -769,7 +776,7 @@ task_types = [
 "bae-bridge-shared/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
 # The app makes a turn for each picture it asks for and changes it while
 # the call runs.
-"bae-bridge/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
+"bae-bridge-shared/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
 "bae-bridge/src/host.rs" = [
     "BridgeHost::open_prepared",
     "BridgeHost::open",
@@ -959,6 +966,10 @@ task_types = [
 # shares. Each row is the owner's own construction.
 "bae-bridge/src/app_services.rs" = ["AppServices::new"]
 "bae-bridge-albums/src/app_services.rs" = ["AlbumsServices::new"]
+"bae-bridge-import/src/app_services.rs" = [
+    "ImportServices::new",
+    "ImportServices::open_list_view",
+]
 "bae-bridge-people/src/app_services.rs" = ["PeopleServices::new"]
 "bae-bridge-settings/src/app_services.rs" = ["SettingsServices::new"]
 "bae-bridge-transfers/src/app_services.rs" = ["TransfersServices::new"]
@@ -1943,7 +1954,7 @@ live_query_types = ["coven::LiveQuery", "coven::ReconfigurableLiveQuery", "bae_s
 statement_rows = ["coven::Row"]
 column_values = ["coven::types::FromSql"]
 request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query::CancellableLiveQuery", "bae_store::live_query::read::LiveRead"]
-value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream"]
+value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
     "bae-store/src/live_query.rs",

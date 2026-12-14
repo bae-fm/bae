@@ -237,6 +237,7 @@ TEST_DATA = {
 EXTRA = {
     # What bazel/bridge generates the shared crate's bindings with.
     "bae-bridge-editing": 'exports_files(["uniffi.toml"])',
+    "bae-bridge-import": 'exports_files(["uniffi.toml"])',
     "bae-bridge-people": 'exports_files(["uniffi.toml"])',
     "bae-bridge-playback": 'exports_files(["uniffi.toml"])',
     "bae-bridge-playlists": 'exports_files(["uniffi.toml"])',

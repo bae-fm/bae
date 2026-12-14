@@ -7,128 +7,24 @@
 //! This file holds the pulls of the bridge's own watches and the live queries a
 //! screen follows whole, each a
 //! [`pulled_read!`](bae_bridge_shared::pulled_read) object; the submodules hold the reads whose request a screen changes on the same live
-//! query (lists, searches, details, the Storage Manager, the queue's tail, the
-//! import list) and the streams (fast values, and the steps of an open, a setup
+//! query (lists, searches, details, the Storage Manager, the queue's tail) and
+//! the streams (fast values, and the steps of an open, a setup
 //! call or a close). `AppHandle`'s `subscribe_*` and `feed_*` calls hand out
 //! the pull objects this file and its submodules build, and no other code
 //! builds one.
 
-#[cfg(desktop)]
-use bae_bridge_shared::{BridgeError, PulledRead};
 use bae_store::live_query::LiveValues;
 
-#[cfg(desktop)]
-impl PulledRead for crate::live_reads::LiveImportCandidate {
-    type Value = bae_bridge_shared::live_reads::DetailSnapshot<
-        bae_import::ImportCandidateHead,
-        bae_import::CandidateKey,
-    >;
-
-    async fn next(&self) -> Result<Self::Value, BridgeError> {
-        crate::live_reads::LiveImportCandidate::next(self).await.map_err(BridgeError::from)
-    }
-
-    async fn cancel(&self) -> Result<(), BridgeError> {
-        crate::live_reads::LiveImportCandidate::cancel(self).await;
-        Ok(())
-    }
-}
-
 mod closing;
-#[cfg(desktop)]
-mod cover_gallery;
-#[cfg(desktop)]
-mod detail;
-#[cfg(desktop)]
-mod folder_images;
-#[cfg(desktop)]
-mod import_list;
 mod lists;
 mod setup;
 mod streams;
 
 pub use closing::*;
-#[cfg(desktop)]
-pub use cover_gallery::*;
-#[cfg(desktop)]
-pub use detail::*;
-#[cfg(desktop)]
-pub use folder_images::*;
-#[cfg(desktop)]
-pub use import_list::*;
 pub use lists::*;
 pub use setup::*;
 pub(crate) use streams::*;
 pub use streams::{BridgeFastValueChange, FastValueStream};
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// How far the identifications and imports in flight have got.
-    ImportCountsSubscription:
-        LiveValues<bae_import::ImportCounts> => crate::types::BridgeImportCounts,
-    converted by crate::types::BridgeImportCounts::from_core,
-    built by import_counts
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// The identify state one candidate's pane shows.
-    CandidateRuntimeSubscription:
-        LiveValues<bae_import::CandidateRuntimeView>
-            => crate::types::BridgeCandidateRuntimeSnapshot,
-    // The read passes a closure, not the function's path, because the
-    // ownership check follows the closure into the functions it calls and
-    // checks the conversion as read code.
-    converted by |view: bae_import::CandidateRuntimeView| {
-        crate::types::BridgeCandidateRuntimeSnapshot::from_core(view)
-    },
-    built by candidate_runtime
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// The head of the search one candidate holds: its typed search while it
-    /// holds one, and the clues the form suggests.
-    CandidateSearchHeadSubscription:
-        LiveValues<bae_import::SearchHead> => crate::types::BridgeSearchHead,
-    converted by |head: bae_import::SearchHead| crate::types::BridgeSearchHead::from_core(head),
-    built by candidate_search_head
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// Each source's part of the typed search one candidate holds.
-    CandidateSearchSourcesSubscription:
-        LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>>
-            => crate::types::BridgeSearchSources,
-    converted by |sources: Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>| {
-        crate::types::BridgeSearchSources::from_core(sources)
-    },
-    built by candidate_search_sources
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// The match cards of the typed search one candidate holds.
-    CandidateSearchCardsSubscription:
-        LiveValues<Vec<bae_identify::release_group::ReleaseGroup>>
-            => crate::types::BridgeSearchCards,
-    converted by |groups: Vec<bae_identify::release_group::ReleaseGroup>| {
-        crate::types::BridgeSearchCards::from_core(groups)
-    },
-    built by candidate_search_cards
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// The match cards of the identify state one candidate's pane shows.
-    CandidateCardsSubscription:
-        LiveValues<bae_identify::MatchCards> => crate::types::BridgeCandidateCards,
-    converted by |cards: bae_identify::MatchCards| {
-        crate::types::BridgeCandidateCards::from_core(cards)
-    },
-    built by candidate_cards
-}
 
 pulled_read! {
     /// What sync is doing, what it waits on, and why a start failed.
@@ -198,45 +94,4 @@ pulled_read! {
     UnmeteredOnlySubscription: LiveValues<bool> => bool,
     converted by |unmetered_only: bool| unmetered_only,
     built by unmetered_only
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// Where each watched folder's scan stands, with an alert for each
-    /// problem not among the alerts the app raised. The subscription keeps
-    /// one live query while it is open, and the app sets the alerts it
-    /// raised on it as it raises them; it starts with none.
-    FolderScansSubscription:
-        crate::live_reads::LiveFolderScans => crate::types::BridgeFolderScans,
-    converted by crate::types::BridgeFolderScans::from_core,
-    built by folder_scans
-}
-
-#[cfg(desktop)]
-#[uniffi::export]
-impl FolderScansSubscription {
-    /// Read with `raised` as every alert the app raised from now on: the
-    /// folder scans list no alert for a problem among them.
-    pub fn set_raised(
-        &self,
-        raised: Vec<crate::types::BridgeFolderScanAlert>,
-    ) -> Result<(), bae_bridge_shared::BridgeError> {
-        let raised = raised
-            .into_iter()
-            .map(crate::types::BridgeFolderScanAlert::into_core)
-            .collect::<Result<bae_import::RaisedScanAlerts, _>>()?;
-        self.inner.set(raised).map(|_revision| ()).map_err(bae_bridge_shared::BridgeError::from)
-    }
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// The folders being scanned, each with how many folders its scan has
-    /// stored.
-    ScanningFoldersSubscription:
-        LiveValues<Vec<bae_import::ScanningFolder>> => Vec<crate::types::BridgeScanningFolder>,
-    converted by |folders: Vec<bae_import::ScanningFolder>| {
-        folders.into_iter().map(crate::types::BridgeScanningFolder::from_core).collect::<Vec<_>>()
-    },
-    built by scanning_folders
 }

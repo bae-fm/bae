@@ -98,178 +98,201 @@ extension ImportOperations {
     {
         ImportOperations(
             candidateSourceFolders: {
-                try await handle.candidateSourceFolders(key: $0)
+                try await handle.import().candidateSourceFolders(key: $0)
             },
             combineFolder: {
-                try await handle.combineFolder(key: $0)
+                try await handle.import().combineFolder(key: $0)
             },
             separateCandidate: {
-                try await handle.separateCandidate(key: $0)
+                try await handle.import().separateCandidate(key: $0)
             },
             addWatchedFolder: {
-                try await handle.addWatchedFolder(path: $0)
+                try await handle.import().addWatchedFolder(path: $0)
             },
             removeWatchedFolder: {
-                try await handle.removeWatchedFolder(path: $0)
+                try await handle.import().removeWatchedFolder(path: $0)
             },
             refreshWatchedFolder: {
-                try await handle.refreshWatchedFolder(path: $0)
+                try await handle.import().refreshWatchedFolder(path: $0)
             },
             setSheetBinding: {
-                try await handle.setSheetBinding(
-                    candidateKey: $0,
-                    sheetFileId: $1,
-                    fileReference: $2,
-                    audioFileId: $3
-                )
+                try await handle.import()
+                    .setSheetBinding(
+                        candidateKey: $0,
+                        sheetFileId: $1,
+                        fileReference: $2,
+                        audioFileId: $3
+                    )
             },
             applyCandidateExternalMetadata: {
-                try await handle.selectCandidateRelease(
-                    candidateKey: $0,
-                    link: $1,
-                    apply: $2
-                )
+                try await handle.import()
+                    .selectCandidateRelease(
+                        candidateKey: $0,
+                        link: $1,
+                        apply: $2
+                    )
             },
-            catalogApply: { handle.catalogApply() },
+            catalogApply: { handle.import().catalogApply() },
             applyCandidateFileMetadata: {
-                try await handle.readCandidateFileTags(candidateKey: $0)
+                try await handle.import()
+                    .readCandidateFileTags(candidateKey: $0)
             },
             keepCandidateDraft: {
-                try await handle.keepCandidateDraft(candidateKey: $0)
+                try await handle.import().keepCandidateDraft(candidateKey: $0)
             },
             linkCandidateSharedAlbum: {
-                try await handle.linkCandidateSharedAlbum(candidateKey: $0)
+                try await handle.import()
+                    .linkCandidateSharedAlbum(candidateKey: $0)
             },
             unlinkCandidateRelease: {
-                try await handle.unlinkCandidateRelease(candidateKey: $0)
+                try await handle.import()
+                    .unlinkCandidateRelease(candidateKey: $0)
             },
             clearCandidateMetadata: {
-                try await handle.clearCandidateMetadata(candidateKey: $0)
+                try await handle.import()
+                    .clearCandidateMetadata(candidateKey: $0)
             },
             setSheetPlace: {
-                try await handle.setSheetPlace(
-                    candidateKey: $0,
-                    sheetFileId: $1,
-                    place: $2
-                )
+                try await handle.import()
+                    .setSheetPlace(
+                        candidateKey: $0,
+                        sheetFileId: $1,
+                        place: $2
+                    )
             },
             autoIdentifyRelease: {
-                try await handle.autoIdentifyRelease(releaseId: $0)
+                try await handle.import().autoIdentifyRelease(releaseId: $0)
             },
             editReleaseLookupChoices: {
-                try await handle.editReleaseLookupChoices(
-                    releaseId: $0,
-                    edit: $1
-                )
+                try await handle.import()
+                    .editReleaseLookupChoices(
+                        releaseId: $0,
+                        edit: $1
+                    )
             },
             endReleaseIdentification: {
-                try await handle.endReleaseIdentification(releaseId: $0)
+                try await handle.import()
+                    .endReleaseIdentification(releaseId: $0)
             },
             startCandidateSearch: {
-                try await handle.startCandidateSearch(
-                    candidateKey: $0,
-                    query: $1
-                )
+                try await handle.import()
+                    .startCandidateSearch(
+                        candidateKey: $0,
+                        query: $1
+                    )
             },
             retryCandidateSearch: {
-                try await handle.retryCandidateSearch(candidateKey: $0)
+                try await handle.import().retryCandidateSearch(candidateKey: $0)
             },
             subscribeCandidateRuntime: {
-                handle.subscribeCandidateRuntime(candidateKey: $0)
+                handle.import().subscribeCandidateRuntime(candidateKey: $0)
             },
             subscribeCandidateCards: {
-                handle.subscribeCandidateCards(candidateKey: $0)
+                handle.import().subscribeCandidateCards(candidateKey: $0)
             },
             subscribeCandidateSearchHead: {
-                handle.subscribeCandidateSearchHead(candidateKey: $0)
+                handle.import().subscribeCandidateSearchHead(candidateKey: $0)
             },
             subscribeCandidateSearchSources: {
-                handle.subscribeCandidateSearchSources(candidateKey: $0)
+                handle.import()
+                    .subscribeCandidateSearchSources(candidateKey: $0)
             },
             subscribeCandidateSearchCards: {
-                handle.subscribeCandidateSearchCards(candidateKey: $0)
+                handle.import().subscribeCandidateSearchCards(candidateKey: $0)
             },
             folderImages: {
-                FolderImagesQuery(handle.subscribeFolderImages())
+                FolderImagesQuery(handle.import().subscribeFolderImages())
             },
             coverGallery: {
-                KeyedDetailQuery(handle.subscribeCoverGallery())
+                KeyedDetailQuery(handle.import().subscribeCoverGallery())
             },
             editCandidateLookupChoices: {
-                try await handle.editCandidateLookupChoices(
-                    candidateKey: $0,
-                    edit: $1
-                )
+                try await handle.import()
+                    .editCandidateLookupChoices(
+                        candidateKey: $0,
+                        edit: $1
+                    )
             },
             rerunIdentifyForCandidate: {
-                handle.rerunIdentifyForCandidate(candidateKey: $0)
+                handle.import().rerunIdentifyForCandidate(candidateKey: $0)
             },
             cancelAllIdentification: {
-                try await handle.cancelAllIdentification()
+                try await handle.import().cancelAllIdentification()
             },
             cancelCandidateIdentification: {
-                try await handle.cancelCandidateIdentification(candidateKey: $0)
+                try await handle.import()
+                    .cancelCandidateIdentification(candidateKey: $0)
             },
             cancelAllImports: {
-                handle.cancelAllImports()
+                handle.import().cancelAllImports()
             },
             identifyAutomatically: {
-                try await handle.identifyAutomatically(candidateKey: $0)
+                try await handle.import()
+                    .identifyAutomatically(candidateKey: $0)
             },
             setCandidateCover: {
-                try await handle.setCandidateCover(candidateKey: $0, cover: $1)
+                try await handle.import()
+                    .setCandidateCover(candidateKey: $0, cover: $1)
             },
             setCandidateEditField: {
-                try await handle.setCandidateEditField(
-                    candidateKey: $0,
-                    field: $1,
-                    value: $2
-                )
+                try await handle.import()
+                    .setCandidateEditField(
+                        candidateKey: $0,
+                        field: $1,
+                        value: $2
+                    )
             },
             setCandidateLabels: {
-                try await handle.setCandidateLabels(
-                    candidateKey: $0,
-                    labels: $1
-                )
+                try await handle.import()
+                    .setCandidateLabels(
+                        candidateKey: $0,
+                        labels: $1
+                    )
             },
             setCandidateBarcodes: {
-                try await handle.setCandidateBarcodes(
-                    candidateKey: $0,
-                    barcodes: $1
-                )
+                try await handle.import()
+                    .setCandidateBarcodes(
+                        candidateKey: $0,
+                        barcodes: $1
+                    )
             },
             setCandidateAlbum: {
-                try await handle.setCandidateAlbum(
-                    candidateKey: $0,
-                    pick: $1
-                )
+                try await handle.import()
+                    .setCandidateAlbum(
+                        candidateKey: $0,
+                        pick: $1
+                    )
             },
             readCandidateDocument: {
-                try await handle.readCandidateDocument(
-                    candidateKey: $0,
-                    fileId: $1
-                )
+                try await handle.import()
+                    .readCandidateDocument(
+                        candidateKey: $0,
+                        fileId: $1
+                    )
             },
             setCandidatePressingFact: {
-                try await handle.setCandidatePressingFact(
-                    candidateKey: $0,
-                    fact: $1
-                )
+                try await handle.import()
+                    .setCandidatePressingFact(
+                        candidateKey: $0,
+                        fact: $1
+                    )
             },
             setCandidateAlbumPeople: {
-                try await handle.setCandidateAlbumPeople(
-                    candidateKey: $0,
-                    assignments: $1
-                )
+                try await handle.import()
+                    .setCandidateAlbumPeople(
+                        candidateKey: $0,
+                        assignments: $1
+                    )
             },
             setCandidateTrackEdit: {
-                try await handle.setCandidateTrackEdit(
-                    candidateKey: $0,
-                    track: $1
-                )
+                try await handle.import()
+                    .setCandidateTrackEdit(
+                        candidateKey: $0,
+                        track: $1
+                    )
             },
             startImport: {
-                try await handle.startImport(candidateKey: $0)
+                try await handle.import().startImport(candidateKey: $0)
             },
             setIdentifyAutomatically: {
                 try await handle.settings()

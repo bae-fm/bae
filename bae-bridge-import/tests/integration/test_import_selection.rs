@@ -3,7 +3,7 @@
 //! and a bulk action runs in core over the selected keys the list shows, in
 //! the order it shows them.
 
-use bae_bridge::AppServices;
+use bae_bridge_import::ImportServices;
 use bae_import::selection::SingleSelection;
 use bae_import::{
     Admission, CandidateAction, CandidateKey, CandidateRuntimeChange, CandidateRuntimeSnapshot,
@@ -17,18 +17,16 @@ use std::path::Path;
 
 /// A library at `dir` with automatic identification off, so nothing but the
 /// test acts on the candidates.
-pub(crate) async fn open(dir: &Path) -> AppServices {
+pub(crate) async fn open(dir: &Path) -> ImportServices {
     let library = bae_app_base::test_libraries::open_test_library(dir).await;
     library.preferences().set_identify_automatically(false).await.unwrap();
-    bae_bridge::test_services::start_services(&library)
-        .await
-        .expect("the test library's services start")
+    crate::start_services(&library).await.expect("the test library's services start")
 }
 
 /// `count` one-track albums under `collection` in `folder`, watched and
 /// scanned. Each track has its own name, so no two albums are the same files.
 pub(crate) async fn scan_albums(
-    services: &AppServices,
+    services: &ImportServices,
     folder: &TestFolder,
     collection: &Path,
     count: usize,
@@ -47,7 +45,7 @@ pub(crate) async fn scan_albums(
 /// Waits on the import list's count until `accept` returns true for the tab
 /// counts it holds.
 async fn tab_counts_until(
-    services: &AppServices,
+    services: &ImportServices,
     accept: impl Fn(&bae_import::TriageTabCounts) -> bool,
 ) {
     let counts = services.import_list_count(bae_import::ImportListRequest::of(
@@ -56,10 +54,7 @@ async fn tab_counts_until(
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let count = counts.next().await.expect("the list's count answers");
-            let bae_bridge::lists::ListCountExtra::Import { tabs, .. } = count.extra else {
-                panic!("an import list's count carries the tab counts: {count:?}");
-            };
-            if accept(&tabs) {
+            if accept(&count.tabs) {
                 return;
             }
         }
@@ -71,7 +66,7 @@ async fn tab_counts_until(
 /// A list the test follows through one window, and the services it reads
 /// everything else the list shows through.
 struct Followed<'a> {
-    services: &'a AppServices,
+    services: &'a ImportServices,
     list: FollowedImportList,
 }
 
@@ -148,7 +143,7 @@ async fn until(
 /// A list over `view`, read through one window, and its snapshot once it
 /// shows `count` rows.
 async fn list_showing(
-    services: &AppServices,
+    services: &ImportServices,
     view: ImportListView,
     count: u64,
 ) -> (Followed<'_>, ImportListRead) {
@@ -311,7 +306,10 @@ fn descending() -> ImportListView {
 }
 
 /// The candidate keys `view` shows, top to bottom.
-async fn shown_keys(services: &AppServices, view: ImportListView) -> Vec<bae_import::CandidateKey> {
+async fn shown_keys(
+    services: &ImportServices,
+    view: ImportListView,
+) -> Vec<bae_import::CandidateKey> {
     services
         .load_import_items(bae_import::ImportListRequest::of(view))
         .await
@@ -328,7 +326,7 @@ async fn shown_keys(services: &AppServices, view: ImportListView) -> Vec<bae_imp
 /// out of order, as a surface keeps them selected, and the same keys in the
 /// order the list shows them.
 async fn select_out_of_order(
-    services: &AppServices,
+    services: &ImportServices,
     view: ImportListView,
     picks: &[usize],
 ) -> (Vec<CandidateKey>, Vec<CandidateKey>) {

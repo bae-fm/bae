@@ -168,7 +168,7 @@ class ScreenPullTests(unittest.TestCase):
             self.copied_tree(root)
             self.write(
                 root,
-                f"{CHECK.BRIDGE_ROOT}/live_reads/fixture_read.rs",
+                f"{CHECK.ALBUMS_ROOT}/live_reads/fixture_read.rs",
                 "pub struct LiveFixture {\n"
                 "    inner: LiveValues<Vec<Rating>>,\n"
                 "}\n"

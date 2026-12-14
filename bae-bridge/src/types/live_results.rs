@@ -43,17 +43,8 @@ impl From<ListCount> for BridgeListCount {
 /// The rows of a window or a page, by the list they belong to.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeListRows {
-    SearchAlbums {
-        rows: Vec<crate::types::BridgeAlbumSearchResult>,
-    },
-    History {
-        rows: Vec<crate::types::BridgeHistoryPlay>,
-    },
-    /// The import list's items.
-    #[cfg(desktop)]
-    Import {
-        items: Vec<crate::types::BridgeImportListItem>,
-    },
+    SearchAlbums { rows: Vec<crate::types::BridgeAlbumSearchResult> },
+    History { rows: Vec<crate::types::BridgeHistoryPlay> },
 }
 
 /// What a list's count carries beside its rows.
@@ -65,12 +56,5 @@ pub enum BridgeListCountExtra {
     History {
         members: Vec<super::BridgeHistoryMember>,
         shown: super::BridgeHistoryShown,
-    },
-    /// How many of the import list's tab entries its filters keep, while
-    /// they narrow it, and every tab's count, which the tab bar shows.
-    #[cfg(desktop)]
-    Import {
-        narrowed: Option<bae_bridge_shared::BridgeNarrowedCount>,
-        tabs: crate::types::BridgeTriageTabCounts,
     },
 }
