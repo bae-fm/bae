@@ -19,6 +19,8 @@
 .bae-m-ctile-fill { width: 100%; height: 100%; }
 .bae-m-ctile-title { display: flex; align-items: center; gap: var(--space-compact); min-width: 0; }
 .bae-m-lightbox { position: absolute; inset: 0; z-index: 12; background: var(--backdrop); color: var(--on-fill); display: flex; flex-direction: column; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-lb-fit:has(> .bae-m-lb-text) { position: relative; }
+.bae-m-lb-text { position: absolute; margin: 0; padding: 0; border: 0; resize: none; overflow: hidden; background: transparent; color: transparent; -webkit-text-fill-color: transparent; }
 .bae-m-lb-top { display: flex; justify-content: flex-end; padding: var(--space-group); }
 .bae-m-lb-close { width: 36px; height: 36px; border-radius: 999px; background: var(--scrim); display: flex; align-items: center; justify-content: center; color: var(--on-fill-secondary); }
 .bae-m-lb-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-edge); }

@@ -4,6 +4,8 @@ The lightbox: the shown picture on the backdrop in its own shape, as large as th
 
 Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox: the empty stage around the picture, the space around the caption and the strip, the gaps between groups. Double-clicking the picture zooms it to its own pixels about the point clicked, or to twice its fitted size when its own pixels are less than twice that; double-clicking while zoomed returns it to the fitted size.
 
+Live Text reads the shown picture, and the person selects its words by dragging across them: `text` gives those words and `textBox` where they are.
+
 `state`: `loading`, the spinner named by Loading the image…, or `failed`, the centred notice Could not load the image with Retry; `details` adds Details for a failure with causes behind it, such as a zoom whose tiles core could not read. The folder's lightbox is one group named Images.
 
 **In the code:** macOS: `MacLightbox` (`Views/Components/MacLightbox.swift`).

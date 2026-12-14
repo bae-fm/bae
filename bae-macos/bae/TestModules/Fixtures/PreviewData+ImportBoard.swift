@@ -31,7 +31,7 @@ extension PreviewData {
             case .smallHours: "Tomas Brell - Small Hours"
             case .winterKitchen: "Odile Fen - Winter Kitchen"
             case .northbound: "Mara Quill - Northbound (1974)"
-            case .longWeekend: "The Cold Assassins - Long Weekend"
+            case .longWeekend: "The Cold Assassins - Long Weekend (1976)"
             case .paperLanterns: "The Cold Assassins - Paper Lanterns"
             case .driftwood: "Mara Quill - Driftwood"
             case .glassHarbor: "Ines Varga Trio - Glass Harbor"
