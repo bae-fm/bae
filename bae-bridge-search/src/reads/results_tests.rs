@@ -51,7 +51,7 @@ fn library_search_finds_rows_applied_from_another_device() {
             })
             .await;
         let found =
-            search(&reader, "écrin", 10).await;
+            search(reader, "écrin", 10).await;
         assert_eq!(
             found.albums.iter().map(|album| album.id.as_str()).collect::<Vec<_>>(),
             vec![ALBUM_ID]
@@ -69,11 +69,11 @@ fn library_search_finds_rows_applied_from_another_device() {
                     == "Renamed Album Title"
             })
             .await;
-        assert!(search(&reader, "écrin", 10).await
+        assert!(search(reader, "écrin", 10).await
             .albums
             .is_empty());
         assert_eq!(
-            search(&reader, "renamed album", 10).await
+            search(reader, "renamed album", 10).await
                 .albums
                 .len(),
             1
@@ -368,7 +368,7 @@ async fn write_searched_library(db: &Store) {
 /// What a search for `query` finds: the ids of its albums, tracks, artists,
 /// composers and works.
 async fn found(db: &Store, query: &str) -> [Vec<String>; 5] {
-    let results = search(&db, query, 10).await;
+    let results = search(db, query, 10).await;
     [
         results.albums.into_iter().map(|album| album.id).collect(),
         results.tracks.into_iter().map(|track| track.track_id).collect(),

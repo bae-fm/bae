@@ -263,7 +263,7 @@ async fn a_failed_image_update_leaves_no_row_for_a_removed_file() {
     disk.put(&url, image(0x11)).await.unwrap();
     let path = directory.join(file_for(&url));
     directory.remove(&path);
-    std::os::unix::fs::symlink(&path, &path).unwrap();
+    directory.symlink(&path, &path);
 
     // The cyclic link fails the read. The oversized budget fails the row write.
     let cache = RemoteImageCache::in_dir(

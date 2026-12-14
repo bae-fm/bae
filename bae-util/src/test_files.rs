@@ -324,6 +324,16 @@ impl TestFolder {
         });
     }
 
+    /// Make `link` a symbolic link to `target`, which need not exist.
+    #[cfg(unix)]
+    pub fn symlink(&self, target: impl AsRef<Path>, link: impl AsRef<Path>) {
+        let target = self.join(target);
+        let link = self.join(link);
+        std::os::unix::fs::symlink(&target, &link).unwrap_or_else(|error| {
+            panic!("link {} to {}: {error}", link.display(), target.display())
+        });
+    }
+
     /// The full path of `path` with every link in it resolved, as code that
     /// canonicalizes a path gives it back.
     pub fn canonicalize(&self, path: impl AsRef<Path>) -> PathBuf {
