@@ -122,6 +122,7 @@ object WorkBudgets {
             BudgetTable(pinningNoRootNode, pinningExceptions, pinningFrameExceptions),
             BudgetTable(LibraryScreenBudgets.noRootNode, LibraryScreenBudgets.exceptions, LibraryScreenBudgets.frameExceptions),
             BudgetTable(LibraryMembersBudgets.noRootNode, LibraryMembersBudgets.exceptions, LibraryMembersBudgets.frameExceptions),
+            BudgetTable(MemberChangesBudgets.noRootNode, MemberChangesBudgets.exceptions, MemberChangesBudgets.frameExceptions),
             BudgetTable(WelcomeRestoreBudgets.noRootNode, WelcomeRestoreBudgets.exceptions, WelcomeRestoreBudgets.frameExceptions),
             BudgetTable(LibraryBrowseBudgets.noRootNode, LibraryBrowseBudgets.exceptions, LibraryBrowseBudgets.frameExceptions),
             BudgetTable(LibrarySearchBudgets.noRootNode, LibrarySearchBudgets.exceptions, LibrarySearchBudgets.frameExceptions),

@@ -1,5 +1,8 @@
 package fm.bae.app.core
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -11,7 +14,9 @@ import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** Each interaction with People and devices and its dialogs, in the app's own activity on the real core. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -30,10 +35,56 @@ class MembersInteractionTest {
                 compose.replaceFieldText("Renamed Person")
                 compose.clickText("Save")
                 compose.waitUntilShows(hasText("Renamed Person"))
+                // The new name's sync pass ends inside what is counted.
+                compose.awaitSync()
             }
 
         compose.onNodeWithText("Renamed Person").assertIsDisplayed()
         assertWithinBudget(Interaction.RENAME_PERSON, counter)
+    }
+
+    @Test
+    fun thePictureRowSetsThePickedPicture() {
+        compose.openPeople()
+
+        val counter = compose.counting { pickPicture() }
+
+        compose.onNodeWithText("Remove picture").assertIsDisplayed()
+        assertWithinBudget(Interaction.SET_PICTURE, counter)
+    }
+
+    @Test
+    fun removePictureClearsThePicture() {
+        compose.openPeople()
+        pickPicture()
+
+        val counter =
+            compose.counting {
+                compose.clickText("Remove picture")
+                compose.waitUntilGone(hasText("Remove picture"))
+                compose.awaitSync()
+            }
+
+        compose.onNodeWithText("Remove picture").assertDoesNotExist()
+        assertWithinBudget(Interaction.REMOVE_PICTURE, counter)
+    }
+
+    /** Taps Picture and answers the photo picker it opens with a picture file, until the picture is the person's. */
+    private fun pickPicture() {
+        compose.clickText("Picture")
+        val file = File(compose.activity.cacheDir, "picked.jpg")
+        checkNotNull(javaClass.classLoader?.getResourceAsStream("Copper Sky.jpg")) { "the test has no artwork" }
+            .use { bytes -> file.outputStream().use(bytes::copyTo) }
+        compose.runOnUiThread {
+            val activity = shadowOf(compose.activity)
+            activity.receiveResult(
+                activity.nextStartedActivityForResult.intent,
+                Activity.RESULT_OK,
+                Intent().setData(Uri.fromFile(file)),
+            )
+        }
+        compose.waitUntilShows(hasText("Remove picture"))
+        compose.awaitSync()
     }
 
     @Test
