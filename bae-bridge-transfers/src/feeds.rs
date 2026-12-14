@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::screens::TransfersFastValueStream;
 use crate::types::{BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds};
 use crate::{BridgeTransfers, TransfersServices};
-use bae_bridge_shared::fast_value_stream::{deliver_until, Writes};
+use bae_bridge_shared::fast_value_stream::Writes;
 
 impl BridgeTransfers {
     /// Where a stream's feed runs: as the library's work, until the stream
@@ -16,13 +16,7 @@ impl BridgeTransfers {
     fn run_feed(
         &self,
     ) -> impl FnOnce(bae_app_base::CancellationToken, Writes<TransfersServices>) + '_ {
-        |stop, writes| {
-            let services = self.services.clone();
-            let library = &self.services.library;
-            deliver_until(library, library.diagnostics().clone(), stop, async move {
-                writes(&services).await
-            });
-        }
+        |stop, writes| self.services.deliver_until(stop, writes)
     }
 }
 
