@@ -8287,7 +8287,7 @@ bundles and the shots import ShotsHarness, the shots harness; Fixtures and
 baeTestSupport, the fixtures and the tests' waits and readers; and, in the
 bundles of the started bae, baeAppTestSupport, the windows the tests open and
 the checks of their motion. The shots' scenes of components, in
-`baeShots/ComponentShots`, and of screens, in `baeShots`, both import
+`baeShots/Components`, and of screens, in `baeShots`, both import
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
 scenes show.
 
@@ -8311,10 +8311,10 @@ The iPhone app's tests and shots are split into the folders in
 `bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
 `baeKitTests` and `baeUITests`, one for each test bundle, and the shots. The
 shots host's folder, `baeShotsHost`, contains the host's entry and the list of
-every scene. Its subfolder `IosComponentShots` contains the scenes of the
-components, and its subfolder `ShotScenes` contains the scenes of the screens
-and the boards' data and staging that every scene uses. `baeShots` contains
-the test that takes the scenes.
+every scene. Its subfolder `ShotScenes` contains the scenes of the screens
+and the boards' data and staging that every scene uses, and
+`ShotScenes/Components` contains the scenes of the components. `baeShots`
+contains the test that takes the scenes.
 
 ### 11.10 Releases
 

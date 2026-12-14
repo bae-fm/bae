@@ -351,7 +351,7 @@ bae_mac_test(
     timeout = "long",
     deps = [
         "//bae-macos/bae/TestModules/baeShots",
-        "//bae-macos/bae/TestModules/baeShots/ComponentShots",
+        "//bae-macos/bae/TestModules/baeShots/Components:ComponentShots",
     ],
 )
 

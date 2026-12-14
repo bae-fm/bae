@@ -1,5 +1,9 @@
 load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
 
+# The shots checker reads the component scenes from a folder named Components,
+# and the module keeps its own name.
+# gazelle:swift_default_module_name IosComponentShots
+
 bae_ios_swift_test_library(
     name = "IosComponentShots",
     srcs = [

@@ -14,7 +14,7 @@ bae_ios_swift_test_library(
     visibility = ["//visibility:public"],
     deps = [
         "//bae-ios/bae:ShotsHarness",
-        "//bae-ios/bae/TestModules/baeShotsHost/IosComponentShots",
         "//bae-ios/bae/TestModules/baeShotsHost/ShotScenes",
+        "//bae-ios/bae/TestModules/baeShotsHost/ShotScenes/Components:IosComponentShots",
     ],
 )

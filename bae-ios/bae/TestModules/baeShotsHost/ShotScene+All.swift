@@ -6,7 +6,7 @@ extension ShotScene {
     /// The iOS components (`ios.component.<thing>.<state>`), each state a row
     /// of the component's `preview.html`, drawn at the row's size. Each
     /// component keeps its scenes in its capture file,
-    /// `IosComponentShots/<Component>.swift`.
+    /// `ShotScenes/Components/<Component>.swift`.
     static let componentScenes: [ShotScene] =
         [
             iosAccentPickerScenes,
