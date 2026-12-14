@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,8 +174,10 @@ fun AddDeviceDialog(
         }
     }
 
-    val face = status?.face() ?: AddDeviceFace.Code
-    val request = (status as? BridgeAddDeviceStatus.Waiting)?.request
+    // Derived, so that the dialog runs again only when what it shows changes: a status that asks nothing shows the code.
+    val face by remember { derivedStateOf { status?.face() ?: AddDeviceFace.Code } }
+
+    fun request() = (status as? BridgeAddDeviceStatus.Waiting)?.request
 
     fun decide(decision: suspend () -> Unit) {
         error = null
@@ -195,8 +198,8 @@ fun AddDeviceDialog(
         adding = adding,
         face = face,
         error = error,
-        onApprove = { request?.let { decide { settings.approveAddDevice(it) } } },
-        onDecline = { request?.let { decide { settings.declineAddDevice(it) } } },
+        onApprove = { request()?.let { decide { settings.approveAddDevice(it) } } },
+        onDecline = { request()?.let { decide { settings.declineAddDevice(it) } } },
         onDismiss = onDismiss,
         modifier = Modifier.countsLayout("AddDeviceDialog"),
     )
