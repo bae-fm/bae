@@ -29,9 +29,9 @@ import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
-import uniffi.bae_bridge.BridgeDownloadOp
-import uniffi.bae_bridge.BridgeDownloadState
-import uniffi.bae_bridge.BridgeDownloadTransferProgress
+import uniffi.bae_bridge_transfers.BridgeDownloadOp
+import uniffi.bae_bridge_transfers.BridgeDownloadState
+import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 
 @Composable
 fun AndroidPinningRow(

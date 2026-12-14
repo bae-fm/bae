@@ -37,10 +37,7 @@ impl BridgeList {
 impl BridgeListRows {
     pub(crate) fn from_core(rows: crate::lists::ListRows) -> Self {
         match rows {
-            crate::lists::ListRows::Downloads(rows) => BridgeListRows::Downloads { rows },
             crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming { rows },
-            crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases { rows },
-            crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage { rows },
             crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
                 rows: rows
                     .into_iter()
@@ -65,9 +62,6 @@ impl BridgeListCountExtra {
     pub(crate) fn from_core(extra: ListCountExtra) -> Self {
         match extra {
             ListCountExtra::None => BridgeListCountExtra::None,
-            ListCountExtra::Storage { total_size, searching } => {
-                BridgeListCountExtra::Storage { total_size, searching }
-            }
             ListCountExtra::History { members, shown } => BridgeListCountExtra::History {
                 members: members
                     .into_iter()

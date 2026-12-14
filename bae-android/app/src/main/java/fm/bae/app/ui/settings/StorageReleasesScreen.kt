@@ -41,10 +41,10 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeListCountExtra
-import uniffi.bae_bridge.BridgePhoneReleaseFilter
-import uniffi.bae_bridge.BridgePhoneReleasePlace
-import uniffi.bae_bridge.BridgePhoneReleaseRow
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
+import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
+import uniffi.bae_bridge_transfers.BridgeTransfersListCountExtra
 
 /** The filters of the Releases page, in the order its control lists them. */
 private val releaseFilters =
@@ -96,8 +96,8 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
             val listState = rememberLazyListState()
             ReportVisibleRows(page, listState)
             val totalSize =
-                (page.countExtra as? BridgeListCountExtra.Storage)?.totalSize
-                    ?: error("the release list count carried ${page.countExtra}")
+                (page.transfersCountExtra as? BridgeTransfersListCountExtra.Storage)?.totalSize
+                    ?: error("the release list count carried ${page.transfersCountExtra}")
             AndroidReleaseList(
                 count = page.totalCount,
                 totalSize = totalSize,

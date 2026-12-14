@@ -9,7 +9,7 @@ import os
 
 private let logger = Logger.bae("LatestValues")
 
-// The Swift attach API for the bridge's `FastValueStream`: values core
+// The Swift attach API for the bridge's fast value streams: values core
 // sends many times a second (transfer bytes and rates, file shares, export
 // percents, import percents, a library open's steps) arrive at most four
 // times a second for each key, pulled through `ScreenSubscription` as every
@@ -19,8 +19,28 @@ private let logger = Logger.bae("LatestValues")
 // holds a value. `scripts/fast-value-stream-boundary.py` keeps the bridge's
 // stream inside the attach API.
 
-// The bridge's stream is pulled like every other bridge pull object.
-extension FastValueStream: PulledSubscription {}
+/// One component's fast stream, which is pulled like every other bridge pull
+/// object: each pull answers the keys that changed with their values.
+public protocol FastStream: PulledSubscription {
+    associatedtype FastValue: Sendable
+    static func keyed(_ changes: Value) -> [(key: Data, value: FastValue?)]
+}
+
+extension FastValueStream: FastStream {
+    public static func keyed(
+        _ changes: [BridgeFastValueChange]
+    ) -> [(key: Data, value: BridgeFastValue?)] {
+        changes.map { (key: $0.key, value: $0.value) }
+    }
+}
+
+extension TransfersFastValueStream: FastStream {
+    public static func keyed(
+        _ changes: [BridgeTransfersFastValueChange]
+    ) -> [(key: Data, value: BridgeTransfersFastValue?)] {
+        changes.map { (key: $0.key, value: $0.value) }
+    }
+}
 
 /// The values of each key of one fast stream, handed to the native views
 /// that draw a key. Until it is fed it holds nothing, and a shot's holds
@@ -39,15 +59,17 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     }
 
     let routes = KeyRoutes<Value>()
-    private let read: @Sendable (BridgeFastValue) -> Value?
+    private let read: @Sendable (any Sendable) -> Value?
     private let held: OSAllocatedUnfairLock<Held>
 
-    private init(
+    /// `read` answers the value a stream of this kind holds, out of the
+    /// component's values it is fed.
+    private init<Fast: Sendable>(
         holding values: [Data: Value],
         written: Bool = false,
-        read: @escaping @Sendable (BridgeFastValue) -> Value?
+        read: @escaping @Sendable (Fast) -> Value?
     ) {
-        self.read = read
+        self.read = { ($0 as? Fast).flatMap(read) }
         held = OSAllocatedUnfairLock(
             uncheckedState: Held(
                 backing: values.isEmpty && !written ? .unfed : .fixed,
@@ -81,7 +103,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     /// Take the changes a pull answers: keep each key's latest value and
     /// hand it to the views following the key.
     @MainActor
-    fileprivate func take(_ changes: [BridgeFastValueChange]) {
+    fileprivate func take(_ changes: [(key: Data, value: (any Sendable)?)]) {
         let taken = changes.map { change in
             (
                 key: change.key,
@@ -114,14 +136,19 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     /// `fed(onFailedRead:_:)` for a feed that has no failed reads, whose
     /// pulled failure is a bug, which goes to `bugReporter`.
-    func fed(
+    func fed<Stream: FastStream>(
         bugReporter: any BridgeBugReporter,
-        _ open: () -> FastValueStream
+        _ open: () -> Stream
     ) -> LatestFeed {
         let streamName = "\(Value.self)"
         return fed(
             onFailedRead: { error in
-                reportStreamBug(error, stream: streamName, to: bugReporter)
+                reportStreamBug(
+                    error,
+                    stream: streamName,
+                    operation: "\(Stream.self).next",
+                    to: bugReporter
+                )
             },
             open
         )
@@ -130,9 +157,9 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     /// Hold what `open` starts feeding, until the returned feed is
     /// cancelled or dropped, handing each pulled value to the views
     /// following its key, and each pulled failure to `onFailedRead`.
-    func fed(
+    func fed<Stream: FastStream>(
         onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
-        _ open: () -> FastValueStream
+        _ open: () -> Stream
     ) -> LatestFeed {
         let stream = open()
         held.withLockUnchecked { held in
@@ -144,7 +171,14 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         return LatestFeed(
             pulls: ScreenSubscription(
                 changesOf: stream,
-                onValue: { [self] changes in take(changes) },
+                onValue: { [self] changes in
+                    take(
+                        Stream.keyed(changes)
+                            .map {
+                                (key: $0.key, value: $0.value)
+                            }
+                    )
+                },
                 onError: onFailedRead
             ),
             ended: { [self] in empty() }
@@ -186,7 +220,9 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         @MainActor
         public static func written() -> LatestTestWriter<Value> {
             LatestTestWriter(
-                stream: LatestStream(holding: [:], written: true) { _ in nil }
+                stream: LatestStream(holding: [:], written: true) {
+                    (_: BridgeFastValue) in nil
+                }
             )
         }
 
@@ -211,14 +247,14 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 /// stream then holds nothing, and every view following one of its keys is
 /// handed nothing.
 public final class LatestFeed: Sendable {
-    private let pulls: ScreenSubscription<FastValueStream>
+    private let stopPulls: @Sendable () -> Void
     private let ended: @MainActor @Sendable () -> Void
 
-    fileprivate init(
-        pulls: ScreenSubscription<FastValueStream>,
+    fileprivate init<Stream: FastStream>(
+        pulls: ScreenSubscription<Stream>,
         ended: @escaping @MainActor @Sendable () -> Void
     ) {
-        self.pulls = pulls
+        stopPulls = { pulls.stop() }
         self.ended = ended
     }
 
@@ -231,7 +267,7 @@ public final class LatestFeed: Sendable {
     }
 
     private func end() {
-        pulls.stop()
+        stopPulls()
         let ended = ended
         Task { @MainActor in ended() }
     }
@@ -242,11 +278,12 @@ public final class LatestFeed: Sendable {
 private func reportStreamBug(
     _ error: any Error,
     stream: String,
+    operation: String,
     to bugReporter: any BridgeBugReporter
 ) {
     let detail = "the \(stream) stream answered \(String(reflecting: error))"
     logger.error("\(detail)")
-    bugReporter.report(operation: "FastValueStream.next", detail: detail)
+    bugReporter.report(operation: operation, detail: detail)
 }
 
 /// The key a stream that holds one value holds it under.
@@ -259,7 +296,8 @@ extension LatestStream where Value == BridgeReleaseUploadTransfer {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            if case .releaseUpload(let transfer) = $0 {
+            (value: BridgeTransfersFastValue) in
+            if case .releaseUpload(let transfer) = value {
                 transfer
             }
             else {
@@ -276,7 +314,7 @@ extension OutboxStore {
         from appHandle: AppHandle,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) -> [LatestFeed] {
-        switch appHandle.feedOutboxTransfers() {
+        switch appHandle.transfers().feedOutboxTransfers() {
         case .streams(let releases, let total):
             return [
                 releaseProgress.fed(onFailedRead: onError) { releases },
@@ -292,7 +330,8 @@ extension LatestStream where Value == BridgeUploadTransfer {
     public static func uploadTotal(holding value: Value? = nil) -> LatestStream
     {
         LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            if case .uploadTotal(let transfer) = $0 {
+            (value: BridgeTransfersFastValue) in
+            if case .uploadTotal(let transfer) = value {
                 transfer
             }
             else {
@@ -309,7 +348,8 @@ extension LatestStream where Value == Double {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            if case .fileShare(let fraction) = $0 {
+            (value: BridgeTransfersFastValue) in
+            if case .fileShare(let fraction) = value {
                 fraction
             }
             else {
@@ -325,7 +365,8 @@ extension LatestStream where Value == Double {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            if case .batchShare(let fraction) = $0 {
+            (value: BridgeFastValue) in
+            if case .batchShare(let fraction) = value {
                 fraction
             }
             else {
@@ -348,7 +389,9 @@ extension LatestStream where Value == Double {
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { appHandle.feedUploadFileShares() }
+        fed(bugReporter: bugReporter) {
+            appHandle.transfers().feedUploadFileShares()
+        }
     }
 
     /// Fill with the files being downloaded to keep whole.
@@ -356,7 +399,9 @@ extension LatestStream where Value == Double {
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { appHandle.feedPinFileShares() }
+        fed(bugReporter: bugReporter) {
+            appHandle.transfers().feedPinFileShares()
+        }
     }
 }
 
@@ -367,7 +412,8 @@ extension LatestStream where Value == BridgeDownloadTransferProgress {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            if case .download(let progress) = $0 {
+            (value: BridgeTransfersFastValue) in
+            if case .download(let progress) = value {
                 progress
             }
             else {
@@ -381,7 +427,9 @@ extension LatestStream where Value == BridgeDownloadTransferProgress {
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { appHandle.feedDownloadTransfers() }
+        fed(bugReporter: bugReporter) {
+            appHandle.transfers().feedDownloadTransfers()
+        }
     }
 }
 
@@ -392,7 +440,8 @@ extension LatestStream where Value == BridgeMoveToThisDeviceProgress {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            if case .moveToThisDevice(let progress) = $0 {
+            (value: BridgeTransfersFastValue) in
+            if case .moveToThisDevice(let progress) = value {
                 progress
             }
             else {
@@ -409,7 +458,8 @@ extension LatestStream where Value == UInt8 {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            if case .exportPercent(let percent) = $0 {
+            (value: BridgeTransfersFastValue) in
+            if case .exportPercent(let percent) = value {
                 percent
             }
             else {
@@ -424,7 +474,9 @@ extension LatestStream where Value == UInt8 {
             from appHandle: AppHandle,
             bugReporter: any BridgeBugReporter
         ) -> LatestFeed {
-            fed(bugReporter: bugReporter) { appHandle.feedExportPercents() }
+            fed(bugReporter: bugReporter) {
+                appHandle.transfers().feedExportPercents()
+            }
         }
     #endif
 }
@@ -436,7 +488,8 @@ extension LatestStream where Value == UInt32 {
         -> LatestStream
     {
         LatestStream(holding: values) {
-            if case .importPercent(let percent) = $0 {
+            (value: BridgeFastValue) in
+            if case .importPercent(let percent) = value {
                 percent
             }
             else {
@@ -464,7 +517,8 @@ extension LatestStream where Value == UInt32 {
             -> LatestStream
         {
             LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-                if case .selectionActionProgress(let progress) = $0 {
+                (value: BridgeFastValue) in
+                if case .selectionActionProgress(let progress) = value {
                     progress
                 }
                 else {
@@ -490,7 +544,8 @@ extension LatestStream where Value == BridgeOpenProgress {
         -> LatestStream
     {
         LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            if case .openProgress(let progress) = $0 {
+            (value: BridgeFastValue) in
+            if case .openProgress(let progress) = value {
                 progress
             }
             else {
@@ -516,7 +571,8 @@ extension LatestStream where Value == SetupLine {
         -> LatestStream
     {
         LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            switch $0 {
+            (value: BridgeFastValue) -> SetupLine? in
+            switch value {
             case .setupProgress(let progress):
                 .step(progress)
             case .storageSetupProgress(let progress):
@@ -543,7 +599,8 @@ extension LatestStream where Value == BridgeBootstrapStep {
         -> LatestStream
     {
         LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            if case .bootstrapStep(let step) = $0 {
+            (value: BridgeFastValue) in
+            if case .bootstrapStep(let step) = value {
                 step
             }
             else {
@@ -569,7 +626,8 @@ extension LatestStream where Value == BridgeStorageSetupProgress {
         -> LatestStream
     {
         LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            if case .storageSetupProgress(let progress) = $0 {
+            (value: BridgeFastValue) in
+            if case .storageSetupProgress(let progress) = value {
                 progress
             }
             else {
@@ -594,7 +652,8 @@ extension LatestStream where Value == BridgeClosingProgress {
         -> LatestStream
     {
         LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            if case .closingStep(let progress) = $0 {
+            (value: BridgeFastValue) in
+            if case .closingStep(let progress) = value {
                 progress
             }
             else {
@@ -625,7 +684,8 @@ extension LatestStream where Value == BridgeTrackBuffered {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            if case .trackBuffered(let buffered) = $0 {
+            (value: BridgeFastValue) in
+            if case .trackBuffered(let buffered) = value {
                 buffered
             }
             else {

@@ -107,7 +107,7 @@ extension ShotScene {
                 BridgeListQueries.fixed(
                     BoardSettings.phoneReleases,
                     answers: shot.answers,
-                    extra: .library(.storage(totalSize: totalSize, searching: false))
+                    extra: .transfers(.storage(totalSize: totalSize, searching: false))
                 )
             )
             shot.settings = BoardSettings.calls(phoneReleaseList: { _ in list })

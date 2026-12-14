@@ -28,14 +28,15 @@ public final class TrackSave: Sendable, Observable {
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
             saveTrack: {
-                try await handle.saveTrack(
-                    trackId: $0,
-                    outputPath: $1.pathBytes,
-                    presetId: $2
-                )
+                try await handle.transfers()
+                    .saveTrack(
+                        trackId: $0,
+                        outputPath: $1.pathBytes,
+                        presetId: $2
+                    )
             },
             suggestedName: {
-                try await handle.saveTrackSuggestedName(trackId: $0)
+                try await handle.transfers().saveTrackSuggestedName(trackId: $0)
             }
         )
     }

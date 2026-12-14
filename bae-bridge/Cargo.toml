@@ -36,6 +36,7 @@ bae-bridge-editing = { workspace = true }
 bae-bridge-people = { workspace = true }
 bae-bridge-playlists = { workspace = true }
 bae-bridge-albums = { workspace = true }
+bae-bridge-transfers = { workspace = true }
 bae-bridge-search = { workspace = true }
 bae-bridge-settings = { workspace = true }
 # The library's records and the store the bridge mirrors.
@@ -172,6 +173,7 @@ test-utils = [
     "bae-app-base/test-utils",
     "bae-bridge-shared/test-utils",
     "bae-bridge-albums/test-utils",
+    "bae-bridge-transfers/test-utils",
     "bae-playback/test-utils",
     "bae-views/test-utils",
 ]

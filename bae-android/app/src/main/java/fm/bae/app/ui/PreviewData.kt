@@ -4,16 +4,8 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.data.DownloadStore
 import fm.bae.app.playback.SidePausePrompt
 import fm.bae.fastvalues.LatestStream
-import uniffi.bae_bridge.BridgeDownloadCounts
-import uniffi.bae_bridge.BridgeDownloadKind
-import uniffi.bae_bridge.BridgeDownloadOp
-import uniffi.bae_bridge.BridgeDownloadProgress
-import uniffi.bae_bridge.BridgeDownloadState
-import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeQueueWait
-import uniffi.bae_bridge.BridgeQueuedRelease
 import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleasePlayability
@@ -35,12 +27,20 @@ import uniffi.bae_bridge_shared.BridgeFactTerm
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSideHeading
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeTermLabel
 import uniffi.bae_bridge_shared.BridgeTrackRating
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_transfers.BridgeDownloadCounts
+import uniffi.bae_bridge_transfers.BridgeDownloadKind
+import uniffi.bae_bridge_transfers.BridgeDownloadOp
+import uniffi.bae_bridge_transfers.BridgeDownloadProgress
+import uniffi.bae_bridge_transfers.BridgeDownloadState
+import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
+import uniffi.bae_bridge_transfers.BridgeQueuedRelease
 import java.time.Instant
 
 /**

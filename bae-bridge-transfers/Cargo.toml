@@ -1,0 +1,51 @@
+[package]
+name = "bae-bridge-transfers"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+# The Storage Manager's and the transfer queues' reads are in this crate, so
+# their fragments compile here.
+links = "bae_bridge_transfers_sql"
+
+[build-dependencies]
+bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
+
+[dependencies]
+bae-app-base = { workspace = true }
+bae-bridge-shared = { workspace = true }
+bae-mirror = { workspace = true }
+# The preset a queued save produces.
+bae-preferences = { workspace = true }
+bae-records = { workspace = true }
+bae-store = { workspace = true }
+# What a file waiting in the upload queue waits for.
+bae-sync-status = { workspace = true }
+bae-transfers = { workspace = true }
+bae-types = { workspace = true }
+bae-util = { workspace = true }
+bae-views = { workspace = true }
+coven = { workspace = true }
+# The errors a read fails with as it shapes a row.
+# The selected release ids a read binds as one JSON list.
+serde_json = { workspace = true }
+uniffi = { workspace = true, features = ["tokio"] }
+
+[dev-dependencies]
+bae-app-base = { workspace = true, features = ["test-utils"] }
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-transfers = { workspace = true }
+bae-util = { workspace = true, features = ["test-utils"] }
+bae-views = { workspace = true, features = ["test-utils"] }
+coven = { workspace = true, features = ["test-utils"] }
+time = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+
+[features]
+test-utils = []
+
+[lints]
+workspace = true

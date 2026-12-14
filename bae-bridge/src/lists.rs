@@ -3,7 +3,6 @@
 //! and [`view`], which keeps a list's window around the rows on screen.
 
 use bae_bridge_shared::lists::{values, view};
-use bae_store::WindowRead;
 
 /// The reads, window and view handle of a list of these rows.
 pub type ListReads = view::ListReads<ListRows>;
@@ -14,14 +13,8 @@ pub type ListViewHandle = view::ListViewHandle<ListRows>;
 /// The rows of a list's window or page, by the list they belong to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListRows {
-    /// The download queue's entries, each with its release.
-    Downloads(Vec<crate::types::BridgeDownloadOp>),
     /// The tracks after the playing one, as the queue shows them.
     Upcoming(Vec<crate::types::BridgeQueueEntry>),
-    /// The Storage Manager's rows, each a release beside its album.
-    Storage(Vec<crate::types::BridgeStorageRow>),
-    /// The phones' Releases page's rows.
-    PhoneReleases(Vec<crate::types::BridgePhoneReleaseRow>),
     /// The albums a library search lists, in title order.
     SearchAlbums(Vec<bae_views::album_detail::AlbumSearchResult>),
     /// History's plays, newest first.
@@ -47,12 +40,6 @@ pub struct ListCount {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListCountExtra {
     None,
-    /// The Storage Manager's total size of its releases' files, and whether
-    /// a search narrows the list.
-    Storage {
-        total_size: u64,
-        searching: bool,
-    },
     /// History's menu of whose plays: the people it offers, and whose plays
     /// it shows.
     History {
@@ -67,38 +54,6 @@ pub enum ListCountExtra {
         narrowed: Option<bae_import::NarrowedCount>,
         tabs: bae_import::TriageTabCounts,
     },
-}
-
-/// The Storage Manager list's count as the list shows it: its releases, their
-/// files' total size, and whether a search narrows it.
-pub(crate) fn resolve_storage_count(
-    counts: crate::reads::storage_list::StorageCounts,
-) -> ListCount {
-    ListCount {
-        rows: counts.rows,
-        items: counts.rows,
-        extra: ListCountExtra::Storage {
-            total_size: counts.total_size,
-            searching: counts.searching,
-        },
-    }
-}
-
-/// One delivery of a Storage Manager window as the list shows it.
-pub fn resolve_storage_window(read: WindowRead<crate::types::BridgeStorageRow>) -> ListWindowValue {
-    ListWindowValue::of(read, ListRows::Storage)
-}
-
-/// The phones' list's count as the list shows it: its releases and their
-/// files' total size.
-pub(crate) fn resolve_phone_release_count(
-    counts: crate::reads::phone_releases::PhoneReleaseCounts,
-) -> ListCount {
-    ListCount {
-        rows: counts.releases,
-        items: counts.releases,
-        extra: ListCountExtra::Storage { total_size: counts.total_size, searching: false },
-    }
 }
 
 /// History's count as the list shows it: its plays, and its menu of whose

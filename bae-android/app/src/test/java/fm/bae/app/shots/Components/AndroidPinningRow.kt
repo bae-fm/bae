@@ -6,8 +6,8 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.downloads.AndroidPinningRow
 import org.junit.Test
-import uniffi.bae_bridge.BridgeDownloadOp
-import uniffi.bae_bridge.BridgeDownloadState
+import uniffi.bae_bridge_transfers.BridgeDownloadOp
+import uniffi.bae_bridge_transfers.BridgeDownloadState
 
 /** The component shots of `AndroidPinningRow`, one for each row of its preview. */
 class AndroidPinningRowShots : BaeBoardShot() {

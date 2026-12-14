@@ -169,12 +169,12 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
         matches!(
             written.as_slice(),
             [
-                crate::types::BridgeFastValueChange {
+                crate::screens::BridgeFastValueChange {
                     value: Some(crate::types::BridgeFastValue::SelectionActionProgress { .. }),
                     ..
                 },
                 ..,
-                crate::types::BridgeFastValueChange { value: None, .. },
+                crate::screens::BridgeFastValueChange { value: None, .. },
             ]
         ),
         "the action's progress came and went: {written:?}"

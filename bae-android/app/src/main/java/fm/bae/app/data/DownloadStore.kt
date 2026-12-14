@@ -5,8 +5,8 @@ import fm.bae.fastvalues.LatestStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import uniffi.bae_bridge.BridgeDownloadCounts
-import uniffi.bae_bridge.BridgeDownloadTransferProgress
+import uniffi.bae_bridge_transfers.BridgeDownloadCounts
+import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 
 /**
  * Mirror of core's download queue's counts: how many entries are in each phase

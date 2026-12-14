@@ -1,0 +1,46 @@
+//! The apps' interface to the Storage Manager, the transfer queues and saves.
+
+use std::sync::Arc;
+
+use bae_bridge_shared::OperationRuntime;
+
+uniffi::setup_scaffolding!();
+coven::records!();
+
+#[macro_use]
+extern crate bae_bridge_shared;
+#[macro_use]
+extern crate bae_mirror;
+
+mod actions;
+mod app_services;
+mod feeds;
+pub mod lists;
+pub mod live_reads;
+mod projections;
+pub mod reads;
+mod screens;
+mod subscriptions;
+mod types;
+
+pub use app_services::TransfersServices;
+pub use lists::{
+    BridgeTransfersList, BridgeTransfersListCount, BridgeTransfersListCountExtra,
+    BridgeTransfersListRows,
+};
+pub use screens::*;
+pub use types::*;
+
+/// The apps' transfer calls for one open library.
+#[derive(uniffi::Object)]
+pub struct BridgeTransfers {
+    services: Arc<TransfersServices>,
+    runtime: OperationRuntime,
+}
+
+impl TransfersServices {
+    /// Make an interface handle on this library's transfer services.
+    pub fn bridge_handle(self: &Arc<Self>, runtime: OperationRuntime) -> Arc<BridgeTransfers> {
+        Arc::new(BridgeTransfers { services: self.clone(), runtime })
+    }
+}

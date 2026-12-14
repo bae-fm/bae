@@ -1,0 +1,9 @@
+[bindings.swift]
+# BaeBridge's C module lists the headers of each UniFFI component.
+ffi_module_name = "bae_bridgeFFI"
+ffi_module_filename = "bae_bridge_transfersFFI"
+generate_codable_conformance = true
+
+[bindings.kotlin]
+# The app's minSdk is 26. Use the JNA cleaner and avoid reachabilityFence.
+java_8_compatible = true

@@ -2,14 +2,12 @@ use crate::AppServices;
 use bae_bridge_albums::{AlbumsServices, BridgeAlbums};
 use bae_bridge_people::{BridgePeople, PeopleServices};
 use bae_bridge_settings::{BridgeSettings, SettingsServices};
+use bae_bridge_transfers::{BridgeTransfers, TransfersServices};
 use bae_playback::QueueEntryId;
 use std::sync::PoisonError;
 use tracing::info;
 
-use crate::types::{
-    BridgeList, BridgePagedList, BridgeReleaseSummary, BridgeRepeatMode, BridgeSaveSyncConfig,
-    BridgeStorageFilter, BridgeUploadReleasesOutcome,
-};
+use crate::types::{BridgeList, BridgePagedList, BridgeRepeatMode, BridgeSaveSyncConfig};
 use bae_bridge_shared::{BridgeError, BridgeGallerySource, BridgePreviewTarget};
 
 #[derive(uniffi::Object)]
@@ -18,6 +16,7 @@ pub struct AppHandle {
     albums: std::sync::Arc<AlbumsServices>,
     people: std::sync::Arc<PeopleServices>,
     settings: std::sync::Arc<SettingsServices>,
+    transfers: std::sync::Arc<TransfersServices>,
     /// The open library the interfaces read.
     library: bae_app_base::OpenLibrary,
     /// The composition root's open library, which the handle closes or
@@ -42,11 +41,9 @@ mod fast_values;
 mod import_list;
 #[cfg(desktop)]
 mod import_projection;
-mod library_projection;
 mod live;
 mod memory;
 mod playback_persistence;
-mod queue_projection;
 #[cfg(desktop)]
 mod release_grouping;
 pub(crate) mod root;
@@ -284,6 +281,7 @@ impl AppHandle {
             albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),
             people: std::sync::Arc::new(PeopleServices::new(library.clone())),
             settings: std::sync::Arc::new(SettingsServices::new(&root)),
+            transfers: std::sync::Arc::new(TransfersServices::new(library.clone())),
             library,
             root,
             runtime: bae_bridge_shared::OperationRuntime::new(
@@ -367,6 +365,11 @@ impl AppHandle {
     /// settings of the services beside it.
     pub fn settings(&self) -> std::sync::Arc<BridgeSettings> {
         self.settings.bridge_handle(self.runtime.clone())
+    }
+
+    /// The open library's Storage Manager, transfer queues and saves.
+    pub fn transfers(&self) -> std::sync::Arc<BridgeTransfers> {
+        self.transfers.bridge_handle(self.runtime.clone())
     }
 
     /// The open library's people pages and artist pickers.

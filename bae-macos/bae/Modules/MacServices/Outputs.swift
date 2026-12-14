@@ -175,20 +175,26 @@ public final class Outputs: Sendable, Observable {
                 )
             },
             enqueueExport: {
-                try await handle.enqueueExport(
-                    releaseId: $0,
-                    targetDir: $1.pathBytes
-                )
+                try await handle.transfers()
+                    .enqueueExport(
+                        releaseId: $0,
+                        targetDir: $1.pathBytes
+                    )
             },
             enqueueReleaseSave: {
-                try await handle.enqueueReleaseSave(
-                    releaseId: $0,
-                    targetDir: $1.pathBytes,
-                    presetId: $2
-                )
+                try await handle.transfers()
+                    .enqueueReleaseSave(
+                        releaseId: $0,
+                        targetDir: $1.pathBytes,
+                        presetId: $2
+                    )
             },
-            setOutputsPaused: { try await handle.setOutputsPaused(paused: $0) },
-            cancelOutput: { try await handle.cancelOutput(releaseId: $0) },
+            setOutputsPaused: {
+                try await handle.transfers().setOutputsPaused(paused: $0)
+            },
+            cancelOutput: {
+                try await handle.transfers().cancelOutput(releaseId: $0)
+            },
             subscribeSavePreset: {
                 handle.settings().subscribeSavePreset(id: $0)
             },

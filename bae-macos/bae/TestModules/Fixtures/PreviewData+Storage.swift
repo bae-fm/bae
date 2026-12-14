@@ -475,7 +475,7 @@ extension PreviewData {
         return Library(
             storageManagerReads: StorageManagerReads(
                 storageList: { _, _, search in
-                    let extra = BridgeListCountExtra.storage(
+                    let extra = BridgeTransfersListCountExtra.storage(
                         totalSize: totalSize,
                         searching: !search.isEmpty
                     )
@@ -485,7 +485,11 @@ extension PreviewData {
                             loading: loading,
                             extra: extra
                         )
-                        : .fixed(rows, answers: answers, extra: .library(extra))
+                        : .fixed(
+                            rows,
+                            answers: answers,
+                            extra: .transfers(extra)
+                        )
                 },
                 storageSelection: { _, _ in
                     .fixed(answers: answers) { ids in
@@ -541,7 +545,7 @@ extension PreviewData {
     nonisolated private static func loadingStorageList(
         rows: [BridgeStorageRow],
         loading: Int,
-        extra: BridgeListCountExtra
+        extra: BridgeTransfersListCountExtra
     ) -> BridgeListQueries<BridgeStorageRow> {
         BridgeListQueries(
             view: { _, _ in
@@ -557,7 +561,7 @@ extension PreviewData {
                         LibraryListCount(
                             rows: UInt64(rows.count + loading),
                             items: UInt64(rows.count + loading),
-                            extra: .library(extra)
+                            extra: .transfers(extra)
                         )
                     )
             }

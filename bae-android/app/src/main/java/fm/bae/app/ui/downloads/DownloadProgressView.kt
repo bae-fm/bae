@@ -30,7 +30,7 @@ import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.ValueFollowing
-import uniffi.bae_bridge.BridgeDownloadTransferProgress
+import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 
 /**
  * A download's progress bar over its "{done} of {total}" byte line, led by

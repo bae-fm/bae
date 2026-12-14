@@ -6,8 +6,8 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.settings.AndroidReleaseList
 import fm.bae.app.ui.settings.AndroidStorageReleases
 import org.junit.Test
-import uniffi.bae_bridge.BridgePhoneReleasePlace
-import uniffi.bae_bridge.BridgePhoneReleaseRow
+import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
 
 /** The shot of the android.storage.releases board: the Releases page under Storage, with every release listed. */
 class StorageReleasesBoardShots : BaeBoardShot() {

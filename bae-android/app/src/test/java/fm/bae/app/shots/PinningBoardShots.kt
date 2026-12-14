@@ -9,8 +9,8 @@ import fm.bae.app.ui.downloads.AndroidStoragePinning
 import fm.bae.app.ui.downloads.DownloadsEmpty
 import fm.bae.app.ui.downloads.DownloadsList
 import org.junit.Test
-import uniffi.bae_bridge.BridgeDownloadOp
-import uniffi.bae_bridge.BridgeDownloadState
+import uniffi.bae_bridge_transfers.BridgeDownloadOp
+import uniffi.bae_bridge_transfers.BridgeDownloadState
 
 /** The shots of the android.storage.pinning.* boards: the Pinning screen with a queue, with a failure, and empty. */
 class PinningBoardShots : BaeBoardShot() {

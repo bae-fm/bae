@@ -11,9 +11,7 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeClosingProgress
-import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeFastValue
-import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
@@ -24,9 +22,12 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeSetupProgress
 import uniffi.bae_bridge_shared.BridgeStorageSetupProgress
+import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
+import uniffi.bae_bridge_transfers.BridgeTransfersFastValue
+import uniffi.bae_bridge_transfers.TransfersFastValueStream
 import java.util.concurrent.ConcurrentHashMap
 
-// The one place the app touches the bridge's FastValueStream: values core
+// The one place the app touches the bridge's fast value streams: values core
 // sends many times a second (transfer bytes and rates, how much of the playing
 // track is here, a library open's steps, where a restore or join stands)
 // arrive at most four times a second for each key, pulled through a
@@ -34,7 +35,20 @@ import java.util.concurrent.ConcurrentHashMap
 // on the main thread to the Views following its key (ValueFollowing), which
 // glide to it. App code passes streams and sources around; no Compose state
 // holds a value. scripts/fast-value-stream-boundary.py keeps every other file
-// off the bridge's stream.
+// off the bridge's streams.
+
+/**
+ * One component's fast stream as the pulls read it: each [next] answers the keys
+ * that changed with their values, a key with none having gone.
+ */
+internal class FastPulls(
+    val next: suspend () -> List<Pair<ByteArray, Any?>>,
+    val cancel: () -> Unit,
+)
+
+internal fun FastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
+
+internal fun TransfersFastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 /**
  * The values of each key of one fast stream, handed to the Views that draw a
@@ -44,7 +58,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class LatestStream<V : Any> private constructor(
     values: Map<String, V>?,
-    private val read: (BridgeFastValue) -> V?,
+    private val read: (Any) -> V?,
 ) {
     /** Whether the stream holds a shot's or a test's values, which nothing feeds. */
     private val fixed = values != null
@@ -77,10 +91,10 @@ class LatestStream<V : Any> private constructor(
     }
 
     /** Take the changes a pull answers: keep each key's latest value and hand it to the Views following the key. */
-    private fun take(changes: List<BridgeFastValueChange>) {
-        for (change in changes) {
-            val key = change.key.decodeToString()
-            val value = change.value?.let { value -> checkNotNull(read(value)) { "a stream was fed $value" } }
+    private fun take(changes: List<Pair<ByteArray, Any?>>) {
+        for ((bytes, pulled) in changes) {
+            val key = bytes.decodeToString()
+            val value = pulled?.let { checkNotNull(read(it)) { "a stream was fed $it" } }
             if (value == null) values.remove(key) else values[key] = value
             routes.hand(key, value)
         }
@@ -101,7 +115,7 @@ class LatestStream<V : Any> private constructor(
     internal fun fed(
         scope: CoroutineScope,
         onError: (BridgeException) -> Unit,
-        open: () -> FastValueStream,
+        open: () -> FastPulls,
     ): LatestFeed {
         check(!fixed && !fed) { "a stream is fed twice" }
         val stream = open()
@@ -112,7 +126,7 @@ class LatestStream<V : Any> private constructor(
         val reads = scope.coroutineContext[UnansweredReads]
         val pulls =
             ScreenSubscription.ofChanges(
-                pulled(stream::next, stream::cancel),
+                pulled(stream.next, stream.cancel),
                 scope,
                 { changes -> if (reads?.holdsAnswers != true) take(changes) },
                 onError,
@@ -128,7 +142,7 @@ class LatestStream<V : Any> private constructor(
 
         /** Each downloading release's bytes and rate, by release id; a shot's holds [values], fed by nothing. */
         fun downloads(values: Map<String, BridgeDownloadTransferProgress>? = null) =
-            LatestStream(values) { (it as? BridgeFastValue.Download)?.progress }
+            LatestStream(values) { (it as? BridgeTransfersFastValue.Download)?.progress }
 
         /**
          * The share of each Activity transfer line's batch bytes done, from 0 to 1, by the line's
@@ -197,7 +211,7 @@ fun LatestStream<BridgeDownloadTransferProgress>.feed(
     appHandle: AppHandleInterface,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, appHandle::feedDownloadTransfers)
+): LatestFeed = fed(scope, reportBug) { appHandle.transfers().feedDownloadTransfers().pulls() }
 
 /** Fill with the steps of the open [opening] is handed to. */
 @JvmName("feedOpenProgress")
@@ -205,7 +219,7 @@ fun LatestStream<BridgeOpenProgress>.feed(
     opening: BridgeLibraryOpening,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, opening::feedOpenSteps)
+): LatestFeed = fed(scope, reportBug) { opening.feedOpenSteps().pulls() }
 
 /** Fill with the steps of the close [closing] is handed to. */
 @JvmName("feedClosingSteps")
@@ -213,7 +227,7 @@ fun LatestStream<BridgeClosingProgress>.feed(
     closing: BridgeLibraryClosing,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, closing::feedClosingSteps)
+): LatestFeed = fed(scope, reportBug) { closing.feedClosingSteps().pulls() }
 
 /** Fill with the steps of the setup call [setup] is handed to. */
 @JvmName("feedSetupProgress")
@@ -221,7 +235,7 @@ fun LatestStream<BridgeSetupProgress>.feed(
     setup: BridgeLibrarySetup,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, setup::feedSetupSteps)
+): LatestFeed = fed(scope, reportBug) { setup.feedSetupSteps().pulls() }
 
 /** Fill with the steps of the storage setup [setup] is handed to. */
 @JvmName("feedStorageSetupProgress")
@@ -229,7 +243,7 @@ fun LatestStream<BridgeStorageSetupProgress>.feed(
     setup: BridgeLibrarySetup,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, setup::feedSetupSteps)
+): LatestFeed = fed(scope, reportBug) { setup.feedSetupSteps().pulls() }
 
 /** Fill with the counted steps of the restore, join or reset [setup] is handed to. */
 @JvmName("feedBootstrapSteps")
@@ -237,7 +251,7 @@ fun LatestStream<BridgeBootstrapStep>.feed(
     setup: BridgeLibrarySetup,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, setup::feedSetupSteps)
+): LatestFeed = fed(scope, reportBug) { setup.feedSetupSteps().pulls() }
 
 /** Fill from core. */
 @JvmName("feedActivityBars")
@@ -245,7 +259,7 @@ fun LatestStream<Double>.feed(
     appHandle: AppHandleInterface,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, appHandle::feedActivityBars)
+): LatestFeed = fed(scope, reportBug) { appHandle.feedActivityBars().pulls() }
 
 /** Fill from core. */
 @JvmName("feedTrackBuffered")
@@ -253,11 +267,11 @@ fun LatestStream<BridgeTrackBuffered>.feed(
     appHandle: AppHandleInterface,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, appHandle::feedTrackBuffered)
+): LatestFeed = fed(scope, reportBug) { appHandle.feedTrackBuffered().pulls() }
 
 /** A fed stream's feed, which stops when cancelled; the stream then holds nothing. */
 class LatestFeed internal constructor(
-    private val pulls: ScreenSubscription<List<BridgeFastValueChange>>,
+    private val pulls: ScreenSubscription<List<Pair<ByteArray, Any?>>>,
     private val ended: () -> Unit,
 ) {
     /** Stop pulling and cancel the stream. */

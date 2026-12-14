@@ -16,22 +16,16 @@ import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeLocalTimeZone
-import uniffi.bae_bridge.BridgeMoveToThisDeviceFeeds
-import uniffi.bae_bridge.BridgeOutboxFeeds
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgePictureTiles
 import uniffi.bae_bridge.BridgeQueueLane
 import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeSaveSyncConfig
 import uniffi.bae_bridge.BridgeSetupCancellation
-import uniffi.bae_bridge.BridgeStorageFilter
 import uniffi.bae_bridge.BridgeStorageSetup
-import uniffi.bae_bridge.BridgeStorageSort
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTrackChoice
-import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
-import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
@@ -40,10 +34,6 @@ import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
-import uniffi.bae_bridge.StorageDownloadQueueSubscription
-import uniffi.bae_bridge.StorageOutputQueueSubscription
-import uniffi.bae_bridge.StorageSelectionSubscription
-import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
@@ -98,6 +88,10 @@ internal open class FakeAppHandle(
 
     override fun albums(): FakeAlbums = albums
 
+    private val transfers by lazy { FakeTransfers(downloadCounts, unmeteredOnly) }
+
+    override fun transfers(): FakeTransfers = transfers
+
     var pauseCount = 0
     var resumeCount = 0
     var playbackFailureDismissals = 0
@@ -138,28 +132,11 @@ internal open class FakeAppHandle(
 
     override fun subscribeMovingToThisDeviceLine(): MovingToThisDeviceLineSubscription = unfaked("subscribeMovingToThisDeviceLine")
 
-    /** The download counts the handle answers, which a test delivers to. */
+    /** The download counts the transfers area answers, which a test delivers to. */
     val downloadCounts = FakeDownloadCountsSubscription()
 
-    override fun subscribeDownloadCounts(): DownloadCountsSubscription = downloadCounts
-
-    override fun feedDownloadTransfers(): FastValueStream = FakeFastValueStream()
-
-    override fun feedMoveToThisDeviceTransfers(): BridgeMoveToThisDeviceFeeds =
-        BridgeMoveToThisDeviceFeeds.Streams(FakeFastValueStream(), FakeFastValueStream())
-
-    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
-
-    /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
+    /** Whether files wait for unmetered networks, as the transfers area answers it and a test delivers it. */
     val unmeteredOnly = FakeUnmeteredOnlySubscription()
-
-    override fun subscribeUnmeteredOnly() = unmeteredOnly
-
-    override fun feedOutboxTransfers(): BridgeOutboxFeeds = BridgeOutboxFeeds.Streams(FakeFastValueStream(), FakeFastValueStream())
-
-    override fun feedUploadFileShares(): FastValueStream = FakeFastValueStream()
-
-    override fun feedPinFileShares(): FastValueStream = FakeFastValueStream()
 
     override fun feedActivityBars(): FastValueStream = FakeFastValueStream()
 
@@ -227,30 +204,6 @@ internal open class FakeAppHandle(
     }
 
     private val searchAlbumLists = mutableMapOf<String, FakeListPaging<BridgeAlbumSearchResult, BridgeListRows, BridgeListCount>>()
-
-    override fun subscribeStorageSelection(
-        filter: BridgeStorageFilter,
-        search: String,
-    ): StorageSelectionSubscription = unfaked("subscribeStorageSelection")
-
-    override suspend fun storageIdsBetween(
-        sort: BridgeStorageSort,
-        filter: BridgeStorageFilter,
-        search: String,
-        from: String,
-        to: String,
-    ): List<String> = unfaked("storageIdsBetween")
-
-    override suspend fun storageIds(
-        filter: BridgeStorageFilter,
-        search: String,
-    ): List<String> = unfaked("storageIds")
-
-    override fun subscribeStorageUploadQueue(): StorageUploadQueueSubscription = unfaked("subscribeStorageUploadQueue")
-
-    override fun subscribeStorageDownloadQueue(): StorageDownloadQueueSubscription = unfaked("subscribeStorageDownloadQueue")
-
-    override fun subscribeStorageOutputQueue(): StorageOutputQueueSubscription = unfaked("subscribeStorageOutputQueue")
 
     override fun search(): BridgeSearch =
         FakeSearch(searchResults, searchTopPlayable, initialSearchError, { deliverSearchResultsImmediately }, searchSubscriptions::add)
@@ -325,10 +278,6 @@ internal open class FakeAppHandle(
         unfaked("addToQueue")
     }
 
-    override suspend fun cancelDownload(releaseId: String) {
-        unfaked("cancelDownload")
-    }
-
     override fun cancelSidePauseCountdown() {
         unfaked("cancelSidePauseCountdown")
     }
@@ -384,10 +333,6 @@ internal open class FakeAppHandle(
         unfaked("previousTrack")
     }
 
-    override suspend fun queuePinReleases(releaseIds: List<String>) {
-        unfaked("queuePinReleases")
-    }
-
     override suspend fun removeEntry(entryId: String) {
         unfaked("removeEntry")
     }
@@ -420,14 +365,6 @@ internal open class FakeAppHandle(
         groupByArtist: Boolean,
     ): List<String> = unfaked("trackIdsOfChoices")
 
-    override suspend fun retryDownload(releaseId: String) {
-        unfaked("retryDownload")
-    }
-
-    override suspend fun retryDownloads() {
-        unfaked("retryDownloads")
-    }
-
     override suspend fun saveSyncConfig(
         configData: BridgeSaveSyncConfig,
         setup: BridgeLibrarySetup?,
@@ -435,10 +372,6 @@ internal open class FakeAppHandle(
 
     override fun seekByRatio(ratio: Double) {
         unfaked("seekByRatio")
-    }
-
-    override suspend fun setDownloadsPaused(paused: Boolean) {
-        unfaked("setDownloadsPaused")
     }
 
     override fun setLocalTimeZone(zone: BridgeLocalTimeZone) {
@@ -472,12 +405,6 @@ internal open class FakeAppHandle(
     override fun stop() {
         unfaked("stop")
     }
-
-    override suspend fun unpinReleases(releaseIds: List<String>) {
-        unfaked("unpinReleases")
-    }
-
-    override suspend fun uploadReleases(releaseIds: List<String>): BridgeUploadReleasesOutcome = unfaked("uploadReleases")
 
     override suspend fun fetchReleaseImageBytes(
         releaseId: String,
@@ -523,12 +450,6 @@ internal open class FakeAppHandle(
 
     override suspend fun removeLibrary(closing: BridgeLibraryClosing?): BridgeLibraryRemoval = unfaked("removeLibrary")
 
-    override suspend fun cancelReleaseTransition(releaseId: String) {
-        unfaked("cancelReleaseTransition")
-    }
-
-    override suspend fun getUploadsPaused(): Boolean = unfaked("getUploadsPaused")
-
     override suspend fun reconnectSync() {
         unfaked("reconnectSync")
     }
@@ -551,17 +472,9 @@ internal open class FakeAppHandle(
      */
     override suspend fun copyReset(): BridgeCopyReset = awaitCancellation()
 
-    override suspend fun retryOutbox() {
-        unfaked("retryOutbox")
-    }
-
     override fun cancelStorageSetup(): BridgeSetupCancellation = unfaked("cancelStorageSetup")
 
     override suspend fun dismissUndoneStorageSetup(operation: Long) {
         unfaked("dismissUndoneStorageSetup")
     }
-
-    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean): Unit = unfaked("setUnmeteredOnly")
-
-    override suspend fun setSyncPaused(paused: Boolean): Unit = unfaked("setSyncPaused")
 }

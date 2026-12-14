@@ -305,6 +305,7 @@ rust_test(
         "//bae-bridge-search:files",
         "//bae-bridge-settings:files",
         "//bae-bridge-shared:files",
+        "//bae-bridge-transfers:files",
         "//bae-bridge:files",
         "//bae-cast:files",
         "//bae-catalogs:files",

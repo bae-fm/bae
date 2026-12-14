@@ -12,6 +12,7 @@ members = [
     "bae-bridge-search",
     "bae-bridge-settings",
     "bae-bridge-shared",
+    "bae-bridge-transfers",
     "bae-catalogs",
     "bae-cast",
     "bae-local-cache",
@@ -122,6 +123,7 @@ bae-bridge-editing = { path = "bae-bridge-editing" }
 bae-bridge-people = { path = "bae-bridge-people" }
 bae-bridge-playlists = { path = "bae-bridge-playlists" }
 bae-bridge-albums = { path = "bae-bridge-albums" }
+bae-bridge-transfers = { path = "bae-bridge-transfers" }
 bae-bridge-search = { path = "bae-bridge-search" }
 bae-bridge-settings = { path = "bae-bridge-settings" }
 bae-bridge-shared = { path = "bae-bridge-shared" }

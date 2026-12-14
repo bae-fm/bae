@@ -208,6 +208,7 @@ def async_exports(root: Path) -> set[str]:
             "bae-bridge-search",
             "bae-bridge-albums",
             "bae-bridge-settings",
+            "bae-bridge-transfers",
         )
         for path in sorted((root / crate).rglob("*.rs"))
         for name, is_async in exported_methods(path)

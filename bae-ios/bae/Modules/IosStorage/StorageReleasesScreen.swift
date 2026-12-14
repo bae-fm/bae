@@ -98,7 +98,7 @@ private struct ReleaseList: View {
     /// total size.
     private func summary(_ list: PaginatedList<BridgePhoneReleaseRow>) -> String {
         guard let count = list.count else { return "" }
-        guard case .storage(let totalSize, _)? = count.extra else {
+        guard case .storage(let totalSize, _)? = count.transferExtra else {
             preconditionFailure("the release list count carried \(count)")
         }
         return FactList.joined([

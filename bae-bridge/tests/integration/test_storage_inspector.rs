@@ -4,10 +4,10 @@ use crate::test_live_reads::inspector_until as shown_until;
 use bae_app_base::test_libraries::{
     all_files_kept, connect_storage, insert_local_release_with_files, storage_library, TestLibrary,
 };
-use bae_bridge::{
+use bae_bridge_shared::live_reads::LiveDetail;
+use bae_bridge_transfers::{
     BridgeDownloadKind, BridgeFileDownload, BridgeStorageInspector, BridgeStorageInspectorTransfer,
 };
-use bae_bridge_shared::live_reads::LiveDetail;
 use bae_transfers::tables::worker_moves;
 use bae_transfers::DownloadRequest;
 use bae_util::test_files::TestFolder;
@@ -37,8 +37,10 @@ async fn library_with_uploaded_release() -> (TestLibrary, String, TestFolder) {
 
 /// The inspector of `release_id`, read live.
 fn inspector_of(library: &TestLibrary, release_id: &str) -> LiveDetail<BridgeStorageInspector> {
-    let inspector =
-        bae_bridge::live_reads::subscribe_storage_inspector(library.manager(), library.store());
+    let inspector = bae_bridge_transfers::live_reads::subscribe_storage_inspector(
+        library.manager(),
+        library.store(),
+    );
     inspector.set(Some(release_id.to_string())).unwrap();
     inspector
 }

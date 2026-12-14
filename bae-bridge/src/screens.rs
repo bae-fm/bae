@@ -45,7 +45,6 @@ mod folder_images;
 mod import_list;
 mod lists;
 mod setup;
-mod storage;
 mod streams;
 
 pub use closing::*;
@@ -59,9 +58,8 @@ pub use folder_images::*;
 pub use import_list::*;
 pub use lists::*;
 pub use setup::*;
-pub use storage::*;
-pub use streams::FastValueStream;
 pub(crate) use streams::*;
+pub use streams::{BridgeFastValueChange, FastValueStream};
 
 pulled_read! {
     /// What playback is doing, apart from where it is in what it plays: a
@@ -216,14 +214,6 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// How many downloads are in each phase, and whether the queue is paused.
-    DownloadCountsSubscription:
-        LiveValues<crate::types::BridgeDownloadCounts> => crate::types::BridgeDownloadCounts,
-    converted by std::convert::identity,
-    built by download_counts
-}
-
-pulled_read! {
     /// What sync is doing, what it waits on, and why a start failed.
     SyncStatusSubscription:
         LiveValues<crate::types::BridgeSyncStatusSnapshot> => crate::types::BridgeSyncStatusSnapshot,
@@ -277,20 +267,6 @@ pulled_read! {
             => Option<crate::types::BridgeDownloadQueueActivity>,
     converted by std::convert::identity,
     built by moving_to_this_device_line
-}
-
-pulled_read! {
-    /// Whether the person paused uploads.
-    UploadsPausedSubscription: LiveValues<bool> => bool,
-    converted by |paused: bool| paused,
-    built by uploads_paused
-}
-
-pulled_read! {
-    /// Whether files move only on unmetered networks.
-    UnmeteredOnlySubscription: LiveValues<bool> => bool,
-    converted by |unmetered_only: bool| unmetered_only,
-    built by unmetered_only
 }
 
 pulled_read! {

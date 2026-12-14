@@ -42,11 +42,13 @@ public struct ListViewQuery<Row: Sendable>: Sendable {
 public enum LibraryListCount: Sendable, Equatable {
     case library(BridgeListCount)
     case albums(BridgeAlbumsListCount)
+    case transfers(BridgeTransfersListCount)
 
     /// What a count carries beside its numbers, for a fixed list.
     public enum Extra: Sendable, Equatable {
         case library(BridgeListCountExtra)
         case albums(BridgeAlbumsListCountExtra)
+        case transfers(BridgeTransfersListCountExtra)
     }
 
     public init(rows: UInt64, items: UInt64, extra: Extra) {
@@ -59,6 +61,14 @@ public enum LibraryListCount: Sendable, Equatable {
             self = .albums(
                 BridgeAlbumsListCount(rows: rows, items: items, extra: extra)
             )
+        case .transfers(let extra):
+            self = .transfers(
+                BridgeTransfersListCount(
+                    rows: rows,
+                    items: items,
+                    extra: extra
+                )
+            )
         }
     }
 
@@ -66,6 +76,7 @@ public enum LibraryListCount: Sendable, Equatable {
         switch self {
         case .library(let count): count.rows
         case .albums(let count): count.rows
+        case .transfers(let count): count.rows
         }
     }
 
@@ -73,6 +84,7 @@ public enum LibraryListCount: Sendable, Equatable {
         switch self {
         case .library(let count): count.items
         case .albums(let count): count.items
+        case .transfers(let count): count.items
         }
     }
 
@@ -87,6 +99,12 @@ public enum LibraryListCount: Sendable, Equatable {
     /// list's count.
     public var albumExtra: BridgeAlbumsListCountExtra? {
         guard case .albums(let count) = self else { return nil }
+        return count.extra
+    }
+
+    /// What a transfers list's count carries; nil for any other list's count.
+    public var transferExtra: BridgeTransfersListCountExtra? {
+        guard case .transfers(let count) = self else { return nil }
         return count.extra
     }
 }
@@ -306,6 +324,29 @@ extension BridgeListQueries {
                 }
             },
             sections: sections
+        )
+    }
+}
+
+extension BridgeListQueries {
+    /// The window and count of a transfers list.
+    public init(
+        transfers: BridgeTransfers,
+        list: BridgeTransfersList,
+        rows: @escaping @Sendable (BridgeTransfersListRows) -> [Row]
+    ) {
+        self.init(
+            subscribeView: {
+                transfers.subscribeListView(list: list, first: $0, last: $1)
+            },
+            setVisible: { $0.setVisible(first: $1, last: $2) },
+            start: { $0.start },
+            rows: { rows($0.rows) },
+            count: {
+                PulledValues(transfers.subscribeListCount(list: list)) {
+                    LibraryListCount.transfers($0)
+                }
+            }
         )
     }
 }

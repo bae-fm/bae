@@ -56,12 +56,12 @@ public final class SettingsCalls: Sendable, Observable {
             libraryName: { PulledValues(handle.settings().subscribeLibraryName()) },
             ratingSystems: { PulledValues(handle.settings().subscribeRatingSystems()) },
             setRatingSystem: { try await handle.settings().setRatingSystem(items: $0, system: $1) },
-            unmeteredOnly: { PulledValues(handle.subscribeUnmeteredOnly()) },
-            setUnmeteredOnly: { try await handle.setUnmeteredOnly(unmeteredOnly: $0) },
-            downloadCounts: { PulledValues(handle.subscribeDownloadCounts()) },
+            unmeteredOnly: { PulledValues(handle.transfers().subscribeUnmeteredOnly()) },
+            setUnmeteredOnly: { try await handle.transfers().setUnmeteredOnly(unmeteredOnly: $0) },
+            downloadCounts: { PulledValues(handle.transfers().subscribeDownloadCounts()) },
             downloadList: {
                 BridgeListQueries(
-                    handle: handle,
+                    transfers: handle.transfers(),
                     list: .downloads,
                     rows: { rows in
                         guard case .downloads(let ops) = rows else {
@@ -71,10 +71,10 @@ public final class SettingsCalls: Sendable, Observable {
                     }
                 )
             },
-            retryDownloads: { try await handle.retryDownloads() },
+            retryDownloads: { try await handle.transfers().retryDownloads() },
             phoneReleaseList: { filter in
                 BridgeListQueries(
-                    handle: handle,
+                    transfers: handle.transfers(),
                     list: .phoneReleases(filter: filter),
                     rows: { rows in
                         guard case .phoneReleases(let releases) = rows else {

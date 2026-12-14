@@ -53,9 +53,11 @@ import BaeKit
         public convenience init(handle: any AppHandleProtocol) {
             self.init(
                 storageInspector: {
-                    DetailQuery(handle.subscribeStorageInspector())
+                    DetailQuery(handle.transfers().subscribeStorageInspector())
                 },
-                storageFile: { DetailQuery(handle.subscribeStorageFile()) },
+                storageFile: {
+                    DetailQuery(handle.transfers().subscribeStorageFile())
+                },
                 releaseStorageBand: {
                     DetailQuery(handle.albums().subscribeReleaseStorageBand())
                 },

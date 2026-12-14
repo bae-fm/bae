@@ -2,7 +2,7 @@
 //! Coven uses MemoryStorage for cloud reads and writes; bae owns the release
 //! transitions, their progress, and their subscribed storage values.
 
-use bae_bridge::BridgeStorageFilter as StorageFilter;
+use bae_bridge_transfers::BridgeStorageFilter as StorageFilter;
 use bae_records::GallerySource;
 use bae_transfers::TransferProgress;
 use bae_util::test_channels::HANG_GUARD;
@@ -92,17 +92,19 @@ async fn pin_with_events(
 /// Wait until the list shows the release as `expected` says where its files
 /// are.
 async fn expect_storage_state(
-    subscription: &bae_bridge::lists::LiveListWindow,
+    subscription: &bae_bridge_transfers::lists::LiveListWindow,
     release_id: &str,
     expected: ReleaseStorageState,
 ) {
     let status = match expected {
-        ReleaseStorageState::OnOneDevice => bae_bridge::BridgeStorageRowStatus::OnOneDevice,
+        ReleaseStorageState::OnOneDevice => {
+            bae_bridge_transfers::BridgeStorageRowStatus::OnOneDevice
+        }
         ReleaseStorageState::InStorage { pinned: false } => {
-            bae_bridge::BridgeStorageRowStatus::InStorage
+            bae_bridge_transfers::BridgeStorageRowStatus::InStorage
         }
         ReleaseStorageState::InStorage { pinned: true } => {
-            bae_bridge::BridgeStorageRowStatus::Pinned
+            bae_bridge_transfers::BridgeStorageRowStatus::Pinned
         }
     };
     loop {
@@ -394,7 +396,7 @@ async fn transition_completions_deliver_storage_values() {
         &[("a.flac", b"round-trip-bytes")],
     )
     .await;
-    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
     let values = crate::storage_list::storage_top(
         &services,
         &crate::storage_list::by_title(),
@@ -440,7 +442,7 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
     mgr.transfers().upload_release(&first).await.unwrap();
     mgr.transfers().upload_release(&second).await.unwrap();
 
-    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
     let selected: std::collections::BTreeSet<String> =
         [first.clone(), second.clone()].into_iter().collect();
     // One row on screen, so one selected release sits outside it.
@@ -486,9 +488,9 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
 /// Wait for the next value of `selection` in which the list holds `count` of
 /// the selected releases, and return what it holds.
 async fn next_held_with(
-    selection: &bae_bridge::live_reads::LiveStorageSelection,
+    selection: &bae_bridge_transfers::live_reads::LiveStorageSelection,
     count: usize,
-) -> bae_bridge::BridgeHeldStorageSelection {
+) -> bae_bridge_transfers::BridgeHeldStorageSelection {
     next_selection_with(selection, |value| {
         value.held.as_ref().is_some_and(|held| held.release_ids.len() == count)
     })
@@ -500,9 +502,9 @@ async fn next_held_with(
 /// Wait for the next value of `selection` that `holds` accepts, and return
 /// it.
 async fn next_selection_with(
-    selection: &bae_bridge::live_reads::LiveStorageSelection,
-    holds: impl Fn(&bae_bridge::BridgeStorageSelection) -> bool,
-) -> bae_bridge::BridgeStorageSelection {
+    selection: &bae_bridge_transfers::live_reads::LiveStorageSelection,
+    holds: impl Fn(&bae_bridge_transfers::BridgeStorageSelection) -> bool,
+) -> bae_bridge_transfers::BridgeStorageSelection {
     loop {
         let value = tokio::time::timeout(HANG_GUARD, selection.next())
             .await
@@ -540,7 +542,7 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
     .await;
     pin_with_events(&mgr, &pinned).await.1.expect("pin task completes");
 
-    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
     let selection = crate::storage_list::storage_selection(&services, StorageFilter::All);
     let select = |selected: &[&String]| {
         selection.set(selected.iter().map(|id| (*id).clone()).collect()).unwrap();
@@ -561,7 +563,7 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
 }
 
 /// The ids of the rows of the next window `values` delivers.
-async fn next_storage_ids(values: &bae_bridge::lists::LiveListWindow) -> Vec<String> {
+async fn next_storage_ids(values: &bae_bridge_transfers::lists::LiveListWindow) -> Vec<String> {
     let value = tokio::time::timeout(HANG_GUARD, values.next())
         .await
         .expect("the storage window delivers")
@@ -598,7 +600,7 @@ async fn the_filter_lists_counts_and_sizes(
     shown: fn([String; 2], String) -> Vec<String>,
     size: u64,
 ) {
-    use bae_bridge::lists::ListCountExtra;
+    use bae_bridge_transfers::BridgeTransfersListCountExtra;
     bae_util::test_logs::install();
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;
@@ -611,7 +613,7 @@ async fn the_filter_lists_counts_and_sizes(
         &[("a.flac", &vec![0u8; 1_000])],
     )
     .await;
-    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
     let mut expected = shown([uploaded, other_uploaded], local);
 
     let values =
@@ -622,7 +624,10 @@ async fn the_filter_lists_counts_and_sizes(
     assert_eq!(listed, expected);
     let counted = crate::storage_list::storage_count(&services, filter).next().await.unwrap();
     assert_eq!(counted.rows as usize, expected.len());
-    assert_eq!(counted.extra, ListCountExtra::Storage { total_size: size, searching: false });
+    assert_eq!(
+        counted.extra,
+        BridgeTransfersListCountExtra::Storage { total_size: size, searching: false }
+    );
 }
 
 #[tokio::test]
@@ -652,8 +657,8 @@ async fn the_uploaded_filter_lists_counts_and_sizes_the_uploaded_releases() {
 /// among the releases it shows.
 #[tokio::test]
 async fn sorting_by_storage_orders_the_rows_by_where_their_files_are() {
-    use bae_bridge::{BridgeDownloadEntryStep, BridgeStorageRowStatus};
     use bae_bridge_shared::BridgeSortDirection;
+    use bae_bridge_transfers::{BridgeDownloadEntryStep, BridgeStorageRowStatus};
     bae_util::test_logs::install();
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;
@@ -668,11 +673,11 @@ async fn sorting_by_storage_orders_the_rows_by_where_their_files_are() {
     .await;
     mgr.transfers().set_downloads_paused(true).await.unwrap();
     mgr.transfers().enqueue_pins(vec![pinning.clone()]).await.unwrap();
-    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
 
     let sorted = |direction, filter| {
-        let sort = bae_bridge::BridgeStorageSort {
-            field: bae_bridge::BridgeStorageSortField::Storage,
+        let sort = bae_bridge_transfers::BridgeStorageSort {
+            field: bae_bridge_transfers::BridgeStorageSortField::Storage,
             direction,
         };
         crate::storage_list::storage_top(&services, &sort, filter, 50)
@@ -723,7 +728,7 @@ async fn a_selection_with_a_release_mid_upload_offers_only_cancelling() {
     )
     .await;
     mgr.transfers().upload_release(&release).await.unwrap();
-    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
     let selection = crate::storage_list::storage_selection(&services, StorageFilter::All);
     selection.set(std::iter::once(release.clone()).collect()).unwrap();
 

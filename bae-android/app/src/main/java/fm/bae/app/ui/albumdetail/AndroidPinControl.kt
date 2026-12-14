@@ -30,8 +30,8 @@ import fm.bae.app.ui.downloads.DownloadProgress
 import fm.bae.app.ui.downloads.PinQueuedText
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
-import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
+import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
 
 /**
  * The shown release's download control; nothing when core offers none for the
@@ -49,9 +49,9 @@ internal fun AndroidDownloadControlContainer(
         // Progress arrives through the download snapshot.
         progress = session.downloadStore.latestProgress(releaseId),
         onCancel = {
-            session.messages.perform("cancel download") { session.appHandle.cancelDownload(releaseId) }
+            session.messages.perform("cancel download") { session.appHandle.transfersArea.cancelDownload(releaseId) }
         },
-        onRetry = { session.messages.perform("retry download") { session.appHandle.retryDownload(releaseId) } },
+        onRetry = { session.messages.perform("retry download") { session.appHandle.transfersArea.retryDownload(releaseId) } },
         modifier = Modifier.countsLayout("AndroidDownloadControlContainer"),
     )
 }

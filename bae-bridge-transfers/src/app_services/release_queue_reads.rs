@@ -1,15 +1,16 @@
-//! The transfer queues' reads on [`AppServices`]: the window a pane draws of
+//! The transfer queues' reads on [`TransfersServices`]: the window a pane draws of
 //! a queue, each entry with its release read from the queue's table with
 //! it, so a title edited while the entry waits shows on its row; how many
 //! entries are in each phase; and how far the active entry has got, which
 //! travels apart, keyed by release.
 
+use super::list_reads::{list_position, list_reads, list_rows, list_window};
 use super::*;
 
-impl AppServices {
+impl TransfersServices {
     /// The reads of the download queue, in the order queued.
     pub fn download_list(&self) -> crate::lists::ListReads {
-        super::list_reads::list_reads(
+        list_reads(
             self,
             |services, window| services.subscribe_download_window(window),
             |services, key| services.subscribe_download_position(key),
@@ -29,18 +30,22 @@ impl AppServices {
         &self,
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
-        super::list_reads::list_window(
+        list_window(
             self.library.manager(),
             crate::reads::download_queue::subscribe_download_window(self.library.store(), window),
-            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::Downloads),
+            |read| {
+                crate::lists::ListWindowValue::of(read, |rows| crate::lists::ListRows::Downloads {
+                    rows,
+                })
+            },
         )
     }
 
     /// How many entries the download queue holds.
     pub fn subscribe_download_count(
         &self,
-    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
-        super::list_reads::list_rows(
+    ) -> bae_store::live_query::LiveValues<crate::lists::BridgeTransfersListCount> {
+        list_rows(
             self.library.manager(),
             crate::reads::download_queue::subscribe_download_row_count(self.library.store()),
         )
@@ -51,7 +56,7 @@ impl AppServices {
         &self,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        super::list_reads::list_position(
+        list_position(
             self.library.manager(),
             crate::reads::download_queue::subscribe_download_position(self.library.store(), key),
         )

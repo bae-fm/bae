@@ -131,13 +131,14 @@ public final class ReleaseEditor: Observable {
                     )
             },
             moveReleasesToCloud: {
-                try await handle.uploadReleases(releaseIds: $0)
+                try await handle.transfers().uploadReleases(releaseIds: $0)
             },
             moveReleasesToThisDevice: {
-                try await handle.moveReleasesToThisDevice(
-                    releaseIds: $0,
-                    folder: $1.pathBytes
-                )
+                try await handle.transfers()
+                    .moveReleasesToThisDevice(
+                        releaseIds: $0,
+                        folder: $1.pathBytes
+                    )
             },
             deleteRelease: {
                 try await handle.albums().deleteRelease(releaseId: $0)

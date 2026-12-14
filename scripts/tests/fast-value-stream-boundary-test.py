@@ -34,7 +34,7 @@ KOTLIN_VIEW = "bae-android/app/src/main/java/fm/bae/app/ui/FixtureStream.kt"
 class FastValueStreamBoundaryTests(unittest.TestCase):
     def copied_tree(self, destination: Path) -> None:
         """The bridge's sources and every app tree the check reads."""
-        roots = [BOUNDARY.BRIDGE_ROOT]
+        roots = list(BOUNDARY.BRIDGE_ROOTS)
         for app in BOUNDARY.APPS:
             roots.extend(app.roots)
         for root in roots:

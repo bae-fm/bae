@@ -122,7 +122,7 @@ internal fun AlbumBarActions(
             BridgeReleaseStorageAction.PIN in storageActions -> {
                 PinMenuItem(pinned = false) {
                     session.messages.perform("queue release download") {
-                        session.appHandle.queuePinReleases(listOf(shown.id))
+                        session.appHandle.transfersArea.queuePinReleases(listOf(shown.id))
                     }
                 }
             }

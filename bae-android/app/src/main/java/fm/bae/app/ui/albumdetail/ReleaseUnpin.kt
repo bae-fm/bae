@@ -77,7 +77,7 @@ class ReleaseUnpin(
             try {
                 performBridgeAction(logger, "unpin release $releaseId", errors, { error = it }) {
                     if (stopAsking) appHandle.settingsArea.setAskBeforeUnpinning(false)
-                    appHandle.unpinReleases(listOf(releaseId))
+                    appHandle.transfersArea.unpinReleases(listOf(releaseId))
                 }
             } finally {
                 unpinning = false

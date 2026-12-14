@@ -5,8 +5,6 @@
 
 #[cfg(desktop)]
 mod import_candidate;
-#[cfg(desktop)]
-mod storage_inspector;
 
 #[cfg(desktop)]
 pub use import_candidate::LiveImportCandidate;
@@ -47,17 +45,9 @@ pub type LiveImportCandidateFiledAlbum = LiveImportCandidatePart<bae_import::Dra
 /// The audio an import of a candidate's draft leaves out, read live by key.
 #[cfg(desktop)]
 pub type LiveImportCandidateLeftOut = LiveImportCandidatePart<bae_import::LeftOutAudio>;
-#[cfg(desktop)]
-pub use storage_inspector::*;
 
 #[cfg(desktop)]
-use bae_app_base::LibraryManager;
 use bae_store::live_query::LiveRead;
-
-/// A live read of the rows of the selected releases the Storage Manager list
-/// holds. The selection changes in place through [`LiveRead::set`].
-pub type LiveStorageSelection =
-    LiveRead<std::collections::BTreeSet<String>, crate::screens::BridgeStorageSelection>;
 
 /// A live read of an import list's selected rows: what they hold and which
 /// actions the person can take on them. The surface changes the selected keys

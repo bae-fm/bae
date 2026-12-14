@@ -419,9 +419,9 @@ async fn detaching_audio_whose_names_write_as_one_is_refused() {
 // ---------------------------------------------------------------------------
 
 async fn next_storage_release(
-    subscription: &bae_bridge::lists::LiveListWindow,
+    subscription: &bae_bridge_transfers::lists::LiveListWindow,
     release_id: &str,
-) -> bae_bridge::BridgeReleaseSummary {
+) -> bae_bridge_transfers::BridgeReleaseSummary {
     loop {
         let value = tokio::time::timeout(HANG_GUARD, subscription.next())
             .await
@@ -448,11 +448,11 @@ async fn storage_subscription_delivers_actions_when_storage_is_set_up() {
     let (release_id, _files) =
         crate::create_local_release(mgr.manager(), &tmp, &source_dir, &[("a.flac", b"a")]).await;
 
-    let services = bae_bridge::test_services::start_services(&mgr).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&mgr).await.unwrap();
     let values = crate::storage_list::storage_top(
         &services,
         &crate::storage_list::by_title(),
-        bae_bridge::BridgeStorageFilter::All,
+        bae_bridge_transfers::BridgeStorageFilter::All,
         50,
     );
     let before = next_storage_release(&values, &release_id).await;

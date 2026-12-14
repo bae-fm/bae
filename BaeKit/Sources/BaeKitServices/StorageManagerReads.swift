@@ -91,43 +91,47 @@ public struct StorageManagerReads: Sendable {
         self.init(
             storageList: { sort, filter, search in
                 BridgeListQueries(
-                    handle: handle,
+                    transfers: handle.transfers(),
                     list: .storage(sort: sort, filter: filter, search: search),
                     rows: Self.storageRows
                 )
             },
             storageSelection: {
                 StorageSelectionQuery(
-                    handle.subscribeStorageSelection(
-                        filter: $0,
-                        search: $1
-                    )
+                    handle.transfers()
+                        .subscribeStorageSelection(
+                            filter: $0,
+                            search: $1
+                        )
                 )
             },
             storageIdsBetween: {
-                try await handle.storageIdsBetween(
-                    sort: $0,
-                    filter: $1,
-                    search: $2,
-                    from: $3,
-                    to: $4
-                )
+                try await handle.transfers()
+                    .storageIdsBetween(
+                        sort: $0,
+                        filter: $1,
+                        search: $2,
+                        from: $3,
+                        to: $4
+                    )
             },
-            storageIds: { try await handle.storageIds(filter: $0, search: $1) },
+            storageIds: {
+                try await handle.transfers().storageIds(filter: $0, search: $1)
+            },
             storageUploadQueue: {
-                PulledValues(handle.subscribeStorageUploadQueue())
+                PulledValues(handle.transfers().subscribeStorageUploadQueue())
             },
             storageDownloadQueue: {
-                PulledValues(handle.subscribeStorageDownloadQueue())
+                PulledValues(handle.transfers().subscribeStorageDownloadQueue())
             },
             storageOutputQueue: {
-                PulledValues(handle.subscribeStorageOutputQueue())
+                PulledValues(handle.transfers().subscribeStorageOutputQueue())
             }
         )
     }
 
     private static func storageRows(
-        _ rows: BridgeListRows
+        _ rows: BridgeTransfersListRows
     ) -> [BridgeStorageRow] {
         guard case .storage(let rows) = rows else {
             preconditionFailure(

@@ -300,6 +300,7 @@ BINDINGS_PACKAGES = (
     "uniffi/bae_bridge_search/",
     "uniffi/bae_bridge_albums/",
     "uniffi/bae_bridge_settings/",
+    "uniffi/bae_bridge_transfers/",
 )
 
 

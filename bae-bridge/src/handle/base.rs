@@ -67,15 +67,6 @@ impl AppHandle {
             self.runtime.clone(),
         )
     }
-
-    /// How many downloads are in each phase, and whether the queue is
-    /// paused, now and after each change.
-    pub fn subscribe_download_counts(&self) -> std::sync::Arc<crate::DownloadCountsSubscription> {
-        crate::screens::download_counts(
-            self.services.subscribe_download_counts(),
-            self.runtime.clone(),
-        )
-    }
 }
 
 forward! { AppHandle: async this => {
@@ -113,83 +104,11 @@ forward! { AppHandle: async this => {
             .map_err(BridgeError::from)
     }
 
-    /// The releases the Storage Manager list under `sort`, `filter` and the
-    /// `search` text shows from the release `from` to the release `to`, both
-    /// included: what a Shift-click selects.
-    fn storage_ids_between(
-        sort: crate::types::BridgeStorageSort,
-        filter: crate::types::BridgeStorageFilter,
-        search: String,
-        from: String,
-        to: String,
-    ) -> Vec<String> {
-        this.services
-            .storage_ids_between(&sort, filter, &search, &from, &to)
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// Every release the Storage Manager list under `filter` and the `search`
-    /// text shows: what Select All selects.
-    fn storage_ids(filter: crate::types::BridgeStorageFilter, search: String) -> Vec<String> {
-        this.services.storage_ids(filter, &search).await.map_err(BridgeError::from)
-    }
-
-    /// Unpin the releases, every one in one write.
-    fn unpin_releases(release_ids: Vec<String>) -> () {
-        Ok(this.services.unpin_releases(&release_ids).await?)
-    }
-
-    /// Move the releases to the cloud, each release in its own write. The
-    /// outcome names each release that did not move, with why.
-    fn upload_releases(release_ids: Vec<String>) -> BridgeUploadReleasesOutcome {
-        this.services
-            .upload_releases(&release_ids)
-            .await
-            .map(BridgeUploadReleasesOutcome::from_core)
-            .map_err(BridgeError::from)
-    }
-
     /// Set S3 up as the library's storage, each step coven runs written into
     /// `setup`'s stream when the app shows the setup.
     fn save_sync_config(config_data: BridgeSaveSyncConfig, setup: Option<std::sync::Arc<crate::BridgeLibrarySetup>>) -> crate::types::BridgeStorageSetup {
         let steps = crate::screens::SetupFeed::new(setup).steps();
         this.save_storage(config_data, &steps).await
-    }
-
-    /// Enqueue releases to pin for offline. They join the serial download
-    /// queue; the worker drains them one at a time. Fails, queueing none of
-    /// them, when a release's storage can't be read; the deep cloud download
-    /// runs on the queue worker.
-    fn queue_pin_releases(release_ids: Vec<String>) -> () {
-        Ok(this.services.enqueue_pins(release_ids).await?)
-    }
-
-    // ── Download (pin) queue ─────────────────────────────────────────
-
-    /// Pause or resume the download queue. In-flight downloads finish; the queue
-    /// stops starting new ones until resumed.
-    fn set_downloads_paused(paused: bool) -> () {
-        Ok(this.services.set_downloads_paused(paused).await?)
-    }
-
-    /// Cancel a release's download — drops a queued/failed entry or aborts the
-    /// in-flight one (a partial download never lands, so the release stays
-    /// cloud-only).
-    fn cancel_download(release_id: String) -> () {
-        Ok(this.services.cancel_download(&release_id).await?)
-    }
-
-    /// Retry one release's failed download now (flips it back to queued and
-    /// wakes the worker); other failed downloads stay failed.
-    fn retry_download(release_id: String) -> () {
-        Ok(this.services.retry_download(&release_id).await?)
-    }
-
-    /// Retry every failed download now (flips them back to queued and wakes the
-    /// worker).
-    fn retry_downloads() -> () {
-        Ok(this.services.retry_downloads().await?)
     }
 
     // =========================================================================

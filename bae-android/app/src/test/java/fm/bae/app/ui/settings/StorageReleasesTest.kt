@@ -17,8 +17,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePhoneReleasePlace
-import uniffi.bae_bridge.BridgePhoneReleaseRow
+import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
 
 /** The Releases page lists each release with where this phone keeps its files, and counts the list it shows. */
 @RunWith(BaeRobolectricTestRunner::class)

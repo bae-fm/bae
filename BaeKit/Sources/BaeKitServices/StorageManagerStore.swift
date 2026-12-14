@@ -89,7 +89,8 @@ public final class StorageManagerStore {
     /// it.
     private var storageCount: (totalSize: UInt64, searching: Bool)? {
         guard let count = list?.count else { return nil }
-        guard case .storage(let totalSize, let searching)? = count.extra else {
+        guard case .storage(let totalSize, let searching)? = count.transferExtra
+        else {
             preconditionFailure(
                 "the Storage Manager's list count carried \(count)"
             )

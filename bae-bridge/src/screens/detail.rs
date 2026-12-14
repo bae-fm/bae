@@ -35,22 +35,6 @@ impl DetailValue for crate::types::BridgeInvalidCandidateFiles {
 }
 
 detail_subscription! {
-    object: StorageInspectorSubscription,
-    built by storage_inspector,
-    snapshot: BridgeStorageInspectorSnapshot,
-    record: crate::types::BridgeStorageInspector,
-    id: String = String,
-}
-
-detail_subscription! {
-    object: StorageFileSubscription,
-    built by storage_file,
-    snapshot: BridgeStorageFileSnapshot,
-    record: bae_bridge_shared::BridgeFile,
-    id: String = String,
-}
-
-detail_subscription! {
     object: InvalidCandidateHeadSubscription,
     built by invalid_candidate_head,
     snapshot: BridgeInvalidCandidateHeadSnapshot,

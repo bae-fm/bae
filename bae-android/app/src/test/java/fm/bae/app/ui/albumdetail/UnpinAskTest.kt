@@ -12,6 +12,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeSettings
+import fm.bae.app.playback.FakeTransfers
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -138,5 +139,14 @@ class UnpinAskTest {
         override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
             calls.add("ask $enabled")
         }
+
+        private val area =
+            object : FakeTransfers() {
+                override suspend fun unpinReleases(releaseIds: List<String>) {
+                    calls.add("unpin ${releaseIds.joinToString()}")
+                }
+            }
+
+        override fun transfers() = area
     }
 }

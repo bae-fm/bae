@@ -1,8 +1,8 @@
-//! The Storage Manager inspector's live read on [`AppServices`].
+//! The Storage Manager inspector's live read on [`TransfersServices`].
 
 use super::*;
 
-impl AppServices {
+impl TransfersServices {
     /// What the inspector shows of the release the subscription is set to,
     /// as it changes; see
     /// [`crate::live_reads::subscribe_storage_inspector`].

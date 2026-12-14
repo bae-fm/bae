@@ -7,6 +7,7 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.diagnosticDetail
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeSettings
+import fm.bae.app.playback.FakeTransfers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -102,5 +103,14 @@ class ReleaseUnpinTest {
             calls.add("ask $enabled")
             settingFailure?.let { throw it }
         }
+
+        private val area =
+            object : FakeTransfers() {
+                override suspend fun unpinReleases(releaseIds: List<String>) {
+                    calls.add("unpin ${releaseIds.joinToString()}")
+                }
+            }
+
+        override fun transfers() = area
     }
 }

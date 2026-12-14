@@ -1,5 +1,5 @@
-//! The methods of an area's services that are one call into a part of the
-//! open library, which the services hold as `library`.
+//! The macros that write an area service's calls to one of the library's
+//! parts: each service holds the open library as its `library` field.
 
 // Each delegate macro takes the method's attributes, such as its `cfg`,
 // first: rustc keeps no trace of a `cfg` on a macro's call, and the typed
@@ -10,6 +10,17 @@ macro_rules! delegate_sync {
         $(#[$meta])*
         pub fn $name(&self, $($arg: $ty),*) -> $ret {
             self.library.$field().$target($($arg),*)
+        }
+    };
+}
+
+/// A live query of one of the library's parts, as a surface pulls its values.
+#[macro_export]
+macro_rules! delegate_values_of {
+    ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $value:ty) => {
+        $(#[$meta])*
+        pub fn $name(&self, $($arg: $ty),*) -> bae_store::live_query::LiveValues<$value> {
+            self.library.manager().values_until_closed(self.library.$field().$target($($arg),*))
         }
     };
 }

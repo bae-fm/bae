@@ -10,9 +10,9 @@ import fm.bae.app.data.SyncStatusStore
 import fm.bae.screensubscription.StartedSubscription
 import fm.bae.screensubscription.pulled
 import fm.bae.screensubscription.start
-import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeRecordedStorage
+import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 
 /**
  * The subscriptions an open library's stores are made with the first values of: the settings, the recorded
@@ -49,8 +49,16 @@ class SessionStartSubscriptions(
                         .subscribeRecordedStorage()
                         .let { pulled(it::next, it::cancel) }
                         .start(),
-                downloadCounts = handle.subscribeDownloadCounts().let { pulled(it::next, it::cancel) }.start(),
-                unmeteredOnly = handle.subscribeUnmeteredOnly().let { pulled(it::next, it::cancel) }.start(),
+                downloadCounts =
+                    handle.transfersArea
+                        .subscribeDownloadCounts()
+                        .let { pulled(it::next, it::cancel) }
+                        .start(),
+                unmeteredOnly =
+                    handle.transfersArea
+                        .subscribeUnmeteredOnly()
+                        .let { pulled(it::next, it::cancel) }
+                        .start(),
             )
     }
 }

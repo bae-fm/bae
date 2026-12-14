@@ -16,13 +16,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_transfers.BridgeDownloadTransferProgress
+import uniffi.bae_bridge_transfers.BridgeTransfersFastValue
+import uniffi.bae_bridge_transfers.BridgeTransfersFastValueChange
+import uniffi.bae_bridge_transfers.TransfersFastValueStream
+import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LatestFeedTest {
@@ -39,14 +43,14 @@ class LatestFeedTest {
     fun aPulledValueReachesOnlyItsKeysViewAndCancellingTheFeedCancelsTheStream() =
         runTest(main) {
             val stream = LatestStream.downloads()
-            val pulls = PulledChanges()
+            val pulls = PulledTransfers()
             val shown = mutableListOf<Pair<String, FastValueArrival>>()
             ValueFollowing<BridgeDownloadTransferProgress> { _, arrival -> shown += "release-1" to arrival }
                 .follow(stream.source("release-1"))
             ValueFollowing<BridgeDownloadTransferProgress> { _, arrival -> shown += "release-3" to arrival }
                 .follow(stream.source("release-3"))
             shown.clear()
-            val feed = stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) { pulls }
+            val feed = stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) { pulls.pulls() }
 
             pulls.change("release-1" to download(10uL), "release-2" to download(20uL))
             runCurrent()
@@ -65,9 +69,9 @@ class LatestFeedTest {
     fun aPulledFailureReachesOnErrorAndThePullsGoOn() =
         runTest(main) {
             val stream = LatestStream.downloads()
-            val pulls = PulledChanges()
+            val pulls = PulledTransfers()
             val errors = mutableListOf<BridgeException>()
-            stream.fed(feedScope(), errors::add) { pulls }
+            stream.fed(feedScope(), errors::add) { pulls.pulls() }
             val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
 
             pulls.fail(failure)
@@ -83,7 +87,7 @@ class LatestFeedTest {
         runTest(main) {
             val stream = LatestStream.activityBars()
             val pulls = PulledChanges()
-            stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) { pulls }
+            stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) { pulls.pulls() }
             pulls.change(BridgeActivityLine.UPLOADS.streamKey to BridgeFastValue.BatchShare(0.43))
             runCurrent()
 
@@ -97,7 +101,30 @@ class LatestFeedTest {
     private fun feedScope() = CoroutineScope(SupervisorJob() + main)
 
     private fun download(bytesDone: ULong) =
-        BridgeFastValue.Download(BridgeDownloadTransferProgress(bytesDone, 100uL, bytesDone.toDouble() / 100, null))
+        BridgeTransfersFastValue.Download(BridgeDownloadTransferProgress(bytesDone, 100uL, bytesDone.toDouble() / 100, null))
+
+    /** A transfers stream whose changes and failures a test hands the pulls. */
+    private class PulledTransfers : TransfersFastValueStream(TransfersNoHandle) {
+        private val answers = Channel<Result<List<BridgeTransfersFastValueChange>>>(Channel.UNLIMITED)
+
+        var cancelled = false
+            private set
+
+        fun change(vararg values: Pair<String, BridgeTransfersFastValue?>) {
+            answers.trySend(Result.success(values.map { (key, value) -> BridgeTransfersFastValueChange(key.encodeToByteArray(), value) }))
+        }
+
+        fun fail(error: BridgeException) {
+            answers.trySend(Result.failure(error))
+        }
+
+        override suspend fun next(): List<BridgeTransfersFastValueChange> = answers.receive().getOrThrow()
+
+        override fun cancel() {
+            cancelled = true
+            answers.close(BridgeException.Cancelled())
+        }
+    }
 
     /** A stream whose changes and failures a test hands the pulls. */
     private class PulledChanges : FastValueStream(NoHandle) {

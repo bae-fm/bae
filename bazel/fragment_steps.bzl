@@ -9,6 +9,7 @@ FRAGMENT_STEPS = [
     "//bae-bridge-playlists:build_script",
     "//bae-bridge-settings:build_script",
     "//bae-bridge-shared:build_script",
+    "//bae-bridge-transfers:build_script",
     "//bae-bridge:build_script",
     "//bae-import:build_script",
     "//bae-local-cache:build_script",

@@ -108,7 +108,7 @@ fun AndroidLibraryScreenContainer(
                 onOpenDownloads = onDownloads,
                 onSetDownloadsPaused = { paused ->
                     session.messages.perform("pause or resume downloads") {
-                        session.appHandle.setDownloadsPaused(paused)
+                        session.appHandle.transfersArea.setDownloadsPaused(paused)
                     }
                 },
             )

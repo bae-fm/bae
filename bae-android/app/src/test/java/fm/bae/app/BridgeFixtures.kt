@@ -3,12 +3,9 @@ package fm.bae.app
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeDownloadCounts
-import uniffi.bae_bridge.BridgeDownloadProgress
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge_albums.BridgeAlbumHead
 import uniffi.bae_bridge_albums.BridgeAlbumRating
@@ -60,12 +57,15 @@ import uniffi.bae_bridge_shared.BridgeImportDestination
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeMemberRef
+import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_transfers.BridgeDownloadCounts
+import uniffi.bae_bridge_transfers.BridgeDownloadProgress
 
 /**
  * Plain `Bridge*` data-class constructors for the JVM unit tests. These build

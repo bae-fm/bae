@@ -107,8 +107,6 @@ android = [
     "BridgeDownloadCounts.has_failures",
     "BridgeDownloadCounts.total",
     "BridgeEditLanguage.selected",
-    "BridgeListRows::Downloads.rows",
-    "BridgeListRows::PhoneReleases.rows",
     "BridgeListedTrack.duration_ms",
     "BridgeMessageArg.name",
     "BridgePeopleListRows::ComposerPage.rows",
@@ -130,6 +128,8 @@ android = [
     "BridgeReleaseStorageBand.shows_transfer_lines",
     "BridgeSourceAudioDescriptor.layout",
     "BridgeTrackRoleSummary.track",
+    "BridgeTransfersListRows::Downloads.rows",
+    "BridgeTransfersListRows::PhoneReleases.rows",
     "BridgeWorkChild::Part.work",
     "BridgeWorkChild::Release.release",
 ]

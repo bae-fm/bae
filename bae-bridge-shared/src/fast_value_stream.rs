@@ -525,6 +525,78 @@ where
     )
 }
 
+/// Declares an area's fast value stream over its values: `$stream`, the object
+/// the app pulls, and `$change`, a key with its latest value. The invoking
+/// module's feeds build each stream with [`feed`] or [`feed_pair`] and
+/// [`Self::over`].
+#[macro_export]
+macro_rules! fast_value_stream {
+    ($stream:ident => $value:ty, change: $change:ident) => {
+        /// A key and its latest value, or `None` when the key leaves the
+        /// stream.
+        #[derive(Debug, Clone, PartialEq, uniffi::Record)]
+        pub struct $change {
+            pub key: Vec<u8>,
+            pub value: Option<$value>,
+        }
+
+        impl From<$crate::fast_value_stream::Change<$value>> for $change {
+            fn from((key, value): $crate::fast_value_stream::Change<$value>) -> Self {
+                Self { key, value }
+            }
+        }
+
+        /// The keyed values a feed writes and the app pulls.
+        #[derive(uniffi::Object)]
+        pub struct $stream {
+            pulls: $crate::fast_value_stream::StreamPulls<$value>,
+        }
+
+        impl $stream {
+            pub(crate) fn over(
+                pulls: $crate::fast_value_stream::StreamPulls<$value>,
+            ) -> std::sync::Arc<Self> {
+                std::sync::Arc::new(Self { pulls })
+            }
+        }
+
+        #[cfg(test)]
+        impl $stream {
+            pub fn latest(&self, key: Vec<u8>) -> Option<$value> {
+                self.pulls.latest(&key)
+            }
+
+            pub fn written(&self) -> Vec<$change> {
+                self.pulls.written().into_iter().map($change::from).collect()
+            }
+        }
+
+        #[uniffi::export]
+        impl $stream {
+            /// Cancel the feed and remove every value from the stream.
+            pub fn cancel(&self) {
+                self.pulls.cancel();
+            }
+        }
+
+        #[uniffi::export(async_runtime = "tokio")]
+        impl $stream {
+            /// Wait for the keys whose latest value the app has yet to pull. The
+            /// stream sends a key's first value and its removal immediately, and
+            /// sends updates to that key at most once every quarter second. A
+            /// failed read clears its keys before the stream reports the
+            /// failure. On cancellation the stream reports which keys went away,
+            /// then answers subsequent pulls with a cancellation error.
+            pub async fn next(
+                self: std::sync::Arc<Self>,
+            ) -> Result<Vec<$change>, $crate::BridgeError> {
+                let changes = self.pulls.pull(concat!(stringify!($stream), ".next")).await?;
+                Ok(changes.into_iter().map($change::from).collect())
+            }
+        }
+    };
+}
+
 /// The feed's writing of a stream. Dropping it, as the feed ends, empties
 /// the stream: what it held is no longer known to be current.
 pub struct StreamWriter<V: Clone + PartialEq> {

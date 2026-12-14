@@ -1,7 +1,7 @@
 //! A setup call's steps, as the app reads them off the call's stream.
 
 use super::*;
-use crate::types::BridgeFastValueChange;
+use crate::screens::BridgeFastValueChange;
 use bae_bridge_shared::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeLoadProgress,
     BridgeLoadStep, BridgeSetupProgress, BridgeSetupStep,

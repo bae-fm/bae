@@ -6,7 +6,7 @@ extension DownloadStore {
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter
     ) -> [LatestFeed] {
-        switch appHandle.feedMoveToThisDeviceTransfers() {
+        switch appHandle.transfers().feedMoveToThisDeviceTransfers() {
         case .streams(let releases, let files):
             return [
                 moveToThisDeviceTransfers.fed(bugReporter: bugReporter) {

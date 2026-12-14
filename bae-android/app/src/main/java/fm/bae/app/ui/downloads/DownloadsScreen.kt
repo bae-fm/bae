@@ -39,10 +39,10 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeDownloadCounts
-import uniffi.bae_bridge.BridgeDownloadOp
-import uniffi.bae_bridge.BridgeQueueWait
-import uniffi.bae_bridge.bridgePinSummaryParts
+import uniffi.bae_bridge_shared.BridgeQueueWait
+import uniffi.bae_bridge_transfers.BridgeDownloadCounts
+import uniffi.bae_bridge_transfers.BridgeDownloadOp
+import uniffi.bae_bridge_transfers.bridgePinSummaryParts
 
 /** The Pinning screen: each pin's progress, pause and retry for the queue, and cancel per item. */
 @Composable
@@ -74,11 +74,11 @@ fun DownloadsScreen(
         onPauseToggle = {
             if (counts != null) {
                 session.messages.perform("pause or resume downloads") {
-                    session.appHandle.setDownloadsPaused(!paused)
+                    session.appHandle.transfersArea.setDownloadsPaused(!paused)
                 }
             }
         },
-        onRetry = { session.messages.perform("retry downloads") { session.appHandle.retryDownloads() } },
+        onRetry = { session.messages.perform("retry downloads") { session.appHandle.transfersArea.retryDownloads() } },
         onSelectConcurrency = { option -> setDownloadConcurrency(session, option) },
         modifier = modifier.countsLayout("DownloadsScreen"),
     ) {
@@ -171,11 +171,11 @@ private fun BoxScope.DownloadsBody(
                 listState = listState,
                 onCancel = { releaseId ->
                     session.messages.perform("cancel download") {
-                        session.appHandle.cancelDownload(releaseId)
+                        session.appHandle.transfersArea.cancelDownload(releaseId)
                     }
                 },
                 onRetry = { releaseId ->
-                    session.messages.perform("retry download") { session.appHandle.retryDownload(releaseId) }
+                    session.messages.perform("retry download") { session.appHandle.transfersArea.retryDownload(releaseId) }
                 },
                 modifier = Modifier.countsLayout("DownloadsBody"),
             )

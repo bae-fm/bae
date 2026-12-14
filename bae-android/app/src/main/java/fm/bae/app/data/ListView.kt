@@ -12,6 +12,7 @@ import uniffi.bae_bridge_albums.BridgeAlbumsListCount
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_transfers.BridgeTransfersListCount
 
 /** One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start]. */
 data class ListViewDelivery<Row>(
@@ -45,6 +46,12 @@ sealed interface LibraryListCount {
 
     data class Albums(
         val count: BridgeAlbumsListCount,
+    ) : LibraryListCount {
+        override val rows get() = count.rows
+    }
+
+    data class Transfers(
+        val count: BridgeTransfersListCount,
     ) : LibraryListCount {
         override val rows get() = count.rows
     }

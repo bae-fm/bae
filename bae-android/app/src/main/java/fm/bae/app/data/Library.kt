@@ -4,12 +4,9 @@ import fm.bae.app.OpenLibraryHandle
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
-import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgePhoneReleaseFilter
-import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumHead
 import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
@@ -52,6 +49,11 @@ import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_transfers.BridgeDownloadOp
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
+import uniffi.bae_bridge_transfers.BridgeTransfersList
+import uniffi.bae_bridge_transfers.BridgeTransfersListRows
 
 /**
  * One value a detail read delivered: the id it was read for, and that item's detail, or none once
@@ -170,6 +172,27 @@ class Library(
                 }
             },
             sections = sections,
+        )
+
+    /** The window and count of a transfers list. */
+    private fun <Row> transfersListReads(
+        list: BridgeTransfersList,
+        rows: (BridgeTransfersListRows) -> List<Row>,
+    ): ListReads<Row> =
+        ListReads(
+            view =
+                listView(
+                    subscribe = { first, last -> handle.transfersArea.subscribeListView(list, first, last) },
+                    viewPulls = { pulled(it::next, it::cancel) },
+                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    start = { it.start },
+                    rows = { rows(it.rows) },
+                ),
+            count = {
+                handle.transfersArea.subscribeListCount(list).let {
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Transfers(count) }
+                }
+            },
         )
 
     /** The window and count of one people list. */
@@ -500,14 +523,14 @@ class Library(
 
     /** The download queue as the Downloads screen draws it, in the order queued. */
     internal fun downloadList(): ListReads<BridgeDownloadOp> =
-        listReads(BridgeList.Downloads) { rows ->
-            (rows as? BridgeListRows.Downloads)?.rows ?: error("the download queue delivered rows of another list")
+        transfersListReads(BridgeTransfersList.Downloads) { rows ->
+            (rows as? BridgeTransfersListRows.Downloads)?.rows ?: error("the download queue delivered rows of another list")
         }
 
     /** The phones' Releases page under [filter], by album title. */
     internal fun phoneReleaseList(filter: BridgePhoneReleaseFilter): ListReads<BridgePhoneReleaseRow> =
-        listReads(BridgeList.PhoneReleases(filter)) { rows ->
-            (rows as? BridgeListRows.PhoneReleases)?.rows ?: error("the release list delivered rows of another list")
+        transfersListReads(BridgeTransfersList.PhoneReleases(filter)) { rows ->
+            (rows as? BridgeTransfersListRows.PhoneReleases)?.rows ?: error("the release list delivered rows of another list")
         }
 
     /** One live library search, whose text changes on the same live query as the person types. */

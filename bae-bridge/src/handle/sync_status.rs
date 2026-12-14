@@ -46,23 +46,6 @@ impl AppHandle {
             self.runtime.clone(),
         )
     }
-
-    /// Whether the person paused uploads now, then each time that changes.
-    pub fn subscribe_uploads_paused(&self) -> std::sync::Arc<crate::UploadsPausedSubscription> {
-        crate::screens::uploads_paused(
-            self.services.subscribe_uploads_paused(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// Whether files move only on unmetered networks now, then each time
-    /// that changes.
-    pub fn subscribe_unmetered_only(&self) -> std::sync::Arc<crate::UnmeteredOnlySubscription> {
-        crate::screens::unmetered_only(
-            self.services.subscribe_unmetered_only(),
-            self.runtime.clone(),
-        )
-    }
 }
 
 forward! { AppHandle: sync this => {
@@ -139,44 +122,5 @@ forward! { AppHandle: async this => {
             .dismiss_undone_storage_setup(coven::OperationId(operation))
             .await
             .map_err(BridgeError::from)
-    }
-
-    /// Whether the person paused uploads, as it stands now.
-    fn get_uploads_paused() -> bool {
-        Ok(this.services.is_sync_paused().await?)
-    }
-
-    /// Retry failed uploads now: drain coven's upload queue immediately instead
-    /// of waiting for the next sync cycle.
-    fn retry_outbox() -> () {
-        this.services
-            .retry_outbox_now()
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// Cancel whatever transition a release is mid-flight — a pin (download), a
-    /// remote upload, or an audio detachment — leaving it in its prior state. The UI
-    /// calls this from the storage row and the queue pane without knowing which
-    /// is running; a no-op if nothing is in progress.
-    fn cancel_release_transition(release_id: String) -> () {
-        this.services
-            .cancel_release_transition(&release_id)
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// Set coven's persistent upload pause state. New files remain queued
-    /// while paused; metadata sync continues.
-    fn set_sync_paused(paused: bool) -> () {
-        this.services.set_sync_paused(paused).await?;
-        Ok(())
-    }
-
-    /// Have uploads and downloads of release files wait on a metered network,
-    /// or move on any. Saved by coven, so it lasts across restarts.
-    fn set_unmetered_only(unmetered_only: bool) -> () {
-        this.services.set_unmetered_only(unmetered_only).await?;
-        Ok(())
     }
 } }

@@ -113,14 +113,14 @@ final class CommonSubscriptions {
         startQueueReads(applying: applying, onError: onError)
         startSettings(onError: onError)
         uploadsPaused = ScreenSubscription(
-            appHandle.subscribeUploadsPaused(),
+            appHandle.transfers().subscribeUploadsPaused(),
             onValue: { [outboxStore] paused in
                 outboxStore.applyUploadsPaused(paused)
             },
             onError: onError
         )
         downloadCounts = ScreenSubscription(
-            appHandle.subscribeDownloadCounts(),
+            appHandle.transfers().subscribeDownloadCounts(),
             onValue: { [downloadStore] counts in
                 downloadStore.applyDownloadsPaused(counts.wait == .paused)
             },

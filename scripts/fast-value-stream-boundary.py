@@ -2,8 +2,8 @@
 """Keep the bridge's fast values inside each app's attach API.
 
 Values core sends many times a second reach an app only in the bridge's
-`FastValueStream`, which pushes each key's value at most four times a
-second, and each app reads them only in its attach API, which hands each
+fast value streams (`FastValueStream` and `TransfersFastValueStream`), which
+push each key's value at most four times a second, and each app reads them only in its attach API, which hands each
 value to the native view drawing its key as it arrives. So no other app
 file may touch the stream: not its type, not the bridge calls that make one,
 not the changes it pulls or the value enum they hold, and not the test
@@ -78,6 +78,9 @@ STREAM_NAMES = (
     "FastValueStream",
     "BridgeFastValueChange",
     "BridgeFastValue",
+    "TransfersFastValueStream",
+    "BridgeTransfersFastValueChange",
+    "BridgeTransfersFastValue",
 )
 # What a test writes a stream through in place of core.
 TEST_WRITER_NAMES = ("LatestTestWriter",)
@@ -93,6 +96,7 @@ BRIDGE_ROOTS = (
     "bae-bridge-playlists/src",
     "bae-bridge-albums/src",
     "bae-bridge-settings/src",
+    "bae-bridge-transfers/src",
 )
 
 
@@ -123,21 +127,26 @@ def bridge_stream_calls(root: Path) -> tuple[set[str], list[str]]:
     record or enum, and the stream names the bridge no longer declares."""
     signatures: list[tuple[str, set[str]]] = []
     declared: set[str] = set()
-    stream_types = {"FastValueStream"}
     paths = [path for bridge in BRIDGE_ROOTS for path in (root / bridge).rglob("*.rs")]
-    for path in sorted(paths):
-        if path.name.endswith("_tests.rs"):
-            continue
-        tokens = tokenize(path.read_text(), "rust")
+    sources = [
+        tokenize(path.read_text(), "rust")
+        for path in sorted(paths)
+        if not path.name.endswith("_tests.rs")
+    ]
+    # Every crate's streams, before the records and enums that hold one.
+    stream_types: set[str] = set()
+    for tokens in sources:
+        for index in range(len(tokens)):
+            declaration = stream_declaration(tokens, index)
+            if declaration is not None:
+                declared.update(declaration)
+                stream_types.add(declaration[0])
+    for tokens in sources:
         pairs = bracket_pairs(tokens)
         for index, token in enumerate(tokens):
             if token.kind != "id":
                 continue
             following = tokens[index + 1] if index + 1 < len(tokens) else None
-            declaration = stream_declaration(tokens, index)
-            if declaration is not None:
-                declared.update(declaration)
-                stream_types.add(declaration[0])
             if token.text in {"struct", "enum", "trait"} and following is not None:
                 declared.add(following.text)
                 body = index + 2
@@ -147,7 +156,7 @@ def bridge_stream_calls(root: Path) -> tuple[set[str], list[str]]:
                     and tokens[body].text == "{"
                 ):
                     fields = tokens[body + 1 : pairs[body]]
-                    if any(part.kind == "id" and part.text == "FastValueStream" for part in fields):
+                    if any(part.kind == "id" and part.text in stream_types for part in fields):
                         stream_types.add(following.text)
             # Only what the bridge exports: a `pub fn`, not a crate's own.
             exported = index > 0 and tokens[index - 1].text == "pub" or (
@@ -214,7 +223,7 @@ def check_bridge(calls: set[str], missing: list[str]) -> list[str]:
     ]
     if not calls:
         violations.append(
-            f"{BRIDGE_ROOT}: no bridge call hands out a FastValueStream"
+            f"{BRIDGE_ROOT}: no bridge call hands out a fast value stream"
         )
     return violations
 

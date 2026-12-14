@@ -1,20 +1,16 @@
 package fm.bae.app.playback
 
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeMediaControlPlayback
 import uniffi.bae_bridge.BridgePreviewState
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueStatus
-import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.MediaControlSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PreviewSubscription
 import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
-import uniffi.bae_bridge.UnmeteredOnlySubscription
 import uniffi.bae_bridge.UpNextSubscription
-import uniffi.bae_bridge.UploadsPausedSubscription
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergePreview
 import uniffi.bae_bridge_people.BridgePersonPicture
@@ -44,8 +40,13 @@ import uniffi.bae_bridge_settings.MembersSubscription
 import uniffi.bae_bridge_settings.MembersViewSubscription
 import uniffi.bae_bridge_settings.OpenInviteSubscription
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_transfers.BridgeDownloadCounts
+import uniffi.bae_bridge_transfers.DownloadCountsSubscription
+import uniffi.bae_bridge_transfers.UnmeteredOnlySubscription
+import uniffi.bae_bridge_transfers.UploadsPausedSubscription
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
+import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
 /**
  * What a test hands a pulled subscription in place of core: each value or
@@ -287,7 +288,7 @@ internal class FakeSessionUpNextSubscription : SessionUpNextSubscription(NoHandl
 }
 
 /** The download counts: a pull waits until a test delivers or the app cancels. */
-internal class FakeDownloadCountsSubscription : DownloadCountsSubscription(NoHandle) {
+internal class FakeDownloadCountsSubscription : DownloadCountsSubscription(TransfersNoHandle) {
     val pulls = PullChannel<BridgeDownloadCounts>()
 
     override suspend fun next(): BridgeDownloadCounts = pulls.next()
@@ -298,7 +299,7 @@ internal class FakeDownloadCountsSubscription : DownloadCountsSubscription(NoHan
 }
 
 /** Whether files move only on unmetered networks: a pull waits until a test delivers or the app cancels. */
-internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(NoHandle) {
+internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(TransfersNoHandle) {
     val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()
@@ -309,7 +310,7 @@ internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(NoHandl
 }
 
 /** Whether uploads are paused, which nothing delivers: each pull waits until cancelled. */
-internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(NoHandle) {
+internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(TransfersNoHandle) {
     private val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()

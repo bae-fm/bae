@@ -1,10 +1,11 @@
-//! The Storage Manager's live reads on [`AppServices`]: its list's window,
+//! The Storage Manager's live reads on [`TransfersServices`]: its list's window,
 //! its count, the position of a key in it, its selection and the transfer
 //! queues are reads of their own.
 
+use super::list_reads::{list_position, list_reads, list_window};
 use super::*;
 
-impl AppServices {
+impl TransfersServices {
     /// The reads of the Storage Manager list under `sort`, `filter` and the
     /// search text `search`.
     pub fn storage_list(
@@ -15,7 +16,7 @@ impl AppServices {
     ) -> crate::lists::ListReads {
         let (window_sort, window_search) = (sort, search.clone());
         let (position_sort, position_search) = (sort, search.clone());
-        super::list_reads::list_reads(
+        list_reads(
             self,
             move |services, window| {
                 services.subscribe_storage_window(&window_sort, filter, &window_search, window)
@@ -48,7 +49,7 @@ impl AppServices {
         search: &str,
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
-        super::list_reads::list_window(
+        list_window(
             self.library.manager(),
             crate::reads::storage_list::subscribe_storage_window(
                 self.library.store(),
@@ -67,7 +68,7 @@ impl AppServices {
         &self,
         filter: crate::types::BridgeStorageFilter,
         search: &str,
-    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::BridgeTransfersListCount> {
         self.library.manager().values_until_closed(
             crate::reads::storage_list::subscribe_storage_count(
                 self.library.store(),
@@ -87,7 +88,7 @@ impl AppServices {
         search: &str,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        super::list_reads::list_position(
+        list_position(
             self.library.manager(),
             crate::reads::storage_list::subscribe_storage_position(
                 self.library.store(),
@@ -158,7 +159,7 @@ impl AppServices {
         &self,
         filter: crate::screens::BridgePhoneReleaseFilter,
     ) -> crate::lists::ListReads {
-        super::list_reads::list_reads(
+        list_reads(
             self,
             move |services, window| services.subscribe_phone_release_window(filter, window),
             move |services, key| services.subscribe_phone_release_position(filter, key),
@@ -179,14 +180,18 @@ impl AppServices {
         filter: crate::screens::BridgePhoneReleaseFilter,
         window: bae_store::ListWindow,
     ) -> crate::lists::LiveListWindow {
-        super::list_reads::list_window(
+        list_window(
             self.library.manager(),
             crate::reads::phone_releases::subscribe_phone_release_window(
                 self.library.store(),
                 filter,
                 window,
             ),
-            |read| crate::lists::ListWindowValue::of(read, crate::lists::ListRows::PhoneReleases),
+            |read| {
+                crate::lists::ListWindowValue::of(read, |rows| {
+                    crate::lists::ListRows::PhoneReleases { rows }
+                })
+            },
         )
     }
 
@@ -195,7 +200,7 @@ impl AppServices {
     pub fn subscribe_phone_release_count(
         &self,
         filter: crate::screens::BridgePhoneReleaseFilter,
-    ) -> bae_store::live_query::LiveValues<crate::lists::ListCount> {
+    ) -> bae_store::live_query::LiveValues<crate::lists::BridgeTransfersListCount> {
         self.library.manager().values_until_closed(
             crate::reads::phone_releases::subscribe_phone_release_counts(
                 self.library.store(),
@@ -212,7 +217,7 @@ impl AppServices {
         filter: crate::screens::BridgePhoneReleaseFilter,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        super::list_reads::list_position(
+        list_position(
             self.library.manager(),
             crate::reads::phone_releases::subscribe_phone_release_position(
                 self.library.store(),

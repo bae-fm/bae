@@ -20,12 +20,7 @@ impl AppHandle {
     ) -> Result<Arc<crate::ListViewSubscription>, BridgeError> {
         let services = &self.services;
         let reads = match list {
-            BridgeList::Downloads => services.download_list(),
             BridgeList::Upcoming { shuffled } => services.upcoming_list(shuffled),
-            BridgeList::Storage { sort, filter, search } => {
-                services.storage_list(sort, filter, search)
-            }
-            BridgeList::PhoneReleases { filter } => services.phone_release_list(filter),
             BridgeList::History { member } => {
                 services.history_list(bae_bridge_shared::from_app::history_filter(member)?)
             }
@@ -80,58 +75,12 @@ impl AppHandle {
         list: BridgeList,
     ) -> Result<Arc<crate::ListCountSubscription>, BridgeError> {
         let live = match list {
-            BridgeList::Downloads => self.services.subscribe_download_count(),
             BridgeList::Upcoming { shuffled } => self.services.subscribe_upcoming_count(shuffled),
-            BridgeList::Storage { filter, search, .. } => {
-                self.services.subscribe_storage_count(filter, &search)
-            }
-            BridgeList::PhoneReleases { filter } => {
-                self.services.subscribe_phone_release_count(filter)
-            }
             BridgeList::History { member } => self
                 .services
                 .subscribe_history_count(bae_bridge_shared::from_app::history_filter(member)?),
         };
         Ok(crate::screens::list_count(live, self.runtime.clone()))
-    }
-
-    /// Read live the rows of the selected releases that the Storage Manager
-    /// list holds under `filter` and `search`, and the storage actions all of
-    /// them allow. The read has no selection until `set_selected` names one.
-    pub fn subscribe_storage_selection(
-        &self,
-        filter: BridgeStorageFilter,
-        search: String,
-    ) -> Arc<crate::StorageSelectionSubscription> {
-        crate::screens::storage_selection(
-            self.services.subscribe_storage_selection(filter, &search),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The upload queue the Storage Manager shows, while it holds a file.
-    pub fn subscribe_storage_upload_queue(&self) -> Arc<crate::StorageUploadQueueSubscription> {
-        crate::screens::storage_upload_queue(
-            self.services.subscribe_storage_upload_queue(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The download queue the Storage Manager shows, while it holds work.
-    pub fn subscribe_storage_download_queue(&self) -> Arc<crate::StorageDownloadQueueSubscription> {
-        crate::screens::storage_download_queue(
-            self.services.subscribe_storage_download_queue(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The export and save queue the Storage Manager shows, while it holds
-    /// work.
-    pub fn subscribe_storage_output_queue(&self) -> Arc<crate::StorageOutputQueueSubscription> {
-        crate::screens::storage_output_queue(
-            self.services.subscribe_storage_output_queue(),
-            self.runtime.clone(),
-        )
     }
 }
 
@@ -249,21 +198,6 @@ impl AppHandle {
 #[cfg(desktop)]
 #[uniffi::export]
 impl AppHandle {
-    /// The Storage Manager inspector's read of one release, showing nothing
-    /// until `set_id`.
-    pub fn subscribe_storage_inspector(&self) -> Arc<crate::StorageInspectorSubscription> {
-        crate::screens::storage_inspector(
-            self.services.subscribe_storage_inspector(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The Storage Manager inspector's read of one release file, for its
-    /// file details, showing nothing until `set_id`.
-    pub fn subscribe_storage_file(&self) -> Arc<crate::StorageFileSubscription> {
-        crate::screens::storage_file(self.services.subscribe_storage_file(), self.runtime.clone())
-    }
-
     /// The covers a library release's picker shows, showing nothing until
     /// `set_request` names a release.
     pub fn subscribe_cover_gallery(&self) -> Arc<crate::CoverGallerySubscription> {

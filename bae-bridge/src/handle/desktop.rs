@@ -188,22 +188,6 @@ forward! {
 forward! {
     #[cfg(desktop)]
     AppHandle: async this => {
-        /// Queue the uploaded releases of a selection to be moved to this device into
-        /// the folder at `folder`, each in a folder of its own below it named
-        /// for the release: coven downloads each release's files there, one
-        /// release at a time, then one write switches the release to this
-        /// device only.
-        fn move_releases_to_this_device(release_ids: Vec<String>, folder: Vec<u8>) -> () {
-            let folder = bae_bridge_shared::from_app::path(folder)?;
-            Ok(this.services.move_releases_to_this_device(release_ids, &folder).await?)
-        }
-
-    }
-}
-
-forward! {
-    #[cfg(desktop)]
-    AppHandle: async this => {
         /// Submit a candidate's typed search: every configured provider is
         /// asked at once, and each answer lands on the candidate's runtime as
         /// it arrives. A search already running for this candidate is
@@ -618,78 +602,6 @@ forward! {
                 .import_fetch_remote_image_bytes(image.into_core(), Some(pixels))
                 .await
                 .map(|image| image.map(|image| image.bytes))
-                .map_err(BridgeError::from)
-        }
-    }
-}
-
-// =========================================================================
-// Export (desktop-only)
-// =========================================================================
-
-forward! {
-    #[cfg(desktop)]
-    AppHandle: async this => {
-        /// Pause or resume the export queue. The in-flight export finishes; the queue
-        /// stops starting new ones until resumed.
-        fn set_outputs_paused(paused: bool) -> () {
-            Ok(this.services.set_outputs_paused(paused).await?)
-        }
-
-        /// Cancel a release's export — drops a queued/failed entry or aborts the
-        /// in-flight one (a partial copy never lands its destination file).
-        fn cancel_output(release_id: String) -> () {
-            Ok(this.services.cancel_output(&release_id).await?)
-        }
-
-        /// Enqueue a verbatim release export to `target_dir`. It joins the serial
-        /// output queue; the worker drains it one release at a time. The
-        /// storage-summary lookup (resolving the pane row's title/size) happens here;
-        /// the deep cloud read + copy runs on the queue worker.
-        fn enqueue_export(release_id: String, target_dir: Vec<u8>) -> () {
-            this.services
-                .enqueue_export(&release_id, bae_bridge_shared::from_app::path(target_dir)?)
-                .await
-                .map_err(BridgeError::from)
-        }
-
-        /// Enqueue a release-level save to `target_dir` under the preset named by
-        /// `preset_id`. The preset is resolved and captured whole at enqueue time,
-        /// so a later config edit can't change or break this queued save.
-        fn enqueue_release_save(
-            release_id: String,
-            target_dir: Vec<u8>,
-            preset_id: String,
-        ) -> () {
-            this.services
-                .enqueue_release_save(
-                    &release_id,
-                    bae_bridge_shared::from_app::path(target_dir)?,
-                    &preset_id,
-                )
-                .await
-                .map_err(BridgeError::from)
-        }
-
-        /// Save one track to `output_path` under the preset named by `preset_id`
-        /// (must apply to track saves). Always a constructed file — decoded, encoded
-        /// to the preset codec, tagged, cover embedded — never a verbatim copy.
-        fn save_track(track_id: String, output_path: Vec<u8>, preset_id: String) -> () {
-            let output_path = bae_bridge_shared::from_app::path(output_path)?;
-            this.services
-                .save_track(&track_id, &output_path, &preset_id)
-                .await
-                .map_err(BridgeError::from)
-        }
-
-        /// The default filename stem (no extension) a single-track "Save as…"
-        /// suggests for `track_id`, rendered from the library's one filename
-        /// pattern, the same in every format. Reads only the database — no audio
-        /// or cover — while seeding a save panel.
-        fn save_track_suggested_name(track_id: String) -> String {
-            this.services
-                .save_track_suggested_name(&track_id)
-                .await
                 .map_err(BridgeError::from)
         }
     }

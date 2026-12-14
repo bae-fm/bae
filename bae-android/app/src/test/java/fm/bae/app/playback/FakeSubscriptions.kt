@@ -42,14 +42,31 @@ import uniffi.bae_bridge_settings.DeviceStorageSubscription
 import uniffi.bae_bridge_settings.InvitesSubscription
 import uniffi.bae_bridge_settings.RecordedStorageSubscription
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_transfers.BridgeTransfersFastValueChange
+import uniffi.bae_bridge_transfers.TransfersFastValueStream
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
+import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
 /** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
 internal class FakeFastValueStream : FastValueStream(NoHandle) {
     private val cancelled = CompletableDeferred<Unit>()
 
     override suspend fun next(): List<BridgeFastValueChange> {
+        cancelled.await()
+        throw BridgeException.Cancelled()
+    }
+
+    override fun cancel() {
+        cancelled.complete(Unit)
+    }
+}
+
+/** A transfers stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
+internal class FakeTransfersFastValueStream : TransfersFastValueStream(TransfersNoHandle) {
+    private val cancelled = CompletableDeferred<Unit>()
+
+    override suspend fun next(): List<BridgeTransfersFastValueChange> {
         cancelled.await()
         throw BridgeException.Cancelled()
     }

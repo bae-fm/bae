@@ -261,6 +261,8 @@ extension PeopleListViewSubscription: PulledSubscription {}
 extension PeopleListCountSubscription: PulledSubscription {}
 extension AlbumsListViewSubscription: PulledSubscription {}
 extension AlbumsListCountSubscription: PulledSubscription {}
+extension TransfersListViewSubscription: PulledSubscription {}
+extension TransfersListCountSubscription: PulledSubscription {}
 extension AlbumSectionsSubscription: PulledSubscription {}
 extension AlbumPlaceSubscription: PulledSubscription {}
 extension AlbumSelectionSubscription: PulledSubscription {}

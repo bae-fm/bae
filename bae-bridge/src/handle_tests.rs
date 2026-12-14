@@ -289,7 +289,9 @@ fn save_sync_config_survives_the_uniffi_worker_stack() {
 fn enqueue_export_missing_release_does_not_panic() {
     let handle = fresh_bridge_handle();
     let result = handle.handle().runtime.block_on(async {
-        Arc::clone(handle.handle())
+        handle
+            .handle()
+            .transfers()
             .enqueue_export(
                 "missing-release".to_string(),
                 coven::path_bytes(&handle.root().join("exports")),

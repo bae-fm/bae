@@ -56,7 +56,7 @@ private final class OpenedReads: @unchecked Sendable {
         return .fixed(
             rows,
             answers: UnansweredCount(),
-            extra: .library(
+            extra: .transfers(
                 .storage(totalSize: 7, searching: !list.search.isEmpty)
             )
         )

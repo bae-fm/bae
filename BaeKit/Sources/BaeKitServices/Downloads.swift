@@ -74,13 +74,21 @@ public final class Downloads: Sendable, Observable {
 
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            queuePins: { try await handle.queuePinReleases(releaseIds: $0) },
-            unpinReleases: { try await handle.unpinReleases(releaseIds: $0) },
-            setDownloadsPaused: {
-                try await handle.setDownloadsPaused(paused: $0)
+            queuePins: {
+                try await handle.transfers().queuePinReleases(releaseIds: $0)
             },
-            cancelDownload: { try await handle.cancelDownload(releaseId: $0) },
-            retryDownload: { try await handle.retryDownload(releaseId: $0) },
+            unpinReleases: {
+                try await handle.transfers().unpinReleases(releaseIds: $0)
+            },
+            setDownloadsPaused: {
+                try await handle.transfers().setDownloadsPaused(paused: $0)
+            },
+            cancelDownload: {
+                try await handle.transfers().cancelDownload(releaseId: $0)
+            },
+            retryDownload: {
+                try await handle.transfers().retryDownload(releaseId: $0)
+            },
             setAskBeforeUnpinning: {
                 try await handle.settings().setAskBeforeUnpinning(enabled: $0)
             },

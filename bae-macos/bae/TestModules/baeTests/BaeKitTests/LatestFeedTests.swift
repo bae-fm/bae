@@ -10,13 +10,17 @@ import Testing
 
 /// A stream a test feeds in place of core: a pull answers with the changes
 /// or the failed reads the test queues.
-private final class QueuedChangeStream: FastValueStream, @unchecked Sendable {
+private final class QueuedChangeStream: TransfersFastValueStream,
+    @unchecked Sendable
+{
     private let lock = NSLock()
-    private var queued: [Result<[BridgeFastValueChange], any Error>] = []
-    private var puller: CheckedContinuation<[BridgeFastValueChange], any Error>?
+    private var queued: [Result<[BridgeTransfersFastValueChange], any Error>] =
+        []
+    private var puller:
+        CheckedContinuation<[BridgeTransfersFastValueChange], any Error>?
 
     init() {
-        super.init(noHandle: FastValueStream.NoHandle())
+        super.init(noHandle: TransfersFastValueStream.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
@@ -24,8 +28,10 @@ private final class QueuedChangeStream: FastValueStream, @unchecked Sendable {
     }
 
     /// Queue that `key` holds `value`, or went away for none.
-    func push(_ key: Data, _ value: BridgeFastValue?) {
-        answer(.success([BridgeFastValueChange(key: key, value: value)]))
+    func push(_ key: Data, _ value: BridgeTransfersFastValue?) {
+        answer(
+            .success([BridgeTransfersFastValueChange(key: key, value: value)])
+        )
     }
 
     /// Queue a failed read of the feed.
@@ -33,9 +39,9 @@ private final class QueuedChangeStream: FastValueStream, @unchecked Sendable {
         answer(.failure(error))
     }
 
-    override func next() async throws -> [BridgeFastValueChange] {
+    override func next() async throws -> [BridgeTransfersFastValueChange] {
         try await withCheckedThrowingContinuation { continuation in
-            let ready: Result<[BridgeFastValueChange], any Error>? =
+            let ready: Result<[BridgeTransfersFastValueChange], any Error>? =
                 lock.withLock {
                     if queued.isEmpty {
                         puller = continuation
@@ -56,7 +62,9 @@ private final class QueuedChangeStream: FastValueStream, @unchecked Sendable {
         puller?.resume(throwing: BridgeError.Cancelled)
     }
 
-    private func answer(_ read: Result<[BridgeFastValueChange], any Error>) {
+    private func answer(
+        _ read: Result<[BridgeTransfersFastValueChange], any Error>
+    ) {
         let puller = lock.withLock {
             let puller = self.puller
             self.puller = nil
@@ -64,6 +72,24 @@ private final class QueuedChangeStream: FastValueStream, @unchecked Sendable {
             return puller
         }
         puller?.resume(with: read)
+    }
+}
+
+/// A handle-less transfers area whose upload total is `stream`.
+private final class UploadTotalTransfers: BridgeTransfers, @unchecked Sendable {
+    private let stream: QueuedChangeStream
+
+    init(total stream: QueuedChangeStream) {
+        self.stream = stream
+        super.init(noHandle: BridgeTransfers.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("an upload-total area is made by init(total:)")
+    }
+
+    override func feedOutboxTransfers() -> BridgeOutboxFeeds {
+        .streams(releases: QueuedChangeStream(), total: stream)
     }
 }
 
@@ -79,8 +105,8 @@ private final class UploadTotalHandle: AppHandle, @unchecked Sendable {
         preconditionFailure("an upload-total handle is made by init()")
     }
 
-    override func feedOutboxTransfers() -> BridgeOutboxFeeds {
-        .streams(releases: QueuedChangeStream(), total: stream)
+    override func transfers() -> BridgeTransfers {
+        UploadTotalTransfers(total: stream)
     }
 }
 

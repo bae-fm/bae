@@ -588,6 +588,30 @@ final class NoopFastValueStream: FastValueStream,
     }
 }
 
+/// A transfers stream nothing feeds, which holds nothing: a pull waits until the
+/// stream is cancelled, then answers that it was.
+final class NoopTransfersFastValueStream: TransfersFastValueStream,
+    @unchecked Sendable
+{
+    private let keys = PullQueue<[BridgeTransfersFastValueChange]>()
+
+    init() {
+        super.init(noHandle: TransfersFastValueStream.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> [BridgeTransfersFastValueChange] {
+        try await keys.next()
+    }
+
+    override func cancel() {
+        keys.cancel()
+    }
+}
+
 /// The import tab's list, which the app service hands to the import
 /// selection when it is built. The tests that build the service never act
 /// on the selection, so no call reaches it.

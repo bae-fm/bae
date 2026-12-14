@@ -1,3 +1,5 @@
+//! The transfer records built from what core says of a transfer.
+
 impl crate::types::BridgeUploadBar {
     pub(super) fn from_core(bar: bae_transfers::UploadBar) -> Self {
         Self { bytes_done: bar.bytes_done, bytes_total: bar.bytes_total, fraction: bar.fraction() }

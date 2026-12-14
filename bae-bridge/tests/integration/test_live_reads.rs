@@ -6,7 +6,7 @@ use bae_app_base::test_libraries::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
     storage_library, test_album, test_release, TestLibrary,
 };
-use bae_bridge::BridgeStorageRowStatus as StorageRowStatus;
+use bae_bridge_transfers::BridgeStorageRowStatus as StorageRowStatus;
 use bae_records::DbRelease;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -303,14 +303,14 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
     manager.transfers().upload_release(&release.id).await.unwrap();
     manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
-    let services = bae_bridge::test_services::start_services(&manager).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&manager).await.unwrap();
     let values = crate::storage_list::storage_top(
         &services,
         &crate::storage_list::by_title(),
-        bae_bridge::BridgeStorageFilter::All,
+        bae_bridge_transfers::BridgeStorageFilter::All,
         50,
     );
-    let pinned = |value: &bae_bridge::lists::ListWindowValue| {
+    let pinned = |value: &bae_bridge_transfers::lists::ListWindowValue| {
         crate::storage_list::storage_rows(value)
             .iter()
             .find(|row| row.release.id == release.id)
@@ -333,8 +333,8 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
 }
 
 async fn next_storage_value(
-    values: &bae_bridge::lists::LiveListWindow,
-) -> bae_bridge::lists::ListWindowValue {
+    values: &bae_bridge_transfers::lists::LiveListWindow,
+) -> bae_bridge_transfers::lists::ListWindowValue {
     tokio::time::timeout(HANG_GUARD, values.next())
         .await
         .expect("the storage window delivers")
@@ -349,15 +349,15 @@ async fn next_storage_value(
 async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     let (manager, _storage, _temp_dir) = open_library().await;
     seed_albums(&manager, 3).await;
-    let services = bae_bridge::test_services::start_services(&manager).await.unwrap();
-    let titles = |value: &bae_bridge::lists::ListWindowValue| {
+    let services = bae_bridge::test_services::start_transfers_services(&manager).await.unwrap();
+    let titles = |value: &bae_bridge_transfers::lists::ListWindowValue| {
         crate::storage_list::storage_rows(value)
             .iter()
             .map(|row| row.album.title.clone())
             .collect::<Vec<_>>()
     };
     let ascending = crate::storage_list::by_title();
-    let all = bae_bridge::BridgeStorageFilter::All;
+    let all = bae_bridge_transfers::BridgeStorageFilter::All;
     let values = crate::storage_list::storage_top(&services, &ascending, all, 2);
     let counts = crate::storage_list::storage_count(&services, all);
 
@@ -370,21 +370,24 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     let scrolled = next_storage_value(&values).await;
     assert_eq!(titles(&scrolled), vec!["Album 1", "Album 2"]);
 
-    let descending = bae_bridge::BridgeStorageSort {
+    let descending = bae_bridge_transfers::BridgeStorageSort {
         direction: bae_bridge_shared::BridgeSortDirection::Descending,
         ..ascending
     };
     let resorted = crate::storage_list::storage_top(&services, &descending, all, 2);
     assert_eq!(titles(&next_storage_value(&resorted).await), vec!["Album 2", "Album 1"]);
 
-    let local = bae_bridge::BridgeStorageFilter::Local;
+    let local = bae_bridge_transfers::BridgeStorageFilter::Local;
     let local_counts = crate::storage_list::storage_count(&services, local);
     let counted = local_counts.next().await.unwrap();
     assert_eq!(counted.rows, 3, "every seeded release is local");
     assert_eq!(counted.items, counted.rows);
     assert_eq!(
         counted.extra,
-        bae_bridge::lists::ListCountExtra::Storage { total_size: 0, searching: false }
+        bae_bridge_transfers::BridgeTransfersListCountExtra::Storage {
+            total_size: 0,
+            searching: false
+        }
     );
 }
 
@@ -407,7 +410,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     manager.transfers().upload_release(&release_id).await.unwrap();
     manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
-    let services = bae_bridge::test_services::start_services(&manager).await.unwrap();
+    let services = bae_bridge::test_services::start_transfers_services(&manager).await.unwrap();
     let band = bae_bridge_albums::live_reads::subscribe_release_storage_band(
         manager.manager(),
         manager.store(),
@@ -416,7 +419,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     let storage_browse = crate::storage_list::storage_top(
         &services,
         &crate::storage_list::by_title(),
-        bae_bridge::BridgeStorageFilter::All,
+        bae_bridge_transfers::BridgeStorageFilter::All,
         50,
     );
     let waiting = Some(bae_bridge_albums::BridgeMoveToThisDeviceStatus::Queued);
@@ -431,7 +434,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         }
     };
     let row_shows = |status: StorageRowStatus| {
-        move |value: &bae_bridge::lists::ListWindowValue| {
+        move |value: &bae_bridge_transfers::lists::ListWindowValue| {
             crate::storage_list::storage_rows(value).iter().any(|row| row.status == status)
         }
     };
@@ -457,7 +460,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         "the row shows the move-to-this-device",
         || storage_browse.next(),
         row_shows(StorageRowStatus::MovingToThisDevice {
-            step: bae_bridge::BridgeDownloadEntryStep::Queued,
+            step: bae_bridge_transfers::BridgeDownloadEntryStep::Queued,
         }),
     )
     .await;
@@ -470,9 +473,11 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
 
 /// Follow the inspector until it shows a value `accept` takes.
 pub(crate) async fn inspector_until(
-    inspector: &bae_bridge_shared::live_reads::LiveDetail<bae_bridge::BridgeStorageInspector>,
-    accept: impl Fn(&bae_bridge::BridgeStorageInspector) -> bool,
-) -> bae_bridge::BridgeStorageInspector {
+    inspector: &bae_bridge_shared::live_reads::LiveDetail<
+        bae_bridge_transfers::BridgeStorageInspector,
+    >,
+    accept: impl Fn(&bae_bridge_transfers::BridgeStorageInspector) -> bool,
+) -> bae_bridge_transfers::BridgeStorageInspector {
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let snapshot = inspector.next().await.expect("the inspector reads");
@@ -491,10 +496,12 @@ pub(crate) async fn inspector_until(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     let (manager, _storage, temp, release, file_id) = queued_upload_library("inspected").await;
-    let inspector =
-        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), manager.store());
+    let inspector = bae_bridge_transfers::live_reads::subscribe_storage_inspector(
+        manager.manager(),
+        manager.store(),
+    );
     inspector.set(Some(release.id.clone())).unwrap();
-    use bae_bridge::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
+    use bae_bridge_transfers::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     let waiting = inspector_until(&inspector, |value| {
         value.files.iter().any(|row| row.id == file_id && row.upload.is_some())
     })
@@ -510,7 +517,8 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     assert_eq!(manager.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     inspector_until(&inspector, |value| {
         value.files.iter().any(|row| {
-            row.id == file_id && row.problem == Some(bae_bridge::BridgeFileProblem::OriginalMissing)
+            row.id == file_id
+                && row.problem == Some(bae_bridge_transfers::BridgeFileProblem::OriginalMissing)
         })
     })
     .await;
@@ -521,8 +529,10 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
 #[tokio::test]
 async fn the_inspector_shows_the_error_an_upload_met() {
     let (manager, storage, _temp, release, file_id) = queued_upload_library("refused").await;
-    let inspector =
-        bae_bridge::live_reads::subscribe_storage_inspector(manager.manager(), manager.store());
+    let inspector = bae_bridge_transfers::live_reads::subscribe_storage_inspector(
+        manager.manager(),
+        manager.store(),
+    );
     inspector.set(Some(release.id.clone())).unwrap();
     storage
         .set_faults(coven::Faults {

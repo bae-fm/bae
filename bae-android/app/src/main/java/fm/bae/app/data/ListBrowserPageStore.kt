@@ -14,6 +14,7 @@ import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_transfers.BridgeTransfersListCountExtra
 
 private val logger = BaeLogger("bae.ListBrowserPageStore")
 
@@ -64,6 +65,10 @@ abstract class ListBrowserPageStore<Parameter, Row>(
     /** What the list's count carries besides the number of rows, such as History's choice of whose plays. */
     val countExtra: BridgeListCountExtra?
         get() = (shown?.list?.count?.answer as? LibraryListCount.Library)?.count?.extra
+
+    /** What a transfers list's count carries besides the number of rows; null for any other list. */
+    val transfersCountExtra: BridgeTransfersListCountExtra?
+        get() = (shown?.list?.count?.answer as? LibraryListCount.Transfers)?.count?.extra
 
     /** Whether the album grid's count says the grid groups its rows by artist; other lists never do. */
     val grouped: Boolean

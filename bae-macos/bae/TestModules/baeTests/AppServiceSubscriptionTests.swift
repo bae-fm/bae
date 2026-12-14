@@ -584,6 +584,37 @@ private var emptySeed: LibrarySessionSeed {
 
 /// A handle-less `AppHandle` that answers the reads the macOS `AppService`
 /// constructor and its subscriptions make, so a test can build the real
+/// The transfers area of `FakeAppHandle`, whose reads and feeds hand over
+/// nothing.
+private final class SilentTransfers: BridgeTransfers, @unchecked Sendable {
+    init() {
+        super.init(noHandle: BridgeTransfers.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func feedDownloadTransfers() -> TransfersFastValueStream {
+        NoopTransfersFastValueStream()
+    }
+
+    override func subscribeUploadsPaused() -> UploadsPausedSubscription {
+        SilentUploadsPaused()
+    }
+
+    override func subscribeDownloadCounts() -> DownloadCountsSubscription {
+        SilentDownloadCounts()
+    }
+
+    override func feedOutboxTransfers() -> BridgeOutboxFeeds {
+        .streams(
+            releases: NoopTransfersFastValueStream(),
+            total: NoopTransfersFastValueStream()
+        )
+    }
+}
+
 /// service without a live core.
 private final class FakeAppHandle: AppHandle, @unchecked Sendable {
     private let queueStatus = FakeQueueStatus()
@@ -634,8 +665,8 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         UntouchedImportList()
     }
 
-    override func feedDownloadTransfers() -> FastValueStream {
-        NoopFastValueStream()
+    override func transfers() -> BridgeTransfers {
+        SilentTransfers()
     }
 
     override func feedActivityBars() -> FastValueStream {
@@ -693,21 +724,6 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     override func feedTrackBuffered() -> FastValueStream {
         NoopFastValueStream()
-    }
-
-    override func subscribeUploadsPaused() -> UploadsPausedSubscription {
-        SilentUploadsPaused()
-    }
-
-    override func subscribeDownloadCounts() -> DownloadCountsSubscription {
-        SilentDownloadCounts()
-    }
-
-    override func feedOutboxTransfers() -> BridgeOutboxFeeds {
-        .streams(
-            releases: NoopFastValueStream(),
-            total: NoopFastValueStream()
-        )
     }
 
     override func subscribeCastPickerListsNothing()

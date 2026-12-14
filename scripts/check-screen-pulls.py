@@ -54,6 +54,7 @@ PEOPLE_ROOT = "bae-bridge-people/src"
 PLAYLISTS_ROOT = "bae-bridge-playlists/src"
 SEARCH_ROOT = "bae-bridge-search/src"
 SETTINGS_ROOT = "bae-bridge-settings/src"
+TRANSFERS_ROOT = "bae-bridge-transfers/src"
 BRIDGE_ROOTS = (
     BRIDGE_ROOT,
     SHARED_ROOT,
@@ -63,11 +64,17 @@ BRIDGE_ROOTS = (
     SEARCH_ROOT,
     ALBUMS_ROOT,
     SETTINGS_ROOT,
+    TRANSFERS_ROOT,
 )
 # The screens modules: the bridge's, and the shared crate's, whose macros
 # declare the pull objects.
 SCREENS_FILES = tuple(f"{root}/screens.rs" for root in BRIDGE_ROOTS)
-SCREENS_DIR = ("bae-bridge/src/screens/", "bae-bridge-people/src/screens/", "bae-bridge-albums/src/screens/")
+SCREENS_DIR = (
+    "bae-bridge/src/screens/",
+    "bae-bridge-people/src/screens/",
+    "bae-bridge-albums/src/screens/",
+    "bae-bridge-transfers/src/screens/",
+)
 STREAM_FILE = "bae-bridge-shared/src/fast_value_stream.rs"
 # The apps' library service, its live reads and its lists: Rust values the
 # screens' pull objects wrap, which no app pulls from, so a `next` method
@@ -80,7 +87,9 @@ LIBRARY_SERVICE_FILES = (
     "bae-bridge-shared/src/lists.rs",
     "bae-bridge-shared/src/watched_values.rs",
     "bae-bridge-albums/src/app_services.rs",
+    "bae-bridge-transfers/src/app_services.rs",
     "bae-bridge-albums/src/live_reads.rs",
+    "bae-bridge-transfers/src/live_reads.rs",
     "bae-bridge-people/src/app_services.rs",
     "bae-bridge-people/src/live_reads.rs",
     "bae-bridge-settings/src/app_services.rs",
@@ -92,7 +101,9 @@ LIBRARY_SERVICE_DIRS = (
     "bae-bridge-shared/src/live_reads/",
     "bae-bridge-shared/src/lists/",
     "bae-bridge-albums/src/app_services/",
+    "bae-bridge-transfers/src/app_services/",
     "bae-bridge-albums/src/live_reads/",
+    "bae-bridge-transfers/src/live_reads/",
     "bae-bridge-people/src/app_services/",
     "bae-bridge-settings/src/app_services/",
 )
@@ -302,8 +313,8 @@ def check_bridge(root: Path) -> list[str]:
         if in_screens(relative) or in_library_service(relative):
             continue
         for line, name in pulled_types(tokens):
-            # `$object` of `fast_value_stream!`, the stream's object.
-            if relative == STREAM_FILE and name == "object":
+            # `$stream` of `fast_value_stream!`, the stream's object.
+            if relative == STREAM_FILE and name == "stream":
                 continue
             violations.append(
                 f"{relative}:{line}: {name} is pulled from but defined "

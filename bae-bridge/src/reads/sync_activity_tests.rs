@@ -3,9 +3,10 @@
 
 use super::*;
 use crate::types::{
-    BridgeDownloadQueueActivity, BridgePausedBy, BridgeSyncIndicator, BridgeTransferBatch,
+    BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeTransferBatch,
     BridgeUploadQueueActivity,
 };
+use bae_bridge_shared::BridgePausedBy;
 use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY, RELEASE_LATE};
 use bae_store::live_results::LiveResults;
 use bae_views::test_storage::{

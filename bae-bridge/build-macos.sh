@@ -159,6 +159,7 @@ INSTALLED_EDITING_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_editing_macos.sw
 INSTALLED_PEOPLE_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_people_macos.swift"
 INSTALLED_PLAYLISTS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playlists_macos.swift"
 INSTALLED_ALBUMS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_albums_macos.swift"
+INSTALLED_TRANSFERS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_transfers_macos.swift"
 INSTALLED_SEARCH_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_search_macos.swift"
 INSTALLED_SETTINGS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_settings_macos.swift"
 # The module map that lists every component's header.
@@ -174,6 +175,7 @@ EDITING_UNIFFI_CONFIG="bae-bridge-editing/uniffi.toml"
 PEOPLE_UNIFFI_CONFIG="bae-bridge-people/uniffi.toml"
 PLAYLISTS_UNIFFI_CONFIG="bae-bridge-playlists/uniffi.toml"
 ALBUMS_UNIFFI_CONFIG="bae-bridge-albums/uniffi.toml"
+TRANSFERS_UNIFFI_CONFIG="bae-bridge-transfers/uniffi.toml"
 SEARCH_UNIFFI_CONFIG="bae-bridge-search/uniffi.toml"
 SETTINGS_UNIFFI_CONFIG="bae-bridge-settings/uniffi.toml"
 CANCELLABLE_GROUPS="bae-bridge/swift-cancellable.toml"
@@ -199,6 +201,7 @@ else
        [[ "$PEOPLE_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$PLAYLISTS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$ALBUMS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
+       [[ "$TRANSFERS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$SEARCH_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$SETTINGS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$MODULE_MAP" -nt "$COMPLETION_STAMP" ]] ||
@@ -213,6 +216,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_people.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlists.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_albums.swift" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfers.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_search.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_settings.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" ]] ||
@@ -221,6 +225,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_peopleFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlistsFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_albumsFFI.h" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfersFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_searchFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_settingsFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" ]] ||
@@ -230,6 +235,7 @@ else
        [[ ! -f "$INSTALLED_PEOPLE_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_PLAYLISTS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_ALBUMS_BINDINGS" ]] ||
+       [[ ! -f "$INSTALLED_TRANSFERS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SEARCH_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SETTINGS_BINDINGS" ]] ||
        ! "$PYTHON" "$XCFRAMEWORK_TOOL" has macos "$XCFRAMEWORK"; then
@@ -267,6 +273,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
         "$GENERATED_BINDINGS/bae_bridge_searchFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_albumsFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_settingsFFI.h" \
+        "$GENERATED_BINDINGS/bae_bridge_transfersFFI.h" \
         "$GENERATED_BINDINGS/headers/"
     cp "$MODULE_MAP" "$GENERATED_BINDINGS/headers/module.modulemap"
 

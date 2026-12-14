@@ -157,14 +157,21 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
     }
 }
 
+/// The transfers area's service over `services`' library.
+fn transfers_services(services: &AppServices) -> bae_bridge_transfers::TransfersServices {
+    bae_bridge_transfers::TransfersServices::new(services.library.clone())
+}
+
 /// Wait until the storage inspector, set to one release, shows its export
 /// entry as `matches` looks for.
 #[cfg(desktop)]
 async fn inspected_export_until(
-    inspector: &bae_bridge_shared::live_reads::LiveDetail<crate::types::BridgeStorageInspector>,
-    matches: impl Fn(&crate::types::BridgeOutputOp) -> bool,
-) -> crate::types::BridgeOutputOp {
-    use crate::types::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
+    inspector: &bae_bridge_shared::live_reads::LiveDetail<
+        bae_bridge_transfers::BridgeStorageInspector,
+    >,
+    matches: impl Fn(&bae_bridge_transfers::BridgeOutputOp) -> bool,
+) -> bae_bridge_transfers::BridgeOutputOp {
+    use bae_bridge_transfers::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     loop {
         let snapshot = tokio::time::timeout(HANG_GUARD, inspector.next())
             .await
@@ -196,7 +203,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     transfers.set_outputs_paused(true).await.unwrap();
     transfers.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
-    let inspector = services.subscribe_storage_inspector();
+    let inspector = transfers_services(&services).subscribe_storage_inspector();
     inspector.set(Some(release_id.to_string())).unwrap();
     let queued = inspected_export_until(&inspector, |row| row.release.is_some()).await;
     let release = queued.release.as_ref().unwrap();
@@ -239,7 +246,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
         row.release.as_ref().is_some_and(|release| release.title == "Renamed Album")
     })
     .await;
-    let read = services.output_snapshot().await.unwrap();
+    let read = transfers_services(&services).output_snapshot().await.unwrap();
     assert_eq!(
         read.rows[0].release.as_ref().map(|release| release.title.as_str()),
         Some("Renamed Album")
@@ -252,14 +259,14 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
 #[cfg(desktop)]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_storage_inspector_reads_the_release_it_is_set_to() {
-    use crate::types::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
+    use bae_bridge_transfers::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
     let transfers = services.library.transfers();
     transfers.set_outputs_paused(true).await.unwrap();
     transfers.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
-    let inspector = services.subscribe_storage_inspector();
+    let inspector = transfers_services(&services).subscribe_storage_inspector();
     inspector.set(Some(release_id.to_string())).unwrap();
     let next = || async {
         tokio::time::timeout(HANG_GUARD, inspector.next())
@@ -294,7 +301,7 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_closes() {
     let (services, _track_ids, _temp_dir) = playing_app_services(3).await;
-    let values = services.subscribe_download_counts();
+    let values = transfers_services(&services).subscribe_download_counts();
     tokio::time::timeout(HANG_GUARD, values.next())
         .await
         .expect("the download counts subscription delivers")

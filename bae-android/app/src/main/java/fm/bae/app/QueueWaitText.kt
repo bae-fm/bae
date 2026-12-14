@@ -1,10 +1,10 @@
 package fm.bae.app
 
 import android.content.Context
-import uniffi.bae_bridge.BridgeQueueWait
-import uniffi.bae_bridge.BridgeUploadQueueWait
-import uniffi.bae_bridge.bridgeQueueWaitKey
-import uniffi.bae_bridge.bridgeUploadQueueWaitKey
+import uniffi.bae_bridge_shared.BridgeQueueWait
+import uniffi.bae_bridge_shared.BridgeUploadQueueWait
+import uniffi.bae_bridge_shared.bridgeQueueWaitKey
+import uniffi.bae_bridge_shared.bridgeUploadQueueWaitKey
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
