@@ -3,9 +3,9 @@
 //! hands it the releases of each list, their records and the list's id.
 //!
 //! [`CardRows`] lays each list out as one row for each pressing row, in the
-//! order the pane draws them, the lists one after another, and numbers each
-//! row's place in that order (`drawn_place`), which the statements that spread
-//! it order by. [`Cards`] wraps those rows as one nested JSON document, for the
+//! order the pane draws them, the lists one after another, and states each
+//! row's place in that order as a key that sorts (`drawn_place`), which the
+//! statements that spread it order by. [`Cards`] wraps those rows as one nested JSON document, for the
 //! reads that carry the cards inside a value of their own.
 
 coven::fragment!(
@@ -109,7 +109,9 @@ coven::fragment!(
                     ) AS card_cover, json(c.sources) AS card_sources, json(c.headings) AS card_headings,
                     c.year_min AS card_year_min, c.year_max AS card_year_max,
                     r.section AS section_number, r.kind AS row_kind, r.row_order AS row_order,
-                    row_number() OVER (ORDER BY c.list, c.card_order, r.section,
+                    -- Each number is as wide as the largest integer, so the
+                    -- text sorts as the numbers do, one after another.
+                    printf('%019d %019d %019d %d %019d', c.list, c.card_order, r.section,
                         r.kind = 'narrowed_out', r.row_order) AS drawn_place,
                     json(r.row) AS pressing_row
     FROM (
