@@ -17,6 +17,7 @@ import fm.bae.app.ui.components.androidMenuColor
 import fm.bae.app.ui.library.AndroidSourceField
 import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.SOURCE_MENU_ELEVATION
+import fm.bae.app.ui.library.SOURCE_MENU_PADDING
 import fm.bae.app.ui.library.SOURCE_MENU_SHAPE
 import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.TextMenuItems
@@ -105,7 +106,7 @@ private fun OpenBioMenu(
             color = androidMenuColor(),
             shadowElevation = SOURCE_MENU_ELEVATION,
         ) {
-            Column(modifier = Modifier.padding(vertical = ThemeSpace.related)) {
+            Column(modifier = Modifier.padding(vertical = SOURCE_MENU_PADDING)) {
                 AndroidMenuItemStyle {
                     TextMenuItems(
                         SourcesShown({ LiveValue.Current(data) }) {},

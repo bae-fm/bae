@@ -38,6 +38,7 @@ import fm.bae.app.ui.appearance.SurfaceTone
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialogContent
 import fm.bae.app.ui.components.AndroidMenuShape
+import fm.bae.app.ui.components.AndroidMenuVerticalPadding
 import fm.bae.app.ui.components.AndroidSheetBody
 import fm.bae.app.ui.components.AndroidSheetDragHandle
 import fm.bae.app.ui.components.AndroidSheetHeading
@@ -302,8 +303,9 @@ internal val sceneLibrary =
 /**
  * An open menu's [items] on the menu's surface, [end] in from the box's right edge and [top] down from its top, or
  * when it is [above] [top] up from the box's foot: layoutlib draws an open menu's popup blank, so the menu's contents
- * are drawn in a surface like its own, in [AndroidMenu]'s colour and the [shape] and [shadowElevation] the menu has. A menu is a window of its own, which TalkBack reads before the page it opens over, so the surface is marked as a window and the
- * element list reads it first.
+ * are drawn in a surface like its own, in [AndroidMenu]'s colour and the [shape], [shadowElevation] and
+ * [verticalPadding] the menu has. A menu is a window of its own, which TalkBack reads before the page it opens over, so
+ * the surface is marked as a window and the element list reads it first.
  */
 @Composable
 internal fun BoxScope.OpenMenu(
@@ -312,6 +314,7 @@ internal fun BoxScope.OpenMenu(
     above: Boolean = false,
     shape: Shape = AndroidMenuShape,
     shadowElevation: Dp = MenuDefaults.ShadowElevation,
+    verticalPadding: Dp = AndroidMenuVerticalPadding,
     items: @Composable ColumnScope.() -> Unit,
 ) {
     WindowOverScreen {
@@ -327,7 +330,7 @@ internal fun BoxScope.OpenMenu(
                     .padding(end = end)
                     .offset(y = if (above) -top else top),
         ) {
-            Column(modifier = Modifier.padding(vertical = ThemeSpace.related).width(IntrinsicSize.Max), content = items)
+            Column(modifier = Modifier.padding(vertical = verticalPadding).width(IntrinsicSize.Max), content = items)
         }
     }
 }

@@ -21,18 +21,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 
 /**
  * A dropdown menu as the design draws it: as wide as its widest item (its rows are [AndroidMenuEntry]s, which
- * have no least width), 4dp corners on the elevated colour unless [shape] and [shadowElevation] say a board draws
- * it otherwise, its items' words medium 14 over a 20 line, where Material's are regular 16.
+ * have no least width), 4dp corners on the elevated colour and 8 dp above and below its items unless [shape],
+ * [shadowElevation] and [verticalPadding] say a board draws it otherwise, its items' words medium 14 over a 20 line,
+ * where Material's are regular 16.
  */
 @Composable
 fun AndroidMenu(
@@ -41,12 +44,13 @@ fun AndroidMenu(
     modifier: Modifier = Modifier,
     shape: Shape = AndroidMenuShape,
     shadowElevation: Dp = MenuDefaults.ShadowElevation,
+    verticalPadding: Dp = AndroidMenuVerticalPadding,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.countsLayout("AndroidMenu"),
+        modifier = modifier.trimmedEnds(AndroidMenuVerticalPadding - verticalPadding).countsLayout("AndroidMenu"),
         shape = shape,
         containerColor = androidMenuColor(),
         shadowElevation = shadowElevation,
@@ -54,6 +58,17 @@ fun AndroidMenu(
         AndroidMenuItemStyle(content)
     }
 }
+
+/**
+ * Cuts [cut] off the top and the bottom of the menu's column. Material's `DropdownMenu` puts 8 dp above and below
+ * its items and takes no other value.
+ */
+private fun Modifier.trimmedEnds(cut: Dp) =
+    layout { measurable, constraints ->
+        val end = cut.roundToPx()
+        val column = measurable.measure(constraints.offset(vertical = 2 * end))
+        layout(column.width, column.height - 2 * end) { column.place(0, -end) }
+    }
 
 /**
  * The words of a menu's items as the design draws them, in the label style. A menu item sets its words in
@@ -149,6 +164,9 @@ fun AndroidMenuDivider() =
 
 /** The menu's corners. */
 val AndroidMenuShape = RoundedCornerShape(4.dp)
+
+/** The space above and below a menu's items, which Material's `DropdownMenu` sets. */
+val AndroidMenuVerticalPadding = 8.dp
 
 /** The menu's colour. */
 @Composable

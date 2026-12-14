@@ -25,6 +25,7 @@ import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.PersonPicturesPage
 import fm.bae.app.ui.library.PictureActions
 import fm.bae.app.ui.library.SOURCE_MENU_ELEVATION
+import fm.bae.app.ui.library.SOURCE_MENU_PADDING
 import fm.bae.app.ui.library.SOURCE_MENU_SHAPE
 import fm.bae.app.ui.library.SourceSections
 import fm.bae.app.ui.library.SourcesShown
@@ -334,6 +335,7 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
             end = ThemeSpace.section,
             shape = SOURCE_MENU_SHAPE,
             shadowElevation = SOURCE_MENU_ELEVATION,
+            verticalPadding = SOURCE_MENU_PADDING,
         ) {
             TextMenuItems(
                 SourcesShown({ LiveValue.Current(sources) }) {},

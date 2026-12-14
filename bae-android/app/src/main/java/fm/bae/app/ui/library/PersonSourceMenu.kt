@@ -36,6 +36,9 @@ val SOURCE_MENU_SHAPE = RoundedCornerShape(ThemeRadius.card)
 /** A source menu's shadow: the menu height nearest the board's wide, soft shadow. */
 val SOURCE_MENU_ELEVATION = 12.dp
 
+/** The space between a source menu's edges and its rows, the board's compact space. */
+val SOURCE_MENU_PADDING = ThemeSpace.compact
+
 private val SOURCE_MENU_MAX_WIDTH = 300.dp
 
 /** The state of the sources' menus read, which the menu reads where it draws; none while the read waits to start. */
@@ -171,7 +174,7 @@ private fun <M> ColumnScope.MenuFrame(
     // The board's menu is at most 300 wide, and its rows' fills stop short of its sides.
     Column(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.line),
-        modifier = Modifier.widthIn(max = SOURCE_MENU_MAX_WIDTH).padding(horizontal = ThemeSpace.compact),
+        modifier = Modifier.widthIn(max = SOURCE_MENU_MAX_WIDTH).padding(horizontal = SOURCE_MENU_PADDING),
     ) {
         rows(menu)
         unreachable(menu)?.let { names ->

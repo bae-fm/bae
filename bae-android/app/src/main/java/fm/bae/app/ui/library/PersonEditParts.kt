@@ -114,6 +114,7 @@ fun AndroidSourceField(
                     onDismissRequest = { onExpand(false) },
                     shape = SOURCE_MENU_SHAPE,
                     shadowElevation = SOURCE_MENU_ELEVATION,
+                    verticalPadding = SOURCE_MENU_PADDING,
                     content = menu,
                 )
             }
