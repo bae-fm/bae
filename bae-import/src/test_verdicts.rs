@@ -43,6 +43,15 @@ pub fn found_release(release_id: &str, group_id: &str) -> bae_catalogs::search::
     }
 }
 
+/// [`found_release`], released in `year`.
+pub fn found_release_of_year(
+    release_id: &str,
+    group_id: &str,
+    year: i32,
+) -> bae_catalogs::search::MetadataResult {
+    bae_catalogs::search::MetadataResult { year: Some(year), ..found_release(release_id, group_id) }
+}
+
 /// Store on `candidate` the verdict of a run that found each of `matches` as a
 /// pressing row of its own, and picked none.
 pub async fn store_found_releases(

@@ -1,13 +1,13 @@
 //! A candidate's typed search as the apps read it.
 
 use super::{subscribe_search_cards, subscribe_search_head, subscribe_search_sources};
+use crate::reads::test_support::next_of;
 use bae_catalogs::catalog::LookupCatalog;
-use bae_catalogs::search::MetadataResult;
 use bae_import::tables::ImportTables;
 use bae_import::test_fixtures::scanned::scanned_candidates;
 use bae_import::test_searches::{start_typed_search, typed_query};
+use bae_import::test_verdicts::found_release_of_year;
 use bae_import::{CandidateKey, SearchStatus, SourceSearch};
-use bae_util::test_channels::HANG_GUARD;
 
 /// A library whose scan holds one folder candidate, that candidate's key, and
 /// the folder that holds the library.
@@ -17,28 +17,6 @@ async fn scanned() -> (bae_store::Store, CandidateKey, bae_util::test_files::Tes
     let candidates = scanned_candidates(&store, &temp.path().join("watched"), &["Album"]).await;
     let key = candidates[0].key();
     (store, key, temp)
-}
-
-/// The next value `query` delivers; the test fails with a message if none
-/// comes within the guard.
-async fn next_of<T: Clone + PartialEq + Send + 'static>(
-    query: &mut coven::LiveQuery<T, bae_store::DbError>,
-    what: &str,
-) -> T {
-    tokio::time::timeout(HANG_GUARD, query.next_inline())
-        .await
-        .unwrap_or_else(|_| panic!("{what}: no value was delivered"))
-        .expect("the query stays open")
-        .expect("the query reads")
-}
-
-/// The MusicBrainz release `release_id` of the album `group_id`, of `year`.
-fn found(release_id: &str, group_id: &str, year: i32) -> MetadataResult {
-    MetadataResult {
-        source_group_id: Some(group_id.to_string()),
-        year: Some(year),
-        ..MetadataResult::for_test(LookupCatalog::MusicBrainz, release_id, None)
-    }
 }
 
 /// A key that holds no typed search has a head with none, no source and no
@@ -87,7 +65,13 @@ async fn one_source_s_answer_reaches_its_part_and_the_cards() {
     assert!(waiting.iter().all(|(_, part)| *part == SourceSearch::Searching));
     assert!(next_of(&mut cards, "the cards' first value").await.is_empty());
 
-    search.land(&tables, LookupCatalog::MusicBrainz, vec![found("mb-1", "group", 1992)]).await;
+    search
+        .land(
+            &tables,
+            LookupCatalog::MusicBrainz,
+            vec![found_release_of_year("mb-1", "group", 1992)],
+        )
+        .await;
 
     assert_eq!(
         next_of(&mut sources, "the sources after the answer").await,
@@ -115,9 +99,9 @@ async fn the_sources_and_cards_come_in_the_order_the_pane_draws_them() {
             &tables,
             LookupCatalog::MusicBrainz,
             vec![
-                found("z", "group-z", 2001),
-                found("late", "group-a", 1999),
-                found("early", "group-a", 1990),
+                found_release_of_year("z", "group-z", 2001),
+                found_release_of_year("late", "group-a", 1999),
+                found_release_of_year("early", "group-a", 1990),
             ],
         )
         .await;

@@ -1,13 +1,13 @@
 //! A candidate's identify state and match cards as the apps read them.
 
 use super::{subscribe_runtime_view, subscribe_shown_cards};
+use crate::reads::test_support::next_of;
 use bae_identify::MatchCards;
 use bae_import::folder_scanner::FolderCandidate;
 use bae_import::tables::ImportTables;
 use bae_import::test_fixtures::scanned::scanned_candidates;
-use bae_import::test_verdicts::{found_release, store_found_releases};
+use bae_import::test_verdicts::{found_release, found_release_of_year, store_found_releases};
 use bae_import::{CandidateKey, ShownIdentifyState};
-use bae_util::test_channels::HANG_GUARD;
 
 /// A library's store, and the folder that holds it.
 async fn library() -> (bae_store::Store, bae_util::test_files::TestFolder) {
@@ -29,19 +29,6 @@ fn rows_of(cards: &MatchCards) -> Vec<Vec<(String, bool)>> {
                 .collect()
         })
         .collect()
-}
-
-/// The next cards `query` delivers; the test fails with a message if none
-/// comes within the guard.
-async fn next_cards(
-    query: &mut coven::LiveQuery<MatchCards, bae_store::DbError>,
-    what: &str,
-) -> MatchCards {
-    tokio::time::timeout(HANG_GUARD, query.next_inline())
-        .await
-        .unwrap_or_else(|_| panic!("{what}: no cards were delivered"))
-        .expect("the query stays open")
-        .expect("the query reads")
 }
 
 /// Store on `candidate` a verdict that found releases `a` and `b`, each of an
@@ -76,18 +63,13 @@ async fn the_shown_cards_come_in_the_order_the_pane_draws_them() {
     let (store, temp) = library().await;
     let tables = ImportTables::new(store.clone());
     let candidates = scanned_candidates(&store, &temp.path().join("watched"), &["Album"]).await;
-    let dated = |release_id: &str, group_id: &str, year: i32| {
-        let mut release = found_release(release_id, group_id);
-        release.year = Some(year);
-        release
-    };
     store_found_releases(
         &tables,
         &candidates[0],
         vec![
-            dated("z", "group-z", 2001),
-            dated("late", "group-a", 1999),
-            dated("early", "group-a", 1990),
+            found_release_of_year("z", "group-z", 2001),
+            found_release_of_year("late", "group-a", 1999),
+            found_release_of_year("early", "group-a", 1990),
         ],
     )
     .await;
@@ -116,21 +98,21 @@ async fn a_pick_reruns_the_cards_read_of_its_key_only() {
     let mut second_cards = subscribe_shown_cards(&store, &second.key());
     let rows = |a: bool, b: bool| [vec![("a".to_string(), a)], vec![("b".to_string(), b)]];
     assert_eq!(
-        rows_of(&next_cards(&mut first_cards, "the first key's first cards").await),
+        rows_of(&next_of(&mut first_cards, "the first key's first cards").await),
         rows(false, false)
     );
-    next_cards(&mut second_cards, "the second key's first cards").await;
+    next_of(&mut second_cards, "the second key's first cards").await;
 
     tables.pick_release_for_test(&first.files.content_hash(), "a").await;
     tables.pick_release_for_test(&second.files.content_hash(), "b").await;
 
     assert_eq!(
-        rows_of(&next_cards(&mut first_cards, "the first key's pick").await),
+        rows_of(&next_of(&mut first_cards, "the first key's pick").await),
         rows(true, false),
         "the first key's cards read hears its own pick"
     );
     assert_eq!(
-        rows_of(&next_cards(&mut second_cards, "the second key's pick").await),
+        rows_of(&next_of(&mut second_cards, "the second key's pick").await),
         rows(false, true),
         "the second key's next cards are the ones its own pick makes"
     );
