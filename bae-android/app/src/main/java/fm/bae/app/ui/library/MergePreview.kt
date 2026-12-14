@@ -117,7 +117,7 @@ private fun MergeCard(
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PersonPicture(picture = card.picture, size = CARD_PICTURE, emptyFill = BaeTheme.surfaces.elevated)
+            PersonPicture(picture = card.picture, size = CARD_PICTURE, onWell = true)
             Text(
                 text = card.name,
                 color = MaterialTheme.colorScheme.onSurface,
