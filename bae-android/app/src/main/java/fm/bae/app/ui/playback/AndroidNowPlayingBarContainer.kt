@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,12 +43,14 @@ fun AndroidNowPlayingBarContainer(
     modifier: Modifier = Modifier,
 ) {
     val player = session.playback
-    val nowPlaying by player.nowPlaying.collectAsState()
+    val nowPlaying = player.nowPlaying.collectAsState()
+    // The bar shows nothing of the track's length, which arrives after the track and moves the seek row alone.
+    val shownTrack by remember(nowPlaying) { derivedStateOf { nowPlaying.value?.copy(durationMs = null) } }
     val valuesFailure by player.readFailures.values.collectAsState()
     val repeatMode by player.repeatMode.collectAsState()
 
     val failure = valuesFailure
-    val track = nowPlaying
+    val track = shownTrack
     if (failure == null && track == null) return
 
     var queueOpen by remember { mutableStateOf(false) }
