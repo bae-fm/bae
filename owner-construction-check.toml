@@ -1302,6 +1302,13 @@ gates = [
 ]
 
 [[capabilities.allowed]]
+path = "bae-app-base/src/opening_tests.rs"
+item = "fetched"
+gate = "SQL text call"
+count = 1
+reason = "sends an HTTP request through the client's `execute`"
+
+[[capabilities.allowed]]
 path = "bae-catalogs/src/discogs/client.rs"
 item = "DiscogsClient::send"
 gate = "SQL text call"
