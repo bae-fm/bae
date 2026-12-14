@@ -1,9 +1,9 @@
 package fm.bae.app.ui.work
 
 /**
- * The budget entries of the screens around opening and closing a library: a failed open, a reset or a restore that the
- * app offers, a reset, restore or removal that stopped partway, and a removal's remaining files. [WorkBudgets] adds them to its own, each at the count measured
- * in its interaction.
+ * The budget entries of the screens around opening and closing a library: a failed listing, open or reset, a reset or
+ * a restore that the app offers, a reset, restore or removal that stopped partway, and a removal's remaining files.
+ * [WorkBudgets] adds them to its own, each at the count measured in its interaction.
  */
 internal object LifecycleScreenBudgets {
     val noRootNode: List<WorkBudgets.NoRootNode> =
@@ -213,6 +213,32 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.NoRootNode("rememberLibraryPage", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberScreenScope", Interaction.RETRY_REMAINING_FILES, 5, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.RETRY_REMAINING_FILES, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("ActivityDismissalsPruned", Interaction.RETRY_LIBRARY_LISTING, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.RETRY_LIBRARY_LISTING, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.RETRY_LIBRARY_LISTING, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PlaybackFailureSnackbar", Interaction.RETRY_LIBRARY_LISTING, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionPictures", Interaction.RETRY_LIBRARY_LISTING, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionScreen", Interaction.RETRY_LIBRARY_LISTING, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.RETRY_LIBRARY_LISTING, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.RETRY_LIBRARY_LISTING, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.RETRY_LIBRARY_LISTING, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberLibraryPage", Interaction.RETRY_LIBRARY_LISTING, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.RETRY_LIBRARY_LISTING, 4, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.RETRY_LIBRARY_LISTING, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("ActivityDismissalsPruned", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidActivityButton", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.RETRY_RESET, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("PlaybackFailureSnackbar", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionPictures", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("SessionScreen", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("StatusLines", Interaction.RETRY_RESET, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.RETRY_RESET, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.RETRY_RESET, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeadingCollapse", Interaction.RETRY_RESET, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberLibraryPage", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenScope", Interaction.RETRY_RESET, 8, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberScreenSlots", Interaction.RETRY_RESET, 1, EMITS_NO_NODE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -264,6 +290,15 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.Exception("AndroidProgress", Interaction.RETRY_OPEN, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidIconButton", Interaction.RETRY_REMAINING_FILES, Work.COMPOSITIONS, 5, MEASURED),
             WorkBudgets.Exception("AndroidProgress", Interaction.RETRY_REMAINING_FILES, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("AndroidActivityButton", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 6, MEASURED),
+            WorkBudgets.Exception("AndroidProgress", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 4, MEASURED),
+            WorkBudgets.Exception("RetryIndicator", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 4, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.RETRY_RESET, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("AndroidProgress", Interaction.RETRY_RESET, Work.COMPOSITIONS, 5, MEASURED),
+            WorkBudgets.Exception("AppScreenRouter", Interaction.RETRY_RESET, Work.COMPOSITIONS, 7, MEASURED),
+            WorkBudgets.Exception("InProgressScreen", Interaction.RETRY_RESET, Work.COMPOSITIONS, 6, MEASURED),
+            WorkBudgets.Exception("ResettingScreen", Interaction.RETRY_RESET, Work.COMPOSITIONS, 5, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
@@ -280,5 +315,7 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.FrameException(Interaction.RESTORE_OVER_COPY, 9, MEASURED),
             WorkBudgets.FrameException(Interaction.RETRY_OPEN, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.RETRY_REMAINING_FILES, 6, MEASURED),
+            WorkBudgets.FrameException(Interaction.RETRY_LIBRARY_LISTING, 5, MEASURED),
+            WorkBudgets.FrameException(Interaction.RETRY_RESET, 8, MEASURED),
         )
 }

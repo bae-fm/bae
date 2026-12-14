@@ -23,6 +23,11 @@ const HOST_TEST_RECEIVERS_FILE: &str = "host-test-receivers.json";
 /// server to, in the app directory (`AppDir::host_test_catalog_server`).
 #[cfg(bae_phone)]
 const HOST_TEST_CATALOG_SERVER_FILE: &str = "host-test-catalog-server";
+/// The file an Android host test writes to have the keychain refuse the next
+/// listing, in the app directory
+/// (`AppDir::take_host_test_keychain_refusal`).
+#[cfg(bae_phone)]
+const HOST_TEST_KEYCHAIN_REFUSAL_FILE: &str = "host-test-keychain-refusal";
 
 /// bae's own directory: `.bae` under the home directory the host passes in.
 /// Every registered library and the active-library pointer live under it. Built once at process start and passed to whatever reads or
@@ -201,6 +206,24 @@ impl AppDir {
     #[cfg(bae_phone)]
     pub fn host_test_catalog_server(&self) -> Result<Option<String>, AppDirError> {
         read_optional_file(&self.path.join(HOST_TEST_CATALOG_SERVER_FILE))
+    }
+
+    /// Whether an Android host test asked for the next listing's first
+    /// keychain call to be refused, as a keychain locked this second refuses
+    /// it. The phones' build on a desktop host (`bae_phone`) takes the
+    /// request, which deletes the test's file, so it refuses once.
+    #[cfg(bae_phone)]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "file system: bae's own directory, which coven does not own"
+    )]
+    pub fn take_host_test_keychain_refusal(&self) -> Result<bool, AppDirError> {
+        let path = self.path.join(HOST_TEST_KEYCHAIN_REFUSAL_FILE);
+        match std::fs::remove_file(&path) {
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(bae_util::fs::io_error_at(&path, error).into()),
+        }
     }
 
     /// The app directory coven keeps this device's stores under, which a

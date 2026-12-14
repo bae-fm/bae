@@ -9,9 +9,11 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.TwoLibrariesTestApp
 import fm.bae.app.ui.work.Interaction
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * Each interaction with the screen that offers Reset from cloud, which a switch to a library whose database is damaged
@@ -22,8 +24,11 @@ import org.robolectric.annotation.Config
 class ResetFromCloudInteractionTest : InteractionOnCore() {
     private val app: BaeTestApp get() = compose.activity.application as BaeTestApp
 
-    /** Damages the second library and switches to it, which offers its reset. */
-    private fun reachResetOffered() {
+    @After
+    fun allowTheSwap() = app.allowSwaps()
+
+    /** Damages the second library and switches to it, which offers its reset. Returns the library's folder. */
+    private fun reachResetOffered(): File {
         openLibrary()
         val store = app.secondStoreDirectory()
         damageDatabase(store)
@@ -31,6 +36,7 @@ class ResetFromCloudInteractionTest : InteractionOnCore() {
         compose.tapLibrary()
         compose.waitUntilShown("The library did not open")
         compose.waitForIdle()
+        return store
     }
 
     @Test
@@ -65,6 +71,27 @@ class ResetFromCloudInteractionTest : InteractionOnCore() {
             {
                 compose.onNodeWithText("Reset").performClick()
                 compose.waitUntilShown("No albums yet")
+                compose.awaitSync()
+            },
+        ) {
+            compose.onNodeWithText("No albums yet").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun retryResetsAgainAndOpensTheLibrary() {
+        stopSwaps(reachResetOffered())
+        compose.clickText("Reset from cloud…")
+        compose.onNodeWithText("Reset").performClick()
+        compose.waitThrough("Could not reset from cloud")
+        compose.waitForIdle()
+        app.allowSwaps()
+
+        perform(
+            Interaction.RETRY_RESET,
+            {
+                compose.onNodeWithText("Retry").performClick()
+                compose.waitThrough("No albums yet")
                 compose.awaitSync()
             },
         ) {

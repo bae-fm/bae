@@ -836,6 +836,12 @@ enum class Interaction {
     /** Retry on the screen for a removal's remaining files deletes them and opens another library. */
     RETRY_REMAINING_FILES,
 
+    /** Retry on the screen of a failed library listing lists again and opens a library. */
+    RETRY_LIBRARY_LISTING,
+
+    /** Retry on a reset that failed resets again, without the warning, and opens the library. */
+    RETRY_RESET,
+
     /** A tap on a person's row on People opens their page. */
     OPEN_MEMBER_PAGE,
 
