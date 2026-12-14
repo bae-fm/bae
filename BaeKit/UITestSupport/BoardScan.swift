@@ -27,26 +27,26 @@ enum BoardScan {
     }
 
     /// The picture for the image named `name` of `album`: the album's own
-    /// back, disc or booklet when `titles` has one, and its cover when it
-    /// has none.
+    /// back, disc or booklet when a word of `name` says it shows one and
+    /// `titles` has it, and its cover otherwise. A whole word says so, so a
+    /// source's name such as Discogs says nothing.
     static func picture(
         named name: String,
         of album: String,
         in titles: Set<String>
     ) -> String {
-        let words = name.lowercased()
+        let words = Set(
+            name.lowercased().split { !$0.isLetter }.map(String.init)
+        )
+        func says(_ any: Set<String>) -> Bool { !words.isDisjoint(with: any) }
         let kind =
-            if words.contains("booklet") || words.contains("liner") {
+            if says(["booklet", "liner"]) {
                 " booklet"
             }
-            else if words.contains("disc") || words.contains("medium") {
+            else if says(["disc", "medium"]) {
                 " disc"
             }
-            else if ["back", "tray", "spine", "inlay"]
-                .contains(
-                    where: words.contains
-                )
-            {
+            else if says(["back", "tray", "spine", "inlay"]) {
                 " back"
             }
             else {
