@@ -195,13 +195,18 @@ struct PeopleAndDevicesPage: View {
             }
             .formStyle(.settings)
         }
-        .readOnChange(of: subpage, initial: true) { old, page in
+        // The person is read for the page the person opened, so `shown` knows
+        // when they have left; the admin changes are those of the page that
+        // shows.
+        .readOnChange(of: subpage, initial: true) { _, page in
             if case .person(let memberId) = page {
                 store.showPerson(memberId)
             }
             else {
                 store.hidePerson()
             }
+        }
+        .readOnChange(of: shown, initial: true) { old, page in
             if old != page, let place = Self.adminChangePlace(old) {
                 store.hideAdminChanges(at: place)
             }

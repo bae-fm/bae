@@ -9,6 +9,7 @@ bae_swift_test_library(
         "DiscogsKeyFocusTests.swift",
         "ImportSettingsTabTests.swift",
         "MacFolderPickerAccessibilityTests.swift",
+        "PeopleAndDevicesPageTests.swift",
         "RedundantIconsHiddenTests.swift",
         "SaveNameFieldTests.swift",
         "SettingsWindowButtonsPlacerTests.swift",
