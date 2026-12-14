@@ -14,7 +14,7 @@ internal const val INSIDE_CALLER = "has no root node that counts layout in this 
 
 /** Why a person's page may run more often than the default. */
 internal const val RUNS_FOR_EACH_PERSON_READ =
-    "the page reads its sections, its text and each section's rows itself, so it runs again for each answer"
+    "the page shows its head, its sections and its text, each from a read of its own, so it runs again for each answer"
 
 /** Why a page that reads several answers itself may run more often than the default. */
 internal const val RUNS_FOR_EACH_ANSWER = "the page reads the answers of its reads itself, so it runs again for each answer"
