@@ -8199,7 +8199,9 @@ default, a budget allows one body run for each instance that ran its body, and
 for each laid-out view in each such turn two size questions, one placement and
 two alignment questions. The window may lay out in at most two turns. The
 tests' budget table names each exception to a default: the view type or the
-window, the interaction, the number and the reason. When a click on an album
+window, the interaction, the number and the reason. On the iOS app, opening
+the twelve-disc album's detail from the grid checks that the detail lists the
+album's tracks and that every view stays within its budget. When a click on an album
 card opens its detail on the Mac grid, the window may lay out in up to six turns.
 The click, core's answer with the card's position, the album read and the
 detail's measured height each require a layout. AppKit can lay out the window

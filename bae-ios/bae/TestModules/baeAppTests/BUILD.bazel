@@ -3,6 +3,7 @@ load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
 bae_ios_swift_test_library(
     name = "baeAppTests",
     srcs = [
+        "AlbumDetailOpensTests.swift",
         "AlbumPageTests.swift",
         "AppOpensItsLibrary.swift",
         "HistoryScreenTests.swift",
@@ -28,9 +29,12 @@ bae_ios_swift_test_library(
         "SettingsScreenTests.swift",
         "SettledTests.swift",
         "WelcomeScreenTests.swift",
+        "WorkBudgets.swift",
+        "WorkBudgets+OpenAlbumDetail.swift",
     ],
     module_name = "baeAppTests",
     deps = [
+        "//BaeKit:WorkBudgetTable",
         "//BaeKit/Sources/BaeKit",
         "//BaeKit/Sources/BaeKitServices",
         "//BaeKit/Sources/BaeKitStore",

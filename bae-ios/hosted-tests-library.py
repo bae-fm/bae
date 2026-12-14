@@ -17,6 +17,8 @@ test reads:
 - Ines Harrow's Tidewater Suite in two parts, which Paper Lanterns' tracks
   perform, one part each;
 - Album To Delete, which the album page's test deletes;
+- Twelve Discs, 147 tracks on twelve discs, which the album detail's budget
+  test opens;
 - the playlists Night Drive, whose entries a test moves, and Playlist To Edit,
   which a test renames and deletes;
 - the playing album, added last, five tracks of 20 s of silence paused at the
@@ -50,6 +52,16 @@ def main(folder: Path) -> None:
         album("Paper Lanterns", "The Cold Assassins", ["First Light", "Lantern Song"]),
         album("Low Tide Hours", "Mara Quill", ["Harbor Lights", "Second Floor"]),
         album("Album To Delete", "Third Artist", ["Only Track"]),
+        {
+            "title": "Twelve Discs",
+            "artists": ["Wilder Fenn"],
+            "discs": [
+                [f"Track {disc}-{track:02d}" for track in range(1, count + 1)]
+                for disc, count in enumerate(
+                    [16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13], start=1
+                )
+            ],
+        },
     ]
     playlists = [
         {

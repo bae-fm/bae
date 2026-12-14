@@ -12,25 +12,6 @@ final class AlbumPageTests: XCTestCase {
         return screen
     }
 
-    /// Opening an album's page counts the SwiftUI work of each of its track
-    /// rows (`AlbumTrackRow`): how many times they ran their bodies, and how
-    /// many times SwiftUI asked them for their size or placed them. The
-    /// fixture's Low Tide Hours has two tracks, and no other screen of the
-    /// run shows a track row.
-    @MainActor
-    func testOpeningAnAlbumCountsTheWorkOfEachOfItsTrackRows() async throws {
-        let screen = try await openAlbum("Low Tide Hours", by: "Mara Quill")
-        _ = try await screen.element(.button(containing: "Second Floor"))
-        _ = try await screen.settledBodies(of: "AlbumTrackRow")
-        let work = try XCTUnwrap(
-            screen.work.work(of: "AlbumTrackRow"),
-            "no track row ran its body"
-        )
-        XCTAssertGreaterThanOrEqual(work.bodies, 2, "\(work)")
-        XCTAssertGreaterThanOrEqual(work.sizes, 2, "\(work)")
-        XCTAssertGreaterThanOrEqual(work.placements, 2, "\(work)")
-    }
-
     @MainActor
     func testMoreRatesTheAlbumAndTheHeaderShowsTheStars() async throws {
         let screen = try await openAlbum("Low Tide Hours", by: "Mara Quill")
