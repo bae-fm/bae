@@ -2,10 +2,8 @@ package fm.bae.app.core
 
 import android.content.Context
 import fm.bae.app.SharedLibraryState
-import fm.bae.app.TestDropbox
+import fm.bae.app.StartingLibraries
 import fm.bae.app.TestStorage
-import fm.bae.app.createRunLibrary
-import fm.bae.app.createRunLibraryOnDropbox
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.runFixture
 import org.junit.Assert.assertEquals
@@ -28,30 +26,33 @@ import java.nio.file.Files
 /**
  * The [SharedLibraryState]s of this test process. The first test that starts in a state builds it, on a device of its
  * own, and every test that starts in it, the first included, starts from a copy of it: Robolectric gives each test a
- * new app, and Bazel runs each test class in a process of its own. A state on a Dropbox folder has no copy, so each
- * test builds its own ([buildOnDropbox]).
+ * new app, and Bazel runs each test class in a process of its own.
  */
 internal object SharedLibraryStates {
-    private val built = mutableMapOf<SharedLibraryState, BridgeTestState>()
+    private val built = mutableMapOf<StartingLibraries.CopyOf, BridgeTestState>()
 
-    /** Write a copy of [state] into [host], which holds no library yet, building [state] first when no test has. */
+    /**
+     * Write a copy of [libraries] into [host], which holds no library yet, building them first when no test has, and
+     * sign [host] in to their storage.
+     */
     fun restore(
         context: Context,
         host: BridgeHost,
-        state: SharedLibraryState,
+        libraries: StartingLibraries.CopyOf,
     ) {
-        val copy = synchronized(built) { built.getOrPut(state) { build(context, state) } }
+        val copy = synchronized(built) { built.getOrPut(libraries) { build(context, libraries) } }
         waiting { host.restoreTestState(copy) }
+        libraries.storage.signIn(host)
     }
 
     /**
-     * Builds [state] on a device of its own, whose diagnostics are its own, so its storage is too: creates the run's
+     * Builds [libraries] on a device of its own, whose diagnostics are its own, so its storage is too: creates the run's
      * library, opens it on the run's fixture, syncs it, and adds what [state] holds beside it. Fails when core reports
      * a bug while it builds.
      */
     private fun build(
         context: Context,
-        state: SharedLibraryState,
+        libraries: StartingLibraries.CopyOf,
     ): BridgeTestState {
         val bugs = mutableListOf<String>()
         val diagnostics = configureDiagnostics(BridgeDiagnosticsConfig.Disabled, RecordingBugReporter(bugs))
@@ -59,8 +60,8 @@ internal object SharedLibraryStates {
         val built =
             try {
                 BridgeHost(diagnostics, BridgeAppDir(File(folder, "home").absolutePath), AudioFocus(context)).use { host ->
-                    val libraryId = waiting { createRunLibrary(host) }
-                    buildOn(host, diagnostics, folder, libraryId, state, TestStorage.S3)
+                    val libraryId = waiting { libraries.storage.createRunLibrary(host) }
+                    buildOn(host, diagnostics, folder, libraryId, libraries.state, libraries.storage)
                     waiting { host.copyTestState() }
                 }
             } finally {
@@ -69,23 +70,6 @@ internal object SharedLibraryStates {
             }
         assertEquals(emptyList<String>(), bugs)
         return built
-    }
-
-    /**
-     * Builds [state] on [host], the app's own, which holds no library yet, with its storage on [dropbox]: a state on
-     * a Dropbox folder has no copy.
-     */
-    fun buildOnDropbox(
-        context: Context,
-        host: BridgeHost,
-        diagnostics: BridgeDiagnostics,
-        state: SharedLibraryState,
-        dropbox: TestDropbox,
-    ) {
-        val storage = TestStorage.Dropbox(dropbox)
-        val folder = File(context.cacheDir, "dropbox-state").apply { mkdirs() }
-        val libraryId = waiting { createRunLibraryOnDropbox(host, dropbox) }
-        buildOn(host, diagnostics, folder, libraryId, state, storage)
     }
 
     /** Opens the run's library [libraryId] of [host] on its fixture, syncs it, adds what [state] holds, and closes it. */

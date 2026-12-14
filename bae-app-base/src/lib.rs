@@ -41,7 +41,7 @@ pub use closing_step::ClosingStep;
 pub use device_copy::{DeviceCopy, DeviceCopyError};
 pub use library_standing::{closed_library_standing, LibraryStanding, StandingState};
 #[cfg(any(test, bae_phone))]
-pub use memory_dropbox::{MemoryDropbox, MemoryDropboxDevice};
+pub use memory_dropbox::MemoryDropboxDevice;
 
 pub use bae_store::StorageSetupSteps;
 pub use local_lifecycle::{

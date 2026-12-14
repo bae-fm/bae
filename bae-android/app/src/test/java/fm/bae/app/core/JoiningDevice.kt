@@ -73,7 +73,7 @@ internal class JoiningDevice(
 
     /** Restores the library of the person whose restore code is [code]. */
     fun restore(code: String) {
-        storage.signIn(host, account = null)
+        storage.signIn(host)
         syncOnce(
             waiting {
                 host.restoreFromCode(

@@ -89,10 +89,6 @@ pub struct BridgeDiagnostics {
     /// here, on the same clock, and handed down.
     #[cfg(feature = "memory-storage")]
     memory_locations: Arc<coven::MemoryLocations>,
-    /// The Dropbox folder the phones' build on a desktop host signs its test
-    /// libraries in to, shared and timed as `memory_locations` is.
-    #[cfg(bae_phone)]
-    memory_dropbox: Arc<bae_app_base::MemoryDropbox>,
 }
 
 /// The system wall clock a process runs on, and the UUIDv7 ids that clock
@@ -130,21 +126,9 @@ impl BridgeDiagnostics {
             inner,
             #[cfg(feature = "memory-storage")]
             memory_locations: Arc::new(coven::MemoryLocations::new(clock.clone())),
-            #[cfg(bae_phone)]
-            memory_dropbox: Arc::new(
-                bae_app_base::MemoryDropbox::new(clock.clone())
-                    .expect("the folder's fixed location is one coven accepts"),
-            ),
             clock,
             ids,
         }
-    }
-
-    /// The Dropbox folder that every host built over these diagnostics signs
-    /// in to.
-    #[cfg(bae_phone)]
-    pub(crate) fn memory_dropbox(&self) -> Arc<bae_app_base::MemoryDropbox> {
-        self.memory_dropbox.clone()
     }
 
     #[cfg(test)]

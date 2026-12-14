@@ -56,10 +56,11 @@ fn a_removal_that_has_not_synced_cannot_be_confirmed_cut_off() {
     on_app_runtime(async {
         let (endpoint, server) = token_server().await;
         let sources = TestSources::system();
-        let dropbox = MemoryDropbox::new(sources.clock().clone()).unwrap();
+        let locations = coven::MemoryLocations::new(sources.clock().clone());
         let diagnostics = bae_diagnostics::Diagnostics::noop();
         let (laptop_folder, tablet_folder) = (TestFolder::new(), TestFolder::new());
-        let devices = [(); 2].map(|()| dropbox.device(endpoint.clone(), None).unwrap());
+        let devices =
+            [(); 2].map(|()| MemoryDropboxDevice::new(&locations, endpoint.clone(), None).unwrap());
         let [laptop_dropbox, tablet_dropbox] = &devices;
         let builder = |device: &MemoryDropboxDevice, folder: &TestFolder| {
             device.configure(sources.builder(&installation_in(folder)))
@@ -74,8 +75,9 @@ fn a_removal_that_has_not_synced_cannot_be_confirmed_cut_off() {
         )
         .await
         .unwrap();
-        laptop.authenticate(dropbox.folder().oauth_access().unwrap()).await.unwrap();
-        let setup = Box::pin(laptop.setup_oauth_storage(dropbox.folder(), &|_| ())).await.unwrap();
+        let folder = laptop_dropbox.folder();
+        laptop.authenticate(folder.oauth_access().unwrap()).await.unwrap();
+        let setup = Box::pin(laptop.setup_oauth_storage(folder, &|_| ())).await.unwrap();
         let laptop = synced_library(laptop, &laptop_folder, &sources).await;
 
         let (_cancel, cancelled) = tokio::sync::watch::channel(false);

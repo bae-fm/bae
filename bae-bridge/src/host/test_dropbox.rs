@@ -13,7 +13,9 @@ impl BridgeHost {
     /// same diagnostics shares, as the folder's owner, or as `account`, another
     /// person's. Dropbox approves each sign-in at once, with tokens from the
     /// server at `token_endpoint`. Returns the folder, for a library to set up
-    /// as its storage. A host signs in to it once, before it builds a library.
+    /// as its storage. A host signs in to it once, before it opens a library.
+    /// A test state copies the folder with the host's other storage, so a host
+    /// restored from one signs in after it is restored.
     pub fn use_test_dropbox(
         &self,
         token_endpoint: String,
@@ -21,14 +23,17 @@ impl BridgeHost {
     ) -> Result<BridgeStorageLocation, BridgeError> {
         #[cfg(bae_phone)]
         {
-            let device = self
-                .memory_dropbox
-                .device(token_endpoint, account.as_deref())
-                .map_err(BridgeError::internal)?;
+            let device = bae_app_base::MemoryDropboxDevice::new(
+                self.memory_storage.locations(),
+                token_endpoint,
+                account.as_deref(),
+            )
+            .map_err(BridgeError::internal)?;
+            let folder = device.folder();
             self.dropbox_device
                 .set(device)
                 .map_err(|_| BridgeError::internal("this host signs in to the folder already"))?;
-            Ok(BridgeStorageLocation::from_core(self.memory_dropbox.folder()))
+            Ok(BridgeStorageLocation::from_core(folder))
         }
         #[cfg(not(bae_phone))]
         {

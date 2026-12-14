@@ -3,7 +3,7 @@ package fm.bae.app.core
 import fm.bae.app.BaeTestApp
 import fm.bae.app.SharedLibraryState
 import fm.bae.app.StartingLibraries
-import fm.bae.app.TestDropbox
+import fm.bae.app.TestStorage
 import fm.bae.app.session.AppSessionHolder
 import kotlinx.coroutines.Deferred
 import uniffi.bae_bridge.BridgeBootstrapResult
@@ -41,11 +41,13 @@ class SecondDeviceTestApp : BaeTestApp() {
 
 /** [BaeTestApp] on the run's library on Dropbox, which the app's person restored on [SECOND_DEVICE]. */
 class DropboxSecondDeviceTestApp : BaeTestApp() {
-    override val startingLibraries = StartingLibraries.OnDropbox(SharedLibraryState.WithSecondDevice, TestDropbox())
+    override val startingLibraries: StartingLibraries
+        get() = StartingLibraries.CopyOf(SharedLibraryState.WithSecondDevice, TestStorage.Dropbox)
 }
 
 /** [BaeTestApp] on the run's library on Dropbox, which [SECOND_PERSON] joined as a member. */
 class DropboxSecondMemberTestApp : BaeTestApp() {
-    override val startingLibraries =
-        StartingLibraries.OnDropbox(SharedLibraryState.WithSecondPerson(BridgeMemberRole.MEMBER), TestDropbox())
+    override val startingLibraries: StartingLibraries
+        get() =
+            StartingLibraries.CopyOf(SharedLibraryState.WithSecondPerson(BridgeMemberRole.MEMBER), TestStorage.Dropbox)
 }
