@@ -763,6 +763,7 @@ dependencies = [
  "tower",
  "tower-layer",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -781,6 +782,7 @@ dependencies = [
  "sync_wrapper",
  "tower-layer",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -2383,26 +2385,68 @@ dependencies = [
 [[package]]
 name = "coven"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+dependencies = [
+ "coven-base",
+ "coven-builder",
+ "coven-crypto",
+ "coven-database",
+ "coven-format",
+ "coven-foundation",
+ "coven-handle",
+ "coven-merge",
+ "coven-schema",
+ "coven-storage",
+ "coven-sync",
+ "sqlive-compose",
+]
+
+[[package]]
+name = "coven-base"
+version = "0.1.0"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "coven-crypto",
  "coven-database",
  "coven-format",
  "coven-foundation",
  "coven-merge",
- "coven-schema",
  "coven-storage",
  "coven-sync",
- "sqlive-compose",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
 ]
 
 [[package]]
+name = "coven-builder"
+version = "0.1.0"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+dependencies = [
+ "async-trait",
+ "axum",
+ "coven-base",
+ "coven-crypto",
+ "coven-database",
+ "coven-format",
+ "coven-foundation",
+ "coven-handle",
+ "coven-merge",
+ "coven-storage",
+ "coven-sync",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+]
+
+[[package]]
 name = "coven-crypto"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "android-native-keyring-store",
  "apple-native-keyring-store",
@@ -2434,7 +2478,7 @@ dependencies = [
 [[package]]
 name = "coven-database"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "coven-crypto",
  "coven-format",
@@ -2456,7 +2500,7 @@ dependencies = [
 [[package]]
 name = "coven-format"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "coven-crypto",
  "coven-foundation",
@@ -2472,7 +2516,7 @@ dependencies = [
 [[package]]
 name = "coven-foundation"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "block2",
  "futures-lite",
@@ -2499,9 +2543,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "coven-handle"
+version = "0.1.0"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
+dependencies = [
+ "coven-base",
+ "coven-crypto",
+ "coven-database",
+ "coven-format",
+ "coven-foundation",
+ "coven-merge",
+ "coven-storage",
+ "coven-sync",
+ "tokio",
+]
+
+[[package]]
 name = "coven-merge"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "coven-foundation",
  "rusqlite",
@@ -2511,7 +2571,7 @@ dependencies = [
 [[package]]
 name = "coven-schema"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "sqlive-compose",
 ]
@@ -2519,13 +2579,14 @@ dependencies = [
 [[package]]
 name = "coven-storage"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "async-trait",
  "aws-credential-types",
  "aws-sdk-s3",
  "aws-smithy-async",
  "aws-smithy-runtime-api",
+ "axum",
  "base64 0.23.1",
  "block2",
  "bytes",
@@ -2559,7 +2620,7 @@ dependencies = [
 [[package]]
 name = "coven-sync"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "const-random",
  "coven-database",
@@ -2572,7 +2633,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-base"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "async-trait",
  "coven-crypto",
@@ -2594,7 +2655,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-files"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2611,7 +2672,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-objects"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2629,7 +2690,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-sequence"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "async-trait",
  "coven-crypto",
@@ -5134,7 +5195,7 @@ checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
 [[package]]
 name = "panic-as-error"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "tracing",
 ]
@@ -6400,7 +6461,7 @@ dependencies = [
 [[package]]
 name = "sqlive"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "futures-lite",
  "panic-as-error",
@@ -6416,7 +6477,7 @@ dependencies = [
 [[package]]
 name = "sqlive-compose"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "hex",
  "proc-macro2",
@@ -6432,7 +6493,7 @@ dependencies = [
 [[package]]
 name = "sqlive-compose-macros"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6442,7 +6503,7 @@ dependencies = [
 [[package]]
 name = "sqlive-reads"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 dependencies = [
  "hex",
  "rusqlite",
@@ -6844,6 +6905,7 @@ dependencies = [
  "tokio",
  "tower-layer",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -6915,6 +6977,7 @@ version = "0.1.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
 dependencies = [
+ "log",
  "pin-project-lite",
  "tracing-attributes",
  "tracing-core",
@@ -7549,7 +7612,7 @@ dependencies = [
 [[package]]
 name = "windows-reserved-names"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=5c3e245359098a21b17177b2ac8dca04840f2b31#5c3e245359098a21b17177b2ac8dca04840f2b31"
+source = "git+https://github.com/bae-fm/coven?rev=15384a72c9f0294a665ff9bf69c71c162bd1ab06#15384a72c9f0294a665ff9bf69c71c162bd1ab06"
 
 [[package]]
 name = "windows-result"
