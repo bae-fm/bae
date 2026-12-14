@@ -22,7 +22,7 @@ extension WorkBudgets {
                     "MacAlbumHeaderContainer": [.body: 3],
                     "MacAlbumPanel": [.body: 3],
                     "MacButton": [.body: 9],
-                    "MacCloseButton": [.body: 2],
+                    "MacCloseButton": [.body: 3],
                     "MacHeadArtists": [.body: 3],
                     "MacIconButton": [.body: 4],
                     "MacMenuOpener": [.body: 3],

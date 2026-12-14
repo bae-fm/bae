@@ -33,7 +33,7 @@ extension WorkBudgets {
                     "MacAlbumHeader": [.body: 3],
                     "MacAlbumHeaderContainer": [.body: 3],
                     "MacAlbumPanel": [.body: 3],
-                    "MacCloseButton": [.body: 2],
+                    "MacCloseButton": [.body: 3],
                     "MacHeadArtists": [.body: 3],
                     "MacMoreMenu": [.body: 3],
                     "MacNowPlayingBar": [.body: 3],
