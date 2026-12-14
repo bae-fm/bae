@@ -24,7 +24,7 @@ struct LibrarySortInteractionTests {
     func fieldMenuSortsByArtist() async throws {
         try await GridWindow.open(.landscape) { run in
             let albums = run.session.albums
-            Self.restoreAlbumSort(run)
+            run.restoreSort(of: albums)
             let field = try run.middle(of: "Date added", as: .popUpButton)
 
             let over = try await run.overBudget(
@@ -47,7 +47,7 @@ struct LibrarySortInteractionTests {
     func removeDropsTheCriterion() async throws {
         try await GridWindow.open(.landscape) { run in
             let albums = run.session.albums
-            Self.restoreAlbumSort(run)
+            run.restoreSort(of: albums)
             albums.setSortCriteria([
                 BridgeSortCriterion(field: .artist, direction: .descending),
                 BridgeSortCriterion(field: .dateAdded, direction: .descending),
@@ -74,7 +74,7 @@ struct LibrarySortInteractionTests {
     func directionReversesTheArtists() async throws {
         try await GridWindow.open(.landscape) { run in
             try await showArtists(run)
-            #expect(try Self.above("Artist", "Singer", in: run))
+            #expect(try run.stands("Artist", above: "Singer"))
             let direction = try run.middle(of: "Ascending")
 
             let over = try await run.overBudget(
@@ -88,7 +88,7 @@ struct LibrarySortInteractionTests {
                 try run.click(at: direction)
             }
 
-            #expect(try Self.above("Singer", "Artist", in: run))
+            #expect(try run.stands("Singer", above: "Artist"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -111,8 +111,8 @@ struct LibrarySortInteractionTests {
 
             // Fewest albums first: the guests of one album each, then Singer,
             // then Artist.
-            #expect(try Self.above("Guest One", "Singer", in: run))
-            #expect(try Self.above("Singer", "Artist", in: run))
+            #expect(try run.stands("Guest One", above: "Singer"))
+            #expect(try run.stands("Singer", above: "Artist"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -120,8 +120,7 @@ struct LibrarySortInteractionTests {
     private func showArtists(_ run: GridWindow) async throws {
         let uiStore = run.target.uiStore
         let artists = run.session.artists
-        let criteria = artists.sortCriteria
-        run.afterwards { artists.setSortCriteria(criteria) }
+        run.restoreSort(of: artists)
         uiStore.setLibraryBrowserMode(.artists)
         try await run.settled("the artists to show") {
             try run.element(named: "Singer", as: .button) != nil
@@ -137,25 +136,10 @@ struct LibrarySortInteractionTests {
             && Set(top).isDisjoint(with: singers)
     }
 
-    private static func restoreAlbumSort(_ run: GridWindow) {
-        let albums = run.session.albums
-        let criteria = albums.sortCriteria
-        run.afterwards { albums.setSortCriteria(criteria) }
-    }
-
     /// The titles of the grid's first four cards.
     private static func topCards(_ run: GridWindow) -> [String] {
         Array(
             run.recording.cardRows().flatMap { $0 }.prefix(4).map(\.title)
         )
-    }
-
-    /// Whether the row of `first` stands above the row of `second`.
-    private static func above(
-        _ first: String,
-        _ second: String,
-        in run: GridWindow
-    ) throws -> Bool {
-        try run.middle(of: first).y < run.middle(of: second).y
     }
 }

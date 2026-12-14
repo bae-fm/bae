@@ -31,7 +31,7 @@ struct AlbumCardInteractionTests {
                 .pickAlbumCard,
                 settling: "the card to be picked",
                 until: {
-                    selection.selectedIds == [id]
+                    try selection.selectedIds == [id]
                         && Self.tinted(in: run.window) == [top[0]]
                 }
             ) {
@@ -53,7 +53,7 @@ struct AlbumCardInteractionTests {
             selection.setSelected(first, selected: true)
             selection.setSelected(second, selected: true)
             try await run.settled("the two cards to show their tint") {
-                Self.tinted(in: run.window) == [top[0], top[1]]
+                try Self.tinted(in: run.window) == [top[0], top[1]]
             }
             let before = TileWork(run.recorder)
 
@@ -61,7 +61,7 @@ struct AlbumCardInteractionTests {
                 .unpickAlbumCard,
                 settling: "the second card to be unpicked",
                 until: {
-                    selection.selectedIds == [first]
+                    try selection.selectedIds == [first]
                         && Self.tinted(in: run.window) == [top[0]]
                 }
             ) {
@@ -83,7 +83,7 @@ struct AlbumCardInteractionTests {
             let selection = run.session.albumSelection
             selection.setSelected(first, selected: true)
             try await run.settled("the first card to show its tint") {
-                Self.tinted(in: run.window) == [top[0]]
+                try Self.tinted(in: run.window) == [top[0]]
             }
             let before = TileWork(run.recorder)
 
@@ -92,7 +92,7 @@ struct AlbumCardInteractionTests {
                 .pickAlbumCardRange,
                 settling: "the three cards to be picked",
                 until: {
-                    selection.selectedIds == [first, second, third]
+                    try selection.selectedIds == [first, second, third]
                         && Self.tinted(in: run.window) == Set(top[0...2])
                 }
             ) {
@@ -136,8 +136,8 @@ struct AlbumCardInteractionTests {
     }
 
     /// The titles of the albums whose cards show the selection's tint.
-    private static func tinted(in window: NSWindow) -> Set<String> {
-        guard let content = window.contentView else { return [] }
+    private static func tinted(in window: NSWindow) throws -> Set<String> {
+        let content = try #require(window.contentView)
         return Set(
             SnapshotTestSupport.descendants(of: content)
                 .compactMap { $0 as? MacAlbumTile }

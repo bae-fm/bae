@@ -69,7 +69,7 @@ struct LibraryViewInteractionTests {
     @Test("The sort's direction button puts the oldest album first")
     func directionReversesTheAlbums() async throws {
         try await GridWindow.open(.landscape) { run in
-            restoreSort(run.session.albums, in: run)
+            run.restoreSort(of: run.session.albums)
             let direction = try run.middle(of: "Descending")
 
             let over = try await run.overBudget(
@@ -91,7 +91,7 @@ struct LibraryViewInteractionTests {
     func addingACriterionAddsItsPill() async throws {
         try await GridWindow.open(.landscape) { run in
             let albums = run.session.albums
-            restoreSort(albums, in: run)
+            run.restoreSort(of: albums)
             let add = try run.middle(
                 of: "Add sort criterion",
                 as: .popUpButton
@@ -120,12 +120,12 @@ struct LibraryViewInteractionTests {
     func directionReversesTheComposers() async throws {
         try await GridWindow.open(.landscape) { run in
             let uiStore = run.target.uiStore
-            restoreSort(run.session.composers, in: run)
+            run.restoreSort(of: run.session.composers)
             uiStore.setLibraryBrowserMode(.composers)
             try await run.settled("the composers to show") {
                 try run.element(named: "Composer 02", as: .button) != nil
             }
-            #expect(try Self.first(of: "Composer 01", "Composer 02", in: run))
+            #expect(try run.stands("Composer 01", above: "Composer 02"))
             let direction = try run.middle(of: "Ascending")
 
             let over = try await run.overBudget(
@@ -139,7 +139,7 @@ struct LibraryViewInteractionTests {
                 try run.click(at: direction)
             }
 
-            #expect(try Self.first(of: "Composer 02", "Composer 01", in: run))
+            #expect(try run.stands("Composer 02", above: "Composer 01"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -203,23 +203,4 @@ struct LibraryViewInteractionTests {
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
-
-    /// Whether the row of `first` stands above the row of `second`.
-    private static func first(
-        of first: String,
-        _ second: String,
-        in run: GridWindow
-    ) throws -> Bool {
-        try run.middle(of: first).y < run.middle(of: second).y
-    }
-}
-
-/// Puts the sort of `slot` back once the window has closed.
-@MainActor
-private func restoreSort<
-    List: WarmList,
-    Criterion: SortCriterionRepresentable & Codable
->(_ slot: BrowseListSlot<List, Criterion>, in run: GridWindow) {
-    let criteria = slot.sortCriteria
-    run.afterwards { slot.setSortCriteria(criteria) }
 }

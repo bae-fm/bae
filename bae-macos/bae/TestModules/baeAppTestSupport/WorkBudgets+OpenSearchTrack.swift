@@ -20,9 +20,27 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "each cover or picture shows its placeholder until its picture decodes",
+                "each cover or picture shows its placeholder until its picture decodes, and the detail's cover draws again when the reveal ends",
                 [
-                    "Artwork": [.body: 2]
+                    "Artwork": [.body: 3]
+                ]
+            ),
+            (
+                "the detail draws again when the reveal ends, as the grid builds the detail's slot anew with no track to reveal",
+                [
+                    "AlbumDetailView": [.body: 2],
+                    "LinkedNamesText": [.body: 2],
+                    "MacAlbumActions": [.body: 2],
+                    "MacAlbumHeader": [.body: 2],
+                    "MacAlbumHeaderContainer": [.body: 2],
+                    "MacAlbumPanel": [.body: 2],
+                    "MacCloseButton": [.body: 2],
+                    "MacHeadArtists": [.body: 2],
+                    "MacMoreMenu": [.body: 2],
+                    "MacTrackColumns": [.body: 2],
+                    "PrimaryButtonStyle.Face": [.body: 2],
+                    "SecondaryButtonStyle.Face": [.body: 2],
+                    "ShadowedFace": [.body: 62],
                 ]
             ),
             (

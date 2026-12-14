@@ -95,7 +95,7 @@ struct GroupedGridInteractionTests {
                 try run.click(at: heading)
             }
 
-            try Self.expectPage(of: "Guest Two", run)
+            try run.expectPage(of: "Guest Two")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -125,7 +125,7 @@ struct GroupedGridInteractionTests {
                 try run.click(at: point)
             }
 
-            try Self.expectPage(of: artist, run)
+            try run.expectPage(of: artist)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -134,14 +134,4 @@ struct GroupedGridInteractionTests {
     private static let shortArtists = [
         "Guest One", "Guest Two", "Guest Three", "Guest Four", "Singer",
     ]
-
-    /// The page of the artist named `name` shows in place of the grid, with
-    /// Back.
-    private static func expectPage(of name: String, _ run: GridWindow) throws {
-        #expect(try run.lists(name))
-        #expect(
-            run.buttonNames().contains { $0.hasPrefix("Back to") },
-            "the window has no Back: \(run.buttonNames())"
-        )
-    }
 }

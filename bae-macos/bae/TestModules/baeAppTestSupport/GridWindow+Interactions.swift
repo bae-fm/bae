@@ -4,6 +4,7 @@ import BaeKitViews
 import Testing
 
 @testable import BaeKitViews
+@testable import MacServices
 @testable import ShotsHarness
 @testable import bae
 
@@ -18,7 +19,7 @@ extension GridWindow {
     func overBudget(
         _ interaction: Interaction,
         settling what: String,
-        until shows: @MainActor () throws -> Bool = { true },
+        until shows: @MainActor () throws -> Bool,
         _ perform: @MainActor () async throws -> Void
     ) async throws -> [String] {
         // The person's input lands in the window they work in, in the active
@@ -97,6 +98,57 @@ extension GridWindow {
                 "the card's menu lists \(menu.items.map(\.title))"
             )
             menu.performActionForItem(at: index)
+        }
+    }
+
+    /// Whether the row of the button named `first` stands above the row of
+    /// the button named `second`.
+    func stands(_ first: String, above second: String) throws -> Bool {
+        try middle(of: first).y < middle(of: second).y
+    }
+
+    /// Puts the sort of `slot` back once the window has closed.
+    func restoreSort<
+        List: WarmList,
+        Criterion: SortCriterionRepresentable & Codable
+    >(of slot: BrowseListSlot<List, Criterion>) {
+        let criteria = slot.sortCriteria
+        afterwards { slot.setSortCriteria(criteria) }
+    }
+
+    /// The page of the person or work named `name` shows in place of the grid,
+    /// with Back.
+    func expectPage(of name: String) throws {
+        #expect(try lists(name))
+        #expect(
+            buttonNames().contains { $0.hasPrefix("Back to") },
+            "the window has no Back: \(buttonNames())"
+        )
+    }
+
+    /// Searches `query` in a window of its own, picks the result titled
+    /// `title`, and expects its page to open within the budget of
+    /// `interaction`.
+    static func openPage(
+        searching query: String,
+        result title: String,
+        as interaction: Interaction
+    ) async throws {
+        try await open(.landscape) { run in
+            let uiStore = run.target.uiStore
+            try await run.search(for: query)
+            let result = try await run.resultPoint(title)
+
+            let over = try await run.overBudget(
+                interaction,
+                settling: "the page of \(title) to open",
+                until: { !uiStore.libraryPages.isEmpty }
+            ) {
+                try run.click(at: result)
+            }
+
+            try run.expectPage(of: title)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

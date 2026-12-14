@@ -188,7 +188,7 @@ struct SearchInteractionTests {
 
     @Test("A picked composer opens their page, with Back")
     func pickedComposerOpensTheirPage() async throws {
-        try await openPage(
+        try await GridWindow.openPage(
             searching: "Composer 01",
             result: "Composer 01",
             as: .openSearchComposer
@@ -197,39 +197,10 @@ struct SearchInteractionTests {
 
     @Test("A picked work opens its page, with Back")
     func pickedWorkOpensItsPage() async throws {
-        try await openPage(
+        try await GridWindow.openPage(
             searching: "Work 01",
             result: "Work 01",
             as: .openSearchWork
         )
-    }
-
-    /// Searches `query` and picks the result titled `title`, and expects its
-    /// page in place of the grid, with Back.
-    private func openPage(
-        searching query: String,
-        result title: String,
-        as interaction: Interaction
-    ) async throws {
-        try await GridWindow.open(.landscape) { run in
-            let uiStore = run.target.uiStore
-            try await run.search(for: query)
-            let result = try await run.resultPoint(title)
-
-            let over = try await run.overBudget(
-                interaction,
-                settling: "the page of \(title) to open",
-                until: { !uiStore.libraryPages.isEmpty }
-            ) {
-                try run.click(at: result)
-            }
-
-            #expect(try run.lists(title))
-            #expect(
-                run.buttonNames().contains { $0.hasPrefix("Back to") },
-                "the window has no Back: \(run.buttonNames())"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
     }
 }

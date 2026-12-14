@@ -14,25 +14,10 @@ import Testing
 struct SearchArtistInteractionTests {
     @Test("A picked artist opens their page, with Back")
     func pickedArtistOpensTheirPage() async throws {
-        try await GridWindow.open(.landscape) { run in
-            let uiStore = run.target.uiStore
-            try await run.search(for: "Guest One")
-            let result = try await run.resultPoint("Guest One")
-
-            let over = try await run.overBudget(
-                .openSearchArtist,
-                settling: "the page of Guest One to open",
-                until: { !uiStore.libraryPages.isEmpty }
-            ) {
-                try run.click(at: result)
-            }
-
-            #expect(try run.lists("Guest One"))
-            #expect(
-                run.buttonNames().contains { $0.hasPrefix("Back to") },
-                "the window has no Back: \(run.buttonNames())"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
+        try await GridWindow.openPage(
+            searching: "Guest One",
+            result: "Guest One",
+            as: .openSearchArtist
+        )
     }
 }
