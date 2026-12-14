@@ -334,8 +334,11 @@ impl ImportServices {
     pub fn subscribe_folder_images(&self) -> crate::live_reads::LiveFolderImages {
         bae_bridge_shared::live_reads::follow_request(
             self.library.manager(),
-            self.library.import().subscribe_folder_images(None),
-            |request, images| bae_import::FolderImagesSnapshot { request: request.clone(), images },
+            crate::reads::folder_images::subscribe_folder_images(self.library.store()),
+            |request, images| crate::types::BridgeFolderImagesSnapshot {
+                request: request.clone(),
+                images,
+            },
         )
     }
 }

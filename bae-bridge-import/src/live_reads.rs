@@ -57,5 +57,7 @@ pub type LiveFolderScans =
 /// A live read of the images the lightbox of a candidate's folder shows.
 /// The candidate and the image shown change in place through
 /// [`LiveRead::set`]; `None` reads nothing.
-pub type LiveFolderImages =
-    LiveRead<Option<bae_import::FolderImagesRequest>, bae_import::FolderImagesSnapshot>;
+pub type LiveFolderImages = LiveRead<
+    Option<crate::types::BridgeFolderImagesRequest>,
+    crate::types::BridgeFolderImagesSnapshot,
+>;

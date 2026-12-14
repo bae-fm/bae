@@ -1,4 +1,5 @@
 //! Mac import's reads: the SQL of its screens over the import domain's
 //! fragments, with the record each read generates for the app.
 
+pub mod folder_images;
 pub mod folder_scans;

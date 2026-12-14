@@ -155,7 +155,7 @@ pub enum BridgeSheetBound {
 /// One of the folder's images, as the gallery shows it. Mirror of bae-import's
 /// `MappingImage`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMappingImage {
     /// The file's identity within the release (its relative path).
     pub file_id: String,

@@ -32,7 +32,6 @@ mod top_reads;
 mod window_reads;
 pub(crate) use person_standings::artist_field_of_json;
 mod counts;
-mod folder_images;
 mod follows_candidates;
 mod follows_groupings;
 mod follows_library;
@@ -57,10 +56,6 @@ use super::*;
 use crate::list::{ImportListFolds, ImportListRequest};
 use crate::{PendingFilter, TriageTab};
 use bae_store::{statement_optional, statement_row, statement_rows};
-
-pub use folder_images::{
-    FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot,
-};
 
 /// The row of the folder at `key`, under the watched folder whose stored path
 /// is `watched_folder_path`, that failed validation, from the `ListedRow`

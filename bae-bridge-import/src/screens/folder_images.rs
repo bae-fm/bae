@@ -11,7 +11,7 @@ pulled_read! {
     /// `set_request` names a candidate.
     FolderImagesSubscription:
         crate::live_reads::LiveFolderImages => crate::types::BridgeFolderImagesSnapshot,
-    converted by crate::types::BridgeFolderImagesSnapshot::from_core,
+    converted by std::convert::identity,
     built by folder_images
 }
 
@@ -22,9 +22,6 @@ impl FolderImagesSubscription {
         &self,
         request: Option<BridgeFolderImagesRequest>,
     ) -> Result<(), BridgeError> {
-        self.inner
-            .set(request.map(BridgeFolderImagesRequest::into_core))
-            .map(|_revision| ())
-            .map_err(BridgeError::from)
+        self.inner.set(request).map(|_revision| ()).map_err(BridgeError::from)
     }
 }

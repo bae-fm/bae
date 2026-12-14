@@ -261,8 +261,7 @@ pub use service::ImportService;
 pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 pub use tables::{
-    CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey,
-    FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot, GalleryCover,
+    CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey, GalleryCover,
     GalleryLabel,
 };
 
