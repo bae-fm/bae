@@ -47,7 +47,7 @@ import tomllib
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_PROFILE = pathlib.Path.home() / ".config" / "bae-dev" / "profile.toml"
-# The app `builds build-app bae mac` copies out, and its bundle id.
+# The app `builds bazel run //bae-macos:person-app` installs, and its bundle id.
 DEFAULT_APP = pathlib.Path.home() / "Applications" / "bae-test" / "bae.app"
 BUNDLE_ID = "fm.bae.desktop"
 
@@ -235,13 +235,13 @@ def main() -> None:
     )
     parser.add_argument(
         "--app", type=pathlib.Path, default=DEFAULT_APP,
-        help="the Debug bae.app to launch (default: the one builds build-app copies out)",
+        help="the dev bae.app to launch (default: the one //bae-macos:person-app installs)",
     )
     args = parser.parse_args()
 
     profile = read_profile(args.profile)
     if not args.app.is_dir():
-        fail(f"no app at {args.app}; build it with builds build-app bae mac")
+        fail(f"no app at {args.app}; install it with builds bazel run //bae-macos:person-app")
     for field in ("library_name", "creator_name"):
         value = profile.get(field)
         if not isinstance(value, str) or not value.strip():

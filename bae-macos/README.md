@@ -61,25 +61,19 @@ The Xcode build runs `build-macos.sh` for the same configuration: Debug builds t
 
 ## Tests
 
-    bae-macos/test.sh             # every baeTests test and the UI tests
-    bae-macos/test.sh --bundle baeAppTests   # the tests that open a window, in the started bae
-    bae-macos/test.sh PlaybackFailureDisplayTests \
-        'QueueAdditionTests/addAnswersReachTheBadge()'   # only these
+Each test target is in `bae-macos/bae/BUILD.bazel`, and `--test_filter` names
+the Swift test type whose tests run:
 
-A name is a Swift test type (`Type`, or `Type/test` for one test), not a file
-name: one file can hold several types. xcodebuild passes a filter that matches
-nothing, so the script reads the run's result bundle and fails when a name ran
-no tests. It generates the Xcode project from `project.yml` first, so a test
-file added since the last generation runs.
+    builds bazel test //bae-macos/bae:baeTests --test_filter=<Class>     # tests that open no window
+    builds bazel test //bae-macos/bae:baeAppTests --test_filter=<Class>  # tests of the windows, in a started bae
 
 A UI test (baeUITests) launches the app, then clicks and types in its windows
 with the OS's input. Only the few launch smoke tests are UI tests. The tests of
 the app's windows and menus run inside a bae that is already started, in a window
 of their own, driven by events sent to that window (baeAppTests, and the four
 bundles that need a bae of their own, baeAppPlayingTests, baeAppClosingTests,
-baeAppShortLibraryTests and baeAppLibraryChangeTests). Run one class with `builds app-build bae <branch> --test <Class>`, which runs
-it on a build host, so its windows never cover the screen of the Mac you work
-at.
+baeAppShortLibraryTests and baeAppLibraryChangeTests). NativeLink runs a
+target that opens windows only on a Mac whose screen is free.
 
 ## Formatting
 
@@ -99,7 +93,7 @@ install boto3`): it aborts every unfinished upload in the bucket and deletes
 every object in it, whatever wrote them, 1,000 keys per request, and prints
 how many of each went. Any failure there stops the script before the app
 launches. A versioned bucket keeps the deleted objects' earlier versions. It
-then launches the dev build `builds build-app bae mac` copied out (or the build the script's `--app` names) with
+then launches the dev build that `builds bazel run //bae-macos:person-app` installed (or the build the script's `--app` names) with
 `--dev-reset <profile>`. Before any library opens, the app removes every library
 the way Remove Library does, deletes their saved restore codes, deletes
 `~/.bae`, then creates the profile's library and sets its Discogs token,
