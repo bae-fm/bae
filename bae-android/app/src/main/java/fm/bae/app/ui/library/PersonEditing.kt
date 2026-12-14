@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -169,14 +170,16 @@ private fun rememberEditReads(
 ): EditReads {
     val texts = session.libraryQueries.personEditText
     val text by texts.state.collectAsState()
+    val request = BridgePersonEditTextRequest(personId, language)
     // The read closes only when the editor leaves, so a change of language keeps the text shown until the new one's
-    // answers.
+    // answers. The editor closes it with the request it opened it with last.
+    val opened by rememberUpdatedState(request)
     DisposableEffect(personId, language, session) {
-        texts.activate(BridgePersonEditTextRequest(personId, language))
+        texts.activate(request)
         onDispose {}
     }
     DisposableEffect(personId, session) {
-        onDispose { texts.deactivate(BridgePersonEditTextRequest(personId, null)) }
+        onDispose { texts.deactivate(opened) }
     }
     val context = LocalContext.current
     return EditReads(
