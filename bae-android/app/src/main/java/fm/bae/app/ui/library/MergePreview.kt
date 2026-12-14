@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.countText
@@ -71,18 +73,27 @@ internal fun MergePreview(
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MergeCard(first, accent = false, modifier = Modifier.weight(1f))
-            Text(text = "+", color = BaeTheme.colors.textTertiary, style = ThemeText.body.style)
-            MergeCard(second, accent = false, modifier = Modifier.weight(1f))
+            MergeCard(first, accent = false, modifier = Modifier.weight(1f).fillMaxHeight())
+            MergeSign("+")
+            MergeCard(second, accent = false, modifier = Modifier.weight(1f).fillMaxHeight())
         }
-        Text(
-            text = "↓",
-            color = BaeTheme.colors.textTertiary,
-            style = ThemeText.body.style,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        )
+        MergeSign("↓", modifier = Modifier.align(Alignment.CenterHorizontally))
         MergeCard(merged, accent = true, modifier = Modifier.fillMaxWidth())
     }
+}
+
+/** A sign between the cards, which TalkBack skips. */
+@Composable
+private fun MergeSign(
+    sign: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = sign,
+        color = BaeTheme.colors.textTertiary,
+        style = ThemeText.body.style,
+        modifier = modifier.clearAndSetSemantics {},
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -109,6 +120,7 @@ private fun MergeCard(
             PersonPicture(picture = card.picture, size = CARD_PICTURE)
             Text(
                 text = card.name,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = ThemeText.detail.style.copy(fontWeight = ThemeText.strong.style.fontWeight),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

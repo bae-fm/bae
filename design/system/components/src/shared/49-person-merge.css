@@ -11,4 +11,5 @@
 .bae-merge-lines { display: flex; flex-direction: column; gap: var(--space-hairline); }
 .bae-merge-card-wide .bae-merge-lines { flex-direction: row; flex-wrap: wrap; gap: var(--space-hairline) var(--space-group); }
 .bae-merge-line { display: flex; gap: var(--space-compact); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-merge-android .bae-merge-top, .bae-merge-android .bae-merge-line { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-merge-line em { font-style: normal; color: var(--text-tertiary); }
