@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -8,8 +9,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
+import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
+import fm.bae.app.data.ListPageState
+import fm.bae.app.data.LiveValue
 import fm.bae.app.finishOnMain
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.work.Interaction
@@ -18,6 +22,7 @@ import kotlinx.coroutines.cancel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Each interaction with the Pinning screen and its rows, in the app's own activity on the real core. */
@@ -87,10 +92,20 @@ class DownloadsInteractionTest {
     @Test
     fun cancelTakesThePinOutOfTheQueue() {
         openPinning()
+        val session = checkNotNull(AppSessionHolder.currentSession()) { "the app has opened no library" }
 
+        // Core sends the queue's counts and the rows' count in either order. The clock stands still until both have
+        // arrived, so one frame shows both and the screen's work does not depend on which came first.
         val counter =
             compose.counting {
+                compose.mainClock.autoAdvance = false
                 compose.onNodeWithContentDescription("Cancel").performClick()
+                compose.waitUntil(HANG_GUARD_MS) {
+                    shadowOf(Looper.getMainLooper()).idle()
+                    (session.downloadStore.state.value as? LiveValue.Current)?.value?.hasEntries == false &&
+                        session.browserPages.downloads.state == ListPageState.Counted(0)
+                }
+                compose.mainClock.autoAdvance = true
                 compose.waitForText("Nothing to pin")
             }
 

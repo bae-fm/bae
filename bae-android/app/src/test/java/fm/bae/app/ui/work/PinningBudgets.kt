@@ -4,9 +4,6 @@ package fm.bae.app.ui.work
  * The work the Pinning screen's interactions do: an entry for each composable over its default, which the budget
  * table adds to its own.
  */
-private const val ROW_BEFORE_REMOVAL =
-    "the queue's counts can arrive before the rows' count does, and the row being cancelled then runs once more"
-
 internal val pinningNoRootNode: List<WorkBudgets.NoRootNode> =
     listOf(
         WorkBudgets.NoRootNode("AndroidMenu", Interaction.BACK_FROM_PINNING, 3, INSIDE_CALLER),
@@ -20,9 +17,7 @@ internal val pinningNoRootNode: List<WorkBudgets.NoRootNode> =
         WorkBudgets.NoRootNode("ActivityDismissalsPruned", Interaction.CANCEL_PIN, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("AndroidButton", Interaction.CANCEL_PIN, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("AndroidPinningBar", Interaction.CANCEL_PIN, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("AndroidPinningRow", Interaction.CANCEL_PIN, 1, ROW_BEFORE_REMOVAL),
         WorkBudgets.NoRootNode("AndroidStoragePinning", Interaction.CANCEL_PIN, 1, INSIDE_CALLER),
-        WorkBudgets.NoRootNode("DownloadRowState", Interaction.CANCEL_PIN, 1, ROW_BEFORE_REMOVAL),
         WorkBudgets.NoRootNode("DownloadsScreen", Interaction.CANCEL_PIN, 1, INSIDE_CALLER),
         WorkBudgets.NoRootNode("disabledContent", Interaction.CANCEL_PIN, 1, VALUE_OR_MODIFIER),
         WorkBudgets.NoRootNode("rememberScreenRows", Interaction.CANCEL_PIN, 1, VALUE_OR_MODIFIER),
@@ -50,7 +45,6 @@ internal val pinningNoRootNode: List<WorkBudgets.NoRootNode> =
 internal val pinningExceptions: List<WorkBudgets.Exception> =
     listOf(
         WorkBudgets.Exception("AndroidIconButton", Interaction.BACK_FROM_PINNING, Work.COMPOSITIONS, 6, MEASURED),
-        WorkBudgets.Exception("DownloadsBody", Interaction.CANCEL_PIN, Work.COMPOSITIONS, 2, ROW_BEFORE_REMOVAL),
         WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 2, MEASURED),
         WorkBudgets.Exception("DownloadsBody", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 4, MEASURED),
         WorkBudgets.Exception("AndroidButton", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, MEASURED),
