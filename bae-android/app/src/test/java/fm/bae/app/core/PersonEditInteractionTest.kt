@@ -34,10 +34,7 @@ class PersonEditInteractionTest : InteractionOnCore() {
         compose.startOnTheBrowser()
     }
 
-    private fun openEditor() {
-        compose.openArtist(HARBOR_ARTIST)
-        compose.chooseOnPerson("Edit…")
-    }
+    private fun openEditor() = compose.openArtistEditor(HARBOR_ARTIST)
 
     private fun openEditorWithAnOtherName() {
         compose.describeArtist(HARBOR_ARTIST, otherNames = listOf(OTHER_NAME))

@@ -8,7 +8,7 @@ import org.json.JSONObject
  * twelve albums by three artists, enough for the grid to scroll, and three works by two composers. "harbor" finds one
  * of each kind: an album, an artist, a track, a composer and a work.
  */
-class BrowseTestApp : BaeTestApp() {
+open class BrowseTestApp : BaeTestApp() {
     override fun fixture(): JSONObject =
         JSONObject()
             .put("albums", JSONArray(ALBUMS.map { it.json() }))

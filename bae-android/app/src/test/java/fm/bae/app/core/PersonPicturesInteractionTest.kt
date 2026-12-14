@@ -3,12 +3,9 @@ package fm.bae.app.core
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,29 +30,23 @@ import java.io.ByteArrayInputStream
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
 class PersonPicturesInteractionTest : InteractionOnCore() {
-    /** A picture's tile: a control with a tap and no role. */
-    private val tile = hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Role)
-
     @Before
     fun openTheLibrary() {
         compose.startOnTheBrowser()
     }
 
-    private fun openEditor() {
-        compose.openArtist(HARBOR_ARTIST)
-        compose.chooseOnPerson("Edit…")
-    }
+    private fun openEditor() = compose.openArtistEditor(HARBOR_ARTIST)
 
     /** Opens the pictures screen of an artist with two kept pictures, once both show. */
     private fun openTwoPictures() {
         compose.keepPictures(HARBOR_ARTIST, 2)
         openEditor()
         compose.clickText("Browse sources…")
-        compose.onAllNodes(tile).assertCountEquals(2)
+        compose.onAllNodes(pictureTile).assertCountEquals(2)
     }
 
     private fun openSecondPicture() {
-        compose.onAllNodes(tile)[1].performClick()
+        compose.onAllNodes(pictureTile)[1].performClick()
         compose.waitForIdle()
     }
 
@@ -108,7 +99,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
             },
             shows = {
                 compose.onNodeWithText("Main").assertIsDisplayed()
-                compose.onAllNodes(tile).assertCountEquals(1)
+                compose.onAllNodes(pictureTile).assertCountEquals(1)
             },
         )
     }
@@ -118,7 +109,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
         openTwoPictures()
         perform(
             Interaction.OPEN_PERSON_PICTURE,
-            action = { compose.onAllNodes(tile)[1].performClick() },
+            action = { compose.onAllNodes(pictureTile)[1].performClick() },
             shows = {
                 compose.onNodeWithText("Kept in your library").assertIsDisplayed()
                 compose.onNodeWithText("Use as main").assertIsDisplayed()
@@ -137,7 +128,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
             action = { compose.onAllNodes(hasContentDescription("Close"))[1].performClick() },
             shows = {
                 compose.onNodeWithText("Kept in your library").assertDoesNotExist()
-                compose.onAllNodes(tile).assertCountEquals(2)
+                compose.onAllNodes(pictureTile).assertCountEquals(2)
             },
         )
     }
@@ -155,7 +146,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
                 assertTrue(mainChipLeft() > before)
             },
         )
-        compose.onAllNodes(tile)[1].performClick()
+        compose.onAllNodes(pictureTile)[1].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Use as main").assertIsNotEnabled()
     }
@@ -169,7 +160,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithText("Remove").performClick() },
             shows = {
                 compose.onNodeWithText("Kept in your library").assertDoesNotExist()
-                compose.onAllNodes(tile).assertCountEquals(1)
+                compose.onAllNodes(pictureTile).assertCountEquals(1)
                 compose.onNodeWithText("1").assertIsDisplayed()
             },
         )

@@ -1,5 +1,9 @@
 package fm.bae.app.core
 
+import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -7,6 +11,8 @@ import fm.bae.app.data.TestImages
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.OpenLibrary
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.robolectric.Shadows.shadowOf
 import uniffi.bae_bridge_people.BridgeBioEdit
 import uniffi.bae_bridge_people.BridgeLanguageTextEdit
 import uniffi.bae_bridge_people.BridgeLinksEdit
@@ -14,6 +20,7 @@ import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePersonEdit
 import uniffi.bae_bridge_people.BridgePersonSource
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
 /** Shows the artists, from the albums the library opens on. */
 internal fun InAppRule.showArtists() = chooseView("Albums", "Artists")
@@ -28,6 +35,15 @@ internal fun InAppRule.openArtist(name: String) {
 internal fun InAppRule.openComposer(name: String) {
     chooseView("Albums", "Composers")
     clickText(name)
+}
+
+/** A picture's tile: a control with a tap and no role. */
+internal val pictureTile = hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Role)
+
+/** Opens the editor of the artist [name] from their page. */
+internal fun InAppRule.openArtistEditor(name: String) {
+    openArtist(name)
+    chooseOnPerson("Edit…")
 }
 
 /** Opens the page's ⋮ menu and chooses [item]. */
@@ -89,6 +105,25 @@ internal fun InAppRule.keepPictures(
         repeat(count) { openSession().appHandle.peopleArea.keepPersonPicture(id, TestImages.jpeg(64, seed = it + 1), null) }
     }
     awaitSync()
+}
+
+/** Links the artist [name] to the MusicBrainz record [recordId] by the editor's own write, then waits until the app has settled. */
+internal fun InAppRule.linkArtist(
+    name: String,
+    recordId: String,
+) {
+    val id = artistId(name)
+    runBlocking {
+        openSession().appHandle.peopleArea.linkPersonCatalogRecord(id, BridgeLookupCatalog.MUSIC_BRAINZ, recordId)
+    }
+    awaitSync()
+}
+
+/** The address of the page the app last asked another app to show, if it asked. */
+internal fun InAppRule.openedAddress(): String? {
+    val started = shadowOf(activity).nextStartedActivity ?: return null
+    assertEquals(Intent.ACTION_VIEW, started.action)
+    return started.dataString
 }
 
 /** Makes [tags] the library's languages, then waits until the app has settled. */

@@ -45,8 +45,13 @@ internal fun InAppRule.openSearch() {
 internal fun InAppRule.typeInSearch(text: String) {
     onNode(hasSetTextAction()).performTextInput(text)
     waitForIdle()
-    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SEARCH_DEBOUNCE_MS))
+    finishTypingPause()
     waitForIdle()
+}
+
+/** Lets the pause pass that a screen waits after a typed text before it asks core for what the text finds. */
+internal fun finishTypingPause() {
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SEARCH_DEBOUNCE_MS))
 }
 
 /** The library's grid or list, or search's results: the screen's one list that scrolls to an index. */

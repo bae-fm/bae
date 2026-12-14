@@ -19,6 +19,10 @@ const LIBRARIES_DIRNAME: &str = "libraries";
 /// directory (`AppDir::host_test_receivers`).
 #[cfg(bae_phone)]
 const HOST_TEST_RECEIVERS_FILE: &str = "host-test-receivers.json";
+/// The file an Android host test writes the address of its stand-in catalog
+/// server to, in the app directory (`AppDir::host_test_catalog_server`).
+#[cfg(bae_phone)]
+const HOST_TEST_CATALOG_SERVER_FILE: &str = "host-test-catalog-server";
 
 /// bae's own directory: `.bae` under the home directory the host passes in.
 /// Every registered library and the active-library pointer live under it. Built once at process start and passed to whatever reads or
@@ -187,6 +191,16 @@ impl AppDir {
     #[cfg(bae_phone)]
     pub fn host_test_receivers(&self) -> Result<Option<String>, AppDirError> {
         read_optional_file(&self.path.join(HOST_TEST_RECEIVERS_FILE))
+    }
+
+    /// The origin (`http://host:port`) of the server an Android host test
+    /// answers the catalogs' requests on, as the test wrote it in the app
+    /// directory before it opened the library, or `None` when the test wrote
+    /// none. The phones' build on a desktop host (`bae_phone`) sends every
+    /// outbound request there instead of to the network.
+    #[cfg(bae_phone)]
+    pub fn host_test_catalog_server(&self) -> Result<Option<String>, AppDirError> {
+        read_optional_file(&self.path.join(HOST_TEST_CATALOG_SERVER_FILE))
     }
 
     /// The app directory coven keeps this device's stores under, which a

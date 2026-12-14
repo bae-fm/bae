@@ -1,0 +1,128 @@
+package fm.bae.app.core
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import fm.bae.app.BAND_SITE
+import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.CATALOG_BIO
+import fm.bae.app.CATALOG_NAME
+import fm.bae.app.CatalogTestApp
+import fm.bae.app.WIKIPEDIA_BIO
+import fm.bae.app.ui.work.Interaction
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/**
+ * The person's interactions with the source menus of the editor's name, bio and links, on the real core. The record's
+ * link gave the person Wikipedia's bio, so a pick of MusicBrainz' changes the field.
+ */
+@RunWith(BaeRobolectricTestRunner::class)
+@Config(sdk = [35], application = CatalogTestApp::class, qualifiers = "w411dp-h914dp")
+class PersonSourceMenuInteractionTest : CatalogInteraction() {
+    /** The editor's fields with a source menu, in the order of their source buttons. */
+    private enum class Field { NAME, BIO, LINKS }
+
+    private fun sourceButton(field: Field) = compose.onAllNodesWithContentDescription("Source")[field.ordinal]
+
+    private fun openEditorAt(field: Field) {
+        openEditor(linked = true)
+        sourceButton(field).performScrollTo()
+        compose.waitForIdle()
+    }
+
+    /** Opens [field]'s menu and waits until it shows [answer]. */
+    private fun openAnsweredMenu(
+        field: Field,
+        answer: String,
+    ) {
+        openEditorAt(field)
+        sourceButton(field).performClick()
+        compose.waitUntilShows(hasText(answer, substring = true))
+    }
+
+    @Test
+    fun theNamesMenuShowsEachSourcesName() {
+        openEditorAt(Field.NAME)
+        perform(
+            Interaction.OPEN_NAME_MENU,
+            action = { asks(hasText(CATALOG_NAME)) { sourceButton(Field.NAME).performClick() } },
+            shows = {
+                compose.onNodeWithText(CATALOG_NAME).assertIsDisplayed()
+                compose.onNodeWithText("No name").assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun theBiosMenuShowsEachSourcesBio() {
+        openEditorAt(Field.BIO)
+        perform(
+            Interaction.OPEN_BIO_MENU,
+            action = { asks(hasText(CATALOG_BIO)) { sourceButton(Field.BIO).performClick() } },
+            shows = {
+                compose.onNodeWithText(CATALOG_BIO).assertIsDisplayed()
+                // The field's own text and the text of Wikipedia's row.
+                compose.onAllNodesWithText(WIKIPEDIA_BIO).assertCountEquals(2)
+            },
+        )
+    }
+
+    @Test
+    fun theLinksMenuShowsEachSourcesLinks() {
+        openEditorAt(Field.LINKS)
+        perform(
+            Interaction.OPEN_LINKS_MENU,
+            action = { asks(hasText(BAND_SITE, substring = true)) { sourceButton(Field.LINKS).performClick() } },
+            shows = {
+                compose.onNodeWithText(BAND_SITE, substring = true).assertIsDisplayed()
+                compose.onNodeWithText("en.wikipedia.org", substring = true).assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun aPickedNameShowsInItsField() {
+        openAnsweredMenu(Field.NAME, CATALOG_NAME)
+        perform(
+            Interaction.PICK_SOURCE_NAME,
+            action = { compose.onNodeWithText(CATALOG_NAME).performClick() },
+            shows = {
+                compose.onNodeWithText("No name").assertDoesNotExist()
+                compose.onNodeWithText(CATALOG_NAME).assertIsDisplayed()
+            },
+        )
+    }
+
+    @Test
+    fun aPickedBioShowsInItsField() {
+        openAnsweredMenu(Field.BIO, CATALOG_BIO)
+        perform(
+            Interaction.PICK_SOURCE_BIO,
+            action = { compose.onNodeWithText(CATALOG_BIO).performClick() },
+            shows = {
+                compose.onNodeWithText(CATALOG_BIO).assertIsDisplayed()
+                compose.onNodeWithText(WIKIPEDIA_BIO).assertDoesNotExist()
+            },
+        )
+    }
+
+    @Test
+    fun pickedLinksShowInTheirField() {
+        openAnsweredMenu(Field.LINKS, BAND_SITE)
+        perform(
+            Interaction.PICK_SOURCE_LINKS,
+            action = { compose.onNodeWithText(BAND_SITE, substring = true).performClick() },
+            shows = {
+                compose.onNodeWithText(BAND_SITE, substring = true).assertIsDisplayed()
+                compose.onNodeWithText("en.wikipedia.org", substring = true).assertDoesNotExist()
+            },
+        )
+    }
+}

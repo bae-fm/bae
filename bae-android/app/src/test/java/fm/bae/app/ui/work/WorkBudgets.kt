@@ -412,6 +412,51 @@ enum class Interaction {
     /** Remove takes the opened picture out of the kept ones. */
     REMOVE_PERSON_PICTURE,
 
+    /** Link <catalog>… in the editor opens the screen that searches the catalog. */
+    OPEN_PERSON_LINK,
+
+    /** Typing a name on the link screen lists what the catalog finds for it. */
+    SEARCH_PERSON_LINK,
+
+    /** A tap on a match on the link screen links it and returns to the editor. */
+    PICK_PERSON_LINK,
+
+    /** Back on the link screen returns to the editor. */
+    CLOSE_PERSON_LINK,
+
+    /** A tap on a linked record's chip in the editor opens the catalog's page. */
+    OPEN_LINKED_RECORD,
+
+    /** The name's source button opens its menu. */
+    OPEN_NAME_MENU,
+
+    /** The bio's source button opens its menu. */
+    OPEN_BIO_MENU,
+
+    /** The links' source button opens its menu. */
+    OPEN_LINKS_MENU,
+
+    /** A source's row in the name's menu takes its name. */
+    PICK_SOURCE_NAME,
+
+    /** A source's row in the bio's menu takes its bio. */
+    PICK_SOURCE_BIO,
+
+    /** A source's row in the links' menu takes its links. */
+    PICK_SOURCE_LINKS,
+
+    /** A tap on a source's picture opens it with Keep. */
+    OPEN_SOURCE_PICTURE,
+
+    /** Keep on a source's picture keeps it. */
+    KEEP_SOURCE_PICTURE,
+
+    /** A tap on a member's row on a band's page opens the member's page. */
+    OPEN_MEMBER_FROM_BAND,
+
+    /** A tap on a band's row on a member's page opens the band's page. */
+    OPEN_BAND_FROM_MEMBER,
+
     /** Merge… in a person's menu opens the screen that finds the other person. */
     OPEN_MERGE,
 

@@ -451,6 +451,37 @@ async fn open_store(
     Ok(bae_store::Store::new(handle, clock, diagnostics.bug_sink()))
 }
 
+/// The transport every outbound request of the library goes out on, whose
+/// waits pass on `clock`.
+#[cfg(not(bae_phone))]
+fn outbound_http(
+    _app_dir: &bae_app_dir::AppDir,
+    clock: &ClockRef,
+) -> Result<bae_util::http::Http, BootstrapError> {
+    bae_util::http::Http::new(Arc::clone(clock)).map_err(|e| {
+        let causes = bae_util::error_text::CauseChain(&e);
+        BootstrapError::Internal(format!("Failed to build the HTTP client: {causes}"))
+    })
+}
+
+/// In the phone build that runs on a desktop, no request reaches the network:
+/// each goes to the server the host test names, and fails when the test names
+/// none.
+#[cfg(bae_phone)]
+fn outbound_http(
+    app_dir: &bae_app_dir::AppDir,
+    _clock: &ClockRef,
+) -> Result<bae_util::http::Http, BootstrapError> {
+    let server = app_dir.host_test_catalog_server().map_err(|error| {
+        BootstrapError::Internal(format!("the host test's catalog server: {error}"))
+    })?;
+    let http = bae_util::http::Http::for_test();
+    Ok(match server {
+        Some(origin) => http.serve_every_host(&origin),
+        None => http,
+    })
+}
+
 /// The library a registered id names; an id that is no library's is not
 /// found.
 fn registered_store(library_id: &str) -> Result<coven::StoreId, BootstrapError> {
@@ -646,10 +677,7 @@ fn open_library(
     // The one transport every outbound request goes out on, and the providers
     // that ask over it: each keeps its own rate limit and answers for as long
     // as this library is open. Only the desktop's import asks the catalogs.
-    let http = bae_util::http::Http::new(Arc::clone(&clock)).map_err(|e| {
-        let causes = bae_util::error_text::CauseChain(&e);
-        BootstrapError::Internal(format!("Failed to build the HTTP client: {causes}"))
-    })?;
+    let http = outbound_http(app_dir, &clock)?;
     let providers = bae_catalogs::providers::Providers::new(http.clone());
 
     // The library's store, opened once; each part of the open library is

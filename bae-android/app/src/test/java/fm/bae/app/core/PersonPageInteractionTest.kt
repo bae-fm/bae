@@ -1,6 +1,5 @@
 package fm.bae.app.core
 
-import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -24,7 +23,6 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -49,13 +47,6 @@ class PersonPageInteractionTest : InteractionOnCore() {
     @Before
     fun openTheLibrary() {
         compose.startOnTheBrowser()
-    }
-
-    /** The address of the page the app last asked another app to show, if it asked. */
-    private fun openedAddress(): String? {
-        val started = shadowOf(compose.activity).nextStartedActivity ?: return null
-        assertEquals(Intent.ACTION_VIEW, started.action)
-        return started.dataString
     }
 
     private fun openDescribedArtist() {
@@ -143,7 +134,7 @@ class PersonPageInteractionTest : InteractionOnCore() {
             Interaction.OPEN_SITE_LINK,
             action = { compose.onNodeWithText("Wikipedia").performClick() },
             shows = {
-                assertEquals(WIKIPEDIA_LINK, openedAddress())
+                assertEquals(WIKIPEDIA_LINK, compose.openedAddress())
                 compose.onNodeWithText("Open link?").assertDoesNotExist()
             },
         )
@@ -159,7 +150,7 @@ class PersonPageInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText("Open link?").assertIsDisplayed()
                 compose.onNodeWithText("The link goes to $OTHER_LINK").assertIsDisplayed()
-                assertNull(openedAddress())
+                assertNull(compose.openedAddress())
             },
         )
     }
@@ -174,7 +165,7 @@ class PersonPageInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithText("Cancel").performClick() },
             shows = {
                 compose.onNodeWithText("Open link?").assertDoesNotExist()
-                assertNull(openedAddress())
+                assertNull(compose.openedAddress())
             },
         )
     }
@@ -189,7 +180,7 @@ class PersonPageInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithText("Open").performClick() },
             shows = {
                 compose.onNodeWithText("Open link?").assertDoesNotExist()
-                assertEquals(OTHER_LINK, openedAddress())
+                assertEquals(OTHER_LINK, compose.openedAddress())
             },
         )
     }
