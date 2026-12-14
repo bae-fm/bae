@@ -193,7 +193,7 @@ impl bae_util::database_failure::FailedDatabaseCall for DbError {
     fn database_failure(&self) -> bae_util::database_failure::DatabaseFailure {
         use bae_util::database_failure::DatabaseFailure;
         match self {
-            Self::Sqlite(error) => sqlite_failure(error),
+            Self::Sqlite(error) => bae_util::database_failure::sqlite_failure(error),
             Self::Coven(error) => error.database_failure(),
             Self::Creation(error) => match &**error {
                 coven::StoreCreationError::Store(error) => error.database_failure(),
@@ -216,21 +216,6 @@ impl bae_util::database_failure::FailedDatabaseCall for DbError {
             | Self::OutOfRange { .. }
             | Self::StoredPath(_) => DatabaseFailure::Refused,
         }
-    }
-}
-
-/// What SQLite's own error says: busy or locked past its wait, a damaged
-/// file, or anything else, which refuses.
-fn sqlite_failure(error: &rusqlite::Error) -> bae_util::database_failure::DatabaseFailure {
-    use bae_util::database_failure::DatabaseFailure;
-    match error.sqlite_error_code() {
-        Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked) => {
-            DatabaseFailure::Busy
-        }
-        Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
-            DatabaseFailure::Damaged
-        }
-        _ => DatabaseFailure::Refused,
     }
 }
 

@@ -2,8 +2,8 @@
 //! goes: the database was busy, its file is damaged, or it refused the call.
 //! The answer is read from the typed failure where it is still whole, never
 //! from its text; bae-diagnostics turns it into the class a person is shown.
-//! Coven's own variants are read here; SQLite's error codes are read in
-//! bae-store, the one owner of SQLite, for the failures its calls return.
+//! Coven's variants and SQLite's error codes are both read here: bae-store
+//! asks here for the SQLite failures its own calls return.
 
 use crate::task_failure::ReportedBug;
 
@@ -39,11 +39,7 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
     use coven::DbError as E;
     use DatabaseFailure::{Busy, Damaged, Refused};
     match error {
-        // Coven turns SQLite's damage into `DamagedDatabase`. Its busy code
-        // is SQLite's own, which bae-store reads for the calls it makes
-        // (coven's store errors reach it as bae-store's `Sqlite`); one that
-        // stays inside coven's error refuses here.
-        E::Sqlite(_) => Refused,
+        E::Sqlite(error) => sqlite_failure(error),
         // A synced row with no merge record: the database is damaged.
         E::DamagedDatabase | E::UnrecordedRow { .. } => Damaged,
         // Coven's own work the call waits on, which ends by itself.
@@ -178,6 +174,20 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         | E::OperationUnknown(_)
         | E::Snapshot(_)
         | E::Closing { .. } => Refused,
+    }
+}
+
+/// What SQLite's own error says: busy or locked past its wait, a damaged
+/// file, or anything else, which refuses.
+pub fn sqlite_failure(error: &rusqlite::Error) -> DatabaseFailure {
+    match error.sqlite_error_code() {
+        Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked) => {
+            DatabaseFailure::Busy
+        }
+        Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
+            DatabaseFailure::Damaged
+        }
+        _ => DatabaseFailure::Refused,
     }
 }
 
