@@ -1,4 +1,10 @@
-"""A lint as a test that runs a tool over source files, one action per folder.
+"""A lint as tests that run a tool over source files, one test per package and
+one action per folder.
+
+A lint is one test for each package whose files it reads, named
+`<lint>/<package>` with a package's `/` written `+`, as scripts/checks.bzl
+names its checks, so a run by name shows that package's findings alone
+(package_lint()). The test suite `<lint>` runs every package's test.
 
 Each folder's files go to the tool in one action, whose report holds the
 tool's output when the tool fails, and nothing when it passes. Bazel caches
@@ -7,6 +13,8 @@ to one file reruns the tool over its folder alone. The test prints every
 report that holds a finding and fails when one does, through
 scripts/run-check.sh, which also writes the test's report.
 """
+
+load("//bazel:check_packages.bzl", "PACKAGES")
 
 def _folder(path):
     return path.rpartition("/")[0]
@@ -85,3 +93,34 @@ lint_test = rule(
         "_run_check": attr.label(default = "//scripts:run-check.sh", allow_single_file = True),
     },
 )
+
+def package_lint(name, kind, prefixes = [""], **kwargs):
+    """lint_test() over each package's files of `kind`, one test for each
+    package that holds such files and is inside one of `prefixes` or contains
+    one, and the test suite `name` of those tests."""
+    tests = []
+    for package, held in PACKAGES.items():
+        folder = package + "/"
+        if kind not in held or not [
+            prefix
+            for prefix in prefixes
+            if folder.startswith(prefix) or prefix.startswith(folder)
+        ]:
+            continue
+        test = "%s/%s" % (name, package.replace("/", "+") or "root")
+        lint_test(
+            name = test,
+            srcs = ["//%s:check_srcs_%s" % (package, kind)],
+            prefixes = prefixes,
+            **kwargs
+        )
+        tests.append(":" + test)
+
+    # `manual` keeps the suite out of `//...` and builds' `--affected`, which
+    # name the tests themselves: a suite in the targets a change reaches would
+    # run every package's test.
+    native.test_suite(
+        name = name,
+        tags = ["manual"],
+        tests = tests,
+    )

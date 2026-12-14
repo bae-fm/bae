@@ -1,9 +1,9 @@
 # The lints of bae's Swift and Kotlin, which `bazel test --config=check` runs
-# (defs.bzl): each runs over the folders of the files it reads.
+# (defs.bzl): each is one test per package, and a test suite of the lint's name.
 
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load(":defs.bzl", "lint_test")
+load(":defs.bzl", "package_lint")
 
 exports_files(["defs.bzl"])
 
@@ -22,11 +22,11 @@ sh_binary(
     srcs = ["detekt.sh"],
 )
 
-lint_test(
+package_lint(
     name = "swiftlint",
     exec_compatible_with = MAC,
-    srcs = ["//bazel/srcs:swift"],
     data = ["//:.swiftlint.yml"],
+    kind = "swift",
     mnemonic = "SwiftLint",
     suffixes = [".swift"],
     tags = ["check"],
@@ -41,11 +41,11 @@ lint_test(
     ],
 )
 
-lint_test(
+package_lint(
     name = "swift_format_lint",
     exec_compatible_with = MAC,
-    srcs = ["//bazel/srcs:swift"],
     data = ["//bazel/srcs:swift_format"],
+    kind = "swift",
     mnemonic = "SwiftFormatLint",
     suffixes = [".swift"],
     tags = ["check"],
@@ -56,15 +56,15 @@ lint_test(
     ],
 )
 
-lint_test(
+package_lint(
     name = "ktlint",
     exec_compatible_with = MAC,
-    srcs = ["//bazel/srcs:kt"],
     data = [
         "//bazel/srcs:editorconfig",
         "@ktlint//file",
         "@remotejdk17_macos_aarch64//:jdk",
     ],
+    kind = "kt",
     mnemonic = "Ktlint",
     prefixes = ["bae-android/"],
     suffixes = [".kt"],
@@ -76,10 +76,9 @@ lint_test(
     ],
 )
 
-lint_test(
+package_lint(
     name = "detekt",
     exec_compatible_with = MAC,
-    srcs = ["//bazel/srcs:kt"],
     data = [
         "//bazel/srcs:yml",
         "@android_platform//:android.jar",
@@ -87,6 +86,7 @@ lint_test(
         "@remotejdk17_macos_aarch64//:bin/java",
         "@remotejdk17_macos_aarch64//:jdk",
     ],
+    kind = "kt",
     mnemonic = "Detekt",
     prefixes = [
         "bae-android/app/src/main/java/",
