@@ -44,6 +44,14 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                             groupView(group)
                         }
                     }
+                    // A thumbnail takes its picture's width when the picture
+                    // arrives, with no change of the groups, so each change
+                    // of the sources' width puts the shown one back.
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.width
+                    } action: { _ in
+                        scrollProxy.scrollTo(current, anchor: .center)
+                    }
                     edgeRoom
                 }
                 .padding(.vertical, MacThumbnailStripLayout.ringRoom)

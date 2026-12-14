@@ -62,6 +62,46 @@ struct MacThumbnailStripTests {
         }
     }
 
+    /// A thumbnail is as wide as its picture's shape, which the strip learns
+    /// when the picture arrives, so one before the shown one widens in place.
+    @Test(
+        "The shown thumbnail stays at the centre while an earlier one widens"
+    )
+    func holdsStillWhileAnEarlierThumbnailWidens() async throws {
+        let size = NSSize(width: 600, height: 90)
+        let early = item("Early")
+        let shown = item("Shown")
+        func view(earlyWidth: CGFloat) -> some View {
+            MacThumbnailStrip(
+                groups: [
+                    LightboxGroup(title: "Pictures", items: [early, shown])
+                ],
+                current: shown.id,
+                onSelect: { _ in },
+                onClickBeside: {}
+            ) { item in
+                Color.gray.frame(width: item.id == early.id ? earlyWidth : 80)
+            }
+            .frame(width: size.width, height: size.height)
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            view(earlyWidth: 56),
+            size: size
+        ) { window, host in
+            try await Wait.untilLaidOut(host) {
+                try centre(of: "Shown", in: window) != nil
+            }
+            try await SnapshotTestSupport.settle(host)
+            host.rootView = view(earlyWidth: 112)
+            try await Wait.untilLaidOut(host) {
+                try width(of: "Early", in: window) == 112
+            }
+            try await SnapshotTestSupport.settle(host)
+            let after = try #require(try centre(of: "Shown", in: window))
+            #expect(abs(after - size.width / 2) < 1)
+        }
+    }
+
     /// Spec §3.7: each thumbnail keeps its picture's shape and is
     /// `size-thumbnail` tall.
     @Test("Each thumbnail keeps its picture's shape")
@@ -97,13 +137,14 @@ struct MacThumbnailStripTests {
             try await Wait.until(
                 notices: [Wait.Notice(ImageStore.didStoreImage, of: nil)]
             ) {
-                [square, spread].allSatisfy {
-                    images.cachedImage(
-                        $0.image,
-                        pointSize: 2 * height,
-                        displayScale: window.backingScaleFactor
-                    ) != nil
-                }
+                [square, spread]
+                    .allSatisfy {
+                        images.cachedImage(
+                            $0.image,
+                            pointSize: 2 * height,
+                            displayScale: window.backingScaleFactor
+                        ) != nil
+                    }
             }
             try await SnapshotTestSupport.settle(host)
             let squareWidth = try width(of: "Square", in: window)
