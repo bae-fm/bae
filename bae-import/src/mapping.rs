@@ -76,7 +76,7 @@ pub struct MappingImage {
 
 /// The last name of a `/`-separated relative path: the file's own name,
 /// without its folders.
-pub(crate) fn file_name(relative_path: &str) -> &str {
+pub fn file_name(relative_path: &str) -> &str {
     relative_path.rsplit('/').next().unwrap_or(relative_path)
 }
 

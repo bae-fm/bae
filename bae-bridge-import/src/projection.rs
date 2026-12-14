@@ -109,14 +109,6 @@ impl crate::types::BridgeInvalidCandidate {
     }
 }
 
-impl crate::types::BridgeInvalidCandidateFiles {
-    pub(crate) fn from_core(files: Vec<bae_import::MappingFile>) -> Self {
-        Self {
-            files: files.into_iter().map(bae_bridge_shared::BridgeMappingFile::from_core).collect(),
-        }
-    }
-}
-
 impl crate::types::BridgeCandidateRuntimeSnapshot {
     pub(crate) fn from_core(view: bae_import::CandidateRuntimeView) -> Self {
         let bae_import::CandidateRuntimeView { identify_state, has_cards } = view;

@@ -244,7 +244,7 @@ pub use list::{
 #[cfg(any(test, feature = "test-utils"))]
 pub use mapping::mapping_tracks;
 pub use mapping::{
-    FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
+    file_name, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
 pub use preparations::{
     CandidateAsRead, CandidatePreparation, MetadataAuthor, ProvenanceContradiction,
@@ -295,8 +295,7 @@ pub use types::{
 };
 pub use types::{
     AppliedCatalog, CoverKey, ReleaseEditDisplayContext, ReleaseEditForm, ReleaseEditHead,
-    ReleaseEditSeed,
-    ReleaseImage,
+    ReleaseEditSeed, ReleaseImage,
 };
 pub use types::{
     CandidateMetadataDraft, CueAnalyzedAudioFile, CueFlacAnalysis, ImportDestination, ImportPhase,

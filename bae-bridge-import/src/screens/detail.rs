@@ -30,10 +30,6 @@ impl DetailValue for crate::types::BridgeInvalidCandidate {
     type Core = bae_import::triage::InvalidRow;
 }
 
-impl DetailValue for crate::types::BridgeInvalidCandidateFiles {
-    type Core = Vec<bae_import::MappingFile>;
-}
-
 detail_subscription! {
     object: InvalidCandidateHeadSubscription,
     built by invalid_candidate_head,
@@ -47,18 +43,16 @@ detail_subscription! {
     object: InvalidCandidateImagesSubscription,
     built by invalid_candidate_images,
     snapshot: BridgeInvalidCandidateImagesSnapshot,
-    value: crate::types::BridgeCandidateImages,
+    record: crate::types::BridgeCandidateImages,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: crate::live_reads::LiveImportCandidateImages,
 }
 
 detail_subscription! {
     object: InvalidCandidateFilesSubscription,
     built by invalid_candidate_files,
     snapshot: BridgeInvalidCandidateFilesSnapshot,
-    value: crate::types::BridgeInvalidCandidateFiles,
+    record: crate::types::BridgeInvalidCandidateFiles,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: crate::live_reads::LiveInvalidCandidateFiles,
 }
 
 detail_subscription! {

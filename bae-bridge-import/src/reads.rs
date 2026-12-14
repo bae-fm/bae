@@ -4,3 +4,4 @@
 pub mod cover_gallery;
 pub mod folder_images;
 pub mod folder_scans;
+pub mod invalid_folder;

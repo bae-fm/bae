@@ -1,0 +1,194 @@
+//! The images and files of a folder that failed validation, as the pane looking
+//! into it reads them.
+
+use super::{subscribe_invalid_files, subscribe_invalid_images};
+use crate::types::{BridgeCandidateImages, BridgeInvalidCandidateFiles};
+use bae_bridge_shared::{BridgeAudioDamage, BridgeMappingRole};
+use bae_import::folder_scanner::{
+    AudioDamage, CategorizedFiles, FileVersion, InvalidCandidate, ProposedRole, ScanItem,
+    SkippedFile,
+};
+use bae_import::tables::ImportTables;
+use bae_import::{CandidateKey, FolderCandidate, RelativeFolder, ReleaseFileScope};
+use bae_playback::tables::PlaybackNowRow;
+use bae_playback::{PlaybackChange, PreviewState};
+use bae_track_audio::PreviewTarget;
+use bae_util::test_channels::HANG_GUARD;
+use std::path::PathBuf;
+
+/// A library watching one folder, in which a scan stored a folder that failed
+/// validation holding a playable file, a damaged one, a cue sheet and two
+/// images, and a folder that passed.
+struct Scanned {
+    store: bae_store::Store,
+    folder: PathBuf,
+    invalid: CandidateKey,
+    valid: CandidateKey,
+    _temp: Box<dyn std::any::Any>,
+}
+
+async fn scanned() -> Scanned {
+    let (store, temp, _bugs) =
+        bae_store::test_fixtures::temp_db_hearing_bugs(bae_app_base::SCHEMA).await;
+    let tables = ImportTables::new(store.clone());
+    let root = temp.path().join("watched");
+    let folder = root.join("Half Copied");
+    let file = |name: &str, size, role| SkippedFile {
+        relative_path: name.to_string(),
+        file: FileVersion { path: folder.join(name), size, modified_at_ns: 1 },
+        role,
+    };
+    let invalid = InvalidCandidate {
+        path: folder.clone(),
+        name: "Half Copied".to_string(),
+        watched_folder_path: root.clone(),
+        relative_folder: RelativeFolder::test("Half Copied"),
+        grouping: None,
+        files: vec![
+            file("01.flac", 1_000, ProposedRole::Audio),
+            file("02.flac", 4_096, ProposedRole::DamagedAudio { damage: AudioDamage::Unreadable }),
+            file("Album.cue", 200, ProposedRole::Cue),
+            file("Scans/back.jpg", 8, ProposedRole::Image),
+            file("front.jpg", 4, ProposedRole::Image),
+        ],
+        tags: None,
+    };
+    let passed = FolderCandidate {
+        path: root.join("Passed"),
+        file_root: root.join("Passed"),
+        name: "Passed".to_string(),
+        files: CategorizedFiles { files: Vec::new(), parts: Vec::new() },
+        watched_folder_path: root.clone(),
+        scope: ReleaseFileScope::Recursive,
+        file_edit_revision: 0,
+        relative_folder: RelativeFolder::test("Passed"),
+        grouping: None,
+    };
+    let (invalid_key, valid_key) = (invalid.key(), passed.key());
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let generation = tables.begin_folder_scan(&root, bae_import::VolumeKind::Local).await.unwrap();
+    for item in [ScanItem::Invalid(invalid), ScanItem::Valid(passed)] {
+        tables.save_folder_scan_item(&root, generation, &item).await.unwrap();
+    }
+    tables.finish_folder_scan(&root, generation, None).await.unwrap();
+    Scanned { store, folder, invalid: invalid_key, valid: valid_key, _temp: Box::new(temp) }
+}
+
+/// The first value the read gives once it is set to `key`.
+async fn read_at<Value>(
+    mut live: coven::ReconfigurableLiveQuery<Option<CandidateKey>, Value, bae_store::DbError>,
+    key: &CandidateKey,
+) -> Value
+where
+    Value: Clone + PartialEq + Send + 'static,
+{
+    let asked = Some(key.clone());
+    live.requests().set(asked.clone()).unwrap();
+    tokio::time::timeout(HANG_GUARD, async {
+        loop {
+            let event = live.next_inline().await.expect("the query stays open");
+            if event.request == asked {
+                break event.result.unwrap();
+            }
+        }
+    })
+    .await
+    .expect("the request delivers")
+}
+
+async fn images(scanned: &Scanned, key: &CandidateKey) -> Option<BridgeCandidateImages> {
+    read_at(subscribe_invalid_images(&scanned.store), key).await
+}
+
+async fn files(scanned: &Scanned, key: &CandidateKey) -> Option<BridgeInvalidCandidateFiles> {
+    read_at(subscribe_invalid_files(&scanned.store), key).await
+}
+
+/// Each file's id, with whether the preview player holds it where it can play.
+fn previewing(files: &BridgeInvalidCandidateFiles) -> Vec<(&str, Option<bool>)> {
+    files
+        .files
+        .iter()
+        .map(|file| {
+            (file.file_id.as_str(), file.audition.as_ref().map(|audition| audition.previewing))
+        })
+        .collect()
+}
+
+/// The images are read in the folder's order, each named by its file's own
+/// name.
+#[tokio::test]
+async fn the_broken_folder_s_images_are_read_as_its_scan_stored_them() {
+    let scanned = scanned().await;
+    let images = images(&scanned, &scanned.invalid).await.expect("the folder holds images");
+    assert_eq!(
+        images
+            .images
+            .iter()
+            .map(|image| (image.file_id.as_str(), image.name.as_str(), image.file.size))
+            .collect::<Vec<_>>(),
+        [("Scans/back.jpg", "back.jpg", 8), ("front.jpg", "front.jpg", 4)]
+    );
+}
+
+/// Every other file is read with what it is, and only playable audio can be
+/// previewed.
+#[tokio::test]
+async fn the_broken_folder_s_other_files_are_read_with_what_each_is() {
+    let scanned = scanned().await;
+    let files = files(&scanned, &scanned.invalid).await.expect("the folder holds other files");
+    assert_eq!(
+        files.files.iter().map(|file| file.role).collect::<Vec<_>>(),
+        [
+            BridgeMappingRole::Audio,
+            BridgeMappingRole::DamagedAudio { damage: BridgeAudioDamage::Unreadable },
+            BridgeMappingRole::Document,
+        ]
+    );
+    assert_eq!(
+        previewing(&files),
+        [("01.flac", Some(false)), ("02.flac", None), ("Album.cue", None)]
+    );
+}
+
+/// Both reads show nothing for a folder that passed validation.
+#[tokio::test]
+async fn a_folder_that_passed_has_no_broken_folder_files() {
+    let scanned = scanned().await;
+    assert!(images(&scanned, &scanned.valid).await.is_none());
+    assert!(files(&scanned, &scanned.valid).await.is_none());
+}
+
+/// A preview of one of the folder's audio files reruns the files read, which
+/// marks that file, and leaves the images read alone.
+#[tokio::test]
+async fn a_preview_marks_only_the_broken_folder_s_files_read() {
+    let scanned = scanned().await;
+    let asked = Some(scanned.invalid.clone());
+    let mut images = subscribe_invalid_images(&scanned.store);
+    let mut files = subscribe_invalid_files(&scanned.store);
+    images.requests().set(asked.clone()).unwrap();
+    files.requests().set(asked.clone()).unwrap();
+    while images.next_inline().await.expect("the query stays open").request != asked {}
+    while files.next_inline().await.expect("the query stays open").request != asked {}
+
+    let playing = PreviewState::Playing {
+        target: PreviewTarget::whole_file(scanned.folder.join("01.flac")),
+        duration_ms: 1_000,
+    };
+    PlaybackNowRow::new(scanned.store.clone())
+        .apply(&PlaybackChange::Preview(playing))
+        .await
+        .unwrap();
+
+    assert!(files.is_marked_for_rerun(), "the files read marks the file the preview plays");
+    assert!(!images.is_marked_for_rerun(), "a preview leaves the images alone");
+    let marked = tokio::time::timeout(HANG_GUARD, files.next_inline())
+        .await
+        .expect("the preview reaches the files read")
+        .expect("the query stays open")
+        .result
+        .unwrap()
+        .expect("the folder holds other files");
+    assert_eq!(previewing(&marked)[0], ("01.flac", Some(true)));
+}

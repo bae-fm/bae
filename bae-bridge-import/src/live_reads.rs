@@ -17,9 +17,6 @@ pub type LiveImportCandidatePart<Value> = bae_bridge_shared::live_reads::LiveDet
 >;
 /// The head of a folder that failed validation, read live by key.
 pub type LiveInvalidCandidateHead = LiveImportCandidatePart<bae_import::triage::InvalidRow>;
-/// The files of a folder that failed validation that are no images, read live
-/// by key.
-pub type LiveInvalidCandidateFiles = LiveImportCandidatePart<Vec<bae_import::MappingFile>>;
 /// The summary of a candidate's draft, read live by key.
 pub type LiveImportCandidateSummary = LiveImportCandidatePart<bae_import::CandidateDraftSummary>;
 /// The album artists of a candidate's draft, read live by key.

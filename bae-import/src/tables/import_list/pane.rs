@@ -2,8 +2,8 @@
 //! where the candidate stands (its folder, the releases it is linked to, what
 //! is running for it, and where the list places it, which the pane reads from
 //! the list's placement as the list's rows do), and the parts of its draft, one
-//! live query for each thing the pane shows of it. And a folder that failed
-//! validation, read whole for the pane that looks into it.
+//! live query for each thing the pane shows of it. And the head of a folder
+//! that failed validation.
 
 use super::listed::ListedColumns;
 use super::*;
@@ -220,8 +220,6 @@ macro_rules! key_params {
 
 key_params!(
     folder_scans::InvalidScanParams,
-    folder_scans::SkippedImagesParams,
-    folder_scans::SkippedOtherFilesParams,
     PaneHeadParams,
     PaneSummaryParams,
     PaneAlbumArtistsParams,
@@ -340,30 +338,6 @@ impl ImportTables {
     ) -> CandidatePartRead<Option<crate::triage::InvalidRow>> {
         follow_candidate::<folder_scans::InvalidScanParams, _>(&self.store, initial, |rows| {
             Ok(folder_scans::invalid_head_of(rows)?)
-        })
-    }
-
-    /// The image files of the folder that failed validation at the key the
-    /// read is set to, live; `None` where it has none, or the key names no
-    /// such folder.
-    pub(crate) fn subscribe_invalid_candidate_images(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<Vec<MappingImage>>> {
-        follow_candidate::<folder_scans::SkippedImagesParams, _>(&self.store, initial, |rows| {
-            Ok(folder_scans::skipped_images_of(rows)?)
-        })
-    }
-
-    /// Every other file of the folder that failed validation at the key the
-    /// read is set to, live, each with the preview player's mark; `None`
-    /// where it has none, or the key names no such folder.
-    pub(crate) fn subscribe_invalid_candidate_files(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<Vec<crate::MappingFile>>> {
-        follow_candidate::<folder_scans::SkippedOtherFilesParams, _>(&self.store, initial, |rows| {
-            Ok(folder_scans::skipped_files_of(rows)?)
         })
     }
 

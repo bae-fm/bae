@@ -285,14 +285,6 @@ import_candidate_parts! {
     /// into.
     subscribe_invalid_candidate_head
         => LiveInvalidCandidateHead, subscribe_invalid_candidate_head;
-    /// The images of the folder that failed validation the import pane looks
-    /// into.
-    subscribe_invalid_candidate_images
-        => LiveImportCandidateImages, subscribe_invalid_candidate_images;
-    /// The files besides its images of the folder that failed validation the
-    /// import pane looks into.
-    subscribe_invalid_candidate_files
-        => LiveInvalidCandidateFiles, subscribe_invalid_candidate_files;
 }
 
 #[cfg(desktop)]
@@ -333,6 +325,36 @@ impl ImportServices {
                 crate::reads::folder_scans::subscribe_folder_scans(self.library.store()),
             ),
             |_read, scans| Some(scans),
+        )
+    }
+
+    /// The images of the folder that failed validation the import pane looks
+    /// into, which start with no key.
+    pub fn subscribe_invalid_candidate_images(
+        &self,
+    ) -> bae_bridge_shared::live_reads::LiveDetail<
+        crate::types::BridgeCandidateImages,
+        bae_import::CandidateKey,
+    > {
+        bae_bridge_shared::live_reads::detail_read(
+            self.library.manager(),
+            crate::reads::invalid_folder::subscribe_invalid_images(self.library.store()),
+            |images| images,
+        )
+    }
+
+    /// The files besides its images of the folder that failed validation the
+    /// import pane looks into, which start with no key.
+    pub fn subscribe_invalid_candidate_files(
+        &self,
+    ) -> bae_bridge_shared::live_reads::LiveDetail<
+        crate::types::BridgeInvalidCandidateFiles,
+        bae_import::CandidateKey,
+    > {
+        bae_bridge_shared::live_reads::detail_read(
+            self.library.manager(),
+            crate::reads::invalid_folder::subscribe_invalid_files(self.library.store()),
+            |files| files,
         )
     }
 

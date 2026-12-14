@@ -592,10 +592,9 @@ async fn import_candidate_moves_between_candidates_on_one_subscription() {
 
 /// The import list shows a folder that failed validation under Skipped, with
 /// what its scan stored of it: the reason it failed, its tagged title and
-/// artist, and its cover image. The list selects it like any row, and the pane
-/// that shows its details reads the same row, its images, and its other files,
-/// each with its role. A scan that finds the folder again finds it
-/// unchanged.
+/// artist, and its cover image. The list selects it like any row, and the head
+/// of the pane that shows its details reads the same row. A scan that finds the
+/// folder again finds it unchanged.
 #[tokio::test]
 async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
     use crate::folder_scanner::{
@@ -693,48 +692,6 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
         .unwrap()
         .expect("the key names a folder that failed validation");
     assert_eq!(head, row);
-    let images = tables
-        .subscribe_invalid_candidate_images(Some(key.clone()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .expect("the folder holds images");
-    assert_eq!(
-        images
-            .iter()
-            .map(|image| (image.file_id.as_str(), image.name.as_str(), &image.file))
-            .collect::<Vec<_>>(),
-        [
-            ("Scans/back.jpg", "back.jpg", &version("Scans/back.jpg", 8)),
-            ("front.jpg", "front.jpg", &version("front.jpg", 4)),
-        ]
-    );
-    let files = tables
-        .subscribe_invalid_candidate_files(Some(key.clone()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .expect("the folder holds files besides its images");
-    assert_eq!(
-        files
-            .iter()
-            .map(|file| (file.file_id.as_str(), file.role, file.audition.is_some()))
-            .collect::<Vec<_>>(),
-        [
-            ("01.flac", crate::MappingRole::Audio, true),
-            (
-                "02.flac",
-                crate::MappingRole::DamagedAudio { damage: AudioDamage::Unreadable },
-                false
-            ),
-            ("Album.cue", crate::MappingRole::Document, false),
-        ]
-    );
-
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let again = tables
         .save_folder_scan_item(&root, generation, &ScanItem::Invalid(invalid))
@@ -744,9 +701,9 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
     assert!(!again.changed(), "the folder read the same is stored unchanged");
 }
 
-/// The pane that shows a folder that failed validation reads nothing for a
-/// folder that passed it: the reads' statements match only a folder the scan
-/// stored as invalid.
+/// The head of the pane that shows a folder that failed validation reads
+/// nothing for a folder that passed it: its statement matches only a folder the
+/// scan stored as invalid.
 #[tokio::test]
 async fn the_skipped_pane_reads_nothing_for_a_valid_folder() {
     let (db, _tmp, root) = watched_root().await;
@@ -760,23 +717,7 @@ async fn the_skipped_pane_reads_nothing_for_a_valid_folder() {
         .expect("the query stays open")
         .result
         .unwrap();
-    let images = tables
-        .subscribe_invalid_candidate_images(Some(valid.key()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    let files = tables
-        .subscribe_invalid_candidate_files(Some(valid.key()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap();
     assert!(head.is_none(), "{head:?}");
-    assert!(images.is_none(), "{images:?}");
-    assert!(files.is_none(), "{files:?}");
 }
 
 /// A stored draft that cannot be drawn over its folder's audio fails the

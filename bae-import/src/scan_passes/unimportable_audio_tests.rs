@@ -40,10 +40,20 @@ async fn audio_deeper_than_32_bits_lists_its_folder_as_one_bae_cannot_import() {
 
     scan.rescan(&root).await.unwrap();
 
-    let mut listed: Vec<(String, Option<String>)> = tables
-        .load_folder_scan_items(&root)
-        .await
-        .unwrap()
+    let items = tables.load_folder_scan_items(&root).await.unwrap();
+    let mut split_files: Vec<String> = items
+        .iter()
+        .filter_map(|item| match item {
+            ScanItem::Invalid(candidate) if candidate.name == "Split" => Some(&candidate.files),
+            _ => None,
+        })
+        .flatten()
+        .map(|file| file.relative_path.clone())
+        .collect();
+    split_files.sort();
+    assert_eq!(split_files, ["album.cue", "album.wav"], "the folder's files are stored");
+
+    let mut listed: Vec<(String, Option<String>)> = items
         .into_iter()
         .map(|item| match item {
             ScanItem::Valid(candidate) => (candidate.name, None),
@@ -65,8 +75,7 @@ async fn audio_deeper_than_32_bits_lists_its_folder_as_one_bae_cannot_import() {
         ]
     );
 
-    // The list's rows and the folder's pane give the same reason, and the pane
-    // lists the folder's files.
+    // The list's rows and the folder's pane give the same reason.
     let mut rows: Vec<_> = tables
         .load_import_list_read(request(crate::TriageTab::Skipped).await)
         .await
@@ -93,15 +102,4 @@ async fn audio_deeper_than_32_bits_lists_its_folder_as_one_bae_cannot_import() {
         .unwrap()
         .expect("the key names a folder bae can't import");
     assert_eq!(head, rows[1]);
-    let pane_files = tables
-        .subscribe_invalid_candidate_files(Some(rows[1].candidate_key.clone()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .expect("the folder holds files besides its images");
-    let mut files: Vec<&str> = pane_files.iter().map(|file| file.name.as_str()).collect();
-    files.sort();
-    assert_eq!(files, ["album.cue", "album.wav"]);
 }

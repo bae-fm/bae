@@ -441,32 +441,6 @@ impl ImportServiceHandle {
         self.services.tables.subscribe_invalid_candidate_head(initial)
     }
 
-    /// The live read of the image files of the folder that failed validation
-    /// the request names.
-    pub fn subscribe_invalid_candidate_images(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<Vec<crate::MappingImage>>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_invalid_candidate_images(initial)
-    }
-
-    /// The live read of every other file of the folder that failed validation
-    /// the request names, each with the preview player's mark.
-    pub fn subscribe_invalid_candidate_files(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<Vec<crate::MappingFile>>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_invalid_candidate_files(initial)
-    }
-
     /// The first tab counts `accept` admits, waiting through the query's
     /// values until one does. The counts land after the commit they reflect,
     /// so a test that just observed a scan event waits here for the read.

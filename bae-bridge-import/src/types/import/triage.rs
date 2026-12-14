@@ -122,7 +122,7 @@ pub struct BridgeInvalidCandidate {
 /// folder's order, each with what it is; the damaged audio among them is why
 /// the folder failed.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeInvalidCandidateFiles {
     pub files: Vec<BridgeMappingFile>,
 }

@@ -47,7 +47,7 @@ pub enum BridgeMappingRole {
 /// file of a library release, as its editor lists it. Mirror of bae-import's
 /// `MappingFile`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeMappingFile {
     /// The id the file is read by: in a folder, its relative path, which the
     /// sheet bindings take; in the library, its release file's id.
@@ -63,7 +63,7 @@ pub struct BridgeMappingFile {
 /// A stretch of a folder's file that the preview player can play. Mirror of
 /// bae-import's `FileAudition`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeFileAudition {
     pub target: BridgePreviewTarget,
     /// Whether the preview player holds this stretch, playing or paused.

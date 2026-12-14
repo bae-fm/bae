@@ -341,3 +341,28 @@ coven::fragment!(
     SELECT NULL, NULL, NULL, anchored.grouping_key FROM anchored
 "#
 );
+
+// Every file of each folder that failed validation, as its scan stored it.
+coven::fragment!(
+    InvalidFolderFiles {
+        candidate_key: sql,
+        position: sql,
+        relative_path: sql,
+        absolute_path: sql,
+        size: sql,
+        modified_at_ns: sql,
+        role: sql,
+        audio_damage: sql,
+        audio_bits: sql,
+        document_kind: sql
+    },
+    r#"
+    SELECT candidate.path AS candidate_key, file.position, file.relative_path, file.absolute_path,
+        file.size, file.modified_at_ns, file.role, file.audio_damage, file.audio_bits,
+        file.document_kind
+    FROM scan_candidate AS candidate
+    JOIN scan_skipped_file AS file ON file.watched_folder_path =
+        candidate.watched_folder_path AND file.candidate_path = candidate.path
+    WHERE candidate.kind = 'invalid'
+"#
+);

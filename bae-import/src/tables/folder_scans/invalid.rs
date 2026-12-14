@@ -5,10 +5,9 @@
 use super::columns::proposed_role_of;
 use super::*;
 use crate::folder_scanner::{FileVersion, InvalidReason, ProposedRole, SkippedTags};
-use crate::mapping::file_name;
 use crate::triage::InvalidRow;
 use crate::CandidateKey;
-use crate::{MappingFile, MappingImage, MappingRole};
+use crate::MappingRole;
 
 /// An image as [`super::fragments::LeadingImage`] gives it: its path, its
 /// size and its modification time.
@@ -228,119 +227,21 @@ fn invalid_row_of(row: InvalidScanRow) -> Result<InvalidRow, DbError> {
     columns.row(key, scan.listed_name, path_column::decode(scan.listed_root)?)
 }
 
-// The image files of the folder that failed validation stored at `key`, in
-// the folder's order; no row for no key, or a key of any other folder.
-coven::read!(
-    SkippedImages(key: Option<CandidateKey>) {
-        relative_path: String,
-        absolute_path: Vec<u8>,
-        size: i64,
-        modified_at_ns: i64
-    },
-    r#"
-    SELECT f.relative_path, f.absolute_path, f.size, f.modified_at_ns
-    FROM scan_candidate AS c
-    JOIN scan_skipped_file AS f
-        ON f.watched_folder_path = c.watched_folder_path AND f.candidate_path = c.path
-    WHERE c.path = :key AND c.kind = 'invalid' AND f.role = 'artwork'
-    ORDER BY f.position
-"#
-);
-
-// Every file of the folder that failed validation stored at `key` that is no
-// image, in the folder's order, each with whether the preview player holds
-// the whole of it, which is the stretch an audio file of this pane plays; no
-// row for no key, or a key of any other folder.
-coven::read!(
-    SkippedOtherFiles(key: Option<CandidateKey>) {
-        relative_path: String,
-        absolute_path: Vec<u8>,
-        size: i64,
-        role: String,
-        audio_damage: Option<String>,
-        audio_bits: Option<i64>,
-        document_kind: Option<String>,
-        previewing: bool
-    },
-    r#"
-    SELECT f.relative_path, f.absolute_path, f.size, f.role, f.audio_damage, f.audio_bits,
-           f.document_kind,
-           previewed.previewed_state IS NOT NULL AS previewing
-    FROM scan_candidate AS c
-    JOIN scan_skipped_file AS f
-        ON f.watched_folder_path = c.watched_folder_path AND f.candidate_path = c.path
-    LEFT JOIN @bae_playback::tables::now::PreviewedWindow AS previewed
-        ON previewed.previewed_path = f.absolute_path
-       AND previewed.previewed_start_sample = 0
-       AND previewed.previewed_end_sample IS NULL
-    WHERE c.path = :key AND c.kind = 'invalid' AND f.role <> 'artwork'
-    ORDER BY f.position
-"#
-);
-
-/// The images of the folder that failed validation, from the rows of its
-/// read, as the gallery shows them; `None` where the folder has none.
-pub(crate) fn skipped_images_of(
-    rows: Vec<SkippedImagesRow>,
-) -> Result<Option<Vec<MappingImage>>, DbError> {
-    let images = rows
-        .into_iter()
-        .map(|image| {
-            Ok(MappingImage {
-                name: file_name(&image.relative_path).to_string(),
-                file_id: image.relative_path,
-                file: FileVersion {
-                    path: path_column::decode(image.absolute_path)?,
-                    size: to_u64(image.size, "a skipped image's size")?,
-                    modified_at_ns: image.modified_at_ns,
-                },
-            })
-        })
-        .collect::<Result<Vec<_>, DbError>>()?;
-    Ok((!images.is_empty()).then_some(images))
-}
-
-/// Every other file of the folder that failed validation, from the rows of
-/// its read, each with what it is (the damaged audio among them is why the
-/// folder failed); `None` where the folder has none.
-pub(crate) fn skipped_files_of(
-    rows: Vec<SkippedOtherFilesRow>,
-) -> Result<Option<Vec<MappingFile>>, DbError> {
-    let files = rows
-        .into_iter()
-        .map(|file| {
-            let path = path_column::decode(file.absolute_path)?;
-            let role = mapping_role(proposed_role_of(
-                &file.role,
-                file.audio_damage.as_deref(),
-                file.audio_bits,
-                file.document_kind.as_deref(),
-            )?);
-            Ok(MappingFile {
-                file_id: file.relative_path.clone(),
-                name: file.relative_path,
-                size: to_u64(file.size, "a skipped file's size")?,
-                audition: (role == MappingRole::Audio).then(|| crate::FileAudition {
-                    target: bae_track_audio::PreviewTarget::whole_file(path),
-                    previewing: file.previewing,
-                }),
-                role,
-            })
-        })
-        .collect::<Result<Vec<_>, DbError>>()?;
-    Ok((!files.is_empty()).then_some(files))
-}
-
-/// What the pane lists a skipped file as. bae never imports a skipped folder,
-/// so it never binds a cue sheet in one to audio, and the pane lists the
-/// sheet as a document.
-fn mapping_role(role: ProposedRole) -> MappingRole {
-    match role {
+/// What a skipped folder's file is, from the columns its scan row stores of
+/// it. bae never imports a skipped folder, so it never binds a cue sheet in
+/// one to audio, and the sheet is a document.
+pub fn skipped_file_role(
+    role: &str,
+    audio_damage: Option<&str>,
+    audio_bits: Option<i64>,
+    document_kind: Option<&str>,
+) -> Result<MappingRole, DbError> {
+    Ok(match proposed_role_of(role, audio_damage, audio_bits, document_kind)? {
         ProposedRole::Audio | ProposedRole::DeepAudio { .. } => MappingRole::Audio,
         ProposedRole::DamagedAudio { damage } => MappingRole::DamagedAudio { damage },
         ProposedRole::Cue | ProposedRole::Document { .. } => MappingRole::Document,
         ProposedRole::Image => MappingRole::Image,
         ProposedRole::DamagedImage => MappingRole::DamagedImage,
         ProposedRole::Other => MappingRole::Other,
-    }
+    })
 }

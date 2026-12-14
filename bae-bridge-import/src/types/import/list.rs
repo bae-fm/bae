@@ -357,7 +357,7 @@ pub struct BridgeCandidateUnplayedFiles {
 }
 
 /// The images of the candidate's folder, in the folder's order.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeCandidateImages {
     pub images: Vec<bae_bridge_shared::BridgeMappingImage>,
 }

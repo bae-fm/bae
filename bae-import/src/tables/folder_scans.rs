@@ -47,9 +47,9 @@ use std::path::{Path, PathBuf};
 // `use super::*` also brings in the client's own `read` and `write`, hence `self::`.
 pub(crate) use self::cover_choice::cover_choice_of;
 pub(super) use self::cover_choice::{cover_refusal, CoverVersionColumns};
+pub use self::invalid::skipped_file_role;
 pub(super) use self::invalid::{
-    invalid_head_of, skipped_files_of, skipped_images_of, InvalidColumns, InvalidScanParams,
-    SkippedImagesParams, SkippedOtherFilesParams, StoredImage, StoredReason,
+    invalid_head_of, InvalidColumns, InvalidScanParams, StoredImage, StoredReason,
 };
 pub(crate) use self::read::CandidateRow;
 pub(super) use self::read::{load_item_by_key, RowSources};
