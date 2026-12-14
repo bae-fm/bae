@@ -300,7 +300,7 @@ private fun PeopleContent(
             session = session,
             model = model,
             people = read.people,
-            callbacks = memberCallbacks(session, model, dialogs),
+            callbacks = remember(session, model, dialogs) { memberCallbacks(session, model, dialogs) },
             dialogs = dialogs,
             page = page,
             onOpen = onOpen,

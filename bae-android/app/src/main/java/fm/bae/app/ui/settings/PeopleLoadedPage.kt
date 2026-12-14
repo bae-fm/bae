@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
@@ -45,15 +47,20 @@ internal fun LoadedPeoplePage(
     val root = modifier.countsLayout("LoadedPeoplePage")
     when (page) {
         PeoplePage.People -> {
+            // Derived, and none while there is no change to show, so that the read's answer alone runs nothing again.
+            val adminChanges by
+                remember(model) {
+                    derivedStateOf { model.adminChangesAt(BridgeAdminChangePlace.Members)?.takeIf { it.any } }
+                }
             AndroidSettingsPeople(
-                you = youActions(session),
+                // Kept, as the invites' callbacks are, so that a card whose values stand is skipped.
+                you = remember(session) { youActions(session) },
                 people = people,
                 selfIsAdmin = model.selfIsAdmin,
                 invites = model.inviteEntries,
-                adminChanges =
-                    model.adminChangesAt(BridgeAdminChangePlace.Members),
+                adminChanges = adminChanges,
                 callbacks = callbacks,
-                inviteCallbacks = inviteCallbacks(session, model, dialogs),
+                inviteCallbacks = remember(session, model, dialogs) { inviteCallbacks(session, model, dialogs) },
                 offline = offline,
                 error = model.error,
                 onOpen = onOpen,
