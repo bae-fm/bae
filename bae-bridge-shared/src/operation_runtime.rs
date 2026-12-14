@@ -49,8 +49,9 @@ impl OperationRuntime {
     }
 
     /// This runtime with each [`Self::call`] counted in `changes`.
-    pub fn counting_calls(self, changes: UndeliveredChanges) -> Self {
-        Self { calls: Some(changes), ..self }
+    pub fn counting_calls(mut self, changes: UndeliveredChanges) -> Self {
+        self.calls = Some(changes);
+        self
     }
 
     /// [`Self::run`] for one call of the app's that returns once its work is
