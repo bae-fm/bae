@@ -36,17 +36,29 @@ extension WorkBudgets {
                 "the form measures the other rows and their guides in the same passes",
                 [
                     "AppearanceSettingsTab": [
-                        .size: 18, .placement: 9, .alignment: 18,
+                        .size: 18, .placement: 9, .alignment: 30,
                     ],
                     "MacAccentPicker": [.size: 129, .alignment: 174],
                     "MacBoxRows": [.size: 24, .placement: 9, .alignment: 33],
                     "MacHairline": [.size: 54, .alignment: 99],
-                    "MacPageHeading": [.size: 21, .alignment: 27],
+                    "MacPageHeading": [.size: 24, .alignment: 42],
                     "MacPopUpButton": [.size: 162, .alignment: 270],
                     "SettingsFormSection": [
                         .size: 24, .placement: 9, .alignment: 33,
                     ],
-                    "SettingsPane": [.size: 21, .placement: 9, .alignment: 21],
+                    "SettingsPane": [.size: 21, .placement: 9, .alignment: 30],
+                ]
+            ),
+            (
+                "in the whole Settings window, the window measures its sidebar and pane again as the choice changes",
+                [
+                    "MacSettingsSidebar": [.size: 36, .alignment: 24],
+                    "MacSettingsWindow": [
+                        .size: 12, .placement: 6, .alignment: 12,
+                    ],
+                    "SettingsWindowLayout": [
+                        .size: 6, .placement: 6, .alignment: 12,
+                    ],
                 ]
             ),
         ]
