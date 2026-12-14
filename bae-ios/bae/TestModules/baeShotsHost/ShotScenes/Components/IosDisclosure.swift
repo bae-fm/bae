@@ -8,19 +8,15 @@ extension ShotScene {
     /// `IosDisclosure` closed and open, over two rows.
     static let iosDisclosureScenes: [ShotScene] = [
         component("ios.component.disclosure.closed") {
-            disclosure
+            disclosure(open: false)
         },
-        ShotScene(
-            id: "ios.component.disclosure.open",
-            frame: .component,
-            taps: "Removed devices (2)"
-        ) {
-            ShotStage(disclosure)
+        component("ios.component.disclosure.open") {
+            disclosure(open: true)
         },
     ]
 
-    private static var disclosure: some View {
-        IosDisclosure(Text("Removed devices (2)")) {
+    private static func disclosure(open: Bool) -> some View {
+        IosDisclosure(Text("Removed devices (2)"), isExpanded: .constant(open)) {
             IosRow(Text("Tablet"))
             IosRow(Text("Laptop"))
         }

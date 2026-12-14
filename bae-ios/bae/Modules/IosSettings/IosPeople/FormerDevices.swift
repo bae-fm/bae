@@ -11,13 +11,16 @@ struct FormerDevices: View {
     private var countsBody
 
     let member: BridgeMember
+    @State
+    private var showsDevices = false
 
     var body: some View {
         Group {
             if member.formerDeviceCount > 0 {
                 IosSection {
                     IosDisclosure(
-                        Text("Removed devices (\(Int(member.formerDeviceCount)))")
+                        Text("Removed devices (\(Int(member.formerDeviceCount)))"),
+                        isExpanded: $showsDevices
                     ) {
                         ForEach(member.formerDevices, id: \.id) { device in
                             IosRow(
