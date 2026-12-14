@@ -1,30 +1,5 @@
 use super::super::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeComposerSortField {
-    Name,
-    WorkCount,
-    LinkedReleaseCount,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeComposerSortCriterion {
-    pub field: BridgeComposerSortField,
-    pub direction: BridgeSortDirection,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeArtistSortField {
-    Name,
-    AlbumCount,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeArtistSortCriterion {
-    pub field: BridgeArtistSortField,
-    pub direction: BridgeSortDirection,
-}
-
 /// What a Storage Manager row's storage state shows: where its files are, in
 /// the order the list sorts by storage, or the download queue's entry for it.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

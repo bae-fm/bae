@@ -40,7 +40,7 @@ struct HistoryContent: View {
                     )
                 }
                 else if let count = list.count {
-                    let menu = HistoryWords.Menu(count: count)
+                    let menu = HistoryWords.Menu(extra: count.extra)
                     if count.rows == 0 {
                         HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
                     }

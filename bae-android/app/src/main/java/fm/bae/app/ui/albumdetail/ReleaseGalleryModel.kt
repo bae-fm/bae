@@ -15,10 +15,10 @@ import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.ReleaseGallerySubscription
+import uniffi.bae_bridge_albums.BridgeReleaseGallery
+import uniffi.bae_bridge_albums.BridgeReleaseGallerySnapshot
+import uniffi.bae_bridge_albums.ReleaseGallerySubscription
 import uniffi.bae_bridge_shared.BridgeCoverKey
-import uniffi.bae_bridge_shared.BridgeReleaseGallery
-import uniffi.bae_bridge_shared.BridgeReleaseGallerySnapshot
 
 private val logger = BaeLogger("bae.ReleaseGalleryModel")
 
@@ -60,7 +60,7 @@ class ReleaseGalleryModel(
     /** Follow the gallery of [releaseId], shown on the release's cover. */
     fun watch(releaseId: String) {
         stop()
-        val pulls = appHandle.subscribeReleaseGallery()
+        val pulls = appHandle.albums().subscribeReleaseGallery()
         val subscription =
             ScreenSubscription(
                 pulled(pulls::next, pulls::cancel),

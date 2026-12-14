@@ -101,15 +101,15 @@ public struct AlbumPageReads: Sendable {
     /// The reads of the album page through `handle`.
     public init(handle: any AppHandleProtocol) {
         self.init(
-            albumHead: { DetailQuery(handle.subscribeAlbumHead()) },
+            albumHead: { DetailQuery(handle.albums().subscribeAlbumHead()) },
             albumReleaseChoices: {
-                KeyedDetailQuery(handle.subscribeAlbumReleaseChoices())
+                KeyedDetailQuery(handle.albums().subscribeAlbumReleaseChoices())
             },
             albumRelease: {
-                KeyedDetailQuery(handle.subscribeAlbumRelease())
+                KeyedDetailQuery(handle.albums().subscribeAlbumRelease())
             },
             albumTrackList: {
-                KeyedDetailQuery(handle.subscribeAlbumTrackList())
+                KeyedDetailQuery(handle.albums().subscribeAlbumTrackList())
             }
         )
     }

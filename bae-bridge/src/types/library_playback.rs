@@ -1,7 +1,6 @@
-use super::{BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeMediaCount};
+use super::{BridgeCoverChoice, BridgeCoverLabel, BridgeMediaCount};
 use bae_bridge_shared::{
-    BridgeDurationClock, BridgeDurationUnits, BridgeImageRef, BridgeReleaseUpload,
-    BridgeReplacedBy, BridgeSideHeading,
+    BridgeImageRef, BridgeReleaseStorageAction, BridgeReleaseUpload, BridgeReplacedBy,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -131,60 +130,6 @@ pub enum BridgeLibraryState {
     },
 }
 
-/// Where a release's files are: on the one device holding its originals, or
-/// in storage, with whether this device keeps them offline.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeReleaseStorageState {
-    OnOneDevice,
-    InStorage { pinned: bool },
-}
-
-mirror_enum! {
-    BridgeReleaseStorageState = bae_views::album_detail::ReleaseStorageState,
-    from_core: pub fn,
-    variants: { OnOneDevice, InStorage { pinned } },
-}
-
-/// A storage transition available from the release "Storage…" sheet.
-/// Mirrors `bae_types::release_storage::ReleaseStorageAction`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeReleaseStorageAction {
-    Upload,
-    Pin,
-    Unpin,
-    MoveToThisDevice,
-}
-
-impl BridgeReleaseStorageAction {
-    pub fn from_core(value: bae_types::release_storage::ReleaseStorageAction) -> Self {
-        use bae_types::release_storage::ReleaseStorageAction as A;
-        match value {
-            A::Upload => Self::Upload,
-            A::MoveToThisDevice => Self::MoveToThisDevice,
-            A::Pin => Self::Pin,
-            A::Unpin => Self::Unpin,
-        }
-    }
-}
-
-impl BridgeReleaseStorageAction {
-    fn transfer_loc_key(self) -> &'static str {
-        match self {
-            Self::Pin => "core.transfer.action.pin",
-            Self::Unpin => "core.transfer.action.unpin",
-            Self::Upload => "core.transfer.action.upload",
-            Self::MoveToThisDevice => "core.transfer.action.move_to_this_device",
-        }
-    }
-}
-
-/// Localization key for a transfer's present-continuous progress verb
-/// ("Pinning for offline"). The UI resolves it against the `Core` table.
-#[uniffi::export]
-pub fn bridge_transfer_action_key(action: BridgeReleaseStorageAction) -> String {
-    action.transfer_loc_key().to_string()
-}
-
 /// Slim per-release row for list views (storage manager, release pickers). The
 /// fat sibling is `BridgeRelease`; the bridge mirrors each half as its own type
 /// so UI consumers can populate separate summary and detail stores.
@@ -211,57 +156,6 @@ pub struct BridgeReleaseSummary {
     /// it has no cover. Keyed on the release id so each release renders its own
     /// art; the UI caches the bytes under `(id, version)`.
     pub cover: Option<BridgeImageRef>,
-}
-
-/// The side or disc a release's tracks sit on, which every screen, error and
-/// prompt names by its heading ([`BridgeSideHeading`]). `Flat` has no
-/// heading: the tracks of a release of one medium that is not a record or a
-/// cassette.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeTrackSide {
-    Sided { side_letter: String },
-    Disc { disc: u32 },
-    Flat,
-}
-
-mirror_enum! {
-    BridgeTrackSide = bae_types::mediums::TrackSide,
-    from_core: pub(crate) fn,
-    #[cfg(desktop)]
-    into_core: pub(crate) fn,
-    variants: { Sided { side_letter }, Disc { disc }, Flat },
-}
-
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeTrackGroup {
-    /// The side or disc that heads the group, when it has a heading.
-    pub heading: Option<BridgeSideHeading>,
-    pub tracks: Vec<BridgeTrack>,
-    /// The group's playing time when the list shows it beside the release's.
-    pub total_duration: Option<BridgeDurationUnits>,
-    /// The index in `tracks` of the first track in the second column, or
-    /// none when one column holds every track.
-    pub second_column_start: Option<u32>,
-}
-
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeTrack {
-    pub id: String,
-    pub title: String,
-    /// The track length as a clock label's fields ("3:07"). Core-rendered at
-    /// conversion so a track row reads a field instead of an FFI call; the UI
-    /// formats the fields for its locale.
-    pub duration_clock: BridgeDurationClock,
-    /// The artist to show on the track row, or `None` for none. Core sets it
-    /// only for a compilation, where the album header names no single artist;
-    /// on a single-artist album the row would only repeat the header. The UI
-    /// renders it when present rather than deciding for itself.
-    pub display_artist: Option<BridgeCreditLine>,
-    /// Core-rendered position string: "A1"/"3"/"5", or the stable prefix
-    /// when the source has no track number.
-    pub position_text: String,
-    /// How the track's row shows this person's rating of it.
-    pub rating: crate::types::BridgeTrackRating,
 }
 
 /// Localization key for a channel count's word ("Mono"/"Stereo"), or `None` for

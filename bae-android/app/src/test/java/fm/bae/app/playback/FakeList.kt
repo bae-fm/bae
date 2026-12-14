@@ -2,14 +2,14 @@ package fm.bae.app.playback
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeListCount
-import uniffi.bae_bridge.BridgeListCountExtra
-import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgeListView
-import uniffi.bae_bridge.ListCountSubscription
-import uniffi.bae_bridge.ListPageSubscription
-import uniffi.bae_bridge.ListViewSubscription
-import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_albums.AlbumsListCountSubscription
+import uniffi.bae_bridge_albums.AlbumsListPageSubscription
+import uniffi.bae_bridge_albums.AlbumsListViewSubscription
+import uniffi.bae_bridge_albums.BridgeAlbumsListCount
+import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
+import uniffi.bae_bridge_albums.BridgeAlbumsListRows
+import uniffi.bae_bridge_albums.BridgeAlbumsListView
+import uniffi.bae_bridge_albums.NoHandle
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeComposerSummary
@@ -25,8 +25,8 @@ import uniffi.bae_bridge_shared.BridgeException
 internal open class FakeList<Row>(
     rows: List<Row>,
     private val idOf: (Row) -> String,
-    private val wrap: (List<Row>) -> BridgeListRows,
-    extra: (Int) -> BridgeListCountExtra = { BridgeListCountExtra.None },
+    private val wrap: (List<Row>) -> BridgeAlbumsListRows,
+    extra: (Int) -> BridgeAlbumsListCountExtra = { BridgeAlbumsListCountExtra.None },
     /** Whether a read answers when the handle opens it. Otherwise the test delivers with [changed]. */
     deliverImmediately: Boolean = true,
     /** The failure each view or page answers with instead of its rows. */
@@ -38,7 +38,7 @@ internal open class FakeList<Row>(
         FakeListPaging(
             rows,
             wrap,
-            { size -> BridgeListCount(size.toULong(), size.toULong(), extra(size)) },
+            { size -> BridgeAlbumsListCount(size.toULong(), size.toULong(), extra(size)) },
             deliverImmediately,
             windowFailure,
             countFailure,
@@ -64,10 +64,10 @@ internal open class FakeList<Row>(
     fun value(
         from: String?,
         limit: Int,
-    ): BridgeListView {
+    ): BridgeAlbumsListView {
         val start = from?.let { id -> rows.indexOfFirst { idOf(it) >= id }.let { if (it < 0) rows.size else it } } ?: 0
         val stop = minOf(start + limit, rows.size)
-        return BridgeListView(start.toULong(), wrap(if (start < stop) rows.subList(start, stop) else emptyList()))
+        return BridgeAlbumsListView(start.toULong(), wrap(if (start < stop) rows.subList(start, stop) else emptyList()))
     }
 
     /** Deliver the list as it stands to every count, view and page open, the count first. */
@@ -93,18 +93,18 @@ internal open class FakeList<Row>(
     fun openPage(
         offset: ULong,
         limit: ULong,
-    ): ListPageSubscription {
+    ): AlbumsListPageSubscription {
         val read = paging.openPage(offset, limit)
-        return object : ListPageSubscription(NoHandle) {
+        return object : AlbumsListPageSubscription(NoHandle) {
             override suspend fun next() = read.next()
 
             override suspend fun cancel() = read.cancel()
         }
     }
 
-    fun openCount(): ListCountSubscription {
+    fun openCount(): AlbumsListCountSubscription {
         val read = paging.openCount()
-        return object : ListCountSubscription(NoHandle) {
+        return object : AlbumsListCountSubscription(NoHandle) {
             override suspend fun next() = read.next()
 
             override suspend fun cancel() = read.cancel()
@@ -115,8 +115,8 @@ internal open class FakeList<Row>(
 internal class FakeListViewSubscription(
     private val list: FakeList<*>,
     shown: IntRange,
-) : ListViewSubscription(NoHandle) {
-    private val events = Channel<Result<BridgeListView>>(Channel.UNLIMITED)
+) : AlbumsListViewSubscription(NoHandle) {
+    private val events = Channel<Result<BridgeAlbumsListView>>(Channel.UNLIMITED)
 
     /** Each range of rows on screen the handle reported, starting with the one it opened with. */
     val reported = mutableListOf(shown)
@@ -143,7 +143,7 @@ internal class FakeListViewSubscription(
         deliver()
     }
 
-    override suspend fun next(): BridgeListView = events.receive().getOrThrow()
+    override suspend fun next(): BridgeAlbumsListView = events.receive().getOrThrow()
 
     override suspend fun cancel() {
         cancelled = true
@@ -164,7 +164,7 @@ internal class FakeListViewSubscription(
     }
 
     /** Deliver [value] as it is, whatever the list holds. */
-    fun deliver(value: BridgeListView) {
+    fun deliver(value: BridgeAlbumsListView) {
         events.trySend(Result.success(value))
     }
 }
@@ -257,13 +257,13 @@ internal class FakeAlbumList(
         albums,
         idOf = { it.id },
         wrap = { held ->
-            BridgeListRows.Albums(
+            BridgeAlbumsListRows.Albums(
                 held.map {
                     BridgeAlbumAppearance(album = it, displayArtistLine = it.artistLine, primaryReleaseUnplayable = false)
                 },
             )
         },
-        extra = { BridgeListCountExtra.AlbumGrid(it > 0, grouped = false, everyCardShowsArtistLine = true) },
+        extra = { BridgeAlbumsListCountExtra.AlbumGrid(it > 0, grouped = false, everyCardShowsArtistLine = true) },
         deliverImmediately = deliverImmediately,
         windowFailure = windowFailure,
     ) {
@@ -279,5 +279,5 @@ internal class FakeComposerList :
     FakeList<BridgeComposerSummary>(
         emptyList(),
         idOf = { it.personId },
-        wrap = { BridgeListRows.Composers(it) },
+        wrap = { BridgeAlbumsListRows.Composers(it) },
     )

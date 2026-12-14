@@ -16,7 +16,7 @@ import Testing
 private final class AlbumListProbe: @unchecked Sendable {
     private let shown = Recorded<ClosedRange<Int>?>(nil)
     private let views = Feed<ListViewDelivery<BridgeAlbumAppearance>>()
-    private let counts = Feed<BridgeListCount>()
+    private let counts = Feed<LibraryListCount>()
 
     var queries: BridgeListQueries<BridgeAlbumAppearance> {
         BridgeListQueries(
@@ -49,7 +49,9 @@ private final class AlbumListProbe: @unchecked Sendable {
             )
         }
         views.emit(ListViewDelivery(start: 0, rows: appearances))
-        counts.emit(BridgeListCount(rows: total, items: total, extra: .none))
+        counts.emit(
+            LibraryListCount(rows: total, items: total, extra: .library(.none))
+        )
     }
 
     var isSubscribed: Bool { shown.value != nil }

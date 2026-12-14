@@ -14,13 +14,6 @@ pub type ListViewHandle = view::ListViewHandle<ListRows>;
 /// The rows of a list's window or page, by the list they belong to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListRows {
-    /// The album grid's rows, and an artist's page's albums, each an album
-    /// appearance.
-    Albums(Vec<crate::types::BridgeAlbumAppearance>),
-    /// The artist list's rows.
-    Artists(Vec<crate::types::BridgeArtistSummary>),
-    /// The composer list's rows.
-    Composers(Vec<crate::types::BridgeComposerSummary>),
     /// The download queue's entries, each with its release.
     Downloads(Vec<crate::types::BridgeDownloadOp>),
     /// The tracks after the playing one, as the queue shows them.
@@ -29,8 +22,6 @@ pub enum ListRows {
     Storage(Vec<crate::types::BridgeStorageRow>),
     /// The phones' Releases page's rows.
     PhoneReleases(Vec<crate::types::BridgePhoneReleaseRow>),
-    /// An album's tracks as a media browser lists them: its main release's.
-    AlbumTracks(Vec<crate::types::BridgeListedTrack>),
     /// The albums a library search lists, in title order.
     SearchAlbums(Vec<bae_views::album_detail::AlbumSearchResult>),
     /// History's plays, newest first.
@@ -56,14 +47,6 @@ pub struct ListCount {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListCountExtra {
     None,
-    /// Whether the library holds at least one track, so the album grid's
-    /// Shuffle has something to play, whether the grid groups its rows by
-    /// artist, and whether every card shows an artist line.
-    AlbumGrid {
-        can_shuffle: bool,
-        grouped: bool,
-        every_card_shows_artist_line: bool,
-    },
     /// The Storage Manager's total size of its releases' files, and whether
     /// a search narrows the list.
     Storage {
@@ -127,7 +110,3 @@ pub fn resolve_history_count(count: bae_views::history::HistoryCount) -> ListCou
         extra: ListCountExtra::History { members: count.members, shown: count.shown },
     }
 }
-
-#[cfg(test)]
-#[path = "lists/view_tests.rs"]
-mod view_tests;

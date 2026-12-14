@@ -1,4 +1,5 @@
 use crate::AppServices;
+use bae_bridge_albums::{AlbumsServices, BridgeAlbums};
 use bae_bridge_people::{BridgePeople, PeopleServices};
 use bae_playback::QueueEntryId;
 use std::sync::PoisonError;
@@ -9,17 +10,15 @@ use crate::types::BridgeDiscogsSaveOutcome;
 #[cfg(desktop)]
 use crate::types::BridgeServerStatus;
 use crate::types::{
-    BridgeAlbum, BridgeList, BridgePagedList, BridgeReleaseSummary, BridgeRepeatMode,
-    BridgeSaveSyncConfig, BridgeSortCriterion, BridgeStorageFilter, BridgeStoreKeyState,
-    BridgeTrack, BridgeTrackGroup, BridgeUploadReleasesOutcome,
+    BridgeList, BridgePagedList, BridgeReleaseSummary, BridgeRepeatMode, BridgeSaveSyncConfig,
+    BridgeStorageFilter, BridgeStoreKeyState, BridgeUploadReleasesOutcome,
 };
-#[cfg(desktop)]
-use bae_bridge_shared::BridgeCoverSelection;
 use bae_bridge_shared::{BridgeError, BridgeGallerySource, BridgePreviewTarget};
 
 #[derive(uniffi::Object)]
 pub struct AppHandle {
     services: AppServices,
+    albums: std::sync::Arc<AlbumsServices>,
     people: std::sync::Arc<PeopleServices>,
     /// The open library the interfaces read.
     library: bae_app_base::OpenLibrary,
@@ -288,6 +287,7 @@ impl AppHandle {
         let library = root::open_library(&root).clone();
         Self {
             services: AppServices::new(library.clone()),
+            albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),
             people: std::sync::Arc::new(PeopleServices::new(library.clone())),
             library,
             root,
@@ -363,6 +363,11 @@ impl Drop for AppHandle {
 
 #[uniffi::export]
 impl AppHandle {
+    /// The open library's album grid, browse lists, album pages and release details.
+    pub fn albums(&self) -> std::sync::Arc<BridgeAlbums> {
+        self.albums.bridge_handle(self.runtime.clone())
+    }
+
     /// The open library's people pages and artist pickers.
     pub fn people(&self) -> std::sync::Arc<BridgePeople> {
         self.people.bridge_handle(self.runtime.clone())

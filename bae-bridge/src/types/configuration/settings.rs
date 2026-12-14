@@ -1,20 +1,6 @@
 use super::super::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSortField {
-    Title,
-    Artist,
-    Year,
-    DateAdded,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSortCriterion {
-    pub field: BridgeSortField,
-    pub direction: BridgeSortDirection,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSaveBitDepth {
     SameAsSource,
     Bits16,

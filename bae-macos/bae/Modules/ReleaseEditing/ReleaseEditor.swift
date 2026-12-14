@@ -124,10 +124,11 @@ public final class ReleaseEditor: Observable {
     ) {
         self.init(
             changeCover: {
-                try await handle.changeCover(
-                    releaseId: $0,
-                    selection: $1
-                )
+                try await handle.albums()
+                    .changeCover(
+                        releaseId: $0,
+                        selection: $1
+                    )
             },
             moveReleasesToCloud: {
                 try await handle.uploadReleases(releaseIds: $0)
@@ -138,7 +139,9 @@ public final class ReleaseEditor: Observable {
                     folder: $1.pathBytes
                 )
             },
-            deleteRelease: { try await handle.deleteRelease(releaseId: $0) },
+            deleteRelease: {
+                try await handle.albums().deleteRelease(releaseId: $0)
+            },
             openReleaseEdit: {
                 try await Self.openEdit(
                     handle,
@@ -147,7 +150,8 @@ public final class ReleaseEditor: Observable {
                 )
             },
             readReleaseDocument: {
-                try await handle.readReleaseDocument(releaseId: $0, fileId: $1)
+                try await handle.albums()
+                    .readReleaseDocument(releaseId: $0, fileId: $1)
             },
             refreshCandidateCovers: {
                 try await handle.refreshCandidateCovers(candidateKey: $0)
@@ -156,7 +160,7 @@ public final class ReleaseEditor: Observable {
                 try await handle.refreshReleaseCovers(releaseId: $0)
             },
             releaseGallery: {
-                KeyedDetailQuery(handle.subscribeReleaseGallery())
+                KeyedDetailQuery(handle.albums().subscribeReleaseGallery())
             },
             catalogApply: { handle.catalogApply() },
             albumSearch: Self.albumSearch(handle)

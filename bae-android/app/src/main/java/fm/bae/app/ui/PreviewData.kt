@@ -22,11 +22,11 @@ import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.BridgeProfile
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeQueuedRelease
-import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeSidePausePrompt
-import uniffi.bae_bridge.BridgeTrack
-import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge_albums.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeReleasePlayability
+import uniffi.bae_bridge_albums.BridgeTrack
+import uniffi.bae_bridge_albums.BridgeTrackGroup
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeDurationClock

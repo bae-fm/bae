@@ -19,7 +19,7 @@ import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.distinctUntilChanged
-import uniffi.bae_bridge.BridgeArtistSortCriterion
+import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
 
 @Composable
 internal fun rememberArtistPage(

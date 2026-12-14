@@ -575,7 +575,7 @@ extension ImportListSlot {
                 queries: handle.queries(slot.asked),
                 onError: { _ in }
             )
-            list.preloadRows(rows: items, extra: extra)
+            list.preloadRows(rows: items, extra: .library(extra))
             slot.current = ShownImportList(
                 handle: handle,
                 list: list,

@@ -31,29 +31,28 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.AlbumHeadSubscription
-import uniffi.bae_bridge.AlbumReleaseChoicesSubscription
-import uniffi.bae_bridge.AlbumReleaseSubscription
-import uniffi.bae_bridge.AlbumTrackListSubscription
-import uniffi.bae_bridge.BridgeAlbumDetailRequest
-import uniffi.bae_bridge.BridgeAlbumHead
-import uniffi.bae_bridge.BridgeAlbumHeadSnapshot
-import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge.BridgeAlbumReleaseChoicesSnapshot
-import uniffi.bae_bridge.BridgeAlbumReleaseSnapshot
-import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge.BridgeAlbumTrackListSnapshot
-import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseDetails
-import uniffi.bae_bridge.BridgeReleaseDetailsSnapshot
-import uniffi.bae_bridge.BridgeReleaseStorageBand
-import uniffi.bae_bridge.BridgeReleaseStorageBandSnapshot
-import uniffi.bae_bridge.BridgeTrackCredits
-import uniffi.bae_bridge.BridgeTrackCreditsSnapshot
-import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.ReleaseDetailsSubscription
-import uniffi.bae_bridge.ReleaseStorageBandSubscription
-import uniffi.bae_bridge.TrackCreditsSubscription
+import uniffi.bae_bridge_albums.AlbumHeadSubscription
+import uniffi.bae_bridge_albums.AlbumReleaseChoicesSubscription
+import uniffi.bae_bridge_albums.AlbumReleaseSubscription
+import uniffi.bae_bridge_albums.AlbumTrackListSubscription
+import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
+import uniffi.bae_bridge_albums.BridgeAlbumHead
+import uniffi.bae_bridge_albums.BridgeAlbumHeadSnapshot
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoicesSnapshot
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseSnapshot
+import uniffi.bae_bridge_albums.BridgeAlbumTrackList
+import uniffi.bae_bridge_albums.BridgeAlbumTrackListSnapshot
+import uniffi.bae_bridge_albums.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeReleaseDetails
+import uniffi.bae_bridge_albums.BridgeReleaseDetailsSnapshot
+import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
+import uniffi.bae_bridge_albums.BridgeReleaseStorageBandSnapshot
+import uniffi.bae_bridge_albums.BridgeTrackCredits
+import uniffi.bae_bridge_albums.BridgeTrackCreditsSnapshot
+import uniffi.bae_bridge_albums.ReleaseDetailsSubscription
+import uniffi.bae_bridge_albums.ReleaseStorageBandSubscription
+import uniffi.bae_bridge_albums.TrackCreditsSubscription
 import uniffi.bae_bridge_people.BridgePersonEditText
 import uniffi.bae_bridge_people.BridgePersonEditTextRequest
 import uniffi.bae_bridge_people.BridgePersonEditTextSnapshot
@@ -80,6 +79,7 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_albums.NoHandle as AlbumsNoHandle
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
 import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
 
@@ -218,7 +218,7 @@ internal class FakeDetailRead<Id, Value>(
 
 internal class FakeAlbumHeadSubscription(
     val read: FakeDetailRead<String, BridgeAlbumHead>,
-) : AlbumHeadSubscription(NoHandle) {
+) : AlbumHeadSubscription(AlbumsNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeAlbumHeadSnapshot = read.next().let { (id, value) -> BridgeAlbumHeadSnapshot(id, value) }
@@ -230,7 +230,7 @@ internal class FakeAlbumHeadSubscription(
 
 internal class FakeAlbumReleaseChoicesSubscription(
     val read: FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>,
-) : AlbumReleaseChoicesSubscription(NoHandle) {
+) : AlbumReleaseChoicesSubscription(AlbumsNoHandle) {
     override fun setId(id: BridgeAlbumDetailRequest) = read.setId(id)
 
     override suspend fun next(): BridgeAlbumReleaseChoicesSnapshot =
@@ -243,7 +243,7 @@ internal class FakeAlbumReleaseChoicesSubscription(
 
 internal class FakeAlbumReleaseSubscription(
     val read: FakeDetailRead<BridgeAlbumDetailRequest, BridgeRelease>,
-) : AlbumReleaseSubscription(NoHandle) {
+) : AlbumReleaseSubscription(AlbumsNoHandle) {
     override fun setId(id: BridgeAlbumDetailRequest) = read.setId(id)
 
     override suspend fun next(): BridgeAlbumReleaseSnapshot = read.next().let { (id, value) -> BridgeAlbumReleaseSnapshot(id, value) }
@@ -255,7 +255,7 @@ internal class FakeAlbumReleaseSubscription(
 
 internal class FakeAlbumTrackListSubscription(
     val read: FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumTrackList>,
-) : AlbumTrackListSubscription(NoHandle) {
+) : AlbumTrackListSubscription(AlbumsNoHandle) {
     override fun setId(id: BridgeAlbumDetailRequest) = read.setId(id)
 
     override suspend fun next(): BridgeAlbumTrackListSnapshot = read.next().let { (id, value) -> BridgeAlbumTrackListSnapshot(id, value) }
@@ -291,7 +291,7 @@ internal class FakePersonEditTextSubscription(
 
 internal class FakeReleaseDetailsSubscription(
     val read: FakeDetailRead<String, BridgeReleaseDetails>,
-) : ReleaseDetailsSubscription(NoHandle) {
+) : ReleaseDetailsSubscription(AlbumsNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeReleaseDetailsSnapshot = read.next().let { (id, value) -> BridgeReleaseDetailsSnapshot(id, value) }
@@ -303,7 +303,7 @@ internal class FakeReleaseDetailsSubscription(
 
 internal class FakeReleaseStorageBandSubscription(
     val read: FakeDetailRead<String, BridgeReleaseStorageBand>,
-) : ReleaseStorageBandSubscription(NoHandle) {
+) : ReleaseStorageBandSubscription(AlbumsNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeReleaseStorageBandSnapshot =
@@ -316,7 +316,7 @@ internal class FakeReleaseStorageBandSubscription(
 
 internal class FakeTrackCreditsSubscription(
     val read: FakeDetailRead<String, BridgeTrackCredits>,
-) : TrackCreditsSubscription(NoHandle) {
+) : TrackCreditsSubscription(AlbumsNoHandle) {
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeTrackCreditsSnapshot = read.next().let { (id, value) -> BridgeTrackCreditsSnapshot(id, value) }

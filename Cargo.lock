@@ -914,6 +914,7 @@ dependencies = [
  "bae-app-base",
  "bae-app-desktop",
  "bae-app-dir",
+ "bae-bridge-albums",
  "bae-bridge-people",
  "bae-bridge-playlists",
  "bae-bridge-search",
@@ -944,7 +945,6 @@ dependencies = [
  "keyring-core",
  "libsqlite3-sys",
  "rusqlite",
- "serde",
  "serde_json",
  "thiserror 2.0.21",
  "time",
@@ -958,6 +958,33 @@ dependencies = [
  "uniffi",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "bae-bridge-albums"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-bridge-shared",
+ "bae-catalogs",
+ "bae-diagnostics",
+ "bae-desktop-cfg",
+ "bae-fragments-build",
+ "bae-members",
+ "bae-mirror",
+ "bae-playback",
+ "bae-records",
+ "bae-store",
+ "bae-transfers",
+ "bae-types",
+ "bae-util",
+ "bae-views",
+ "coven",
+ "serde",
+ "serde_json",
+ "time",
+ "tokio",
+ "uniffi",
 ]
 
 [[package]]

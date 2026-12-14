@@ -59,6 +59,7 @@ crate_order = [
     "bae-mcp",
     "bae-app-desktop",
     "bae-bridge-shared",
+    "bae-bridge-albums",
     "bae-bridge-people",
     "bae-bridge-playlists",
     "bae-bridge-search",
@@ -75,6 +76,7 @@ capability_types = [
     "bae_playback::airplay_output::AirPlaySink",
     "bae_playback::airplay_output::AirPlayStreamControl",
     "bae_bridge::app_services::AppServices",
+    "bae_bridge_albums::app_services::AlbumsServices",
     "bae_bridge_people::app_services::PeopleServices",
     "bae_app_base::open_library::OpenLibrary",
     "bae_import::extraction::analyzer::ArtworkAnalyzer",
@@ -298,9 +300,9 @@ task_types = [
     "bae_bridge_shared::lists::view::ListView",
     "bae_bridge_shared::lists::values::LiveListPosition",
     "bae_bridge_shared::lists::values::LiveListWindow",
-    "bae_bridge::live_reads::album_selection::LiveAlbumSelection",
+    "bae_bridge_albums::live_reads::album_selection::LiveAlbumSelection",
     "bae_views::search::LiveLibrarySearch",
-    "bae_bridge::live_reads::LiveReleaseFiles",
+    "bae_bridge_albums::live_reads::LiveReleaseFiles",
     "bae_bridge::live_reads::LiveStorageSelection",
     "bae_bridge_shared::live_reads::detail_snapshot::LiveDetail",
     "bae_bridge::live_reads::import_candidate::LiveImportCandidate",
@@ -310,13 +312,13 @@ task_types = [
     "bae_store::live_results::LiveResults",
     "bae_bridge::screens::AddDeviceStatusSubscription",
     "bae_bridge::screens::AdminChangesSubscription",
-    "bae_bridge::screens::detail::AlbumHeadSubscription",
-    "bae_bridge::screens::detail::AlbumReleaseChoicesSubscription",
-    "bae_bridge::screens::detail::AlbumReleaseSubscription",
-    "bae_bridge::screens::detail::AlbumTrackListSubscription",
-    "bae_bridge::screens::AlbumPlaceSubscription",
-    "bae_bridge::screens::AlbumSectionsSubscription",
-    "bae_bridge::screens::browse::AlbumSelectionSubscription",
+    "bae_bridge_albums::screens::detail::AlbumHeadSubscription",
+    "bae_bridge_albums::screens::detail::AlbumReleaseChoicesSubscription",
+    "bae_bridge_albums::screens::detail::AlbumReleaseSubscription",
+    "bae_bridge_albums::screens::detail::AlbumTrackListSubscription",
+    "bae_bridge_albums::screens::AlbumPlaceSubscription",
+    "bae_bridge_albums::screens::AlbumSectionsSubscription",
+    "bae_bridge_albums::screens::browse::AlbumSelectionSubscription",
     "bae_bridge::screens::CandidateCardsSubscription",
     "bae_bridge::screens::CandidateSearchCardsSubscription",
     "bae_bridge::screens::CandidateSearchHeadSubscription",
@@ -368,6 +370,9 @@ task_types = [
     "bae_bridge_people::screens::CatalogArtistSearchSubscription",
     "bae_bridge_people::screens::CatalogPeopleSubscription",
     "bae_bridge_people::screens::PersonSectionsSubscription",
+    "bae_bridge_albums::screens::lists::AlbumsListCountSubscription",
+    "bae_bridge_albums::screens::lists::AlbumsListPageSubscription",
+    "bae_bridge_albums::screens::lists::AlbumsListViewSubscription",
     "bae_bridge_people::screens::lists::PeopleListCountSubscription",
     "bae_bridge_people::screens::lists::PeopleListPageSubscription",
     "bae_bridge_people::screens::lists::PeopleListViewSubscription",
@@ -386,8 +391,8 @@ task_types = [
     "bae_bridge::screens::RatingSystemsSubscription",
     "bae_bridge::screens::SessionUpNextSubscription",
     "bae_bridge::screens::UpNextSubscription",
-    "bae_bridge::screens::detail::ReleaseDetailsSubscription",
-    "bae_bridge::screens::detail::ReleaseStorageBandSubscription",
+    "bae_bridge_albums::screens::detail::ReleaseDetailsSubscription",
+    "bae_bridge_albums::screens::detail::ReleaseStorageBandSubscription",
     "bae_bridge::screens::release_edit::ReleaseEditAlbumArtistsSubscription",
     "bae_bridge::screens::release_edit::ReleaseEditFiledAlbumSubscription",
     "bae_bridge::screens::release_edit::ReleaseEditFilesSubscription",
@@ -395,8 +400,8 @@ task_types = [
     "bae_bridge::screens::release_edit::ReleaseEditHeadSubscription",
     "bae_bridge::screens::release_edit::ReleaseEditImagesSubscription",
     "bae_bridge::screens::release_edit::ReleaseEditTracksSubscription",
-    "bae_bridge::screens::files::ReleaseFilesSubscription",
-    "bae_bridge::screens::release_gallery::ReleaseGallerySubscription",
+    "bae_bridge_albums::screens::files::ReleaseFilesSubscription",
+    "bae_bridge_albums::screens::release_gallery::ReleaseGallerySubscription",
     "bae_bridge::screens::SaveChoiceSubscription",
     "bae_bridge::screens::SavePresetSubscription",
     "bae_bridge::screens::SavingSubscription",
@@ -417,7 +422,7 @@ task_types = [
     "bae_bridge::screens::SyncingSubscription",
     "bae_bridge::screens::UploadingLineSubscription",
     "bae_bridge::screens::SyncStatusSubscription",
-    "bae_bridge::screens::detail::TrackCreditsSubscription",
+    "bae_bridge_albums::screens::detail::TrackCreditsSubscription",
     "bae_bridge::screens::UnmeteredOnlySubscription",
     "bae_bridge::screens::UploadsPausedSubscription",
     "bae_bridge_people::screens::detail::WorkHeadSubscription",
@@ -605,6 +610,8 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
+# The app's interface to the open library's album services.
+"bae_bridge_albums::BridgeAlbums" = "bae_bridge_albums::app_services::AlbumsServices"
 # The app's interface to the open library's people services.
 "bae_bridge_people::BridgePeople" = "bae_bridge_people::app_services::PeopleServices"
 # The open library's search calls, reached through its app handle.
@@ -864,6 +871,7 @@ task_types = [
 # through the library manager it holds.
 "bae-bridge-shared/src/lists/reads.rs" = ["open_list_view"]
 "bae-bridge/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
+"bae-bridge-albums/src/app_services/list_reads.rs" = ["AlbumsServices::open_list_view"]
 "bae-bridge-people/src/app_services/list_reads.rs" = ["PeopleServices::open_list_view"]
 # Builds an answer watch with the state its pulls keep of its two inputs, the
 # asked read with the request it last asked, and what the pulls have heard of
@@ -927,6 +935,7 @@ task_types = [
 # parts it holds that nothing else shares; a static holds what the process
 # shares. Each row is the owner's own construction.
 "bae-bridge/src/app_services.rs" = ["AppServices::new"]
+"bae-bridge-albums/src/app_services.rs" = ["AlbumsServices::new"]
 "bae-bridge-people/src/app_services.rs" = ["PeopleServices::new"]
 "bae-audio/src/encode.rs" = [
     "StreamingEncoder::new",

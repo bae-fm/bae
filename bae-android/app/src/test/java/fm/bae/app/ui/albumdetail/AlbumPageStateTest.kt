@@ -9,11 +9,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAlbumDetailRequest
-import uniffi.bae_bridge.BridgeAlbumHead
-import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
+import uniffi.bae_bridge_albums.BridgeAlbumHead
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge_albums.BridgeAlbumTrackList
+import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 

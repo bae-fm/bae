@@ -9,16 +9,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
-import uniffi.bae_bridge.BridgeComposerSortCriterion
-import uniffi.bae_bridge.BridgeComposerSortField
-import uniffi.bae_bridge.BridgeSortCriterion
-import uniffi.bae_bridge.BridgeSortField
+import uniffi.bae_bridge_albums.BridgeComposerSortCriterion
+import uniffi.bae_bridge_albums.BridgeComposerSortField
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeSortDirection
+import uniffi.bae_bridge_shared.BridgeSortField
 import java.util.LinkedHashMap
 
 private const val TAG = "bae.LibraryBrowseTree"
@@ -191,13 +191,13 @@ class LibraryBrowseTree<Owner : Any>(
             }
 
             is BrowseId.Album -> {
-                reportingFailure(onQueryError) { handle.readAlbumItem(id.albumId) }?.let {
+                reportingFailure(onQueryError) { handle.albumsArea.readAlbumItem(id.albumId) }?.let {
                     nodes.album(it.id, it.title, it.cover)
                 }
             }
 
             is BrowseId.Composer -> {
-                reportingFailure(onQueryError) { handle.readComposerItem(id.personId) }?.let(nodes::composer)
+                reportingFailure(onQueryError) { handle.albumsArea.readComposerItem(id.personId) }?.let(nodes::composer)
             }
 
             is BrowseId.Work -> {
@@ -205,7 +205,7 @@ class LibraryBrowseTree<Owner : Any>(
             }
 
             is BrowseId.Track -> {
-                reportingFailure(onQueryError) { handle.readReleaseTrack(id.releaseId, id.trackId) }
+                reportingFailure(onQueryError) { handle.albumsArea.readReleaseTrack(id.releaseId, id.trackId) }
                     ?.let(nodes::browseTrack)
             }
         }

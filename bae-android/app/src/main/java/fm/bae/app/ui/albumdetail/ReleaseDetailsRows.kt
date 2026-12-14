@@ -26,9 +26,9 @@ import fm.bae.app.ui.credits.titleRes
 import fm.bae.app.ui.credits.trackRunsText
 import fm.bae.app.ui.credits.workTitle
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCreditsSection
-import uniffi.bae_bridge.BridgeDetailsCredit
-import uniffi.bae_bridge.BridgeDetailsWork
+import uniffi.bae_bridge_albums.BridgeCreditsSection
+import uniffi.bae_bridge_albums.BridgeDetailsCredit
+import uniffi.bae_bridge_albums.BridgeDetailsWork
 
 // The credit rows of the release's details on the album page: each row core gives, as the board draws it.
 

@@ -19,7 +19,7 @@ final class MutableImportList: @unchecked Sendable {
     private let lock = NSLock()
     private var items: [BridgeImportListItem]
     private var views: [View] = []
-    private var counts: [ImportFeed<BridgeListCount>] = []
+    private var counts: [ImportFeed<LibraryListCount>] = []
     private let answered =
         Recorded<(shown: ClosedRange<Int>, start: Int)?>(nil)
 
@@ -70,14 +70,20 @@ final class MutableImportList: @unchecked Sendable {
         }
     }
 
-    private var count: BridgeListCount {
+    private var count: LibraryListCount {
         let rows = UInt64(lock.withLock { items.count })
-        return BridgeListCount(
+        return LibraryListCount(
             rows: rows,
             items: rows,
-            extra: .import(
-                narrowed: nil,
-                tabs: BridgeTriageTabCounts(pending: 0, done: 0, skipped: 0)
+            extra: .library(
+                .import(
+                    narrowed: nil,
+                    tabs: BridgeTriageTabCounts(
+                        pending: 0,
+                        done: 0,
+                        skipped: 0
+                    )
+                )
             )
         )
     }
@@ -135,7 +141,7 @@ final class MutableImportList: @unchecked Sendable {
                 )
             },
             count: { [self] in
-                let feed = ImportFeed<BridgeListCount>()
+                let feed = ImportFeed<LibraryListCount>()
                 lock.withLock { counts.append(feed) }
                 feed.emit(count)
                 return PulledValues(read: { try await feed.next() })

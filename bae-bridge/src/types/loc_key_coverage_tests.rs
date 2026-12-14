@@ -7,6 +7,7 @@
 //! left off an array shows up as an orphan catalog key.
 
 use super::*;
+use bae_bridge_albums::{bridge_release_playability_line, BridgeReleasePlayability};
 use bae_types::credit_role::part::{Instrument, Voice};
 use bae_types::credit_role::{CreditRoleKind, QualifierKind};
 

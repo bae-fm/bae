@@ -1,7 +1,7 @@
 use bae_bridge_shared::*;
 pub(crate) use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumSearchResult, BridgeArtistSummary,
-    BridgeComposerSummary, BridgeListedTrack, BridgeReleaseName, BridgeTrackRating,
+    BridgeComposerSummary, BridgeListedTrack, BridgeReleaseName, BridgeReleaseStorageAction,
     BridgeWorkSummary,
 };
 use url::Url;
@@ -26,7 +26,6 @@ uniffi::use_remote_type!(bae_bridge_shared::Url);
 mod admin_change;
 #[cfg(feature = "cast")]
 mod airplay_code;
-mod album_page;
 mod configuration;
 #[cfg(desktop)]
 mod conversion;
@@ -48,8 +47,6 @@ mod picture;
 mod picture_tiles;
 mod playback_values;
 mod pressing;
-mod release_details;
-mod release_playability;
 mod seek_bar;
 mod storage;
 #[cfg(desktop)]
@@ -59,7 +56,6 @@ mod sync_activity;
 pub use admin_change::*;
 #[cfg(feature = "cast")]
 pub use airplay_code::*;
-pub use album_page::*;
 pub use configuration::*;
 #[cfg(desktop)]
 pub use cover::*;
@@ -79,8 +75,6 @@ pub use picture::*;
 pub use picture_tiles::*;
 pub use playback_values::*;
 pub use pressing::*;
-pub use release_details::*;
-pub use release_playability::*;
 pub use seek_bar::*;
 pub use storage::*;
 #[cfg(desktop)]

@@ -8,8 +8,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCoveredTracks
-import uniffi.bae_bridge.BridgeTrackRun
+import uniffi.bae_bridge_albums.BridgeCoveredTracks
+import uniffi.bae_bridge_albums.BridgeTrackRun
 
 /** The words for the tracks a Details row covers. */
 @RunWith(BaeRobolectricTestRunner::class)

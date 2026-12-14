@@ -168,58 +168,6 @@ impl AppServices {
         self.library.manager().follow_preferences(part)
     }
 
-    /// The artist sections of the album grid grouped by artist under `sort`:
-    /// every artist's heading and where its albums start, the first value at
-    /// once, then a new value after each write that changes the albums or
-    /// artists the query reads.
-    pub fn subscribe_album_sections(
-        &self,
-        sort: &[crate::types::BridgeSortCriterion],
-    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgeLibraryBrowseSection>> {
-        self.library.manager().values_until_closed(
-            crate::reads::album_grid::subscribe_album_sections(self.library.store(), sort),
-        )
-    }
-
-    /// Where the album `album_id`'s card is in the grid under `sort`: its
-    /// card in the group of the artist `section` when that group holds one,
-    /// else its first card. The first value comes at once, then one after
-    /// each write that moves the card.
-    pub fn subscribe_album_place(
-        &self,
-        sort: &[crate::types::BridgeSortCriterion],
-        album_id: &str,
-        group_by_artist: bool,
-        section: Option<&str>,
-    ) -> bae_store::live_query::LiveValues<Option<crate::types::BridgeAlbumPlace>> {
-        self.library.manager().values_until_closed(crate::reads::album_grid::subscribe_album_place(
-            self.library.store(),
-            sort,
-            album_id,
-            group_by_artist,
-            section,
-        ))
-    }
-
-    /// Which of the albums the grid has selected are gone from the library,
-    /// as one live query whose ids move in place as the selection changes; it
-    /// starts with none.
-    pub fn subscribe_album_selection(&self) -> crate::live_reads::LiveAlbumSelection {
-        let manager = self.library.manager();
-        crate::live_reads::LiveAlbumSelection::new(
-            manager.until_closed(crate::reads::album_grid::subscribe_album_selection(
-                self.library.store(),
-                std::collections::BTreeSet::new(),
-            )),
-            |read, gone| {
-                Some(crate::live_reads::AlbumSelectionSnapshot {
-                    requested: read.request.clone(),
-                    gone,
-                })
-            },
-        )
-    }
-
     pub fn subscribe_playback_progress(&self) -> bae_playback::PlaybackProgressFeed {
         self.library.playback().subscribe_progress()
     }
@@ -319,70 +267,6 @@ impl AppServices {
         self.library.records().set_sort_language(tag).await
     }
 
-    /// The albums of the grid's cards from the card `from` to the card `to`,
-    /// both included, each album once, in the grid's order under `sort` and
-    /// `group_by_artist`.
-    pub async fn album_ids_between(
-        &self,
-        sort: &[crate::types::BridgeSortCriterion],
-        group_by_artist: bool,
-        from: crate::reads::album_grid::AlbumCard<'_>,
-        to: crate::reads::album_grid::AlbumCard<'_>,
-    ) -> Result<Vec<String>, bae_store::DbError> {
-        crate::reads::album_grid::album_ids_between(
-            self.library.store(),
-            sort,
-            group_by_artist,
-            from,
-            to,
-        )
-        .await
-    }
-    /// The primary release of each album of `album_ids` the grid lists, each
-    /// album once, in the grid's order under `sort` and `group_by_artist`.
-    pub async fn release_ids_in_browse_order(
-        &self,
-        sort: &[crate::types::BridgeSortCriterion],
-        album_ids: Vec<String>,
-        group_by_artist: bool,
-    ) -> Result<Vec<String>, bae_store::DbError> {
-        let rows = crate::reads::album_grid::album_tracks_in_browse_order(
-            self.library.store(),
-            sort,
-            album_ids,
-            group_by_artist,
-        )
-        .await?;
-        let mut releases: Vec<String> = rows.into_iter().map(|row| row.release_id).collect();
-        releases.dedup();
-        Ok(releases)
-    }
-    /// The album `album_id` as a media browser's item shows it; `None` when
-    /// the album grid doesn't list it.
-    pub async fn find_album_item(
-        &self,
-        album_id: &str,
-    ) -> Result<Option<crate::types::BridgeAlbum>, bae_store::DbError> {
-        crate::reads::album_grid::find_album_item(self.library.store(), album_id).await
-    }
-    /// The track `track_id` of the release `release_id` as a media browser's
-    /// item shows it; `None` when the release has no such track.
-    pub async fn find_release_track(
-        &self,
-        release_id: &str,
-        track_id: &str,
-    ) -> Result<Option<crate::types::BridgeListedTrack>, bae_store::DbError> {
-        crate::reads::browse_tracks::find_release_track(self.library.store(), release_id, track_id)
-            .await
-    }
-    /// The composer `person_id` as a media browser's item shows it; `None`
-    /// when the composer list doesn't show it.
-    pub async fn find_composer_item(
-        &self,
-        person_id: &str,
-    ) -> Result<Option<crate::types::BridgeComposerSummary>, bae_store::DbError> {
-        crate::reads::composer_list::find_composer_item(self.library.store(), person_id).await
-    }
     /// A library image's bytes, a cover's copy picked by `pixels`, the
     /// longer edge of the slot that draws it.
     pub async fn read_image_bytes(
@@ -394,10 +278,7 @@ impl AppServices {
     }
 
     delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_app_base::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, read_release_document => read_release_document(release_id: &str, file_id: &str) -> Result<String, bae_app_base::LibraryError>);
 
-    delegate_async!(#[cfg(desktop)] manager, change_cover => change_cover(release_id: &str, selection: bae_app_base::CoverSelection) -> Result<(), bae_app_base::LibraryError>);
-    delegate_lib!(records, set_album_primary_release => set_album_primary_release(album_id: &str, primary_release_id: &str) -> ());
     delegate_async!(transfers, unpin_releases => unpin_releases(release_ids: &[String]) -> Result<(), bae_transfers::TransferError>);
     delegate_async!(manager, clear_cache => clear_cache() -> Result<(), bae_app_base::LibraryError>);
     delegate_async!(manager, set_cache_limit => set_cache_limit(limit: bae_records::CacheLimit) -> Result<(), bae_app_base::LibraryError>);
@@ -405,8 +286,6 @@ impl AppServices {
     delegate_values_of!(manager, subscribe_device_storage => subscribe_device_storage() -> bae_app_base::DeviceStorage);
     delegate_async!(transfers, upload_releases => upload_releases(release_ids: &[String]) -> Result<bae_transfers::UploadReleasesOutcome, bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] transfers, move_releases_to_this_device => move_releases_to_this_device(release_ids: Vec<String>, folder: &std::path::Path) -> Result<(), bae_transfers::TransferError>);
-    delegate_lib!(records, delete_release => delete_requested_release(release_id: &str) -> ());
-    delegate_lib!(records, delete_album => delete_requested_album(album_id: &str) -> ());
     delegate_async!(sync_status, use_access_key => use_access_key(access_key_id: String, secret_access_key: coven::SecretText, cancel: &tokio::sync::watch::Receiver<bool>) -> bae_sync_status::AccessKeyOutcome);
     /// Set S3 up as the library's storage, telling `steps` each step coven
     /// runs.
@@ -852,7 +731,6 @@ impl AppServices {
     }
 }
 
-mod detail_reads;
 #[cfg(desktop)]
 mod import;
 #[cfg(desktop)]
@@ -872,9 +750,6 @@ pub use track_lists::TrackChoice;
 mod queue_reads;
 #[cfg(desktop)]
 mod release_edit_reads;
-#[cfg(desktop)]
-mod release_files_reads;
-mod release_gallery_reads;
 mod release_queue_reads;
 #[cfg(desktop)]
 mod selection;

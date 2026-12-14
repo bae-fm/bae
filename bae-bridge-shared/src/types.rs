@@ -2,6 +2,7 @@
 //! apps.
 
 mod album;
+mod album_sort;
 mod bootstrap;
 mod configuration;
 #[cfg(desktop)]
@@ -33,8 +34,6 @@ mod play_outcome;
 mod playback_values;
 mod pressing;
 mod release_details;
-mod release_files;
-mod release_gallery;
 mod release_name;
 mod release_playability;
 mod storage;
@@ -44,6 +43,7 @@ mod web_address;
 mod work_summary;
 
 pub use album::*;
+pub use album_sort::*;
 pub use bootstrap::*;
 pub use configuration::*;
 pub use cover_image::*;
@@ -71,11 +71,15 @@ pub use play_outcome::*;
 pub use playback_values::*;
 pub use pressing::*;
 pub use release_details::*;
-pub use release_files::*;
-pub use release_gallery::*;
 pub use release_name::*;
 pub use release_playability::*;
 pub use storage::*;
 pub use storage_failure::*;
 pub use track_list::*;
 pub use web_address::*;
+
+mod release_storage_action;
+pub use release_storage_action::*;
+
+mod track_side;
+pub use track_side::*;

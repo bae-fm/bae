@@ -2,6 +2,7 @@ package fm.bae.app
 
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.AppHandleInterface
+import uniffi.bae_bridge_albums.BridgeAlbumsInterface
 import uniffi.bae_bridge_people.BridgePeopleInterface
 import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 
@@ -12,6 +13,7 @@ import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 interface OpenLibraryHandle :
     AppHandleInterface,
     AutoCloseable {
+    val albumsArea: BridgeAlbumsInterface get() = albums()
     val peopleArea: BridgePeopleInterface get() = people()
     val playlistsArea: BridgePlaylistsInterface get() = playlists()
 }

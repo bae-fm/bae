@@ -49,6 +49,7 @@ PACKAGES = {
     "bae-audio-http": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-avalonia": ["any", "bazel", "cs", "csproj", "editorconfig", "py", "sh"],
     "bae-bridge": ["any", "bazel", "cargo", "py", "rs", "sh", "toml"],
+    "bae-bridge-albums": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-people": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-playlists": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge-search": ["any", "bazel", "cargo", "rs", "toml"],

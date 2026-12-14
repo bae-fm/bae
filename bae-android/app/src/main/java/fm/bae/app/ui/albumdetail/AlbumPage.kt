@@ -2,14 +2,14 @@ package fm.bae.app.ui.albumdetail
 
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.Shown
-import uniffi.bae_bridge.BridgeAlbumDetailRequest
-import uniffi.bae_bridge.BridgeAlbumHead
-import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseChoice
-import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
+import uniffi.bae_bridge_albums.BridgeAlbumHead
+import uniffi.bae_bridge_albums.BridgeAlbumRating
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge_albums.BridgeAlbumTrackList
+import uniffi.bae_bridge_albums.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeReleaseChoice
+import uniffi.bae_bridge_albums.BridgeTrackGroup
 import uniffi.bae_bridge_shared.BridgeAlbum
 
 /**

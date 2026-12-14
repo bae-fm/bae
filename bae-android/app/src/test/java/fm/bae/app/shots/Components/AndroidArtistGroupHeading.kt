@@ -8,7 +8,7 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.library.AndroidArtistGroupHeading
 import org.junit.Test
-import uniffi.bae_bridge.BridgeLibraryBrowseSection
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 
 /** The component shots of `AndroidArtistGroupHeading`, one for each row of its preview. */
 class AndroidArtistGroupHeadingShots : BaeBoardShot() {

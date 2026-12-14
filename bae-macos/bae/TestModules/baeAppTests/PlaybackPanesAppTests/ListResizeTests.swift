@@ -101,7 +101,7 @@ struct ListResizeTests {
                 .fixed(
                     plays,
                     answers: UnansweredCount(),
-                    extra: .history(members: [], shown: .everyone)
+                    extra: .library(.history(members: [], shown: .everyone))
                 )
             }),
             onError: { Issue.record("History failed: \($0)") }

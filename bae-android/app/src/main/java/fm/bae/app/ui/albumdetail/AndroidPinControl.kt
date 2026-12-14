@@ -31,7 +31,7 @@ import fm.bae.app.ui.downloads.PinQueuedText
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
-import uniffi.bae_bridge.BridgeReleaseDownloadStatus
+import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
 
 /**
  * The shown release's download control; nothing when core offers none for the

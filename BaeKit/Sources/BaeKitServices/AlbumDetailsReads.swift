@@ -28,9 +28,11 @@ public final class AlbumDetailsReads: Sendable, Observable {
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
             releaseDetails: {
-                DetailQuery(handle.subscribeReleaseDetails())
+                DetailQuery(handle.albums().subscribeReleaseDetails())
             },
-            trackCredits: { DetailQuery(handle.subscribeTrackCredits()) }
+            trackCredits: {
+                DetailQuery(handle.albums().subscribeTrackCredits())
+            }
         )
     }
 }

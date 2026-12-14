@@ -37,12 +37,48 @@ public struct ListViewQuery<Row: Sendable>: Sendable {
     }
 }
 
+/// A count and the values its bridge component delivers beside it.
+public struct LibraryListCount: Sendable, Equatable {
+    public enum Extra: Sendable, Equatable {
+        case library(BridgeListCountExtra)
+        case albums(BridgeAlbumsListCountExtra)
+    }
+
+    public let rows: UInt64
+    public let items: UInt64
+    private let extras: Extra
+
+    public init(rows: UInt64, items: UInt64, extra: Extra) {
+        self.rows = rows
+        self.items = items
+        self.extras = extra
+    }
+
+    init(_ count: BridgeListCount) {
+        self.init(
+            rows: count.rows,
+            items: count.items,
+            extra: .library(count.extra)
+        )
+    }
+
+    public var extra: BridgeListCountExtra {
+        guard case .library(let extra) = extras else { return .none }
+        return extra
+    }
+
+    public var albumExtra: BridgeAlbumsListCountExtra? {
+        guard case .albums(let extra) = extras else { return nil }
+        return extra
+    }
+}
+
 /// The reads every list has: its view, opened with the rows on screen, and
 /// its row count, each a live read.
 public struct BridgeListQueries<Row: Sendable>: Sendable {
     public let view:
         @Sendable (_ first: UInt64, _ last: UInt64) throws -> ListViewQuery<Row>
-    public let count: @Sendable () throws -> PulledValues<BridgeListCount>
+    public let count: @Sendable () throws -> PulledValues<LibraryListCount>
     /// The album grid grouped by artist: each artist's heading with where its
     /// albums start. Other lists have none.
     public let sections:
@@ -51,7 +87,7 @@ public struct BridgeListQueries<Row: Sendable>: Sendable {
     public init(
         view:
             @escaping @Sendable (UInt64, UInt64) throws -> ListViewQuery<Row>,
-        count: @escaping @Sendable () throws -> PulledValues<BridgeListCount>,
+        count: @escaping @Sendable () throws -> PulledValues<LibraryListCount>,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
         )? = nil
@@ -123,7 +159,11 @@ extension BridgeListQueries {
             setVisible: { $0.setVisible(first: $1, last: $2) },
             start: { $0.start },
             rows: { rows($0.rows) },
-            count: { PulledValues(try calls.subscribeListCount()) },
+            count: {
+                PulledValues(try calls.subscribeListCount()) {
+                    LibraryListCount($0)
+                }
+            },
             sections: sections
         )
     }
@@ -133,7 +173,7 @@ extension BridgeListQueries {
         setVisible: @escaping @Sendable (View, UInt64, UInt64) -> Void,
         start: @escaping @Sendable (View.Value) -> UInt64,
         rows: @escaping @Sendable (View.Value) -> [Row],
-        count: @escaping @Sendable () throws -> PulledValues<BridgeListCount>,
+        count: @escaping @Sendable () throws -> PulledValues<LibraryListCount>,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
         )? = nil
@@ -214,13 +254,44 @@ extension BridgeListQueries {
             rows: { rows($0.rows) },
             count: {
                 PulledValues(try people.subscribeListCount(list: list)) {
-                    BridgeListCount(
+                    LibraryListCount(
                         rows: $0.rows,
                         items: $0.items,
-                        extra: .none
+                        extra: .library(.none)
                     )
                 }
             }
+        )
+    }
+}
+
+extension BridgeListQueries {
+    /// The window and count of an album or browse list.
+    public init(
+        albums: BridgeAlbums,
+        list: BridgeAlbumsList,
+        sections: (
+            @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
+        )? = nil,
+        rows: @escaping @Sendable (BridgeAlbumsListRows) -> [Row]
+    ) {
+        self.init(
+            subscribeView: {
+                albums.subscribeListView(list: list, first: $0, last: $1)
+            },
+            setVisible: { $0.setVisible(first: $1, last: $2) },
+            start: { $0.start },
+            rows: { rows($0.rows) },
+            count: {
+                PulledValues(albums.subscribeListCount(list: list)) {
+                    LibraryListCount(
+                        rows: $0.rows,
+                        items: $0.items,
+                        extra: .albums($0.extra)
+                    )
+                }
+            },
+            sections: sections
         )
     }
 }

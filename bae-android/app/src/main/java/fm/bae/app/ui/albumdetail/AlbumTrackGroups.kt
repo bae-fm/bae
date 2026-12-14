@@ -21,8 +21,8 @@ import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeTrack
-import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge_albums.BridgeTrack
+import uniffi.bae_bridge_albums.BridgeTrackGroup
 import uniffi.bae_bridge_shared.BridgeDurationUnits
 import uniffi.bae_bridge_shared.BridgeSideHeading
 

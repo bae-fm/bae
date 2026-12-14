@@ -227,16 +227,16 @@ import BaeKitStore
             _ rows: [Row],
             answers: UnansweredCount,
             sections: [BridgeLibraryBrowseSection] = [],
-            extra: BridgeListCountExtra = .none
+            extra: LibraryListCount.Extra = .library(.none)
         ) -> BridgeListQueries<Row> {
             let view = Self.fixedView(of: rows, answers: answers)
-            let count: @Sendable () -> PulledValues<BridgeListCount> = {
-                let value = BridgeListCount(
+            let count: @Sendable () -> PulledValues<LibraryListCount> = {
+                let value = LibraryListCount(
                     rows: UInt64(rows.count),
                     items: UInt64(rows.count),
                     extra: extra
                 )
-                return PulledValues<BridgeListCount>.fixed(value)
+                return PulledValues<LibraryListCount>.fixed(value)
             }
             var headings:
                 (@Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>)?
@@ -297,7 +297,11 @@ import BaeKitStore
                 )
             ) -> ImportListHandle {
                 let queries = BridgeListQueries<BridgeImportListItem>
-                    .fixed(items, answers: UnansweredCount(), extra: extra)
+                    .fixed(
+                        items,
+                        answers: UnansweredCount(),
+                        extra: .library(extra)
+                    )
                 return ImportListHandle(
                     queries: { _ in queries },
                     summary: {
@@ -401,10 +405,12 @@ import BaeKitStore
                     displayArtistLine: $0.artistLine
                 )
             }
-            let extra = BridgeListCountExtra.albumGrid(
-                canShuffle: true,
-                grouped: false,
-                everyCardShowsArtistLine: true
+            let extra = LibraryListCount.Extra.albums(
+                .albumGrid(
+                    canShuffle: true,
+                    grouped: false,
+                    everyCardShowsArtistLine: true
+                )
             )
             let list = AlbumList(
                 queries: .fixed(rows, answers: UnansweredCount(), extra: extra),

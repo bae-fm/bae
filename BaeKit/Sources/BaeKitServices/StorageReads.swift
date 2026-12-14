@@ -57,10 +57,10 @@ import BaeKit
                 },
                 storageFile: { DetailQuery(handle.subscribeStorageFile()) },
                 releaseStorageBand: {
-                    DetailQuery(handle.subscribeReleaseStorageBand())
+                    DetailQuery(handle.albums().subscribeReleaseStorageBand())
                 },
                 releaseFiles: {
-                    ReleaseFilesQuery(handle.subscribeReleaseFiles())
+                    ReleaseFilesQuery(handle.albums().subscribeReleaseFiles())
                 }
             )
         }
@@ -89,7 +89,7 @@ import BaeKit
         /// The read, through `handle`.
         public convenience init(handle: any AppHandleProtocol) {
             self.init(releaseStorageBand: {
-                DetailQuery(handle.subscribeReleaseStorageBand())
+                DetailQuery(handle.albums().subscribeReleaseStorageBand())
             })
         }
     }

@@ -1,6 +1,7 @@
 package fm.bae.app.playback
 
 import fm.bae.app.creditLineNamed
+import fm.bae.app.data.LibraryListCount
 import fm.bae.app.data.ListReads
 import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.data.ListViewRead
@@ -82,11 +83,11 @@ internal class UpcomingFeed {
                 val feed = Channel<BridgeListCount>(Channel.UNLIMITED)
                 counts.add(feed)
                 answerOrHold { sendCount(feed) }
-                object : PulledSubscription<BridgeListCount> {
-                    override suspend fun next(): BridgeListCount {
+                object : PulledSubscription<LibraryListCount> {
+                    override suspend fun next(): LibraryListCount {
                         val value = feed.receive()
                         failure?.let { throw it }
-                        return value
+                        return LibraryListCount.Library(value)
                     }
 
                     override suspend fun cancel() {}

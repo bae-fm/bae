@@ -6,9 +6,10 @@ import androidx.compose.runtime.setValue
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
+import uniffi.bae_bridge_albums.BridgeAlbumsListCount
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_shared.BridgeException
 
@@ -32,10 +33,27 @@ interface ListViewRead<Row> : PulledSubscription<ListViewDelivery<Row>> {
     )
 }
 
+/** The count a list delivers, with the fields its component reads beside the number of rows. */
+sealed interface LibraryListCount {
+    val rows: ULong
+
+    data class Library(
+        val count: BridgeListCount,
+    ) : LibraryListCount {
+        override val rows get() = count.rows
+    }
+
+    data class Albums(
+        val count: BridgeAlbumsListCount,
+    ) : LibraryListCount {
+        override val rows get() = count.rows
+    }
+}
+
 /** The reads of one list, the same for every list: its view, opened with the rows on screen, and its count. */
 class ListReads<Row>(
     val view: (first: Int, last: Int) -> ListViewRead<Row>,
-    val count: () -> PulledSubscription<BridgeListCount>,
+    val count: () -> PulledSubscription<LibraryListCount>,
     /** The album grid grouped by artist: each artist's heading with where its albums start. Other lists have none. */
     val sections: (() -> PulledSubscription<List<BridgeLibraryBrowseSection>>)? = null,
 )
@@ -63,7 +81,7 @@ class OpenList<Row>(
     private val onFailure: (BridgeException) -> Unit,
 ) {
     /** The count's latest answer. */
-    var count by mutableStateOf<LiveQueryState<BridgeListCount>>(LiveQueryState.Waiting)
+    var count by mutableStateOf<LiveQueryState<LibraryListCount>>(LiveQueryState.Waiting)
         private set
 
     /** The view's latest answer. It stays after [stop]. */
@@ -79,7 +97,7 @@ class OpenList<Row>(
 
     private var viewRead: ListViewRead<Row>? = null
     private var shown: IntRange? = null
-    private var countDeliveries: ScreenSubscription<BridgeListCount>? = null
+    private var countDeliveries: ScreenSubscription<LibraryListCount>? = null
     private var viewDeliveries: ScreenSubscription<ListViewDelivery<Row>>? = null
     private var stopped = false
 

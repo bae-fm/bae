@@ -95,10 +95,12 @@ extension ShotScene {
                 return .fixed(
                     boardOrder(albums, by: criteria),
                     answers: UnansweredCount(),
-                    extra: .albumGrid(
-                        canShuffle: true,
-                        grouped: false,
-                        everyCardShowsArtistLine: true
+                    extra: .albums(
+                        .albumGrid(
+                            canShuffle: true,
+                            grouped: false,
+                            everyCardShowsArtistLine: true
+                        )
                     )
                 )
             }
@@ -106,10 +108,12 @@ extension ShotScene {
                 boardOrder(grouped, by: criteria),
                 answers: UnansweredCount(),
                 sections: sections,
-                extra: .albumGrid(
-                    canShuffle: true,
-                    grouped: true,
-                    everyCardShowsArtistLine: false
+                extra: .albums(
+                    .albumGrid(
+                        canShuffle: true,
+                        grouped: true,
+                        everyCardShowsArtistLine: false
+                    )
                 )
             )
         }
@@ -208,7 +212,9 @@ extension ShotScene {
                         person == nil || $0.member.member == person
                     },
                     answers: UnansweredCount(),
-                    extra: boardHistoryMenu(historyPeople, person: person)
+                    extra: .library(
+                        boardHistoryMenu(historyPeople, person: person)
+                    )
                 )
             },
             playlistReads: PlaylistReads(

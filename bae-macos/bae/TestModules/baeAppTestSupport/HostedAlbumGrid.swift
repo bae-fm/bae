@@ -35,11 +35,13 @@ struct HostedAlbumGrid {
     /// What the grid's count carries: the flat grid's every card shows an
     /// artist line, and a grouped grid's cards show the lines its sections
     /// name.
-    private static func count(grouped: Bool) -> BridgeListCountExtra {
-        .albumGrid(
-            canShuffle: true,
-            grouped: grouped,
-            everyCardShowsArtistLine: !grouped
+    private static func count(grouped: Bool) -> LibraryListCount.Extra {
+        .albums(
+            .albumGrid(
+                canShuffle: true,
+                grouped: grouped,
+                everyCardShowsArtistLine: !grouped
+            )
         )
     }
 

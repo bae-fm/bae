@@ -7,7 +7,7 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AndroidPinControl
 import fm.bae.app.ui.appearance.ThemeSpace
 import org.junit.Test
-import uniffi.bae_bridge.BridgeReleaseDownloadStatus
+import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
 
 /** The component shots of `AndroidPinControl`, one for each row of its preview. */
 class AndroidPinControlShots : BaeBoardShot() {

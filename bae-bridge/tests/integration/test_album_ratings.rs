@@ -2,7 +2,7 @@
 //! track list's of each track, under each rating system.
 
 use bae_app_base::test_libraries::storage_library;
-use bae_bridge::{
+use bae_bridge_albums::{
     BridgeAlbumHead, BridgeAlbumRating, BridgeAlbumTrackList, BridgeHearter, BridgeRater,
 };
 use bae_bridge_shared::BridgeStars;
@@ -11,7 +11,7 @@ use bae_members::collections::{RatingTarget, Stars};
 use bae_util::test_ids::test_uuid;
 
 type TrackList = coven::ReconfigurableLiveQuery<
-    Option<bae_bridge::BridgeAlbumDetailRequest>,
+    Option<bae_bridge_albums::BridgeAlbumDetailRequest>,
     Option<BridgeAlbumTrackList>,
     bae_store::DbError,
 >;
@@ -21,17 +21,17 @@ type Head =
 
 /// The page's head of the album `album`.
 fn head_of(store: &bae_store::Store, album: &str) -> Head {
-    let head = bae_bridge::reads::album_head::subscribe_album_head(store);
+    let head = bae_bridge_albums::reads::album_head::subscribe_album_head(store);
     head.requests().set(Some(album.to_string())).unwrap();
     head
 }
 
 /// The page's track list of the album `album`.
 fn track_list_of(store: &bae_store::Store, album: &str) -> TrackList {
-    let tracks = bae_bridge::reads::album_track_list::subscribe_album_track_list(store);
+    let tracks = bae_bridge_albums::reads::album_track_list::subscribe_album_track_list(store);
     tracks
         .requests()
-        .set(Some(bae_bridge::BridgeAlbumDetailRequest::album(album.to_string())))
+        .set(Some(bae_bridge_albums::BridgeAlbumDetailRequest::album(album.to_string())))
         .unwrap();
     tracks
 }

@@ -22,12 +22,14 @@ struct NarrowedCountTests {
                 .fixed(
                     [],
                     answers: UnansweredCount(),
-                    extra: BridgeListCountExtra.import(
-                        narrowed: BridgeNarrowedCount(shown: 7, total: 84),
-                        tabs: BridgeTriageTabCounts(
-                            pending: 84,
-                            done: 0,
-                            skipped: 0
+                    extra: .library(
+                        .import(
+                            narrowed: BridgeNarrowedCount(shown: 7, total: 84),
+                            tabs: BridgeTriageTabCounts(
+                                pending: 84,
+                                done: 0,
+                                skipped: 0
+                            )
                         )
                     )
                 )

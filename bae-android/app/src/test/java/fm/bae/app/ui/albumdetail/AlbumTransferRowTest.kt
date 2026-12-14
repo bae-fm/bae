@@ -18,8 +18,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleasePlayability
+import uniffi.bae_bridge_albums.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeReleasePlayability
 import uniffi.bae_bridge_shared.BridgeOtherDevice
 
 /**

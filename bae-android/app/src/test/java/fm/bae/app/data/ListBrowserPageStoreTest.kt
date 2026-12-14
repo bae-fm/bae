@@ -22,15 +22,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgeListView
-import uniffi.bae_bridge.BridgeSortCriterion
-import uniffi.bae_bridge.BridgeSortField
+import uniffi.bae_bridge_albums.BridgeAlbumsListRows
+import uniffi.bae_bridge_albums.BridgeAlbumsListView
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeSortDirection
+import uniffi.bae_bridge_shared.BridgeSortField
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -196,9 +196,9 @@ class ListBrowserPageStoreTest {
         fixture.idle()
         val staleAlbum = BridgeFixtures.album(id = "stale")
         old.deliver(
-            BridgeListView(
+            BridgeAlbumsListView(
                 0uL,
-                BridgeListRows.Albums(listOf(BridgeAlbumAppearance(staleAlbum, false, staleAlbum.artistLine))),
+                BridgeAlbumsListRows.Albums(listOf(BridgeAlbumAppearance(staleAlbum, false, staleAlbum.artistLine))),
             ),
         )
         fixture.idle()

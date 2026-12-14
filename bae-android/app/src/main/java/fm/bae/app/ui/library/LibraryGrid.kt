@@ -32,7 +32,7 @@ import fm.bae.app.ui.PreviewTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgeLibraryBrowseSection
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 
 @Composable

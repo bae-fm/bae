@@ -32,7 +32,7 @@ extension ShotScene {
         let list = BridgeListQueries.fixed(
             [BridgeHistoryPlay](),
             answers: shot.answers,
-            extra: historyMenu(people, person: person)
+            extra: .library(historyMenu(people, person: person))
         )
         shot.library = Library(historyList: { _ in list })
         return shot.stage(IosHistory(back: Text("Albums")))

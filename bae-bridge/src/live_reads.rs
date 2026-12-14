@@ -3,18 +3,11 @@
 //! reads into the shape a screen shows, and moves to another id or window in
 //! place. The library closing ends every one.
 
-mod album_selection;
-mod detail;
 #[cfg(desktop)]
 mod import_candidate;
 #[cfg(desktop)]
-mod release_files;
-mod release_gallery;
-#[cfg(desktop)]
 mod storage_inspector;
 
-pub use album_selection::{AlbumSelectionSnapshot, LiveAlbumSelection};
-pub use detail::*;
 #[cfg(desktop)]
 pub use import_candidate::LiveImportCandidate;
 
@@ -55,9 +48,6 @@ pub type LiveImportCandidateFiledAlbum = LiveImportCandidatePart<bae_import::Dra
 #[cfg(desktop)]
 pub type LiveImportCandidateLeftOut = LiveImportCandidatePart<bae_import::LeftOutAudio>;
 #[cfg(desktop)]
-pub use release_files::*;
-pub use release_gallery::*;
-#[cfg(desktop)]
 pub use storage_inspector::*;
 
 use bae_app_base::LibraryManager;
@@ -96,21 +86,3 @@ pub type LiveFolderScans = LiveRead<bae_import::RaisedScanAlerts, bae_import::Fo
 #[cfg(desktop)]
 pub type LiveFolderImages =
     LiveRead<Option<bae_import::FolderImagesRequest>, bae_import::FolderImagesSnapshot>;
-
-/// A live read of one release's files in one order. The release and order
-/// change in place through
-/// [`LiveRead::set`]; `None` reads
-/// nothing.
-#[cfg(desktop)]
-pub type LiveReleaseFiles = LiveRead<
-    Option<bae_bridge_shared::BridgeReleaseFilesRequest>,
-    bae_bridge_shared::BridgeReleaseFilesSnapshot,
->;
-
-/// A live read of a release's gallery: the pictures of its files, its embedded
-/// pictures and its catalogs, each with the request it answers. The request
-/// changes in place through [`LiveRead::set`]; `None` reads nothing.
-pub type LiveReleaseGallery = LiveRead<
-    Option<bae_bridge_shared::BridgeReleaseGalleryRequest>,
-    bae_bridge_shared::BridgeReleaseGallerySnapshot,
->;

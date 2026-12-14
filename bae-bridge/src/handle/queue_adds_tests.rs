@@ -20,7 +20,7 @@ fn handle_over_one_album(tracks: &[&str]) -> (super::super::tests::TestHandle, V
     };
     let track_ids = runtime.block_on(async {
         library.manager().write_fixture(&fixture).await.expect("write the library fixture");
-        let albums = crate::reads::album_grid::subscribe_album_page(
+        let albums = bae_bridge_albums::reads::album_grid::subscribe_album_page(
             library.store(),
             &[],
             bae_store::ListPage { offset: 0, limit: 10 },

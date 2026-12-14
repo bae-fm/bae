@@ -98,7 +98,7 @@ pub struct BridgeStandingCredit {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeSheetSideChoice {
     pub side: BridgeMediumSide,
-    pub heading: crate::types::BridgeTrackSide,
+    pub heading: bae_bridge_shared::BridgeTrackSide,
 }
 
 /// What one of a release's files is, as a row of the mapping table or of a

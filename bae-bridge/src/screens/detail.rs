@@ -1,6 +1,4 @@
-//! The album, release, artist, composer, work, import candidate, invalid
-//! import folder, and storage inspector detail views, each read live through
-//! one subscription whose id the view changes when it shows another item.
+//! Live reads of import and storage details.
 
 use bae_bridge_shared::{detail_subscription, DetailValue};
 
@@ -181,60 +179,4 @@ detail_subscription! {
     value: crate::types::BridgeLeftOutAudio,
     id: Vec<u8> = bae_import::CandidateKey,
     read: crate::live_reads::LiveImportCandidateLeftOut,
-}
-
-detail_subscription! {
-    object: AlbumHeadSubscription,
-    built by album_head,
-    snapshot: BridgeAlbumHeadSnapshot,
-    record: crate::types::BridgeAlbumHead,
-    id: String = String,
-}
-
-detail_subscription! {
-    object: AlbumReleaseChoicesSubscription,
-    built by album_release_choices,
-    snapshot: BridgeAlbumReleaseChoicesSnapshot,
-    record: crate::types::BridgeAlbumReleaseChoices,
-    id: crate::types::BridgeAlbumDetailRequest = crate::types::BridgeAlbumDetailRequest,
-}
-
-detail_subscription! {
-    object: AlbumReleaseSubscription,
-    built by album_release,
-    snapshot: BridgeAlbumReleaseSnapshot,
-    record: crate::types::BridgeRelease,
-    id: crate::types::BridgeAlbumDetailRequest = crate::types::BridgeAlbumDetailRequest,
-}
-
-detail_subscription! {
-    object: AlbumTrackListSubscription,
-    built by album_track_list,
-    snapshot: BridgeAlbumTrackListSnapshot,
-    record: crate::types::BridgeAlbumTrackList,
-    id: crate::types::BridgeAlbumDetailRequest = crate::types::BridgeAlbumDetailRequest,
-}
-
-detail_subscription! {
-    object: ReleaseStorageBandSubscription,
-    built by release_storage_band,
-    snapshot: BridgeReleaseStorageBandSnapshot,
-    record: crate::types::BridgeReleaseStorageBand,
-    id: String = String,
-}
-
-detail_subscription! {
-    object: ReleaseDetailsSubscription,
-    built by release_details,
-    snapshot: BridgeReleaseDetailsSnapshot,
-    record: crate::types::BridgeReleaseDetails,
-    id: String = String,
-}
-
-detail_subscription! {
-    object: TrackCreditsSubscription,
-    built by track_credits,
-    snapshot: BridgeTrackCreditsSnapshot,
-    record: crate::types::BridgeTrackCredits,
-    id: String = String,
 }

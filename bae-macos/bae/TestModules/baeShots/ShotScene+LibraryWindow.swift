@@ -93,10 +93,12 @@ extension ShotScene {
                     rows,
                     answers: UnansweredCount(),
                     sections: sections,
-                    extra: .albumGrid(
-                        canShuffle: true,
-                        grouped: true,
-                        everyCardShowsArtistLine: false
+                    extra: .albums(
+                        .albumGrid(
+                            canShuffle: true,
+                            grouped: true,
+                            everyCardShowsArtistLine: false
+                        )
                     )
                 )
             },

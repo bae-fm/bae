@@ -79,73 +79,6 @@ impl AppHandle {
 }
 
 forward! { AppHandle: async this => {
-    /// One track of a release as a browse item shows it, read once; `None`
-    /// when the release has no such track.
-    fn read_release_track(
-        release_id: String,
-        track_id: String,
-    ) -> Option<crate::types::BridgeListedTrack> {
-        this.services
-            .find_release_track(&release_id, &track_id)
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// One album as a browse item shows it, read once; `None` when the album
-    /// grid doesn't list it.
-    fn read_album_item(album_id: String) -> Option<BridgeAlbum> {
-        this.services.find_album_item(&album_id).await.map_err(BridgeError::from)
-    }
-
-    /// One composer as a browse item shows it, read once; `None` when the
-    /// composer list doesn't show it.
-    fn read_composer_item(person_id: String) -> Option<crate::types::BridgeComposerSummary> {
-        this.services.find_composer_item(&person_id).await.map_err(BridgeError::from)
-    }
-
-    /// The albums of the grid's cards from the card of `from_album_id` to the
-    /// card of `to_album_id`, both included, each album once, in the grid's
-    /// order under `sort_criteria` and `group_by_artist`: what a shift-click
-    /// on the grid selects. Each card is its album's card in the group of the
-    /// artist its section id names when that group holds one, else the
-    /// album's first card. With no card of the first album, the albums are
-    /// the second's alone.
-    fn album_ids_between(
-        sort_criteria: Vec<BridgeSortCriterion>,
-        group_by_artist: bool,
-        from_album_id: String,
-        from_section_id: Option<String>,
-        to_album_id: String,
-        to_section_id: Option<String>,
-    ) -> Vec<String> {
-        let from = crate::reads::album_grid::AlbumCard {
-            album_id: &from_album_id,
-            section_id: from_section_id.as_deref(),
-        };
-        let to = crate::reads::album_grid::AlbumCard {
-            album_id: &to_album_id,
-            section_id: to_section_id.as_deref(),
-        };
-        this.services
-            .album_ids_between(&sort_criteria, group_by_artist, from, to)
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// The primary release of each album of `album_ids` the grid lists, each
-    /// album once, in the grid's order under `sort_criteria` and
-    /// `group_by_artist`: what playing the grid's selection plays.
-    fn release_ids_in_browse_order(
-        sort_criteria: Vec<BridgeSortCriterion>,
-        album_ids: Vec<String>,
-        group_by_artist: bool,
-    ) -> Vec<String> {
-        this.services
-            .release_ids_in_browse_order(&sort_criteria, album_ids, group_by_artist)
-            .await
-            .map_err(BridgeError::from)
-    }
-
     /// The tracks from `anchor_id` to `target_id`, both included, in the
     /// order `list` shows them: what a shift-click on `target_id` picks after
     /// a pick of `anchor_id`. A track that two rows show comes at its first
@@ -167,7 +100,7 @@ forward! { AppHandle: async this => {
     /// order the grid lists them under `sort_criteria` and `group_by_artist`.
     fn track_ids_of_choices(
         choices: Vec<crate::types::BridgeTrackChoice>,
-        sort_criteria: Vec<BridgeSortCriterion>,
+        sort_criteria: Vec<bae_bridge_shared::BridgeSortCriterion>,
         group_by_artist: bool,
     ) -> Vec<String> {
         let choices = choices
@@ -202,13 +135,6 @@ forward! { AppHandle: async this => {
         this.services.storage_ids(filter, &search).await.map_err(BridgeError::from)
     }
 
-    fn set_primary_release(album_id: String, release_id: String) -> () {
-        this.services
-            .set_album_primary_release(&album_id, &release_id)
-            .await
-            .map_err(BridgeError::from)
-    }
-
     /// Unpin the releases, every one in one write.
     fn unpin_releases(release_ids: Vec<String>) -> () {
         Ok(this.services.unpin_releases(&release_ids).await?)
@@ -222,14 +148,6 @@ forward! { AppHandle: async this => {
             .await
             .map(BridgeUploadReleasesOutcome::from_core)
             .map_err(BridgeError::from)
-    }
-
-    fn delete_release(release_id: String) -> () {
-        Ok(this.services.delete_release(&release_id).await?)
-    }
-
-    fn delete_album(album_id: String) -> () {
-        Ok(this.services.delete_album(&album_id).await?)
     }
 
     /// Set S3 up as the library's storage, each step coven runs written into

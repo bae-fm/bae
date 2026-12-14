@@ -35,12 +35,12 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCoveredTracks
-import uniffi.bae_bridge.BridgeCreditsSection
-import uniffi.bae_bridge.BridgeDetailsCredit
-import uniffi.bae_bridge.BridgeDetailsWork
-import uniffi.bae_bridge.BridgeNameLink
-import uniffi.bae_bridge.BridgeWorksHeading
+import uniffi.bae_bridge_albums.BridgeCoveredTracks
+import uniffi.bae_bridge_albums.BridgeCreditsSection
+import uniffi.bae_bridge_albums.BridgeDetailsCredit
+import uniffi.bae_bridge_albums.BridgeDetailsWork
+import uniffi.bae_bridge_albums.BridgeNameLink
+import uniffi.bae_bridge_albums.BridgeWorksHeading
 import uniffi.bae_bridge_shared.BridgePersonLink
 import uniffi.bae_bridge_shared.BridgeReleaseRecord
 

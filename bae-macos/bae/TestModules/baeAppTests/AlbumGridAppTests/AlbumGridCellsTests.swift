@@ -431,32 +431,47 @@ private final class AlbumCreditsHandle: AppHandle, @unchecked Sendable {
         preconditionFailure("The album credits fixture needs rows")
     }
 
-    override func subscribeListView(
-        list: BridgeList,
-        first: UInt64,
-        last: UInt64
-    ) throws -> ListViewSubscription {
-        AlbumCreditsSubscription(rows: rows)
-    }
+    override func albums() -> BridgeAlbums { AlbumCreditsArea(rows: rows) }
 }
 
-private final class AlbumCreditsSubscription: ListViewSubscription,
-    @unchecked Sendable
-{
-    private let deliveries: FixedSubscription<BridgeListView>
+private final class AlbumCreditsArea: BridgeAlbums, @unchecked Sendable {
+    private let rows: [BridgeAlbumAppearance]
 
     init(rows: [BridgeAlbumAppearance]) {
-        deliveries = FixedSubscription(
-            value: BridgeListView(start: 0, rows: .albums(rows: rows))
-        )
-        super.init(noHandle: ListViewSubscription.NoHandle())
+        self.rows = rows
+        super.init(noHandle: BridgeAlbums.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         preconditionFailure("The album credits fixture needs rows")
     }
 
-    override func next() async throws -> BridgeListView {
+    override func subscribeListView(
+        list: BridgeAlbumsList,
+        first: UInt64,
+        last: UInt64
+    ) -> AlbumsListViewSubscription {
+        AlbumCreditsSubscription(rows: rows)
+    }
+}
+
+private final class AlbumCreditsSubscription: AlbumsListViewSubscription,
+    @unchecked Sendable
+{
+    private let deliveries: FixedSubscription<BridgeAlbumsListView>
+
+    init(rows: [BridgeAlbumAppearance]) {
+        deliveries = FixedSubscription(
+            value: BridgeAlbumsListView(start: 0, rows: .albums(rows: rows))
+        )
+        super.init(noHandle: AlbumsListViewSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("The album credits fixture needs rows")
+    }
+
+    override func next() async throws -> BridgeAlbumsListView {
         try await deliveries.next()
     }
 

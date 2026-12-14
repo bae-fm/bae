@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeReleaseChoice
+import uniffi.bae_bridge_albums.BridgeReleaseChoice
 import uniffi.bae_bridge_shared.BridgeReleaseName
 
 /** The release button opens a sheet of the album's releases, which closes when the person picks one. */

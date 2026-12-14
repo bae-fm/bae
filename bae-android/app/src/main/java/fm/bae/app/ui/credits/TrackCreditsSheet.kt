@@ -25,7 +25,7 @@ import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeTrackCredits
+import uniffi.bae_bridge_albums.BridgeTrackCredits
 
 /** The track whose Credits sheet is open: its id and its title, which head the sheet. */
 data class TrackCreditsTarget(

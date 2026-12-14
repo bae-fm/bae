@@ -6,8 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.albumdetail.AndroidReleaseDetails
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCreditsSection
-import uniffi.bae_bridge.BridgeReleaseDetails
+import uniffi.bae_bridge_albums.BridgeCreditsSection
+import uniffi.bae_bridge_albums.BridgeReleaseDetails
 
 /** The component shots of `AndroidReleaseDetails`, one for each row of its preview. */
 class AndroidReleaseDetailsShots : BaeBoardShot() {

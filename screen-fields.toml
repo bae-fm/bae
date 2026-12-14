@@ -95,6 +95,8 @@ unread = [
 
 android = [
     "BridgeAlbumTrackList.revealed_item_index",
+    "BridgeAlbumsListCountExtra::AlbumGrid.grouped",
+    "BridgeAlbumsListRows::AlbumTracks.rows",
     "BridgeComposerDetailItem::ReleaseCredit.credit",
     "BridgeComposerDetailItem::TrackCredit.credit",
     "BridgeComposerDetailItem::Work.work",
@@ -105,8 +107,6 @@ android = [
     "BridgeDownloadCounts.has_failures",
     "BridgeDownloadCounts.total",
     "BridgeEditLanguage.selected",
-    "BridgeListCountExtra::AlbumGrid.grouped",
-    "BridgeListRows::AlbumTracks.rows",
     "BridgeListRows::Downloads.rows",
     "BridgeListRows::PhoneReleases.rows",
     "BridgeListedTrack.duration_ms",

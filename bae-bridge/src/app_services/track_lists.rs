@@ -29,21 +29,21 @@ impl AppServices {
     pub async fn track_ids_of_choices(
         &self,
         choices: Vec<TrackChoice>,
-        sort: &[crate::types::BridgeSortCriterion],
+        sort: &[bae_bridge_shared::BridgeSortCriterion],
         group_by_artist: bool,
     ) -> Result<Vec<String>, bae_app_base::LibraryError> {
         let mut track_ids = Vec::new();
         for choice in choices {
             match choice {
                 TrackChoice::Albums(album_ids) => {
-                    let rows = crate::reads::album_grid::album_tracks_in_browse_order(
+                    let held = bae_bridge_albums::album_track_ids_in_browse_order(
                         self.library.store(),
                         sort,
                         album_ids,
                         group_by_artist,
                     )
                     .await?;
-                    track_ids.extend(rows.into_iter().filter_map(|row| row.track_id));
+                    track_ids.extend(held);
                 }
                 TrackChoice::Picked(list, picked) => {
                     let ordered = picked_tracks_in_order(&self.library, list, picked).await?;

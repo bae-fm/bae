@@ -274,7 +274,7 @@ async fn the_playing_track_and_queue_follow_library_edits() {
         loop {
             if matches!(
                 next_track(&mut values).await.rating,
-                crate::types::BridgeTrackRating::Stars {
+                bae_bridge_shared::BridgeTrackRating::Stars {
                     mine: Some(bae_bridge_shared::BridgeStars::Four)
                 }
             ) {

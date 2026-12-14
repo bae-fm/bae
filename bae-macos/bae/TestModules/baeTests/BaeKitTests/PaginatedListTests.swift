@@ -54,7 +54,7 @@ private final class ProbeList: @unchecked Sendable {
     private let lock = NSLock()
     private var albums: [BridgeAlbum]
     private var open: [View] = []
-    private let counts = Feed<BridgeListCount>()
+    private let counts = Feed<LibraryListCount>()
     private var countHeld = false
 
     init(_ ids: [String]) {
@@ -88,10 +88,10 @@ private final class ProbeList: @unchecked Sendable {
 
     private func emitCount(_ count: Int) {
         counts.emit(
-            BridgeListCount(
+            LibraryListCount(
                 rows: UInt64(count),
                 items: UInt64(count),
-                extra: .none
+                extra: .library(.none)
             )
         )
     }
@@ -172,10 +172,12 @@ private func ids(_ range: ClosedRange<Int>) -> [String] {
 }
 
 /// The count extra of a flat album grid.
-private let flatGrid = BridgeListCountExtra.albumGrid(
-    canShuffle: false,
-    grouped: false,
-    everyCardShowsArtistLine: true
+private let flatGrid = LibraryListCount.Extra.albums(
+    .albumGrid(
+        canShuffle: false,
+        grouped: false,
+        everyCardShowsArtistLine: true
+    )
 )
 
 @Suite("PaginatedList")
@@ -338,7 +340,7 @@ struct PaginatedListTests {
                 view: rows.view,
                 count: {
                     .fixed(
-                        BridgeListCount(
+                        LibraryListCount(
                             rows: 2,
                             items: 1,
                             extra: flatGrid

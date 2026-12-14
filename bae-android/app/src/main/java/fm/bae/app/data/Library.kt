@@ -4,24 +4,25 @@ import fm.bae.app.OpenLibraryHandle
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
-import uniffi.bae_bridge.BridgeAlbumDetailRequest
-import uniffi.bae_bridge.BridgeAlbumHead
-import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge.BridgeAlbumTrackList
-import uniffi.bae_bridge.BridgeArtistSortCriterion
-import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
-import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
-import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseDetails
-import uniffi.bae_bridge.BridgeReleaseStorageBand
-import uniffi.bae_bridge.BridgeSortCriterion
-import uniffi.bae_bridge.BridgeTrackCredits
+import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
+import uniffi.bae_bridge_albums.BridgeAlbumHead
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge_albums.BridgeAlbumTrackList
+import uniffi.bae_bridge_albums.BridgeAlbumsList
+import uniffi.bae_bridge_albums.BridgeAlbumsListRows
+import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
+import uniffi.bae_bridge_albums.BridgeComposerSortCriterion
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
+import uniffi.bae_bridge_albums.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeReleaseDetails
+import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
+import uniffi.bae_bridge_albums.BridgeTrackCredits
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgeMergePreview
@@ -49,6 +50,7 @@ import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /**
@@ -111,12 +113,12 @@ class Library(
         sortCriteria: List<BridgeSortCriterion>,
         groupByArtist: Boolean = false,
     ): ListReads<BridgeAlbumAppearance> =
-        listReads(
-            BridgeList.AlbumGrid(sortCriteria, groupByArtist),
+        albumsListReads(
+            BridgeAlbumsList.AlbumGrid(sortCriteria, groupByArtist),
             sections =
                 if (groupByArtist) {
                     {
-                        handle.subscribeAlbumSections(sortCriteria).let { pulled(it::next, it::cancel) }
+                        handle.albumsArea.subscribeAlbumSections(sortCriteria).let { pulled(it::next, it::cancel) }
                     }
                 } else {
                     null
@@ -139,7 +141,34 @@ class Library(
                     start = { it.start },
                     rows = { rows(it.rows) },
                 ),
-            count = { handle.subscribeListCount(list).let { pulled(it::next, it::cancel) } },
+            count = {
+                handle.subscribeListCount(list).let {
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Library(count) }
+                }
+            },
+            sections = sections,
+        )
+
+    /** The window and count of an album or browse list. */
+    private fun <Row> albumsListReads(
+        list: BridgeAlbumsList,
+        sections: (() -> PulledSubscription<List<BridgeLibraryBrowseSection>>)? = null,
+        rows: (BridgeAlbumsListRows) -> List<Row>,
+    ): ListReads<Row> =
+        ListReads(
+            view =
+                listView(
+                    subscribe = { first, last -> handle.albumsArea.subscribeListView(list, first, last) },
+                    viewPulls = { pulled(it::next, it::cancel) },
+                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    start = { it.start },
+                    rows = { rows(it.rows) },
+                ),
+            count = {
+                handle.albumsArea.subscribeListCount(list).let {
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Albums(count) }
+                }
+            },
             sections = sections,
         )
 
@@ -159,7 +188,7 @@ class Library(
                 ),
             count = {
                 handle.peopleArea.subscribeListCount(list).let {
-                    pulled(it::next, it::cancel).map { count -> count.asListCount() }
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Library(count.asListCount()) }
                 }
             },
         )
@@ -189,7 +218,7 @@ class Library(
      * page and the track it opens at.
      */
     fun albumHead(): DetailRead<String, BridgeAlbumHead> =
-        handle.subscribeAlbumHead().let { read ->
+        handle.albumsArea.subscribeAlbumHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -198,7 +227,7 @@ class Library(
         }
 
     fun albumReleaseChoices(): AlbumPageRead<BridgeAlbumReleaseChoices> =
-        handle.subscribeAlbumReleaseChoices().let { read ->
+        handle.albumsArea.subscribeAlbumReleaseChoices().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
@@ -207,7 +236,7 @@ class Library(
         }
 
     fun albumTrackList(): AlbumPageRead<BridgeAlbumTrackList> =
-        handle.subscribeAlbumTrackList().let { read ->
+        handle.albumsArea.subscribeAlbumTrackList().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
@@ -217,7 +246,7 @@ class Library(
 
     /** The shown release's detail, read for the same request as the choices. */
     fun albumRelease(): AlbumPageRead<BridgeRelease> =
-        handle.subscribeAlbumRelease().let { read ->
+        handle.albumsArea.subscribeAlbumRelease().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
@@ -227,7 +256,7 @@ class Library(
 
     /** The shown release's storage, read for the release the page shows. */
     fun releaseStorage(): DetailRead<String, Shown<String, BridgeReleaseStorageBand?>> =
-        handle.subscribeReleaseStorageBand().let { read ->
+        handle.albumsArea.subscribeReleaseStorageBand().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
@@ -237,7 +266,7 @@ class Library(
 
     /** An album's Details, read for the release the page shows. */
     fun releaseDetails(): DetailRead<String, BridgeReleaseDetails> =
-        handle.subscribeReleaseDetails().let { read ->
+        handle.albumsArea.subscribeReleaseDetails().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -247,7 +276,7 @@ class Library(
 
     /** A track's Credits, read for the track the sheet shows. */
     fun trackCredits(): DetailRead<String, BridgeTrackCredits> =
-        handle.subscribeTrackCredits().let { read ->
+        handle.albumsArea.subscribeTrackCredits().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -436,12 +465,12 @@ class Library(
 
     /** The composer list under one sort. */
     internal fun composerList(sortCriterion: BridgeComposerSortCriterion): ListReads<BridgeComposerSummary> =
-        listReads(BridgeList.Composers(listOf(sortCriterion)), rows = ::composerRows)
+        albumsListReads(BridgeAlbumsList.Composers(listOf(sortCriterion)), rows = ::composerRows)
 
     /** The artist list under one sort. */
     internal fun artistList(sortCriterion: BridgeArtistSortCriterion): ListReads<BridgeArtistSummary> =
-        listReads(BridgeList.Artists(listOf(sortCriterion))) { rows ->
-            (rows as? BridgeListRows.Artists)?.rows ?: error("the artist list delivered rows of another list")
+        albumsListReads(BridgeAlbumsList.Artists(listOf(sortCriterion))) { rows ->
+            (rows as? BridgeAlbumsListRows.Artists)?.rows ?: error("the artist list delivered rows of another list")
         }
 
     /** The people a merge's finder finds for [text], everyone but [personId], each with the sections their page has. */

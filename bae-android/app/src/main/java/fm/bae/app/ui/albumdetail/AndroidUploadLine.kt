@@ -17,7 +17,7 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeReleaseStorageBand
+import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_shared.BridgeUploadProgress
 import uniffi.bae_bridge_shared.bridgeUploadActivityKey
 

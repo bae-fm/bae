@@ -64,9 +64,11 @@ private final class OpenedReads: @unchecked Sendable {
                     return .fixed(
                         rows,
                         answers: UnansweredCount(),
-                        extra: .storage(
-                            totalSize: 7,
-                            searching: !search.isEmpty
+                        extra: .library(
+                            .storage(
+                                totalSize: 7,
+                                searching: !search.isEmpty
+                            )
                         )
                     )
                 },

@@ -66,10 +66,12 @@ extension LibraryModeScrollTests {
                 read == .listed ? albums : [],
                 answers: UnansweredCount(),
                 sections: [],
-                extra: .albumGrid(
-                    canShuffle: true,
-                    grouped: false,
-                    everyCardShowsArtistLine: true
+                extra: .albums(
+                    .albumGrid(
+                        canShuffle: true,
+                        grouped: false,
+                        everyCardShowsArtistLine: true
+                    )
                 )
             )
         case .unreadable:

@@ -485,7 +485,7 @@ extension PreviewData {
                             loading: loading,
                             extra: extra
                         )
-                        : .fixed(rows, answers: answers, extra: extra)
+                        : .fixed(rows, answers: answers, extra: .library(extra))
                 },
                 storageSelection: { _, _ in
                     .fixed(answers: answers) { ids in
@@ -552,12 +552,12 @@ extension PreviewData {
                 )
             },
             count: {
-                PulledValues<BridgeListCount>
+                PulledValues<LibraryListCount>
                     .fixed(
-                        BridgeListCount(
+                        LibraryListCount(
                             rows: UInt64(rows.count + loading),
                             items: UInt64(rows.count + loading),
-                            extra: extra
+                            extra: .library(extra)
                         )
                     )
             }

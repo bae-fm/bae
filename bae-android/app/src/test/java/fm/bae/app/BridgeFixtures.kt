@@ -2,11 +2,7 @@ package fm.bae.app
 
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
-import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
-import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeAlbumReleaseChoices
-import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeCacheLimit
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeCastReceiver
@@ -24,11 +20,6 @@ import uniffi.bae_bridge.BridgeMcpConfig
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeRecordedStorage
-import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseChoice
-import uniffi.bae_bridge.BridgeReleasePlayability
-import uniffi.bae_bridge.BridgeReleaseStorageBand
-import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge.BridgeSaveExtras
 import uniffi.bae_bridge.BridgeSourceAvailability
@@ -36,7 +27,16 @@ import uniffi.bae_bridge.BridgeStorageKind
 import uniffi.bae_bridge.BridgeStoragePart
 import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
-import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge_albums.BridgeAlbumHead
+import uniffi.bae_bridge_albums.BridgeAlbumRating
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge_albums.BridgeAlbumTrackList
+import uniffi.bae_bridge_albums.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeReleaseChoice
+import uniffi.bae_bridge_albums.BridgeReleasePlayability
+import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
+import uniffi.bae_bridge_albums.BridgeReleaseStorageState
+import uniffi.bae_bridge_albums.BridgeTrackGroup
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_playlists.BridgePlaylistCard
 import uniffi.bae_bridge_playlists.BridgePlaylistCover

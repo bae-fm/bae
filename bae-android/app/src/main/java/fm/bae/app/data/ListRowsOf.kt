@@ -1,6 +1,6 @@
 package fm.bae.app.data
 
-import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeMergeCandidate
 import uniffi.bae_bridge_people.BridgePeopleListRows
@@ -10,12 +10,12 @@ import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeComposerSummary
 
 /** The album grid's rows, as its view or a page of it delivers them. */
-internal fun albumRows(rows: BridgeListRows): List<BridgeAlbumAppearance> =
-    (rows as? BridgeListRows.Albums)?.rows ?: error("the album grid delivered rows of another list")
+internal fun albumRows(rows: BridgeAlbumsListRows): List<BridgeAlbumAppearance> =
+    (rows as? BridgeAlbumsListRows.Albums)?.rows ?: error("the album grid delivered rows of another list")
 
 /** The composer list's rows, as its view or a page of it delivers them. */
-internal fun composerRows(rows: BridgeListRows): List<BridgeComposerSummary> =
-    (rows as? BridgeListRows.Composers)?.rows ?: error("the composer list delivered rows of another list")
+internal fun composerRows(rows: BridgeAlbumsListRows): List<BridgeComposerSummary> =
+    (rows as? BridgeAlbumsListRows.Composers)?.rows ?: error("the composer list delivered rows of another list")
 
 /** A composer's page rows, as its view or a page of it delivers them. */
 internal fun composerPageRows(rows: BridgePeopleListRows): List<BridgeComposerDetailRow> =

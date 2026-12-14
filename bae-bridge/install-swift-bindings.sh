@@ -29,7 +29,7 @@ esac
 
 if [ $# -eq 1 ]; then
     cd "$(dirname "$0")/.."
-    for component in bae_bridge bae_bridge_shared bae_bridge_people bae_bridge_playlists bae_bridge_search; do
+    for component in bae_bridge bae_bridge_shared bae_bridge_people bae_bridge_playlists bae_bridge_search bae_bridge_albums; do
         "bae-bridge/install-swift-bindings.sh" "$FLAVOR" \
             "bae-bridge/swift-bindings-$FLAVOR/$component.swift" \
             "BaeKit/Sources/BaeBridge/${component}_$FLAVOR.swift"

@@ -438,7 +438,7 @@ async fn next_storage_release(
 
 #[tokio::test]
 async fn storage_subscription_delivers_actions_when_storage_is_set_up() {
-    use bae_bridge::BridgeReleaseStorageAction as ReleaseStorageAction;
+    use bae_bridge_shared::BridgeReleaseStorageAction as ReleaseStorageAction;
 
     let tmp = TestFolder::new();
     let (mgr, cloud) = setup_manager(&tmp).await;

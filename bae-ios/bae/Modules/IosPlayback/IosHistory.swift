@@ -86,7 +86,7 @@ public struct IosHistory: View {
     /// The choice of whose plays, once the list's count carries it.
     private var menu: HistoryWords.Menu? {
         guard let count = store?.list?.count else { return nil }
-        return HistoryWords.Menu(count: count)
+        return HistoryWords.Menu(extra: count.extra)
     }
 }
 

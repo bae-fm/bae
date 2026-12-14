@@ -10,8 +10,9 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeListCountExtra
+import uniffi.bae_bridge_albums.BridgeAlbumsListCountExtra
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.ListBrowserPageStore")
@@ -62,17 +63,14 @@ abstract class ListBrowserPageStore<Parameter, Row>(
 
     /** What the list's count carries besides the number of rows, such as History's choice of whose plays. */
     val countExtra: BridgeListCountExtra?
-        get() =
-            shown
-                ?.list
-                ?.count
-                ?.answer
-                ?.extra
+        get() = (shown?.list?.count?.answer as? LibraryListCount.Library)?.count?.extra
 
     /** Whether the album grid's count says the grid groups its rows by artist; other lists never do. */
     val grouped: Boolean
-        get() =
-            (countExtra as? BridgeListCountExtra.AlbumGrid)?.grouped == true
+        get() {
+            val count = shown?.list?.count?.answer as? LibraryListCount.Albums
+            return (count?.count?.extra as? BridgeAlbumsListCountExtra.AlbumGrid)?.grouped == true
+        }
 
     /** The artist headings of the album grid grouped by artist; none until they answer and after they fail. */
     val sections: List<BridgeLibraryBrowseSection> get() = shown?.sections?.answer.orEmpty()

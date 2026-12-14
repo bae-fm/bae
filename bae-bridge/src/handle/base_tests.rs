@@ -39,11 +39,12 @@ fn delete_album_takes_the_album_out_of_the_grid() {
         playlists: Vec::new(),
         works: Vec::new(),
     });
-    let list = crate::types::BridgeList::AlbumGrid { sort: Vec::new(), group_by_artist: false };
-    let subscription = handle.handle().subscribe_list_view(list.clone(), 0, 9).unwrap();
-    let counts = handle.handle().subscribe_list_count(list).unwrap();
-    let titles = |value: &crate::BridgeListView| -> Vec<String> {
-        let crate::types::BridgeListRows::Albums { rows } = &value.rows else {
+    let list =
+        bae_bridge_albums::BridgeAlbumsList::AlbumGrid { sort: Vec::new(), group_by_artist: false };
+    let subscription = handle.handle().albums().subscribe_list_view(list.clone(), 0, 9);
+    let counts = handle.handle().albums().subscribe_list_count(list);
+    let titles = |value: &bae_bridge_albums::BridgeAlbumsListView| -> Vec<String> {
+        let bae_bridge_albums::BridgeAlbumsListRows::Albums { rows } = &value.rows else {
             panic!("the album grid's window holds albums");
         };
         rows.iter().map(|row| row.album.title.clone()).collect()
@@ -51,7 +52,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     let listed =
         handle.handle().runtime.block_on(subscription.clone().next()).expect("album window value");
     assert_eq!(titles(&listed), ["Kept Album", "Deleted Album"]);
-    let crate::types::BridgeListRows::Albums { rows } = &listed.rows else {
+    let bae_bridge_albums::BridgeAlbumsListRows::Albums { rows } = &listed.rows else {
         panic!("the album grid's window holds albums");
     };
     let deleted = rows
@@ -67,7 +68,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     handle
         .handle()
         .runtime
-        .block_on(Arc::clone(handle.handle()).delete_album(deleted.clone()))
+        .block_on(handle.handle().albums().delete_album(deleted.clone()))
         .expect("delete the album");
 
     let after =
@@ -75,7 +76,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     assert_eq!(titles(&after), ["Kept Album"]);
     let count = handle.handle().runtime.block_on(counts.clone().next()).expect("album count");
     assert_eq!(count.rows, 1);
-    let again = handle.handle().runtime.block_on(Arc::clone(handle.handle()).delete_album(deleted));
+    let again = handle.handle().runtime.block_on(handle.handle().albums().delete_album(deleted));
     assert!(matches!(again, Err(bae_bridge_shared::BridgeError::Diagnostic { .. })), "{again:?}");
 }
 
@@ -203,10 +204,10 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     );
     let runtime = &handle.handle().runtime;
     let artists = || {
-        let list = crate::types::BridgeList::Artists { sort: Vec::new() };
-        let view = handle.handle().subscribe_list_view(list, 0, 9).unwrap();
+        let list = bae_bridge_albums::BridgeAlbumsList::Artists { sort: Vec::new() };
+        let view = handle.handle().albums().subscribe_list_view(list, 0, 9);
         let value = runtime.block_on(view.next()).expect("artist window value");
-        let crate::types::BridgeListRows::Artists { rows } = value.rows else {
+        let bae_bridge_albums::BridgeAlbumsListRows::Artists { rows } = value.rows else {
             panic!("the artist list's window holds artists");
         };
         rows.into_iter().map(|row| (row.person_id, row.name)).collect::<Vec<_>>()

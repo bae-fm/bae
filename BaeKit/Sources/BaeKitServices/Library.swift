@@ -244,11 +244,11 @@ extension Library {
                 LibrarySearch(handle.search().subscribeLibrarySearch())
             },
             releaseGallery: {
-                KeyedDetailQuery(handle.subscribeReleaseGallery())
+                KeyedDetailQuery(handle.albums().subscribeReleaseGallery())
             },
             workPageReads: WorkPageReads(handle: handle),
             albumSelection: {
-                AlbumSelectionQuery(handle.subscribeAlbumSelection())
+                AlbumSelectionQuery(handle.albums().subscribeAlbumSelection())
             },
             artistSearch: Self.artistSearch(handle),
             historyList: Self.historyList(handle),
@@ -295,12 +295,13 @@ extension Library {
     {
         {
             PulledValues(
-                handle.subscribeAlbumPlace(
-                    sortCriteria: $0,
-                    albumId: $1,
-                    groupByArtist: $2,
-                    sectionId: $3
-                )
+                handle.albums()
+                    .subscribeAlbumPlace(
+                        sortCriteria: $0,
+                        albumId: $1,
+                        groupByArtist: $2,
+                        sectionId: $3
+                    )
             )
         }
     }
@@ -315,14 +316,15 @@ extension Library {
         ) async throws -> [String]
     {
         {
-            try await handle.albumIdsBetween(
-                sortCriteria: $0,
-                groupByArtist: $1,
-                fromAlbumId: $2,
-                fromSectionId: $3,
-                toAlbumId: $4,
-                toSectionId: $5
-            )
+            try await handle.albums()
+                .albumIdsBetween(
+                    sortCriteria: $0,
+                    groupByArtist: $1,
+                    fromAlbumId: $2,
+                    fromSectionId: $3,
+                    toAlbumId: $4,
+                    toSectionId: $5
+                )
         }
     }
 
@@ -335,11 +337,12 @@ extension Library {
         -> [String]
     {
         {
-            try await handle.releaseIdsInBrowseOrder(
-                sortCriteria: $0,
-                albumIds: $1,
-                groupByArtist: $2
-            )
+            try await handle.albums()
+                .releaseIdsInBrowseOrder(
+                    sortCriteria: $0,
+                    albumIds: $1,
+                    groupByArtist: $2
+                )
         }
     }
 
@@ -366,17 +369,18 @@ extension Library {
                     )?
                 if groupByArtist {
                     sections = {
-                        let read = handle.subscribeAlbumSections(
-                            sortCriteria: sort
-                        )
+                        let read = handle.albums()
+                            .subscribeAlbumSections(
+                                sortCriteria: sort
+                            )
                         return PulledValues<[BridgeLibraryBrowseSection]>(
                             read
                         )
                     }
                 }
                 return BridgeListQueries<BridgeAlbumAppearance>(
-                    handle: handle,
-                    list: BridgeList.albumGrid(
+                    albums: handle.albums(),
+                    list: .albumGrid(
                         sort: sort,
                         groupByArtist: groupByArtist
                     ),
@@ -389,7 +393,7 @@ extension Library {
 
     /// The album grid's rows, including the other credits of grouped albums.
     private static func albumRows(
-        _ rows: BridgeListRows
+        _ rows: BridgeAlbumsListRows
     ) -> [BridgeAlbumAppearance] {
         guard case .albums(let appearances) = rows else {
             preconditionFailure(
@@ -409,7 +413,7 @@ extension Library {
     {
         { sort in
             BridgeListQueries(
-                handle: handle,
+                albums: handle.albums(),
                 list: .composers(sort: sort),
                 rows: Self.composerRows
             )
@@ -426,7 +430,7 @@ extension Library {
     {
         { sort in
             BridgeListQueries(
-                handle: handle,
+                albums: handle.albums(),
                 list: .artists(sort: sort),
                 rows: Self.artistRows
             )
@@ -471,7 +475,7 @@ extension Library {
     }
 
     private static func composerRows(
-        _ rows: BridgeListRows
+        _ rows: BridgeAlbumsListRows
     ) -> [BridgeComposerSummary] {
         guard case .composers(let rows) = rows else {
             preconditionFailure(
@@ -482,7 +486,7 @@ extension Library {
     }
 
     private static func artistRows(
-        _ rows: BridgeListRows
+        _ rows: BridgeAlbumsListRows
     ) -> [BridgeArtistSummary] {
         guard case .artists(let rows) = rows else {
             preconditionFailure(

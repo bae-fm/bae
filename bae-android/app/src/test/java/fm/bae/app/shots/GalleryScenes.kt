@@ -17,6 +17,11 @@ import fm.bae.app.ui.albumdetail.AndroidLightbox
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import uniffi.bae_bridge_albums.BridgePictureName
+import uniffi.bae_bridge_albums.BridgeReleaseGallery
+import uniffi.bae_bridge_albums.BridgeReleasePicture
+import uniffi.bae_bridge_albums.BridgeReleasePictureGroup
+import uniffi.bae_bridge_albums.BridgeReleaseShown
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeCoverImageType
 import uniffi.bae_bridge_shared.BridgeCoverKey
@@ -25,11 +30,6 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
 import uniffi.bae_bridge_shared.BridgeGalleryNeighbours
 import uniffi.bae_bridge_shared.BridgeGallerySource
-import uniffi.bae_bridge_shared.BridgePictureName
-import uniffi.bae_bridge_shared.BridgeReleaseGallery
-import uniffi.bae_bridge_shared.BridgeReleasePicture
-import uniffi.bae_bridge_shared.BridgeReleasePictureGroup
-import uniffi.bae_bridge_shared.BridgeReleaseShown
 
 /** The release the gallery boards draw, and whose art their pictures show. */
 private const val GALLERY_ALBUM = "Low Tide Hours"

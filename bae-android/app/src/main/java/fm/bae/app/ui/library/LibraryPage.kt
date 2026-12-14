@@ -11,7 +11,7 @@ import fm.bae.app.data.AlbumPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.rememberScreenSlots
 import kotlinx.coroutines.flow.distinctUntilChanged
-import uniffi.bae_bridge.BridgeSortCriterion
+import uniffi.bae_bridge_shared.BridgeSortCriterion
 
 /** The library's views, in the order the heading's menu lists them. */
 enum class LibraryBrowserMode(

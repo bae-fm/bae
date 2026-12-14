@@ -29,7 +29,7 @@ where Row.ID: Sendable {
     /// never uses the number of rows its view holds as the count, so a
     /// screen decides whether to show an empty list only after the count's
     /// first value arrives.
-    public private(set) var count: BridgeListCount?
+    public private(set) var count: LibraryListCount?
 
     /// How many positions a screen lays out: the count's rows once the count
     /// answers, and none before.
@@ -47,7 +47,7 @@ where Row.ID: Sendable {
     /// count says; `nil` until it has answered, and for a list that is not
     /// the album grid.
     public var canShuffle: Bool? {
-        guard case .albumGrid(let canShuffle, _, _)? = count?.extra else {
+        guard case .albumGrid(let canShuffle, _, _)? = count?.albumExtra else {
             return nil
         }
         return canShuffle
@@ -97,7 +97,7 @@ where Row.ID: Sendable {
     private var view: OpenView<Row>?
     @ObservationIgnored
     private var countDeliveries:
-        ScreenSubscription<PulledValues<BridgeListCount>>?
+        ScreenSubscription<PulledValues<LibraryListCount>>?
     @ObservationIgnored
     private var sectionDeliveries:
         ScreenSubscription<PulledValues<[BridgeLibraryBrowseSection]>>?
@@ -303,7 +303,7 @@ where Row.ID: Sendable {
         )
     }
 
-    private func apply(_ next: BridgeListCount) {
+    private func apply(_ next: LibraryListCount) {
         if next.rows != count?.rows {
             contentRevision += 1
         }
@@ -518,7 +518,7 @@ extension PaginatedList {
     /// flat grid's do, which the count says; false until the count answers,
     /// and for the grid grouped by artist, whose sections say which cards do.
     public var everyCardShowsArtistLine: Bool {
-        guard case .albumGrid(_, _, let everyCard)? = count?.extra else {
+        guard case .albumGrid(_, _, let everyCard)? = count?.albumExtra else {
             return false
         }
         return everyCard
@@ -531,10 +531,10 @@ extension PaginatedList {
     #if DEBUG
         /// Seed the rows synchronously for shots and tests, with a count of
         /// `rows` that carries `extra`, the extra this list's count carries.
-        public func preloadRows(rows: [Row], extra: BridgeListCountExtra) {
+        public func preloadRows(rows: [Row], extra: LibraryListCount.Extra) {
             delivered = ListViewDelivery(start: 0, rows: rows)
             firstAnswered = true
-            count = BridgeListCount(
+            count = LibraryListCount(
                 rows: UInt64(rows.count),
                 items: UInt64(rows.count),
                 extra: extra

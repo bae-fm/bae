@@ -37,14 +37,10 @@ impl BridgeList {
 impl BridgeListRows {
     pub(crate) fn from_core(rows: crate::lists::ListRows) -> Self {
         match rows {
-            crate::lists::ListRows::Albums(rows) => BridgeListRows::Albums { rows },
-            crate::lists::ListRows::Artists(rows) => BridgeListRows::Artists { rows },
-            crate::lists::ListRows::Composers(rows) => BridgeListRows::Composers { rows },
             crate::lists::ListRows::Downloads(rows) => BridgeListRows::Downloads { rows },
             crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming { rows },
             crate::lists::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases { rows },
             crate::lists::ListRows::Storage(rows) => BridgeListRows::Storage { rows },
-            crate::lists::ListRows::AlbumTracks(rows) => BridgeListRows::AlbumTracks { rows },
             crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
                 rows: rows
                     .into_iter()
@@ -69,13 +65,6 @@ impl BridgeListCountExtra {
     pub(crate) fn from_core(extra: ListCountExtra) -> Self {
         match extra {
             ListCountExtra::None => BridgeListCountExtra::None,
-            ListCountExtra::AlbumGrid { can_shuffle, grouped, every_card_shows_artist_line } => {
-                BridgeListCountExtra::AlbumGrid {
-                    can_shuffle,
-                    grouped,
-                    every_card_shows_artist_line,
-                }
-            }
             ListCountExtra::Storage { total_size, searching } => {
                 BridgeListCountExtra::Storage { total_size, searching }
             }

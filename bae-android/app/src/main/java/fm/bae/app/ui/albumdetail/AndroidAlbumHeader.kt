@@ -45,8 +45,8 @@ import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.Stars
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeReleasePlayability
+import uniffi.bae_bridge_albums.BridgeAlbumRating
+import uniffi.bae_bridge_albums.BridgeReleasePlayability
 import uniffi.bae_bridge_shared.BridgeImageRef
 
 private val STAR_SIZE = 12.dp

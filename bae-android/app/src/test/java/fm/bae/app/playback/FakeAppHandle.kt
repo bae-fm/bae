@@ -7,13 +7,6 @@ import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.AddDeviceStatusSubscription
 import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.AirPlayCodePromptCallback
-import uniffi.bae_bridge.AlbumHeadSubscription
-import uniffi.bae_bridge.AlbumPlaceSubscription
-import uniffi.bae_bridge.AlbumReleaseChoicesSubscription
-import uniffi.bae_bridge.AlbumReleaseSubscription
-import uniffi.bae_bridge.AlbumSectionsSubscription
-import uniffi.bae_bridge.AlbumSelectionSubscription
-import uniffi.bae_bridge.AlbumTrackListSubscription
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
 import uniffi.bae_bridge.BridgeAddDevice
@@ -35,6 +28,8 @@ import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeList
+import uniffi.bae_bridge.BridgeListCount
+import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeLocalTimeZone
 import uniffi.bae_bridge.BridgeLoudness
@@ -47,7 +42,6 @@ import uniffi.bae_bridge.BridgeQueueLane
 import uniffi.bae_bridge.BridgeRatedItems
 import uniffi.bae_bridge.BridgeRatingSystem
 import uniffi.bae_bridge.BridgeRatingTarget
-import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeRestoreCodeShare
 import uniffi.bae_bridge.BridgeSaveFilenamePiece
@@ -56,13 +50,11 @@ import uniffi.bae_bridge.BridgeSavePreset
 import uniffi.bae_bridge.BridgeSavePresetWrite
 import uniffi.bae_bridge.BridgeSaveSyncConfig
 import uniffi.bae_bridge.BridgeSetupCancellation
-import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeStorageFilter
 import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge.BridgeStorageSort
 import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
-import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackChoice
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
@@ -79,30 +71,27 @@ import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.MembersViewSubscription
 import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
+import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.RatingSystemsSubscription
-import uniffi.bae_bridge.ReleaseDetailsSubscription
-import uniffi.bae_bridge.ReleaseGallerySubscription
-import uniffi.bae_bridge.ReleaseStorageBandSubscription
 import uniffi.bae_bridge.SaveChoiceSubscription
 import uniffi.bae_bridge.SavePresetSubscription
 import uniffi.bae_bridge.StorageDownloadQueueSubscription
 import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
 import uniffi.bae_bridge.StorageUploadQueueSubscription
-import uniffi.bae_bridge.TrackCreditsSubscription
+import uniffi.bae_bridge_albums.BridgeRelease
+import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.BridgeTopPlayable
-import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
-import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
@@ -113,6 +102,7 @@ import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgePreviewTarget
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
+import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeStars
 import uniffi.bae_bridge_shared.BridgeTrackList
 
@@ -127,12 +117,12 @@ internal fun unfaked(method: String): Nothing = throw AssertionError("the test r
  */
 internal open class FakeAppHandle(
     val albumList: FakeAlbumList = FakeAlbumList(),
-    private val albumDetails: Map<String, AlbumPage> = emptyMap(),
+    albumDetails: Map<String, AlbumPage> = emptyMap(),
     private val composerDetailRows: Map<String, List<BridgeComposerDetailRow>> = emptyMap(),
     private val workChildren: Map<String, List<BridgeWorkChild>> = emptyMap(),
-    private val albumTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
-    private val releaseDetails: Map<String, BridgeRelease> = emptyMap(),
-    private val releaseTracks: Map<String, List<BridgeTrack>> = emptyMap(),
+    albumTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
+    releaseDetails: Map<String, BridgeRelease> = emptyMap(),
+    releaseTracks: Map<String, List<BridgeTrack>> = emptyMap(),
     private val searchResults: (query: String) -> BridgeSearchResults = { BridgeFixtures.searchResults() },
     private val searchTopPlayable: (query: String) -> BridgeTopPlayable? = { null },
     private val initialSearchError: (query: String) -> uniffi.bae_bridge_shared.BridgeException? = { null },
@@ -144,7 +134,9 @@ internal open class FakeAppHandle(
 
     override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
 
-    private val composerList = FakeComposerList()
+    private val albums = FakeAlbums(albumList, albumDetails, albumTracks, releaseDetails, releaseTracks)
+
+    override fun albums(): FakeAlbums = albums
 
     var pauseCount = 0
     var resumeCount = 0
@@ -152,8 +144,11 @@ internal open class FakeAppHandle(
 
     val playReleaseCalls = mutableListOf<Triple<String, String?, Boolean>>()
     val playTracksCalls = mutableListOf<Pair<List<String>, UInt>>()
-    val albumChoicesSubscriptions = mutableListOf<FakeAlbumReleaseChoicesSubscription>()
+    val albumChoicesSubscriptions get() = albums.albumChoicesSubscriptions
     val searchSubscriptions = mutableListOf<FakeLibrarySearchSubscription>()
+
+    /** Closing the fake releases nothing. */
+    override fun close() {}
 
     override fun pause() {
         pauseCount++
@@ -254,44 +249,37 @@ internal open class FakeAppHandle(
         pixels: UInt?,
     ): ByteArray? = null
 
-    override fun subscribeAlbumSections(sortCriteria: List<BridgeSortCriterion>): AlbumSectionsSubscription =
-        unfaked("subscribeAlbumSections")
-
     override fun subscribeListView(
         list: BridgeList,
         first: ULong,
         last: ULong,
-    ): ListViewSubscription = fakeList(list).openView(first, last)
+    ): ListViewSubscription = unfaked("subscribeListView")
 
-    override fun subscribeListCount(list: BridgeList): ListCountSubscription = fakeList(list).openCount()
+    override fun subscribeListCount(list: BridgeList): ListCountSubscription = unfaked("subscribeListCount")
 
     override fun subscribeListPage(
         list: BridgePagedList,
         offset: ULong,
         limit: ULong,
-    ): ListPageSubscription = fakePagedList(list).openPage(offset, limit)
+    ): ListPageSubscription {
+        val read = searchAlbumList((list as BridgePagedList.SearchAlbums).query).openPage(offset, limit)
+        return object : ListPageSubscription(NoHandle) {
+            override suspend fun next() = read.next()
 
-    override fun subscribeListPageCount(list: BridgePagedList): ListCountSubscription = fakePagedList(list).openCount()
-
-    /** The paged list [list] names, which a test changes and delivers. */
-    fun fakePagedList(list: BridgePagedList): FakeList<*> =
-        when (list) {
-            is BridgePagedList.AlbumGrid -> albumList
-            is BridgePagedList.Composers -> composerList
-            is BridgePagedList.AlbumTracks -> albumTrackList(list.albumId)
-            is BridgePagedList.SearchAlbums -> searchAlbumList(list.query)
+            override suspend fun cancel() = read.cancel()
         }
+    }
 
-    private val albumTrackLists = mutableMapOf<String, FakeList<BridgeListedTrack>>()
-    private val searchAlbumLists = mutableMapOf<String, FakeList<BridgeAlbumSearchResult>>()
+    override fun subscribeListPageCount(list: BridgePagedList): ListCountSubscription {
+        val read = searchAlbumList((list as BridgePagedList.SearchAlbums).query).openCount()
+        return object : ListCountSubscription(NoHandle) {
+            override suspend fun next() = read.next()
 
-    /** The list [list] names, which a test changes and delivers; any other list is not faked. */
-    fun fakeList(list: BridgeList): FakeList<*> =
-        when (list) {
-            is BridgeList.AlbumGrid -> albumList
-            is BridgeList.Composers -> composerList
-            else -> unfaked("the list $list")
+            override suspend fun cancel() = read.cancel()
         }
+    }
+
+    private val searchAlbumLists = mutableMapOf<String, FakeListPaging<BridgeAlbumSearchResult, BridgeListRows, BridgeListCount>>()
 
     override fun subscribeStorageSelection(
         filter: BridgeStorageFilter,
@@ -317,64 +305,25 @@ internal open class FakeAppHandle(
 
     override fun subscribeStorageOutputQueue(): StorageOutputQueueSubscription = unfaked("subscribeStorageOutputQueue")
 
-    override fun subscribeReleaseGallery(): ReleaseGallerySubscription = unfaked("subscribeReleaseGallery")
-
-    override fun subscribeAlbumHead(): AlbumHeadSubscription = FakeAlbumHeadSubscription(FakeDetailRead { albumDetails[it]?.head })
-
-    override fun subscribeAlbumReleaseChoices(): AlbumReleaseChoicesSubscription =
-        FakeAlbumReleaseChoicesSubscription(FakeDetailRead { albumDetails[it.albumId]?.choices })
-            .also(albumChoicesSubscriptions::add)
-
-    override fun subscribeAlbumRelease(): AlbumReleaseSubscription =
-        FakeAlbumReleaseSubscription(FakeDetailRead { albumDetails[it.albumId]?.release })
-
-    override fun subscribeAlbumTrackList(): AlbumTrackListSubscription =
-        FakeAlbumTrackListSubscription(FakeDetailRead { albumDetails[it.albumId]?.trackList })
-
-    override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead { null })
-
-    override fun subscribeReleaseStorageBand(): ReleaseStorageBandSubscription = FakeReleaseStorageBandSubscription(FakeDetailRead { null })
-
-    override fun subscribeTrackCredits(): TrackCreditsSubscription = FakeTrackCreditsSubscription(FakeDetailRead { null })
-
     override fun search(): BridgeSearch =
         FakeSearch(searchResults, searchTopPlayable, initialSearchError, { deliverSearchResultsImmediately }, searchSubscriptions::add)
 
-    /** The album [albumId]'s tracks as the bridge lists them, which a test changes and delivers. */
-    fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> =
-        albumTrackLists.getOrPut(albumId) {
-            FakeList(albumTracks[albumId].orEmpty(), { it.trackId }, { BridgeListRows.AlbumTracks(it) })
-        }
+    fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> = albums.albumTrackList(albumId)
 
     /**
      * The albums a search for [query] lists as the bridge lists them, which a test changes and delivers: the
      * search's albums, whose count fails with the phrase's search error.
      */
-    fun searchAlbumList(query: String): FakeList<BridgeAlbumSearchResult> =
+    fun searchAlbumList(query: String): FakeListPaging<BridgeAlbumSearchResult, BridgeListRows, BridgeListCount> =
         searchAlbumLists.getOrPut(query) {
-            FakeList(
+            FakeListPaging(
                 searchResults(query).albums,
-                { it.id },
                 { BridgeListRows.SearchAlbums(it) },
+                { size -> BridgeListCount(size.toULong(), size.toULong(), BridgeListCountExtra.None) },
                 deliverImmediately = deliverSearchResultsImmediately,
                 countFailure = initialSearchError(query),
             )
         }
-
-    /** Returns the release's track with that id as a BridgeListedTrack, as the database would. */
-    override suspend fun readReleaseTrack(
-        releaseId: String,
-        trackId: String,
-    ): BridgeListedTrack? =
-        releaseDetails[releaseId]?.let { release ->
-            releaseTracks[releaseId]?.singleOrNull { it.id == trackId }?.let {
-                BridgeFixtures.browseTrack(it.id, release.id, it.title, release.cover)
-            }
-        }
-
-    override suspend fun readAlbumItem(albumId: String): BridgeAlbum? = albumDetails[albumId]?.album
-
-    override suspend fun readComposerItem(personId: String): BridgeComposerSummary? = null
 
     override suspend fun playRelease(
         releaseId: String,
@@ -393,16 +342,11 @@ internal open class FakeAppHandle(
         return BridgePlayOutcome.Playing
     }
 
-    /** Closing the fake releases nothing. */
-    override fun close() {}
-
     // Every other call the bridge offers: a test that reaches one fakes it here first.
 
     override fun closeLibrary(closing: BridgeLibraryClosing?) {
         unfaked("closeLibrary")
     }
-
-    override fun subscribeAlbumSelection(): AlbumSelectionSubscription = unfaked("subscribeAlbumSelection")
 
     override suspend fun addNext(trackIds: List<String>): UInt {
         unfaked("addNext")
@@ -458,39 +402,9 @@ internal open class FakeAppHandle(
 
     override suspend fun deleteDataFromBeforeReset(): Unit = unfaked("deleteDataFromBeforeReset")
 
-    override suspend fun deleteRelease(releaseId: String) {
-        unfaked("deleteRelease")
-    }
-
-    override suspend fun deleteAlbum(albumId: String) {
-        unfaked("deleteAlbum")
-    }
-
     override suspend fun generateRestoreCode(): BridgeRestoreCodeShare = unfaked("generateRestoreCode")
 
     override suspend fun addDevice(): BridgeAddDevice = unfaked("addDevice")
-
-    override fun subscribeAlbumPlace(
-        sortCriteria: List<BridgeSortCriterion>,
-        albumId: String,
-        groupByArtist: Boolean,
-        sectionId: String?,
-    ): AlbumPlaceSubscription = unfaked("subscribeAlbumPlace")
-
-    override suspend fun albumIdsBetween(
-        sortCriteria: List<BridgeSortCriterion>,
-        groupByArtist: Boolean,
-        fromAlbumId: String,
-        fromSectionId: String?,
-        toAlbumId: String,
-        toSectionId: String?,
-    ): List<String> = unfaked("albumIdsBetween")
-
-    override suspend fun releaseIdsInBrowseOrder(
-        sortCriteria: List<BridgeSortCriterion>,
-        albumIds: List<String>,
-        groupByArtist: Boolean,
-    ): List<String> = unfaked("releaseIdsInBrowseOrder")
 
     override suspend fun insertInQueue(
         trackIds: List<String>,
@@ -614,13 +528,6 @@ internal open class FakeAppHandle(
 
     override suspend fun setFilenamePieces(pieces: List<BridgeSaveFilenamePiece>) {
         unfaked("setFilenamePieces")
-    }
-
-    override suspend fun setPrimaryRelease(
-        albumId: String,
-        releaseId: String,
-    ) {
-        unfaked("setPrimaryRelease")
     }
 
     override suspend fun setRepeatMode(mode: BridgeRepeatMode) {

@@ -37,13 +37,10 @@ impl PulledRead for crate::live_reads::LiveImportCandidate {
 
 #[cfg(desktop)]
 mod applying;
-mod browse;
 mod closing;
 #[cfg(desktop)]
 mod cover_gallery;
 mod detail;
-#[cfg(desktop)]
-mod files;
 #[cfg(desktop)]
 mod folder_images;
 #[cfg(desktop)]
@@ -51,20 +48,16 @@ mod import_list;
 mod lists;
 #[cfg(desktop)]
 mod release_edit;
-mod release_gallery;
 mod setup;
 mod storage;
 mod streams;
 
 #[cfg(desktop)]
 pub use applying::*;
-pub use browse::*;
 pub use closing::*;
 #[cfg(desktop)]
 pub use cover_gallery::*;
 pub use detail::*;
-#[cfg(desktop)]
-pub use files::*;
 #[cfg(desktop)]
 pub use folder_images::*;
 #[cfg(desktop)]
@@ -72,7 +65,6 @@ pub use import_list::*;
 pub use lists::*;
 #[cfg(desktop)]
 pub use release_edit::*;
-pub use release_gallery::*;
 pub use setup::*;
 pub use storage::*;
 pub use streams::FastValueStream;
@@ -448,24 +440,6 @@ pulled_read! {
         LiveValues<Option<coven::AddDeviceStatus>> => crate::handle::BridgeAddDeviceStatus,
     converted by crate::handle::BridgeAddDeviceStatus::from_core,
     built by add_device_status
-}
-
-pulled_read! {
-    /// The artist sections of the album grid grouped by artist: each artist's
-    /// heading and where its albums start in the grid's rows.
-    AlbumSectionsSubscription:
-        LiveValues<Vec<crate::types::BridgeLibraryBrowseSection>> => Vec<crate::types::BridgeLibraryBrowseSection>,
-    converted by std::convert::identity,
-    built by album_sections
-}
-
-pulled_read! {
-    /// Where an album's card is in the album grid, or none once the grid
-    /// shows no such card.
-    AlbumPlaceSubscription:
-        LiveValues<Option<crate::types::BridgeAlbumPlace>> => Option<crate::types::BridgeAlbumPlace>,
-    converted by std::convert::identity,
-    built by album_place
 }
 
 pulled_read! {

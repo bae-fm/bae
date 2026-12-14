@@ -46,7 +46,7 @@ final class PreviewQueueList: @unchecked Sendable {
     private let lock = NSLock()
     private var rows: [BridgeQueueEntry]?
     private var open: [View] = []
-    private let counts = PreviewQueueFeed<BridgeListCount>()
+    private let counts = PreviewQueueFeed<LibraryListCount>()
     /// Why every read of the list fails, when it does.
     private let failure: (any Error)?
 
@@ -64,10 +64,10 @@ final class PreviewQueueList: @unchecked Sendable {
             return open.filter { !$0.stopped }
         }
         counts.emit(
-            BridgeListCount(
+            LibraryListCount(
                 rows: UInt64(rows.count),
                 items: UInt64(rows.count),
-                extra: .none
+                extra: .library(.none)
             )
         )
         for view in views { deliver(to: view) }
@@ -122,7 +122,11 @@ final class PreviewQueueList: @unchecked Sendable {
                 else if let rowCount = lock.withLock({ rows?.count }) {
                     let count = UInt64(rowCount)
                     counts.emit(
-                        BridgeListCount(rows: count, items: count, extra: .none)
+                        LibraryListCount(
+                            rows: count,
+                            items: count,
+                            extra: .library(.none)
+                        )
                     )
                 }
                 return PulledValues(read: { try await self.counts.next() })

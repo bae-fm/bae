@@ -1,9 +1,9 @@
 package fm.bae.app
 
 import android.content.Context
-import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeHearter
-import uniffi.bae_bridge.BridgeRater
+import uniffi.bae_bridge_albums.BridgeAlbumRating
+import uniffi.bae_bridge_albums.BridgeHearter
+import uniffi.bae_bridge_albums.BridgeRater
 import uniffi.bae_bridge_shared.BridgeStars
 
 /**

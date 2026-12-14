@@ -53,9 +53,10 @@ extension AlbumWrites {
             setHearted: {
                 try await handle.setHearted(target: $0, hearted: $1)
             },
-            deleteAlbum: { try await handle.deleteAlbum(albumId: $0) },
+            deleteAlbum: { try await handle.albums().deleteAlbum(albumId: $0) },
             setPrimaryRelease: {
-                try await handle.setPrimaryRelease(albumId: $0, releaseId: $1)
+                try await handle.albums()
+                    .setPrimaryRelease(albumId: $0, releaseId: $1)
             }
         )
     }

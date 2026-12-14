@@ -20,11 +20,6 @@ impl AppHandle {
     ) -> Result<Arc<crate::ListViewSubscription>, BridgeError> {
         let services = &self.services;
         let reads = match list {
-            BridgeList::AlbumGrid { sort, group_by_artist } => {
-                services.album_list(sort, group_by_artist)
-            }
-            BridgeList::Artists { sort } => services.artist_list(sort),
-            BridgeList::Composers { sort } => services.composer_list(sort),
             BridgeList::Downloads => services.download_list(),
             BridgeList::Upcoming { shuffled } => services.upcoming_list(shuffled),
             BridgeList::Storage { sort, filter, search } => {
@@ -55,11 +50,6 @@ impl AppHandle {
         let services = &self.services;
         let page = bae_store::ListPage { offset, limit };
         let live = match list {
-            BridgePagedList::AlbumGrid { sort } => services.subscribe_album_page(&sort, page),
-            BridgePagedList::Composers { sort } => services.subscribe_composer_page(&sort, page),
-            BridgePagedList::AlbumTracks { album_id } => {
-                services.subscribe_album_track_page(&album_id, page)
-            }
             BridgePagedList::SearchAlbums { query } => {
                 services.subscribe_search_album_page(BridgeList::search_query(&query), page)
             }
@@ -75,11 +65,6 @@ impl AppHandle {
     ) -> Arc<crate::ListCountSubscription> {
         let services = &self.services;
         let live = match list {
-            BridgePagedList::AlbumGrid { .. } => services.subscribe_album_count(false),
-            BridgePagedList::Composers { .. } => services.subscribe_composer_count(),
-            BridgePagedList::AlbumTracks { album_id } => {
-                services.subscribe_album_track_count(&album_id)
-            }
             BridgePagedList::SearchAlbums { query } => {
                 services.subscribe_search_album_count(BridgeList::search_query(&query))
             }
@@ -95,11 +80,6 @@ impl AppHandle {
         list: BridgeList,
     ) -> Result<Arc<crate::ListCountSubscription>, BridgeError> {
         let live = match list {
-            BridgeList::AlbumGrid { group_by_artist, .. } => {
-                self.services.subscribe_album_count(group_by_artist)
-            }
-            BridgeList::Artists { .. } => self.services.subscribe_artist_count(),
-            BridgeList::Composers { .. } => self.services.subscribe_composer_count(),
             BridgeList::Downloads => self.services.subscribe_download_count(),
             BridgeList::Upcoming { shuffled } => self.services.subscribe_upcoming_count(shuffled),
             BridgeList::Storage { filter, search, .. } => {
@@ -113,99 +93,6 @@ impl AppHandle {
                 .subscribe_history_count(bae_bridge_shared::from_app::history_filter(member)?),
         };
         Ok(crate::screens::list_count(live, self.runtime.clone()))
-    }
-
-    /// The artist sections of the album grid grouped by artist under
-    /// `sort_criteria`.
-    pub fn subscribe_album_sections(
-        &self,
-        sort_criteria: Vec<BridgeSortCriterion>,
-    ) -> Arc<crate::AlbumSectionsSubscription> {
-        crate::screens::album_sections(
-            self.services.subscribe_album_sections(&sort_criteria),
-            self.runtime.clone(),
-        )
-    }
-
-    /// Where `album_id`'s card is in the album grid under `sort_criteria`,
-    /// read live: its card in the group of the artist `section_id` when that
-    /// group holds one, else its first card, again after each write that
-    /// moves it.
-    pub fn subscribe_album_place(
-        &self,
-        sort_criteria: Vec<BridgeSortCriterion>,
-        album_id: String,
-        group_by_artist: bool,
-        section_id: Option<String>,
-    ) -> Arc<crate::AlbumPlaceSubscription> {
-        crate::screens::album_place(
-            self.services.subscribe_album_place(
-                &sort_criteria,
-                &album_id,
-                group_by_artist,
-                section_id.as_deref(),
-            ),
-            self.runtime.clone(),
-        )
-    }
-
-    /// A read of the album grid's selection that reads no albums until
-    /// `set_albums`.
-    pub fn subscribe_album_selection(&self) -> Arc<crate::AlbumSelectionSubscription> {
-        crate::screens::album_selection(
-            self.services.subscribe_album_selection(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The album page head's read, showing nothing until `set_id`.
-    pub fn subscribe_album_head(&self) -> Arc<crate::AlbumHeadSubscription> {
-        crate::screens::album_head(self.services.subscribe_album_head(), self.runtime.clone())
-    }
-
-    /// The album page's release choices read, showing nothing until
-    /// `set_id`.
-    pub fn subscribe_album_release_choices(&self) -> Arc<crate::AlbumReleaseChoicesSubscription> {
-        crate::screens::album_release_choices(
-            self.services.subscribe_album_release_choices(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The read of the release the album page shows, showing nothing until
-    /// `set_id`.
-    pub fn subscribe_album_release(&self) -> Arc<crate::AlbumReleaseSubscription> {
-        crate::screens::album_release(self.services.subscribe_album_release(), self.runtime.clone())
-    }
-
-    /// The album page's track list read, showing nothing until `set_id`.
-    pub fn subscribe_album_track_list(&self) -> Arc<crate::AlbumTrackListSubscription> {
-        crate::screens::album_track_list(
-            self.services.subscribe_album_track_list(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// A release's storage read, for the Mac's Storage sheet and a phone's
-    /// album page, showing nothing until `set_id` names a release.
-    pub fn subscribe_release_storage_band(&self) -> Arc<crate::ReleaseStorageBandSubscription> {
-        crate::screens::release_storage_band(
-            self.services.subscribe_release_storage_band(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// An album's Details read, showing nothing until `set_id` names a release.
-    pub fn subscribe_release_details(&self) -> Arc<crate::ReleaseDetailsSubscription> {
-        crate::screens::release_details(
-            self.services.subscribe_release_details(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// A track's Credits read, showing nothing until `set_id` names a track.
-    pub fn subscribe_track_credits(&self) -> Arc<crate::TrackCreditsSubscription> {
-        crate::screens::track_credits(self.services.subscribe_track_credits(), self.runtime.clone())
     }
 
     /// Read live the rows of the selected releases that the Storage Manager
@@ -243,15 +130,6 @@ impl AppHandle {
     pub fn subscribe_storage_output_queue(&self) -> Arc<crate::StorageOutputQueueSubscription> {
         crate::screens::storage_output_queue(
             self.services.subscribe_storage_output_queue(),
-            self.runtime.clone(),
-        )
-    }
-
-    /// A release's pictures grouped by source, showing nothing until
-    /// `set_release` names a release.
-    pub fn subscribe_release_gallery(&self) -> Arc<crate::ReleaseGallerySubscription> {
-        crate::screens::release_gallery(
-            self.services.subscribe_release_gallery(),
             self.runtime.clone(),
         )
     }
@@ -396,12 +274,6 @@ impl AppHandle {
     /// nothing until `set_request` names a candidate.
     pub fn subscribe_folder_images(&self) -> Arc<crate::FolderImagesSubscription> {
         crate::screens::folder_images(self.services.subscribe_folder_images(), self.runtime.clone())
-    }
-
-    /// A release's files in the Storage sheet's order, showing nothing until
-    /// `set_request` names a release.
-    pub fn subscribe_release_files(&self) -> Arc<crate::ReleaseFilesSubscription> {
-        crate::screens::release_files(self.services.subscribe_release_files(), self.runtime.clone())
     }
 }
 

@@ -315,7 +315,8 @@ async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_clo
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
     let (services, _track_ids, _temp_dir) = playing_app_services(3).await;
-    let head = services.subscribe_album_head();
+    let head =
+        bae_bridge_albums::AlbumsServices::new(services.library.clone()).subscribe_album_head();
     head.set(Some("c61a9e19-f3ba-4728-842c-c59dbc82e238".to_string())).unwrap();
     tokio::time::timeout(HANG_GUARD, head.next())
         .await
@@ -342,11 +343,12 @@ async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
 #[cfg(desktop)]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_release_files_read_answers_the_request_it_is_set_to() {
-    use bae_bridge_shared::{
+    use bae_bridge_albums::{
         BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
     };
     let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
-    let files = services.subscribe_release_files();
+    let files =
+        bae_bridge_albums::AlbumsServices::new(services.library.clone()).subscribe_release_files();
     let request = |release_id: &str| BridgeReleaseFilesRequest {
         release_id: release_id.to_string(),
         order: BridgeReleaseFileOrder { column: BridgeReleaseFileColumn::Size, descending: true },

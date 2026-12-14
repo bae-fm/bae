@@ -7,6 +7,7 @@ members = [
     "bae-bridge",
     "bae-bridge-people",
     "bae-bridge-playlists",
+    "bae-bridge-albums",
     "bae-bridge-search",
     "bae-bridge-shared",
     "bae-catalogs",
@@ -117,6 +118,7 @@ bae-store = { path = "bae-store" }
 bae-app-desktop = { path = "bae-app-desktop" }
 bae-bridge-people = { path = "bae-bridge-people" }
 bae-bridge-playlists = { path = "bae-bridge-playlists" }
+bae-bridge-albums = { path = "bae-bridge-albums" }
 bae-bridge-search = { path = "bae-bridge-search" }
 bae-bridge-shared = { path = "bae-bridge-shared" }
 bae-desktop-cfg = { path = "bae-desktop-cfg" }

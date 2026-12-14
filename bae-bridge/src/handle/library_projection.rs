@@ -1,43 +1,5 @@
 use super::*;
 
-impl BridgeTrack {
-    /// The track `raw` as its page's row shows it. On a compilation each row
-    /// carries its own artist, because the album header names no single one;
-    /// on a single-artist album the row would only repeat the header, so it
-    /// shows none.
-    pub(super) fn from_raw(raw: bae_records::DbTrackWithPeople, is_compilation: bool) -> Self {
-        BridgeTrack {
-            display_artist: is_compilation
-                .then(|| bae_records::credits::library_line(&raw.shown_people)),
-            duration_clock: bae_bridge_shared::BridgeDurationClock::of_length(raw.duration_ms),
-            position_text: raw.position.text(),
-            rating: crate::types::BridgeTrackRating::from_core(raw.rating),
-            id: raw.id,
-            title: raw.title,
-        }
-    }
-}
-
-impl BridgeTrackGroup {
-    /// The group `raw`, whose tracks show an artist each when the album is a
-    /// compilation.
-    pub(crate) fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
-        BridgeTrackGroup {
-            heading: raw.heading.map(bae_bridge_shared::BridgeSideHeading::from_core),
-            tracks: raw
-                .tracks
-                .into_iter()
-                .map(|track| BridgeTrack::from_raw(track, is_compilation))
-                .collect(),
-            total_duration: raw
-                .displayed_duration_ms
-                .and_then(bae_util::duration::DurationUnits::from_millis)
-                .map(bae_bridge_shared::BridgeDurationUnits::from_core),
-            second_column_start: raw.second_column_start,
-        }
-    }
-}
-
 /// Not a `mirror_struct`: the media cross worded as well as typed, so a
 /// surface draws them without asking the bridge.
 impl BridgeReleaseSummary {

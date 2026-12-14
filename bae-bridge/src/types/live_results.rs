@@ -4,12 +4,6 @@ use crate::lists::ListCount;
 /// own, because the bridge exports no generics.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeList {
-    /// The album grid under `sort`, flat or grouped by artist.
-    AlbumGrid { sort: Vec<crate::types::BridgeSortCriterion>, group_by_artist: bool },
-    /// The artist list under `sort`.
-    Artists { sort: Vec<crate::types::BridgeArtistSortCriterion> },
-    /// The composer list under `sort`.
-    Composers { sort: Vec<crate::types::BridgeComposerSortCriterion> },
     /// The download queue, in the order queued.
     Downloads,
     /// The context's tracks after the playing one, in the context lane's
@@ -33,12 +27,6 @@ pub enum BridgeList {
 /// shows a page at a time.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgePagedList {
-    /// The flat album grid under `sort`.
-    AlbumGrid { sort: Vec<crate::types::BridgeSortCriterion> },
-    /// The composer list under `sort`.
-    Composers { sort: Vec<crate::types::BridgeComposerSortCriterion> },
-    /// An album's tracks: its main release's, in playing order.
-    AlbumTracks { album_id: String },
     /// The albums library search lists for `query`: the first it finds, up
     /// to library search's result limit (`SEARCH_RESULT_LIMIT`), in title
     /// order. A blank query lists none.
@@ -69,15 +57,6 @@ impl From<ListCount> for BridgeListCount {
 /// The rows of a window or a page, by the list they belong to.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeListRows {
-    Albums {
-        rows: Vec<crate::types::BridgeAlbumAppearance>,
-    },
-    Artists {
-        rows: Vec<crate::types::BridgeArtistSummary>,
-    },
-    Composers {
-        rows: Vec<crate::types::BridgeComposerSummary>,
-    },
     Downloads {
         rows: Vec<crate::types::BridgeDownloadOp>,
     },
@@ -89,9 +68,6 @@ pub enum BridgeListRows {
     },
     Storage {
         rows: Vec<crate::types::BridgeStorageRow>,
-    },
-    AlbumTracks {
-        rows: Vec<crate::types::BridgeListedTrack>,
     },
     SearchAlbums {
         rows: Vec<crate::types::BridgeAlbumSearchResult>,
@@ -110,18 +86,6 @@ pub enum BridgeListRows {
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeListCountExtra {
     None,
-    AlbumGrid {
-        /// Whether the library holds at least one track, so Shuffle Library
-        /// has something to play.
-        can_shuffle: bool,
-        /// Whether the grid groups its rows by artist, so the grid lays them
-        /// out from the read that counts them.
-        grouped: bool,
-        /// Whether every card of the grid shows an artist line, as the flat
-        /// grid's do; the grid grouped by artist names the cards that do in
-        /// its sections' `artist_lines`.
-        every_card_shows_artist_line: bool,
-    },
     /// The Storage Manager's total size of its releases' files, and whether
     /// a search narrows the list.
     Storage {

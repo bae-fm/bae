@@ -29,7 +29,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeLibraryBrowseSection
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 
 /** The artist's picture in the slim header pinned at the top of the grid. */
 private val PINNED_PICTURE = 32.dp

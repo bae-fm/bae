@@ -243,13 +243,9 @@ extension ShotScene {
     /// of the person with member id `person`, or everyone's for `nil`.
     static func historyMenu(person: String?) -> HistoryWords.Menu {
         HistoryWords.Menu(
-            count: BridgeListCount(
-                rows: 0,
-                items: 0,
-                extra: boardHistoryMenu(
-                    [(anaMemberId, "Ana"), (benMemberId, "Ben")],
-                    person: person
-                )
+            extra: boardHistoryMenu(
+                [(anaMemberId, "Ana"), (benMemberId, "Ben")],
+                person: person
             )
         )
     }

@@ -20,13 +20,13 @@ import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidMenuHeading
 import fm.bae.app.ui.components.AndroidMenuItem
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeArtistSortCriterion
-import uniffi.bae_bridge.BridgeArtistSortField
-import uniffi.bae_bridge.BridgeComposerSortCriterion
-import uniffi.bae_bridge.BridgeComposerSortField
-import uniffi.bae_bridge.BridgeSortCriterion
-import uniffi.bae_bridge.BridgeSortField
+import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
+import uniffi.bae_bridge_albums.BridgeArtistSortField
+import uniffi.bae_bridge_albums.BridgeComposerSortCriterion
+import uniffi.bae_bridge_albums.BridgeComposerSortField
+import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeSortDirection
+import uniffi.bae_bridge_shared.BridgeSortField
 
 private val ALBUM_SORT_FIELDS =
     listOf(

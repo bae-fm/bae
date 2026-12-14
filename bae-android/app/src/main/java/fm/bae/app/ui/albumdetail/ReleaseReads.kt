@@ -18,8 +18,8 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeReleaseDetails
-import uniffi.bae_bridge.BridgeReleaseStorageBand
+import uniffi.bae_bridge_albums.BridgeReleaseDetails
+import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_shared.BridgeException
 
 /** The reads of the release [releaseId] that run beside the page's own while the page shows it. */

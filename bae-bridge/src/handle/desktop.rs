@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(desktop)]
+use bae_bridge_shared::BridgeCoverSelection;
 
 // =========================================================================
 // Casting to a network receiver (Cast, UPnP, AirPlay)
@@ -202,28 +204,6 @@ forward! {
             Ok(this.services.move_releases_to_this_device(release_ids, &folder).await?)
         }
 
-        /// Change the cover art for an album's release: a library image, one of
-        /// the release's embedded pictures, or a remote cover fetched and stored.
-        fn change_cover(release_id: String, selection: BridgeCoverSelection) -> () {
-            use bae_app_base::CoverSelection;
-
-            let core_selection = match selection {
-                BridgeCoverSelection::ReleaseImage { file_id } => {
-                    CoverSelection::ReleaseImage { file_id }
-                }
-                // The library stores the original; its copies are for drawing.
-                BridgeCoverSelection::RemoteCover { selection } => CoverSelection::RemoteCover {
-                    url: selection.image.url,
-                    catalog: selection.source.into_core(),
-                },
-                BridgeCoverSelection::EmbeddedCover { hash } => CoverSelection::Embedded { hash },
-            };
-
-            this.services
-                .change_cover(&release_id, core_selection)
-                .await
-                .map_err(BridgeError::from)
-        }
     }
 }
 
@@ -453,13 +433,6 @@ forward! {
                 .services
                 .import_read_candidate_document(&candidate_key.into(), &file_id)
                 .await?)
-        }
-
-        /// The text of a library release's document (a log, a text file, a
-        /// track sheet) named by its release file id, decoded from the
-        /// encoding it was written in.
-        fn read_release_document(release_id: String, file_id: String) -> String {
-            Ok(this.services.read_release_document(&release_id, &file_id).await?)
         }
 
         /// Record what the person picked for the album a candidate files
