@@ -588,25 +588,46 @@ fn refused_file() -> coven::FileError {
 
 /// What refuses a file change while a library loads from storage, such as
 /// another process holding the file, can go away, so asking again can pass.
+fn assert_loading_offers_retry(directory: coven::BootstrapDirectoryError) {
+    let category = bootstrap_category(&coven::BootstrapError::Directory(directory));
+    assert_eq!(category, UiErrorCategory::Storage(coven::StorageFailure::File));
+    assert!(category.retry_can_help());
+}
+
 #[test]
-fn a_refused_file_change_while_loading_a_library_offers_retry() {
-    use coven::BootstrapDirectoryError as D;
-    use coven::DirectoryCreationError as Create;
-    let refused = [
-        D::Create(Create::File(refused_file())),
-        D::Create(Create::Settings(coven::SettingsError::File(refused_file()))),
-        D::Create(Create::Rollback {
-            operation: Box::new(Create::File(refused_file())),
+fn a_refused_file_while_making_a_library_directory_offers_retry() {
+    assert_loading_offers_retry(coven::BootstrapDirectoryError::Create(
+        coven::DirectoryCreationError::File(refused_file()),
+    ));
+}
+
+#[test]
+fn a_refused_settings_file_while_making_a_library_directory_offers_retry() {
+    assert_loading_offers_retry(coven::BootstrapDirectoryError::Create(
+        coven::DirectoryCreationError::Settings(coven::SettingsError::File(refused_file())),
+    ));
+}
+
+#[test]
+fn a_refused_file_whose_rollback_also_fails_offers_retry() {
+    assert_loading_offers_retry(coven::BootstrapDirectoryError::Create(
+        coven::DirectoryCreationError::Rollback {
+            operation: Box::new(coven::DirectoryCreationError::File(refused_file())),
             cleanup: std::io::ErrorKind::PermissionDenied.into(),
-        }),
-        D::File(refused_file()),
-        D::Lock(coven::StoreLockError::File(refused_file())),
-    ];
-    for directory in refused {
-        let category = bootstrap_category(&coven::BootstrapError::Directory(directory));
-        assert_eq!(category, UiErrorCategory::Storage(coven::StorageFailure::File));
-        assert!(category.retry_can_help());
-    }
+        },
+    ));
+}
+
+#[test]
+fn a_refused_file_in_a_library_directory_offers_retry() {
+    assert_loading_offers_retry(coven::BootstrapDirectoryError::File(refused_file()));
+}
+
+#[test]
+fn a_refused_lock_file_offers_retry() {
+    assert_loading_offers_retry(coven::BootstrapDirectoryError::Lock(coven::StoreLockError::File(
+        refused_file(),
+    )));
 }
 
 /// A store another handle holds is busy until that handle closes it.
