@@ -1,0 +1,11 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeAppAlbumLeavesTests",
+    srcs = ["AlbumLeavesTheListTests.swift"],
+    module_name = "baeAppAlbumLeavesTests",
+    deps = [
+        "//bae-macos/bae/Modules/bae",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+    ],
+)

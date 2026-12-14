@@ -222,6 +222,7 @@ APP_TESTS = ["//bae-macos/bae/TestModules/baeAppTests"] + [
     "baeAppClosingTests",
     "baeAppShortLibraryTests",
     "baeAppLibraryChangeTests",
+    "baeAppAlbumLeavesTests",
     "baeAppStorageTests",
 ]]
 
@@ -327,6 +328,21 @@ bae_mac_test(
     test_host = ":bae",
     timeout = "moderate",
     deps = ["//bae-macos/bae/TestModules/baeAppLibraryChangeTests"],
+)
+
+# The test that deletes albums no view asked it to delete, whose library no
+# other test reads.
+bae_mac_test(
+    name = "baeAppAlbumLeavesTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppAlbumLeavesTests_library",
+    principal_class = "IgnoresThePersonsInput",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = ["//bae-macos/bae/TestModules/baeAppAlbumLeavesTests"],
 )
 
 # The tests of a library with storage, which the app keeps in memory.

@@ -70,11 +70,11 @@ the Swift test type whose tests run:
 A UI test (baeUITests) launches the app, then clicks and types in its windows
 with the OS's input. Only the few launch smoke tests are UI tests. The tests of
 the app's windows and menus run inside a bae that is already started, in a window
-of their own, driven by events sent to that window (baeAppTests, and the five
+of their own, driven by events sent to that window (baeAppTests, and the six
 bundles that need a bae of their own, baeAppPlayingTests, baeAppClosingTests,
-baeAppShortLibraryTests, baeAppLibraryChangeTests and baeAppStorageTests, whose
-library has storage that the app keeps in memory). NativeLink runs a
-target that opens windows only on a Mac whose screen is free.
+baeAppShortLibraryTests, baeAppLibraryChangeTests, baeAppAlbumLeavesTests and
+baeAppStorageTests, whose library has storage that the app keeps in memory).
+NativeLink runs a target that opens windows only on a Mac whose screen is free.
 
 ## Formatting
 

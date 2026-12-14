@@ -4,7 +4,6 @@ bae_swift_test_library(
     name = "baeAppLibraryChangeTests",
     srcs = [
         "AlbumDetailOpensTests.swift",
-        "AlbumLeavesTheListTests.swift",
         "ArtistCreditRemovalTests.swift",
         "CardMenuQueueInteractionTests.swift",
         "DeleteAlbumInteractionTests.swift",
@@ -18,10 +17,10 @@ bae_swift_test_library(
     deps = [
         "//BaeKit/Sources/BaeKit",
         "//BaeKit/Sources/BaeKitViews",
-        "//bae-macos/bae/Modules/LibraryKit",
-        "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/LibraryKit",
         "//bae-macos/bae/Modules/MacComponents",
+        "//bae-macos/bae/Modules/MacServices",
         "//bae-macos/bae/Modules/bae",
         "//bae-macos/bae/TestModules/baeAppTestSupport",
         "//bae-macos/bae/TestModules/baeTestSupport",
