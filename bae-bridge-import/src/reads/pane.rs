@@ -74,11 +74,7 @@ pub(crate) fn subscribe_head(store: &Store) -> PaneRead<ImportCandidateHead> {
 /// The summary of the candidate's draft; `None` for no key, a key naming no
 /// release the list lists, or a release this device imported.
 pub(crate) fn subscribe_summary(store: &Store) -> PaneRead<CandidateDraftSummary> {
-    follow(
-        store,
-        |key| PaneSummaryParams { key },
-        summary_of,
-    )
+    follow(store, |key| PaneSummaryParams { key }, summary_of)
 }
 
 /// The draft's album artists, each with how it stands to the library; `None`
@@ -100,31 +96,19 @@ pub(crate) fn subscribe_album_artists(store: &Store) -> PaneRead<ArtistField> {
 /// whether the preview player plays it; `None` when the draft has no track or
 /// the candidate holds no draft.
 pub(crate) fn subscribe_tracks(store: &Store) -> PaneRead<Vec<TrackTableSide>> {
-    follow(
-        store,
-        |key| PaneTracksParams { key },
-        mapping_rows::track_sides_of,
-    )
+    follow(store, |key| PaneTracksParams { key }, mapping_rows::track_sides_of)
 }
 
 /// The files of the candidate's folder that no track of its draft plays from;
 /// `None` when there are none or the candidate holds no draft.
 pub(crate) fn subscribe_files(store: &Store) -> PaneRead<Vec<MappingFileRow>> {
-    follow(
-        store,
-        |key| PaneUnplayedFilesParams { key },
-        mapping_rows::files_of,
-    )
+    follow(store, |key| PaneUnplayedFilesParams { key }, mapping_rows::files_of)
 }
 
 /// The images of the candidate's folder, for a draft and for a release this
 /// device imported; `None` when it has none.
 pub(crate) fn subscribe_images(store: &Store) -> PaneRead<Vec<MappingImage>> {
-    follow(
-        store,
-        |key| PaneImagesParams { key },
-        mapping_rows::images_of,
-    )
+    follow(store, |key| PaneImagesParams { key }, mapping_rows::images_of)
 }
 
 /// The album an import of the candidate's draft files under; `None` for a

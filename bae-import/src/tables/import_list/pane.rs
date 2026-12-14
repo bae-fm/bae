@@ -317,10 +317,7 @@ impl ImportTables {
                     })?,
                     album_people: album_artists_of_rows(artists)?,
                     mapping: super::mapping_rows::mapping_table_of(
-                        &summary,
-                        tracks,
-                        files,
-                        images,
+                        &summary, tracks, files, images,
                     )?,
                     left_out_audio: super::mapping_rows::left_out_of(
                         left_out.into_iter().map(|row| row.unread).collect(),

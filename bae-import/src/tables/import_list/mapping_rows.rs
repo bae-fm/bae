@@ -388,9 +388,7 @@ pub fn files_of(
 }
 
 /// The folder's images in the scan's order; `None` when it has none.
-pub fn images_of(
-    rows: Vec<PaneImagesRow>,
-) -> Result<Option<Vec<MappingImage>>, ImportError> {
+pub fn images_of(rows: Vec<PaneImagesRow>) -> Result<Option<Vec<MappingImage>>, ImportError> {
     let images = rows
         .into_iter()
         .map(|row| {
