@@ -11,30 +11,33 @@ public final class PlaybackScreens {
     private enum FullPlayer: Equatable {
         case closed
         case requested
-        case presented
+        case presented(castPickerOpen: Bool)
     }
 
     private var fullPlayer: FullPlayer = .closed
-    public private(set) var isCastPickerOpen = false
 
     /// The full player can wait for its readings between a request and its card appearing.
     public var isFullPlayerOpen: Bool { fullPlayer != .closed }
-    public var isFullPlayerPresented: Bool { fullPlayer == .presented }
+    public var isFullPlayerPresented: Bool {
+        if case .presented = fullPlayer { return true }
+        return false
+    }
+    public var isCastPickerOpen: Bool { fullPlayer == .presented(castPickerOpen: true) }
 
     public func openFullPlayer() {
         if fullPlayer == .closed { fullPlayer = .requested }
     }
 
     public func fullPlayerDidAppear() {
-        if fullPlayer == .requested { fullPlayer = .presented }
+        if fullPlayer == .requested { fullPlayer = .presented(castPickerOpen: false) }
     }
 
     public func closeFullPlayer() {
         fullPlayer = .closed
-        isCastPickerOpen = false
     }
 
+    /// Only the presented player has a Play on sheet to open or close.
     public func setCastPickerOpen(_ open: Bool) {
-        isCastPickerOpen = open
+        if isFullPlayerPresented { fullPlayer = .presented(castPickerOpen: open) }
     }
 }

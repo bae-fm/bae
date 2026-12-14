@@ -6,6 +6,7 @@ import UIKit
 @testable import BaeKit
 @testable import IosLibrary
 @testable import IosPlayback
+@testable import IosServices
 @testable import ShotsHarness
 
 extension ShotScene {
@@ -83,7 +84,7 @@ extension ShotScene {
             shot.castStart = .drawn(refusal: BoardPlayback.kitchenRefusal)
             shot.castStore.receivers = BoardPlayback.foundReceivers
             shot.castStore.listsNothing = false
-            shot.screens.setCastPickerOpen(true)
+            openCastPicker(shot.screens)
             return libraryStage(shot, sheets: 1) { screen in
                 screen.sheet(isPresented: .constant(true)) { IosPlaybackCastPicker() }
             }
@@ -164,6 +165,14 @@ extension ShotScene {
         )
     }
 
+    /// Opens the Play on sheet's state in `screens`, from the presented full
+    /// player that offers the sheet.
+    private static func openCastPicker(_ screens: PlaybackScreens) {
+        screens.openFullPlayer()
+        screens.fullPlayerDidAppear()
+        screens.setCastPickerOpen(true)
+    }
+
     /// The Play on sheet over the library, while Living Room plays and
     /// Kitchen and Den receiver are found, with `castStart` as the cast
     /// last started.
@@ -174,7 +183,7 @@ extension ShotScene {
         shot.castStore.applyStatus(.on(device: BoardSettings.livingRoom))
         shot.castStore.receivers = BoardSettings.receivers
         shot.castStore.listsNothing = false
-        shot.screens.setCastPickerOpen(true)
+        openCastPicker(shot.screens)
         return libraryStage(shot, sheets: 1) { screen in
             screen.sheet(isPresented: .constant(true)) { IosPlaybackCastPicker() }
         }
@@ -199,7 +208,7 @@ extension ShotScene {
         if overPicker {
             shot.castStore.receivers = BoardPlayback.foundReceivers
             shot.castStore.listsNothing = false
-            shot.screens.setCastPickerOpen(true)
+            openCastPicker(shot.screens)
         }
         return libraryStage(shot, focusing: !pairing, sheets: overPicker ? 2 : 1) { screen in
             screen.sheet(isPresented: .constant(true)) {
