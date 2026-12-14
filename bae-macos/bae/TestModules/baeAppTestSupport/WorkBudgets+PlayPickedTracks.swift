@@ -38,6 +38,7 @@ extension WorkBudgets {
                     "MacMoreMenu": [.body: 3],
                     "MacNowPlayingBar": [.body: 3],
                     "MacNowPlayingBarContainer": [.body: 3],
+                    "MacQueueRow": [.body: 2],
                     "MacTrackColumns": [.body: 3],
                     "NowPlayingStrip": [.body: 2],
                     "PlaybackProgressView": [.body: 2],

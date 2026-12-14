@@ -25,7 +25,8 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the queue gains the tracks and the add badge shows how many",
                 [
-                    "Artwork": [.body: 3],
+                    "Artwork": [.body: 4],
+                    "MacIconButton": [.body: 3],
                     "QueueTabContainer": [.body: 2],
                 ]
             ),

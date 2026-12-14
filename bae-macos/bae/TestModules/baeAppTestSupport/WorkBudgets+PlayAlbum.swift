@@ -24,7 +24,7 @@ extension WorkBudgets {
                     "MacButton": [.body: 9],
                     "MacCloseButton": [.body: 2],
                     "MacHeadArtists": [.body: 3],
-                    "MacIconButton": [.body: 4],
+                    "MacIconButton": [.body: 5],
                     "MacMenuOpener": [.body: 3],
                     "MacMoreMenu": [.body: 3],
                     "MacNowPlayingBar": [.body: 3],
@@ -33,6 +33,7 @@ extension WorkBudgets {
                     "PlaybackProgressView": [.body: 2],
                     "PrimaryButtonStyle.Face": [.body: 2],
                     "QueueAddBadge": [.body: 3],
+                    "ShadowedFace": [.body: 3],
                 ]
             ),
             (

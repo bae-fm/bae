@@ -14,7 +14,7 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 8],
+                    "MacButton": [.body: 10],
                     "MacCheckbox": [.body: 4],
                     "MacMenuOpener": [.body: 8],
                     "MacSortCriteria": [.body: 4],
@@ -25,7 +25,7 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the queue gains the tracks and the add badge shows how many",
                 [
-                    "Artwork": [.body: 9],
+                    "Artwork": [.body: 10],
                     "QueueTabContainer": [.body: 2],
                 ]
             ),

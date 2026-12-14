@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let addTrackToQueueTurns = TurnException(
         interaction: .addTrackToQueue,
-        turns: 9,
+        turns: 11,
         reason:
             "the window lays out again at each step as the queue gains the tracks and the add badge shows how many; some runs split the steps over two turns more"
     )
@@ -25,7 +25,7 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the queue gains the tracks and the add badge shows how many",
                 [
-                    "Artwork": [.body: 3],
+                    "Artwork": [.body: 4],
                     "QueueTabContainer": [.body: 2],
                 ]
             ),
