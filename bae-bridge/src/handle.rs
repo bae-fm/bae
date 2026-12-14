@@ -295,6 +295,9 @@ impl AppHandle {
     ) -> Self {
         let library = root::open_library(&root).clone();
         let changes = library.store().undelivered_changes();
+        let operations =
+            bae_bridge_shared::OperationRuntime::new(runtime.handle().clone(), diagnostics.clone())
+                .counting_calls(changes);
         Self {
             services: AppServices::new(library.clone()),
             albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),
@@ -302,16 +305,12 @@ impl AppHandle {
             settings: std::sync::Arc::new(SettingsServices::new(library.clone())),
             transfers: std::sync::Arc::new(TransfersServices::new(library.clone())),
             #[cfg(desktop)]
-            import: std::sync::Arc::new(ImportServices::new(library.clone())),
+            import: std::sync::Arc::new(ImportServices::new(library.clone(), operations.clone())),
             #[cfg(desktop)]
             servers: root.servers().clone(),
             library,
             root,
-            runtime: bae_bridge_shared::OperationRuntime::new(
-                runtime.handle().clone(),
-                diagnostics.clone(),
-            )
-            .counting_calls(changes),
+            runtime: operations,
             diagnostics,
             session: Session(std::sync::Mutex::new(SessionState::Open { runtime, record })),
             host,

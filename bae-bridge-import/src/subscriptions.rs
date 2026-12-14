@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::{BridgeImport, ImportServices};
+use crate::BridgeImport;
 
 #[uniffi::export]
 impl BridgeImport {
@@ -12,11 +12,7 @@ impl BridgeImport {
     /// folds the app shows in their request, and it hands out the progress of
     /// the bulk actions over the app's selection.
     pub fn import_list(&self) -> std::sync::Arc<crate::ImportList> {
-        crate::screens::import_list(
-            ImportServices::clone(&self.services),
-            self.library.clone(),
-            self.runtime.clone(),
-        )
+        crate::ImportList::new(self.services.clone(), self.library.clone(), self.runtime.clone())
     }
 
     /// Where each watched folder's scan stands, now and as it changes.

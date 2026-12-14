@@ -32,6 +32,14 @@ pub(crate) async fn start_services(
     library: &bae_app_base::test_libraries::TestLibrary,
 ) -> Result<TestImport, bae_app_base::ServicesStartError> {
     let library = bae_app_base::test_libraries::start_services(library).await?;
-    let services = bae_bridge_import::ImportServices::new(library.clone());
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test code: it takes the runtime the test runs on"
+    )]
+    let runtime = bae_bridge_shared::OperationRuntime::new(
+        tokio::runtime::Handle::current(),
+        bae_diagnostics::Diagnostics::noop(),
+    );
+    let services = bae_bridge_import::ImportServices::new(library.clone(), runtime);
     Ok(TestImport { library, services })
 }

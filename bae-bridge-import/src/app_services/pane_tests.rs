@@ -55,7 +55,15 @@ impl Library {
             .expect("the test library's services start");
         let import = open.import().clone();
         let identification = open.identification().clone();
-        let services = ImportServices::new(open);
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "test code: it takes the runtime the test runs on"
+        )]
+        let runtime = bae_bridge_shared::OperationRuntime::new(
+            tokio::runtime::Handle::current(),
+            bae_diagnostics::Diagnostics::noop(),
+        );
+        let services = ImportServices::new(open, runtime);
         let root = temp.create_folder("watched");
         Self { services, import, identification, db, provider, root, temp_folder: temp }
     }

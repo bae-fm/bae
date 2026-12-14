@@ -353,7 +353,6 @@ task_types = [
     "bae_bridge_import::screens::detail::ImportCandidateTracksSubscription",
     "bae_bridge_import::screens::ImportCountsSubscription",
     "bae_bridge_import::screens::import_list::ImportFilterEntriesSubscription",
-    "bae_bridge_import::screens::import_list::ImportList",
     "bae_bridge_import::screens::import_list::ImportSelectionSubscription",
     "bae_bridge_import::screens::import_list::ImportSummarySubscription",
     "bae_bridge_import::screens::detail::InvalidCandidateFilesSubscription",
@@ -708,6 +707,8 @@ task_types = [
 "bae_bridge_settings::BridgeSettings" = "bae_bridge::handle::AppHandle"
 "bae_bridge_sync::BridgeSync" = "bae_bridge::handle::AppHandle"
 "bae_bridge_transfers::BridgeTransfers" = "bae_bridge::handle::AppHandle"
+# The import tab's list and its bulk actions, a facet of the import calls.
+"bae_bridge_import::screens::import_list::ImportList" = "bae_bridge_import::BridgeImport"
 
 # Where the app opens: the bootstrap builds the runtime, the clock, the ids,
 # the HTTP client and the library's owners once, and starts the services that

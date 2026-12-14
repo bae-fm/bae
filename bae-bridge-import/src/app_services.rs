@@ -6,7 +6,14 @@ mod import_list_reads;
 mod pane_tests;
 mod selection;
 
-use bae_bridge_shared::fast_value_stream::{deliver_until, Writes};
+use std::sync::Arc;
+
+use bae_bridge_shared::fast_value_stream::{
+    deliver_until, ProgressStream, ProgressWriter, StreamPulls, Writes,
+};
+use bae_bridge_shared::OperationRuntime;
+
+use crate::types::BridgeImportFastValue;
 
 pub use selection::SelectionActionFailure;
 
@@ -14,11 +21,28 @@ pub use selection::SelectionActionFailure;
 #[derive(Clone)]
 pub struct ImportServices {
     library: bae_app_base::OpenLibrary,
+    /// Where the next bulk action over the import list's selection reports
+    /// how far it has got: the stream
+    /// [`Self::selection_action_progress`] last handed out.
+    selection_progress: Arc<ProgressStream<BridgeImportFastValue>>,
 }
 
 impl ImportServices {
-    pub fn new(library: bae_app_base::OpenLibrary) -> Self {
-        Self { library }
+    /// The calls on `library`, whose progress streams are pulled on
+    /// `runtime`.
+    pub fn new(library: bae_app_base::OpenLibrary, runtime: OperationRuntime) -> Self {
+        Self { library, selection_progress: Arc::new(ProgressStream::new(runtime)) }
+    }
+
+    /// A new stream of how far a bulk action has got, which the actions
+    /// started from now on write.
+    pub(crate) fn selection_action_progress(&self) -> StreamPulls<BridgeImportFastValue> {
+        self.selection_progress.feed()
+    }
+
+    /// Where one bulk action writes how far it has got.
+    pub(crate) fn selection_action_writer(&self) -> ProgressWriter<BridgeImportFastValue> {
+        self.selection_progress.writer()
     }
 
     /// Run a stream's feed, `writes`, as the library's work, until `stop` is

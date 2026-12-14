@@ -52,7 +52,8 @@ impl TestImport {
             runtime.handle().clone(),
             bae_diagnostics::Diagnostics::noop(),
         );
-        let services = std::sync::Arc::new(crate::ImportServices::new(library.clone()));
+        let services =
+            std::sync::Arc::new(crate::ImportServices::new(library.clone(), operations.clone()));
         let import = BridgeImport::new(services, library.clone(), operations);
         Self { import, library, runtime, root }
     }

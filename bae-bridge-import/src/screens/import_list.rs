@@ -3,6 +3,8 @@
 //! folds the app shows in its request, and the bulk actions over the rows the
 //! app keeps selected.
 
+use std::sync::Arc;
+
 use bae_bridge_shared::BridgeError;
 
 /// The import tab's list. Its view and count (`subscribe_list_view` and
@@ -14,28 +16,19 @@ use bae_bridge_shared::BridgeError;
 /// request.
 #[derive(uniffi::Object)]
 pub struct ImportList {
-    services: crate::ImportServices,
+    services: Arc<crate::ImportServices>,
     library: bae_app_base::OpenLibrary,
     runtime: bae_bridge_shared::OperationRuntime,
-    /// Where the next bulk action reports how far it has got: the stream
-    /// [`Self::selection_action_progress`] last handed out.
-    selection_progress:
-        bae_bridge_shared::fast_value_stream::ProgressStream<crate::types::BridgeImportFastValue>,
 }
 
-pub(crate) fn import_list(
-    services: crate::ImportServices,
-    library: bae_app_base::OpenLibrary,
-    runtime: bae_bridge_shared::OperationRuntime,
-) -> std::sync::Arc<ImportList> {
-    std::sync::Arc::new(ImportList {
-        services,
-        library,
-        selection_progress: bae_bridge_shared::fast_value_stream::ProgressStream::new(
-            runtime.clone(),
-        ),
-        runtime,
-    })
+impl ImportList {
+    pub(crate) fn new(
+        services: Arc<crate::ImportServices>,
+        library: bae_app_base::OpenLibrary,
+        runtime: bae_bridge_shared::OperationRuntime,
+    ) -> Arc<Self> {
+        Arc::new(Self { services, library, runtime })
+    }
 }
 
 #[uniffi::export]
@@ -48,7 +41,7 @@ impl ImportList {
     pub fn selection_action_progress(
         &self,
     ) -> std::sync::Arc<crate::screens::ImportFastValueStream> {
-        crate::screens::ImportFastValueStream::over(self.selection_progress.feed())
+        crate::screens::ImportFastValueStream::over(self.services.selection_action_progress())
     }
 
     /// Read the list `request` shows through its view, which keeps one live
@@ -348,7 +341,7 @@ impl ImportList {
         let runtime = self.runtime.clone();
         runtime
             .call("ImportList.run_selection_action", move || async move {
-                let progress = self.selection_progress.writer();
+                let progress = self.services.selection_action_writer();
                 let failures = self
                     .services
                     .run_import_selection_action(
