@@ -1,6 +1,7 @@
 # The shots harness's sources, which `builds shots harness <platform>` copies
 # into a checkout for its tests and shots host to compile: each platform's
-# folders, as the targets that compile them name them.
+# folders, as the targets that compile them name them, the Mac's and iOS's with
+# the Swift they share.
 
 package(default_visibility = ["//visibility:public"])
 
@@ -13,7 +14,10 @@ filegroup(
 
 filegroup(
     name = "mac",
-    srcs = glob(["mac/*.swift"]),
+    srcs = glob([
+        "mac/*.swift",
+        "swift/*.swift",
+    ]),
 )
 
 filegroup(
@@ -23,7 +27,10 @@ filegroup(
 
 filegroup(
     name = "ios_shared",
-    srcs = glob(["ios/shared/*.swift"]),
+    srcs = glob([
+        "ios/shared/*.swift",
+        "swift/*.swift",
+    ]),
 )
 
 filegroup(
