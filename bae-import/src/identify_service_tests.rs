@@ -468,7 +468,7 @@ async fn a_run_that_cannot_keep_what_it_read_ends_as_broken() {
 /// A run reads the sources this library asks once, at its start. So the run
 /// that replaces it is what a switched-off source reaches — the replacement
 /// asks what is left, and the source nobody asks any more is not asked again.
-/// This is the restart `AppServices::set_metadata_source_enabled` starts for
+/// This is the restart `SettingsServices::set_metadata_source_enabled` starts for
 /// every key `IdentifyService::running_keys` names.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_restarted_over_a_shorter_provider_list_asks_only_what_is_left() {

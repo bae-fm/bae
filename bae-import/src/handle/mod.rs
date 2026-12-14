@@ -150,7 +150,7 @@ impl ImportServiceHandle {
     }
 
     /// Stop and join both worker threads; later calls do nothing. Called from
-    /// `AppServicesInner`'s drop so the store-open lock is released before
+    /// the open library's drop so the store-open lock is released before
     /// teardown returns. Each is sent `Shutdown` because `self` holds a live
     /// sender, so neither channel closes on its own.
     pub fn stop_and_join(&self) {

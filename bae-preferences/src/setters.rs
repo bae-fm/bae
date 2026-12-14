@@ -29,7 +29,7 @@ macro_rules! pref_setter {
 impl PreferencesRow {
     pref_setter!(
         /// How playback evens out loudness on this device. Playback follows it
-        /// through `AppServices::set_replay_gain_mode`.
+        /// through `SettingsServices::set_replay_gain_mode`.
         set_replay_gain_mode,
         replay_gain_mode: ReplayGainMode
     );

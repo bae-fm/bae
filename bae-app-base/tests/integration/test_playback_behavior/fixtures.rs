@@ -491,8 +491,8 @@ impl SidePauseTestFixture {
         })
     }
 
-    /// Toggle `pause_between_sides` the way `AppServices::set_pause_between_sides`
-    /// does; this fixture has no `AppServices`.
+    /// Toggle `pause_between_sides` the way `SettingsServices::set_pause_between_sides`
+    /// does; this fixture has no `SettingsServices`.
     pub(super) async fn set_pause_between_sides_mid_track(&self, enabled: bool) {
         self.library
             .preferences()
