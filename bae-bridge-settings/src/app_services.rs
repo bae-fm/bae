@@ -221,8 +221,6 @@ impl SettingsServices {
         self.library.manager().values_until_closed(query)
     }
 
-    delegate_async!(membership, this_device_name => this_device_name() -> Result<String, bae_store::DbError>);
-
     delegate_sync!(membership, hold_invite_screen_sync => hold_invite_screen_sync() -> coven::SyncOftenGuard);
 
     delegate_lib!(membership, add_device => add_device() -> bae_members::membership::AddingDevice);
@@ -343,8 +341,6 @@ impl SettingsServices {
         }
         Ok(())
     }
-
-    delegate_async!(manager, preferences => preferences() -> Result<bae_preferences::Preferences, bae_store::DbError>);
 
     delegate_async!(#[cfg(desktop)] import, save_discogs_token => save_discogs_token(token: &str) -> Result<bae_catalogs::providers::DiscogsCheck, bae_import::ImportError>);
 
