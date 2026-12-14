@@ -2,59 +2,47 @@
 
 use bae_bridge_shared::{detail_subscription, DetailValue};
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeImportCandidateHead {
     type Core = bae_import::ImportCandidateHead;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeCandidateDraftSummary {
     type Core = bae_import::CandidateDraftSummary;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeArtistField {
     type Core = bae_import::ArtistField;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeCandidateTracks {
     type Core = Vec<bae_import::TrackTableSide>;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeCandidateUnplayedFiles {
     type Core = Vec<bae_import::MappingFileRow>;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeCandidateImages {
     type Core = Vec<bae_import::MappingImage>;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeDraftAlbum {
     type Core = bae_import::DraftAlbum;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeLeftOutAudio {
     type Core = bae_import::LeftOutAudio;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeInvalidCandidate {
     type Core = bae_import::triage::InvalidRow;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeInvalidCandidateFiles {
     type Core = Vec<bae_import::MappingFile>;
 }
 
 detail_subscription! {
-    // Gated on the target, as the export queue its transfers include is.
-    #[cfg(desktop)]
     object: StorageInspectorSubscription,
     built by storage_inspector,
     snapshot: BridgeStorageInspectorSnapshot,
@@ -63,7 +51,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: StorageFileSubscription,
     built by storage_file,
     snapshot: BridgeStorageFileSnapshot,
@@ -72,7 +59,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: InvalidCandidateHeadSubscription,
     built by invalid_candidate_head,
     snapshot: BridgeInvalidCandidateHeadSnapshot,
@@ -82,7 +68,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: InvalidCandidateImagesSubscription,
     built by invalid_candidate_images,
     snapshot: BridgeInvalidCandidateImagesSnapshot,
@@ -92,7 +77,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: InvalidCandidateFilesSubscription,
     built by invalid_candidate_files,
     snapshot: BridgeInvalidCandidateFilesSnapshot,
@@ -102,7 +86,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateHeadSubscription,
     built by import_candidate_head,
     snapshot: BridgeImportCandidateHeadSnapshot,
@@ -112,7 +95,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateSummarySubscription,
     built by import_candidate_summary,
     snapshot: BridgeImportCandidateSummarySnapshot,
@@ -122,7 +104,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateAlbumArtistsSubscription,
     built by import_candidate_album_artists,
     snapshot: BridgeImportCandidateAlbumArtistsSnapshot,
@@ -132,7 +113,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateTracksSubscription,
     built by import_candidate_tracks,
     snapshot: BridgeImportCandidateTracksSnapshot,
@@ -142,7 +122,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateFilesSubscription,
     built by import_candidate_files,
     snapshot: BridgeImportCandidateFilesSnapshot,
@@ -152,7 +131,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateImagesSubscription,
     built by import_candidate_images,
     snapshot: BridgeImportCandidateImagesSnapshot,
@@ -162,7 +140,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateFiledAlbumSubscription,
     built by import_candidate_filed_album,
     snapshot: BridgeImportCandidateFiledAlbumSnapshot,
@@ -172,7 +149,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ImportCandidateLeftOutSubscription,
     built by import_candidate_left_out,
     snapshot: BridgeImportCandidateLeftOutSnapshot,

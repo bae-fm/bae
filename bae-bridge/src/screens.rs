@@ -40,6 +40,7 @@ mod applying;
 mod closing;
 #[cfg(desktop)]
 mod cover_gallery;
+#[cfg(desktop)]
 mod detail;
 #[cfg(desktop)]
 mod folder_images;
@@ -57,6 +58,7 @@ pub use applying::*;
 pub use closing::*;
 #[cfg(desktop)]
 pub use cover_gallery::*;
+#[cfg(desktop)]
 pub use detail::*;
 #[cfg(desktop)]
 pub use folder_images::*;

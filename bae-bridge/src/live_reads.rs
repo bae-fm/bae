@@ -50,6 +50,7 @@ pub type LiveImportCandidateLeftOut = LiveImportCandidatePart<bae_import::LeftOu
 #[cfg(desktop)]
 pub use storage_inspector::*;
 
+#[cfg(desktop)]
 use bae_app_base::LibraryManager;
 use bae_store::live_query::LiveRead;
 
