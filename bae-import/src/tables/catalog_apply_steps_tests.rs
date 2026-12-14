@@ -5,20 +5,24 @@ use bae_store::test_fixtures::empty_db;
 use bae_store::DbError;
 use bae_util::test_channels::HANG_GUARD;
 
-use crate::apply_steps::ApplyStepRows;
 use crate::tables::ImportTables;
-use crate::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps};
+use crate::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps, ReleaseReads};
 
 type StepQuery = coven::LiveQuery<Option<CatalogApplyStep>, bae_store::DbError>;
 
-/// The writes of each apply's step row in `tables`.
+/// A library's release reads, which write each apply's step row, over the
+/// tables a test reads the row from.
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
-fn rows(tables: &ImportTables) -> ApplyStepRows {
-    ApplyStepRows::new(
+async fn reads() -> (ReleaseReads, ImportTables, bae_util::test_files::TestFolder) {
+    let (sessions, db, temp_dir) = crate::catalog_sessions::tests::test_sessions().await;
+    let tables = ImportTables::new(db);
+    let reads = ReleaseReads::new(
         tables.clone(),
+        sessions,
         bae_diagnostics::Diagnostics::noop(),
         tokio::runtime::Handle::current(),
-    )
+    );
+    (reads, tables, temp_dir)
 }
 
 /// Pull from `query` until it delivers `wanted`.
@@ -40,10 +44,8 @@ async fn step_until(query: &mut StepQuery, wanted: Option<CatalogApplyStep>) {
 /// ends, and holds nothing between reads.
 #[tokio::test]
 async fn the_row_holds_each_step_while_its_read_runs() {
-    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
-    let tables = ImportTables::new(db);
+    let (reads, tables, _tmp) = reads().await;
     let apply = CatalogApplyId::new(&coven::UuidIds);
-    let rows = rows(&tables);
     let steps = CatalogApplySteps::shown(apply.clone());
     let mut query = tables.subscribe_catalog_apply_step(&apply);
     step_until(&mut query, None).await;
@@ -58,12 +60,12 @@ async fn the_row_holds_each_step_while_its_read_runs() {
         finished.await.expect("the test tells the read to end");
         Ok::<_, DbError>(())
     };
-    let (read, ()) = tokio::join!(rows.during(&steps, reading, read), watch);
+    let (read, ()) = tokio::join!(reads.during(&steps, reading, read), watch);
     read.expect("the apply writes and deletes the step's row");
     step_until(&mut query, None).await;
 
     let cover = CatalogApplyStep::FetchingCover(Catalog::MusicBrainz);
-    let fetched = rows.during(&steps, cover, async { Ok::<_, DbError>("the cover") }).await;
+    let fetched = reads.during(&steps, cover, async { Ok::<_, DbError>("the cover") }).await;
     assert_eq!(fetched.expect("the apply writes and deletes the step's row"), "the cover");
     // The query may never see a step this short, so a new one reads the row
     // as the step left it.
@@ -74,15 +76,13 @@ async fn the_row_holds_each_step_while_its_read_runs() {
 /// An apply dropped while a read runs leaves no step in its row.
 #[tokio::test]
 async fn a_dropped_apply_leaves_no_step() {
-    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
-    let tables = ImportTables::new(db);
+    let (reads, tables, _tmp) = reads().await;
     let apply = CatalogApplyId::new(&coven::UuidIds);
-    let rows = rows(&tables);
     let steps = CatalogApplySteps::shown(apply.clone());
     let mut query = tables.subscribe_catalog_apply_step(&apply);
     let reading = CatalogApplyStep::ReadingRelease(Catalog::MusicBrainz);
 
-    let read = rows.during(&steps, reading, std::future::pending::<Result<(), DbError>>());
+    let read = reads.during(&steps, reading, std::future::pending::<Result<(), DbError>>());
     tokio::select! {
         _ = read => unreachable!("the read never ends"),
         () = step_until(&mut query, Some(reading)) => {}

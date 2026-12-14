@@ -191,7 +191,7 @@ impl ImportServiceHandle {
                 .map_err(|error| CoverFetchFailure::Fetch { source: remote.source, error })
         };
         let step = crate::CatalogApplyStep::FetchingCover(remote.source);
-        let image = self.release_reads.step_rows.during(steps, step, fetch).await?;
+        let image = self.release_reads.during(steps, step, fetch).await?;
         Ok(image.map(|fetched| crate::cover_art::PreparedCover::Remote {
             image: remote.image,
             source: remote.source,

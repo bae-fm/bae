@@ -1,7 +1,6 @@
 //! Reading a catalog release for import: from the release stored when
 //! something last read it, or fetched from its catalog.
 
-use crate::apply_steps::ApplyStepRows;
 use crate::{CatalogApplyStep, CatalogApplySteps, CatalogSessions, ImportError};
 use bae_catalogs::payloads::{DiscIdRelease, ReadDepth, ReleasePayloads};
 use bae_catalogs::rate_limiter::CallClass;
@@ -9,6 +8,8 @@ use bae_catalogs::records::LookupRef;
 use bae_catalogs::source_release::PreparedRelease;
 use std::future::Future;
 use std::pin::Pin;
+
+mod apply_step_writes;
 
 /// A catalog read of a release, boxed. Every async function above a read,
 /// up to the import, holds its future until it is awaited, and a debug
@@ -22,8 +23,10 @@ type CatalogRead<'a> =
 pub struct ReleaseReads {
     tables: crate::tables::ImportTables,
     catalogs: CatalogSessions,
-    /// Where a fetch an apply waits on writes its step.
-    pub(crate) step_rows: ApplyStepRows,
+    /// Reports a delete of a dropped apply's step that fails.
+    diagnostics: bae_diagnostics::Diagnostics,
+    /// Where a dropped apply's step is deleted.
+    runtime: tokio::runtime::Handle,
 }
 
 impl ReleaseReads {
@@ -35,8 +38,7 @@ impl ReleaseReads {
         diagnostics: bae_diagnostics::Diagnostics,
         runtime: tokio::runtime::Handle,
     ) -> Self {
-        let step_rows = ApplyStepRows::new(tables.clone(), diagnostics, runtime);
-        Self { tables, catalogs, step_rows }
+        Self { tables, catalogs, diagnostics, runtime }
     }
 
     /// The release `release_ref` names, read to `depth`, from storage or
@@ -201,7 +203,7 @@ impl ReleaseReads {
             }
         }
         let step = CatalogApplyStep::ReadingRelease(release_ref.catalog().catalog());
-        let payloads = self.step_rows.during(steps, step, read).await?;
+        let payloads = self.during(steps, step, read).await?;
         Ok(self.tables.prepared_release(payloads.extract()?).await?)
     }
 }

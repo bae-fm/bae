@@ -467,8 +467,8 @@ task_types = [
     "bae_bridge_editing::form::BridgeReleaseEditForm",
     # The step one apply of a catalog release started, and the step's row
     # while one read runs.
-    "bae_import::apply_steps::StartedStep",
-    "bae_import::apply_steps::RunningStep",
+    "bae_import::release_reads::apply_step_writes::StartedStep",
+    "bae_import::release_reads::apply_step_writes::RunningStep",
     # One operation's view of the catalogs.
     "bae_catalogs::providers::CatalogSession",
     # One file stream's shared buffer, and the fetch that fills one read.
