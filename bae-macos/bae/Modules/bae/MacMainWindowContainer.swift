@@ -181,6 +181,10 @@ struct MacMainWindowContainer: View {
                     onSelectComposer: selectPerson,
                     onSelectWork: selectWork,
                 )
+                // VoiceOver reads the card after the window it hangs over,
+                // with results and with none.
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(-1)
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.height
                 } action: {

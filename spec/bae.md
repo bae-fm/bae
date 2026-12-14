@@ -378,8 +378,9 @@ On macOS, VoiceOver reads each tile's title, artist line and year in that
 order, then offers the tile's *Album options* button, which opens the tile's
 menu, before moving to the next tile. The tile's ⋯ button shows over its cover while
 the pointer is over the tile, and stays while its menu is open.
-VoiceOver reads each track library search (§2.3) finds as one button, named by the
-track's title, artist and album, length and rating.
+VoiceOver reads library search's results card (§2.3) after the rest of the window,
+and each track in it as one button, named by the track's title, artist and album,
+length and rating.
 
 **Names order in the device's language.** Every list that sorts by a name
 (album titles and artists in the grid, the artist and composer lists, a
