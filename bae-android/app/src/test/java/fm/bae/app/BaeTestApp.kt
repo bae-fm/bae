@@ -15,42 +15,36 @@ import java.io.File
 /**
  * The app as an interaction test launches it, which the test names in `@Config(application = BaeTestApp::class)`:
  * [BaeApp]'s startup over the bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh),
- * whose keys stay in memory, in Robolectric's folders for the test. The device starts in [sharedState], a copy of a
- * state the test process builds once; an app with no shared state creates its own libraries at launch, and the first
- * library it opens holds its fixture. When the test ends, it closes the open library and the host, as the end of the
- * app's process would. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of
- * browsing the build host's network.
+ * whose keys stay in memory, in Robolectric's folders for the test. The device starts with [startingLibraries]. When
+ * the test ends, it closes the open library and the host, as the end of the app's process would. The cast receivers
+ * the app lists are [RECEIVERS], which the host build reports instead of browsing the build host's network.
  */
 open class BaeTestApp : BaeApp() {
-    /**
-     * The state the device starts in, which the test process builds once and the app's startup writes a copy of; null
-     * for an app whose launch creates its own libraries with [createLibraries] and opens the last on [fixture].
-     */
-    protected open val sharedState: SharedLibraryState? get() = SharedLibraryState.RunLibrary
+    /** The libraries the device starts with: by default a copy of the run's library, alone. */
+    protected open val startingLibraries: StartingLibraries
+        get() = StartingLibraries.CopyOf(SharedLibraryState.RunLibrary)
 
     override fun onCreate() {
         // The host reads the receivers file when a library opens, which is after the app's startup.
         File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
         super.onCreate()
-        val state = sharedState
-        if (state != null && startupError == null) SharedLibraryStates.restore(this, host, state)
+        val starting = startingLibraries
+        if (starting is StartingLibraries.CopyOf && startupError == null) {
+            SharedLibraryStates.restore(this, host, starting.state)
+        }
     }
 
     override val uiTestLaunch: UiTestLaunch? by lazy {
-        if (sharedState != null) return@lazy null
-        val fixtureFile = File(cacheDir, "library.json").apply { writeText(fixture().toString()) }
-        UiTestLaunch(fixtureFile.absolutePath, ::createLibraries)
-    }
+        when (val starting = startingLibraries) {
+            is StartingLibraries.BuiltAtLaunch -> {
+                val fixtureFile = File(cacheDir, "library.json").apply { writeText(starting.fixture().toString()) }
+                UiTestLaunch(fixtureFile.absolutePath, starting.createLibraries)
+            }
 
-    /** The library the app opens on when it has no [sharedState], as bae-app-base's `LibraryFixture` reads it. */
-    protected open fun fixture(): JSONObject = runFixture()
-
-    /**
-     * Creates the device's libraries, each with storage, when the app has no [sharedState]; the app opens the one
-     * created last, which holds the fixture.
-     */
-    protected open suspend fun createLibraries(host: BridgeHost) {
-        createRunLibrary(host)
+            is StartingLibraries.CopyOf, StartingLibraries.NoLibrary -> {
+                null
+            }
+        }
     }
 
     override val temporaryTables: File get() = processTemporaryTables()
@@ -70,6 +64,26 @@ open class BaeTestApp : BaeApp() {
         diagnostics.close()
         super.onTerminate()
     }
+}
+
+/** The libraries a [BaeTestApp]'s device starts with. */
+sealed interface StartingLibraries {
+    /** A copy of [state], which the test process builds once and the app's startup writes into the device. */
+    data class CopyOf(
+        val state: SharedLibraryState,
+    ) : StartingLibraries
+
+    /**
+     * Libraries the launch creates, each with storage, with [createLibraries]; the app opens the one created last, on
+     * [fixture], as bae-app-base's `LibraryFixture` reads it.
+     */
+    class BuiltAtLaunch(
+        val fixture: () -> JSONObject = ::runFixture,
+        val createLibraries: suspend (BridgeHost) -> Unit = { createRunLibrary(it) },
+    ) : StartingLibraries
+
+    /** No library and no fixture, so the app starts at the first screen of a phone that has no library. */
+    data object NoLibrary : StartingLibraries
 }
 
 /**
@@ -95,12 +109,12 @@ internal suspend fun createRunLibrary(host: BridgeHost): String =
 
 /** [BaeTestApp] on a device with a second library, named [SECOND_LIBRARY], beside the one it opens. */
 class TwoLibrariesTestApp : BaeTestApp() {
-    override val sharedState: SharedLibraryState? get() = null
-
-    override suspend fun createLibraries(host: BridgeHost) {
-        createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-second-library", SECOND_LIBRARY)
-        super.createLibraries(host)
-    }
+    override val startingLibraries: StartingLibraries
+        get() =
+            StartingLibraries.BuiltAtLaunch(createLibraries = { host ->
+                createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-second-library", SECOND_LIBRARY)
+                createRunLibrary(host)
+            })
 }
 
 /** The name of [TwoLibrariesTestApp]'s second library. */
@@ -111,9 +125,7 @@ const val SECOND_LIBRARY = "Second Library"
  * the first screen of a phone that has no library.
  */
 class NewPhoneTestApp : BaeTestApp() {
-    override val sharedState: SharedLibraryState? get() = null
-
-    override val uiTestLaunch: UiTestLaunch? get() = null
+    override val startingLibraries: StartingLibraries get() = StartingLibraries.NoLibrary
 }
 
 /**
@@ -121,10 +133,10 @@ class NewPhoneTestApp : BaeTestApp() {
  * gallery shows the pictures [FIRST_PICTURE] and [SECOND_PICTURE].
  */
 class TwoReleasesTestApp : BaeTestApp() {
-    override val sharedState: SharedLibraryState? get() = null
+    override val startingLibraries: StartingLibraries get() = StartingLibraries.BuiltAtLaunch(fixture = ::fixture)
 
-    override fun fixture(): JSONObject =
-        super.fixture().put(
+    private fun fixture(): JSONObject =
+        runFixture().put(
             "releases",
             JSONArray(
                 listOf(

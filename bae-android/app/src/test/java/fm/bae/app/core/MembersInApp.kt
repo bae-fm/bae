@@ -2,6 +2,7 @@ package fm.bae.app.core
 
 import fm.bae.app.BaeTestApp
 import fm.bae.app.SharedLibraryState
+import fm.bae.app.StartingLibraries
 import fm.bae.app.session.AppSessionHolder
 import kotlinx.coroutines.Deferred
 import uniffi.bae_bridge.BridgeBootstrapResult
@@ -21,15 +22,18 @@ internal fun syncNow() = openHandle().sync().triggerSync()
 
 /** [BaeTestApp] on the run's library, which [SECOND_PERSON] joined as a member. */
 class SecondMemberTestApp : BaeTestApp() {
-    override val sharedState: SharedLibraryState get() = SharedLibraryState.WithSecondPerson(BridgeMemberRole.MEMBER)
+    override val startingLibraries: StartingLibraries
+        get() = StartingLibraries.CopyOf(SharedLibraryState.WithSecondPerson(BridgeMemberRole.MEMBER))
 }
 
 /** [BaeTestApp] on the run's library, which [SECOND_PERSON] joined as an admin. */
 class SecondAdminTestApp : BaeTestApp() {
-    override val sharedState: SharedLibraryState get() = SharedLibraryState.WithSecondPerson(BridgeMemberRole.ADMIN)
+    override val startingLibraries: StartingLibraries
+        get() = StartingLibraries.CopyOf(SharedLibraryState.WithSecondPerson(BridgeMemberRole.ADMIN))
 }
 
 /** [BaeTestApp] on the run's library, which the app's person restored on [SECOND_DEVICE]. */
 class SecondDeviceTestApp : BaeTestApp() {
-    override val sharedState: SharedLibraryState get() = SharedLibraryState.WithSecondDevice
+    override val startingLibraries: StartingLibraries
+        get() = StartingLibraries.CopyOf(SharedLibraryState.WithSecondDevice)
 }

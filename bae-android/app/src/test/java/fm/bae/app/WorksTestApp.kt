@@ -9,9 +9,9 @@ import org.json.JSONObject
  * page's Works section lists, the first of them in two parts. Two albums' tracks perform that work and its parts.
  */
 class WorksTestApp : BaeTestApp() {
-    override val sharedState: SharedLibraryState? get() = null
+    override val startingLibraries: StartingLibraries get() = StartingLibraries.BuiltAtLaunch(fixture = ::fixture)
 
-    override fun fixture(): JSONObject {
+    private fun fixture(): JSONObject {
         val albums = listOf(filler(), suiteAlbum(SUITE_ALBUM), suiteAlbum(OTHER_SUITE_ALBUM))
         return JSONObject()
             .put("albums", JSONArray(albums))
