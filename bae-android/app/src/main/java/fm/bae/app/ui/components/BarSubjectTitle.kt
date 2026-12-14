@@ -99,7 +99,7 @@ fun BarSubjectTitle(
                 // A screen reader reads the title while it shows, as on iOS.
                 .semantics { if (strength.value <= 0f) invisibleToUser() }
                 .countsLayout("BarSubjectTitle"),
-        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (started) {
