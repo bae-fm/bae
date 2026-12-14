@@ -72,3 +72,11 @@ internal const val LIST_BUILT_FOR_EACH_ANSWER = "the page builds its list again 
 
 /** Why the window may lay out in more frames as the heading shrinks. */
 internal const val HEADING_SHRINKS = "the heading shrinks into the slim bar over 150 ms as the grid scrolls"
+
+/** Why menus may run twice as History opens. */
+internal const val PERSON_MENU_AND_WHOSE_MENU =
+    "the person's menu closes, and History's menu of whose plays composes once the list's count answers"
+
+/** Why the Playlists list may run again after it opens. */
+internal const val CAN_CREATE_ANSWERS =
+    "New playlist shows once the read of whether the person can make one answers, after the screen opens"
