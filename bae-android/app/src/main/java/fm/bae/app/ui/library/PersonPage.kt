@@ -132,7 +132,7 @@ private fun PersonHeader(head: BridgePersonHead) {
                 .fillMaxWidth()
                 .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, top = ThemeSpace.related)
                 .countsLayout("PersonHeader"),
-        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PersonPicture(picture = head.picture, size = PERSON_HEAD_PICTURE)
