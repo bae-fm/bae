@@ -34,37 +34,18 @@ extension GridWindow {
         try type(query)
     }
 
-    /// Clicks the album result titled `title`: its row is a button named by
-    /// its title and subtitle. The results list lays out again as results
-    /// arrive, so the click waits for the row to stand where it stood at the
-    /// idle before.
-    func pickAlbumResult(_ title: String) async throws {
-        try await pickResult(title) {
-            try element(startingWith: "\($0),", as: .button)
-                .map { frame(of: $0) }
-                .map { CGPoint(x: $0.midX, y: $0.midY) }
-        }
-    }
-
-    /// Clicks the track result titled `title`: its row lists its words, in
-    /// the window, as the open detail's row of the track is not.
-    func pickTrackResult(_ title: String) async throws {
-        let bounds = CGRect(origin: .zero, size: window.frame.size)
-        try await pickResult(title) { title in
-            try texts().first { $0.text == title && bounds.contains($0.frame) }
-                .map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
-        }
-    }
-
-    private func pickResult(
-        _ title: String,
-        at row: (String) throws -> CGPoint?
-    ) async throws {
+    /// Clicks the result titled `title`: its row is a button whose name
+    /// starts with its title, as the open detail's row of a track is not.
+    /// The results list lays out again as results arrive, so the click waits
+    /// for the row to stand where it stood at the idle before.
+    func pickResult(_ title: String) async throws {
         var target: CGPoint?
         var before: CGPoint?
         try await settled("the search results to list \(title) in place") {
             before = target
-            target = try row(title)
+            target = try element(startingWith: "\(title),", as: .button)
+                .map { frame(of: $0) }
+                .map { CGPoint(x: $0.midX, y: $0.midY) }
             return target != nil && target == before
         }
         try click(at: try #require(target))

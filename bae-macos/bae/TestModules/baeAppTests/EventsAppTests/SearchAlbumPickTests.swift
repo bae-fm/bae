@@ -24,7 +24,7 @@ struct SearchAlbumPickTests {
 
             try await run.showImport()
             try await run.search(for: Self.picked)
-            try await run.pickAlbumResult(Self.picked)
+            try await run.pickResult(Self.picked)
             // The album's title is in view, on its card or atop its detail, and
             // the detail is open.
             try await run.settled(

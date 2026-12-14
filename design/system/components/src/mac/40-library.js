@@ -160,8 +160,11 @@
       : hang != null ? h('span', { className: 'bae-m-track-hang', style: { width: hang } }, props.number != null ? props.number : props.time) : null;
     // Every track list keeps a slot for the track's stars, empty when you gave it none, so every row's length lines up: in a list after the length, under the row's fill.
     var n = Number(props.rating || 0), heart = props.ratingSystem === 'heart', shown = heart ? n >= 3 : n > 0;
-    var stars = props.ratingSystem === 'none' ? null : h('span', { className: cx('bae-m-track-stars', !shown && 'bae-m-track-stars-none'), 'aria-hidden': !shown || null }, heart ? h(Heart, { set: 'mac', on: true, size: 10 }) : h(Stars, { value: n, size: 10 }));
+    var stars = props.ratingSystem === 'none' ? null : h('span', { className: cx('bae-m-track-stars', !shown && 'bae-m-track-stars-none'), 'aria-hidden': !shown || !!props.opens || null }, heart ? h(Heart, { set: 'mac', on: true, size: 10 }) : h(Stars, { value: n, size: 10 }));
+    // A search result is one button, named by its words and its stars, as the app names it.
+    var named = props.opens ? [props.title, line, props.duration, shown && (heart ? 'Hearted' : n + ' of 5 stars')].filter(Boolean).join(', ') : null;
     var row = h('div', {
+      role: named ? 'button' : null, 'aria-label': named,
       className: cx('bae-m-track', listed && 'bae-m-track-listed', listed && props.bleed && 'bae-m-track-bleed', hang != null && 'bae-m-track-hanging', !listed && line && 'bae-m-track-two',
         props.picked ? 'bae-m-track-picked' : props.hover && 'bae-m-track-hover', props.lifted && 'bae-m-track-lifted', props.dragging && 'bae-m-track-dragging'),
       style: hang != null ? { marginLeft: 'calc(-1 * (' + hang + 'px + var(--space-group)))' } : null,

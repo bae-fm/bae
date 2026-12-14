@@ -22,7 +22,7 @@ struct SearchRevealTests {
             #expect(recording.card(Self.farAlbum) == nil)
 
             try await run.search(for: Self.farAlbum)
-            try await run.pickAlbumResult(Self.farAlbum)
+            try await run.pickResult(Self.farAlbum)
             try await Wait.until("the picked album to be scrolled into view") {
                 recording.card(Self.farAlbum) != nil
             }
@@ -36,7 +36,7 @@ struct SearchRevealTests {
 
             try await run.search(for: Self.farTrack)
             let mark = run.recording.mark()
-            try await run.pickTrackResult(Self.farTrack)
+            try await run.pickResult(Self.farTrack)
             // The grid scrolls the album into view, opens its detail, reads
             // its tracks and scrolls the row into view, then says so.
             try await run.recording.waitFor(.trackRevealed, since: mark)

@@ -201,6 +201,8 @@ private struct SearchTrackRow: View {
                 onSelect()
             }
         }
+        // One button, named by the row's words and stars.
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onSelect() }
         .picksTrack(track.trackId, in: list)

@@ -13,6 +13,7 @@ A row with a cover sits inside its list's inset and is as tall as the album page
 
 | Prop | What it does |
 |---|---|
+| `opens` | The row is a search result, which a click opens: one button, which VoiceOver names by the title, the credit line, the length and the stars, joined with commas. |
 | `picked` | The track is among the tracks picked together, in any list: the row sits on the soft accent, and its texts read as selected, as the app marks them. |
 | `rating` | The stars you gave the track (1 to 5). The row always keeps a slot for them after it, in every list, and the slot is empty when you gave none, so every row's length lines up. |
 | `ratingSystem` | The library's system for tracks: `heart` puts one `Heart` in the slot when `rating` is three or more, and `none` draws no slot. |
