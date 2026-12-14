@@ -5,19 +5,38 @@ use bae_import::test_fixtures::scanned::scanned_candidates;
 use bae_import::{CandidateKey, TrackAudition, TrackTableSide};
 use bae_playback::tables::PlaybackNowRow;
 use bae_playback::{PlaybackChange, PreviewState};
+use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_track_audio::PreviewTarget;
 use bae_util::test_channels::HANG_GUARD;
+use std::path::Path;
 
-/// A library's store whose watched folder holds a folder of one track for each
-/// of `names`, as a scan stored them, with the folder that holds the library.
-async fn scanned(
-    names: &[&str],
-) -> (bae_store::Store, Vec<CandidateKey>, bae_util::test_files::TestFolder) {
-    let (store, temp, _bugs) =
-        bae_store::test_fixtures::temp_db_hearing_bugs(bae_app_base::SCHEMA).await;
-    let candidates = scanned_candidates(&store, &temp.path().join("watched"), names).await;
-    let keys = candidates.iter().map(|candidate| candidate.key()).collect();
-    (store, keys, temp)
+/// The watched folder the tests' library scanned. The scan stores rows and no
+/// test reads the disk, so no folder is at this path.
+const WATCHED: &str = "/watched";
+
+/// The releases in [`WATCHED`], one track each.
+const RELEASES: [&str; 2] = ["first", "second"];
+
+/// The library every test here reads: [`RELEASES`] as a scan stored them.
+/// Raise `version` when the scan stores different rows.
+const SCANNED: KeptSeeds = KeptSeeds {
+    schema: bae_app_base::SCHEMA,
+    version: 1,
+    sizes: &[RELEASES.len() as u64],
+    seed: |store, _, start, end| {
+        Box::pin(async move {
+            let names = &RELEASES[start as usize..end as usize];
+            scanned_candidates(store, Path::new(WATCHED), names).await;
+        })
+    },
+};
+
+/// A test's own copy of [`SCANNED`], the key of each of its releases, and the
+/// folder that holds the copy.
+async fn scanned() -> (bae_store::Store, [CandidateKey; 2], bae_util::test_files::TestFolder) {
+    let (store, copy) = SCANNED.seeded_copy(RELEASES.len() as u64).await;
+    let keys = RELEASES.map(|name| CandidateKey::folder(&Path::new(WATCHED).join(name)));
+    (store, keys, copy)
 }
 
 /// The next value `read` delivers.
@@ -46,12 +65,12 @@ fn auditions(sides: &[TrackTableSide]) -> Vec<(PreviewTarget, bool)> {
 /// answers the key set last, and no key reads nothing.
 #[tokio::test]
 async fn the_head_moves_between_candidates_on_one_subscription() {
-    let (store, keys, _temp) = scanned(&["first", "second"]).await;
+    let (store, keys, _temp) = scanned().await;
     let mut head = subscribe_head(&store);
     let requests = head.requests();
     assert!(next(&mut head).await.is_none(), "no key reads nothing");
 
-    for (key, name) in keys.iter().zip(["first", "second"]) {
+    for (key, name) in keys.iter().zip(RELEASES) {
         requests.set(Some(key.clone())).unwrap();
         let shown = next(&mut head).await.expect("the candidate reads");
         assert_eq!(shown.candidate.name, name);
@@ -65,7 +84,7 @@ async fn the_head_moves_between_candidates_on_one_subscription() {
 /// holds, playing or paused, and none once the preview ends.
 #[tokio::test]
 async fn the_track_table_marks_the_row_the_preview_player_holds() {
-    let (store, keys, _temp) = scanned(&["Album"]).await;
+    let (store, keys, _temp) = scanned().await;
     let playback = PlaybackNowRow::new(store.clone());
     let mut tracks = subscribe_tracks(&store);
     tracks.requests().set(Some(keys[0].clone())).unwrap();
@@ -94,7 +113,7 @@ async fn the_track_table_marks_the_row_the_preview_player_holds() {
 /// track table's read alone.
 #[tokio::test]
 async fn a_volume_change_leaves_the_track_table_unmarked() {
-    let (store, keys, _temp) = scanned(&["Album"]).await;
+    let (store, keys, _temp) = scanned().await;
     let mut tracks = subscribe_tracks(&store);
     tracks.requests().set(Some(keys[0].clone())).unwrap();
     next(&mut tracks).await.expect("the draft has tracks");

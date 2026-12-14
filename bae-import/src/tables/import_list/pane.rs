@@ -15,12 +15,13 @@ use crate::triage::CandidateLiveState;
 use crate::TriageTab;
 use crate::{ImportedRelease, MetadataPresentation};
 
-use super::pane_read::{DraftAlbumArtists, DraftLibraryAlbum, PaneHeadRows, PaneSummaryRows};
+use super::pane_read::{
+    DraftAlbumArtists, DraftLibraryAlbum, PaneHeadRows, PaneSummaryParams, PaneSummaryRow,
+};
 #[cfg(any(test, feature = "test-utils"))]
 use super::pane_read::{
     PaneAlbumArtistsParams, PaneAlbumArtistsRow, PaneFiledAlbumParams, PaneHeadParams, PaneHeadRow,
-    PaneImagesParams, PaneLeftOutParams, PaneSummaryParams, PaneSummaryRow, PaneTracksParams,
-    PaneUnplayedFilesParams,
+    PaneImagesParams, PaneLeftOutParams, PaneTracksParams, PaneUnplayedFilesParams,
 };
 use crate::candidate_detail::CandidateDraftSummary;
 use crate::{ArtistField, DraftAlbum};
@@ -117,14 +118,15 @@ impl ImportCandidateHead {
     }
 }
 
-/// The summary a read of the pane's summary returned at its one key; `None`
-/// when the key names no release the list lists, or one this device imported.
+/// The summary the pane's summary read returned at its one key; `None` when
+/// the key names no release the list lists, or one this device imported.
 pub fn summary_of(
-    row: Option<PaneSummaryRows>,
+    rows: Vec<PaneSummaryRow>,
 ) -> Result<Option<CandidateDraftSummary>, crate::ImportError> {
-    let Some(row) = row else {
+    let Some(row) = bae_store::at_most_one::<PaneSummaryParams, _>(rows)? else {
         return Ok(None);
     };
+    let row = row.summary;
     let key = row.summary_key;
     let missing = |what: &str| DbError::unreadable(format!("{what} of {key}"), None::<String>);
     let draft = row
@@ -243,13 +245,6 @@ fn head_of(rows: Vec<PaneHeadRow>) -> Result<Option<ImportCandidateHead>, crate:
 }
 
 #[cfg(any(test, feature = "test-utils"))]
-fn summary_of_rows(
-    rows: Vec<PaneSummaryRow>,
-) -> Result<Option<CandidateDraftSummary>, crate::ImportError> {
-    summary_of(bae_store::at_most_one::<PaneSummaryParams, _>(rows)?.map(|row| row.summary))
-}
-
-#[cfg(any(test, feature = "test-utils"))]
 fn album_artists_of_rows(
     rows: Vec<PaneAlbumArtistsRow>,
 ) -> Result<Option<ArtistField>, crate::ImportError> {
@@ -275,7 +270,7 @@ impl ImportTables {
         &self,
         initial: Option<crate::CandidateKey>,
     ) -> CandidatePartFollow<Option<CandidateDraftSummary>> {
-        follow_candidate::<PaneSummaryParams, _>(&self.store, initial, summary_of_rows)
+        follow_candidate::<PaneSummaryParams, _>(&self.store, initial, summary_of)
     }
 
     /// The album artists of the draft of the pane's candidate, followed by a
@@ -312,7 +307,7 @@ impl ImportTables {
                 ))
             })
             .await?;
-        let draft = match summary_of_rows(summary)? {
+        let draft = match summary_of(summary)? {
             None => None,
             Some(summary) => {
                 let album = bae_store::at_most_one::<PaneFiledAlbumParams, _>(album)?;
@@ -323,9 +318,9 @@ impl ImportTables {
                     album_people: album_artists_of_rows(artists)?,
                     mapping: super::mapping_rows::mapping_table_of(
                         &summary,
-                        tracks.into_iter().map(|row| row.track).collect(),
-                        files.into_iter().map(|row| row.free).collect(),
-                        images.into_iter().map(|row| row.image).collect(),
+                        tracks,
+                        files,
+                        images,
                     )?,
                     left_out_audio: super::mapping_rows::left_out_of(
                         left_out.into_iter().map(|row| row.unread).collect(),

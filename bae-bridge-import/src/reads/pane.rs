@@ -1,9 +1,14 @@
 //! One candidate as the apps' import pane reads it: its head, and one live
 //! query for each thing the pane shows of its draft, each set to the key of the
-//! candidate the pane shows.
+//! candidate the pane shows. The summary, the track table, the files and the
+//! images run the statements bae-import's operations run; the other four are
+//! stated here.
 
 use bae_import::tables::import_list::mapping_rows;
 use bae_import::tables::import_list::pane::{album_artists_of, filed_album_of, summary_of};
+use bae_import::tables::import_list::pane_read::{
+    PaneImagesParams, PaneSummaryParams, PaneTracksParams, PaneUnplayedFilesParams,
+};
 use bae_import::{
     ArtistField, CandidateDraftSummary, CandidateKey, DraftAlbum, ImportCandidateHead, ImportError,
     LeftOutAudio, MappingFileRow, MappingImage, TrackTableSide,
@@ -24,50 +29,11 @@ coven::read!(
 );
 
 coven::read!(
-    ShownPaneSummary(key: Option<bae_import::CandidateKey>),
-    r#"
-    SELECT summary.*
-    FROM @bae_import::tables::import_list::pane_read::PaneSummaryRows(
-        keys: (SELECT :key AS candidate_key)) AS summary
-"#
-);
-
-coven::read!(
     ShownPaneAlbumArtists(key: Option<bae_import::CandidateKey>),
     r#"
     SELECT artist.*
     FROM @bae_import::tables::import_list::pane_read::DraftAlbumArtists(
         keys: (SELECT :key AS candidate_key)) AS artist
-"#
-);
-
-coven::read!(
-    ShownPaneTracks(key: Option<bae_import::CandidateKey>),
-    r#"
-    SELECT track.*
-    FROM @bae_import::tables::import_list::pane_read::DraftSidedTracks(
-        keys: (SELECT :key AS candidate_key)) AS track
-    ORDER BY track.row_position
-"#
-);
-
-coven::read!(
-    ShownPaneFiles(key: Option<bae_import::CandidateKey>),
-    r#"
-    SELECT free.*
-    FROM @bae_import::tables::import_list::pane_read::DraftUnplayedFiles(
-        keys: (SELECT :key AS candidate_key)) AS free
-    ORDER BY free.unplayed_position
-"#
-);
-
-coven::read!(
-    ShownPaneImages(key: Option<bae_import::CandidateKey>),
-    r#"
-    SELECT image.*
-    FROM @bae_import::tables::import_list::pane_read::ListedCandidateImages(
-        keys: (SELECT :key AS candidate_key)) AS image
-    ORDER BY image.position
 "#
 );
 
@@ -110,12 +76,8 @@ pub(crate) fn subscribe_head(store: &Store) -> PaneRead<ImportCandidateHead> {
 pub(crate) fn subscribe_summary(store: &Store) -> PaneRead<CandidateDraftSummary> {
     follow(
         store,
-        |key| ShownPaneSummaryParams { key },
-        |rows| {
-            summary_of(
-                bae_store::at_most_one::<ShownPaneSummaryParams, _>(rows)?.map(|row| row.summary),
-            )
-        },
+        |key| PaneSummaryParams { key },
+        summary_of,
     )
 }
 
@@ -140,8 +102,8 @@ pub(crate) fn subscribe_album_artists(store: &Store) -> PaneRead<ArtistField> {
 pub(crate) fn subscribe_tracks(store: &Store) -> PaneRead<Vec<TrackTableSide>> {
     follow(
         store,
-        |key| ShownPaneTracksParams { key },
-        |rows| mapping_rows::track_sides_of(rows.into_iter().map(|row| row.track).collect()),
+        |key| PaneTracksParams { key },
+        mapping_rows::track_sides_of,
     )
 }
 
@@ -150,8 +112,8 @@ pub(crate) fn subscribe_tracks(store: &Store) -> PaneRead<Vec<TrackTableSide>> {
 pub(crate) fn subscribe_files(store: &Store) -> PaneRead<Vec<MappingFileRow>> {
     follow(
         store,
-        |key| ShownPaneFilesParams { key },
-        |rows| mapping_rows::files_of(rows.into_iter().map(|row| row.free).collect()),
+        |key| PaneUnplayedFilesParams { key },
+        mapping_rows::files_of,
     )
 }
 
@@ -160,8 +122,8 @@ pub(crate) fn subscribe_files(store: &Store) -> PaneRead<Vec<MappingFileRow>> {
 pub(crate) fn subscribe_images(store: &Store) -> PaneRead<Vec<MappingImage>> {
     follow(
         store,
-        |key| ShownPaneImagesParams { key },
-        |rows| mapping_rows::images_of(rows.into_iter().map(|row| row.image).collect()),
+        |key| PaneImagesParams { key },
+        mapping_rows::images_of,
     )
 }
 
