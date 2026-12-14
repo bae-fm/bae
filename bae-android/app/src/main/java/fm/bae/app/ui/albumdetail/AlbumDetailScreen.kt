@@ -137,6 +137,7 @@ fun AlbumDetailScreen(
             rememberUpdatedState(detail?.let { BarSubject(it.album.title, BarPicture.Cover(it.shownRelease.cover)) }),
         actions = {
             if (loaded != null) {
+                val shownRating = loaded.shownRating
                 AlbumBarActions(
                     session = session,
                     detail = loaded.detail,
@@ -144,7 +145,7 @@ fun AlbumDetailScreen(
                     storage = reads.storage.state.value.answer,
                     deletion = deletion,
                     unpin = unpin,
-                    shownRating = { loaded.shownRating.value },
+                    shownRating = { shownRating.value },
                     onSetHearted = heart::choose,
                     onRate = { rating = true },
                 )
@@ -159,7 +160,10 @@ fun AlbumDetailScreen(
     }
 }
 
-/** [detail] with the commands its page runs and the rating it shows. */
+/**
+ * [detail] with the commands its page runs and the rating it shows, kept while they stay the same: the page below
+ * runs again only for another page or another release's commands.
+ */
 @Composable
 private fun loadedAlbum(
     session: OpenLibrary,
@@ -167,11 +171,15 @@ private fun loadedAlbum(
     heart: AlbumHeartChoice,
     track: TrackActions,
     selectRelease: (String) -> Unit,
-) = LoadedAlbum(
-    detail,
-    buildAlbumDetailCallbacks(session, detail.shownRelease, track, selectRelease),
-    heart.rememberShownRating(detail.rating),
-)
+): LoadedAlbum {
+    val release = detail.shownRelease
+    val callbacks =
+        remember(session, release.id, release.albumId, track, selectRelease) {
+            buildAlbumDetailCallbacks(session, release, track, selectRelease)
+        }
+    val shownRating = heart.rememberShownRating(detail.rating)
+    return remember(detail, callbacks, shownRating) { LoadedAlbum(detail, callbacks, shownRating) }
+}
 
 /** The album page below its bar: the [loaded] album, or the [placeholder] while there is none. */
 @Composable

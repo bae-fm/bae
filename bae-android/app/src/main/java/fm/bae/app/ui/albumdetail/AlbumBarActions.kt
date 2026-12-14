@@ -2,11 +2,11 @@ package fm.bae.app.ui.albumdetail
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,13 +37,16 @@ internal class AlbumHeartChoice(
 
     /** The rating line and the menu observe the same displayed rating. */
     @Composable
-    fun rememberShownRating(saved: BridgeAlbumRating): State<BridgeAlbumRating> =
-        remember(this, saved) {
+    fun rememberShownRating(saved: BridgeAlbumRating): State<BridgeAlbumRating> {
+        val latest = rememberUpdatedState(saved)
+        return remember(this) {
             derivedStateOf {
+                val rating = latest.value
                 val choice = pending
-                if (choice != null && saved is BridgeAlbumRating.Heart) saved.copy(hearted = choice) else saved
+                if (choice != null && rating is BridgeAlbumRating.Heart) rating.copy(hearted = choice) else rating
             }
         }
+    }
 
     fun choose(hearted: Boolean) {
         if (pending != null) return
@@ -101,50 +104,66 @@ internal fun AlbumBarActions(
     onRate: () -> Unit,
 ) {
     val shown = detail.shownRelease
-    val asksBeforeUnpinning =
-        session.configStore.config
-            .collectAsState()
-            .value.askBeforeUnpinning
-    val setPrimary =
-        if (detail.shownReleaseCanBecomePrimary) {
-            {
-                session.messages.perform("setPrimaryRelease ${shown.id}") {
-                    session.appHandle.albumsArea.setPrimaryRelease(detail.album.id, shown.id)
-                }
-            }
-        } else {
-            null
-        }
     // Core lists Pin or Unpin only while the release can take it: one being pinned has Cancel on the page.
     val storageActions = storage?.storageActions.orEmpty()
-    val pin =
-        when {
-            BridgeReleaseStorageAction.PIN in storageActions -> {
-                PinMenuItem(pinned = false) {
-                    session.messages.perform("queue release download") {
-                        session.appHandle.transfersArea.queuePinReleases(listOf(shown.id))
+    val offersPin = BridgeReleaseStorageAction.PIN in storageActions
+    val offersUnpin = BridgeReleaseStorageAction.UNPIN in storageActions && !unpin.unpinning
+    val canBecomePrimary = detail.shownReleaseCanBecomePrimary
+    // Kept while the menu offers the same items, so an answer that changes none of them leaves the menu alone.
+    val actions =
+        remember(
+            session,
+            shown,
+            detail.album,
+            callbacks,
+            canBecomePrimary,
+            offersPin,
+            offersUnpin,
+            deletion,
+            unpin,
+            shownRating,
+            onSetHearted,
+            onRate,
+        ) {
+            val setPrimary =
+                if (canBecomePrimary) {
+                    {
+                        session.messages.perform("setPrimaryRelease ${shown.id}") {
+                            session.appHandle.albumsArea.setPrimaryRelease(detail.album.id, shown.id)
+                        }
+                    }
+                } else {
+                    null
+                }
+            val pin =
+                when {
+                    offersPin -> {
+                        PinMenuItem(pinned = false) {
+                            session.messages.perform("queue release download") {
+                                session.appHandle.transfersArea.queuePinReleases(listOf(shown.id))
+                            }
+                        }
+                    }
+
+                    offersUnpin -> {
+                        PinMenuItem(pinned = true) {
+                            unpin.request(shown.id, session.configStore.config.value.askBeforeUnpinning)
+                        }
+                    }
+
+                    else -> {
+                        null
                     }
                 }
-            }
-
-            BridgeReleaseStorageAction.UNPIN in storageActions && !unpin.unpinning -> {
-                PinMenuItem(pinned = true) { unpin.request(shown.id, asksBeforeUnpinning) }
-            }
-
-            else -> {
-                null
-            }
+            AlbumMenuActions(
+                play = playMenuActions(shown, callbacks),
+                rating = { RatingAction(shownRating(), onSetHearted, onRate) },
+                pin = pin,
+                onSetPrimaryRelease = setPrimary,
+                onDelete = { deletion.ask(detail.album) },
+            )
         }
-    AlbumOptionsMenu(
-        AlbumMenuActions(
-            play = playMenuActions(shown, callbacks),
-            rating = { RatingAction(shownRating(), onSetHearted, onRate) },
-            pin = pin,
-            onSetPrimaryRelease = setPrimary,
-            onDelete = { deletion.ask(detail.album) },
-        ),
-        modifier = Modifier.countsLayout("AlbumBarActions"),
-    )
+    AlbumOptionsMenu(actions, modifier = Modifier.countsLayout("AlbumBarActions"))
 }
 
 @Composable

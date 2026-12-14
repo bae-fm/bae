@@ -29,10 +29,15 @@ internal fun releaseReads(
     releaseId: String?,
 ): ReleaseReads {
     val queries = session.libraryQueries
-    return ReleaseReads(
-        StorageRead(releaseStorage(session, releaseId), queries.releaseStorage::retry),
-        DetailsRead(releaseDetails(session, releaseId), queries.releaseDetails::retry),
-    )
+    val storage = releaseStorage(session, releaseId)
+    val details = releaseDetails(session, releaseId)
+    // Kept while the reads stay the same, so what takes them runs again only for an answer it reads.
+    return remember(storage, details) {
+        ReleaseReads(
+            StorageRead(storage, queries.releaseStorage::retry),
+            DetailsRead(details, queries.releaseDetails::retry),
+        )
+    }
 }
 
 /** The live reads the page runs for the release it shows, beside the page's own. */
