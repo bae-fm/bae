@@ -143,10 +143,13 @@ keyring-core = { workspace = true }
 
 [features]
 default = []
-# Enables the OAuth cloud-provider surface (sign-in + the desktop/host OAuth
-# flows) via bae-app-base/coven. Off by default → the baeium build; the bae
-# build turns it on.
+# The bae edition: the OAuth cloud-provider surface (sign-in + the desktop/host
+# OAuth flows) via bae-app-base/coven, and on Android the person's saved restore
+# codes in Google's Block Store, which coven calls only with its `block-store`
+# feature. Off by default → the baeium build, which carries nothing of
+# Google's for them; the bae build turns it on.
 oauth-providers = [
+    "coven/block-store",
     "bae-app-base/oauth-providers",
     "bae-bridge-shared/oauth-providers",
     "bae-bridge-sync/oauth-providers",

@@ -5396,11 +5396,11 @@ tablet gets the code one of these ways:
   code there is Carol's, not one device's: it stays while she is a member, so
   removing the library from one of her devices leaves it offered there (§6.4),
   and it goes when she leaves the library or deletes it from the list;
-- **saved on an Android phone**: coven keeps each phone's codes in Google's
-  Block Store, which doesn't sync. The phone's first screen lists the codes
-  saved on it for libraries it doesn't hold: those it saved itself, and those
-  a new phone received when Carol set it up from her old one, directly or
-  from the old phone's cloud backup. Tapping one restores it
+- **saved on an Android phone**, in the bae edition: coven keeps each phone's
+  codes in Google's Block Store, which doesn't sync. The phone's first screen
+  lists the codes saved on it for libraries it doesn't hold: those it saved
+  itself, and those a new phone received when Carol set it up from her old one,
+  directly or from the old phone's cloud backup. Tapping one restores it
   ([coven §13.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#131-a-persons-new-device-the-restore-code));
 - **typing** it in, or pasting it, as it shows: in groups of four with spaces
   between them, or the same characters run together. The spaces drop before
@@ -5450,7 +5450,8 @@ The list is read from coven each time the first screen shows, and bae keeps
 no copy of it. A list that can't be read says so in place of the list, rather
 than looking like a device with no saved codes. An Android phone without
 Google Play services has no Block Store and keeps no saved codes, so its first
-screen lists none.
+screen lists none. baeium keeps no saved codes on any Android phone, since it
+needs nothing proprietary (§1.2), and its first screen lists none either.
 
 **The S3 key.** On S3 a restore code doesn't reach the S3 storage alone: the device
 also needs Carol's S3 access key. No restore code holds it, whether typed or
