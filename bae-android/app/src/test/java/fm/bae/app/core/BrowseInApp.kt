@@ -14,6 +14,7 @@ import fm.bae.app.NEWEST_ALBUM
 import fm.bae.app.data.SEARCH_DEBOUNCE_MS
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
+import uniffi.bae_bridge.BridgeList
 import java.time.Duration
 
 /** Waits until the app has opened [fm.bae.app.BrowseTestApp]'s library and shows its newest album, then settles. */
@@ -66,6 +67,27 @@ internal fun InAppRule.assertOnAPage() {
 internal fun InAppRule.waitUntilATrackPlays() {
     waitUntilShows(hasContentDescription("Now playing, ", substring = true))
     waitUntilShows(hasContentDescription("Pause"))
+}
+
+/** Waits until core's count of History's plays, which core sends again on each change, has a play. */
+internal fun InAppRule.awaitTheRecordedPlay() =
+    onLibrary("recording the play") { handle ->
+        handle.subscribeListCount(BridgeList.History(null)).use { count ->
+            do {
+                val plays = count.next().rows
+            } while (plays == 0uL)
+        }
+    }
+
+/**
+ * Waits until core has recorded the first play of the library's history (§5.3) and a sync pass after that write has
+ * ended. Playback records a play on its own clock, once half the track has played, so a test that counts an
+ * interaction while a track plays does this first: otherwise the values the write and its pass send the app would
+ * arrive during the count in some runs only.
+ */
+internal fun InAppRule.awaitThePlaySynced() {
+    awaitTheRecordedPlay()
+    awaitSync()
 }
 
 /** Fails unless the node of [first] comes before the node of [second] in reading order: above it, or left of it. */

@@ -169,6 +169,7 @@ class WorkPageInteractionTest {
         chooseOnRecording(first, "Play")
         compose.waitUntilATrackPlays()
         chooseOnRecording(second, "Add to queue")
+        compose.awaitThePlaySynced()
     }
 
     /**

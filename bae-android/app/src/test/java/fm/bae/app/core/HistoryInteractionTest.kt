@@ -18,7 +18,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeList
 
 /**
  * The person's interactions with the History screen, in the app's own activity over the real core. The run's library
@@ -41,20 +40,10 @@ class HistoryInteractionTest : InteractionOnCore() {
         compose.onNodeWithText(TWELVE_DISC_ALBUM).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(played).performClick()
-        awaitTheRecordedPlay()
+        compose.awaitTheRecordedPlay()
         compose.onLibrary("pausing") { it.playbackArea.pause() }
         goBack()
     }
-
-    /** Waits until core's count of History's plays, which core sends again on each change, has a play. */
-    private fun awaitTheRecordedPlay() =
-        compose.onLibrary("recording the play") { handle ->
-            handle.subscribeListCount(BridgeList.History(null)).use { count ->
-                do {
-                    val plays = count.next().rows
-                } while (plays == 0uL)
-            }
-        }
 
     /** Opens History, which holds the play of [played]. */
     private fun openHistoryWithAPlay() {

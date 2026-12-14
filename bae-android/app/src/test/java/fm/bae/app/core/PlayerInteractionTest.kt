@@ -40,6 +40,7 @@ class PlayerInteractionTest : InteractionOnCore() {
         compose.waitForIdle()
         goBack()
         showsPlaying(first)
+        compose.awaitThePlaySynced()
     }
 
     /** The bar names [title] as the playing track. */

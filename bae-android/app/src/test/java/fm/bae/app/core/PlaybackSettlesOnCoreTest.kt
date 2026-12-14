@@ -60,6 +60,7 @@ class PlaybackSettlesOnCoreTest {
         playTheFirstTrack()
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.waitForIdle()
+        compose.awaitSync()
 
         val counter = compose.counting { compose.onNodeWithContentDescription("Play").performClick() }
 
@@ -73,6 +74,7 @@ class PlaybackSettlesOnCoreTest {
         compose.waitForIdle()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
+        compose.awaitThePlaySynced()
     }
 
     private companion object {

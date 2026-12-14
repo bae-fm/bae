@@ -38,6 +38,7 @@ class AlbumPlaybackInteractionTest : InteractionOnCore() {
         // The bar names the track while it still loads, when a tap on its row would ask it to play.
         compose.waitUntilShows(hasContentDescription("Pause"))
         compose.waitUntilShows(hasContentDescription("Now playing"))
+        compose.awaitThePlaySynced()
     }
 
     @Test
@@ -69,6 +70,7 @@ class AlbumPlaybackInteractionTest : InteractionOnCore() {
         playTheFirstTrack()
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.waitForIdle()
+        compose.awaitSync()
         perform(
             Interaction.RESUME_ON_TRACK_ROW,
             action = { compose.onNode(trackRow(first)).performClick() },

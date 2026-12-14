@@ -8162,7 +8162,10 @@ device until it lands. A load that waits on storage, or on a device that
 playback casts to, counts nothing, since the screens show that wait. So a test
 of a play, a pause or a resume reads the screen once the app has settled. A
 play's history row counts from its write on, like any other write; the time
-until a play counts (§5.3) is playback, and the app settles while it passes.
+until a play counts (§5.3) is playback, and the app settles while it passes. A
+test that counts an interaction while a track plays first waits until core
+records the track's play and a sync pass after that write ends, so that the
+values they send the app don't arrive during the count.
 
 Core sorts what it counts into three kinds. Core's own work is what core
 finishes without the app: the calls, playback commands, playback changes and
