@@ -42,6 +42,28 @@ album, artist or file names.
 bae also comes as **baeium**, which syncs only through S3-compatible storage,
 sends no telemetry and needs nothing proprietary to build or run.
 
+## Architecture
+
+![How bae is built: the apps, AI agents, Subsonic players and speakers call interfaces in Rust, which work over domains, shared crates, coven and cloud storage.](docs/architecture.svg)
+
+- **Callers:** the apps call the Rust core inside their own process, while AI
+  agents, Subsonic players, speakers and TVs connect over the network.
+- **Apps' interface:** `bae-bridge` and the `bae-bridge-*` crates give the apps
+  the core through generated Swift, Kotlin and C# bindings.
+- **Composition roots:** `bae-app-base` opens and closes a library in every
+  app, and `bae-app-desktop` adds the MCP and Subsonic servers in the desktop
+  apps.
+- **Server interfaces:** `bae-cast` plays on speakers and TVs and serves them
+  the audio, `bae-mcp` answers AI agents, and `bae-subsonic` answers Subsonic
+  players.
+- **Domains:** each domain is the only code that writes its part of the
+  library's data.
+- **Shared crates:** domains and interfaces use these for codecs, pictures,
+  catalog clients and other work that writes no library data.
+- **coven:** coven stores the library in SQLite and syncs it, encrypted,
+  through your cloud storage.
+- **Build tools:** these crates run only while bae builds.
+
 ## More
 
 [spec/bae.md](spec/bae.md) describes what bae does in detail. Downloads are at

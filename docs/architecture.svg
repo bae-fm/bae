@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1004 1062" width="1004" height="1062" role="img" aria-label="How bae is built: callers, interfaces, composition roots, domains, shared crates, coven and build tools">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}.name,.chip{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}.name{font-weight:600}.row{font-size:13px;font-weight:600}.sub,.netlbl,.calllbl{font-size:11.5px}.frame{fill:none;stroke-dasharray:4 4}.caller.box{stroke-dasharray:4 3}.ffi,.net,.call{fill:none}.ffi{stroke-width:3}.net{stroke-width:2;stroke-dasharray:2 4}.call{stroke-width:2}.bg{fill:#fafafa}.name,.row,.chip{fill:#222222}.sub{fill:#5f5f5f}.box{stroke:#c4c4c4}.frame{stroke:#c4c4c4}.caller{fill:#f0f0f0}.iface{fill:#e8f0ff}.root{fill:#f3e8ff}.domain{fill:#e7f6ec}.shared{fill:#fff6e0}.coven{fill:#e6f4f6}.tool{fill:#f0f0f0}.net{stroke:#247f46}.netlbl,#a-net path{fill:#247f46}.call{stroke:#8a4bbd}.calllbl,#a-call path{fill:#8a4bbd}.ffi{stroke:#7a7a7a}#a-ffi path{fill:#7a7a7a}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1e}.name,.row,.chip{fill:#e5e5e7}.sub{fill:#a1a1a6}.box{stroke:#545458}.frame{stroke:#545458}.caller{fill:#2c2c2e}.iface{fill:#1e2a44}.root{fill:#2e2140}.domain{fill:#1b3324}.shared{fill:#3a3018}.coven{fill:#173236}.tool{fill:#2c2c2e}.net{stroke:#58c27d}.netlbl,#a-net path{fill:#58c27d}.call{stroke:#b98ae0}.calllbl,#a-call path{fill:#b98ae0}.ffi{stroke:#8e8e93}#a-ffi path{fill:#8e8e93}}</style>
+<defs><marker id="a-ffi" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z"/></marker><marker id="a-net" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z"/></marker><marker id="a-call" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z"/></marker></defs>
+<rect class="bg" width="1004" height="1062"/>
+<path class="ffi" d="M16,20 H52" marker-end="url(#a-ffi)"/>
+<text class="sub" x="60" y="24">calls inside one process, through generated bindings</text>
+<path class="net" d="M392,20 H428" marker-end="url(#a-net)"/>
+<text class="sub" x="436" y="24">network connection</text>
+<path class="call" d="M584,20 H620" marker-end="url(#a-call)"/>
+<text class="sub" x="628" y="24">calls a composition root, or a root starts an interface</text>
+<text class="row" x="16" y="67">Callers</text>
+<rect class="box caller" x="150" y="48" width="96" height="43" rx="7"/>
+<text class="row" x="159" y="67">iOS app</text>
+<text class="sub" x="159" y="83">Swift</text>
+<rect class="box caller" x="254" y="48" width="96" height="43" rx="7"/>
+<text class="row" x="263" y="67">Android app</text>
+<text class="sub" x="263" y="83">Kotlin</text>
+<rect class="box caller" x="358" y="48" width="96" height="43" rx="7"/>
+<text class="row" x="367" y="67">macOS app</text>
+<text class="sub" x="367" y="83">Swift, BaeKit</text>
+<rect class="box caller" x="462" y="48" width="122" height="43" rx="7"/>
+<text class="row" x="471" y="67">Windows / Linux</text>
+<text class="sub" x="471" y="83">paused</text>
+<rect class="box caller" x="606" y="48" width="122" height="43" rx="7"/>
+<text class="row" x="615" y="67">Speakers / TVs</text>
+<text class="sub" x="615" y="83">Cast, AirPlay, UPnP</text>
+<rect class="box caller" x="736" y="48" width="122" height="43" rx="7"/>
+<text class="row" x="745" y="67">AI agents</text>
+<text class="sub" x="745" y="83">MCP clients</text>
+<rect class="box caller" x="866" y="48" width="122" height="43" rx="7"/>
+<text class="row" x="875" y="67">Subsonic players</text>
+<text class="sub" x="875" y="83">REST</text>
+<text class="row" x="16" y="169">Apps’ interface</text>
+<rect class="frame" x="142" y="140" width="448" height="166" rx="10"/>
+<rect class="box iface" x="150" y="150" width="212" height="43" rx="7"/>
+<text class="name" x="159" y="169">bae-bridge</text>
+<text class="sub" x="159" y="185">phone build</text>
+<rect class="box iface" x="370" y="150" width="212" height="43" rx="7"/>
+<text class="name" x="379" y="169">bae-bridge</text>
+<text class="sub" x="379" y="185">desktop build</text>
+<text class="sub" x="152" y="214">and its crates, one per screen area:</text>
+<rect class="box iface" x="150" y="222" width="105" height="19" rx="5"/>
+<text class="chip" x="158" y="236">-albums</text>
+<rect class="box iface" x="259" y="222" width="105" height="19" rx="5"/>
+<text class="chip" x="267" y="236">-editing *</text>
+<rect class="box iface" x="368" y="222" width="105" height="19" rx="5"/>
+<text class="chip" x="376" y="236">-import *</text>
+<rect class="box iface" x="477" y="222" width="105" height="19" rx="5"/>
+<text class="chip" x="485" y="236">-people</text>
+<rect class="box iface" x="150" y="245" width="105" height="19" rx="5"/>
+<text class="chip" x="158" y="259">-playback</text>
+<rect class="box iface" x="259" y="245" width="105" height="19" rx="5"/>
+<text class="chip" x="267" y="259">-playlists</text>
+<rect class="box iface" x="368" y="245" width="105" height="19" rx="5"/>
+<text class="chip" x="376" y="259">-search</text>
+<rect class="box iface" x="477" y="245" width="105" height="19" rx="5"/>
+<text class="chip" x="485" y="259">-settings</text>
+<rect class="box iface" x="150" y="268" width="105" height="19" rx="5"/>
+<text class="chip" x="158" y="282">-sync</text>
+<rect class="box iface" x="259" y="268" width="105" height="19" rx="5"/>
+<text class="chip" x="267" y="282">-transfers</text>
+<rect class="box iface" x="368" y="268" width="105" height="19" rx="5"/>
+<text class="chip" x="376" y="282">-shared</text>
+<text class="sub" x="480" y="282">* desktop only</text>
+<path class="ffi" d="M198,91 C198,121 202,118 202,150" marker-end="url(#a-ffi)"/>
+<path class="ffi" d="M302,91 C302,121 306,118 306,150" marker-end="url(#a-ffi)"/>
+<path class="ffi" d="M406,91 C406,121 416,118 416,150" marker-end="url(#a-ffi)"/>
+<path class="ffi" d="M523,91 C523,121 523,118 523,150" marker-end="url(#a-ffi)"/>
+<text class="row" x="16" y="375">Composition</text>
+<text class="row" x="16" y="391">roots</text>
+<text class="sub" x="16" y="407">startup, shutdown</text>
+<rect class="box root" x="150" y="356" width="196" height="73" rx="7"/>
+<text class="name" x="159" y="375">bae-app-base</text>
+<text class="sub" x="159" y="391">opens the library,</text>
+<text class="sub" x="159" y="406">starts cast; also the</text>
+<text class="sub" x="159" y="421">library manager</text>
+<rect class="box root" x="386" y="356" width="196" height="73" rx="7"/>
+<text class="name" x="395" y="375">bae-app-desktop</text>
+<text class="sub" x="395" y="391">opens through the base,</text>
+<text class="sub" x="395" y="406">starts MCP and Subsonic</text>
+<path class="call" d="M248,306 V356" marker-end="url(#a-call)"/>
+<path class="call" d="M484,306 V356" marker-end="url(#a-call)"/>
+<path class="call" d="M386,392 H346" marker-end="url(#a-call)"/>
+<text class="row" x="16" y="519">Server</text>
+<text class="row" x="16" y="535">interfaces</text>
+<text class="sub" x="16" y="551">write no table</text>
+<rect class="box iface" x="606" y="500" width="122" height="43" rx="7"/>
+<text class="name" x="615" y="519">bae-cast</text>
+<text class="sub" x="615" y="535">server, protocols</text>
+<rect class="box iface" x="736" y="500" width="122" height="43" rx="7"/>
+<text class="name" x="745" y="519">bae-mcp</text>
+<text class="sub" x="745" y="535">MCP server</text>
+<rect class="box iface" x="866" y="500" width="122" height="43" rx="7"/>
+<text class="name" x="875" y="519">bae-subsonic</text>
+<text class="sub" x="875" y="535">Subsonic server</text>
+<path class="call" d="M300,429 C300,485 630,431 640,500" marker-end="url(#a-call)"/>
+<path class="call" d="M510,429 C510,475 770,416 772,500" marker-end="url(#a-call)"/>
+<path class="call" d="M560,429 C570,471 900,396 905,500" marker-end="url(#a-call)"/>
+<text class="calllbl" x="450" y="480">starts</text>
+<text class="calllbl" x="630" y="469">starts</text>
+<path class="net" d="M698,91 V500" marker-end="url(#a-net)" marker-start="url(#a-net)"/>
+<path class="net" d="M828,91 V500" marker-end="url(#a-net)"/>
+<path class="net" d="M958,91 V500" marker-end="url(#a-net)"/>
+<text class="netlbl" text-anchor="end" x="692" y="180">HTTP + Cast,</text>
+<text class="netlbl" text-anchor="end" x="692" y="195">AirPlay, UPnP</text>
+<text class="netlbl" text-anchor="end" x="822" y="180">HTTP, this</text>
+<text class="netlbl" text-anchor="end" x="822" y="195">computer</text>
+<text class="netlbl" text-anchor="end" x="952" y="180">HTTP</text>
+<text class="row" x="16" y="599">Domains</text>
+<text class="sub" x="16" y="615">the only writers</text>
+<text class="sub" x="16" y="630">of their tables</text>
+<rect class="box domain" x="150" y="580" width="160" height="43" rx="7"/>
+<text class="name" x="159" y="599">bae-views</text>
+<text class="sub" x="159" y="615">lists, search, details</text>
+<rect class="box domain" x="318" y="580" width="160" height="43" rx="7"/>
+<text class="name" x="327" y="599">bae-import</text>
+<text class="sub" x="327" y="615">import, editor (desktop)</text>
+<rect class="box domain" x="486" y="580" width="160" height="43" rx="7"/>
+<text class="name" x="495" y="599">bae-transfers</text>
+<text class="sub" x="495" y="615">moves, saves, queues</text>
+<rect class="box domain" x="654" y="580" width="160" height="43" rx="7"/>
+<text class="name" x="663" y="599">bae-playback</text>
+<text class="sub" x="663" y="615">queue, player, history</text>
+<rect class="box domain" x="822" y="580" width="160" height="43" rx="7"/>
+<text class="name" x="831" y="599">bae-sync-status</text>
+<text class="sub" x="831" y="615">sync status, setup</text>
+<rect class="box domain" x="150" y="631" width="160" height="43" rx="7"/>
+<text class="name" x="159" y="650">bae-members</text>
+<text class="sub" x="159" y="666">people, devices, playlists</text>
+<rect class="box domain" x="318" y="631" width="160" height="43" rx="7"/>
+<text class="name" x="327" y="650">bae-preferences</text>
+<text class="sub" x="327" y="666">this device’s settings</text>
+<rect class="box domain" x="486" y="631" width="160" height="43" rx="7"/>
+<text class="name" x="495" y="650">bae-records</text>
+<text class="sub" x="495" y="666">artists, albums, tracks</text>
+<rect class="box domain" x="654" y="631" width="160" height="43" rx="7"/>
+<text class="name" x="663" y="650">bae-local-cache</text>
+<text class="sub" x="663" y="666">tiles, catalog images</text>
+<rect class="box domain" x="822" y="631" width="160" height="43" rx="7"/>
+<text class="name" x="831" y="650">bae-app-dir</text>
+<text class="sub" x="831" y="666">libraries on this device</text>
+<text class="row" x="16" y="723">Shared crates</text>
+<text class="sub" x="16" y="739">write no library</text>
+<text class="sub" x="16" y="754">data, serve</text>
+<text class="sub" x="16" y="769">no caller</text>
+<rect class="box shared" x="150" y="704" width="160" height="43" rx="7"/>
+<text class="name" x="159" y="723">bae-pictures</text>
+<text class="sub" x="159" y="739">libvips: copies, tiles</text>
+<rect class="box shared" x="318" y="704" width="160" height="43" rx="7"/>
+<text class="name" x="327" y="723">bae-catalogs</text>
+<text class="sub" x="327" y="739">catalog clients</text>
+<rect class="box shared" x="486" y="704" width="160" height="43" rx="7"/>
+<text class="name" x="495" y="723">bae-identify</text>
+<text class="sub" x="495" y="739">ranks matches (desktop)</text>
+<rect class="box shared" x="654" y="704" width="160" height="43" rx="7"/>
+<text class="name" x="663" y="723">bae-audio-http</text>
+<text class="sub" x="663" y="739">audio, images over HTTP</text>
+<rect class="box shared" x="822" y="704" width="160" height="43" rx="7"/>
+<text class="name" x="831" y="723">bae-track-audio</text>
+<text class="sub" x="831" y="739">reads a track’s audio</text>
+<rect class="box shared" x="150" y="755" width="160" height="43" rx="7"/>
+<text class="name" x="159" y="774">bae-audio</text>
+<text class="sub" x="159" y="790">FFmpeg codec</text>
+<rect class="box shared" x="318" y="755" width="160" height="43" rx="7"/>
+<text class="name" x="327" y="774">bae-store</text>
+<text class="sub" x="327" y="790">the store over coven</text>
+<rect class="box shared" x="486" y="755" width="160" height="43" rx="7"/>
+<text class="name" x="495" y="774">bae-diagnostics</text>
+<text class="sub" x="495" y="790">errors, telemetry</text>
+<rect class="box shared" x="654" y="755" width="160" height="43" rx="7"/>
+<text class="name" x="663" y="774">bae-types</text>
+<text class="sub" x="663" y="790">shared values</text>
+<rect class="box shared" x="822" y="755" width="160" height="43" rx="7"/>
+<text class="name" x="831" y="774">bae-mirror</text>
+<text class="sub" x="831" y="790">conversion macros</text>
+<rect class="box shared" x="150" y="806" width="160" height="43" rx="7"/>
+<text class="name" x="159" y="825">bae-util</text>
+<text class="sub" x="159" y="841">utilities</text>
+<text class="row" x="16" y="898">coven</text>
+<text class="sub" x="16" y="914">separate repo</text>
+<rect class="box coven" x="150" y="879" width="413" height="43" rx="7"/>
+<text class="name" x="159" y="898">coven</text>
+<text class="sub" x="159" y="914">SQLite, live queries, sync, encryption</text>
+<rect class="box coven" x="623" y="879" width="361" height="43" rx="7"/>
+<text class="name" x="632" y="898">Cloud storage</text>
+<text class="sub" x="632" y="914">S3, Dropbox, OneDrive, iCloud</text>
+<path class="net" d="M563,901 H623" marker-end="url(#a-net)" marker-start="url(#a-net)"/>
+<text class="netlbl" text-anchor="middle" x="593" y="894">HTTPS</text>
+<text class="row" x="16" y="971">Build tools</text>
+<text class="sub" x="16" y="987">run only while</text>
+<text class="sub" x="16" y="1002">bae builds</text>
+<rect class="box tool" x="150" y="952" width="202" height="43" rx="7"/>
+<text class="name" x="159" y="971">bae-fragments-build</text>
+<text class="sub" x="159" y="987">checks, compiles SQL</text>
+<rect class="box tool" x="360" y="952" width="202" height="43" rx="7"/>
+<text class="name" x="369" y="971">bae-schema-manifest</text>
+<text class="sub" x="369" y="987">schema parts</text>
+<rect class="box tool" x="570" y="952" width="202" height="43" rx="7"/>
+<text class="name" x="579" y="971">bae-uniffi-bindgen</text>
+<text class="sub" x="579" y="987">Swift, Kotlin bindings</text>
+<rect class="box tool" x="780" y="952" width="202" height="43" rx="7"/>
+<text class="name" x="789" y="971">bae-gen</text>
+<text class="sub" x="789" y="987">shared by generators</text>
+<rect class="box tool" x="150" y="1003" width="202" height="43" rx="7"/>
+<text class="name" x="159" y="1022">bae-loc</text>
+<text class="sub" x="159" y="1038">string catalog</text>
+<rect class="box tool" x="360" y="1003" width="202" height="43" rx="7"/>
+<text class="name" x="369" y="1022">bae-theme</text>
+<text class="sub" x="369" y="1038">theme for apps, website</text>
+<rect class="box tool" x="570" y="1003" width="202" height="43" rx="7"/>
+<text class="name" x="579" y="1022">bae-desktop-cfg</text>
+<text class="sub" x="579" y="1038">desktop or phone build</text>
+</svg>
