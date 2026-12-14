@@ -189,3 +189,12 @@ internal const val SPINNER_GIVES_WAY_TO_STEPS =
 internal const val CANCEL_ARRIVES =
     "runs as the call starts, and again as core says whether it can be cancelled or that it waits for " +
         "approval"
+
+/** Why a progress may run again. */
+internal const val PROGRESS_FORMS_AND_STEPS =
+    "the progress has two forms under one name, one calling the other, and both count; they run again as " +
+        "a counted step starts or ends"
+
+/** Why a call may lay the window out in more frames. */
+internal const val SCREENS_OF_A_CALL =
+    "the call's screens and the lines core reports follow one another, and each lays out in its own frame"
