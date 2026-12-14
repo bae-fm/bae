@@ -52,7 +52,6 @@ private struct AlbumDetailChoice: View {
             onSelect: setDetail,
             picture: { MacAlbumSketch(level: $0) }
         )
-        .onDisappear { write.cancel() }
         .countsLayout(countsBody)
     }
 
@@ -64,7 +63,8 @@ private struct AlbumDetailChoice: View {
 }
 
 /// The Detail choice's pending write. A replacement waits for the previous
-/// call to return before it starts its own write.
+/// call to return before it starts its own write. Leaving Appearance takes no
+/// choice back, so only a newer choice cancels a write that has not started.
 @MainActor
 @Observable
 final class AlbumDetailWrite {
@@ -76,11 +76,6 @@ final class AlbumDetailWrite {
     private var pending: Pending?
 
     var selection: BridgeAlbumHeadDetail? { pending?.detail }
-
-    func cancel() {
-        pending?.task.cancel()
-        pending = nil
-    }
 
     func select(
         _ detail: BridgeAlbumHeadDetail,

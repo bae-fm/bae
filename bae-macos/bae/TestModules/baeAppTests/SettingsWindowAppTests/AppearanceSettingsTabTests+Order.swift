@@ -32,14 +32,14 @@ extension AppearanceSettingsTabTests {
         let target = service.mainAppMenuTarget
         let original = target.configStore.config.albumHeadDetail
         let other: BridgeAlbumHeadDetail = original == .less ? .more : .less
-        let started = Recorded(false)
+        let called = Recorded<[BridgeAlbumHeadDetail]>([])
         let saved = Recorded<[BridgeAlbumHeadDetail]>([])
         let gate = FetchGate()
         let library = Self.recordingLibrary(
             target.library,
             holding: other,
             at: gate,
-            started: started,
+            called: called,
             saved: saved
         )
         let counter = ViewWorkCounter()
@@ -60,10 +60,11 @@ extension AppearanceSettingsTabTests {
                     try await chooseBothAndLeave(
                         other,
                         then: original,
-                        once: { started.value },
+                        once: { called.value == [other] },
                         in: settings
                     )
-                    #expect(saved.value.isEmpty)
+                    // The second write has not started beside the first.
+                    #expect(called.value == [other])
                 }
                 catch {
                     await gate.open()
@@ -100,21 +101,21 @@ extension AppearanceSettingsTabTests {
         try await chooseAndLeave(second, once: { true }, in: settings)
     }
 
-    /// A library whose Detail writes save through `library` and record what
-    /// they saved. A write of `held` records its start, then waits at `gate`
-    /// before it records the save.
+    /// A library whose Detail writes save through `library`, record each call
+    /// as it starts and record what they saved. A write of `held` waits at
+    /// `gate` after it saves, before it records the save.
     private static func recordingLibrary(
         _ library: Library,
         holding held: BridgeAlbumHeadDetail,
         at gate: FetchGate,
-        started: Recorded<Bool>,
+        called: Recorded<[BridgeAlbumHeadDetail]>,
         saved: Recorded<[BridgeAlbumHeadDetail]>
     ) -> Library {
         Library(
             setAlbumHeadDetail: { detail in
+                called.change { $0.append(detail) }
                 try await library.setAlbumHeadDetail(detail)
                 if detail == held {
-                    started.change { $0 = true }
                     await gate.pass()
                 }
                 saved.change { $0.append(detail) }
