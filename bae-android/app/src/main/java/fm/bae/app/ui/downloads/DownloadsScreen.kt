@@ -175,7 +175,9 @@ private fun BoxScope.DownloadsBody(
                     }
                 },
                 onRetry = { releaseId ->
-                    session.messages.perform("retry download") { session.appHandle.transfersArea.retryDownload(releaseId) }
+                    session.messages.perform("retry download") {
+                        session.appHandle.transfersArea.retryDownload(releaseId)
+                    }
                 },
                 modifier = Modifier.countsLayout("DownloadsBody"),
             )

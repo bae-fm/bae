@@ -55,7 +55,9 @@ class PagedLists(
             },
             count = {
                 handle.albumsArea.subscribeListPageCount(list).let {
-                    pulled(it::next, it::cancel).map { count -> BridgeListCount(count.rows, count.items, BridgeListCountExtra.None) }
+                    pulled(it::next, it::cancel).map { count ->
+                        BridgeListCount(count.rows, count.items, BridgeListCountExtra.None)
+                    }
                 }
             },
             rows = rows,
@@ -109,7 +111,8 @@ class PagedLists(
     /** The album [albumId]'s tracks as a media browser lists them: its main release's, in playing order. */
     fun albumTrackPages(albumId: String): PageReads<BridgeListedTrack> =
         albumsPageReads(BridgeAlbumsPagedList.AlbumTracks(albumId)) { rows ->
-            (rows as? BridgeAlbumsListRows.AlbumTracks)?.rows ?: error("an album's tracks delivered rows of another list")
+            (rows as? BridgeAlbumsListRows.AlbumTracks)?.rows
+                ?: error("an album's tracks delivered rows of another list")
         }
 
     /** The work [workId]'s children as a media browser lists them: its parts, then the releases that perform it. */

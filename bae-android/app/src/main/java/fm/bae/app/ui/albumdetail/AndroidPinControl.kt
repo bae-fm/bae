@@ -51,7 +51,9 @@ internal fun AndroidDownloadControlContainer(
         onCancel = {
             session.messages.perform("cancel download") { session.appHandle.transfersArea.cancelDownload(releaseId) }
         },
-        onRetry = { session.messages.perform("retry download") { session.appHandle.transfersArea.retryDownload(releaseId) } },
+        onRetry = {
+            session.messages.perform("retry download") { session.appHandle.transfersArea.retryDownload(releaseId) }
+        },
         modifier = Modifier.countsLayout("AndroidDownloadControlContainer"),
     )
 }

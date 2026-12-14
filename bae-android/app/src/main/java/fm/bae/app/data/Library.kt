@@ -524,13 +524,15 @@ class Library(
     /** The download queue as the Downloads screen draws it, in the order queued. */
     internal fun downloadList(): ListReads<BridgeDownloadOp> =
         transfersListReads(BridgeTransfersList.Downloads) { rows ->
-            (rows as? BridgeTransfersListRows.Downloads)?.rows ?: error("the download queue delivered rows of another list")
+            (rows as? BridgeTransfersListRows.Downloads)?.rows
+                ?: error("the download queue delivered rows of another list")
         }
 
     /** The phones' Releases page under [filter], by album title. */
     internal fun phoneReleaseList(filter: BridgePhoneReleaseFilter): ListReads<BridgePhoneReleaseRow> =
         transfersListReads(BridgeTransfersList.PhoneReleases(filter)) { rows ->
-            (rows as? BridgeTransfersListRows.PhoneReleases)?.rows ?: error("the release list delivered rows of another list")
+            (rows as? BridgeTransfersListRows.PhoneReleases)?.rows
+                ?: error("the release list delivered rows of another list")
         }
 
     /** One live library search, whose text changes on the same live query as the person types. */
