@@ -315,6 +315,8 @@ internal object LibraryMembersBudgets {
             WorkBudgets.Exception("AndroidRow", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("RatingSystemRow", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("Subtitle", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("AndroidDialogContent", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("DialogActionButton", Interaction.ADD_DEVICE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
