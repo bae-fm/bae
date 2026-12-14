@@ -309,7 +309,7 @@ async fn fetched(http: &bae_util::http::Http, url: &str) -> String {
     response.text().await.expect("the answer has a body")
 }
 
-#[cfg(desktop)]
+#[cfg(all(debug_assertions, desktop))]
 #[tokio::test]
 #[expect(
     clippy::disallowed_methods,
