@@ -55,7 +55,8 @@ serde_json = { workspace = true }
 toml = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["full"] }
 thiserror = { workspace = true }
-# The S3 endpoint a library connects to, parsed for coven's location.
+# The S3 endpoint a library connects to, parsed for coven's location, and the
+# address of a test's catalog server.
 url = { workspace = true }
 uuid = { workspace = true, features = ["v4", "v5"] }
 time = { workspace = true }

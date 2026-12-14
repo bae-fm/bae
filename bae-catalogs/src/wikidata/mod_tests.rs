@@ -320,7 +320,9 @@ async fn only_transient_wikidata_failures_are_retried() {
 /// reqwest's own text.
 #[tokio::test]
 async fn a_network_failure_names_its_cause() {
-    let wikidata = Wikidata::for_test(Http::for_test().serve_every_host("http://bae-test.invalid"));
+    let wikidata = Wikidata::for_test(
+        Http::for_test().serve_every_host("http://bae-test.invalid".parse().unwrap()),
+    );
     let error = wikidata
         .fetch_entity("Q424242", CallClass::REQUESTED)
         .await

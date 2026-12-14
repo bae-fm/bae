@@ -339,3 +339,22 @@ async fn an_app_directory_that_names_no_server_leaves_requests_as_addressed() {
 
     assert_eq!(fetched(&http, server.base_url()).await, "the addressed server");
 }
+
+#[cfg(all(debug_assertions, desktop))]
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: bae's own directory, which coven does not own"
+)]
+fn a_catalog_server_that_names_no_origin_is_an_error() {
+    let app_dir = bae_app_dir::AppDir::temporary().unwrap();
+    std::fs::write(app_dir.coven_app_dir().join("host-test-catalog-server"), "not an origin")
+        .unwrap();
+    let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
+
+    let Err(error) = super::outbound_http(&app_dir, &clock) else {
+        panic!("a file that names no origin builds no transport");
+    };
+
+    assert!(matches!(error, crate::BootstrapError::Internal(_)), "{error:?}");
+}

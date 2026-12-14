@@ -504,7 +504,7 @@ fn outbound_http(
     })?;
     #[cfg(all(debug_assertions, desktop))]
     if let Some(origin) = test_catalog_server(app_dir)? {
-        return Ok(http.serve_every_host(&origin));
+        return Ok(http.serve_every_host(origin));
     }
     #[cfg(not(all(debug_assertions, desktop)))]
     let _ = app_dir;
@@ -521,17 +521,22 @@ fn outbound_http(
 ) -> Result<bae_util::http::Http, BootstrapError> {
     let http = bae_util::http::Http::for_test();
     Ok(match test_catalog_server(app_dir)? {
-        Some(origin) => http.serve_every_host(&origin),
+        Some(origin) => http.serve_every_host(origin),
         None => http,
     })
 }
 
 /// The catalog server a test names in the app directory, if one does.
 #[cfg(any(bae_phone, all(debug_assertions, desktop)))]
-fn test_catalog_server(app_dir: &bae_app_dir::AppDir) -> Result<Option<String>, BootstrapError> {
-    app_dir
-        .host_test_catalog_server()
-        .map_err(|error| BootstrapError::Internal(format!("the test's catalog server: {error}")))
+fn test_catalog_server(app_dir: &bae_app_dir::AppDir) -> Result<Option<url::Url>, BootstrapError> {
+    let failed =
+        |cause: String| BootstrapError::Internal(format!("the test's catalog server: {cause}"));
+    let named = app_dir.host_test_catalog_server().map_err(|error| failed(error.to_string()))?;
+    named
+        .map(|origin| {
+            url::Url::parse(&origin).map_err(|error| failed(format!("{origin:?}: {error}")))
+        })
+        .transpose()
 }
 
 /// The library a registered id names; an id that is no library's is not

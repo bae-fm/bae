@@ -178,7 +178,7 @@ async fn a_musicbrainz_network_failure_names_its_dns_cause_in_the_detail_a_surfa
 async fn a_musicbrainz_network_failure_names_its_refused_connection_in_the_detail_a_surface_shows()
 {
     a_musicbrainz_lookup_names_its_cause(
-        bae_util::http::Http::for_test().serve_every_host("http://127.0.0.1:1"),
+        bae_util::http::Http::for_test().serve_every_host("http://127.0.0.1:1".parse().unwrap()),
         "tcp connect error",
     )
     .await;

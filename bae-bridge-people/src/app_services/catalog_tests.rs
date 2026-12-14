@@ -49,7 +49,7 @@ async fn held_catalogs(
             });
         }
     });
-    let http = bae_util::http::Http::for_test().serve_every_host(&origin);
+    let http = bae_util::http::Http::for_test().serve_every_host(origin.parse().unwrap());
     (bae_catalogs::fake_catalogs::FakeCatalogs::over(http), release)
 }
 
@@ -129,7 +129,7 @@ async fn catalog_people_leave_out_the_records_the_library_holds() {
         r#"{"artists":[{"id":"mb-1","name":"Test Artist"},{"id":"mb-2","name":"Test Artist","disambiguation":"another"}]}"#,
     );
     let catalogs = bae_catalogs::fake_catalogs::FakeCatalogs::over(
-        bae_util::http::Http::for_test().serve_every_host(host.base_url()),
+        bae_util::http::Http::for_test().serve_every_host(host.base_url().parse().unwrap()),
     );
     let (services, artist, _temp_dir) = people_asking(catalogs).await;
     services

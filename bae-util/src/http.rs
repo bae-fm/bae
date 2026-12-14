@@ -253,8 +253,8 @@ impl Http {
     /// a test's transport, or a debug app's when a test names the server that
     /// answers it.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
-    pub fn serve_every_host(mut self, origin: &str) -> Self {
-        let unrouted = Unrouted::To(reqwest::Url::parse(origin).expect("a test origin parses"));
+    pub fn serve_every_host(mut self, origin: reqwest::Url) -> Self {
+        let unrouted = Unrouted::To(origin);
         match &mut self.routes {
             Some(routes) => std::sync::Arc::make_mut(routes).unrouted = unrouted,
             None => {
