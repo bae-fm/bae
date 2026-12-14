@@ -1,11 +1,12 @@
-//! The candidate pane's reads, each one live query of its own. The head reads
-//! where the candidate stands, as the scan, the list and the candidate's state
-//! hold it, with the placement, folder check, import status and opening each
-//! computed in SQL. The draft's parts read what the candidate files under, one
-//! read for each thing the pane shows: the summary, the album artists, the
-//! track table, the files no track plays, the images, the album it files
-//! under, and the audio it leaves out. Each statement is a fragment over a
-//! relation of candidate keys, which the pane reads at its one key.
+//! What the candidate pane reads of a candidate, in eight parts, each a fragment
+//! over a relation of candidate keys. The head is where the candidate stands, as
+//! the scan, the list and the candidate's state hold it, with the placement,
+//! folder check, import status and opening each computed in SQL. The draft's
+//! parts are what the candidate files under, one for each thing the pane shows:
+//! the summary, the album artists, the track table, the files no track plays,
+//! the images, the album it files under, and the audio it leaves out. The apps'
+//! interface reads each part live, and this crate reads them once for its own
+//! operations and tests, in the reads below.
 
 // What the pane's head decides of each candidate of `keys` from its verdict,
 // its draft and its placement, one row for each key the list lists as a
@@ -88,7 +89,7 @@ coven::fragment!(
 // The candidates of `keys` that the list lists as a candidate, one row for
 // each.
 coven::fragment!(
-    PaneListed with keys(candidate_key BLOB) { listed_pane_key: crate::CandidateKey },
+    PaneListed with keys(candidate_key BLOB) { listed_pane_key: sql },
     r#"
     SELECT keys.candidate_key AS listed_pane_key
     FROM keys
@@ -99,7 +100,7 @@ coven::fragment!(
 // The candidates of `keys` that the list lists as a candidate and that this
 // device imported no release from: the ones that hold a draft.
 coven::fragment!(
-    PaneDrafting with keys(candidate_key BLOB) { drafting_key: crate::CandidateKey },
+    PaneDrafting with keys(candidate_key BLOB) { drafting_key: sql },
     r#"
     SELECT listed.listed_pane_key AS drafting_key
     FROM @crate::tables::import_list::pane_read::PaneListed(keys: (SELECT * FROM keys)) AS listed
@@ -168,48 +169,26 @@ coven::fragment!(
         keys: (SELECT * FROM keys)) AS tally ON tally.tally_key = drafting.drafting_key
 "#);
 
-coven::read!(
-    PaneHead(key: Option<crate::CandidateKey>),
+// The draft's album artists of the candidate of `keys`, with how each stands to
+// the library; no row when the draft names none, or for a candidate that holds
+// no draft.
+coven::fragment!(
+    DraftAlbumArtists with keys(candidate_key BLOB),
     r#"
-    SELECT head.*
-    FROM @crate::tables::import_list::pane_read::PaneHeadRows(
-        keys: (SELECT :key AS candidate_key)) AS head
-"#
-);
-
-// The summary of the draft of the candidate at `key`; no row for a key the
-// list lists as no candidate, or one this device imported a release from.
-coven::read!(
-    PaneSummary(key: Option<crate::CandidateKey>),
-    r#"
-    SELECT summary.*
-    FROM @crate::tables::import_list::pane_read::PaneSummaryRows(
-        keys: (SELECT :key AS candidate_key)) AS summary
-"#
-);
-
-// The draft's album artists, each with how it stands to the library; no row
-// when the draft names none, or for a candidate that holds no draft.
-coven::read!(
-    PaneAlbumArtists(key: Option<crate::CandidateKey>),
-    r#"
-    WITH drafting(candidate_key) AS (
-        SELECT drafting.drafting_key
-        FROM @crate::tables::import_list::pane_read::PaneDrafting(
-            keys: (SELECT :key AS candidate_key)) AS drafting)
     SELECT artist.*
     FROM @crate::tables::import_list::fragments::DraftPersonFields(
-        keys: (SELECT * FROM drafting)) AS artist
+        keys: (SELECT drafting.drafting_key
+               FROM @crate::tables::import_list::pane_read::PaneDrafting(
+                   keys: (SELECT * FROM keys)) AS drafting)) AS artist
     WHERE artist.part = 0
-"#
-);
+"#);
 
-// The draft's tracks in the draft's order, each with the sheet that carves it,
-// its own artists, whether the album names an artist, and whether the preview
-// player plays its stretch of audio; no row for a candidate that holds no
-// draft.
-coven::read!(
-    PaneTracks(key: Option<crate::CandidateKey>) {
+// The tracks of the draft of the candidate of `keys`, a row for each, with the
+// sheet that carves it, its own artists, whether the album names an artist, and
+// whether the preview player plays its stretch of audio; `row_position` is the
+// draft's order. No row for a candidate that holds no draft.
+coven::fragment!(
+    DraftSidedTracks with keys(candidate_key BLOB) {
         track_sheet: Option<String>,
         track_artists: Option<String>,
         names_artist: bool,
@@ -219,7 +198,7 @@ coven::read!(
     WITH drafting(candidate_key) AS (
         SELECT drafting.drafting_key
         FROM @crate::tables::import_list::pane_read::PaneDrafting(
-            keys: (SELECT :key AS candidate_key)) AS drafting)
+            keys: (SELECT * FROM keys)) AS drafting)
     SELECT track.*, sheet.sheet_json AS track_sheet,
            (SELECT own.field
             FROM @crate::tables::import_list::fragments::DraftPersonFields(
@@ -240,73 +219,146 @@ coven::read!(
             CASE WHEN track.row_unit_kind = 'sheet_slice' THEN track.row_start_sample ELSE 0 END
         AND previewed.previewed_end_sample IS
             CASE WHEN track.row_unit_kind = 'sheet_slice' THEN track.row_end_sample END
+"#);
+
+// The files of the folder of the candidate of `keys` that no track of its draft
+// plays from, `unplayed_position` in the folder's order; no row for a candidate
+// that holds no draft.
+coven::fragment!(
+    DraftUnplayedFiles with keys(candidate_key BLOB),
+    r#"
+    SELECT free.*
+    FROM @crate::tables::import_list::part_fragments::PaneFileRows(
+        keys: (SELECT drafting.drafting_key
+               FROM @crate::tables::import_list::pane_read::PaneDrafting(
+                   keys: (SELECT * FROM keys)) AS drafting)) AS free
+"#);
+
+// The images of the folder of the candidate of `keys` the list lists, whether it
+// holds a draft or this device imported a release from it; `position` is the
+// folder's order.
+coven::fragment!(
+    ListedCandidateImages with keys(candidate_key BLOB) {
+        position: sql,
+        file_name: String,
+        relative_path: String,
+        absolute_path: Vec<u8>,
+        size: i64,
+        modified_at_ns: i64
+    },
+    r#"
+    SELECT image.position, image.file_name, image.relative_path, image.absolute_path, image.size,
+           image.modified_at_ns
+    FROM @crate::tables::import_list::pane_read::PaneListed(keys: (SELECT * FROM keys)) AS listed
+    JOIN @crate::tables::folder_scans::row_fragments::CandidateFiles AS image
+        ON image.candidate_key = listed.listed_pane_key
+    WHERE image.role = 'artwork'
+"#);
+
+// The library album an import of the draft of the candidate of `keys` files
+// under; no row for a candidate that holds no draft.
+coven::fragment!(
+    DraftLibraryAlbum with keys(candidate_key BLOB),
+    r#"
+    SELECT album.*
+    FROM @crate::tables::import_state::fragments::CandidateAlbum(
+        keys: (SELECT drafting.drafting_key
+               FROM @crate::tables::import_list::pane_read::PaneDrafting(
+                   keys: (SELECT * FROM keys)) AS drafting)) AS album
+"#);
+
+// The audio files no track of the draft of the candidate of `keys` reads, with
+// how many there are; `position` is the folder's order. No row for a candidate
+// that holds no draft.
+coven::fragment!(
+    DraftLeftOutFiles with keys(candidate_key BLOB) { left_out_count: i64 },
+    r#"
+    SELECT unread.*,
+           (SELECT COUNT(*)
+            FROM @crate::tables::import_list::fragments::LeftOutAudio AS counted
+            WHERE counted.candidate_key = drafting.drafting_key) AS left_out_count
+    FROM @crate::tables::import_list::pane_read::PaneDrafting(keys: (SELECT * FROM keys))
+        AS drafting
+    JOIN @crate::tables::import_list::fragments::LeftOutAudio AS unread
+        ON unread.candidate_key = drafting.drafting_key
+"#);
+
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    PaneHead(key: Option<crate::CandidateKey>),
+    r#"
+    SELECT head.*
+    FROM @crate::tables::import_list::pane_read::PaneHeadRows(
+        keys: (SELECT :key AS candidate_key)) AS head
+"#
+);
+
+coven::read!(
+    PaneSummary(key: Option<crate::CandidateKey>),
+    r#"
+    SELECT summary.*
+    FROM @crate::tables::import_list::pane_read::PaneSummaryRows(
+        keys: (SELECT :key AS candidate_key)) AS summary
+"#
+);
+
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    PaneAlbumArtists(key: Option<crate::CandidateKey>),
+    r#"
+    SELECT artist.*
+    FROM @crate::tables::import_list::pane_read::DraftAlbumArtists(
+        keys: (SELECT :key AS candidate_key)) AS artist
+"#
+);
+
+coven::read!(
+    PaneTracks(key: Option<crate::CandidateKey>),
+    r#"
+    SELECT track.*
+    FROM @crate::tables::import_list::pane_read::DraftSidedTracks(
+        keys: (SELECT :key AS candidate_key)) AS track
     ORDER BY track.row_position
 "#
 );
 
-// The files of the candidate's folder that no track of its draft plays from,
-// in the folder's order; no row for a candidate that holds no draft.
 coven::read!(
     PaneUnplayedFiles(key: Option<crate::CandidateKey>),
     r#"
-    WITH drafting(candidate_key) AS (
-        SELECT drafting.drafting_key
-        FROM @crate::tables::import_list::pane_read::PaneDrafting(
-            keys: (SELECT :key AS candidate_key)) AS drafting)
     SELECT free.*
-    FROM @crate::tables::import_list::part_fragments::PaneFileRows(
-        keys: (SELECT * FROM drafting)) AS free
+    FROM @crate::tables::import_list::pane_read::DraftUnplayedFiles(
+        keys: (SELECT :key AS candidate_key)) AS free
     ORDER BY free.unplayed_position
 "#
 );
 
-// The images of the candidate's folder, in the folder's order, for the
-// candidate the list lists, whether it holds a draft or this device imported a
-// release from it.
 coven::read!(
     PaneImages(key: Option<crate::CandidateKey>),
     r#"
-    WITH listed(candidate_key) AS (
-        SELECT listed.listed_pane_key
-        FROM @crate::tables::import_list::pane_read::PaneListed(
-            keys: (SELECT :key AS candidate_key)) AS listed)
     SELECT image.*
-    FROM listed
-    JOIN @crate::tables::folder_scans::row_fragments::CandidateFiles AS image
-        ON image.candidate_key = listed.candidate_key
-    WHERE image.role = 'artwork'
+    FROM @crate::tables::import_list::pane_read::ListedCandidateImages(
+        keys: (SELECT :key AS candidate_key)) AS image
     ORDER BY image.position
 "#
 );
 
-// The library album an import of the candidate's draft files under; no row for
-// a candidate that holds no draft.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     PaneFiledAlbum(key: Option<crate::CandidateKey>),
     r#"
-    WITH drafting(candidate_key) AS (
-        SELECT drafting.drafting_key
-        FROM @crate::tables::import_list::pane_read::PaneDrafting(
-            keys: (SELECT :key AS candidate_key)) AS drafting)
     SELECT album.*
-    FROM @crate::tables::import_state::fragments::CandidateAlbum(
-        keys: (SELECT * FROM drafting)) AS album
+    FROM @crate::tables::import_list::pane_read::DraftLibraryAlbum(
+        keys: (SELECT :key AS candidate_key)) AS album
 "#
 );
 
-// The audio files no track of the candidate's draft reads, in the folder's
-// order; no row for a candidate that holds no draft.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    PaneLeftOut(key: Option<crate::CandidateKey>) { left_out_count: i64 },
+    PaneLeftOut(key: Option<crate::CandidateKey>),
     r#"
-    WITH drafting(candidate_key) AS (
-        SELECT drafting.drafting_key
-        FROM @crate::tables::import_list::pane_read::PaneDrafting(
-            keys: (SELECT :key AS candidate_key)) AS drafting)
-    SELECT unread.*, COUNT(*) OVER () AS left_out_count
-    FROM drafting
-    JOIN @crate::tables::import_list::fragments::LeftOutAudio AS unread
-        ON unread.candidate_key = drafting.candidate_key
+    SELECT unread.*
+    FROM @crate::tables::import_list::pane_read::DraftLeftOutFiles(
+        keys: (SELECT :key AS candidate_key)) AS unread
     ORDER BY unread.position
 "#
 );

@@ -18,7 +18,7 @@ async fn a_scan_of_another_folder_leaves_the_pane_s_read_unmarked() {
     };
     let (shown, key) = folder("shown");
     tables.save_folder_scan_item(root, generation, &shown).await.unwrap();
-    let mut live = tables.subscribe_import_candidate_head(Some(key.clone()));
+    let mut live = tables.follow_pane_head(Some(key.clone()));
     live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
 
     let (other, _) = folder("other");
@@ -61,7 +61,7 @@ async fn a_verdict_stored_for_another_folder_leaves_the_pane_s_read_unmarked() {
     assert_ne!(candidates[0].files.content_hash(), candidates[1].files.content_hash());
     let [shown, other] = &candidates[..] else { unreachable!("two candidates") };
     save_verdict_with_ledger(&db, shown, "shown-release", Some(sample_ledger())).await;
-    let mut live = tables.subscribe_import_candidate_head(Some(shown.key()));
+    let mut live = tables.follow_pane_head(Some(shown.key()));
     live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
 
     let found = LookupView::answered(&vec![sample_match()]);

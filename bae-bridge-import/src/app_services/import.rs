@@ -194,7 +194,7 @@ impl ImportServices {
     /// candidate is a new key on the same read. While the read is set to a
     /// candidate, that candidate's identification goes ahead of every other.
     pub fn subscribe_import_candidate_head(&self) -> crate::live_reads::LiveImportCandidate {
-        self.read_import_candidate_head(self.library.import().subscribe_candidate_head(None))
+        self.read_import_candidate_head(crate::reads::pane::subscribe_head(self.library.store()))
     }
 
     /// The live query [`Self::subscribe_import_candidate_head`] reads
@@ -207,7 +207,7 @@ impl ImportServices {
         Option<ImportCandidateHead>,
         bae_import::ImportError,
     > {
-        self.library.import().subscribe_candidate_head(None)
+        crate::reads::pane::subscribe_head(self.library.store())
     }
 
     /// The live query [`Self::subscribe_import_candidate_summary`] reads
@@ -220,7 +220,7 @@ impl ImportServices {
         Option<bae_import::CandidateDraftSummary>,
         bae_import::ImportError,
     > {
-        self.library.import().subscribe_candidate_summary(None)
+        crate::reads::pane::subscribe_summary(self.library.store())
     }
 
     /// The live query [`Self::subscribe_import_candidate_tracks`] reads
@@ -233,7 +233,7 @@ impl ImportServices {
         Option<Vec<bae_import::TrackTableSide>>,
         bae_import::ImportError,
     > {
-        self.library.import().subscribe_candidate_tracks(None)
+        crate::reads::pane::subscribe_tracks(self.library.store())
     }
 
     /// The live query [`Self::subscribe_import_candidate_filed_album`] reads
@@ -246,7 +246,7 @@ impl ImportServices {
         Option<bae_import::DraftAlbum>,
         bae_import::ImportError,
     > {
-        self.library.import().subscribe_candidate_filed_album(None)
+        crate::reads::pane::subscribe_filed_album(self.library.store())
     }
 
     /// The pane's head read through `query`, which starts with no key.
@@ -302,12 +302,12 @@ impl ImportServices {
 /// key names no scanned folder, or a folder this device imported a release
 /// from (the images read shows the folder's images for that one too).
 macro_rules! import_candidate_parts {
-    ($($(#[$doc:meta])* $subscribe:ident => $read:ident, $handle:ident;)+) => {
+    ($($(#[$doc:meta])* $subscribe:ident => $read:ident, $query:ident;)+) => {
         #[cfg(desktop)]
         impl ImportServices {$(
             $(#[$doc])*
             pub fn $subscribe(&self) -> crate::live_reads::$read {
-                self.import_candidate_part_read(self.library.import().$handle(None))
+                self.import_candidate_part_read(crate::reads::pane::$query(self.library.store()))
             }
         )+}
     };
@@ -317,25 +317,25 @@ import_candidate_parts! {
     /// The summary of the import pane's candidate's draft: its values, cover,
     /// link and linked records, and the tallies of its tracks.
     subscribe_import_candidate_summary
-        => LiveImportCandidateSummary, subscribe_candidate_summary;
+        => LiveImportCandidateSummary, subscribe_summary;
     /// The album artists of the import pane's candidate's draft.
     subscribe_import_candidate_album_artists
-        => LiveImportCandidateAlbumArtists, subscribe_candidate_album_artists;
+        => LiveImportCandidateAlbumArtists, subscribe_album_artists;
     /// The track table of the import pane's candidate's draft.
     subscribe_import_candidate_tracks
-        => LiveImportCandidateTracks, subscribe_candidate_tracks;
+        => LiveImportCandidateTracks, subscribe_tracks;
     /// The files of the import pane's candidate's folder that no track plays from.
     subscribe_import_candidate_files
-        => LiveImportCandidateFiles, subscribe_candidate_files;
+        => LiveImportCandidateFiles, subscribe_files;
     /// The images of the import pane's candidate's folder.
     subscribe_import_candidate_images
-        => LiveImportCandidateImages, subscribe_candidate_images;
+        => LiveImportCandidateImages, subscribe_images;
     /// The album an import of the import pane's candidate's draft files under.
     subscribe_import_candidate_filed_album
-        => LiveImportCandidateFiledAlbum, subscribe_candidate_filed_album;
+        => LiveImportCandidateFiledAlbum, subscribe_filed_album;
     /// The audio an import of the import pane's candidate's draft leaves out.
     subscribe_import_candidate_left_out
-        => LiveImportCandidateLeftOut, subscribe_candidate_left_out;
+        => LiveImportCandidateLeftOut, subscribe_left_out;
 }
 
 #[cfg(desktop)]

@@ -230,10 +230,10 @@ impl ImportServiceHandle {
         self.services.tables.load_import_candidate(key).await
     }
 
-    /// The pane's live read of where the candidate the request names stands;
-    /// `None` for no key or a key naming no release the list lists. Setting a
-    /// new key points the same query at another candidate.
-    pub fn subscribe_candidate_head(
+    /// The head of the pane's candidate, followed by a test that waits for a
+    /// write to reach it.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn follow_candidate_head_for_test(
         &self,
         initial: Option<crate::CandidateKey>,
     ) -> coven::ReconfigurableLiveQuery<
@@ -241,12 +241,13 @@ impl ImportServiceHandle {
         Option<crate::ImportCandidateHead>,
         crate::ImportError,
     > {
-        self.services.tables.subscribe_import_candidate_head(initial)
+        self.services.tables.follow_pane_head(initial)
     }
 
-    /// The pane's live read of the summary of the draft of the candidate the request
-    /// names. Setting a new key points the same query at another candidate.
-    pub fn subscribe_candidate_summary(
+    /// The summary of the draft of the pane's candidate, followed by a test
+    /// that waits for a write to reach it.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn follow_candidate_summary_for_test(
         &self,
         initial: Option<crate::CandidateKey>,
     ) -> coven::ReconfigurableLiveQuery<
@@ -254,12 +255,13 @@ impl ImportServiceHandle {
         Option<crate::CandidateDraftSummary>,
         crate::ImportError,
     > {
-        self.services.tables.subscribe_import_candidate_summary(initial)
+        self.services.tables.follow_pane_summary(initial)
     }
 
-    /// The pane's live read of the album artists of the draft of the candidate the request
-    /// names. Setting a new key points the same query at another candidate.
-    pub fn subscribe_candidate_album_artists(
+    /// The album artists of the draft of the pane's candidate, followed by a
+    /// test that waits for a write to reach them.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn follow_candidate_album_artists_for_test(
         &self,
         initial: Option<crate::CandidateKey>,
     ) -> coven::ReconfigurableLiveQuery<
@@ -267,72 +269,7 @@ impl ImportServiceHandle {
         Option<crate::ArtistField>,
         crate::ImportError,
     > {
-        self.services.tables.subscribe_import_candidate_album_artists(initial)
-    }
-
-    /// The pane's live read of the tracks of the draft on the track table's sides of the candidate the request
-    /// names. Setting a new key points the same query at another candidate.
-    pub fn subscribe_candidate_tracks(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<Vec<crate::TrackTableSide>>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_import_candidate_tracks(initial)
-    }
-
-    /// The pane's live read of the files that no track of the draft plays from of the candidate the request
-    /// names. Setting a new key points the same query at another candidate.
-    pub fn subscribe_candidate_files(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<Vec<crate::MappingFileRow>>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_import_candidate_files(initial)
-    }
-
-    /// The pane's live read of the images of the folder of the candidate the request
-    /// names. Setting a new key points the same query at another candidate.
-    pub fn subscribe_candidate_images(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<Vec<crate::MappingImage>>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_import_candidate_images(initial)
-    }
-
-    /// The pane's live read of the album an import of the draft files under of the candidate the request
-    /// names. Setting a new key points the same query at another candidate.
-    pub fn subscribe_candidate_filed_album(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<crate::DraftAlbum>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_import_candidate_filed_album(initial)
-    }
-
-    /// The pane's live read of the audio an import of the draft leaves out of the candidate the request
-    /// names. Setting a new key points the same query at another candidate.
-    pub fn subscribe_candidate_left_out(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<crate::LeftOutAudio>,
-        crate::ImportError,
-    > {
-        self.services.tables.subscribe_import_candidate_left_out(initial)
+        self.services.tables.follow_pane_album_artists(initial)
     }
 
     /// The first tab counts `accept` admits, waiting through the query's

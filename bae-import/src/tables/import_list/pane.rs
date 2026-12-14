@@ -1,9 +1,9 @@
-//! One candidate as the pane reads it, in the reads the pane runs: its head,
-//! where the candidate stands (its folder, the releases it is linked to, what
-//! is running for it, and where the list places it, which the pane reads from
-//! the list's placement as the list's rows do), and the parts of its draft, one
-//! live query for each thing the pane shows of it. And the head of a folder
-//! that failed validation.
+//! One candidate as the pane reads it: the types made from the rows of its
+//! head, which says where the candidate stands (its folder, the releases it is
+//! linked to, what is running for it, and where the list places it, which the
+//! pane reads from the list's placement as the list's rows do), and of the
+//! parts of its draft. The apps' interface reads each part live and makes its
+//! types here; this crate's tests read them here too.
 
 use super::listed::ListedColumns;
 use super::*;
@@ -15,18 +15,19 @@ use crate::triage::CandidateLiveState;
 use crate::TriageTab;
 use crate::{ImportedRelease, MetadataPresentation};
 
+use super::pane_read::{DraftAlbumArtists, DraftLibraryAlbum, PaneHeadRows, PaneSummaryRows};
+#[cfg(any(test, feature = "test-utils"))]
 use super::pane_read::{
-    PaneAlbumArtistsParams, PaneAlbumArtistsRow, PaneFiledAlbumParams, PaneFiledAlbumRow,
-    PaneHeadParams, PaneHeadRow, PaneHeadRows, PaneImagesParams, PaneLeftOutParams,
-    PaneSummaryParams, PaneSummaryRow, PaneTracksParams, PaneUnplayedFilesParams,
+    PaneAlbumArtistsParams, PaneAlbumArtistsRow, PaneFiledAlbumParams, PaneHeadParams, PaneHeadRow,
+    PaneImagesParams, PaneLeftOutParams, PaneSummaryParams, PaneSummaryRow, PaneTracksParams,
+    PaneUnplayedFilesParams,
 };
 use crate::candidate_detail::CandidateDraftSummary;
-use crate::mapping::{MappingFileRow, MappingImage};
-use crate::{ArtistField, DraftAlbum, LeftOutAudio, TrackTableSide};
+use crate::{ArtistField, DraftAlbum};
 
 impl ImportCandidateHead {
     /// The head a read of the pane's head returned.
-    fn of(row: PaneHeadRows) -> Result<Self, crate::ImportError> {
+    pub fn of(row: PaneHeadRows) -> Result<Self, crate::ImportError> {
         let PaneHeadRows {
             listed,
             scan,
@@ -116,15 +117,14 @@ impl ImportCandidateHead {
     }
 }
 
-/// The summary the pane's summary read answered at its one key; `None` when
-/// the key names no release the list lists, or one this device imported.
-pub(super) fn summary_of(
-    rows: Vec<PaneSummaryRow>,
+/// The summary a read of the pane's summary returned at its one key; `None`
+/// when the key names no release the list lists, or one this device imported.
+pub fn summary_of(
+    row: Option<PaneSummaryRows>,
 ) -> Result<Option<CandidateDraftSummary>, crate::ImportError> {
-    let Some(row) = bae_store::at_most_one::<PaneSummaryParams, _>(rows)? else {
+    let Some(row) = row else {
         return Ok(None);
     };
-    let row = row.summary;
     let key = row.summary_key;
     let missing = |what: &str| DbError::unreadable(format!("{what} of {key}"), None::<String>);
     let draft = row
@@ -191,16 +191,20 @@ pub(super) fn summary_of(
     }))
 }
 
-fn album_artists_of(
-    rows: Vec<PaneAlbumArtistsRow>,
+/// The draft's album artists as a read at one key returned them; `None` when
+/// it returned no row.
+pub fn album_artists_of(
+    row: Option<DraftAlbumArtists>,
 ) -> Result<Option<ArtistField>, crate::ImportError> {
-    Ok(bae_store::at_most_one::<PaneAlbumArtistsParams, _>(rows)?
-        .map(|row| artist_field_of_json(&row.artist.field))
-        .transpose()?)
+    Ok(row.map(|row| artist_field_of_json(&row.artist.field)).transpose()?)
 }
 
-fn filed_album_of(rows: Vec<PaneFiledAlbumRow>) -> Result<Option<DraftAlbum>, crate::ImportError> {
-    Ok(bae_store::at_most_one::<PaneFiledAlbumParams, _>(rows)?
+/// The album an import of the draft files under, as a read at one key returned
+/// it; `None` when it returned no row.
+pub fn filed_album_of(
+    row: Option<DraftLibraryAlbum>,
+) -> Result<Option<DraftAlbum>, crate::ImportError> {
+    Ok(row
         .map(|row| {
             let key = row.album.candidate_album_key.to_string();
             crate::tables::draft_rows::DraftAlbumRow::of(row.album)?.album(&key)
@@ -208,6 +212,7 @@ fn filed_album_of(rows: Vec<PaneFiledAlbumRow>) -> Result<Option<DraftAlbum>, cr
         .transpose()?)
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 macro_rules! key_params {
     ($($params:ty),+) => {$(
         impl From<&Option<crate::CandidateKey>> for $params {
@@ -218,6 +223,7 @@ macro_rules! key_params {
     )+};
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 key_params!(
     PaneHeadParams,
     PaneSummaryParams,
@@ -229,107 +235,60 @@ key_params!(
     PaneLeftOutParams
 );
 
-/// The head the pane's head read answered at its one key; `None` when the key
+/// The head the pane's head read returned at its one key; `None` when the key
 /// names no release the list lists.
+#[cfg(any(test, feature = "test-utils"))]
 fn head_of(rows: Vec<PaneHeadRow>) -> Result<Option<ImportCandidateHead>, crate::ImportError> {
     rows.into_iter().next().map(|row| ImportCandidateHead::of(row.head)).transpose()
 }
 
+#[cfg(any(test, feature = "test-utils"))]
+fn summary_of_rows(
+    rows: Vec<PaneSummaryRow>,
+) -> Result<Option<CandidateDraftSummary>, crate::ImportError> {
+    summary_of(bae_store::at_most_one::<PaneSummaryParams, _>(rows)?.map(|row| row.summary))
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+fn album_artists_of_rows(
+    rows: Vec<PaneAlbumArtistsRow>,
+) -> Result<Option<ArtistField>, crate::ImportError> {
+    album_artists_of(
+        bae_store::at_most_one::<PaneAlbumArtistsParams, _>(rows)?.map(|row| row.artist),
+    )
+}
+
+#[cfg(any(test, feature = "test-utils"))]
 impl ImportTables {
-    /// The head of the candidate the request names, as the pane reads it,
-    /// live; `None` for no key or a key naming no release the list lists,
-    /// which clears a selection.
-    pub(crate) fn subscribe_import_candidate_head(
+    /// The head of the pane's candidate, followed by a test that waits for a
+    /// write to reach it.
+    pub(crate) fn follow_pane_head(
         &self,
         initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<ImportCandidateHead>,
-        crate::ImportError,
-    > {
-        self.store
-            .subscribe_reconfigurable(initial, |key| Ok(PaneHeadParams::from(key)))
-            .process(|_, rows| head_of(rows))
+    ) -> CandidatePartFollow<Option<ImportCandidateHead>> {
+        follow_candidate::<PaneHeadParams, _>(&self.store, initial, head_of)
     }
 
-    /// The summary of the draft of the candidate the request names, as the
-    /// pane reads it, live; `None` for no key, a key naming no release the
-    /// list lists, or a release this device imported.
-    pub(crate) fn subscribe_import_candidate_summary(
+    /// The summary of the draft of the pane's candidate, followed by a test
+    /// that waits for a write to reach it.
+    pub(crate) fn follow_pane_summary(
         &self,
         initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<CandidateDraftSummary>> {
-        follow_candidate::<PaneSummaryParams, _>(&self.store, initial, summary_of)
+    ) -> CandidatePartFollow<Option<CandidateDraftSummary>> {
+        follow_candidate::<PaneSummaryParams, _>(&self.store, initial, summary_of_rows)
     }
 
-    /// The album artists of the draft of the candidate the request names,
-    /// each with how it stands to the library, live; `None` when the draft
-    /// names none or the candidate holds no draft.
-    pub(crate) fn subscribe_import_candidate_album_artists(
+    /// The album artists of the draft of the pane's candidate, followed by a
+    /// test that waits for a write to reach them.
+    pub(crate) fn follow_pane_album_artists(
         &self,
         initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<ArtistField>> {
-        follow_candidate::<PaneAlbumArtistsParams, _>(&self.store, initial, album_artists_of)
-    }
-
-    /// The tracks of the draft of the candidate the request names on the
-    /// track table's sides and runs, each marked by whether the preview player
-    /// plays it, live; `None` when the draft has no track or the candidate
-    /// holds no draft.
-    pub(crate) fn subscribe_import_candidate_tracks(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<Vec<TrackTableSide>>> {
-        follow_candidate::<PaneTracksParams, _>(&self.store, initial, |rows| {
-            super::mapping_rows::track_sides_of(rows)
-        })
-    }
-
-    /// The files of the candidate's folder that no track of its draft plays
-    /// from, live; `None` when there are none or the candidate holds no draft.
-    pub(crate) fn subscribe_import_candidate_files(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<Vec<MappingFileRow>>> {
-        follow_candidate::<PaneUnplayedFilesParams, _>(&self.store, initial, |rows| {
-            super::mapping_rows::files_of(rows)
-        })
-    }
-
-    /// The images of the candidate's folder, live, for a draft and for a
-    /// release this device imported; `None` when it has none.
-    pub(crate) fn subscribe_import_candidate_images(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<Vec<MappingImage>>> {
-        follow_candidate::<PaneImagesParams, _>(&self.store, initial, |rows| {
-            super::mapping_rows::images_of(rows)
-        })
-    }
-
-    /// The album an import of the candidate's draft files under, live; `None`
-    /// for a candidate that holds no draft.
-    pub(crate) fn subscribe_import_candidate_filed_album(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<DraftAlbum>> {
-        follow_candidate::<PaneFiledAlbumParams, _>(&self.store, initial, filed_album_of)
-    }
-
-    /// The audio an import of the candidate's draft leaves out, live; `None`
-    /// where it takes all the folder's audio or the candidate holds no draft.
-    pub(crate) fn subscribe_import_candidate_left_out(
-        &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> CandidatePartRead<Option<LeftOutAudio>> {
-        follow_candidate::<PaneLeftOutParams, _>(&self.store, initial, |rows| {
-            super::mapping_rows::left_out_of(rows)
-        })
+    ) -> CandidatePartFollow<Option<ArtistField>> {
+        follow_candidate::<PaneAlbumArtistsParams, _>(&self.store, initial, album_artists_of_rows)
     }
 
     /// The pane's reads of one candidate, once: its head and the parts of its
     /// draft.
-    #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn load_pane_reads(
         &self,
         key: &crate::CandidateKey,
@@ -353,17 +312,27 @@ impl ImportTables {
                 ))
             })
             .await?;
-        let draft = match summary_of(summary)? {
+        let draft = match summary_of_rows(summary)? {
             None => None,
-            Some(summary) => Some(crate::candidate_detail::CandidateDraftPane {
-                album: filed_album_of(album)?.ok_or_else(|| {
-                    DbError::unreadable(format!("the album of {key}"), None::<String>)
-                })?,
-                album_people: album_artists_of(artists)?,
-                mapping: super::mapping_rows::mapping_table_of(&summary, tracks, files, images)?,
-                left_out_audio: super::mapping_rows::left_out_of(left_out)?,
-                summary,
-            }),
+            Some(summary) => {
+                let album = bae_store::at_most_one::<PaneFiledAlbumParams, _>(album)?;
+                Some(crate::candidate_detail::CandidateDraftPane {
+                    album: filed_album_of(album.map(|row| row.album))?.ok_or_else(|| {
+                        DbError::unreadable(format!("the album of {key}"), None::<String>)
+                    })?,
+                    album_people: album_artists_of_rows(artists)?,
+                    mapping: super::mapping_rows::mapping_table_of(
+                        &summary,
+                        tracks.into_iter().map(|row| row.track).collect(),
+                        files.into_iter().map(|row| row.free).collect(),
+                        images.into_iter().map(|row| row.image).collect(),
+                    )?,
+                    left_out_audio: super::mapping_rows::left_out_of(
+                        left_out.into_iter().map(|row| row.unread).collect(),
+                    )?,
+                    summary,
+                })
+            }
         };
         Ok((head_of(head)?, draft))
     }
@@ -371,7 +340,6 @@ impl ImportTables {
     /// One candidate as the pane reads it, once: its head and draft, with the
     /// verdict's resumed state and the file evidence of the listed candidate
     /// and the lookup choices, which tests check.
-    #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn load_import_candidate(
         &self,
         key: &crate::CandidateKey,
@@ -392,16 +360,18 @@ impl ImportTables {
 
 /// A live read of one part of a candidate's pane, set to the candidate the
 /// request names.
-pub(crate) type CandidatePartRead<Part> =
+#[cfg(any(test, feature = "test-utils"))]
+pub(crate) type CandidatePartFollow<Part> =
     coven::ReconfigurableLiveQuery<Option<crate::CandidateKey>, Part, crate::ImportError>;
 
 /// A live read of the part of the candidate at a key that the statement `Q`
 /// asks, and `part` makes of its rows.
+#[cfg(any(test, feature = "test-utils"))]
 fn follow_candidate<Q, Part>(
     store: &bae_store::Store,
     initial: Option<crate::CandidateKey>,
     part: fn(Q::Rows) -> Result<Part, crate::ImportError>,
-) -> CandidatePartRead<Part>
+) -> CandidatePartFollow<Part>
 where
     Q: coven::LiveReads + for<'k> From<&'k Option<crate::CandidateKey>>,
     Part: Clone + PartialEq + Send + 'static,

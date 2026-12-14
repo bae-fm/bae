@@ -11,8 +11,8 @@
 //! draft whose tracks are not units of the folder in its order.
 
 use super::pane_read::{
-    PaneImagesParams, PaneImagesRow, PaneLeftOutRow, PaneSummaryParams, PaneTracksParams,
-    PaneTracksRow, PaneUnplayedFilesParams, PaneUnplayedFilesRow,
+    DraftLeftOutFiles, DraftSidedTracks, DraftUnplayedFiles, ListedCandidateImages,
+    PaneImagesParams, PaneSummaryParams, PaneTracksParams, PaneUnplayedFilesParams,
 };
 use super::*;
 use crate::folder_scanner::{SheetBindingOffer, SheetReferenceOptions};
@@ -219,8 +219,8 @@ where
 /// tracks are not units of the folder's audio in its order: every write that
 /// changes the folder's files rebuilds the draft, so a mismatch is a stored
 /// state that contradicts itself.
-pub(super) fn track_sides_of(
-    rows: Vec<PaneTracksRow>,
+pub fn track_sides_of(
+    rows: Vec<DraftSidedTracks>,
 ) -> Result<Option<Vec<TrackTableSide>>, ImportError> {
     let mut sides: Vec<(String, u32, TrackTableSide)> = Vec::new();
     let mut previous_unit = None;
@@ -268,12 +268,12 @@ pub(super) fn track_sides_of(
 /// One track row of the table, from its columns. `kind` and `ordinal` are its
 /// side's; `previous_unit` is the unit the row before it plays.
 fn table_row(
-    row: PaneTracksRow,
+    row: DraftSidedTracks,
     kind: &str,
     ordinal: u32,
     previous_unit: &mut Option<u32>,
 ) -> Result<TrackTableRow, ImportError> {
-    let PaneTracksRow { track, track_artists, names_artist, previewing, .. } = row;
+    let DraftSidedTracks { track, track_sheet: _, track_artists, names_artist, previewing } = row;
     let stored: crate::tables::import_state::StoredTrack = serde_json::from_str(&track.row_track)
         .map_err(|error| {
         internal(format!("the draft track {}: {error}", track.row_track_id))
@@ -362,9 +362,7 @@ fn table_row(
 
 /// The files no track plays from, and the CUE sheets that carve no track of
 /// the draft, as the table lists them; `None` when there are none.
-pub(super) fn files_of(
-    rows: Vec<PaneUnplayedFilesRow>,
-) -> Result<Option<Vec<MappingFileRow>>, ImportError> {
+pub fn files_of(rows: Vec<DraftUnplayedFiles>) -> Result<Option<Vec<MappingFileRow>>, ImportError> {
     let files = rows
         .into_iter()
         .map(|row| {
@@ -388,13 +386,12 @@ pub(super) fn files_of(
 }
 
 /// The folder's images in the scan's order; `None` when it has none.
-pub(super) fn images_of(
-    rows: Vec<PaneImagesRow>,
+pub fn images_of(
+    rows: Vec<ListedCandidateImages>,
 ) -> Result<Option<Vec<MappingImage>>, ImportError> {
     let images = rows
         .into_iter()
-        .map(|row| {
-            let image = row.image;
+        .map(|image| {
             Ok(MappingImage {
                 name: image.file_name,
                 file_id: image.relative_path,
@@ -411,8 +408,8 @@ pub(super) fn images_of(
 
 /// The audio an import of the draft leaves out, in the folder's order; `None`
 /// where it takes all the folder's audio.
-pub(super) fn left_out_of(
-    rows: Vec<PaneLeftOutRow>,
+pub fn left_out_of(
+    rows: Vec<DraftLeftOutFiles>,
 ) -> Result<Option<crate::LeftOutAudio>, ImportError> {
     let Some(count) = rows.first().map(|row| row.left_out_count) else { return Ok(None) };
     Ok(Some(crate::LeftOutAudio {
@@ -443,9 +440,16 @@ impl crate::tables::ImportTables {
                 ))
             })
             .await?;
-        let summary = super::pane::summary_of(summary)?
-            .ok_or_else(|| internal("the draft of an imported candidate".to_owned()))?;
-        mapping_table_of(&summary, tracks, files, images)
+        let summary = super::pane::summary_of(
+            bae_store::at_most_one::<PaneSummaryParams, _>(summary)?.map(|row| row.summary),
+        )?
+        .ok_or_else(|| internal("the draft of an imported candidate".to_owned()))?;
+        mapping_table_of(
+            &summary,
+            tracks.into_iter().map(|row| row.track).collect(),
+            files.into_iter().map(|row| row.free).collect(),
+            images.into_iter().map(|row| row.image).collect(),
+        )
     }
 }
 
@@ -453,9 +457,9 @@ impl crate::tables::ImportTables {
 /// its track table, unplayed files and images.
 pub(super) fn mapping_table_of(
     summary: &crate::CandidateDraftSummary,
-    tracks: Vec<PaneTracksRow>,
-    files: Vec<PaneUnplayedFilesRow>,
-    images: Vec<PaneImagesRow>,
+    tracks: Vec<DraftSidedTracks>,
+    files: Vec<DraftUnplayedFiles>,
+    images: Vec<ListedCandidateImages>,
 ) -> Result<MappingTable, ImportError> {
     Ok(MappingTable {
         images: images_of(images)?,
@@ -476,6 +480,6 @@ impl crate::tables::ImportTables {
         let request = super::pane_read::PaneLeftOutParams { key: Some(key.clone()) };
         let rows =
             self.store.read(move |sql| Ok(bae_store::statement_rows(&sql, &request)?)).await?;
-        left_out_of(rows)
+        left_out_of(rows.into_iter().map(|row| row.unread).collect())
     }
 }

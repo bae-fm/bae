@@ -107,7 +107,7 @@ async fn a_pick_replaces_the_album_link() {
         pane_fixture_with(fakes.providers(), bae_util::http::Http::for_test()).await;
     store_two_pressings(&handle, &fakes, &hash).await;
     handle.link_candidate_shared_album(key.clone()).await.unwrap();
-    let mut summaries = handle.subscribe_candidate_summary(Some(key.clone()));
+    let mut summaries = handle.follow_candidate_summary_for_test(Some(key.clone()));
     let linked = summaries.next_inline().await.unwrap().result.unwrap().unwrap();
     assert_eq!(linked.release_link, Some(ReleaseLink::Album(album())));
 

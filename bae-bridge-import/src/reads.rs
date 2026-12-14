@@ -7,4 +7,5 @@ pub mod folder_scans;
 pub mod identify_state;
 pub mod invalid_folder;
 pub mod list_status;
+pub mod pane;
 pub mod typed_search;

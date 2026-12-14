@@ -23,7 +23,7 @@
 
 mod actions;
 pub(crate) mod fragments;
-mod pane_read;
+pub mod pane_read;
 pub(crate) mod part_fragments;
 mod person_standings;
 mod row_columns;
@@ -39,8 +39,8 @@ mod follows_scans;
 mod groups;
 pub(crate) mod list_items;
 mod listed;
-mod mapping_rows;
-mod pane;
+pub mod mapping_rows;
+pub mod pane;
 pub mod placement;
 mod read;
 #[cfg(any(test, feature = "test-utils"))]

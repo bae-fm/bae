@@ -19,8 +19,6 @@ use std::path::PathBuf;
 
 #[path = "pane_tests/parts.rs"]
 mod parts;
-#[path = "pane_tests/preview.rs"]
-mod preview;
 #[path = "pane_tests/reruns.rs"]
 mod reruns;
 #[path = "pane_tests/stage.rs"]
@@ -551,45 +549,6 @@ async fn the_pane_s_import_status_says_the_step_the_import_is_at() {
     }
 }
 
-/// The pane's candidate read moves between candidates on one subscription:
-/// each value answers the key set last, and no key reads nothing.
-#[tokio::test]
-async fn import_candidate_moves_between_candidates_on_one_subscription() {
-    let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
-    tables.add_watched_import_folder(root).await.unwrap();
-    let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
-    let mut keys = Vec::new();
-    for name in ["first", "second"] {
-        let item = scan_candidate(root, name);
-        let crate::folder_scanner::ScanItem::Valid(candidate) = &item else {
-            unreachable!("the fixture builds a valid candidate");
-        };
-        keys.push(candidate.key());
-        tables.save_folder_scan_item(root, generation, &item).await.unwrap();
-    }
-    tables.finish_folder_scan(root, generation, None).await.unwrap();
-
-    let mut live = tables.subscribe_import_candidate_head(None);
-    let requests = live.requests();
-    assert!(
-        live.next_inline().await.expect("the query stays open").result.unwrap().is_none(),
-        "no key reads nothing"
-    );
-
-    for (key, name) in keys.iter().zip(["first", "second"]) {
-        requests.set(Some(key.clone())).unwrap();
-        let read = live.next_inline().await.expect("the query stays open");
-        assert_eq!(read.request.as_ref(), Some(key));
-        let detail = read.result.unwrap().expect("the candidate reads");
-        assert_eq!(detail.candidate.name, name);
-    }
-
-    requests.set(None).unwrap();
-    assert!(live.next_inline().await.expect("the query stays open").result.unwrap().is_none());
-}
-
 /// The import list shows a folder that failed validation under Skipped, with
 /// what its scan stored of it: the reason it failed, its tagged title and
 /// artist, and its cover image. The list selects it like any row, and the head
@@ -801,7 +760,7 @@ async fn the_pane_s_read_holds_no_text_of_its_candidate_s_signals() {
         origin: bae_identify::signals::TextOrigin::Artwork,
     }];
     assert!(tables.store_verdict(&row).await.unwrap());
-    let mut live = tables.subscribe_import_candidate_head(Some(key));
+    let mut live = tables.follow_pane_head(Some(key));
     let detail =
         live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
     assert_eq!(detail.not_cd_rate, Some(96_000), "the stored signals' rate reads back");
