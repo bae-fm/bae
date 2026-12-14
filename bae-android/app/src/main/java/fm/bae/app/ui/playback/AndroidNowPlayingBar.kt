@@ -139,6 +139,8 @@ fun AndroidNowPlayingTrack(
                 text = title,
                 style = ThemeText.rowTitle.style,
                 maxLines = 1,
+                // A title too long for the bar is cut where the space ends, not after its last whole word.
+                softWrap = false,
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (artist != null) {
