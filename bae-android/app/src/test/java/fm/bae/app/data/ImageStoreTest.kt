@@ -2,6 +2,7 @@ package fm.bae.app.data
 
 import android.graphics.Bitmap
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.screensubscription.UnansweredReads
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -68,6 +69,23 @@ class ImageStoreTest {
                 loaded,
                 store.cachedImage(content, fitTo64),
             )
+        }
+
+    @Test
+    fun aLoadIsUnansweredUntilItsPictureIsHandedToItsCaller() =
+        runBlocking {
+            val reads = UnansweredReads()
+            val bytes = CompletableDeferred<ByteArray>()
+            val store = ImageStore(fetchLibraryImageBytes = { _, _ -> bytes.await() }, reads = reads)
+            val content = ImageContent.LibraryImage(coverRef("rel-1"))
+
+            val load = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
+            assertEquals("the load waits for its bytes", 1, reads.count)
+
+            bytes.complete(TestImages.png(128))
+            load.await().orFail("the load")
+
+            assertEquals(0, reads.count)
         }
 
     @Test

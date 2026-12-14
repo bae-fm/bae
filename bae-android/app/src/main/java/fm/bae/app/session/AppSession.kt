@@ -30,6 +30,7 @@ import fm.bae.app.playback.DeviceTimeZone
 import fm.bae.fastvalues.LatestFeed
 import fm.bae.fastvalues.feed
 import fm.bae.screensubscription.ScreenSubscription
+import fm.bae.screensubscription.UnansweredReads
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,10 +81,10 @@ class OpenLibrary(
     // Every image the app shows resolves through this store, and its cache entries
     // are keyed on this library's image ids — so it lives and dies with the
     // session, not the process.
-    val imageStore = ImageStore(appHandle)
+    val imageStore = ImageStore(appHandle, runtime.scope.coroutineContext[UnansweredReads])
 
     // The tiles the gallery zooms pictures from, read from this library.
-    val pictureTiles = PictureTileStore(appHandle)
+    val pictureTiles = PictureTileStore(appHandle, reads = runtime.scope.coroutineContext[UnansweredReads])
 
     // Holds the multicast lock discovery needs, so it is built with the session
     // rather than per picker.

@@ -8104,6 +8104,10 @@ answers, and each pull's retry until it has answered. The app's scopes and
 screens count their reads, and the open library counts its calls, all but the
 wait for a copy reset, which lasts while the library is open.
 
+The app also counts each load of a picture, and of the levels and tiles a
+viewer zooms, from the request until the picture is handed to what asked for
+it, since a picture decodes on a thread of its own after core has answered.
+
 Core answers on threads of its own, and a save writes on one, so how many
 answers arrive between two frames, and so how often a screen redraws, would
 depend on how busy the machine is. An interaction test therefore has the app

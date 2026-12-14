@@ -2,6 +2,8 @@ package fm.bae.app.data
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.staticCompositionLocalOf
+import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandleInterface
@@ -15,12 +17,14 @@ class PictureTileStore(
     private val handle: AppHandleInterface,
     /** Where reads and decodes run. Injected so tests drive them on their own scheduler. */
     private val dispatcher: CoroutineDispatcher = boundedDecodeDispatcher(),
+    /** Counts each read of levels or of a tile until its caller has it. */
+    private val reads: UnansweredReads? = null,
 ) {
     /**
      * The levels of the tiles a viewer zooms [source] from, 0 being the picture's own size. Core cuts the picture
      * into tiles the first time, and stops the cut when the call is cancelled and no other call wants the picture.
      */
-    suspend fun levels(source: BridgeCoverImageSource) = withContext(dispatcher) { handle.pictureTiles(source) }
+    suspend fun levels(source: BridgeCoverImageSource) = reads.whileAnswering { withContext(dispatcher) { handle.pictureTiles(source) } }
 
     /** One tile of [source]: column [x] and row [y] of level [level], decoded at its own size. */
     suspend fun tile(
@@ -29,9 +33,11 @@ class PictureTileStore(
         x: UInt,
         y: UInt,
     ): Bitmap =
-        withContext(dispatcher) {
-            val bytes = handle.pictureTile(source, level, x, y)
-            decodeBytes(bytes, DecodeSize.Native) ?: throw UndecodableTile(level, x, y, bytes.size)
+        reads.whileAnswering {
+            withContext(dispatcher) {
+                val bytes = handle.pictureTile(source, level, x, y)
+                decodeBytes(bytes, DecodeSize.Native) ?: throw UndecodableTile(level, x, y, bytes.size)
+            }
         }
 }
 

@@ -8,6 +8,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.exifinterface.media.ExifInterface
 import fm.bae.app.BaeLogger
 import fm.bae.app.OpenLibraryHandle
+import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -162,14 +164,17 @@ class ImageStore(
     /** Turns bytes into a bitmap at a size, on a thread of [dispatcher]. Injected so a
      *  test can see where decodes run. */
     private val decode: (ByteArray, DecodeSize) -> Bitmap? = ::decodeBytes,
+    /** Counts each load a caller waits on until its picture is handed to the caller. */
+    private val reads: UnansweredReads? = null,
 ) {
-    constructor(handle: OpenLibraryHandle) : this(
+    constructor(handle: OpenLibraryHandle, reads: UnansweredReads?) : this(
         fetchLibraryImageBytes = { image, pixels -> handle.fetchLibraryImageBytes(image, pixels) },
         fetchReleaseImageBytes = { releaseId, source, pixels ->
             handle.fetchReleaseImageBytes(releaseId, source, pixels)
         },
         fetchAvatarBytes = { handle.settingsArea.avatar(it) },
         fetchSourcePictureBytes = { handle.peopleArea.sourcePictureBytes(it) },
+        reads = reads,
     )
 
     private val decoded = bitmapCache(decodedBudget)
@@ -211,8 +216,10 @@ class ImageStore(
     ): Bitmap? {
         val key = cacheKey(content, size)
         decoded.get(key)?.let { return it }
-        return loads.join(key, turn) { control ->
-            decoded.get(key) ?: loadImage(content, size, key, control)
+        return reads.whileAnswering {
+            loads.join(key, turn) { control ->
+                decoded.get(key) ?: loadImage(content, size, key, control)
+            }
         }
     }
 
