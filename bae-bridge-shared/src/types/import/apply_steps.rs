@@ -1,4 +1,4 @@
-use bae_bridge_shared::{BridgeCatalog, BridgeMessage, BridgeMessageArg};
+use super::super::{BridgeCatalog, BridgeMessage, BridgeMessageArg};
 
 /// A network read an apply of a catalog release waits on: an import pick or
 /// the release editor's. Mirrors `bae_import::CatalogApplyStep`.
@@ -12,7 +12,7 @@ pub enum BridgeCatalogApplyStep {
 }
 
 impl BridgeCatalogApplyStep {
-    pub(crate) fn from_core(step: bae_import::CatalogApplyStep) -> Self {
+    pub fn from_core(step: bae_import::CatalogApplyStep) -> Self {
         use bae_import::CatalogApplyStep as S;
         match step {
             S::ReadingRelease(catalog) => {

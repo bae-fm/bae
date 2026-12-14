@@ -29,7 +29,8 @@ esac
 
 if [ $# -eq 1 ]; then
     cd "$(dirname "$0")/.."
-    for component in bae_bridge bae_bridge_shared bae_bridge_people bae_bridge_playlists bae_bridge_search bae_bridge_albums; do
+    for component in bae_bridge bae_bridge_shared bae_bridge_editing bae_bridge_people bae_bridge_playlists \
+        bae_bridge_search bae_bridge_albums; do
         "bae-bridge/install-swift-bindings.sh" "$FLAVOR" \
             "bae-bridge/swift-bindings-$FLAVOR/$component.swift" \
             "BaeKit/Sources/BaeBridge/${component}_$FLAVOR.swift"
@@ -61,9 +62,11 @@ trap 'rm -f "$TMP"' EXIT
 # count check fails the install when uniffi's template no longer has the
 # line this rewrites.
 CLONES=$(grep -c '^    public func uniffiCloneHandle() -> UInt64 {$' "$SRC" || true)
-OBJECTS=$(grep -c '^    public init(noHandle: NoHandle) {$' "$SRC" || true)
-if [ "$CLONES" -eq 0 ] || [ "$CLONES" -ne "$OBJECTS" ]; then
-    echo "install-swift-bindings.sh: expected one uniffiCloneHandle per object in $SRC, found $CLONES for $OBJECTS objects" >&2
+HANDLELESS=$(grep -c '^    public init(noHandle: NoHandle) {$' "$SRC" || true)
+# A component with no object on this platform has none of the three lines.
+OBJECTS=$(grep -c '^open class ' "$SRC" || true)
+if [ "$CLONES" -ne "$OBJECTS" ] || [ "$HANDLELESS" -ne "$OBJECTS" ]; then
+    echo "install-swift-bindings.sh: expected one uniffiCloneHandle and one init(noHandle:) per object in $SRC, found $CLONES and $HANDLELESS for $OBJECTS objects" >&2
     exit 1
 fi
 

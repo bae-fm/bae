@@ -60,6 +60,7 @@ crate_order = [
     "bae-app-desktop",
     "bae-bridge-shared",
     "bae-bridge-albums",
+    "bae-bridge-editing",
     "bae-bridge-people",
     "bae-bridge-playlists",
     "bae-bridge-search",
@@ -324,7 +325,7 @@ task_types = [
     "bae_bridge::screens::CandidateSearchHeadSubscription",
     "bae_bridge::screens::CandidateSearchSourcesSubscription",
     "bae_bridge::screens::CandidateRuntimeSubscription",
-    "bae_bridge::screens::CatalogApplyStepSubscription",
+    "bae_bridge_shared::catalog_apply::CatalogApplyStepSubscription",
     "bae_bridge::screens::CastPickerListsNothingSubscription",
     "bae_bridge::screens::CastReceiversSubscription",
     "bae_bridge::screens::ConfigSubscription",
@@ -393,13 +394,13 @@ task_types = [
     "bae_bridge::screens::UpNextSubscription",
     "bae_bridge_albums::screens::detail::ReleaseDetailsSubscription",
     "bae_bridge_albums::screens::detail::ReleaseStorageBandSubscription",
-    "bae_bridge::screens::release_edit::ReleaseEditAlbumArtistsSubscription",
-    "bae_bridge::screens::release_edit::ReleaseEditFiledAlbumSubscription",
-    "bae_bridge::screens::release_edit::ReleaseEditFilesSubscription",
-    "bae_bridge::screens::release_edit::ReleaseEditFilesToReadSubscription",
-    "bae_bridge::screens::release_edit::ReleaseEditHeadSubscription",
-    "bae_bridge::screens::release_edit::ReleaseEditImagesSubscription",
-    "bae_bridge::screens::release_edit::ReleaseEditTracksSubscription",
+    "bae_bridge_editing::screens::ReleaseEditAlbumArtistsSubscription",
+    "bae_bridge_editing::screens::ReleaseEditFiledAlbumSubscription",
+    "bae_bridge_editing::screens::ReleaseEditFilesSubscription",
+    "bae_bridge_editing::screens::ReleaseEditFilesToReadSubscription",
+    "bae_bridge_editing::screens::ReleaseEditHeadSubscription",
+    "bae_bridge_editing::screens::ReleaseEditImagesSubscription",
+    "bae_bridge_editing::screens::ReleaseEditTracksSubscription",
     "bae_bridge_albums::screens::files::ReleaseFilesSubscription",
     "bae_bridge_albums::screens::release_gallery::ReleaseGallerySubscription",
     "bae_bridge::screens::SaveChoiceSubscription",
@@ -444,7 +445,7 @@ task_types = [
     # One subscriber's watch on the bar of one download line.
     "bae_app_base::activity_bars::DownloadBarWatch",
     # The bridge's object a release editor's form is in, which the app holds.
-    "bae_bridge::handle::release_edit::BridgeReleaseEditForm",
+    "bae_bridge_editing::form::BridgeReleaseEditForm",
     # One apply of a catalog release that a screen shows: where it writes the
     # step it waits on, and the step it started and the step's row while one
     # read runs.
@@ -593,7 +594,7 @@ task_types = [
     "bae_bridge::screens::setup::BridgeLibrarySetup",
     "bae_bridge::screens::setup::BridgeLibraryOpening",
     "bae_bridge::screens::closing::BridgeLibraryClosing",
-    "bae_bridge::screens::applying::BridgeCatalogApply",
+    "bae_bridge_shared::catalog_apply::BridgeCatalogApply",
     "bae_bridge_shared::operation_runtime::AbortOnDrop",
     # A guard that stops one save or one setup call's work when its call is
     # dropped, and one pin's transfer.
@@ -616,6 +617,8 @@ task_types = [
 "bae_bridge_people::BridgePeople" = "bae_bridge_people::app_services::PeopleServices"
 # The open library's search calls, reached through its app handle.
 "bae_bridge_search::BridgeSearch" = "bae_bridge::handle::AppHandle"
+# The open library's release editing calls, reached through its app handle.
+"bae_bridge_editing::BridgeEditing" = "bae_bridge::handle::AppHandle"
 # The open library's playlist calls, reached through its app handle.
 "bae_bridge_playlists::BridgePlaylists" = "bae_bridge::handle::AppHandle"
 # Where one close or removal writes its steps: the send end of the stream

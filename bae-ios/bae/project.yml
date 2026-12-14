@@ -42,6 +42,7 @@ targets:
           # its iOS slices; build-macos.sh's writes to the xcframework leave it.
           MARKER="bae-bridge/swift-bindings-ios/.generation-complete"
           BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge.swift"
+          EDITING_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_editing.swift"
           PEOPLE_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_people.swift"
           PLAYLISTS_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_playlists.swift"
           SEARCH_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_search.swift"
@@ -67,7 +68,8 @@ targets:
           # Features.xcconfig.
           NEEDS_BUILD=0
           if [ ! -f "$MARKER" ] || [ ! -f "$DEP_INFO" ] || [ ! -f "$BINDINGS_SOURCE" ] ||
-            [ ! -f "$PEOPLE_BINDINGS_SOURCE" ] || [ ! -f "$PLAYLISTS_BINDINGS_SOURCE" ] ||
+            [ ! -f "$EDITING_BINDINGS_SOURCE" ] || [ ! -f "$PEOPLE_BINDINGS_SOURCE" ] ||
+            [ ! -f "$PLAYLISTS_BINDINGS_SOURCE" ] ||
             [ ! -f "$SEARCH_BINDINGS_SOURCE" ] || [ ! -f "$ALBUMS_BINDINGS_SOURCE" ] ||
             ! python3 bae-bridge/xcframework.py has ios BaeKit/Frameworks/BaeBridgeFFI.xcframework $SLICES ||
             ! grep -qx "BAE_BRIDGE_MULTICAST = ${BAE_IOS_MULTICAST:-NO}" bae-ios/bae/Features.xcconfig; then
@@ -106,11 +108,13 @@ targets:
           SHARED_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_shared.swift"
           SHARED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_shared_ios.swift"
           ALBUMS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_albums_ios.swift"
+          EDITING_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_editing_ios.swift"
           PEOPLE_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_people_ios.swift"
           PLAYLISTS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playlists_ios.swift"
           SEARCH_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_search_ios.swift"
           if [ ! -f "$BINDINGS" ] || [ "$BINDINGS_SOURCE" -nt "$BINDINGS" ] ||
             [ ! -f "$SHARED_BINDINGS" ] || [ "$SHARED_BINDINGS_SOURCE" -nt "$SHARED_BINDINGS" ] ||
+            [ ! -f "$EDITING_BINDINGS" ] || [ "$EDITING_BINDINGS_SOURCE" -nt "$EDITING_BINDINGS" ] ||
             [ ! -f "$PEOPLE_BINDINGS" ] || [ "$PEOPLE_BINDINGS_SOURCE" -nt "$PEOPLE_BINDINGS" ] ||
             [ ! -f "$PLAYLISTS_BINDINGS" ] || [ "$PLAYLISTS_BINDINGS_SOURCE" -nt "$PLAYLISTS_BINDINGS" ] ||
             [ ! -f "$SEARCH_BINDINGS" ] || [ "$SEARCH_BINDINGS_SOURCE" -nt "$SEARCH_BINDINGS" ] ||

@@ -1,6 +1,6 @@
 //! A candidate's folder images as the Mac's lightbox reads them.
 
-use crate::types::BridgeMappingImage;
+use bae_bridge_shared::BridgeMappingImage;
 
 /// Which candidate's folder images a lightbox shows, and the file id of the
 /// image the person moved to last.

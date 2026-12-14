@@ -2,19 +2,19 @@ use super::super::*;
 
 mirror_enum! {
     BridgeSheetBindingOffer = bae_import::folder_scanner::SheetBindingOffer,
-    from_core: pub(crate) fn,
+    from_core: pub fn,
     variants: { Offered, RefusedCodec { codec }, RefusedTiming, RefusedUnreadable },
 }
 
 mirror_struct! {
     BridgeSheetBindingOption = bae_import::folder_scanner::SheetBindingOption,
-    from_core: pub(crate) fn,
+    from_core: pub fn,
     fields: { file_id, name, offer: (BridgeSheetBindingOffer) },
 }
 
 mirror_struct! {
     BridgeSheetReferenceOptions = bae_import::folder_scanner::SheetReferenceOptions,
-    from_core: pub(crate) fn,
+    from_core: pub fn,
     fields: {
         file_reference,
         bound: (opt BridgeMappingContainer),
@@ -22,40 +22,27 @@ mirror_struct! {
     },
 }
 
-impl BridgePressingEdit {
-    pub(super) fn from_core(pressing: bae_types::pressing::Pressing) -> Self {
-        let bae_types::pressing::Pressing { typed, facts } = pressing;
-        let bae_types::pressing::TypedPressing { year, labels, barcodes } = typed;
-        Self {
-            year,
-            labels: labels.into_iter().map(BridgeReleaseLabel::from_core).collect(),
-            barcodes,
-            facts: BridgePressingFacts::from_core(facts),
-        }
-    }
-}
-
 mirror_struct! {
     BridgeSheetSideChoice = bae_records::DbSheetSideChoice,
-    from_core: pub(crate) fn,
+    from_core: pub fn,
     fields: { side: (BridgeMediumSide), heading: (BridgeTrackSide) },
 }
 
 mirror_enum! {
     BridgeMappingRole = bae_import::MappingRole,
-    from_core: fn,
+    from_core: pub fn,
     variants: {
         Audio,
         Document,
         Image,
         DamagedImage,
-        DamagedAudio { damage: (crate::types::BridgeAudioDamage) },
+        DamagedAudio { damage: (BridgeAudioDamage) },
         Other,
     },
 }
 
 impl BridgeMappingFile {
-    pub(crate) fn from_core(file: bae_import::MappingFile) -> Self {
+    pub fn from_core(file: bae_import::MappingFile) -> Self {
         let bae_import::MappingFile { file_id, name, size, audition, role } = file;
         BridgeMappingFile {
             role: BridgeMappingRole::from_core(role),
@@ -68,7 +55,7 @@ impl BridgeMappingFile {
 }
 
 impl BridgeFileAudition {
-    fn from_core(audition: bae_import::FileAudition) -> Self {
+    pub fn from_core(audition: bae_import::FileAudition) -> Self {
         let bae_import::FileAudition { target, previewing } = audition;
         BridgeFileAudition { target: BridgePreviewTarget::from_core(target), previewing }
     }
@@ -76,12 +63,12 @@ impl BridgeFileAudition {
 
 mirror_struct! {
     BridgeMappingContainer = bae_import::MappingContainer,
-    from_core: fn,
+    from_core: pub fn,
     fields: { file_id, name },
 }
 
 impl BridgeSheetGroup {
-    fn from_core(sheet: bae_import::SheetGroup) -> Self {
+    pub fn from_core(sheet: bae_import::SheetGroup) -> Self {
         let bae_import::SheetGroup {
             sheet_id,
             name,
@@ -107,7 +94,7 @@ impl BridgeSheetGroup {
 
 mirror_enum! {
     BridgeSheetBoundAudio = bae_import::SheetBoundAudio,
-    from_core: fn,
+    from_core: pub fn,
     variants: {
         None,
         One(reference: (BridgeSheetReferenceOptions)),
@@ -117,7 +104,7 @@ mirror_enum! {
 
 mirror_enum! {
     BridgeSheetBound = bae_import::SheetBound,
-    from_core: fn,
+    from_core: pub fn,
     variants: {
         Describes(container: (BridgeMappingContainer)),
         DescribesFiles { audio_file_count },
@@ -128,14 +115,14 @@ mirror_enum! {
 }
 
 impl BridgeMappingImage {
-    pub(crate) fn from_core(image: bae_import::MappingImage) -> Self {
+    pub fn from_core(image: bae_import::MappingImage) -> Self {
         let bae_import::MappingImage { file_id, name, file } = image;
         BridgeMappingImage { file_id, name, file: BridgeFileVersion::from_core(file) }
     }
 }
 
 impl BridgeTrackTableRow {
-    fn from_core(row: bae_import::TrackTableRow) -> Self {
+    pub fn from_core(row: bae_import::TrackTableRow) -> Self {
         let bae_import::TrackTableRow {
             track,
             source,
@@ -170,7 +157,7 @@ impl BridgeTrackTableRow {
 
 mirror_enum! {
     BridgeTrackArtistDisplay = bae_import::TrackArtistDisplay,
-    from_core: fn,
+    from_core: pub fn,
     variants: {
         Own(field: (BridgeArtistField)),
         AlbumArtist,
@@ -180,7 +167,7 @@ mirror_enum! {
 
 mirror_enum! {
     BridgeTrackTableRun = bae_import::TrackTableRun,
-    from_core: fn,
+    from_core: pub fn,
     variants: {
         Track(row: (BridgeTrackTableRow)),
         Sheet {
@@ -192,7 +179,7 @@ mirror_enum! {
 
 mirror_struct! {
     BridgeTrackTableSide = bae_import::TrackTableSide,
-    from_core: pub(crate) fn,
+    from_core: pub fn,
     fields: {
         side: (BridgeTrackSide),
         runs: (each BridgeTrackTableRun),
@@ -201,7 +188,7 @@ mirror_struct! {
 
 mirror_enum! {
     BridgeMappingFileRow = bae_import::MappingFileRow,
-    from_core: pub(crate) fn,
+    from_core: pub fn,
     variants: {
         File(file: (BridgeMappingFile)),
         Sheet(sheet: (BridgeSheetGroup)),

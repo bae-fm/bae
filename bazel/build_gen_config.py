@@ -236,6 +236,7 @@ TEST_DATA = {
 # Targets of a crate's BUILD file that no manifest names.
 EXTRA = {
     # What bazel/bridge generates the shared crate's bindings with.
+    "bae-bridge-editing": 'exports_files(["uniffi.toml"])',
     "bae-bridge-people": 'exports_files(["uniffi.toml"])',
     "bae-bridge-playlists": 'exports_files(["uniffi.toml"])',
     "bae-bridge-search": """

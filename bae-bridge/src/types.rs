@@ -34,7 +34,6 @@ mod cover;
 mod cover_image;
 mod device_stop;
 mod device_storage;
-mod editing;
 mod events_and_transfers;
 mod generated;
 #[cfg(desktop)]
@@ -62,7 +61,6 @@ pub use cover::*;
 pub use cover_image::*;
 pub use device_stop::*;
 pub use device_storage::*;
-pub use editing::*;
 pub use events_and_transfers::*;
 pub use generated::*;
 #[cfg(desktop)]

@@ -162,7 +162,7 @@ public final class ReleaseEditor: Observable {
             releaseGallery: {
                 KeyedDetailQuery(handle.albums().subscribeReleaseGallery())
             },
-            catalogApply: { handle.catalogApply() },
+            catalogApply: { handle.editing().catalogApply() },
             albumSearch: Self.albumSearch(handle)
         )
     }
@@ -191,17 +191,19 @@ public final class ReleaseEditor: Observable {
         }
     }
 
-    /// A form of the caller's own on the release, read from `handle`, the
-    /// draft read that follows it, and the commands it takes.
+    /// A form of the caller's own on the release, read from `handle`'s
+    /// editing calls, the draft read that follows it, and the commands it
+    /// takes.
     private static func openEdit(
         _ handle: any AppHandleProtocol,
         releaseId: String,
         bugReporter: any BridgeBugReporter
     ) async throws -> OpenedReleaseEdit {
+        let editing = handle.editing()
         let form = HeldReleaseEditForm(
-            form: try await handle.openReleaseEdit(releaseId: releaseId),
-            parts: HeldReleaseEditParts(handle),
-            handle: handle,
+            form: try await editing.openReleaseEdit(releaseId: releaseId),
+            parts: HeldReleaseEditParts(editing),
+            editing: editing,
             bugReporter: bugReporter
         )
         try form.showParts()
@@ -304,14 +306,14 @@ final class HeldReleaseEditParts {
     private let filedAlbum: ReleaseEditFiledAlbumSubscription
     private let filesToRead: ReleaseEditFilesToReadSubscription
 
-    init(_ handle: any AppHandleProtocol) {
-        head = handle.subscribeReleaseEditHead()
-        albumArtists = handle.subscribeReleaseEditAlbumArtists()
-        tracks = handle.subscribeReleaseEditTracks()
-        files = handle.subscribeReleaseEditFiles()
-        images = handle.subscribeReleaseEditImages()
-        filedAlbum = handle.subscribeReleaseEditFiledAlbum()
-        filesToRead = handle.subscribeReleaseEditFilesToRead()
+    init(_ editing: any BridgeEditingProtocol) {
+        head = editing.subscribeReleaseEditHead()
+        albumArtists = editing.subscribeReleaseEditAlbumArtists()
+        tracks = editing.subscribeReleaseEditTracks()
+        files = editing.subscribeReleaseEditFiles()
+        images = editing.subscribeReleaseEditImages()
+        filedAlbum = editing.subscribeReleaseEditFiledAlbum()
+        filesToRead = editing.subscribeReleaseEditFilesToRead()
     }
 
     /// The reads of the parts, for the editor to pull.
@@ -348,18 +350,18 @@ final class HeldReleaseEditParts {
 final class HeldReleaseEditForm {
     private var form: BridgeReleaseEditForm
     let parts: HeldReleaseEditParts
-    private let handle: any AppHandleProtocol
+    private let editing: any BridgeEditingProtocol
     private let bugReporter: any BridgeBugReporter
 
     init(
         form: BridgeReleaseEditForm,
         parts: HeldReleaseEditParts,
-        handle: any AppHandleProtocol,
+        editing: any BridgeEditingProtocol,
         bugReporter: any BridgeBugReporter
     ) {
         self.form = form
         self.parts = parts
-        self.handle = handle
+        self.editing = editing
         self.bugReporter = bugReporter
     }
 
@@ -419,8 +421,8 @@ final class HeldReleaseEditForm {
     func apply(link: BridgePressingLink, apply: BridgeCatalogApply?)
         async throws -> BridgeRawReleaseEdit
     {
-        try await hold { [handle] form in
-            try await handle.applyReleaseEditCatalog(
+        try await hold { [editing] form in
+            try await editing.applyReleaseEditCatalog(
                 form: form,
                 link: link,
                 apply: apply
@@ -431,14 +433,15 @@ final class HeldReleaseEditForm {
     /// Hold the form with what the release's own files say in place of its
     /// values; returns them.
     func applyFileTags() async throws -> BridgeRawReleaseEdit {
-        try await hold { [handle] in
-            try await handle.applyReleaseEditFileTags(form: $0)
+        try await hold { [editing] in
+            try await editing.applyReleaseEditFileTags(form: $0)
         }
     }
 
     /// Hold the form with its metadata cleared; returns its values.
     func clear() async throws -> BridgeRawReleaseEdit {
-        try await hold { [handle] in try await handle.clearReleaseEdit(form: $0)
+        try await hold { [editing] in
+            try await editing.clearReleaseEdit(form: $0)
         }
     }
 
@@ -447,7 +450,7 @@ final class HeldReleaseEditForm {
     /// values of that form. Core refuses the save, and writes nothing, when
     /// it deletes track data and `acceptsTrackDataLoss` is false.
     func save(acceptsTrackDataLoss: Bool) async throws -> SavedReleaseEdit {
-        let saved = try await handle.saveReleaseEdit(
+        let saved = try await editing.saveReleaseEdit(
             form: form,
             acceptsTrackDataLoss: acceptsTrackDataLoss
         )
@@ -459,8 +462,8 @@ final class HeldReleaseEditForm {
     /// Hold the form opened again on the release as the library holds it
     /// now, which drops every change; returns its values.
     func reopen() async throws -> BridgeRawReleaseEdit {
-        try await hold { [handle] in
-            try await handle.openReleaseEdit(releaseId: $0.releaseId())
+        try await hold { [editing] in
+            try await editing.openReleaseEdit(releaseId: $0.releaseId())
         }
     }
 

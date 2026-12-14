@@ -80,39 +80,6 @@ pub fn bridge_invalid_reason_key(reason: BridgeInvalidReason) -> String {
     reason.loc_key().to_string()
 }
 
-/// Why one audio file can't be played; the UI localizes it through
-/// `bridge_audio_damage_key`. Mirrors
-/// `bae_import::folder_scanner::AudioDamage`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
-pub enum BridgeAudioDamage {
-    /// It holds no bytes.
-    Empty,
-    /// It holds no stream bae plays.
-    Unreadable,
-}
-
-impl BridgeAudioDamage {
-    pub(crate) fn loc_key(self) -> &'static str {
-        match self {
-            Self::Empty => "core.import.audio_damage.empty",
-            Self::Unreadable => "core.import.audio_damage.unreadable",
-        }
-    }
-}
-
-mirror_enum! {
-    #[cfg(desktop)]
-    BridgeAudioDamage = bae_import::folder_scanner::AudioDamage,
-    from_core: pub(crate) fn,
-    variants: { Empty, Unreadable },
-}
-
-/// The `Core` string table key for why an audio file can't be played.
-#[uniffi::export]
-pub fn bridge_audio_damage_key(damage: BridgeAudioDamage) -> String {
-    damage.loc_key().to_string()
-}
-
 /// What a skipped folder's tags call the release. Mirrors
 /// `bae_import::folder_scanner::SkippedTags`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]

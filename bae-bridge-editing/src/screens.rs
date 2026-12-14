@@ -41,9 +41,9 @@ release_edit_part! {
     /// and its records, for the form it set last; `None` once the form's
     /// release is gone.
     ReleaseEditHeadSubscription:
-        Option<bae_import::ReleaseEditHead> => Option<crate::types::BridgeReleaseEditHead>,
+        Option<bae_import::ReleaseEditHead> => Option<crate::BridgeReleaseEditHead>,
     converted by |head: Option<bae_import::ReleaseEditHead>| {
-        head.map(crate::types::BridgeReleaseEditHead::from_core)
+        head.map(crate::BridgeReleaseEditHead::from_core)
     },
     built by release_edit_head
 }
@@ -52,9 +52,9 @@ release_edit_part! {
     /// A release editor's album artists, each with how it stands to the
     /// library, for the form it set last; `None` when the form names none.
     ReleaseEditAlbumArtistsSubscription:
-        Option<bae_import::ArtistField> => Option<crate::types::BridgeArtistField>,
+        Option<bae_import::ArtistField> => Option<bae_bridge_shared::BridgeArtistField>,
     converted by |field: Option<bae_import::ArtistField>| {
-        field.map(crate::types::BridgeArtistField::from_core)
+        field.map(bae_bridge_shared::BridgeArtistField::from_core)
     },
     built by release_edit_album_artists
 }
@@ -64,10 +64,10 @@ release_edit_part! {
     /// form row that edits it, for the form it set last; `None` when the
     /// release has no track.
     ReleaseEditTracksSubscription:
-        Option<Vec<bae_import::TrackTableSide>> => Option<Vec<crate::types::BridgeTrackTableSide>>,
+        Option<Vec<bae_import::TrackTableSide>> => Option<Vec<bae_bridge_shared::BridgeTrackTableSide>>,
     converted by |sides: Option<Vec<bae_import::TrackTableSide>>| {
         sides.map(|sides| {
-            sides.into_iter().map(crate::types::BridgeTrackTableSide::from_core).collect()
+            sides.into_iter().map(bae_bridge_shared::BridgeTrackTableSide::from_core).collect()
         })
     },
     built by release_edit_tracks
@@ -79,10 +79,10 @@ release_edit_part! {
     /// form ignores or leaves with no audio, for the form it set last; `None`
     /// when the release carries none.
     ReleaseEditFilesSubscription:
-        Option<Vec<bae_import::MappingFileRow>> => Option<Vec<crate::types::BridgeMappingFileRow>>,
+        Option<Vec<bae_import::MappingFileRow>> => Option<Vec<bae_bridge_shared::BridgeMappingFileRow>>,
     converted by |files: Option<Vec<bae_import::MappingFileRow>>| {
         files.map(|files| {
-            files.into_iter().map(crate::types::BridgeMappingFileRow::from_core).collect()
+            files.into_iter().map(bae_bridge_shared::BridgeMappingFileRow::from_core).collect()
         })
     },
     built by release_edit_files
@@ -92,10 +92,10 @@ release_edit_part! {
     /// The images bae can show among a release editor's release's files, in
     /// the release's file order; `None` when it has none.
     ReleaseEditImagesSubscription:
-        Option<Vec<bae_import::ReleaseImage>> => Option<Vec<crate::types::BridgeReleaseImage>>,
+        Option<Vec<bae_import::ReleaseImage>> => Option<Vec<crate::BridgeReleaseImage>>,
     converted by |images: Option<Vec<bae_import::ReleaseImage>>| {
         images.map(|images| {
-            images.into_iter().map(crate::types::BridgeReleaseImage::from_core).collect()
+            images.into_iter().map(crate::BridgeReleaseImage::from_core).collect()
         })
     },
     built by release_edit_images
@@ -105,9 +105,9 @@ release_edit_part! {
     /// The album a release editor's save files the release under, for the
     /// form it set last.
     ReleaseEditFiledAlbumSubscription:
-        Option<bae_import::DraftAlbum> => Option<crate::types::BridgeDraftAlbum>,
+        Option<bae_import::DraftAlbum> => Option<bae_bridge_shared::BridgeDraftAlbum>,
     converted by |album: Option<bae_import::DraftAlbum>| {
-        album.map(crate::types::BridgeDraftAlbum::from_core)
+        album.map(bae_bridge_shared::BridgeDraftAlbum::from_core)
     },
     built by release_edit_filed_album
 }

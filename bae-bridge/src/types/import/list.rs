@@ -344,20 +344,20 @@ pub struct BridgeCandidateDraftSummary {
 /// read returns them.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeCandidateTracks {
-    pub sides: Vec<crate::types::BridgeTrackTableSide>,
+    pub sides: Vec<bae_bridge_shared::BridgeTrackTableSide>,
 }
 
 /// The files of the candidate's folder that no track of its draft plays from,
 /// in the folder's order, with each CUE sheet that carves no track.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeCandidateUnplayedFiles {
-    pub rows: Vec<crate::types::BridgeMappingFileRow>,
+    pub rows: Vec<bae_bridge_shared::BridgeMappingFileRow>,
 }
 
 /// The images of the candidate's folder, in the folder's order.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeCandidateImages {
-    pub images: Vec<crate::types::BridgeMappingImage>,
+    pub images: Vec<bae_bridge_shared::BridgeMappingImage>,
 }
 
 /// What the import pane's summary states of a draft's release: the parts of

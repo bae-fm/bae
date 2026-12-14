@@ -33,6 +33,10 @@ RUST_TARGETS = {
         "bae-bridge-albums/build.rs": False,
         "bae-bridge-albums/src/lib.rs": False,
     },
+    "bae-bridge-editing": {
+        "bae-bridge-editing/build.rs": False,
+        "bae-bridge-editing/src/lib.rs": False,
+    },
     "bae-bridge-people": {
         "bae-bridge-people/build.rs": False,
         "bae-bridge-people/src/lib.rs": False,

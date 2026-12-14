@@ -29,12 +29,11 @@ impl AppHandle {
         crate::screens::import_counts(self.services.subscribe_import_counts(), self.runtime.clone())
     }
 
-    /// A new object that follows one catalog apply the app shows: a pick, or
-    /// the release editor applying a catalog release. The app subscribes to
-    /// its step, then passes it as `apply` to `select_candidate_release` or
-    /// `apply_release_edit_catalog`.
-    pub fn catalog_apply(&self) -> std::sync::Arc<crate::BridgeCatalogApply> {
-        crate::screens::catalog_apply(self.services.clone(), self.runtime.clone())
+    /// A new object that follows one catalog apply the app shows: a pick.
+    /// The app subscribes to its step, then passes it as `apply` to
+    /// `select_candidate_release`.
+    pub fn catalog_apply(&self) -> std::sync::Arc<bae_bridge_shared::BridgeCatalogApply> {
+        bae_bridge_shared::BridgeCatalogApply::new(self.library.clone(), self.runtime.clone())
     }
 
     /// The match cards of the identify state one candidate's pane shows, now

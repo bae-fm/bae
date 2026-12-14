@@ -202,6 +202,7 @@ def async_exports(root: Path) -> set[str]:
         for crate in (
             "bae-bridge",
             "bae-bridge-shared",
+            "bae-bridge-editing",
             "bae-bridge-people",
             "bae-bridge-playlists",
             "bae-bridge-search",

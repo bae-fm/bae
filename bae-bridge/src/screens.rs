@@ -35,8 +35,6 @@ impl PulledRead for crate::live_reads::LiveImportCandidate {
     }
 }
 
-#[cfg(desktop)]
-mod applying;
 mod closing;
 #[cfg(desktop)]
 mod cover_gallery;
@@ -47,14 +45,10 @@ mod folder_images;
 #[cfg(desktop)]
 mod import_list;
 mod lists;
-#[cfg(desktop)]
-mod release_edit;
 mod setup;
 mod storage;
 mod streams;
 
-#[cfg(desktop)]
-pub use applying::*;
 pub use closing::*;
 #[cfg(desktop)]
 pub use cover_gallery::*;
@@ -65,8 +59,6 @@ pub use folder_images::*;
 #[cfg(desktop)]
 pub use import_list::*;
 pub use lists::*;
-#[cfg(desktop)]
-pub use release_edit::*;
 pub use setup::*;
 pub use storage::*;
 pub use streams::FastValueStream;
@@ -176,19 +168,6 @@ pulled_read! {
         crate::types::BridgeCandidateCards::from_core(cards)
     },
     built by candidate_cards
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// The network read an apply of a catalog release waits on; `None` while
-    /// it waits on none.
-    CatalogApplyStepSubscription:
-        LiveValues<Option<bae_import::CatalogApplyStep>>
-            => Option<crate::types::BridgeCatalogApplyStep>,
-    converted by |step: Option<bae_import::CatalogApplyStep>| {
-        step.map(crate::types::BridgeCatalogApplyStep::from_core)
-    },
-    built by catalog_apply_step
 }
 
 pulled_read! {

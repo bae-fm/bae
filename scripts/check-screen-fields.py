@@ -294,6 +294,7 @@ def in_pattern(tokens, dot: int) -> bool:
 BINDINGS_PACKAGES = (
     "uniffi/bae_bridge/",
     "uniffi/bae_bridge_shared/",
+    "uniffi/bae_bridge_editing/",
     "uniffi/bae_bridge_people/",
     "uniffi/bae_bridge_playlists/",
     "uniffi/bae_bridge_search/",

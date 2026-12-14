@@ -216,7 +216,6 @@ every_build = [
 [crates.bae_bridge.cfg]
 'desktop' = [
     "AppHandle.add_watched_folder",
-    "AppHandle.apply_release_edit_catalog",
     "AppHandle.auto_identify_release",
     "AppHandle.cancel_all_identification",
     "AppHandle.cancel_candidate_identification",
@@ -237,7 +236,6 @@ every_build = [
     "AppHandle.keep_candidate_draft",
     "AppHandle.link_candidate_shared_album",
     "AppHandle.move_releases_to_this_device",
-    "AppHandle.open_release_edit",
     "AppHandle.picture",
     "AppHandle.read_candidate_document",
     "AppHandle.read_candidate_file_tags",
@@ -248,7 +246,6 @@ every_build = [
     "AppHandle.retry_candidate_search",
     "AppHandle.revalidate_discogs_token",
     "AppHandle.save_discogs_token",
-    "AppHandle.save_release_edit",
     "AppHandle.save_track",
     "AppHandle.save_track_suggested_name",
     "AppHandle.select_candidate_release",
@@ -285,8 +282,6 @@ every_build = [
     "CandidateCardsSubscription.next",
     "CandidateRuntimeSubscription.cancel",
     "CandidateRuntimeSubscription.next",
-    "CatalogApplyStepSubscription.cancel",
-    "CatalogApplyStepSubscription.next",
     "CoverGallerySubscription.cancel",
     "CoverGallerySubscription.next",
     "FolderImagesSubscription.cancel",
@@ -333,20 +328,6 @@ every_build = [
     "InvalidCandidateHeadSubscription.next",
     "InvalidCandidateImagesSubscription.cancel",
     "InvalidCandidateImagesSubscription.next",
-    "ReleaseEditAlbumArtistsSubscription.cancel",
-    "ReleaseEditAlbumArtistsSubscription.next",
-    "ReleaseEditFiledAlbumSubscription.cancel",
-    "ReleaseEditFiledAlbumSubscription.next",
-    "ReleaseEditFilesSubscription.cancel",
-    "ReleaseEditFilesSubscription.next",
-    "ReleaseEditFilesToReadSubscription.cancel",
-    "ReleaseEditFilesToReadSubscription.next",
-    "ReleaseEditHeadSubscription.cancel",
-    "ReleaseEditHeadSubscription.next",
-    "ReleaseEditImagesSubscription.cancel",
-    "ReleaseEditImagesSubscription.next",
-    "ReleaseEditTracksSubscription.cancel",
-    "ReleaseEditTracksSubscription.next",
     "ScanningFoldersSubscription.cancel",
     "ScanningFoldersSubscription.next",
     "StorageFileSubscription.cancel",
@@ -479,4 +460,37 @@ every_build = [
     "PlaylistHeadSubscription.next",
     "PlaylistsSubscription.cancel",
     "PlaylistsSubscription.next",
+]
+
+[crates.bae_bridge_shared]
+every_build = []
+
+[crates.bae_bridge_shared.cfg]
+'desktop' = [
+    "CatalogApplyStepSubscription.cancel",
+    "CatalogApplyStepSubscription.next",
+]
+
+[crates.bae_bridge_editing]
+every_build = []
+
+[crates.bae_bridge_editing.cfg]
+'desktop' = [
+    "BridgeEditing.apply_release_edit_catalog",
+    "BridgeEditing.open_release_edit",
+    "BridgeEditing.save_release_edit",
+    "ReleaseEditAlbumArtistsSubscription.cancel",
+    "ReleaseEditAlbumArtistsSubscription.next",
+    "ReleaseEditFiledAlbumSubscription.cancel",
+    "ReleaseEditFiledAlbumSubscription.next",
+    "ReleaseEditFilesSubscription.cancel",
+    "ReleaseEditFilesSubscription.next",
+    "ReleaseEditFilesToReadSubscription.cancel",
+    "ReleaseEditFilesToReadSubscription.next",
+    "ReleaseEditHeadSubscription.cancel",
+    "ReleaseEditHeadSubscription.next",
+    "ReleaseEditImagesSubscription.cancel",
+    "ReleaseEditImagesSubscription.next",
+    "ReleaseEditTracksSubscription.cancel",
+    "ReleaseEditTracksSubscription.next",
 ]

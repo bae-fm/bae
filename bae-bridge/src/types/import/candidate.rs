@@ -1,5 +1,3 @@
-use super::super::*;
-
 /// The text that shows a candidate key, as a log line names it: a folder's
 /// escaped path (`coven::path_text`), or a grouping's or re-identify
 /// session's key. It names nothing back to core.
@@ -8,81 +6,6 @@ use super::super::*;
 pub fn bridge_candidate_key_text(candidate_key: Vec<u8>) -> String {
     bae_import::CandidateKey::from(candidate_key).to_string()
 }
-
-/// Whether one of a candidate's audio files can back a sheet's binding. Mirror
-/// of bae-import's `SheetBindingOffer`. Core decides from stored scan facts, so no
-/// UI reads a codec to work out what it may offer.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSheetBindingOffer {
-    /// The sheet can be bound to this audio.
-    Offered,
-    /// bae can't carve tracks out of that codec. The UI localizes `codec`
-    /// through [`bridge_sheet_refused_codec_key`] — the same wording a sheet
-    /// the scan already refused carries.
-    RefusedCodec { codec: String },
-    /// The sheet names boundaries outside this file's measured duration.
-    RefusedTiming,
-    /// bae can't read the file at all. Localized, like every other refusal,
-    /// through [`bridge_sheet_binding_offer_key`].
-    RefusedUnreadable,
-}
-
-impl BridgeSheetBindingOffer {
-    pub(crate) fn loc_key(&self) -> Option<&'static str> {
-        match self {
-            Self::Offered => None,
-            Self::RefusedCodec { .. } => Some(SHEET_REFUSED_CODEC_KEY),
-            Self::RefusedTiming => Some(SHEET_REFUSED_TIMING_KEY),
-            Self::RefusedUnreadable => Some(SHEET_REFUSED_UNREADABLE_KEY),
-        }
-    }
-}
-
-/// Localization key for why a file cannot back a sheet's binding — resolved by
-/// the UI against the `Core` string table, interpolating `codec` where the
-/// variant carries one. `None` for a file that *is* offerable: it needs no
-/// reason, which is what makes an offer and a refusal distinguishable without a
-/// UI reading the variant.
-#[uniffi::export]
-pub fn bridge_sheet_binding_offer_key(offer: BridgeSheetBindingOffer) -> Option<String> {
-    offer.loc_key().map(str::to_string)
-}
-
-/// One of a release's audio files, as a choice for a sheet's binding. The set
-/// crosses already filtered to what the sheet can use, each refusal carrying
-/// its reason: offering a file the commit would reject is the failure the
-/// editable binding exists to remove.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSheetBindingOption {
-    /// The id the binding commands take: in a folder, the audio file's
-    /// release-relative path; in the library, its release file's id.
-    pub file_id: String,
-    /// The name the choice shows: in a folder, the audio file's
-    /// release-relative path; in the library, its file name.
-    pub name: String,
-    pub offer: BridgeSheetBindingOffer,
-}
-
-/// One CUE FILE reference and the audio choices prepared by core.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSheetReferenceOptions {
-    pub file_reference: String,
-    /// The audio file the line plays from; `None` when it plays none.
-    pub bound: Option<BridgeMappingContainer>,
-    pub options: Vec<BridgeSheetBindingOption>,
-}
-
-/// Localization key for a refused sheet binding — resolved by the UI against the
-/// `Core` string table, with the codec interpolated. One key, so the reason a
-/// binding was refused reads the same on every surface.
-#[uniffi::export]
-pub fn bridge_sheet_refused_codec_key() -> String {
-    SHEET_REFUSED_CODEC_KEY.to_string()
-}
-
-pub(crate) const SHEET_REFUSED_CODEC_KEY: &str = "core.import.sheet.refused_codec";
-pub(crate) const SHEET_REFUSED_TIMING_KEY: &str = "core.import.sheet.refused_timing";
-pub(crate) const SHEET_REFUSED_UNREADABLE_KEY: &str = "core.import.sheet.refused_unreadable";
 
 /// Every catalog, in the one order surfaces list them in.
 ///

@@ -42,17 +42,9 @@ mod configuration;
 mod desktop;
 #[cfg(desktop)]
 mod desktop_services;
-#[cfg(desktop)]
-mod editing_projection;
 mod fast_values;
 #[cfg(desktop)]
 mod import_list;
-#[cfg(desktop)]
-mod release_edit;
-#[cfg(desktop)]
-mod release_grouping;
-#[cfg(desktop)]
-pub use release_edit::BridgeReleaseEditForm;
 #[cfg(desktop)]
 mod import_projection;
 mod library_projection;
@@ -60,6 +52,8 @@ mod live;
 mod memory;
 mod playback_persistence;
 mod queue_projection;
+#[cfg(desktop)]
+mod release_grouping;
 pub(crate) mod root;
 mod service_status;
 mod subscriptions;
@@ -258,7 +252,13 @@ fn end(ending: Ending, closing: impl std::future::Future<Output = Closing>) -> O
 }
 
 #[cfg(desktop)]
-pub use editing_projection::{bridge_validation_reason_key, shape_release_edit};
+#[uniffi::export]
+impl AppHandle {
+    /// The calls a release editor makes on the open library.
+    pub fn editing(&self) -> std::sync::Arc<bae_bridge_editing::BridgeEditing> {
+        bae_bridge_editing::BridgeEditing::new(self.library.clone(), self.runtime.clone())
+    }
+}
 
 #[uniffi::export]
 impl AppHandle {

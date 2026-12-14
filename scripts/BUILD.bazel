@@ -271,6 +271,7 @@ genrule(
         "//bae-bridge:check_srcs_rs",
         "//bae-bridge-search:check_srcs_rs",
         "//bae-bridge-shared:check_srcs_rs",
+        "//bae-bridge-editing:check_srcs_rs",
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-albums:check_srcs_rs",
@@ -310,6 +311,7 @@ package_tests(
     checker = ":screen_pulls_checker",
     data = [
         "//bae-bridge-albums:check_srcs_rs",
+        "//bae-bridge-editing:check_srcs_rs",
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-search:check_srcs_rs",
@@ -346,6 +348,7 @@ genrule(
     srcs = [
         "//bae-bridge:check_srcs_rs",
         "//bae-bridge-shared:check_srcs_rs",
+        "//bae-bridge-editing:check_srcs_rs",
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-albums:check_srcs_rs",
@@ -367,6 +370,7 @@ package_tests(
     checker = ":fast_value_stream_boundary_checker",
     data = [
         "//bae-bridge-albums:check_srcs_rs",
+        "//bae-bridge-editing:check_srcs_rs",
         "//bae-bridge-people:check_srcs_rs",
         "//bae-bridge-playlists:check_srcs_rs",
         "//bae-bridge-search:check_srcs_rs",

@@ -32,6 +32,7 @@ bae-app-base = { workspace = true }
 bae-app-dir = { workspace = true }
 # What every area of the bridge uses.
 bae-bridge-shared = { workspace = true }
+bae-bridge-editing = { workspace = true }
 bae-bridge-people = { workspace = true }
 bae-bridge-playlists = { workspace = true }
 bae-bridge-albums = { workspace = true }
@@ -80,7 +81,7 @@ libsqlite3-sys = { workspace = true, features = ["session", "bundled"] }
 
 # What only the desktop apps use: the servers, the identify views and verdicts
 # the import screens mirror, and the import screens' candidates, drafts and
-# queue and the release-edit model the editors mirror.
+# queue.
 [target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 bae-app-desktop = { workspace = true }
 # The Subsonic server's state the bridge mirrors.

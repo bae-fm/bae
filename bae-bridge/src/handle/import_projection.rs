@@ -138,7 +138,9 @@ impl crate::types::BridgeInvalidCandidate {
 
 impl crate::types::BridgeInvalidCandidateFiles {
     pub(crate) fn from_core(files: Vec<bae_import::MappingFile>) -> Self {
-        Self { files: files.into_iter().map(crate::types::BridgeMappingFile::from_core).collect() }
+        Self {
+            files: files.into_iter().map(bae_bridge_shared::BridgeMappingFile::from_core).collect(),
+        }
     }
 }
 
@@ -752,21 +754,32 @@ impl crate::types::BridgeCandidateDraftSummary {
 impl crate::types::BridgeCandidateTracks {
     pub(crate) fn from_core(sides: Vec<bae_import::TrackTableSide>) -> Self {
         Self {
-            sides: sides.into_iter().map(crate::types::BridgeTrackTableSide::from_core).collect(),
+            sides: sides
+                .into_iter()
+                .map(bae_bridge_shared::BridgeTrackTableSide::from_core)
+                .collect(),
         }
     }
 }
 
 impl crate::types::BridgeCandidateUnplayedFiles {
     pub(crate) fn from_core(rows: Vec<bae_import::MappingFileRow>) -> Self {
-        Self { rows: rows.into_iter().map(crate::types::BridgeMappingFileRow::from_core).collect() }
+        Self {
+            rows: rows
+                .into_iter()
+                .map(bae_bridge_shared::BridgeMappingFileRow::from_core)
+                .collect(),
+        }
     }
 }
 
 impl crate::types::BridgeCandidateImages {
     pub(crate) fn from_core(images: Vec<bae_import::MappingImage>) -> Self {
         Self {
-            images: images.into_iter().map(crate::types::BridgeMappingImage::from_core).collect(),
+            images: images
+                .into_iter()
+                .map(bae_bridge_shared::BridgeMappingImage::from_core)
+                .collect(),
         }
     }
 }

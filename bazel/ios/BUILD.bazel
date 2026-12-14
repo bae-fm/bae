@@ -33,6 +33,7 @@ config_setting(
     for component in [
         "bae_bridge",
         "bae_bridge_shared",
+        "bae_bridge_editing",
         "bae_bridge_people",
         "bae_bridge_playlists",
         "bae_bridge_albums",
@@ -45,6 +46,7 @@ filegroup(
     srcs = [
         ":bae_bridge_bindings",
         ":bae_bridge_shared_bindings",
+        ":bae_bridge_editing_bindings",
         ":bae_bridge_people_bindings",
         ":bae_bridge_playlists_bindings",
         ":bae_bridge_albums_bindings",
@@ -83,6 +85,7 @@ cc_library(
     hdrs = [
         "//bazel/bridge:ios/bae_bridgeFFI.h",
         "//bazel/bridge:ios/bae_bridge_sharedFFI.h",
+        "//bazel/bridge:ios/bae_bridge_editingFFI.h",
         "//bazel/bridge:ios/bae_bridge_peopleFFI.h",
         "//bazel/bridge:ios/bae_bridge_playlistsFFI.h",
         "//bazel/bridge:ios/bae_bridge_albumsFFI.h",

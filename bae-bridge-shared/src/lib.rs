@@ -10,6 +10,8 @@ coven::records!();
 extern crate bae_mirror;
 
 mod cancellation;
+#[cfg(desktop)]
+mod catalog_apply;
 mod detail;
 #[macro_use]
 pub mod fast_value_stream;
@@ -27,6 +29,8 @@ mod types;
 mod watched_values;
 
 pub use cancellation::{BridgeCancellation, CancelOnDrop};
+#[cfg(desktop)]
+pub use catalog_apply::{catalog_apply_steps, BridgeCatalogApply, CatalogApplyStepSubscription};
 pub use detail::DetailValue;
 pub use oauth::{BridgeDropboxAccess, BridgeOAuthAccess};
 pub use operation_runtime::OperationRuntime;

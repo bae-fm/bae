@@ -265,14 +265,14 @@ forward! {
         fn select_candidate_release(
             candidate_key: Vec<u8>,
             link: bae_bridge_shared::BridgePressingLink,
-            apply: Option<std::sync::Arc<crate::BridgeCatalogApply>>,
+            apply: Option<std::sync::Arc<bae_bridge_shared::BridgeCatalogApply>>,
         ) -> crate::types::BridgePaneOutcome {
             Ok(crate::types::BridgePaneOutcome::from_core(
                 this.services
                     .pane_select_release(
                         candidate_key.into(),
                         link.into_core(),
-                        crate::screens::catalog_apply_steps(apply.as_deref()),
+                        bae_bridge_shared::catalog_apply_steps(apply.as_deref()),
                     )
                     .await?,
             ))

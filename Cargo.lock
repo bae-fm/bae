@@ -915,6 +915,7 @@ dependencies = [
  "bae-app-desktop",
  "bae-app-dir",
  "bae-bridge-albums",
+ "bae-bridge-editing",
  "bae-bridge-people",
  "bae-bridge-playlists",
  "bae-bridge-search",
@@ -985,6 +986,19 @@ dependencies = [
  "serde_json",
  "time",
  "tokio",
+ "uniffi",
+]
+
+[[package]]
+name = "bae-bridge-editing"
+version = "0.1.0"
+dependencies = [
+ "bae-app-base",
+ "bae-bridge-shared",
+ "bae-desktop-cfg",
+ "bae-import",
+ "bae-mirror",
+ "bae-types",
  "uniffi",
 ]
 

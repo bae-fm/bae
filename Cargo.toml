@@ -5,6 +5,7 @@ members = [
     "bae-audio",
     "bae-audio-http",
     "bae-bridge",
+    "bae-bridge-editing",
     "bae-bridge-people",
     "bae-bridge-playlists",
     "bae-bridge-albums",
@@ -116,6 +117,7 @@ bae-sync-status = { path = "bae-sync-status" }
 bae-records = { path = "bae-records" }
 bae-store = { path = "bae-store" }
 bae-app-desktop = { path = "bae-app-desktop" }
+bae-bridge-editing = { path = "bae-bridge-editing" }
 bae-bridge-people = { path = "bae-bridge-people" }
 bae-bridge-playlists = { path = "bae-bridge-playlists" }
 bae-bridge-albums = { path = "bae-bridge-albums" }

@@ -424,33 +424,6 @@ impl AppServices {
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_onedrive_folder => create_onedrive_folder(parent: &coven::StorageConfig, name: &str) -> coven::StorageFolder);
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, dropbox_shared_folders => dropbox_shared_folders() -> Vec<coven::StorageFolder>);
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_dropbox_shared_folder => create_dropbox_shared_folder(name: &str) -> coven::StorageFolder);
-    /// The album the release `release_id` is a release of.
-    pub async fn get_album_id_for_release(
-        &self,
-        release_id: &str,
-    ) -> Result<String, bae_app_base::LibraryError> {
-        self.library.records().find_album_id_for_release(release_id).await?.ok_or_else(|| {
-            bae_app_base::LibraryError::ReleaseMissing { release_id: release_id.to_string() }
-        })
-    }
-    delegate_async!(#[cfg(desktop)] release_editor, open_release_edit => open_release_edit(release_id: &str) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
-    delegate_async!(#[cfg(desktop)] release_editor, apply_release_edit_catalog => apply_release_edit_catalog(form: bae_import::ReleaseEditForm, link: &bae_identify::PressingLink, steps: &bae_import::CatalogApplySteps) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
-    delegate_async!(#[cfg(desktop)] release_editor, clear_release_edit => clear_release_edit(form: bae_import::ReleaseEditForm) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
-    delegate_async!(#[cfg(desktop)] release_editor, save_release_edit => save_release_edit(form: bae_import::ReleaseEditForm, gone: bae_import::GonePick, lost: bae_import::LostTrackData) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
-
-    /// `form` with what the release's audio files and CUE sheets on this
-    /// device say about it in place of its values, read as the import reads
-    /// a folder's tags; the records, the sides picked for CUE sheets and the
-    /// album pick stay as they are, and nothing is written until a save.
-    #[cfg(desktop)]
-    pub async fn apply_release_edit_file_tags(
-        &self,
-        form: bae_import::ReleaseEditForm,
-    ) -> Result<bae_import::ReleaseEditForm, bae_import::ImportError> {
-        let values = self.library.import().release_file_tag_values(&form).await?;
-        Ok(form.applying_values(values))
-    }
-
     delegate_async!(#[cfg(desktop)] transfers, enqueue_export => enqueue_export(release_id: &str, target_dir: std::path::PathBuf) -> Result<(), bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] transfers, enqueue_release_save => enqueue_release_save(release_id: &str, target_dir: std::path::PathBuf, preset_id: &str) -> Result<(), bae_transfers::TransferError>);
     delegate_async!(#[cfg(desktop)] transfers, save_track => save_track(track_id: &str, output_path: &std::path::Path, preset_id: &str) -> Result<(), bae_transfers::TransferError>);
@@ -748,8 +721,6 @@ mod track_lists;
 pub(crate) use track_lists::track_choice;
 pub use track_lists::TrackChoice;
 mod queue_reads;
-#[cfg(desktop)]
-mod release_edit_reads;
 mod release_queue_reads;
 #[cfg(desktop)]
 mod selection;

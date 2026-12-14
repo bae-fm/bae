@@ -88,6 +88,7 @@ BRIDGE_ROOT = "bae-bridge/src"
 BRIDGE_ROOTS = (
     BRIDGE_ROOT,
     "bae-bridge-shared/src",
+    "bae-bridge-editing/src",
     "bae-bridge-people/src",
     "bae-bridge-playlists/src",
     "bae-bridge-albums/src",

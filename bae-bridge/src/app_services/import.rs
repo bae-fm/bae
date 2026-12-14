@@ -50,9 +50,6 @@ impl AppServices {
     delegate_sync!(import, subscribe_candidate_search_sources => subscribe_candidate_search_sources(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>>);
     delegate_sync!(import, subscribe_candidate_search_cards => subscribe_candidate_search_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<bae_identify::release_group::ReleaseGroup>>);
     delegate_sync!(import, subscribe_candidate_runtime => subscribe_candidate_runtime(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView>);
-    delegate_sync!(import, new_catalog_apply_id => new_catalog_apply_id() -> bae_import::CatalogApplyId);
-    delegate_sync!(import, catalog_apply_steps => catalog_apply_steps(id: bae_import::CatalogApplyId) -> bae_import::CatalogApplySteps);
-    delegate_sync!(import, subscribe_catalog_apply_step => subscribe_catalog_apply_step(apply: &bae_import::CatalogApplyId) -> bae_store::live_query::LiveValues<Option<bae_import::CatalogApplyStep>>);
 
     /// Register the platform's artwork analyzer, which extraction reads
     /// barcodes and text off a candidate's images with.

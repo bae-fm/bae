@@ -1,95 +1,12 @@
+//! The track table and the file rows that an import's pane and a library
+//! release's editor both show: what each file is, the CUE sheets with their
+//! binding choices, and the tracks on each side or disc.
+
 #[cfg(desktop)]
-use super::*;
-use super::{BridgeCreditLine, BridgeImageRef, BridgePressingFacts, BridgeReleaseLabel};
-use bae_bridge_shared::{
-    BridgeAudioFile, BridgeCredited, BridgeExistingPerson, BridgeTrackPersonAssignments,
-    BridgeValidationReason,
+use super::{
+    BridgeArtistField, BridgeDurationClock, BridgeFileVersion, BridgeMediumSide,
+    BridgePreviewTarget, BridgeRawTrackEdit, BridgeTrackSide,
 };
-
-/// Mirror of `bae_import::ReleaseUserEdit` — a normalized, validated
-/// metadata edit ready to apply.
-///
-/// `tracks` MUST line up with the release's existing tracks in order; edits
-/// cannot add or remove tracks. `album_person_assignments` is the album's
-/// credit list in order; element *n* is the `album_people` row at position *n*.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeReleaseUserEdit {
-    pub album_title: String,
-    pub album_person_assignments: Vec<BridgeCredited>,
-    pub album_year: Option<i32>,
-    pub pressing: BridgePressingEdit,
-    pub tracks: Vec<BridgeTrackUserEdit>,
-}
-
-/// Mirror of `bae_types::pressing::Pressing` as an edit claims it: a
-/// release's identifiers and year, and what it is. Per-field `None` means
-/// "this field isn't set"; no labels means none is.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePressingEdit {
-    pub year: Option<i32>,
-    pub labels: Vec<BridgeReleaseLabel>,
-    /// Every barcode the pressing is printed with, in order.
-    pub barcodes: Vec<String>,
-    pub facts: BridgePressingFacts,
-}
-
-/// One per existing track, in track order.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeTrackUserEdit {
-    pub title: String,
-    pub person_assignments: BridgeTrackPersonAssignments,
-    /// Which of the folder's audio holds this track's samples. An import's rows
-    /// are its track slots, so this is the pairing the user left and the one the
-    /// commit writes; a row with no audio is a slot nobody answered and does not
-    /// become a track. The library's metadata editor never re-binds files, so
-    /// its rows carry `None`.
-    pub file: Option<BridgeAudioFile>,
-}
-
-/// How one assigned artist stands to the library: what its badge says.
-/// Mirror of `bae_import::PersonStanding`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgePersonStanding {
-    /// `image` is the library artist's picture.
-    Library { image: Option<BridgeImageRef> },
-    /// A new artist; `suggested` are the library artists that go by its name,
-    /// which the person may pick instead, none when no library artist does.
-    New { suggested: Option<Vec<BridgeSuggestedPerson>> },
-}
-
-/// One library artist a new credit suggests, with its picture. Mirror of
-/// `bae_import::SuggestedPerson`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSuggestedPerson {
-    pub artist: BridgeExistingPerson,
-    pub image: Option<BridgeImageRef>,
-}
-
-/// How a whole artist field stands to the library. Mirror of
-/// `bae_import::PeopleStanding`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgePeopleStanding {
-    Library,
-    New,
-    SomeNew { count: u32 },
-}
-
-/// One artist field (an album's artists, or a track's own) as the read that
-/// returned it found it: each credit with its badge, in the field's order,
-/// and the whole field's badge. Mirror of `bae_import::ArtistField`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeArtistField {
-    pub standing: BridgePeopleStanding,
-    pub credits: Vec<BridgeStandingCredit>,
-}
-
-/// One credit of an artist field with how it stands to the library: what its
-/// badge says. Mirror of `bae_import::StandingCredit`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeStandingCredit {
-    pub credited: BridgeCredited,
-    pub standing: BridgePersonStanding,
-}
 
 /// One side or disc a CUE sheet can be put on, and the heading the release's
 /// screens name it by ("Side B", "Disc 2"), which the sheet's place pop-up
@@ -98,7 +15,7 @@ pub struct BridgeStandingCredit {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeSheetSideChoice {
     pub side: BridgeMediumSide,
-    pub heading: bae_bridge_shared::BridgeTrackSide,
+    pub heading: BridgeTrackSide,
 }
 
 /// What one of a release's files is, as a row of the mapping table or of a
@@ -121,7 +38,7 @@ pub enum BridgeMappingRole {
     /// Named as audio, and bae can't play it: only a folder that failed
     /// validation holds one.
     DamagedAudio {
-        damage: crate::types::BridgeAudioDamage,
+        damage: BridgeAudioDamage,
     },
     Other,
 }
@@ -248,21 +165,6 @@ pub struct BridgeMappingImage {
     pub file: BridgeFileVersion,
 }
 
-/// One image bae can show among a library release's files. Mirror of
-/// `bae_import::ReleaseImage`.
-#[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeReleaseImage {
-    /// The id the library reads the file by.
-    pub file_id: String,
-    /// The file's own name, past the folders above it.
-    pub name: String,
-    /// Where the library reads the image's bytes from.
-    pub source: BridgeGallerySource,
-    /// What names the image in the Change cover picker, which opens at it.
-    pub key: BridgeCoverKey,
-}
-
 /// One side or disc of a release's track table and the runs of rows on it,
 /// headed once: the one shape the import pane's track table and a library
 /// release's editor's tracks hand the app. Mirror of bae-import's
@@ -355,93 +257,119 @@ pub enum BridgeMappingFileRow {
     },
 }
 
-/// The library album a draft files under when it is written: an import's, or
-/// a library release's editor's. Mirrors `bae_import::DraftAlbum`.
+/// Whether one of a candidate's audio files can back a sheet's binding. Mirror
+/// of bae-import's `SheetBindingOffer`. Core decides from stored scan facts, so no
+/// UI reads a codec to work out what it may offer.
+#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeDraftAlbum {
-    /// A new album, because the person picked none and the draft's records
-    /// name none the library holds.
-    New,
-    /// A new album the person picked, over what the records name.
-    PickedNew,
-    /// The album the draft's records name; for a library release with no
-    /// catalog applied, the album it is in.
-    Named { album_id: String, line: BridgeAlbumLine },
-    /// The album the person picked, over what the records name.
-    Picked { album_id: String, line: BridgeAlbumLine },
-}
-
-/// How the album pick names a library album: its title, then its credit
-/// line when the album credits anyone. Mirrors `bae_import::AlbumLine`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeAlbumLine {
-    Untitled {
-        artist_line: Option<BridgeCreditLine>,
-    },
-    /// The album credits no one, so its title names it alone.
-    TitleAlone {
-        title: String,
-    },
-    TitleAndPeople {
-        title: String,
-        artist_line: BridgeCreditLine,
-    },
+pub enum BridgeSheetBindingOffer {
+    /// The sheet can be bound to this audio.
+    Offered,
+    /// bae can't carve tracks out of that codec. The UI localizes `codec`
+    /// through [`bridge_sheet_refused_codec_key`] — the same wording a sheet
+    /// the scan already refused carries.
+    RefusedCodec { codec: String },
+    /// The sheet names boundaries outside this file's measured duration.
+    RefusedTiming,
+    /// bae can't read the file at all. Localized, like every other refusal,
+    /// through [`bridge_sheet_binding_offer_key`].
+    RefusedUnreadable,
 }
 
 #[cfg(desktop)]
-mirror_enum! {
-    BridgeAlbumLine = bae_import::AlbumLine,
-    from_core: pub(crate) fn,
-    variants: {
-        Untitled { artist_line },
-        TitleAlone { title },
-        TitleAndPeople { title, artist_line },
-    },
+impl BridgeSheetBindingOffer {
+    pub fn loc_key(&self) -> Option<&'static str> {
+        match self {
+            Self::Offered => None,
+            Self::RefusedCodec { .. } => Some(SHEET_REFUSED_CODEC_KEY),
+            Self::RefusedTiming => Some(SHEET_REFUSED_TIMING_KEY),
+            Self::RefusedUnreadable => Some(SHEET_REFUSED_UNREADABLE_KEY),
+        }
+    }
+}
+
+/// Localization key for why a file cannot back a sheet's binding — resolved by
+/// the UI against the `Core` string table, interpolating `codec` where the
+/// variant carries one. `None` for a file that *is* offerable: it needs no
+/// reason, which is what makes an offer and a refusal distinguishable without a
+/// UI reading the variant.
+#[cfg(desktop)]
+#[uniffi::export]
+pub fn bridge_sheet_binding_offer_key(offer: BridgeSheetBindingOffer) -> Option<String> {
+    offer.loc_key().map(str::to_string)
+}
+
+/// One of a release's audio files, as a choice for a sheet's binding. The set
+/// crosses already filtered to what the sheet can use, each refusal carrying
+/// its reason: offering a file the commit would reject is the failure the
+/// editable binding exists to remove.
+#[cfg(desktop)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSheetBindingOption {
+    /// The id the binding commands take: in a folder, the audio file's
+    /// release-relative path; in the library, its release file's id.
+    pub file_id: String,
+    /// The name the choice shows: in a folder, the audio file's
+    /// release-relative path; in the library, its file name.
+    pub name: String,
+    pub offer: BridgeSheetBindingOffer,
+}
+
+/// One CUE FILE reference and the audio choices prepared by core.
+#[cfg(desktop)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSheetReferenceOptions {
+    pub file_reference: String,
+    /// The audio file the line plays from; `None` when it plays none.
+    pub bound: Option<BridgeMappingContainer>,
+    pub options: Vec<BridgeSheetBindingOption>,
+}
+
+/// Localization key for a refused sheet binding — resolved by the UI against the
+/// `Core` string table, with the codec interpolated. One key, so the reason a
+/// binding was refused reads the same on every surface.
+#[cfg(desktop)]
+#[uniffi::export]
+pub fn bridge_sheet_refused_codec_key() -> String {
+    SHEET_REFUSED_CODEC_KEY.to_string()
+}
+
+#[cfg(desktop)]
+pub const SHEET_REFUSED_CODEC_KEY: &str = "core.import.sheet.refused_codec";
+#[cfg(desktop)]
+pub const SHEET_REFUSED_TIMING_KEY: &str = "core.import.sheet.refused_timing";
+#[cfg(desktop)]
+pub const SHEET_REFUSED_UNREADABLE_KEY: &str = "core.import.sheet.refused_unreadable";
+
+/// Why one audio file can't be played; the UI localizes it through
+/// `bridge_audio_damage_key`. Mirrors
+/// `bae_import::folder_scanner::AudioDamage`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
+pub enum BridgeAudioDamage {
+    /// It holds no bytes.
+    Empty,
+    /// It holds no stream bae plays.
+    Unreadable,
+}
+
+impl BridgeAudioDamage {
+    pub fn loc_key(self) -> &'static str {
+        match self {
+            Self::Empty => "core.import.audio_damage.empty",
+            Self::Unreadable => "core.import.audio_damage.unreadable",
+        }
+    }
 }
 
 mirror_enum! {
     #[cfg(desktop)]
-    BridgeDraftAlbum = bae_import::DraftAlbum,
-    from_core: pub(crate) fn,
-    variants: {
-        New,
-        PickedNew,
-        Named { album_id, line: (BridgeAlbumLine) },
-        Picked { album_id, line: (BridgeAlbumLine) },
-    },
+    BridgeAudioDamage = bae_import::folder_scanner::AudioDamage,
+    from_core: pub fn,
+    variants: { Empty, Unreadable },
 }
 
-/// What a release editor's save returns: the album the release is on after
-/// the save, and the form opened on what the save wrote, which the editor
-/// holds from then on.
-#[cfg(desktop)]
-#[derive(uniffi::Record)]
-pub struct BridgeReleaseEditSaved {
-    pub album_id: String,
-    pub form: std::sync::Arc<crate::BridgeReleaseEditForm>,
-}
-
-/// The head of a library release's editor, beside the form it holds, which the
-/// editor draws itself (`BridgeReleaseEditForm::edit`): the release's cover as
-/// it is now, the summary of its audio as the form lays it out and the
-/// catalogs that describe the release the form holds. Mirrors
-/// `bae_import::ReleaseEditHead`.
-#[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeReleaseEditHead {
-    pub cover: Option<BridgeImageRef>,
-    pub source_audio: Option<BridgeSourceAudioSummary>,
-    /// The catalogs that describe the release the form holds, the applied
-    /// one first; `None` when none does.
-    pub records: Option<Vec<BridgeReleaseRecord>>,
-}
-
-/// Outcome of shaping a raw edit form (`shape_release_edit`). `Valid` carries
-/// the savable wire edit; `Invalid` carries the typed reason it can't be saved.
-/// The editor enables Save on `Valid` and renders the localized reason on
-/// `Invalid` — the core decides which reason, the UI localizes it.
-#[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgeShapeResult {
-    Valid { edit: BridgeReleaseUserEdit },
-    Invalid { reason: BridgeValidationReason },
+/// The `Core` string table key for why an audio file can't be played.
+#[uniffi::export]
+pub fn bridge_audio_damage_key(damage: BridgeAudioDamage) -> String {
+    damage.loc_key().to_string()
 }

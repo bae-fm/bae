@@ -1,0 +1,25 @@
+[package]
+name = "bae-bridge-editing"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[build-dependencies]
+# Sets the `desktop` cfg for the crate's desktop-only code.
+bae-desktop-cfg = { workspace = true }
+
+[dependencies]
+bae-app-base = { workspace = true }
+bae-bridge-shared = { workspace = true }
+bae-mirror = { workspace = true }
+uniffi = { workspace = true, features = ["tokio"] }
+
+# Release editing is desktop-only: the open library makes bae-import's release
+# editor only there.
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
+bae-import = { workspace = true }
+bae-types = { workspace = true }
+
+[lints]
+workspace = true

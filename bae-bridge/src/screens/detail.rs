@@ -10,10 +10,6 @@ impl DetailValue for crate::types::BridgeCandidateDraftSummary {
     type Core = bae_import::CandidateDraftSummary;
 }
 
-impl DetailValue for crate::types::BridgeArtistField {
-    type Core = bae_import::ArtistField;
-}
-
 impl DetailValue for crate::types::BridgeCandidateTracks {
     type Core = Vec<bae_import::TrackTableSide>;
 }
@@ -24,10 +20,6 @@ impl DetailValue for crate::types::BridgeCandidateUnplayedFiles {
 
 impl DetailValue for crate::types::BridgeCandidateImages {
     type Core = Vec<bae_import::MappingImage>;
-}
-
-impl DetailValue for crate::types::BridgeDraftAlbum {
-    type Core = bae_import::DraftAlbum;
 }
 
 impl DetailValue for crate::types::BridgeLeftOutAudio {
@@ -107,7 +99,7 @@ detail_subscription! {
     object: ImportCandidateAlbumArtistsSubscription,
     built by import_candidate_album_artists,
     snapshot: BridgeImportCandidateAlbumArtistsSnapshot,
-    value: crate::types::BridgeArtistField,
+    value: bae_bridge_shared::BridgeArtistField,
     id: Vec<u8> = bae_import::CandidateKey,
     read: crate::live_reads::LiveImportCandidateAlbumArtists,
 }
@@ -143,7 +135,7 @@ detail_subscription! {
     object: ImportCandidateFiledAlbumSubscription,
     built by import_candidate_filed_album,
     snapshot: BridgeImportCandidateFiledAlbumSnapshot,
-    value: crate::types::BridgeDraftAlbum,
+    value: bae_bridge_shared::BridgeDraftAlbum,
     id: Vec<u8> = bae_import::CandidateKey,
     read: crate::live_reads::LiveImportCandidateFiledAlbum,
 }

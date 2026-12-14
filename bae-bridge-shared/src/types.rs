@@ -3,6 +3,7 @@
 
 mod album;
 mod album_sort;
+mod artist_field;
 mod bootstrap;
 mod configuration;
 #[cfg(desktop)]
@@ -13,6 +14,7 @@ mod cover_image;
 mod cover_label;
 mod credit_line;
 mod credit_role;
+mod draft_album;
 mod editing;
 mod events_and_transfers;
 mod gallery_shown;
@@ -23,6 +25,7 @@ mod library_playback;
 mod library_standing;
 mod listed_track;
 mod lookup_catalog;
+mod mapping_table;
 mod member_ref;
 mod membership;
 mod message;
@@ -44,12 +47,14 @@ mod work_summary;
 
 pub use album::*;
 pub use album_sort::*;
+pub use artist_field::*;
 pub use bootstrap::*;
 pub use configuration::*;
 pub use cover_image::*;
 pub use cover_label::*;
 pub use credit_line::*;
 pub use credit_role::*;
+pub use draft_album::*;
 pub use editing::*;
 pub use events_and_transfers::*;
 pub use gallery_shown::*;
@@ -61,6 +66,7 @@ pub use library_standing::*;
 pub use listed_track::BridgeTrackDisplay;
 pub use listed_track::BridgeTrackRating;
 pub use lookup_catalog::*;
+pub use mapping_table::*;
 pub use member_ref::*;
 pub use membership::*;
 pub use message::*;
@@ -83,3 +89,7 @@ pub use release_storage_action::*;
 
 mod track_side;
 pub use track_side::*;
+
+#[cfg(all(test, desktop))]
+#[path = "types_tests.rs"]
+mod tests;

@@ -375,6 +375,15 @@ impl BridgeValidationReason {
     }
 }
 
+/// The localization key for a validation reason, resolved by the UI against the
+/// generated `Core` string table. One exported mapping keeps every platform's
+/// keys identical.
+#[cfg(desktop)]
+#[uniffi::export]
+pub fn bridge_validation_reason_key(reason: BridgeValidationReason) -> String {
+    reason.loc_key().to_string()
+}
+
 mirror_enum! {
     /// Kept here, not as a `From` in bae-types, so bae-types stays unaware of
     /// bridge types.

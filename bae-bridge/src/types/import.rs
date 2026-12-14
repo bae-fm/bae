@@ -1,4 +1,3 @@
-mod apply_steps;
 mod candidate;
 #[cfg(desktop)]
 mod folder_images;
@@ -8,7 +7,6 @@ mod list;
 mod search;
 mod triage;
 
-pub use apply_steps::*;
 pub use candidate::*;
 #[cfg(desktop)]
 pub use folder_images::*;
