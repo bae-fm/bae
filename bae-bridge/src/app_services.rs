@@ -42,20 +42,11 @@ impl AppServices {
         self.library.manager().follow_preferences(part)
     }
 
-    pub fn subscribe_playback_progress(&self) -> bae_playback::PlaybackProgressFeed {
-        self.library.playback().subscribe_progress()
-    }
-
     delegate_async!(manager, preferences => preferences() -> Result<bae_preferences::Preferences, bae_store::DbError>);
 
     delegate_sync!(manager, library_path => library_path() -> std::path::PathBuf);
 
     delegate_sync!(store, store_id => store_id() -> coven::StoreId);
-
-    delegate_async!(preferences, set_cast_enabled => set_cast_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
-
-    delegate_async!(preferences, set_cast_transcode_format => set_cast_transcode_format(format: bae_preferences::CastTranscodeFormat) -> Result<(), bae_preferences::PreferencesError>);
-
     delegate_sync!(store, trigger_sync => sync_now() -> ());
 
     delegate_lib!(store, release_memory => release_memory() -> ());
@@ -178,189 +169,6 @@ impl AppServices {
 
     delegate_async!(#[cfg(desktop)] release_editor, change_release_pressing_fact => change_release_pressing_fact(release_id: &str, edit: bae_import::PressingFactEdit) -> Result<(), bae_import::ReleaseEditError>);
 
-    delegate_async!(playback, playback_play_release => play_release(release_id: String, start_track_id: Option<String>, shuffle: bool) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
-
-    delegate_async!(playback, playback_play_releases => play_releases(release_ids: Vec<String>) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
-
-    delegate_async!(playback, playback_play_tracks => play_tracks(tracks: bae_records::TrackList, start: bae_playback::tables::TracksStart) -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
-
-    delegate_async!(playback, playback_play_library_shuffled => play_library_shuffled() -> Result<bae_playback::PlayOutcome, bae_playback::PlayError>);
-
-    delegate_sync!(playback, playback_pause => pause() -> ());
-
-    delegate_sync!(playback, playback_resume => resume() -> ());
-
-    delegate_sync!(playback, playback_cancel_side_pause_countdown => cancel_side_pause_countdown() -> ());
-
-    delegate_sync!(playback, playback_stop => stop() -> ());
-
-    delegate_sync!(playback, playback_next => next() -> ());
-
-    delegate_sync!(playback, playback_previous => previous() -> ());
-
-    delegate_sync!(playback, playback_seek_by_ratio => seek_by_ratio(ratio: f64) -> ());
-
-    delegate_sync!(playback, playback_set_volume_live => set_volume_live(volume: f32) -> ());
-
-    delegate_sync!(playback, playback_set_muted => set_muted(muted: bool) -> ());
-
-    delegate_sync!(playback, playback_set_local_zone => set_local_zone(zone: bae_playback::LocalZoneRef) -> ());
-
-    delegate_sync!(playback, playback_play_on => play_on(link: bae_playback::renderer::RendererLink, device: bae_playback::renderer::CastReceiver, media_source: bae_playback::renderer::RendererMediaSource) -> ());
-
-    delegate_sync!(playback, playback_play_on_airplay => play_on_airplay(sink: Box<dyn bae_playback::airplay_output::AirPlaySink>, device: bae_playback::renderer::CastReceiver) -> ());
-
-    delegate_sync!(playback, playback_stop_remote => stop_remote() -> ());
-
-    delegate_sync!(playback, playback_preview_play => preview_play(target: bae_track_audio::PreviewTarget) -> ());
-
-    delegate_sync!(playback, playback_preview_stop => preview_stop() -> ());
-
-    delegate_sync!(playback, playback_preview_toggle_pause => preview_toggle_pause() -> ());
-
-    delegate_sync!(playback, playback_preview_set_paused => preview_set_paused(paused: bool) -> ());
-
-    delegate_sync!(playback, playback_preview_seek_by_ratio => preview_seek_by_ratio(ratio: f64) -> ());
-
-    /// Set the volume, sent at this call; the future answers once playback has stored it, or why it has not.
-    pub fn playback_set_volume(
-        &self,
-        volume: f32,
-    ) -> impl std::future::Future<Output = Result<(), bae_playback::SetVolumeError>> + Send + 'static
-    {
-        self.library.playback().set_volume(volume)
-    }
-
-    /// Set how the queue repeats, sent at this call; the future answers once it is set or why it is not.
-    pub fn playback_set_repeat_mode(
-        &self,
-        mode: bae_playback::RepeatMode,
-    ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().set_repeat_mode(mode)
-    }
-
-    /// Shuffle the context lane or put it back in order, sent at this call; the future answers once it is done or why it is not.
-    pub fn playback_set_shuffle(
-        &self,
-        on: bool,
-    ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().set_shuffle(on)
-    }
-
-    /// Add tracks to the end of Up Next. This call sends the command at once;
-    /// the future returns the number of tracks added, or the error that stopped
-    /// them all.
-    pub fn playback_add_to_queue(
-        &self,
-        tracks: bae_records::TrackList,
-    ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().add_to_queue(tracks)
-    }
-
-    /// Add tracks to the front of Up Next. This call sends the command at once;
-    /// the future returns the number of tracks added, or the error that stopped
-    /// them all.
-    pub fn playback_add_next(
-        &self,
-        tracks: bae_records::TrackList,
-    ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().add_next(tracks)
-    }
-
-    /// Add a release's tracks to the end of Up Next. This call sends the
-    /// command at once; the future returns the number of tracks added, or the
-    /// error that stopped them all.
-    pub fn playback_add_release_to_queue(
-        &self,
-        release_id: String,
-    ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().add_release_to_queue(release_id)
-    }
-
-    /// Add a release's tracks to the front of Up Next. This call sends the
-    /// command at once; the future returns the number of tracks added, or the
-    /// error that stopped them all.
-    pub fn playback_add_release_next(
-        &self,
-        release_id: String,
-    ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().add_release_next(release_id)
-    }
-
-    /// Insert tracks into Up Next before the entry at `index`. This call sends
-    /// the command at once; the future returns the number of tracks added, or
-    /// the error that stopped them all.
-    pub fn playback_insert_in_queue(
-        &self,
-        track_ids: Vec<String>,
-        index: usize,
-    ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().insert_in_queue(track_ids, index)
-    }
-
-    /// Remove a queue entry, sent at this call, in order with the playback
-    /// commands sent before and after it; an entry no longer queued is
-    /// already gone, and the future answers `Ok`.
-    pub fn playback_remove_entry(
-        &self,
-        entry_id: bae_playback::QueueEntryId,
-    ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().remove_entry(entry_id)
-    }
-
-    /// Empty Up Next, sent at this call; the future answers once it is empty
-    /// or why it isn't.
-    pub fn playback_clear_up_next(
-        &self,
-    ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().clear_up_next()
-    }
-
-    /// Move a queue entry, sent at this call, in order with the playback
-    /// commands sent before and after it; the future answers whether it
-    /// moved, `false` when the entry is no longer queued in `lane`, or why
-    /// the move failed.
-    pub fn playback_reorder_entry(
-        &self,
-        entry_id: bae_playback::QueueEntryId,
-        lane: bae_playback::QueueLane,
-        position: u64,
-    ) -> impl std::future::Future<Output = Result<bool, bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().reorder_entry(entry_id, lane, position)
-    }
-
-    /// Drop the context lane, sent at this call; the future answers once it
-    /// is dropped or why it isn't.
-    pub fn playback_clear_playing_from(
-        &self,
-    ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().clear_playing_from()
-    }
-
-    /// Skip to a queue entry, sent at this call; the future answers once its
-    /// track is loading; an entry no longer queued is skipped to by no one, and
-    /// the future answers `Ok`.
-    pub fn playback_skip_to_entry(
-        &self,
-        entry_id: bae_playback::QueueEntryId,
-    ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
-    {
-        self.library.playback().skip_to_entry(entry_id)
-    }
-
-    delegate_async!(playback, playback_save_state => save_state() -> ());
-
     // The sync status, what the activity indicator shows and each line of the
     // Activity panel, each its own live query.
     pub fn subscribe_sync_status(
@@ -448,11 +256,9 @@ pub(crate) use picture_tiles::tiled_picture;
 pub use picture_tiles::OutsidePicture;
 pub use picture_tiles::TiledPicture;
 mod history_reads;
-mod playback_reads;
 mod track_lists;
 pub(crate) use track_lists::track_choice;
 pub use track_lists::TrackChoice;
-mod queue_reads;
 #[cfg(desktop)]
 mod selection;
 #[cfg(test)]

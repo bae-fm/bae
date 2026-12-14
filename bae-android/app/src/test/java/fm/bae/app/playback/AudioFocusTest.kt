@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeAudioFocusAnswer
+import uniffi.bae_bridge_playback.BridgeAudioFocusAnswer
 
 /**
  * The gate core asks before every start of playback: Android's answer to a

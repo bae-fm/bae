@@ -1,5 +1,5 @@
-use super::{BridgeCastReceiver, BridgeCountdown, BridgeListedTrack};
-use bae_bridge_shared::BridgePreviewTarget;
+use super::BridgeCastReceiver;
+use bae_bridge_shared::{BridgeCountdown, BridgeListedTrack, BridgePreviewTarget};
 
 /// The prepared track the playback row names, as the apps' playback screens
 /// show it: the playback service's track joined with what the library shows
@@ -59,7 +59,7 @@ impl BridgeSidePausePrompt {
 
 /// The line counting down to the next side, which takes the whole seconds
 /// left, rounded up, as `seconds`.
-pub(crate) fn side_pause_countdown_key(ended: &bae_bridge_shared::BridgeSideHeading) -> String {
+pub fn side_pause_countdown_key(ended: &bae_bridge_shared::BridgeSideHeading) -> String {
     match ended {
         bae_bridge_shared::BridgeSideHeading::Sided { .. } => {
             "core.playback.pause.side_ended.countdown"
@@ -188,16 +188,4 @@ mirror_enum! {
         Playing { target: (BridgePreviewTarget), duration_ms },
         Paused { target: (BridgePreviewTarget), duration_ms },
     },
-}
-
-/// What an add to Up Next or to a playlist names its tracks by: what a drag
-/// carries, or what the album grid's menu acts on.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeTrackChoice {
-    /// Albums picked in the album grid, in no order.
-    Albums { album_ids: Vec<String> },
-    /// Tracks picked in `list`, in no order.
-    Picked { list: bae_bridge_shared::BridgeTrackList, track_ids: Vec<String> },
-    /// One track.
-    Track { track_id: String },
 }

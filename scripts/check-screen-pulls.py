@@ -51,6 +51,7 @@ SHARED_ROOT = "bae-bridge-shared/src"
 ALBUMS_ROOT = "bae-bridge-albums/src"
 EDITING_ROOT = "bae-bridge-editing/src"
 PEOPLE_ROOT = "bae-bridge-people/src"
+PLAYBACK_ROOT = "bae-bridge-playback/src"
 PLAYLISTS_ROOT = "bae-bridge-playlists/src"
 SEARCH_ROOT = "bae-bridge-search/src"
 SETTINGS_ROOT = "bae-bridge-settings/src"
@@ -60,6 +61,7 @@ BRIDGE_ROOTS = (
     SHARED_ROOT,
     EDITING_ROOT,
     PEOPLE_ROOT,
+    PLAYBACK_ROOT,
     PLAYLISTS_ROOT,
     SEARCH_ROOT,
     ALBUMS_ROOT,

@@ -13,8 +13,6 @@ pub type ListViewHandle = view::ListViewHandle<ListRows>;
 /// The rows of a list's window or page, by the list they belong to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ListRows {
-    /// The tracks after the playing one, as the queue shows them.
-    Upcoming(Vec<crate::types::BridgeQueueEntry>),
     /// The albums a library search lists, in title order.
     SearchAlbums(Vec<bae_views::album_detail::AlbumSearchResult>),
     /// History's plays, newest first.

@@ -142,32 +142,27 @@ public final class Playback: Sendable, Observable {
         show: @escaping @MainActor @Sendable (DisplayError) -> Void
     ) {
         self.init(
-            pause: { handle.pause() },
-            resume: { handle.resume() },
-            cancelSidePauseCountdown: { handle.cancelSidePauseCountdown() },
-            nextTrack: { handle.nextTrack() },
-            previousTrack: { handle.previousTrack() },
-            seekByRatio: { handle.seekByRatio(ratio: $0) },
-            setVolume: { try await handle.setVolume(volume: $0) },
-            setVolumeLive: { handle.setVolumeLive(volume: $0) },
-            setMuted: { handle.setMuted(muted: $0) },
+            pause: { handle.playback().pause() },
+            resume: { handle.playback().resume() },
+            cancelSidePauseCountdown: {
+                handle.playback().cancelSidePauseCountdown()
+            },
+            nextTrack: { handle.playback().nextTrack() },
+            previousTrack: { handle.playback().previousTrack() },
+            seekByRatio: { handle.playback().seekByRatio(ratio: $0) },
+            setVolume: { try await handle.playback().setVolume(volume: $0) },
+            setVolumeLive: { handle.playback().setVolumeLive(volume: $0) },
+            setMuted: { handle.playback().setMuted(muted: $0) },
             setRepeatMode: { mode in
                 answerCommand(show) {
-                    try await handle.setRepeatMode(mode: mode)
+                    try await handle.playback().setRepeatMode(mode: mode)
                 }
             },
-            playRelease: { releaseId, startTrackId, shuffle in
-                Self.answer(show) {
-                    try await handle.playRelease(
-                        releaseId: releaseId,
-                        startTrackId: startTrackId,
-                        shuffle: shuffle
-                    )
-                }
-            },
+            playRelease: Self.playRelease(handle, show),
             playReleases: { releaseIds in
                 Self.answer(show) {
-                    try await handle.playReleases(releaseIds: releaseIds)
+                    try await handle.playback()
+                        .playReleases(releaseIds: releaseIds)
                 }
             },
             playPickedTracks: Self.playPickedTracks(handle, show),
@@ -182,7 +177,9 @@ public final class Playback: Sendable, Observable {
                 }
             },
             playLibraryShuffled: {
-                Self.answer(show) { try await handle.playLibraryShuffled() }
+                Self.answer(show) {
+                    try await handle.playback().playLibraryShuffled()
+                }
             },
             setPauseBetweenSides: {
                 try await handle.settings().setPauseBetweenSides(enabled: $0)
@@ -196,8 +193,27 @@ public final class Playback: Sendable, Observable {
             setShowRemainingTime: {
                 try await handle.settings().setShowRemainingTime(enabled: $0)
             },
-            dismissFailure: { try await handle.dismissPlaybackFailure() }
+            dismissFailure: {
+                try await handle.playback().dismissPlaybackFailure()
+            }
         )
+    }
+
+    /// Play a release through `handle`, showing what the play did to `show`.
+    private static func playRelease(
+        _ handle: any AppHandleProtocol,
+        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void
+    ) -> @Sendable (String, String?, Bool) -> Void {
+        { releaseId, startTrackId, shuffle in
+            answer(show) {
+                try await handle.playback()
+                    .playRelease(
+                        releaseId: releaseId,
+                        startTrackId: startTrackId,
+                        shuffle: shuffle
+                    )
+            }
+        }
     }
 
     /// Play the tracks picked in a list through `handle`, showing what the
@@ -208,10 +224,11 @@ public final class Playback: Sendable, Observable {
     ) -> PickedTracksCommand {
         { list, trackIds in
             answer(show) {
-                try await handle.playPickedTracks(
-                    list: list,
-                    trackIds: trackIds
-                )
+                try await handle.playback()
+                    .playPickedTracks(
+                        list: list,
+                        trackIds: trackIds
+                    )
             }
         }
     }

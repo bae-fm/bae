@@ -20,12 +20,12 @@ coven::read!(
     PlaybackValues { volume: f32, is_muted: bool }
     record Option<BridgePlaybackValues> {
         state: crate::types::BridgePlaybackValueState =
-            crate::reads::playback::state(playing, shown)?,
+            crate::reads::state(playing, shown)?,
         volume,
         is_muted,
-        remote: crate::types::BridgeRemotePlayback = crate::reads::playback::remote(remote)?,
+        remote: crate::types::BridgeRemotePlayback = crate::reads::remote(remote)?,
         failure: Option<crate::types::BridgePlaybackErrorReason> =
-            crate::reads::playback::failure(failure)?,
+            crate::reads::failure(failure)?,
     },
     r#"
     SELECT playing.*, shown.*, level.volume, level.is_muted, remote.*, failure.*
@@ -54,7 +54,7 @@ coven::read!(
     FROM @bae_playback::tables::now::PlaybackTransport AS playing
     LEFT JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS shown
            ON shown.listed_track_id = playing.track_id
-    LEFT JOIN @crate::reads::playback::ShownPreview AS preview ON 1
+    LEFT JOIN @crate::reads::ShownPreview AS preview ON 1
 "#
 );
 
@@ -62,7 +62,7 @@ coven::read!(
     Preview,
     r#"
     SELECT preview.*
-    FROM @crate::reads::playback::ShownPreview AS preview
+    FROM @crate::reads::ShownPreview AS preview
 "#
 );
 
@@ -147,5 +147,4 @@ pub(crate) fn subscribe_preview(store: &Store) -> coven::LiveQuery<BridgePreview
 }
 
 #[cfg(test)]
-#[path = "tests.rs"]
 mod tests;

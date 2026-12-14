@@ -6,9 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
 import fm.bae.app.playback.QueueContext
-import uniffi.bae_bridge.BridgePlaybackSourceKind
-import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueLane
+import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
+import uniffi.bae_bridge_playback.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueLane
 
 private val logger = BaeLogger("bae.QueueOrder")
 

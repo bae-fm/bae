@@ -14,8 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePlaybackPauseReason
-import uniffi.bae_bridge.BridgePlaybackValueState
+import uniffi.bae_bridge_playback.BridgePlaybackPauseReason
+import uniffi.bae_bridge_playback.BridgePlaybackValueState
 
 /**
  * The single-tap transport controls and the volume/mute intake. [BaeCorePlayer]
@@ -28,34 +28,34 @@ import uniffi.bae_bridge.BridgePlaybackValueState
 class PlaybackControlsTest {
     @Test
     fun togglePlayPausePausesWhilePlaying() {
-        val (player, handle) = player()
+        val (player, playback) = player()
         player.applyPlaybackState(playingEvent())
         shadowOf(Looper.getMainLooper()).idle()
 
         player.togglePlayPause()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, handle.pauseCount)
-        assertEquals(0, handle.resumeCount)
+        assertEquals(1, playback.pauseCount)
+        assertEquals(0, playback.resumeCount)
     }
 
     @Test
     fun togglePlayPauseResumesWhilePaused() {
-        val (player, handle) = player()
+        val (player, playback) = player()
         player.applyPlaybackState(pausedEvent())
         shadowOf(Looper.getMainLooper()).idle()
 
         player.togglePlayPause()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, handle.resumeCount)
-        assertEquals(0, handle.pauseCount)
+        assertEquals(1, playback.resumeCount)
+        assertEquals(0, playback.pauseCount)
     }
 
     /** A load shows pause, and a press lands it paused rather than asking core to resume. */
     @Test
     fun togglePlayPausePausesALoad() {
-        val (player, handle) = player()
+        val (player, playback) = player()
         player.applyPlaybackState(loadingState(nowPlayingTrack(trackId = "next")))
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -63,8 +63,8 @@ class PlaybackControlsTest {
         player.togglePlayPause()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, handle.pauseCount)
-        assertEquals(0, handle.resumeCount)
+        assertEquals(1, playback.pauseCount)
+        assertEquals(0, playback.resumeCount)
     }
 
     /**
@@ -88,14 +88,14 @@ class PlaybackControlsTest {
 
     @Test
     fun stopForwardsToCore() {
-        val (player, handle) = player()
+        val (player, playback) = player()
         player.applyPlaybackState(playingEvent())
         shadowOf(Looper.getMainLooper()).idle()
 
         (player as Player).stop()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, handle.stopCount)
+        assertEquals(1, playback.stopCount)
     }
 
     @Test
@@ -139,12 +139,12 @@ class PlaybackControlsTest {
             reason = BridgePlaybackPauseReason.Manual,
         )
 
-    private fun player(): Pair<BaeCorePlayer, ControlRecordingHandle> {
-        val handle = ControlRecordingHandle()
+    private fun player(): Pair<BaeCorePlayer, ControlRecordingPlayback> {
+        val playback = ControlRecordingPlayback()
         val player =
             BaeCorePlayer(
                 applicationLooper = Looper.getMainLooper(),
-                appHandle = handle,
+                appHandle = FakeAppHandle(playback = playback),
                 system =
                     PlaybackSystem(
                         RuntimeEnvironment.getApplication(),
@@ -159,11 +159,11 @@ class PlaybackControlsTest {
                 creditLineText = ::plainCreditText,
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             )
-        return player to handle
+        return player to playback
     }
 
-    /** The fake handle, also counting stops ([FakeAppHandle] counts pauses and resumes). */
-    private class ControlRecordingHandle : FakeAppHandle() {
+    /** The fake player, also counting stops ([FakePlayback] counts pauses and resumes). */
+    private class ControlRecordingPlayback : FakePlayback() {
         var stopCount = 0
 
         override fun stop() {

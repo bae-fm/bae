@@ -8,6 +8,15 @@
 
 use super::*;
 use bae_bridge_albums::{bridge_release_playability_line, BridgeReleasePlayability};
+#[cfg(feature = "cast")]
+use bae_bridge_playback::{
+    bridge_airplay_code_field_key, bridge_airplay_code_message_key, BridgeAirPlayCode,
+    BridgeAirPlayCodeAsked, BridgeAirPlayCodeRefused, BridgeAirPlayCodeRequest,
+};
+use bae_bridge_playback::{
+    bridge_playback_error_reason_line, side_pause_countdown_key, BridgeAudioOutputProblem,
+    BridgeCastReceiver, BridgePlaybackErrorReason, BridgeRendererKind,
+};
 use bae_bridge_settings::{bridge_provider_sign_out_key, BridgeProviderSignOut};
 use bae_types::credit_role::part::{Instrument, Voice};
 use bae_types::credit_role::{CreditRoleKind, QualifierKind};

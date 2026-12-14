@@ -31,9 +31,9 @@ import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeBrowsingFor
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeListedCastReceiver
+import uniffi.bae_bridge_playback.BridgeBrowsingFor
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeListedCastReceiver
 
 /** The now-playing bar's Play on control, absent when Play on other devices is turned off. */
 @Composable

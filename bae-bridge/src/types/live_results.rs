@@ -4,9 +4,6 @@ use crate::lists::ListCount;
 /// own, because the bridge exports no generics.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeList {
-    /// The context's tracks after the playing one, in the context lane's
-    /// position order, or in its shuffled order when `shuffled` is true.
-    Upcoming { shuffled: bool },
     /// History's plays, newest first: everyone's, or the plays of the person
     /// whose member id `member` names.
     History { member: Option<String> },
@@ -46,9 +43,6 @@ impl From<ListCount> for BridgeListCount {
 /// The rows of a window or a page, by the list they belong to.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeListRows {
-    Upcoming {
-        rows: Vec<crate::types::BridgeQueueEntry>,
-    },
     SearchAlbums {
         rows: Vec<crate::types::BridgeAlbumSearchResult>,
     },

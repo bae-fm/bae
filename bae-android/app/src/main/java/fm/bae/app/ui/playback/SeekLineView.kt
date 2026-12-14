@@ -17,7 +17,7 @@ import fm.bae.app.ui.components.setPartColor
 import fm.bae.app.ui.work.countsViewLayout
 import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
-import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge_playback.BridgeTrackSpan
 import kotlin.math.roundToInt
 
 /** The least the played part of a bar's line shows, so a start still shows where it is. */

@@ -1,7 +1,7 @@
 package fm.bae.app
 
-import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 

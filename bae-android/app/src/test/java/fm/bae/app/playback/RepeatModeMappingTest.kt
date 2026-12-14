@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeRepeatMode
 
 /**
  * The repeat-mode mapping in both directions. Core reports its mode as a
@@ -48,7 +48,7 @@ class RepeatModeMappingTest {
 
     @Test
     fun userMedia3ModeMapsBackToCoreMode() {
-        val (player, handle) = playerWithRecorder()
+        val (player, playback) = playerWithRecorder()
 
         val cases =
             listOf(
@@ -57,19 +57,19 @@ class RepeatModeMappingTest {
                 Player.REPEAT_MODE_ALL to BridgeRepeatMode.CONTEXT,
             )
         for ((media3Mode, coreMode) in cases) {
-            handle.repeatModes.clear()
+            playback.repeatModes.clear()
             (player as Player).repeatMode = media3Mode
             shadowOf(Looper.getMainLooper()).idle()
 
-            assertEquals(coreMode, handle.repeatModes.single())
+            assertEquals(coreMode, playback.repeatModes.single())
         }
     }
 
     private fun player(): BaeCorePlayer = player(FakeAppHandle())
 
-    private fun playerWithRecorder(): Pair<BaeCorePlayer, RepeatModeRecordingHandle> {
-        val handle = RepeatModeRecordingHandle()
-        return player(handle) to handle
+    private fun playerWithRecorder(): Pair<BaeCorePlayer, RepeatModeRecordingPlayback> {
+        val playback = RepeatModeRecordingPlayback()
+        return player(FakeAppHandle(playback = playback)) to playback
     }
 
     private fun player(handle: OpenLibraryHandle): BaeCorePlayer =
@@ -91,7 +91,7 @@ class RepeatModeMappingTest {
             creditLineText = ::plainCreditText,
         )
 
-    private class RepeatModeRecordingHandle : FakeAppHandle() {
+    private class RepeatModeRecordingPlayback : FakePlayback() {
         val repeatModes = mutableListOf<BridgeRepeatMode>()
 
         override suspend fun setRepeatMode(mode: BridgeRepeatMode) {

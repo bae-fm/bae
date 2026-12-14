@@ -157,6 +157,7 @@ INSTALLED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_macos.swift"
 INSTALLED_SHARED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_shared_macos.swift"
 INSTALLED_EDITING_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_editing_macos.swift"
 INSTALLED_PEOPLE_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_people_macos.swift"
+INSTALLED_PLAYBACK_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playback_macos.swift"
 INSTALLED_PLAYLISTS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playlists_macos.swift"
 INSTALLED_ALBUMS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_albums_macos.swift"
 INSTALLED_TRANSFERS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_transfers_macos.swift"
@@ -173,6 +174,7 @@ UNIFFI_CONFIG="bae-bridge/uniffi.toml"
 SHARED_UNIFFI_CONFIG="bae-bridge-shared/uniffi.toml"
 EDITING_UNIFFI_CONFIG="bae-bridge-editing/uniffi.toml"
 PEOPLE_UNIFFI_CONFIG="bae-bridge-people/uniffi.toml"
+PLAYBACK_UNIFFI_CONFIG="bae-bridge-playback/uniffi.toml"
 PLAYLISTS_UNIFFI_CONFIG="bae-bridge-playlists/uniffi.toml"
 ALBUMS_UNIFFI_CONFIG="bae-bridge-albums/uniffi.toml"
 TRANSFERS_UNIFFI_CONFIG="bae-bridge-transfers/uniffi.toml"
@@ -199,6 +201,7 @@ else
        [[ "$SHARED_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$EDITING_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$PEOPLE_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
+       [[ "$PLAYBACK_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$PLAYLISTS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$ALBUMS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$TRANSFERS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
@@ -214,6 +217,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_shared.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_editing.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_people.swift" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playback.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlists.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_albums.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfers.swift" ]] ||
@@ -223,6 +227,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_sharedFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_editingFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_peopleFFI.h" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playbackFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlistsFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_albumsFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfersFFI.h" ]] ||
@@ -233,6 +238,7 @@ else
        [[ ! -f "$INSTALLED_SHARED_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_EDITING_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_PEOPLE_BINDINGS" ]] ||
+       [[ ! -f "$INSTALLED_PLAYBACK_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_PLAYLISTS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_ALBUMS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_TRANSFERS_BINDINGS" ]] ||
@@ -270,6 +276,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     cp "$GENERATED_BINDINGS/bae_bridgeFFI.h" "$GENERATED_BINDINGS/bae_bridge_sharedFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_editingFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_peopleFFI.h" "$GENERATED_BINDINGS/bae_bridge_playlistsFFI.h" \
+        "$GENERATED_BINDINGS/bae_bridge_playbackFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_searchFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_albumsFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_settingsFFI.h" \

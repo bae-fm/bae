@@ -118,8 +118,10 @@ fun rememberTrackActions(
     creditsFor?.let { TrackCreditsSheet(session, it, creditsOpens, onDismiss = { creditsFor = null }) }
     return remember(session, adding, opens) {
         TrackActions(
-            onPlayNext = { session.runTrackQueueCommand(it, "addNext", session.appHandle::addNext) },
-            onAddToQueue = { session.runTrackQueueCommand(it, "addToQueue", session.appHandle::addToQueue) },
+            onPlayNext = { session.runTrackQueueCommand(it, "addNext", session.appHandle.playbackArea::addNext) },
+            onAddToQueue = {
+                session.runTrackQueueCommand(it, "addToQueue", session.appHandle.playbackArea::addToQueue)
+            },
             addToPlaylist = { if (adding.offered) adding::ask else null },
             onCredits = { creditsFor = it },
             onOpenAlbum = {
@@ -128,7 +130,7 @@ fun rememberTrackActions(
             },
             onPlayRelease = { releaseId, trackId ->
                 session.messages.play("playRelease $releaseId track $trackId") {
-                    session.appHandle.playRelease(releaseId, trackId, false)
+                    session.appHandle.playbackArea.playRelease(releaseId, trackId, false)
                 }
             },
         )

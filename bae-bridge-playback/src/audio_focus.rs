@@ -23,13 +23,13 @@ pub trait BridgeAudioFocus: Send + Sync {
 /// Core's view of the platform's [`BridgeAudioFocus`]. A throw from the
 /// platform is reported; a request it threw on is refused, so playback stays
 /// paused.
-pub(crate) struct PlatformAudioFocus {
+pub struct PlatformAudioFocus {
     focus: Box<dyn BridgeAudioFocus>,
     diagnostics: bae_diagnostics::Diagnostics,
 }
 
 impl PlatformAudioFocus {
-    pub(crate) fn new(
+    pub fn new(
         focus: Box<dyn BridgeAudioFocus>,
         diagnostics: bae_diagnostics::Diagnostics,
     ) -> Self {

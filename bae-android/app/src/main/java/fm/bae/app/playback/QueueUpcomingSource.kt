@@ -11,9 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import uniffi.bae_bridge.BridgeList
-import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.QueueUpcoming")
@@ -25,12 +23,6 @@ class QueueUpcomingSource(
 ) {
     constructor(handle: OpenLibraryHandle) : this(reads = { shuffled -> Library(handle).upcomingList(shuffled) })
 }
-
-/** The context's tracks after the playing one, in the order the lane reads in. */
-private fun Library.upcomingList(shuffled: Boolean): ListReads<BridgeQueueEntry> =
-    listReads(BridgeList.Upcoming(shuffled)) { rows ->
-        (rows as? BridgeListRows.Upcoming)?.rows ?: error("the upcoming list delivered rows of another list")
-    }
 
 /**
  * The context's tracks after the playing one, read as an [OpenList] in the order the lane reads in: one view whose

@@ -11,9 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeRemotePlayback
-import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeRemotePlayback
+import uniffi.bae_bridge_playback.BridgeRendererKind
 
 /**
  * The cast button and the picker's active row read the casting device off the

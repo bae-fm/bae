@@ -4,10 +4,10 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge.BridgeUndoneStorageSetup
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome

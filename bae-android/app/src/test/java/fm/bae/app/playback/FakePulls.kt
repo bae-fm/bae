@@ -1,17 +1,8 @@
 package fm.bae.app.playback
 
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeMediaControlPlayback
-import uniffi.bae_bridge.BridgePreviewState
-import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueStatus
-import uniffi.bae_bridge.MediaControlSubscription
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.PreviewSubscription
-import uniffi.bae_bridge.QueueStatusSubscription
-import uniffi.bae_bridge.SessionUpNextSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
-import uniffi.bae_bridge.UpNextSubscription
 import uniffi.bae_bridge.UploadsPausedSubscription
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
 import uniffi.bae_bridge_people.BridgeMergePreview
@@ -30,6 +21,15 @@ import uniffi.bae_bridge_people.PersonShownTextSubscription
 import uniffi.bae_bridge_people.PersonSourceMenusSubscription
 import uniffi.bae_bridge_people.PersonSourcePicturesSubscription
 import uniffi.bae_bridge_people.SourcePictureKeptSubscription
+import uniffi.bae_bridge_playback.BridgeMediaControlPlayback
+import uniffi.bae_bridge_playback.BridgePreviewState
+import uniffi.bae_bridge_playback.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueStatus
+import uniffi.bae_bridge_playback.MediaControlSubscription
+import uniffi.bae_bridge_playback.PreviewSubscription
+import uniffi.bae_bridge_playback.QueueStatusSubscription
+import uniffi.bae_bridge_playback.SessionUpNextSubscription
+import uniffi.bae_bridge_playback.UpNextSubscription
 import uniffi.bae_bridge_settings.AddDeviceStatusSubscription
 import uniffi.bae_bridge_settings.BridgeAddDeviceStatus
 import uniffi.bae_bridge_settings.BridgeInvite
@@ -45,6 +45,7 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.DownloadCountsSubscription
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
+import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
@@ -233,7 +234,7 @@ internal class FakeAddDeviceStatusSubscription : AddDeviceStatusSubscription(Set
 }
 
 /** A queue status nothing delivers: each pull waits until cancelled. */
-internal class FakeQueueStatusSubscription : QueueStatusSubscription(NoHandle) {
+internal class FakeQueueStatusSubscription : QueueStatusSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<BridgeQueueStatus>()
 
     override suspend fun next(): BridgeQueueStatus = pulls.next()
@@ -244,7 +245,7 @@ internal class FakeQueueStatusSubscription : QueueStatusSubscription(NoHandle) {
 }
 
 /** What the media controls show, which nothing delivers: each pull waits until cancelled. */
-internal class FakeMediaControlSubscription : MediaControlSubscription(NoHandle) {
+internal class FakeMediaControlSubscription : MediaControlSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<BridgeMediaControlPlayback>()
 
     override suspend fun next(): BridgeMediaControlPlayback = pulls.next()
@@ -255,7 +256,7 @@ internal class FakeMediaControlSubscription : MediaControlSubscription(NoHandle)
 }
 
 /** What the preview player holds, which nothing delivers: each pull waits until cancelled. */
-internal class FakePreviewSubscription : PreviewSubscription(NoHandle) {
+internal class FakePreviewSubscription : PreviewSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<BridgePreviewState>()
 
     override suspend fun next(): BridgePreviewState = pulls.next()
@@ -266,7 +267,7 @@ internal class FakePreviewSubscription : PreviewSubscription(NoHandle) {
 }
 
 /** An Up Next list nothing delivers: each pull waits until cancelled. */
-internal class FakeUpNextSubscription : UpNextSubscription(NoHandle) {
+internal class FakeUpNextSubscription : UpNextSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<List<BridgeQueueEntry>>()
 
     override suspend fun next(): List<BridgeQueueEntry> = pulls.next()
@@ -277,7 +278,7 @@ internal class FakeUpNextSubscription : UpNextSubscription(NoHandle) {
 }
 
 /** A session up-next list nothing delivers: each pull waits until cancelled. */
-internal class FakeSessionUpNextSubscription : SessionUpNextSubscription(NoHandle) {
+internal class FakeSessionUpNextSubscription : SessionUpNextSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<List<BridgeQueueEntry>>()
 
     override suspend fun next(): List<BridgeQueueEntry> = pulls.next()

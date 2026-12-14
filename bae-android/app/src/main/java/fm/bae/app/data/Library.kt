@@ -36,6 +36,7 @@ import uniffi.bae_bridge_people.BridgePersonSourceMenus
 import uniffi.bae_bridge_people.BridgePersonSourcePictures
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
+import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playlists.BridgePlaylistCard
 import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
 import uniffi.bae_bridge_playlists.BridgePlaylistHead
@@ -126,6 +127,27 @@ class Library(
                     null
                 },
             rows = ::albumRows,
+        )
+
+    /**
+     * The context's tracks after the playing one, in the context lane's own order, or shuffled when [shuffled]: their
+     * view and count, each a live read.
+     */
+    fun upcomingList(shuffled: Boolean): ListReads<BridgeQueueEntry> =
+        ListReads(
+            view =
+                listView(
+                    subscribe = { first, last -> handle.playbackArea.subscribeUpcomingView(shuffled, first, last) },
+                    viewPulls = { pulled(it::next, it::cancel) },
+                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    start = { it.start },
+                    rows = { it.rows },
+                ),
+            count = {
+                handle.playbackArea.subscribeUpcomingCount(shuffled).let {
+                    pulled(it::next, it::cancel).map { count -> LibraryListCount.Upcoming(count) }
+                }
+            },
         )
 
     /** The reads of [list], taking its rows out of the variant of [BridgeListRows] they come in. */

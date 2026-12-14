@@ -41,6 +41,10 @@ RUST_TARGETS = {
         "bae-bridge-people/build.rs": False,
         "bae-bridge-people/src/lib.rs": False,
     },
+    "bae-bridge-playback": {
+        "bae-bridge-playback/build.rs": False,
+        "bae-bridge-playback/src/lib.rs": False,
+    },
     "bae-bridge-playlists": {
         "bae-bridge-playlists/build.rs": False,
         "bae-bridge-playlists/src/lib.rs": False,

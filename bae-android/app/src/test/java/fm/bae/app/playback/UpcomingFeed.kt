@@ -7,9 +7,7 @@ import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.data.ListViewRead
 import fm.bae.screensubscription.PulledSubscription
 import kotlinx.coroutines.channels.Channel
-import uniffi.bae_bridge.BridgeListCount
-import uniffi.bae_bridge.BridgeListCountExtra
-import uniffi.bae_bridge.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
@@ -30,7 +28,7 @@ internal class UpcomingFeed {
 
     private var rows = emptyList<BridgeQueueEntry>()
     private val views = mutableListOf<FeedView>()
-    private val counts = mutableListOf<Channel<BridgeListCount>>()
+    private val counts = mutableListOf<Channel<ULong>>()
     private val held = mutableListOf<() -> Unit>()
     private var failure: BridgeException? = null
 
@@ -65,8 +63,8 @@ internal class UpcomingFeed {
 
     private fun sendCounts() = counts.forEach(::sendCount)
 
-    private fun sendCount(feed: Channel<BridgeListCount>) {
-        feed.trySend(BridgeListCount(rows.size.toULong(), rows.size.toULong(), BridgeListCountExtra.None))
+    private fun sendCount(feed: Channel<ULong>) {
+        feed.trySend(rows.size.toULong())
     }
 
     /** Run [answer] now, or once [answerHeld] runs while [holdNewReads] holds new reads. */
@@ -80,14 +78,14 @@ internal class UpcomingFeed {
                 FeedView(first..last).also { views.add(it) }
             },
             count = {
-                val feed = Channel<BridgeListCount>(Channel.UNLIMITED)
+                val feed = Channel<ULong>(Channel.UNLIMITED)
                 counts.add(feed)
                 answerOrHold { sendCount(feed) }
                 object : PulledSubscription<LibraryListCount> {
                     override suspend fun next(): LibraryListCount {
                         val value = feed.receive()
                         failure?.let { throw it }
-                        return LibraryListCount.Library(value)
+                        return LibraryListCount.Upcoming(value)
                     }
 
                     override suspend fun cancel() {}

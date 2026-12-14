@@ -917,6 +917,7 @@ dependencies = [
  "bae-bridge-albums",
  "bae-bridge-editing",
  "bae-bridge-people",
+ "bae-bridge-playback",
  "bae-bridge-playlists",
  "bae-bridge-search",
  "bae-bridge-settings",
@@ -946,7 +947,6 @@ dependencies = [
  "coven",
  "keyring-core",
  "libsqlite3-sys",
- "rusqlite",
  "serde_json",
  "thiserror 2.0.21",
  "time",
@@ -1027,6 +1027,34 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "tokio",
+ "uniffi",
+]
+
+[[package]]
+name = "bae-bridge-playback"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bae-app-base",
+ "bae-app-dir",
+ "bae-bridge-shared",
+ "bae-catalogs",
+ "bae-desktop-cfg",
+ "bae-diagnostics",
+ "bae-fragments-build",
+ "bae-members",
+ "bae-mirror",
+ "bae-playback",
+ "bae-records",
+ "bae-store",
+ "bae-track-audio",
+ "bae-types",
+ "bae-util",
+ "coven",
+ "rusqlite",
+ "time",
+ "tokio",
+ "tracing",
  "uniffi",
 ]
 

@@ -10,7 +10,7 @@ import fm.bae.app.BaeLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.AppHandleInterface
+import uniffi.bae_bridge_playback.BridgePlaybackInterface
 
 private val systemHooksLogger = BaeLogger("bae.PlaybackSystemHooks")
 
@@ -40,7 +40,7 @@ class PlaybackSystem(
  */
 class PlaybackSystemHooks(
     private val system: PlaybackSystem,
-    private val appHandle: AppHandleInterface,
+    private val playback: BridgePlaybackInterface,
     private val scope: CoroutineScope,
     private val isPlaying: () -> Boolean,
     private val hasCurrentTrack: () -> Boolean,
@@ -66,7 +66,7 @@ class PlaybackSystemHooks(
                 intent: Intent?,
             ) {
                 if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                    appHandle.pause()
+                    playback.pause()
                 }
             }
         }
@@ -86,7 +86,7 @@ class PlaybackSystemHooks(
      * Idempotent. Called from [BaeCorePlayer.handleRelease] when Media3 releases
      * the player, and directly from session teardown BEFORE the bridge handle is
      * closed: focus changes and the noisy receiver call
-     * `appHandle.pause()/resume()` spontaneously (no user action), so they must
+     * `playback.pause()/resume()` spontaneously (no user action), so they must
      * stop touching the handle before it closes, or a stray system callback
      * would hit a closed handle.
      */
@@ -120,20 +120,20 @@ class PlaybackSystemHooks(
         when (focusChange) {
             AudioManager.AUDIOFOCUS_LOSS -> {
                 resumeOnFocusGain = false
-                appHandle.pause()
+                playback.pause()
             }
 
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
             -> {
                 resumeOnFocusGain = isPlaying()
-                appHandle.pause()
+                playback.pause()
             }
 
             AudioManager.AUDIOFOCUS_GAIN -> {
                 if (resumeOnFocusGain) {
                     resumeOnFocusGain = false
-                    appHandle.resume()
+                    playback.resume()
                 }
             }
         }

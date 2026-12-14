@@ -28,8 +28,6 @@ import fm.bae.app.ui.library.PersonSectionShown
 import fm.bae.app.ui.library.openLinkParts
 import fm.bae.app.ui.library.personMergeParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge_people.BridgeArtistSearchResult
 import uniffi.bae_bridge_people.BridgeKeptName
 import uniffi.bae_bridge_people.BridgeMergeCandidate
@@ -47,6 +45,8 @@ import uniffi.bae_bridge_people.BridgePersonShownText
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgePersonWork
 import uniffi.bae_bridge_people.BridgeWebLink
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeTrackSpan
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeCreditRole
 import uniffi.bae_bridge_shared.BridgeDurationClock

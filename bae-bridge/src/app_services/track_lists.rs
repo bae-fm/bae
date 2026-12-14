@@ -1,11 +1,8 @@
-//! The tracks an add to Up Next or to a playlist names, and playing or
-//! queueing the tracks a person picked in a list.
+//! The tracks an add to Up Next or to a playlist names.
 
 use super::*;
 use crate::types::BridgeTrackChoice;
-use bae_bridge_shared::track_lists::{
-    picked_tracks, picked_tracks_in_order, PickList, PickedTracksError,
-};
+use bae_bridge_shared::track_lists::{picked_tracks_in_order, PickList};
 use bae_bridge_shared::BridgeError;
 
 /// What an add to Up Next or to a playlist names its tracks by.
@@ -71,46 +68,6 @@ impl AppServices {
                 bae_app_base::LibraryError::TrackMapping(format!("no track has the ID {id}"))
             },
         )
-    }
-
-    /// Play the tracks picked in `list` from the first the library holds.
-    pub async fn play_picked_tracks(
-        &self,
-        list: PickList,
-        track_ids: Vec<String>,
-    ) -> Result<bae_playback::PlayOutcome, PickedTracksError<bae_playback::PlayError>> {
-        let tracks = picked_tracks(&self.library, list, track_ids)
-            .await
-            .map_err(PickedTracksError::Order)?;
-        self.playback_play_tracks(tracks, bae_playback::tables::TracksStart::Index(0))
-            .await
-            .map_err(PickedTracksError::Action)
-    }
-
-    /// Add the tracks picked in `list` to the end of Up Next, and return how
-    /// many it added.
-    pub async fn add_picked_to_queue(
-        &self,
-        list: PickList,
-        track_ids: Vec<String>,
-    ) -> Result<usize, PickedTracksError<bae_playback::QueueEditError>> {
-        let tracks = picked_tracks(&self.library, list, track_ids)
-            .await
-            .map_err(PickedTracksError::Order)?;
-        self.playback_add_to_queue(tracks).await.map_err(PickedTracksError::Action)
-    }
-
-    /// Add the tracks picked in `list` to the front of Up Next, and return how
-    /// many it added.
-    pub async fn add_picked_next(
-        &self,
-        list: PickList,
-        track_ids: Vec<String>,
-    ) -> Result<usize, PickedTracksError<bae_playback::QueueEditError>> {
-        let tracks = picked_tracks(&self.library, list, track_ids)
-            .await
-            .map_err(PickedTracksError::Order)?;
-        self.playback_add_next(tracks).await.map_err(PickedTracksError::Action)
     }
 }
 

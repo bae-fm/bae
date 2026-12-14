@@ -17,6 +17,8 @@ import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.FastValueStream
+import uniffi.bae_bridge_playback.BridgePlaybackInterface
+import uniffi.bae_bridge_playback.TrackBufferedStream
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenProgress
@@ -47,6 +49,8 @@ internal class FastPulls(
 )
 
 internal fun FastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
+
+internal fun TrackBufferedStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
 internal fun TransfersFastValueStream.pulls() = FastPulls({ next().map { it.key to it.value } }, ::cancel)
 
@@ -155,8 +159,7 @@ class LatestStream<V : Any> private constructor(
          * The parts of the playing track whose bytes this device holds, by track id; a shot's
          * holds [values] and nothing feeds it.
          */
-        fun trackBuffered(values: Map<String, BridgeTrackBuffered>? = null) =
-            LatestStream(values) { (it as? BridgeFastValue.TrackBuffered)?.buffered }
+        fun trackBuffered(values: Map<String, BridgeTrackBuffered>? = null) = LatestStream(values) { it as? BridgeTrackBuffered }
 
         /**
          * The counted step a restore, join or reset runs, opening or loading, while it runs one; a shot's holds
@@ -264,10 +267,10 @@ fun LatestStream<Double>.feed(
 /** Fill from core. */
 @JvmName("feedTrackBuffered")
 fun LatestStream<BridgeTrackBuffered>.feed(
-    appHandle: AppHandleInterface,
+    playback: BridgePlaybackInterface,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug) { appHandle.feedTrackBuffered().pulls() }
+): LatestFeed = fed(scope, reportBug) { playback.feedTrackBuffered().pulls() }
 
 /** A fed stream's feed, which stops when cancelled; the stream then holds nothing. */
 class LatestFeed internal constructor(

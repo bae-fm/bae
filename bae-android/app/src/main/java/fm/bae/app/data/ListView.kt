@@ -55,6 +55,11 @@ sealed interface LibraryListCount {
     ) : LibraryListCount {
         override val rows get() = count.rows
     }
+
+    /** The upcoming tracks' count, each row one track. */
+    data class Upcoming(
+        override val rows: ULong,
+    ) : LibraryListCount
 }
 
 /** The reads of one list, the same for every list: its view, opened with the rows on screen, and its count. */

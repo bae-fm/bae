@@ -6,7 +6,7 @@ import fm.bae.app.ui.playback.AndroidNowPlayingBar
 import fm.bae.app.ui.playback.CastBarButton
 import fm.bae.app.ui.playback.NowPlayingBarControls
 import org.junit.Test
-import uniffi.bae_bridge.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeRepeatMode
 
 /** The component shots of `AndroidNowPlayingBar`, one for each row of its preview. */
 class AndroidNowPlayingBarShots : BaeBoardShot() {

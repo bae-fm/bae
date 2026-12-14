@@ -25,19 +25,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeLoadingTrack
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeNowPlayingTrack
-import uniffi.bae_bridge.BridgePlaybackPauseReason
-import uniffi.bae_bridge.BridgePlaybackSourceKind
-import uniffi.bae_bridge.BridgePlaybackTimeline
-import uniffi.bae_bridge.BridgePlaybackValueState
-import uniffi.bae_bridge.BridgePlaybackValues
-import uniffi.bae_bridge.BridgePlayingTrack
-import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueStatus
-import uniffi.bae_bridge.BridgeRepeatMode
-import uniffi.bae_bridge.BridgeTrackBuffered
+import uniffi.bae_bridge_playback.BridgeLoadingTrack
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeNowPlayingTrack
+import uniffi.bae_bridge_playback.BridgePlaybackPauseReason
+import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
+import uniffi.bae_bridge_playback.BridgePlaybackTimeline
+import uniffi.bae_bridge_playback.BridgePlaybackValueState
+import uniffi.bae_bridge_playback.BridgePlaybackValues
+import uniffi.bae_bridge_playback.BridgePlayingTrack
+import uniffi.bae_bridge_playback.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueStatus
+import uniffi.bae_bridge_playback.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeTrackBuffered
 import uniffi.bae_bridge_shared.BridgeCreditLine
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -66,7 +66,7 @@ class BaeCorePlayer(
     val systemHooks =
         PlaybackSystemHooks(
             system = system,
-            appHandle = appHandle,
+            playback = appHandle.playbackArea,
             scope = scope,
             isPlaying = { _isPlaying.value },
             hasCurrentTrack = { currentMeta != null },
@@ -628,17 +628,17 @@ class BaeCorePlayer(
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playWhenReady) {
-            appHandle.resume()
+            appHandle.playbackArea.resume()
         } else {
             // A user pause must not be undone when audio focus comes back.
             systemHooks.disarmResumeOnFocusGain()
-            appHandle.pause()
+            appHandle.playbackArea.pause()
         }
         return Futures.immediateVoidFuture()
     }
 
     override fun handleStop(): ListenableFuture<*> {
-        appHandle.stop()
+        appHandle.playbackArea.stop()
         return Futures.immediateVoidFuture()
     }
 
@@ -652,13 +652,13 @@ class BaeCorePlayer(
             Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
             -> {
                 // The session scope's handler reports this as a bug if it fails.
-                scope.launch(CoroutineName("nextTrack")) { appHandle.nextTrack() }
+                scope.launch(CoroutineName("nextTrack")) { appHandle.playbackArea.nextTrack() }
             }
 
             Player.COMMAND_SEEK_TO_PREVIOUS,
             Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
             -> {
-                scope.launch(CoroutineName("previousTrack")) { appHandle.previousTrack() }
+                scope.launch(CoroutineName("previousTrack")) { appHandle.playbackArea.previousTrack() }
             }
 
             Player.COMMAND_SEEK_TO_MEDIA_ITEM -> {
@@ -669,7 +669,7 @@ class BaeCorePlayer(
                     val skipped = SettableFuture.create<Unit>()
                     scope.launch(CoroutineName("skipToEntry $entryId")) {
                         try {
-                            appHandle.skipToEntry(entryId)
+                            appHandle.playbackArea.skipToEntry(entryId)
                             skipped.set(Unit)
                         } catch (e: BridgeException) {
                             logger.error("skipping to $entryId failed", e)
@@ -688,7 +688,7 @@ class BaeCorePlayer(
                 // that counts the seek.
                 val ratio = playingTrackId?.let { positionModel.beginInTrackSeek(it, positionMs) }
                 if (ratio != null) {
-                    appHandle.seekByRatio(ratio)
+                    appHandle.playbackArea.seekByRatio(ratio)
                     publish()
                 } else {
                     logger.warning("handleSeek ignored: no track with a duration for in-track seek")
@@ -724,9 +724,9 @@ class BaeCorePlayer(
             try {
                 val outcome =
                     if (tracks.size == 1) {
-                        appHandle.playRelease(start.releaseId, start.trackId, false)
+                        appHandle.playbackArea.playRelease(start.releaseId, start.trackId, false)
                     } else {
-                        appHandle.playTracks(tracks.map { it!!.trackId }, index.toUInt())
+                        appHandle.playbackArea.playTracks(tracks.map { it!!.trackId }, index.toUInt())
                     }
                 answer(played, outcome)
             } catch (e: BridgeException) {
@@ -790,7 +790,7 @@ class BaeCorePlayer(
         val set = SettableFuture.create<Unit>()
         scope.launch(CoroutineName("setRepeatMode $mode")) {
             try {
-                appHandle.setRepeatMode(mode)
+                appHandle.playbackArea.setRepeatMode(mode)
                 set.set(Unit)
             } catch (e: BridgeException) {
                 logger.error("setting the repeat mode to $mode failed", e)

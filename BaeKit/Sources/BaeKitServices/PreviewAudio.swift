@@ -37,11 +37,15 @@ import Foundation
 
         public convenience init(handle: any AppHandleProtocol) {
             self.init(
-                previewPlay: { try handle.previewPlay(target: $0) },
-                previewStop: { handle.previewStop() },
-                previewTogglePause: { handle.previewTogglePause() },
-                previewSetPaused: { handle.previewSetPaused(paused: $0) },
-                previewSeekByRatio: { handle.previewSeekByRatio(ratio: $0) }
+                previewPlay: { try handle.playback().previewPlay(target: $0) },
+                previewStop: { handle.playback().previewStop() },
+                previewTogglePause: { handle.playback().previewTogglePause() },
+                previewSetPaused: {
+                    handle.playback().previewSetPaused(paused: $0)
+                },
+                previewSeekByRatio: {
+                    handle.playback().previewSeekByRatio(ratio: $0)
+                }
             )
         }
 

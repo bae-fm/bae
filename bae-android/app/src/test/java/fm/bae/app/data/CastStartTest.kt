@@ -16,13 +16,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeAirPlayCode
-import uniffi.bae_bridge.BridgeAirPlayCodeAnswer
-import uniffi.bae_bridge.BridgeAirPlayCodeAsked
-import uniffi.bae_bridge.BridgeAirPlayCodeRefused
-import uniffi.bae_bridge.BridgeAirPlayCodeRequest
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_playback.BridgeAirPlayCode
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeAnswer
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeAsked
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRefused
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRequest
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeRendererKind
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 

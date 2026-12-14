@@ -28,9 +28,9 @@ import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeListedCastReceiver
+import uniffi.bae_bridge_playback.BridgeRendererKind
 
 /** Where a row's receiver stands in the list, and what the row offers. */
 sealed interface CastReceiverRole {

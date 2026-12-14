@@ -14,8 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgePlaybackErrorReason
-import uniffi.bae_bridge.BridgePlaybackValueState
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
+import uniffi.bae_bridge_playback.BridgePlaybackValueState
 
 /** The snackbar shows the failure that core's playback values hold, and dismissing the snackbar calls core. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -34,21 +34,21 @@ class PlaybackFailurePullsTest {
         session.wireUp(scope, testStartSubscriptions(handle))
         val stopped = BridgePlaybackValueState.Stopped
 
-        handle.playbackValues.deliver(playbackValues(stopped, failure = BridgePlaybackErrorReason.SyncDisconnected))
+        handle.playback.playbackValues.deliver(playbackValues(stopped, failure = BridgePlaybackErrorReason.SyncDisconnected))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(BridgePlaybackErrorReason.SyncDisconnected, session.playbackFailure.value)
 
         // A later failure replaces the one shown.
-        handle.playbackValues.deliver(playbackValues(stopped, failure = BridgePlaybackErrorReason.OriginalMissing))
+        handle.playback.playbackValues.deliver(playbackValues(stopped, failure = BridgePlaybackErrorReason.OriginalMissing))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(BridgePlaybackErrorReason.OriginalMissing, session.playbackFailure.value)
 
         session.dismissPlaybackFailure()
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(1, handle.playbackFailureDismissals)
+        assertEquals(1, handle.playback.playbackFailureDismissals)
 
         // Core's values after the dismissal hold no failure, which ends the snackbar.
-        handle.playbackValues.deliver(playbackValues(stopped))
+        handle.playback.playbackValues.deliver(playbackValues(stopped))
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(session.playbackFailure.value)
 

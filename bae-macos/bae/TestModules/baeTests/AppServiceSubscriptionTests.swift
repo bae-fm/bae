@@ -613,12 +613,7 @@ private final class SilentTransfers: BridgeTransfers, @unchecked Sendable {
 /// constructor and its subscriptions make, so a test can build the real
 /// service without a live core.
 private final class FakeAppHandle: AppHandle, @unchecked Sendable {
-    private let queueStatus = FakeQueueStatus()
-    private let upNext = FakeUpNext()
-    private let preview = FakePreview()
-    private let mediaControl = FakeMediaControl()
-    private let playbackValues = FakePlaybackValues()
-    private let timeline = FakePlaybackTimeline()
+    private let player = FakePlayback()
     private let syncStatus = FakeSyncStatus()
     private let syncIndicator = FakeSyncIndicator()
     private let uploadingLine = FakeUploadingLine()
@@ -650,8 +645,9 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     override func settings() -> BridgeSettings { fakeSettings }
 
-    /// The service tells core the device's time zone as it is built.
-    override func setLocalTimeZone(zone: BridgeLocalTimeZone) {}
+    override func playback() -> BridgePlayback {
+        player
+    }
 
     override func subscribeSyncStatus() -> SyncStatusSubscription {
         syncStatus
@@ -691,77 +687,20 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         SilentMovingToThisDeviceLine()
     }
 
-    override func subscribePlaybackValues() -> PlaybackValuesSubscription {
-        playbackValues
-    }
-
-    /// The library holds every track but "missing", which an add leaves out.
-    private func tracksAdded(_ trackIds: [String]) -> UInt32 {
-        UInt32(trackIds.filter { $0 != "missing" }.count)
-    }
-
-    override func addToQueue(trackIds: [String]) async throws -> UInt32 {
-        tracksAdded(trackIds)
-    }
-
-    override func addNext(trackIds: [String]) async throws -> UInt32 {
-        tracksAdded(trackIds)
-    }
-
-    override func insertInQueue(trackIds: [String], index: UInt32) async throws
-        -> UInt32
-    {
-        tracksAdded(trackIds)
-    }
-
-    override func subscribePlaybackTimeline() -> PlaybackTimelineSubscription {
-        timeline
-    }
-
-    override func feedTrackBuffered() -> FastValueStream {
-        NoopFastValueStream()
-    }
-
     override func subscribeUploadsPaused() -> UploadsPausedSubscription {
         SilentUploadsPaused()
     }
 
-    override func subscribeCastPickerListsNothing()
-        -> CastPickerListsNothingSubscription
-    {
-        NoCastPickerListsNothing()
-    }
-
-    override func subscribeCastReceivers() -> CastReceiversSubscription {
-        NoCastReceivers()
-    }
-
-    override func subscribeQueueStatus() -> QueueStatusSubscription {
-        queueStatus
-    }
-
-    override func subscribeUpNext() -> UpNextSubscription {
-        upNext
-    }
-
-    override func subscribePreview() -> PreviewSubscription {
-        preview
-    }
-
-    override func subscribeMediaControl() -> MediaControlSubscription {
-        mediaControl
-    }
-
     func deliverPlayback(_ value: BridgePlaybackValues) {
-        playbackValues.deliver(value)
+        player.playbackValues.deliver(value)
     }
 
     func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
-        self.timeline.deliver(timeline)
+        player.timeline.deliver(timeline)
     }
 
     func deliverMedia(_ value: BridgeMediaControlPlayback) {
-        mediaControl.deliver(value)
+        player.mediaControl.deliver(value)
     }
 }
 
@@ -867,5 +806,84 @@ private final class FakeSettings: BridgeSettings, @unchecked Sendable {
             value.map { .open(invite: $0) }
                 + refused.map { .refused(refused: $0) }
         )
+    }
+}
+
+/// A handle-less `BridgePlayback` that answers the playback reads the macOS
+/// `AppService` starts, and the queue's adds.
+private final class FakePlayback: BridgePlayback, @unchecked Sendable {
+    let queueStatus = FakeQueueStatus()
+    let upNext = FakeUpNext()
+    let preview = FakePreview()
+    let mediaControl = FakeMediaControl()
+    let playbackValues = FakePlaybackValues()
+    let timeline = FakePlaybackTimeline()
+
+    init() {
+        super.init(noHandle: BridgePlayback.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("a fake playback is made by init()")
+    }
+
+    /// The service tells core the device's time zone as it is built.
+    override func setLocalTimeZone(zone: BridgeLocalTimeZone) {}
+
+    override func subscribePlaybackValues() -> PlaybackValuesSubscription {
+        playbackValues
+    }
+
+    /// The library holds every track but "missing", which an add leaves out.
+    private func tracksAdded(_ trackIds: [String]) -> UInt32 {
+        UInt32(trackIds.filter { $0 != "missing" }.count)
+    }
+
+    override func addToQueue(trackIds: [String]) async throws -> UInt32 {
+        tracksAdded(trackIds)
+    }
+
+    override func addNext(trackIds: [String]) async throws -> UInt32 {
+        tracksAdded(trackIds)
+    }
+
+    override func insertInQueue(trackIds: [String], index: UInt32) async throws
+        -> UInt32
+    {
+        tracksAdded(trackIds)
+    }
+
+    override func subscribePlaybackTimeline() -> PlaybackTimelineSubscription {
+        timeline
+    }
+
+    override func feedTrackBuffered() -> TrackBufferedStream {
+        NoopTrackBufferedStream()
+    }
+
+    override func subscribeCastPickerListsNothing()
+        -> CastPickerListsNothingSubscription
+    {
+        NoCastPickerListsNothing()
+    }
+
+    override func subscribeCastReceivers() -> CastReceiversSubscription {
+        NoCastReceivers()
+    }
+
+    override func subscribeQueueStatus() -> QueueStatusSubscription {
+        queueStatus
+    }
+
+    override func subscribeUpNext() -> UpNextSubscription {
+        upNext
+    }
+
+    override func subscribePreview() -> PreviewSubscription {
+        preview
+    }
+
+    override func subscribeMediaControl() -> MediaControlSubscription {
+        mediaControl
     }
 }

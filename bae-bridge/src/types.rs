@@ -25,8 +25,6 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeTermLabel);
 uniffi::use_remote_type!(bae_bridge_shared::Url);
 uniffi::use_remote_type!(bae_bridge_settings::BridgeSavePreset);
 
-#[cfg(feature = "cast")]
-mod airplay_code;
 mod configuration;
 #[cfg(desktop)]
 mod conversion;
@@ -41,14 +39,11 @@ mod library_playback;
 mod live_results;
 mod picture;
 mod picture_tiles;
-mod playback_values;
 mod pressing;
-mod seek_bar;
 mod storage;
 mod sync_activity;
+mod track_choice;
 
-#[cfg(feature = "cast")]
-pub use airplay_code::*;
 pub use configuration::*;
 #[cfg(desktop)]
 pub use cover::*;
@@ -61,11 +56,10 @@ pub use library_playback::*;
 pub use live_results::*;
 pub use picture::*;
 pub use picture_tiles::*;
-pub use playback_values::*;
 pub use pressing::*;
-pub use seek_bar::*;
 pub use storage::*;
 pub use sync_activity::*;
+pub use track_choice::*;
 
 #[cfg(all(test, desktop))]
 #[path = "types/loc_key_coverage_tests.rs"]

@@ -8,13 +8,8 @@ use std::sync::Arc;
 /// Build a real `AppServices` — library manager, actor-backed playback,
 /// and (natively) the import/identify/extraction trio — through the step
 /// `bootstrap` starts them with on desktop, seeded with one release of
-/// `track_count` tracks. Starts playing the release from its first track,
-/// so the queue's context lane is the one a real play fills, for the
-/// upcoming-window subscription to read. The seeded tracks have no
-/// backing audio file, so preparing the first track for playback fails
-/// fast (a DB lookup, no I/O); that failure only stops playback, it
-/// doesn't touch the queue the `PlayRelease` command already set.
-async fn playing_app_services(track_count: usize) -> (AppServices, Vec<String>, TestFolder) {
+/// `track_count` tracks, none with an audio file.
+async fn seeded_app_services(track_count: usize) -> (AppServices, TestFolder) {
     let catalogs = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
     let temp_dir = TestFolder::new();
     let db =
@@ -42,7 +37,6 @@ async fn playing_app_services(track_count: usize) -> (AppServices, Vec<String>, 
         .insert_release_medium(&bae_records::DbReleaseMedium::new_test(&release.id))
         .await
         .unwrap();
-    let mut track_ids = Vec::with_capacity(track_count);
     for i in 0..track_count {
         let track_id = bae_util::test_ids::test_uuid(&format!("track-{i}"));
         let track = DbTrack::new_test(
@@ -52,17 +46,8 @@ async fn playing_app_services(track_count: usize) -> (AppServices, Vec<String>, 
             u32::try_from(i + 1).expect("a test track number fits u32"),
         );
         records.insert_track(&track).await.unwrap();
-        track_ids.push(track_id);
     }
 
-    // Playback on a device with no hardware behind it, not the real cpal
-    // sink: this test drives the playback actor for its queue behavior and
-    // never plays audio (track prep fails before any stream is built).
-    // Building a cpal output would reach for the system audio device, and on
-    // Windows a second such build on a fresh actor thread faults — cpal's
-    // process-global WASAPI device enumerator is left dangling once the first
-    // actor thread that made it exits (the enumerator dies with that thread's
-    // COM apartment), and the test builds one player per case.
     let library = bae_app_base::test_libraries::TestLibrary::open(
         db,
         bae_app_dir::AppDir::under_home(temp_dir.path()).unwrap(),
@@ -73,88 +58,7 @@ async fn playing_app_services(track_count: usize) -> (AppServices, Vec<String>, 
     let services =
         crate::test_services::start_services(&library).await.expect("the services start");
 
-    let played = services
-        .playback_play_release(release.id.clone(), Some(track_ids[0].clone()), false)
-        .await
-        .expect("the play is answered");
-    assert_eq!(played, bae_playback::PlayOutcome::Playing);
-
-    (services, track_ids, temp_dir)
-}
-
-async fn queue_status_with_context(services: &AppServices) -> crate::types::BridgeQueueStatus {
-    let values = services.subscribe_queue_status();
-    loop {
-        let value = tokio::time::timeout(HANG_GUARD, values.next())
-            .await
-            .expect("queue subscription delivers")
-            .expect("queue projection resolves");
-        if value.context.is_some() {
-            return value;
-        }
-    }
-}
-
-/// The upcoming tracks are a list the queue screens read like any other: a
-/// window of the lane's order from a key, which the screen moves on the same
-/// live query, its own count, and the key at a position. Skipping ahead
-/// moves the playing track, which moves the list's top, its count and the
-/// window over it.
-#[tokio::test]
-async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_count() {
-    let (services, track_ids, _temp_dir) = playing_app_services(12).await;
-    queue_status_with_context(&services).await;
-    let top = |limit| bae_store::ListWindow::top(limit);
-    let window = services.subscribe_upcoming_window(false, top(3));
-    let ids = |value: &crate::lists::ListWindowValue| match &value.rows {
-        crate::lists::ListRows::Upcoming(rows) => {
-            rows.iter().map(|item| item.track.track_id.clone()).collect::<Vec<_>>()
-        }
-        other => panic!("the upcoming list delivered {other:?}"),
-    };
-    let first = tokio::time::timeout(HANG_GUARD, window.next()).await.unwrap().unwrap();
-    assert_eq!(ids(&first), track_ids[1..4].to_vec());
-
-    // The same window object moves to later rows, from a key the list
-    // gave.
-    let key = crate::reads::playback::upcoming::upcoming_key_at(services.library.store(), false, 6)
-        .await
-        .unwrap()
-        .expect("a key at 6");
-    window.set(bae_store::ListWindow { from: Some(key), limit: 2 }).unwrap();
-    let moved = loop {
-        let value = tokio::time::timeout(HANG_GUARD, window.next()).await.unwrap().unwrap();
-        if ids(&value) == track_ids[7..9].to_vec() {
-            break value;
-        }
-    };
-    assert_eq!(moved.keys.len(), 2, "each row carries its key");
-
-    // Skipping to the next track moves the list's top, and its count.
-    window.set(top(3)).unwrap();
-    let count = services.subscribe_upcoming_count(false);
-    let counted = tokio::time::timeout(HANG_GUARD, count.next()).await.unwrap().unwrap();
-    assert_eq!(counted.rows, 11);
-    services
-        .playback_skip_to_entry(match &first.rows {
-            crate::lists::ListRows::Upcoming(rows) => rows[0].entry_id.parse().unwrap(),
-            other => panic!("the upcoming list delivered {other:?}"),
-        })
-        .await
-        .unwrap();
-    let skipped = loop {
-        let value = tokio::time::timeout(HANG_GUARD, window.next()).await.unwrap().unwrap();
-        if ids(&value).first() == Some(&track_ids[2]) {
-            break value;
-        }
-    };
-    assert_eq!(ids(&skipped), track_ids[2..5].to_vec());
-    loop {
-        let counted = tokio::time::timeout(HANG_GUARD, count.next()).await.unwrap().unwrap();
-        if counted.rows == 10 {
-            break;
-        }
-    }
+    (services, temp_dir)
 }
 
 /// The transfers area's service over `services`' library.
@@ -196,7 +100,7 @@ async fn inspected_export_until(
 #[cfg(desktop)]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
-    let (services, _track_ids, temp_dir) = playing_app_services(1).await;
+    let (services, temp_dir) = seeded_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
     let transfers = services.library.transfers();
     let editor = &services.library.release_editor();
@@ -260,7 +164,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     use bae_bridge_transfers::BridgeStorageInspectorTransfer as StorageInspectorTransfer;
-    let (services, _track_ids, temp_dir) = playing_app_services(1).await;
+    let (services, temp_dir) = seeded_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
     let transfers = services.library.transfers();
     transfers.set_outputs_paused(true).await.unwrap();
@@ -300,7 +204,7 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
 /// the closed store.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_closes() {
-    let (services, _track_ids, _temp_dir) = playing_app_services(3).await;
+    let (services, _temp_dir) = seeded_app_services(3).await;
     let values = transfers_services(&services).subscribe_download_counts();
     tokio::time::timeout(HANG_GUARD, values.next())
         .await
@@ -321,7 +225,7 @@ async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_clo
 /// before the store closes.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
-    let (services, _track_ids, _temp_dir) = playing_app_services(3).await;
+    let (services, _temp_dir) = seeded_app_services(3).await;
     let head =
         bae_bridge_albums::AlbumsServices::new(services.library.clone()).subscribe_album_head();
     head.set(Some("c61a9e19-f3ba-4728-842c-c59dbc82e238".to_string())).unwrap();
@@ -353,7 +257,7 @@ async fn the_release_files_read_answers_the_request_it_is_set_to() {
     use bae_bridge_albums::{
         BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
     };
-    let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
+    let (services, _temp_dir) = seeded_app_services(1).await;
     let files =
         bae_bridge_albums::AlbumsServices::new(services.library.clone()).subscribe_release_files();
     let request = |release_id: &str| BridgeReleaseFilesRequest {

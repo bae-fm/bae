@@ -10,8 +10,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import uniffi.bae_bridge.BridgeAudioFocus
-import uniffi.bae_bridge.BridgeAudioFocusAnswer
+import uniffi.bae_bridge_playback.BridgeAudioFocus
+import uniffi.bae_bridge_playback.BridgeAudioFocusAnswer
 
 /**
  * Android's audio focus for bae's playback, one per process: the system grants

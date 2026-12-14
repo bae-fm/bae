@@ -6,9 +6,9 @@ import fm.bae.app.coreString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgeRemotePlayback
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeListedCastReceiver
+import uniffi.bae_bridge_playback.BridgeRemotePlayback
 
 /**
  * Cast state for the playback surfaces: where playback is going (this device,

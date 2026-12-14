@@ -11,9 +11,9 @@ import fm.bae.app.ui.playback.SeekBarState
 import fm.bae.app.ui.playback.SeekBarWords
 import fm.bae.app.ui.playback.SeekLineLook
 import fm.bae.fastvalues.LatestStream
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeTrackBuffered
+import uniffi.bae_bridge_playback.BridgeTrackSpan
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack

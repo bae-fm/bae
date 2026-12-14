@@ -62,6 +62,7 @@ crate_order = [
     "bae-bridge-albums",
     "bae-bridge-editing",
     "bae-bridge-people",
+    "bae-bridge-playback",
     "bae-bridge-playlists",
     "bae-bridge-search",
     "bae-bridge-settings",
@@ -330,8 +331,8 @@ task_types = [
     "bae_bridge::screens::CandidateSearchSourcesSubscription",
     "bae_bridge::screens::CandidateRuntimeSubscription",
     "bae_bridge_shared::catalog_apply::CatalogApplyStepSubscription",
-    "bae_bridge::screens::CastPickerListsNothingSubscription",
-    "bae_bridge::screens::CastReceiversSubscription",
+    "bae_bridge_playback::screens::CastPickerListsNothingSubscription",
+    "bae_bridge_playback::screens::CastReceiversSubscription",
     "bae_bridge_settings::screens::ConfigSubscription",
     "bae_bridge::screens::cover_gallery::CoverGallerySubscription",
     "bae_bridge_settings::screens::DeviceStorageSubscription",
@@ -384,20 +385,22 @@ task_types = [
     "bae_bridge_people::screens::lists::PeopleListPageSubscription",
     "bae_bridge_people::screens::lists::PeopleListViewSubscription",
     "bae_bridge_settings::screens::MemberSubscription",
-    "bae_bridge::screens::PlaybackTimelineSubscription",
-    "bae_bridge::screens::PlaybackValuesSubscription",
+    "bae_bridge_playback::screens::PlaybackTimelineSubscription",
+    "bae_bridge_playback::screens::PlaybackValuesSubscription",
     "bae_bridge_playlists::screens::CanCreatePlaylistSubscription",
     "bae_bridge_playlists::screens::PlaylistAddTargetsSubscription",
     "bae_bridge_playlists::screens::PlaylistCountSubscription",
     "bae_bridge_playlists::screens::PlaylistEntriesSubscription",
     "bae_bridge_playlists::screens::PlaylistHeadSubscription",
-    "bae_bridge::screens::MediaControlSubscription",
-    "bae_bridge::screens::PreviewSubscription",
+    "bae_bridge_playback::screens::MediaControlSubscription",
+    "bae_bridge_playback::screens::PreviewSubscription",
     "bae_bridge_playlists::screens::PlaylistsSubscription",
-    "bae_bridge::screens::QueueStatusSubscription",
+    "bae_bridge_playback::screens::QueueStatusSubscription",
     "bae_bridge_settings::screens::RatingSystemsSubscription",
-    "bae_bridge::screens::SessionUpNextSubscription",
-    "bae_bridge::screens::UpNextSubscription",
+    "bae_bridge_playback::screens::SessionUpNextSubscription",
+    "bae_bridge_playback::screens::UpNextSubscription",
+    "bae_bridge_playback::screens::UpcomingCountSubscription",
+    "bae_bridge_playback::screens::UpcomingViewSubscription",
     "bae_bridge_albums::screens::detail::ReleaseDetailsSubscription",
     "bae_bridge_albums::screens::detail::ReleaseStorageBandSubscription",
     "bae_bridge_editing::screens::ReleaseEditAlbumArtistsSubscription",
@@ -440,6 +443,7 @@ task_types = [
     # One fast-changing value feed a screen pulls from while it is open.
     "bae_bridge::screens::streams::FastValueStream",
     "bae_bridge_transfers::screens::streams::TransfersFastValueStream",
+    "bae_bridge_playback::screens::TrackBufferedStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.
     "bae_subsonic::status::SubsonicWatch",
     "bae_util::server::ServerWatch",
@@ -630,6 +634,8 @@ task_types = [
 "bae_bridge_search::BridgeSearch" = "bae_bridge::handle::AppHandle"
 # The open library's release editing calls, reached through its app handle.
 "bae_bridge_editing::BridgeEditing" = "bae_bridge::handle::AppHandle"
+# The open library's playback calls, reached through its app handle.
+"bae_bridge_playback::BridgePlayback" = "bae_bridge::handle::AppHandle"
 # The open library's playlist calls, reached through its app handle.
 "bae_bridge_playlists::BridgePlaylists" = "bae_bridge::handle::AppHandle"
 # Where one close or removal writes its steps: the send end of the stream
@@ -752,13 +758,11 @@ task_types = [
 # The platform hands its artwork analyzer in once at launch, and the sheet
 # that asks for an AirPlay receiver's code with each cast; each adapter is
 # built where it arrives.
-"bae-bridge/src/handle/desktop.rs" = [
-    "AppHandle::register_artwork_analyzer",
-    "AppHandle::cast_to",
-]
+"bae-bridge/src/handle/desktop.rs" = ["AppHandle::register_artwork_analyzer"]
+"bae-bridge-playback/src/cast.rs" = ["BridgePlayback::cast_to"]
 # The app hands in the device's time zone once after it opens a library, and
 # the adapter is built where it arrives.
-"bae-bridge/src/handle/base.rs" = ["AppHandle::set_local_time_zone"]
+"bae-bridge-playback/src/commands.rs" = ["BridgePlayback::set_local_time_zone"]
 # The app makes a cancel for each call it may stop while the call runs, and
 # the call takes the cancel's signal with the guard that sends it when the
 # call's future drops.
@@ -888,6 +892,7 @@ task_types = [
 # through the library manager it holds.
 "bae-bridge-shared/src/lists/reads.rs" = ["open_list_view"]
 "bae-bridge/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
+"bae-bridge-playback/src/subscriptions.rs" = ["BridgePlayback::subscribe_upcoming_view"]
 "bae-bridge-albums/src/app_services/list_reads.rs" = ["AlbumsServices::open_list_view"]
 "bae-bridge-people/src/app_services/list_reads.rs" = ["PeopleServices::open_list_view"]
 "bae-bridge-transfers/src/app_services/list_reads.rs" = ["TransfersServices::open_list_view"]
@@ -965,8 +970,8 @@ task_types = [
 "bae-audio/src/sparse_buffer.rs" = ["NEXT_BUFFER_ID"]
 "bae-audio/src/stream_wake.rs" = ["StreamWake::new"]
 "bae-audio/src/track_stream.rs" = ["StreamingState::new"]
-"bae-bridge/src/airplay_prompt.rs" = ["NativeCodePrompt::new"]
-"bae-bridge/src/audio_focus.rs" = ["PlatformAudioFocus::new"]
+"bae-bridge-playback/src/airplay_prompt.rs" = ["NativeCodePrompt::new"]
+"bae-bridge-playback/src/audio_focus.rs" = ["PlatformAudioFocus::new"]
 "bae-bridge/src/handle.rs" = ["AppHandle::start"]
 "bae-bridge/src/host/steps.rs" = [
     "BridgeLibraryClosing::new",
@@ -979,7 +984,7 @@ task_types = [
     "StreamValues::new",
     "StreamWriter::new",
 ]
-"bae-bridge/src/local_time_zone.rs" = ["HostZone::new"]
+"bae-bridge-playback/src/local_time_zone.rs" = ["HostZone::new"]
 "bae-bridge/src/oauth.rs" = ["NativeOAuthPresenter::new"]
 "bae-bridge-shared/src/operation_runtime.rs" = ["OperationRuntime::new"]
 "bae-bridge/src/screens/setup.rs" = ["SetupStateWatch::new"]
@@ -1939,7 +1944,7 @@ live_query_types = ["coven::LiveQuery", "coven::ReconfigurableLiveQuery", "bae_s
 statement_rows = ["coven::Row"]
 column_values = ["coven::types::FromSql"]
 request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query::CancellableLiveQuery", "bae_store::live_query::read::LiveRead"]
-value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream"]
+value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
     "bae-store/src/live_query.rs",

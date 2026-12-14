@@ -45,6 +45,7 @@ targets:
           EDITING_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_editing.swift"
           PEOPLE_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_people.swift"
           PLAYLISTS_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_playlists.swift"
+          PLAYBACK_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_playback.swift"
           SEARCH_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_search.swift"
           ALBUMS_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_albums.swift"
           SETTINGS_BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge_settings.swift"
@@ -73,6 +74,7 @@ targets:
             [ ! -f "$EDITING_BINDINGS_SOURCE" ] || [ ! -f "$PEOPLE_BINDINGS_SOURCE" ] ||
             [ ! -f "$PLAYLISTS_BINDINGS_SOURCE" ] ||
             [ ! -f "$SEARCH_BINDINGS_SOURCE" ] || [ ! -f "$ALBUMS_BINDINGS_SOURCE" ] ||
+            [ ! -f "$PLAYBACK_BINDINGS_SOURCE" ] ||
             [ ! -f "$SETTINGS_BINDINGS_SOURCE" ] ||
             [ ! -f "$TRANSFERS_BINDINGS_SOURCE" ] ||
             ! python3 bae-bridge/xcframework.py has ios BaeKit/Frameworks/BaeBridgeFFI.xcframework $SLICES ||
@@ -118,6 +120,7 @@ targets:
           PEOPLE_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_people_ios.swift"
           PLAYLISTS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playlists_ios.swift"
           SEARCH_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_search_ios.swift"
+          PLAYBACK_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playback_ios.swift"
           if [ ! -f "$BINDINGS" ] || [ "$BINDINGS_SOURCE" -nt "$BINDINGS" ] ||
             [ ! -f "$SHARED_BINDINGS" ] || [ "$SHARED_BINDINGS_SOURCE" -nt "$SHARED_BINDINGS" ] ||
             [ ! -f "$EDITING_BINDINGS" ] || [ "$EDITING_BINDINGS_SOURCE" -nt "$EDITING_BINDINGS" ] ||
@@ -125,6 +128,7 @@ targets:
             [ ! -f "$PLAYLISTS_BINDINGS" ] || [ "$PLAYLISTS_BINDINGS_SOURCE" -nt "$PLAYLISTS_BINDINGS" ] ||
             [ ! -f "$SEARCH_BINDINGS" ] || [ "$SEARCH_BINDINGS_SOURCE" -nt "$SEARCH_BINDINGS" ] ||
             [ ! -f "$ALBUMS_BINDINGS" ] || [ "$ALBUMS_BINDINGS_SOURCE" -nt "$ALBUMS_BINDINGS" ] ||
+            [ ! -f "$PLAYBACK_BINDINGS" ] || [ "$PLAYBACK_BINDINGS_SOURCE" -nt "$PLAYBACK_BINDINGS" ] ||
             [ ! -f "$SETTINGS_BINDINGS" ] || [ "$SETTINGS_BINDINGS_SOURCE" -nt "$SETTINGS_BINDINGS" ] ||
             [ ! -f "$TRANSFERS_BINDINGS" ] || [ "$TRANSFERS_BINDINGS_SOURCE" -nt "$TRANSFERS_BINDINGS" ]; then
             ./bae-bridge/install-swift-bindings.sh ios

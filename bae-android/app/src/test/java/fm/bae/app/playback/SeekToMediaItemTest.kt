@@ -15,9 +15,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePlaybackContext
-import uniffi.bae_bridge.BridgePlaybackSourceKind
-import uniffi.bae_bridge.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgePlaybackContext
+import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
+import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
@@ -56,19 +56,19 @@ class SeekToMediaItemTest {
 
     @Test
     fun seekingToAQueueIndexSkipsToThatEntry() {
-        val (player, handle) = player()
+        val (player, playback) = player()
         playing(player, manual = listOf(entry("a"), entry("b")))
 
         // Playlist is [cur, track-a, track-b]; index 2 is the second up-next entry.
         (player as Player).seekTo(2, 0L)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals("entry-b", handle.skippedEntryIds.single())
+        assertEquals("entry-b", playback.skippedEntryIds.single())
     }
 
     @Test
     fun seekingPastUpNextSkipsToTheContextEntry() {
-        val (player, handle) = player()
+        val (player, playback) = player()
         playing(
             player,
             manual = listOf(entry("m")),
@@ -87,19 +87,19 @@ class SeekToMediaItemTest {
         (player as Player).seekTo(2, 0L)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals("entry-c", handle.skippedEntryIds.single())
+        assertEquals("entry-c", playback.skippedEntryIds.single())
     }
 
     @Test
     fun seekingToTheNowPlayingSlotSkipsNothing() {
-        val (player, handle) = player()
+        val (player, playback) = player()
         playing(player, manual = listOf(entry("a")))
 
         // Index 0 is the now-playing track, which is not a queue entry.
         (player as Player).seekTo(0, 0L)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(emptyList<String>(), handle.skippedEntryIds)
+        assertEquals(emptyList<String>(), playback.skippedEntryIds)
     }
 
     private fun playing(
@@ -133,12 +133,12 @@ class SeekToMediaItemTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun player(): Pair<BaeCorePlayer, SkipRecordingHandle> {
-        val handle = SkipRecordingHandle()
+    private fun player(): Pair<BaeCorePlayer, SkipRecordingPlayback> {
+        val playback = SkipRecordingPlayback()
         val player =
             BaeCorePlayer(
                 applicationLooper = Looper.getMainLooper(),
-                appHandle = handle,
+                appHandle = FakeAppHandle(playback = playback),
                 system =
                     PlaybackSystem(
                         RuntimeEnvironment.getApplication(),
@@ -153,10 +153,10 @@ class SeekToMediaItemTest {
                 creditLineText = ::plainCreditText,
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             )
-        return player to handle
+        return player to playback
     }
 
-    private class SkipRecordingHandle : FakeAppHandle() {
+    private class SkipRecordingPlayback : FakePlayback() {
         val skippedEntryIds = mutableListOf<String>()
 
         override suspend fun skipToEntry(entryId: String) {

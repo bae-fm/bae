@@ -1,20 +1,20 @@
 package fm.bae.app.playback
 
 import fm.bae.app.creditLineNamed
-import uniffi.bae_bridge.BridgeLoadingTrack
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeNowPlayingTrack
-import uniffi.bae_bridge.BridgePlaybackContext
-import uniffi.bae_bridge.BridgePlaybackErrorReason
-import uniffi.bae_bridge.BridgePlaybackPauseReason
-import uniffi.bae_bridge.BridgePlaybackTimeline
-import uniffi.bae_bridge.BridgePlaybackValueState
-import uniffi.bae_bridge.BridgePlaybackValues
-import uniffi.bae_bridge.BridgePlayingTrack
-import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueStatus
-import uniffi.bae_bridge.BridgeRepeatMode
-import uniffi.bae_bridge.BridgeTimelinePoint
+import uniffi.bae_bridge_playback.BridgeLoadingTrack
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeNowPlayingTrack
+import uniffi.bae_bridge_playback.BridgePlaybackContext
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
+import uniffi.bae_bridge_playback.BridgePlaybackPauseReason
+import uniffi.bae_bridge_playback.BridgePlaybackTimeline
+import uniffi.bae_bridge_playback.BridgePlaybackValueState
+import uniffi.bae_bridge_playback.BridgePlaybackValues
+import uniffi.bae_bridge_playback.BridgePlayingTrack
+import uniffi.bae_bridge_playback.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueStatus
+import uniffi.bae_bridge_playback.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeTimelinePoint
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack
@@ -31,7 +31,7 @@ internal fun playbackValues(
         state = state,
         volume = volume,
         isMuted = isMuted,
-        remote = uniffi.bae_bridge.BridgeRemotePlayback.Local,
+        remote = uniffi.bae_bridge_playback.BridgeRemotePlayback.Local,
         failure = failure,
     )
 

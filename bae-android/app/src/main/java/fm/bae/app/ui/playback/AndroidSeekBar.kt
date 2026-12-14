@@ -32,10 +32,10 @@ import fm.bae.app.ui.work.countsViewLayout
 import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.ValueFollowing
-import uniffi.bae_bridge.BridgeClockFaces
-import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.bridgeNextClockChange
-import uniffi.bae_bridge.bridgeSeekBar
+import uniffi.bae_bridge_playback.BridgeClockFaces
+import uniffi.bae_bridge_playback.BridgeTrackBuffered
+import uniffi.bae_bridge_playback.bridgeNextClockChange
+import uniffi.bae_bridge_playback.bridgeSeekBar
 import uniffi.bae_bridge_shared.BridgeDurationClock
 
 /** The space between a time label and the bar. */
@@ -116,7 +116,7 @@ fun AndroidSeekBarContainer(
         buffered = if (look == SeekLineLook.BAR) nowPlaying?.let { player.trackBuffered.source(it.trackId) } else null,
         words = seekBarWords(showRemaining),
         // Core seeks, and starts a line at the seek's target once it accepts it.
-        onSeekRatio = { ratio -> session.appHandle.seekByRatio(ratio) },
+        onSeekRatio = { ratio -> session.appHandle.playbackArea.seekByRatio(ratio) },
         // The config subscription re-renders the bar.
         onToggleRemaining = {
             perform("update show-remaining-time setting") {

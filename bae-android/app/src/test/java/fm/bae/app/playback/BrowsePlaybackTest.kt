@@ -56,7 +56,7 @@ class BrowsePlaybackTest {
         player.setMediaItem(mediaItem(BrowseId.Track(releaseId = "rel-1", trackId = "track-3").mediaId))
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(Triple("rel-1", "track-3", false), handle.playReleaseCalls.single())
+        assertEquals(Triple("rel-1", "track-3", false), handle.playback.playReleaseCalls.single())
     }
 
     @Test
@@ -75,8 +75,8 @@ class BrowsePlaybackTest {
         )
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(listOf("track-3", "track-9", "track-1") to 1u, handle.playTracksCalls.single())
-        assertTrue(handle.playReleaseCalls.isEmpty())
+        assertEquals(listOf("track-3", "track-9", "track-1") to 1u, handle.playback.playTracksCalls.single())
+        assertTrue(handle.playback.playReleaseCalls.isEmpty())
     }
 
     @Test
@@ -87,7 +87,7 @@ class BrowsePlaybackTest {
         player.setMediaItem(mediaItem(BrowseId.Album("album-1").mediaId))
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertTrue(handle.playReleaseCalls.isEmpty())
-        assertTrue(handle.playTracksCalls.isEmpty())
+        assertTrue(handle.playback.playReleaseCalls.isEmpty())
+        assertTrue(handle.playback.playTracksCalls.isEmpty())
     }
 }

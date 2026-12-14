@@ -6,11 +6,11 @@ import fm.bae.app.playback.SidePausePrompt
 import fm.bae.fastvalues.LatestStream
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleasePlayability
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_albums.BridgeTrackGroup
+import uniffi.bae_bridge_playback.BridgeSidePausePrompt
 import uniffi.bae_bridge_settings.BridgeActiveDevice
 import uniffi.bae_bridge_settings.BridgeFormerDevice
 import uniffi.bae_bridge_settings.BridgeHistorySharing

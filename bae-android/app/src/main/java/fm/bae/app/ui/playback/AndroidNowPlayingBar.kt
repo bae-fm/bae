@@ -41,8 +41,8 @@ import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.color
 import fm.bae.app.ui.components.liftsSnackbar
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeRepeatMode
 
 /**
  * The bar itself: the track, or the failed read in its place, beside the

@@ -13,9 +13,9 @@ import fm.bae.app.ui.playback.ExpandedSecondaryControls
 import fm.bae.app.ui.playback.SeekLineLook
 import fm.bae.app.ui.tracks.nowPlayingMenu
 import org.junit.Test
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeRepeatMode
-import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeTrackSpan
 
 private val removed =
     PlayerStaging(

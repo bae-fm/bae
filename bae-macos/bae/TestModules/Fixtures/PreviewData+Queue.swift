@@ -64,11 +64,7 @@ final class PreviewQueueList: @unchecked Sendable {
             return open.filter { !$0.stopped }
         }
         counts.emit(
-            LibraryListCount(
-                rows: UInt64(rows.count),
-                items: UInt64(rows.count),
-                extra: .library(.none)
-            )
+            LibraryListCount.upcoming(UInt64(rows.count))
         )
         for view in views { deliver(to: view) }
     }
@@ -122,11 +118,7 @@ final class PreviewQueueList: @unchecked Sendable {
                 else if let rowCount = lock.withLock({ rows?.count }) {
                     let count = UInt64(rowCount)
                     counts.emit(
-                        LibraryListCount(
-                            rows: count,
-                            items: count,
-                            extra: .library(.none)
-                        )
+                        LibraryListCount.upcoming(count)
                     )
                 }
                 return PulledValues(read: { try await self.counts.next() })

@@ -440,7 +440,7 @@ private fun LibraryOpenScreen(
     // The Resume shortcut plays the queue that opening the library restored paused.
     LaunchedEffect(session, shortcutAction) {
         if (shortcutAction == ShortcutAction.RESUME) {
-            session.appHandle.resume()
+            session.appHandle.playbackArea.resume()
             onShortcutHandled()
         }
     }

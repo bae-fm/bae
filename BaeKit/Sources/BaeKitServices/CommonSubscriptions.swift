@@ -77,7 +77,7 @@ final class CommonSubscriptions {
     ) {
         precondition(playbackValues == nil, "the subscriptions start once")
         playbackValues = ScreenSubscription(
-            appHandle.subscribePlaybackValues(),
+            appHandle.playback().subscribePlaybackValues(),
             onValue: applying.values,
             onError: { [playbackStore] error in
                 playbackStore.failValuesRead(error)
@@ -85,19 +85,19 @@ final class CommonSubscriptions {
             }
         )
         playbackTimeline = ScreenSubscription(
-            appHandle.subscribePlaybackTimeline(),
+            appHandle.playback().subscribePlaybackTimeline(),
             onValue: applying.timeline,
             onError: onError
         )
         castReceivers = ScreenSubscription(
-            appHandle.subscribeCastReceivers(),
+            appHandle.playback().subscribeCastReceivers(),
             onValue: { [castStore] receivers in
                 castStore.receivers = receivers
             },
             onError: onError
         )
         castPickerListsNothing = ScreenSubscription(
-            appHandle.subscribeCastPickerListsNothing(),
+            appHandle.playback().subscribeCastPickerListsNothing(),
             onValue: { [castStore] listsNothing in
                 castStore.listsNothing = listsNothing
             },
@@ -137,7 +137,7 @@ final class CommonSubscriptions {
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         queueStatus = ScreenSubscription(
-            appHandle.subscribeQueueStatus(),
+            appHandle.playback().subscribeQueueStatus(),
             onValue: applying.queueStatus,
             onError: { [playbackStore] error in
                 playbackStore.failQueueStatusRead(error)
@@ -145,12 +145,12 @@ final class CommonSubscriptions {
             }
         )
         mediaControl = ScreenSubscription(
-            appHandle.subscribeMediaControl(),
+            appHandle.playback().subscribeMediaControl(),
             onValue: applying.mediaControl,
             onError: onError
         )
         upNext = ScreenSubscription(
-            appHandle.subscribeUpNext(),
+            appHandle.playback().subscribeUpNext(),
             onValue: applying.upNext,
             onError: onError
         )
@@ -158,7 +158,7 @@ final class CommonSubscriptions {
             // Only the macOS app audition-plays files, so only it reads what
             // the preview player holds.
             preview = ScreenSubscription(
-                appHandle.subscribePreview(),
+                appHandle.playback().subscribePreview(),
                 onValue: applying.preview,
                 onError: onError
             )

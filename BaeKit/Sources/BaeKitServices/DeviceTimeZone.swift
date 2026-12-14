@@ -13,6 +13,6 @@ final class DeviceTimeZone: BridgeLocalTimeZone, Sendable {
 extension AppHandleProtocol {
     /// Tell core the time zone this device is in.
     public func tellDeviceTimeZone() {
-        setLocalTimeZone(zone: DeviceTimeZone())
+        playback().setLocalTimeZone(zone: DeviceTimeZone())
     }
 }

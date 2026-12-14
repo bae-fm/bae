@@ -10,7 +10,7 @@ coven::read!(
     WindowTopOrdered(limit: i64) { position: i64 },
     r#"
     SELECT item.position, item.*
-    FROM @crate::reads::playback::queue::ShownQueueEntry(
+    FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingOrdered AS lane)) AS item
     ORDER BY item.position
@@ -22,7 +22,7 @@ coven::read!(
     WindowFromOrdered(from: i64, limit: i64) { position: i64 },
     r#"
     SELECT item.position, item.*
-    FROM @crate::reads::playback::queue::ShownQueueEntry(
+    FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingOrdered AS lane)) AS item
     WHERE item.position >= :from
@@ -35,7 +35,7 @@ coven::read!(
     WindowTopShuffled(limit: i64) { position: i64 },
     r#"
     SELECT item.position, item.*
-    FROM @crate::reads::playback::queue::ShownQueueEntry(
+    FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingShuffled AS lane)) AS item
     ORDER BY item.position
@@ -47,7 +47,7 @@ coven::read!(
     WindowFromShuffled(from: i64, limit: i64) { position: i64 },
     r#"
     SELECT item.position, item.*
-    FROM @crate::reads::playback::queue::ShownQueueEntry(
+    FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT lane.entry, lane.track_id, lane.place AS position, 1 AS in_context
                     FROM @bae_playback::tables::queue_upcoming::UpcomingShuffled AS lane)) AS item
     WHERE item.position >= :from
@@ -77,7 +77,7 @@ coven::read!(
     CountOrdered { count: u64 },
     r#"
     SELECT COUNT(*) AS count
-    FROM @crate::reads::playback::upcoming::OrderedPlaces AS upcoming
+    FROM @crate::reads::upcoming::OrderedPlaces AS upcoming
 "#
 );
 
@@ -85,7 +85,7 @@ coven::read!(
     CountBeforeOrdered(place: i64) { count: u64 },
     r#"
     SELECT COUNT(*) AS count
-    FROM @crate::reads::playback::upcoming::OrderedPlaces AS upcoming
+    FROM @crate::reads::upcoming::OrderedPlaces AS upcoming
     WHERE upcoming.place < :place
 "#
 );
@@ -97,7 +97,7 @@ coven::read!(
     r#"
     SELECT MAX(first.place) AS place
     FROM (SELECT upcoming.place
-          FROM @crate::reads::playback::upcoming::OrderedPlaces AS upcoming
+          FROM @crate::reads::upcoming::OrderedPlaces AS upcoming
           ORDER BY upcoming.place
           LIMIT :count) AS first
 "#
@@ -107,7 +107,7 @@ coven::read!(
     CountShuffled { count: u64 },
     r#"
     SELECT COUNT(*) AS count
-    FROM @crate::reads::playback::upcoming::ShuffledPlaces AS upcoming
+    FROM @crate::reads::upcoming::ShuffledPlaces AS upcoming
 "#
 );
 
@@ -115,7 +115,7 @@ coven::read!(
     CountBeforeShuffled(place: i64) { count: u64 },
     r#"
     SELECT COUNT(*) AS count
-    FROM @crate::reads::playback::upcoming::ShuffledPlaces AS upcoming
+    FROM @crate::reads::upcoming::ShuffledPlaces AS upcoming
     WHERE upcoming.place < :place
 "#
 );
@@ -127,7 +127,7 @@ coven::read!(
     r#"
     SELECT MAX(first.place) AS place
     FROM (SELECT upcoming.place
-          FROM @crate::reads::playback::upcoming::ShuffledPlaces AS upcoming
+          FROM @crate::reads::upcoming::ShuffledPlaces AS upcoming
           ORDER BY upcoming.place
           LIMIT :count) AS first
 "#

@@ -49,9 +49,9 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import uniffi.bae_bridge.BridgePlaybackSourceKind
-import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueLane
+import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
+import uniffi.bae_bridge_playback.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeQueueLane
 import uniffi.bae_bridge_shared.bridgeClock
 
 private const val TAG = "bae.QueueScreen"
@@ -148,7 +148,7 @@ internal fun rememberReorderableQueue(
             val place = drop.place
             scope.launch {
                 failures.answer("reorderEntry ${drop.entryId} to ${place.lane} ${place.position}") {
-                    session.appHandle.reorderEntry(drop.entryId, place.lane, place.position.toULong())
+                    session.appHandle.playbackArea.reorderEntry(drop.entryId, place.lane, place.position.toULong())
                 }
                 order.reorderReturned(place.lane)
             }
@@ -311,7 +311,7 @@ private fun LazyListScope.queueRows(
                     scope.launch {
                         failures
                             .answer("skipToEntry ${item.entryId}") {
-                                session.appHandle.skipToEntry(item.entryId)
+                                session.appHandle.playbackArea.skipToEntry(item.entryId)
                             }?.let { onSkipped?.invoke() }
                     }
                 }
@@ -325,7 +325,7 @@ private fun LazyListScope.queueRows(
                                 TrackRemoval(R.string.track_menu_remove_from_queue) {
                                     scope.launch {
                                         failures.answer("removeEntry ${item.entryId}") {
-                                            session.appHandle.removeEntry(item.entryId)
+                                            session.appHandle.playbackArea.removeEntry(item.entryId)
                                         }
                                     }
                                 },
@@ -366,7 +366,7 @@ private fun UpNextSectionLabel(
     AndroidQueueSection(
         title = stringResource(R.string.queue_section_up_next),
         clearDescription = stringResource(R.string.queue_clear_up_next),
-        onClear = { scope.launch { failures.answer("clearUpNext") { session.appHandle.clearUpNext() } } },
+        onClear = { scope.launch { failures.answer("clearUpNext") { session.appHandle.playbackArea.clearUpNext() } } },
         modifier = Modifier.countsLayout("UpNextSectionLabel"),
     )
 }
@@ -383,11 +383,15 @@ private fun ContextSectionLabel(
     AndroidQueueSection(
         title = text,
         clearDescription = stringResource(R.string.queue_clear_playing_from),
-        onClear = { scope.launch { failures.answer("clearPlayingFrom") { session.appHandle.clearPlayingFrom() } } },
+        onClear = {
+            scope.launch {
+                failures.answer("clearPlayingFrom") { session.appHandle.playbackArea.clearPlayingFrom() }
+            }
+        },
         shuffled = shuffled,
         onShuffle = {
             scope.launch {
-                failures.answer("setShuffle ${!shuffled}") { session.appHandle.setShuffle(!shuffled) }
+                failures.answer("setShuffle ${!shuffled}") { session.appHandle.playbackArea.setShuffle(!shuffled) }
             }
         },
         modifier = Modifier.countsLayout("ContextSectionLabel"),

@@ -13,6 +13,7 @@ import uniffi.bae_bridge_people.BridgePeopleList
 import uniffi.bae_bridge_people.PeopleListCountSubscription
 import uniffi.bae_bridge_people.PeopleListViewSubscription
 import uniffi.bae_bridge_people.PersonShownTextSubscription
+import uniffi.bae_bridge_playback.BridgePlaybackInterface
 import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeTopPlayable
@@ -196,10 +197,6 @@ class BridgeCallsInFlight {
             whileRunning("closeLibrary") { handle.closeLibrary(closing) }
         }
 
-        override fun previewPlay(target: BridgePreviewTarget) {
-            whileRunning("previewPlay") { handle.previewPlay(target) }
-        }
-
         override fun subscribeListView(
             list: BridgeList,
             first: ULong,
@@ -238,6 +235,22 @@ class BridgeCallsInFlight {
 
                 override fun subscribeListCount(list: BridgePeopleList): PeopleListCountSubscription =
                     whileRunning("subscribeListCount") { people.subscribeListCount(list) }
+            }
+        }
+
+        override val playbackArea: BridgePlaybackInterface by lazy {
+            val playback = handle.playbackArea
+            val counted =
+                Proxy.newProxyInstance(
+                    BridgePlaybackInterface::class.java.classLoader,
+                    arrayOf(BridgePlaybackInterface::class.java),
+                    CountingCalls(playback),
+                ) as BridgePlaybackInterface
+            object : BridgePlaybackInterface by counted {
+                // This call can throw a bridge error before it returns.
+                override fun previewPlay(target: BridgePreviewTarget) {
+                    whileRunning("previewPlay") { playback.previewPlay(target) }
+                }
             }
         }
 

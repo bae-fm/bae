@@ -2,9 +2,9 @@ package fm.bae.app.data
 
 import android.content.Context
 import android.net.wifi.WifiManager
-import uniffi.bae_bridge.AirPlayCodePromptCallback
-import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgeBrowsingFor
+import uniffi.bae_bridge_playback.AirPlayCodePromptCallback
+import uniffi.bae_bridge_playback.BridgeBrowsingFor
+import uniffi.bae_bridge_playback.BridgePlaybackInterface
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 
 /**
@@ -17,7 +17,7 @@ import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
  * nothing on most phones. The lock is held for exactly as long as the browse.
  */
 class Cast(
-    private val appHandle: AppHandleInterface,
+    private val playback: BridgePlaybackInterface,
     context: Context,
 ) {
     private val multicastLock =
@@ -41,13 +41,13 @@ class Cast(
         if (!multicastLock.isHeld) {
             multicastLock.acquire()
         }
-        appHandle.startCastDiscovery(asker)
+        playback.startCastDiscovery(asker)
     }
 
     /** [asker] closed: browsing, and the lock, end with the last place open. */
     fun stopDiscovery(asker: BridgeBrowsingFor) {
         browsingFor = browsingFor - asker
-        appHandle.stopCastDiscovery(asker)
+        playback.stopCastDiscovery(asker)
         if (browsingFor.isEmpty() && multicastLock.isHeld) {
             multicastLock.release()
         }
@@ -57,18 +57,18 @@ class Cast(
     suspend fun castTo(
         deviceId: String,
         prompt: AirPlayCodePromptCallback,
-    ) = appHandle.castTo(deviceId, prompt)
+    ) = playback.castTo(deviceId, prompt)
 
     /** Stop casting and return playback to local output. */
-    fun stopCasting() = appHandle.stopCasting()
+    fun stopCasting() = playback.stopCasting()
 
     /**
      * Whether casting is available at all. Turning it off is what stops
      * discovery and ends a session in flight — core does both off the write, so
      * the settings toggle only has to make this call.
      */
-    suspend fun setEnabled(enabled: Boolean) = appHandle.setCastEnabled(enabled)
+    suspend fun setEnabled(enabled: Boolean) = playback.setCastEnabled(enabled)
 
     /** What a track a device can't play directly is converted to; core reads it as each track loads. */
-    suspend fun setTranscodeFormat(format: BridgeCastTranscodeFormat) = appHandle.setCastTranscodeFormat(format)
+    suspend fun setTranscodeFormat(format: BridgeCastTranscodeFormat) = playback.setCastTranscodeFormat(format)
 }

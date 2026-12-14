@@ -34,6 +34,14 @@ extension FastValueStream: FastStream {
     }
 }
 
+extension TrackBufferedStream: FastStream {
+    public static func keyed(
+        _ changes: [BridgeTrackBufferedChange]
+    ) -> [(key: Data, value: BridgeTrackBuffered?)] {
+        changes.map { (key: $0.key, value: $0.value) }
+    }
+}
+
 extension TransfersFastValueStream: FastStream {
     public static func keyed(
         _ changes: [BridgeTransfersFastValueChange]
@@ -684,13 +692,7 @@ extension LatestStream where Value == BridgeTrackBuffered {
         -> LatestStream
     {
         LatestStream(holding: keyed(values)) {
-            (value: BridgeFastValue) in
-            if case .trackBuffered(let buffered) = value {
-                buffered
-            }
-            else {
-                nil
-            }
+            (value: BridgeTrackBuffered) in value
         }
     }
 
@@ -699,7 +701,9 @@ extension LatestStream where Value == BridgeTrackBuffered {
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter
     ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { appHandle.feedTrackBuffered() }
+        fed(bugReporter: bugReporter) {
+            appHandle.playback().feedTrackBuffered()
+        }
     }
 }
 

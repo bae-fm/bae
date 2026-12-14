@@ -19,7 +19,7 @@ coven::fragment!(
     }
     record BridgeListedCastReceiver {
         receiver: crate::types::BridgeCastReceiver =
-            crate::reads::playback::cast::receiver(id, name, kind, model, address, takes_volume)?,
+            crate::reads::cast::receiver(id, name, kind, model, address, takes_volume)?,
         is_casting,
     },
     r#"
@@ -45,7 +45,7 @@ coven::read!(
     ListedCastReceivers,
     r#"
     SELECT shown.*
-    FROM @crate::reads::playback::cast::ShownCastReceiver AS shown
+    FROM @crate::reads::cast::ShownCastReceiver AS shown
     ORDER BY shown.is_casting DESC, shown.name_key, shown.id
 "#
 );
@@ -65,7 +65,7 @@ coven::read!(
     CastPickerEmpty,
     r#"
     SELECT presence.*
-    FROM @crate::reads::playback::cast::PickerPresence AS presence
+    FROM @crate::reads::cast::PickerPresence AS presence
 "#
 );
 

@@ -1,6 +1,6 @@
 package fm.bae.app.playback
 
-import uniffi.bae_bridge.BridgeLocalTimeZone
+import uniffi.bae_bridge_playback.BridgeLocalTimeZone
 import java.util.TimeZone
 
 /**

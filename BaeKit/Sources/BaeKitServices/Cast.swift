@@ -52,13 +52,17 @@ public final class Cast: Sendable, Observable {
 
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            startDiscovery: { handle.startCastDiscovery(asker: $0) },
-            stopDiscovery: { handle.stopCastDiscovery(asker: $0) },
-            castTo: { try await handle.castTo(deviceId: $0, prompt: $1) },
-            stopCasting: { handle.stopCasting() },
-            setEnabled: { try await handle.setCastEnabled(enabled: $0) },
+            startDiscovery: { handle.playback().startCastDiscovery(asker: $0) },
+            stopDiscovery: { handle.playback().stopCastDiscovery(asker: $0) },
+            castTo: {
+                try await handle.playback().castTo(deviceId: $0, prompt: $1)
+            },
+            stopCasting: { handle.playback().stopCasting() },
+            setEnabled: {
+                try await handle.playback().setCastEnabled(enabled: $0)
+            },
             setTranscodeFormat: {
-                try await handle.setCastTranscodeFormat(format: $0)
+                try await handle.playback().setCastTranscodeFormat(format: $0)
             }
         )
     }

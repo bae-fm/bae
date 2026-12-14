@@ -278,7 +278,7 @@ private fun buildAlbumDetailCallbacks(
         shuffled: Boolean,
     ) {
         session.messages.play(operation(release)) {
-            session.appHandle.playRelease(release.id, startTrackId, shuffled)
+            session.appHandle.playbackArea.playRelease(release.id, startTrackId, shuffled)
         }
     }
 
@@ -318,10 +318,10 @@ private fun buildAlbumDetailCallbacks(
             )
         },
         onPlayReleaseNext = {
-            runReleaseTransportCommand("addReleaseNext", session.appHandle::addReleaseNext)
+            runReleaseTransportCommand("addReleaseNext", session.appHandle.playbackArea::addReleaseNext)
         },
         onAddReleaseToQueue = {
-            runReleaseTransportCommand("addReleaseToQueue", session.appHandle::addReleaseToQueue)
+            runReleaseTransportCommand("addReleaseToQueue", session.appHandle.playbackArea::addReleaseToQueue)
         },
         onRateAlbum = { stars ->
             session.messages.perform("setRating album ${release.albumId}") {

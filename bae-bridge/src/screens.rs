@@ -62,43 +62,6 @@ pub(crate) use streams::*;
 pub use streams::{BridgeFastValueChange, FastValueStream};
 
 pulled_read! {
-    /// What playback is doing, apart from where it is in what it plays: a
-    /// track the library no longer holds shows as removed until playback
-    /// moves off it.
-    PlaybackValuesSubscription:
-        LiveValues<crate::types::BridgePlaybackValues> => crate::types::BridgePlaybackValues,
-    converted by |value| value,
-    built by playback_values
-}
-
-pulled_read! {
-    /// What the system's media controls show: the library's playing track, or
-    /// the file the preview player holds.
-    MediaControlSubscription:
-        LiveValues<crate::types::BridgeMediaControlPlayback> => crate::types::BridgeMediaControlPlayback,
-    converted by |value| value,
-    built by media_control
-}
-
-pulled_read! {
-    /// What the preview player holds: nothing, or the stretch of a file it
-    /// plays or has paused.
-    PreviewSubscription:
-        LiveValues<crate::types::BridgePreviewState> => crate::types::BridgePreviewState,
-    converted by |value| value,
-    built by preview
-}
-
-pulled_read! {
-    /// Where playback is, for a surface that moves the position on itself:
-    /// the timeline now, then each time playback leaves the line it holds.
-    PlaybackTimelineSubscription:
-        LiveValues<crate::types::BridgePlaybackTimeline> => crate::types::BridgePlaybackTimeline,
-    converted by |value| value,
-    built by playback_timeline
-}
-
-pulled_read! {
     #[cfg(desktop)]
     /// How far the identifications and imports in flight have got.
     ImportCountsSubscription:
@@ -165,52 +128,6 @@ pulled_read! {
         crate::types::BridgeCandidateCards::from_core(cards)
     },
     built by candidate_cards
-}
-
-pulled_read! {
-    #[cfg(feature = "cast")]
-    /// The receivers the cast picker lists, one row each: the cast-to
-    /// receiver first, then the rest by name. No rows when it lists nothing.
-    CastReceiversSubscription:
-        LiveValues<Vec<crate::types::BridgeListedCastReceiver>>
-            => Vec<crate::types::BridgeListedCastReceiver>,
-    converted by |receivers| receivers,
-    built by cast_receivers
-}
-
-pulled_read! {
-    #[cfg(feature = "cast")]
-    /// Whether the cast picker lists nothing: no receiver playback is cast to
-    /// and none discovery found. A live query of its own, beside the rows.
-    CastPickerListsNothingSubscription: LiveValues<bool> => bool,
-    converted by |lists_nothing: bool| lists_nothing,
-    built by cast_picker_lists_nothing
-}
-
-pulled_read! {
-    /// The queue's status as its screens show it: what the context lane plays
-    /// from, shuffle, repeat, and whether the transport can step either way.
-    QueueStatusSubscription:
-        LiveValues<crate::types::BridgeQueueStatus> => crate::types::BridgeQueueStatus,
-    converted by |status| status,
-    built by queue_status
-}
-
-pulled_read! {
-    /// Up Next as its screens show it: each entry with its track, in order.
-    UpNextSubscription:
-        LiveValues<Vec<crate::types::BridgeQueueEntry>> => Vec<crate::types::BridgeQueueEntry>,
-    converted by |rows| rows,
-    built by up_next
-}
-
-pulled_read! {
-    /// The tracks after the playing one as the system media session lists
-    /// them.
-    SessionUpNextSubscription:
-        LiveValues<Vec<crate::types::BridgeQueueEntry>> => Vec<crate::types::BridgeQueueEntry>,
-    converted by |rows| rows,
-    built by session_up_next
 }
 
 pulled_read! {

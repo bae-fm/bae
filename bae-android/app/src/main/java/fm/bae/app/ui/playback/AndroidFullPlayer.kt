@@ -54,7 +54,7 @@ import fm.bae.app.ui.tracks.nowPlayingMenu
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeRepeatMode
 
 private val logger = BaeLogger("bae.AndroidFullPlayerContainer")
 
@@ -156,10 +156,10 @@ private fun ExpandedPlayer(
             AndroidVolumeRow(
                 volume = volume,
                 isMuted = isMuted,
-                onSetMuted = { session.appHandle.setMuted(it) },
-                onDragVolume = { session.appHandle.setVolumeLive(it) },
+                onSetMuted = { session.appHandle.playbackArea.setMuted(it) },
+                onDragVolume = { session.appHandle.playbackArea.setVolumeLive(it) },
                 onSetVolume = { level ->
-                    session.messages.performAndWait("setVolume") { session.appHandle.setVolume(level) }
+                    session.messages.performAndWait("setVolume") { session.appHandle.playbackArea.setVolume(level) }
                 },
                 receiverWithoutVolume = receiverWithoutVolume(castStatus),
             )

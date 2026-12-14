@@ -2,7 +2,7 @@ package fm.bae.app.shots
 
 import fm.bae.app.ui.playback.SeekLineLook
 import org.junit.Test
-import uniffi.bae_bridge.BridgeTrackSpan
+import uniffi.bae_bridge_playback.BridgeTrackSpan
 
 /** The component shots of `AndroidSeekBar`, one for each row of its preview. */
 class AndroidSeekBarShots : BaeBoardShot() {

@@ -37,7 +37,6 @@ impl BridgeList {
 impl BridgeListRows {
     pub(crate) fn from_core(rows: crate::lists::ListRows) -> Self {
         match rows {
-            crate::lists::ListRows::Upcoming(rows) => BridgeListRows::Upcoming { rows },
             crate::lists::ListRows::SearchAlbums(rows) => BridgeListRows::SearchAlbums {
                 rows: rows
                     .into_iter()

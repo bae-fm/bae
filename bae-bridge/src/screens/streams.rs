@@ -59,21 +59,6 @@ fn write_activity_bar(
     }
 }
 
-/// The stream [`AppHandle::feed_track_buffered`](crate::AppHandle::feed_track_buffered) hands out.
-pub(crate) fn track_buffered(
-    runtime: OperationRuntime,
-    run: impl FnOnce(bae_app_base::CancellationToken, Writes<AppServices>),
-) -> Arc<FastValueStream> {
-    FastValueStream::over(feed(runtime, run, move |services, writer| {
-        let mut buffered = services.follow_track_buffered();
-        async move {
-            while let Some(held) = buffered.next().await {
-                writer.reset(track_buffered_held(held));
-            }
-        }
-    }))
-}
-
 #[cfg(desktop)]
 /// The stream [`AppHandle::feed_import_percents`](crate::AppHandle::feed_import_percents) hands out.
 pub(crate) fn import_percents(
@@ -101,30 +86,6 @@ pub(crate) fn import_percents(
             }
         }
     }))
-}
-
-/// The playing track's held stretches as their stream holds them: under its
-/// track's key, or nothing while no track plays.
-fn track_buffered_held(
-    buffered: Option<bae_playback::TrackBuffered>,
-) -> HashMap<Vec<u8>, BridgeFastValue> {
-    buffered
-        .map(|buffered| {
-            (
-                buffered.track_id.into_bytes(),
-                BridgeFastValue::TrackBuffered {
-                    buffered: crate::types::BridgeTrackBuffered {
-                        ranges: buffered
-                            .ranges
-                            .into_iter()
-                            .map(crate::types::BridgeTrackSpan::from_core)
-                            .collect(),
-                    },
-                },
-            )
-        })
-        .into_iter()
-        .collect()
 }
 
 #[cfg(test)]

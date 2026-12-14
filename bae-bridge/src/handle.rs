@@ -3,12 +3,11 @@ use bae_bridge_albums::{AlbumsServices, BridgeAlbums};
 use bae_bridge_people::{BridgePeople, PeopleServices};
 use bae_bridge_settings::{BridgeSettings, SettingsServices};
 use bae_bridge_transfers::{BridgeTransfers, TransfersServices};
-use bae_playback::QueueEntryId;
 use std::sync::PoisonError;
 use tracing::info;
 
-use crate::types::{BridgeList, BridgePagedList, BridgeRepeatMode, BridgeSaveSyncConfig};
-use bae_bridge_shared::{BridgeError, BridgeGallerySource, BridgePreviewTarget};
+use crate::types::{BridgeList, BridgePagedList, BridgeSaveSyncConfig};
+use bae_bridge_shared::{BridgeError, BridgeGallerySource};
 
 #[derive(uniffi::Object)]
 pub struct AppHandle {
@@ -34,7 +33,7 @@ pub struct AppHandle {
 
 mod base;
 mod cloud_operations;
-#[cfg(any(feature = "cast", desktop))]
+#[cfg(desktop)]
 mod desktop;
 mod fast_values;
 #[cfg(desktop)]
@@ -43,7 +42,6 @@ mod import_list;
 mod import_projection;
 mod live;
 mod memory;
-mod playback_persistence;
 #[cfg(desktop)]
 mod release_grouping;
 pub(crate) mod root;
@@ -258,6 +256,15 @@ impl AppHandle {
         bae_bridge_search::BridgeSearch::new(self.library.clone(), self.runtime.clone())
     }
 
+    /// The open library's player, queue, preview and casting.
+    pub fn playback(&self) -> std::sync::Arc<bae_bridge_playback::BridgePlayback> {
+        bae_bridge_playback::BridgePlayback::new(
+            self.library.clone(),
+            self.runtime.clone(),
+            self.diagnostics.clone(),
+        )
+    }
+
     /// The open library's playlist lists and page, and the calls that change them.
     pub fn playlists(&self) -> std::sync::Arc<bae_bridge_playlists::BridgePlaylists> {
         bae_bridge_playlists::BridgePlaylists::new(self.library.clone(), self.runtime.clone())
@@ -307,20 +314,6 @@ impl AppHandle {
             .save_s3_config(config.into_core()?, &|progress| steps.storage(progress))
             .await
             .map(crate::types::BridgeStorageSetup::from_core)?)
-    }
-
-    async fn run_exported<T, Build, Fut>(
-        self: std::sync::Arc<Self>,
-        operation: &'static str,
-        build: Build,
-    ) -> Result<T, BridgeError>
-    where
-        T: Send + 'static,
-        Build: FnOnce(std::sync::Arc<Self>) -> Fut + Send + 'static,
-        Fut: std::future::Future<Output = Result<T, BridgeError>> + Send + 'static,
-    {
-        let runtime = self.runtime.clone();
-        runtime.run(operation, move || build(self)).await
     }
 
     /// Closing the library, as its runtime runs it: the composition root's

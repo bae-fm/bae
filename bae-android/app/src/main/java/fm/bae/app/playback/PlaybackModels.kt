@@ -4,10 +4,10 @@ import android.content.Context
 import fm.bae.app.coreString
 import fm.bae.app.creditLineText
 import fm.bae.app.text
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgePlaybackSourceKind
-import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeSidePausePrompt
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
+import uniffi.bae_bridge_playback.BridgeQueueEntry
+import uniffi.bae_bridge_playback.BridgeSidePausePrompt
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.bridgeSidePauseKeepPausingKey
 import uniffi.bae_bridge_shared.bridgeSidePauseTitleKey

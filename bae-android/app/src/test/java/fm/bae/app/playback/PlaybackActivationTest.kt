@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
 
 /**
  * When playback activates, the player must project a non-empty timeline in

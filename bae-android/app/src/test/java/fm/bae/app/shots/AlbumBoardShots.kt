@@ -44,8 +44,6 @@ import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.credits.DetailsOpens
 import org.junit.Test
-import uniffi.bae_bridge.BridgeNowPlayingDisplay
-import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge_albums.BridgeAlbumRating
 import uniffi.bae_bridge_albums.BridgeHearter
 import uniffi.bae_bridge_albums.BridgeRater
@@ -53,6 +51,8 @@ import uniffi.bae_bridge_albums.BridgeReleaseChoice
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
 import uniffi.bae_bridge_albums.BridgeReleasePlayability
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
+import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
+import uniffi.bae_bridge_playback.BridgeTrackSpan
 import uniffi.bae_bridge_shared.BridgeCatalog
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeFile

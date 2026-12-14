@@ -24,7 +24,7 @@ coven::fragment!(
     }
     record BridgePreviewTimelinePoint {
         target: bae_bridge_shared::BridgePreviewTarget =
-            crate::reads::playback::timeline::preview_target(
+            crate::reads::timeline::preview_target(
                 preview_path, preview_start_sample, preview_end_sample
             )?,
         position_ms = preview_position_ms,
@@ -46,9 +46,9 @@ coven::read!(
     r#"
     SELECT library.*, preview.*
     FROM @bae_playback::tables::timeline::PlaybackTimelineRowKey AS clock
-    LEFT JOIN @crate::reads::playback::timeline::LibraryLine AS library
+    LEFT JOIN @crate::reads::timeline::LibraryLine AS library
            ON library.singleton = clock.singleton
-    LEFT JOIN @crate::reads::playback::timeline::PreviewLine AS preview
+    LEFT JOIN @crate::reads::timeline::PreviewLine AS preview
            ON preview.singleton = clock.singleton
 "#
 );

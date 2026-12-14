@@ -612,6 +612,28 @@ final class NoopTransfersFastValueStream: TransfersFastValueStream,
     }
 }
 
+final class NoopTrackBufferedStream: TrackBufferedStream,
+    @unchecked Sendable
+{
+    private let keys = PullQueue<[BridgeTrackBufferedChange]>()
+
+    init() {
+        super.init(noHandle: TrackBufferedStream.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> [BridgeTrackBufferedChange] {
+        try await keys.next()
+    }
+
+    override func cancel() {
+        keys.cancel()
+    }
+}
+
 /// The import tab's list, which the app service hands to the import
 /// selection when it is built. The tests that build the service never act
 /// on the selection, so no call reaches it.

@@ -93,47 +93,59 @@ public final class Queue: Sendable, Observable {
         self.init(
             addToQueue: { trackIds in
                 answerCommand(show) {
-                    try await handle.addToQueue(trackIds: trackIds)
+                    try await handle.playback().addToQueue(trackIds: trackIds)
                 } confirm: {
                     confirmAdded(Int($0))
                 }
             },
             addNext: { trackIds in
                 answerCommand(show) {
-                    try await handle.addNext(trackIds: trackIds)
+                    try await handle.playback().addNext(trackIds: trackIds)
                 } confirm: {
                     confirmAdded(Int($0))
                 }
             },
             addPickedToQueue: Self.pickedAdd(show, confirmAdded) {
-                try await handle.addPickedToQueue(list: $0, trackIds: $1)
+                try await handle.playback()
+                    .addPickedToQueue(list: $0, trackIds: $1)
             },
             addPickedNext: Self.pickedAdd(show, confirmAdded) {
-                try await handle.addPickedNext(list: $0, trackIds: $1)
+                try await handle.playback()
+                    .addPickedNext(list: $0, trackIds: $1)
             },
             insertInQueue: { trackIds, index in
                 answerCommand(show) {
-                    try await handle.insertInQueue(
-                        trackIds: trackIds,
-                        index: index
-                    )
+                    try await handle.playback()
+                        .insertInQueue(
+                            trackIds: trackIds,
+                            index: index
+                        )
                 } confirm: {
                     confirmAdded(Int($0))
                 }
             },
-            removeEntry: { try await handle.removeEntry(entryId: $0) },
-            clearUpNext: { try await handle.clearUpNext() },
-            clearPlayingFrom: { try await handle.clearPlayingFrom() },
-            reorderEntry: {
-                try await handle.reorderEntry(
-                    entryId: $0,
-                    lane: $1,
-                    position: $2
-                )
+            removeEntry: {
+                try await handle.playback().removeEntry(entryId: $0)
             },
-            skipToEntry: { try await handle.skipToEntry(entryId: $0) },
+            clearUpNext: { try await handle.playback().clearUpNext() },
+            clearPlayingFrom: {
+                try await handle.playback().clearPlayingFrom()
+            },
+            reorderEntry: {
+                try await handle.playback()
+                    .reorderEntry(
+                        entryId: $0,
+                        lane: $1,
+                        position: $2
+                    )
+            },
+            skipToEntry: {
+                try await handle.playback().skipToEntry(entryId: $0)
+            },
             setShuffle: { on in
-                answerCommand(show) { try await handle.setShuffle(on: on) }
+                answerCommand(show) {
+                    try await handle.playback().setShuffle(on: on)
+                }
             },
             upcomingQueries: Self.upcomingQueries(handle)
         )
@@ -162,18 +174,7 @@ public final class Queue: Sendable, Observable {
         _ handle: any AppHandleProtocol
     ) -> @Sendable (Bool) -> BridgeListQueries<BridgeQueueEntry> {
         { shuffled in
-            BridgeListQueries(
-                handle: handle,
-                list: .upcoming(shuffled: shuffled),
-                rows: { rows in
-                    guard case .upcoming(let entries) = rows else {
-                        preconditionFailure(
-                            "the upcoming list delivered rows of another list"
-                        )
-                    }
-                    return entries
-                }
-            )
+            BridgeListQueries(playback: handle.playback(), shuffled: shuffled)
         }
     }
 

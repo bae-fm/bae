@@ -13,6 +13,7 @@ import org.junit.Test
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge_people.BridgePeople
+import uniffi.bae_bridge_playback.BridgePlayback
 import uniffi.bae_bridge_playlists.BridgePlaylists
 import uniffi.bae_bridge_settings.BridgeSettings
 import uniffi.bae_bridge_shared.BridgeErrorCategory
@@ -65,7 +66,6 @@ class CoreWaitsTest {
             "each call the counted handle runs itself",
             setOf(
                 "closeLibrary",
-                "previewPlay",
                 "subscribeListCount",
                 "subscribeListView",
             ),
@@ -88,6 +88,11 @@ class CoreWaitsTest {
             setOf("subscribeListCount", "subscribeListView", "subscribePersonShownText"),
             throwingCalls(BridgePeople::class.java),
         )
+        assertEquals(
+            "each synchronous playback call that can throw",
+            setOf("previewPlay"),
+            throwingCalls(BridgePlayback::class.java),
+        )
     }
 
     private fun throwingCalls(type: Class<*>): Set<String> =
@@ -98,10 +103,10 @@ class CoreWaitsTest {
 
     @Test
     fun aCallThatReturnsAtOnceEndsItsCount() {
-        counted.pause()
-        runBlocking { counted.savePlaybackState() }
+        counted.playbackArea.pause()
+        runBlocking { counted.playbackArea.savePlaybackState() }
 
-        assertEquals(1, handle.pauseCount)
+        assertEquals(1, handle.playback.pauseCount)
         assertEquals(0, waits.calls.count)
     }
 

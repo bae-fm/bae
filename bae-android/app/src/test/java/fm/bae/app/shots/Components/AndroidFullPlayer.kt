@@ -12,7 +12,7 @@ import fm.bae.app.ui.playback.ExpandedSecondaryControls
 import fm.bae.app.ui.playback.SeekLineLook
 import fm.bae.app.ui.tracks.nowPlayingMenu
 import org.junit.Test
-import uniffi.bae_bridge.BridgeRepeatMode
+import uniffi.bae_bridge_playback.BridgeRepeatMode
 
 /** The component shots of `AndroidFullPlayer`, one for each row of its preview. */
 class AndroidFullPlayerShots : BaeBoardShot() {

@@ -80,31 +80,6 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     assert!(matches!(again, Err(bae_bridge_shared::BridgeError::Diagnostic { .. })), "{again:?}");
 }
 
-/// The queue's upcoming tracks are a list of the bridge like any other: with
-/// nothing playing its view holds no rows and its count is zero, and the
-/// view's rows come as queue entries.
-#[test]
-fn the_upcoming_list_of_an_idle_queue_is_empty() {
-    let handle = bridge_handle_holding(&bae_app_base::LibraryFixture {
-        albums: Vec::new(),
-        watched_folders: Vec::new(),
-        playing: None,
-        playlists: Vec::new(),
-        works: Vec::new(),
-    });
-    let list = crate::types::BridgeList::Upcoming { shuffled: false };
-    let window = handle.handle().subscribe_list_view(list.clone(), 0, 9).unwrap();
-    let counts = handle.handle().subscribe_list_count(list).unwrap();
-    let runtime = &handle.handle().runtime;
-
-    let listed = runtime.block_on(window.clone().next()).expect("upcoming window value");
-    let crate::types::BridgeListRows::Upcoming { rows } = &listed.rows else {
-        panic!("the upcoming list's window holds queue entries");
-    };
-    assert!(rows.is_empty() && listed.start == 0);
-    assert_eq!(runtime.block_on(counts.clone().next()).expect("upcoming count").rows, 0);
-}
-
 /// Setting S3 up as the library's storage writes the steps coven reports into
 /// the setup's stream, the last its creating the library in storage, and the
 /// stream holds nothing once the setup ends.

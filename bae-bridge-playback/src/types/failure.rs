@@ -1,4 +1,7 @@
-use super::super::*;
+//! Why playback couldn't start or continue.
+
+use super::BridgeCastReceiver;
+use bae_bridge_shared::{BridgeError, BridgeMessage};
 
 /// Why playback couldn't start or continue. The cases where this device can't
 /// reach the audio are user-actionable and have a line (`bridge_playback_error_reason_line`);
@@ -98,7 +101,3 @@ mirror_enum! {
         AirPlayPairingLost { receiver: (BridgeCastReceiver) },
     },
 }
-
-#[cfg(all(test, desktop))]
-#[path = "settings_tests.rs"]
-mod tests;

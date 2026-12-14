@@ -43,6 +43,8 @@ public enum LibraryListCount: Sendable, Equatable {
     case library(BridgeListCount)
     case albums(BridgeAlbumsListCount)
     case transfers(BridgeTransfersListCount)
+    /// The upcoming tracks' count, each row one track.
+    case upcoming(UInt64)
 
     /// What a count carries beside its numbers, for a fixed list.
     public enum Extra: Sendable, Equatable {
@@ -77,6 +79,7 @@ public enum LibraryListCount: Sendable, Equatable {
         case .library(let count): count.rows
         case .albums(let count): count.rows
         case .transfers(let count): count.rows
+        case .upcoming(let tracks): tracks
         }
     }
 
@@ -85,6 +88,7 @@ public enum LibraryListCount: Sendable, Equatable {
         case .library(let count): count.items
         case .albums(let count): count.items
         case .transfers(let count): count.items
+        case .upcoming(let tracks): tracks
         }
     }
 
@@ -345,6 +349,32 @@ extension BridgeListQueries {
             count: {
                 PulledValues(transfers.subscribeListCount(list: list)) {
                     LibraryListCount.transfers($0)
+                }
+            }
+        )
+    }
+}
+
+extension BridgeListQueries where Row == BridgeQueueEntry {
+    /// The window and count of the upcoming tracks, in the context lane's own
+    /// order, or shuffled when `shuffled` is true.
+    public init(playback: any BridgePlaybackProtocol, shuffled: Bool) {
+        self.init(
+            subscribeView: {
+                playback.subscribeUpcomingView(
+                    shuffled: shuffled,
+                    first: $0,
+                    last: $1
+                )
+            },
+            setVisible: { $0.setVisible(first: $1, last: $2) },
+            start: { $0.start },
+            rows: { $0.rows },
+            count: {
+                PulledValues(
+                    playback.subscribeUpcomingCount(shuffled: shuffled)
+                ) {
+                    LibraryListCount.upcoming($0)
                 }
             }
         )

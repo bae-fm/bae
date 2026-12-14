@@ -3,10 +3,8 @@ package fm.bae.app.playback
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.albumdetail.AlbumPage
 import kotlinx.coroutines.awaitCancellation
-import uniffi.bae_bridge.AirPlayCodePromptCallback
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
-import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCopyReset
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval
@@ -15,42 +13,34 @@ import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgeListRows
-import uniffi.bae_bridge.BridgeLocalTimeZone
 import uniffi.bae_bridge.BridgePagedList
 import uniffi.bae_bridge.BridgePictureTiles
-import uniffi.bae_bridge.BridgeQueueLane
-import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeSaveSyncConfig
 import uniffi.bae_bridge.BridgeSetupCancellation
 import uniffi.bae_bridge.BridgeStorageSetup
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTrackChoice
-import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.PlaybackTimelineSubscription
-import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
 import uniffi.bae_bridge_people.BridgeWorkChild
+import uniffi.bae_bridge_playback.BridgePlayback
 import uniffi.bae_bridge_search.BridgeSearch
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.BridgeTopPlayable
 import uniffi.bae_bridge_shared.BridgeAlbumSearchResult
 import uniffi.bae_bridge_shared.BridgeCancellation
-import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack
-import uniffi.bae_bridge_shared.BridgePlayOutcome
-import uniffi.bae_bridge_shared.BridgePreviewTarget
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
 
@@ -71,6 +61,8 @@ internal open class FakeAppHandle(
     albumTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
     releaseDetails: Map<String, BridgeRelease> = emptyMap(),
     releaseTracks: Map<String, List<BridgeTrack>> = emptyMap(),
+    /** The handle's playback calls, which a test reads or replaces. */
+    val playback: FakePlayback = FakePlayback(),
     private val searchResults: (query: String) -> BridgeSearchResults = { BridgeFixtures.searchResults() },
     private val searchTopPlayable: (query: String) -> BridgeTopPlayable? = { null },
     private val initialSearchError: (query: String) -> uniffi.bae_bridge_shared.BridgeException? = { null },
@@ -79,6 +71,8 @@ internal open class FakeAppHandle(
     val settings: FakeSettings = FakeSettings(),
 ) : PlaylistFakeAppHandle() {
     override fun settings(): FakeSettings = settings
+
+    override fun playback(): BridgePlayback = playback
 
     private val people = FakePeople(composerDetailRows, workChildren)
 
@@ -92,27 +86,11 @@ internal open class FakeAppHandle(
 
     override fun transfers(): FakeTransfers = transfers
 
-    var pauseCount = 0
-    var resumeCount = 0
-    var playbackFailureDismissals = 0
-
-    val playReleaseCalls = mutableListOf<Triple<String, String?, Boolean>>()
-    val playTracksCalls = mutableListOf<Pair<List<String>, UInt>>()
     val albumChoicesSubscriptions get() = albums.albumChoicesSubscriptions
     val searchSubscriptions = mutableListOf<FakeLibrarySearchSubscription>()
 
     /** Closing the fake releases nothing. */
     override fun close() {}
-
-    override fun pause() {
-        pauseCount++
-    }
-
-    override fun resume() {
-        resumeCount++
-    }
-
-    override suspend fun savePlaybackState() {}
 
     /** The sync status the handle answers, which a test delivers to. */
     val syncStatus = FakeSyncStatusSubscription()
@@ -143,32 +121,6 @@ internal open class FakeAppHandle(
     override fun subscribeUnmeteredOnly() = unmeteredOnly
 
     override fun feedActivityBars(): FastValueStream = FakeFastValueStream()
-
-    override fun subscribeCastPickerListsNothing(): CastPickerListsNothingSubscription = FakeCastPickerListsNothingSubscription()
-
-    override fun subscribeCastReceivers() = FakeCastReceiversSubscription()
-
-    override fun subscribeQueueStatus() = FakeQueueStatusSubscription()
-
-    override fun subscribeMediaControl() = FakeMediaControlSubscription()
-
-    override fun subscribePreview() = FakePreviewSubscription()
-
-    override fun subscribeUpNext() = FakeUpNextSubscription()
-
-    override fun subscribeSessionUpNext(limit: UInt) = FakeSessionUpNextSubscription()
-
-    /** The playback values the handle answers, which a test delivers to. */
-    val playbackValues = FakePlaybackValuesSubscription()
-
-    override fun subscribePlaybackValues(): PlaybackValuesSubscription = playbackValues
-
-    /** The playback timeline the handle answers, which a test delivers to. */
-    val playbackTimeline = FakePlaybackTimelineSubscription()
-
-    override fun subscribePlaybackTimeline(): PlaybackTimelineSubscription = playbackTimeline
-
-    override fun feedTrackBuffered(): FastValueStream = FakeFastValueStream()
 
     override fun triggerSync() {}
 
@@ -229,128 +181,11 @@ internal open class FakeAppHandle(
             )
         }
 
-    override suspend fun playRelease(
-        releaseId: String,
-        startTrackId: String?,
-        shuffle: Boolean,
-    ): BridgePlayOutcome {
-        playReleaseCalls.add(Triple(releaseId, startTrackId, shuffle))
-        return BridgePlayOutcome.Playing
-    }
-
-    override suspend fun playTracks(
-        trackIds: List<String>,
-        startIndex: UInt,
-    ): BridgePlayOutcome {
-        playTracksCalls.add(trackIds to startIndex)
-        return BridgePlayOutcome.Playing
-    }
-
     // Every other call the bridge offers: a test that reaches one fakes it here first.
 
     override fun closeLibrary(closing: BridgeLibraryClosing?) {
         unfaked("closeLibrary")
     }
-
-    override suspend fun addNext(trackIds: List<String>): UInt {
-        unfaked("addNext")
-    }
-
-    override suspend fun addPickedNext(
-        list: BridgeTrackList,
-        trackIds: List<String>,
-    ): UInt {
-        unfaked("addPickedNext")
-    }
-
-    override suspend fun addPickedToQueue(
-        list: BridgeTrackList,
-        trackIds: List<String>,
-    ): UInt {
-        unfaked("addPickedToQueue")
-    }
-
-    override suspend fun addReleaseNext(releaseId: String): UInt {
-        unfaked("addReleaseNext")
-    }
-
-    override suspend fun addReleaseToQueue(releaseId: String): UInt {
-        unfaked("addReleaseToQueue")
-    }
-
-    override suspend fun addToQueue(trackIds: List<String>): UInt {
-        unfaked("addToQueue")
-    }
-
-    override fun cancelSidePauseCountdown() {
-        unfaked("cancelSidePauseCountdown")
-    }
-
-    override suspend fun dismissPlaybackFailure() {
-        playbackFailureDismissals++
-    }
-
-    override suspend fun clearPlayingFrom() {
-        unfaked("clearPlayingFrom")
-    }
-
-    override suspend fun clearUpNext() {
-        unfaked("clearUpNext")
-    }
-
-    override suspend fun insertInQueue(
-        trackIds: List<String>,
-        index: UInt,
-    ): UInt {
-        unfaked("insertInQueue")
-    }
-
-    override fun nextTrack() {
-        unfaked("nextTrack")
-    }
-
-    override suspend fun playLibraryShuffled(): BridgePlayOutcome = unfaked("playLibraryShuffled")
-
-    override suspend fun playReleases(releaseIds: List<String>): BridgePlayOutcome = unfaked("playReleases")
-
-    override fun previewPlay(target: BridgePreviewTarget) {
-        unfaked("previewPlay")
-    }
-
-    override fun previewSeekByRatio(ratio: Double) {
-        unfaked("previewSeekByRatio")
-    }
-
-    override fun previewSetPaused(paused: Boolean) {
-        unfaked("previewSetPaused")
-    }
-
-    override fun previewStop() {
-        unfaked("previewStop")
-    }
-
-    override fun previewTogglePause() {
-        unfaked("previewTogglePause")
-    }
-
-    override fun previousTrack() {
-        unfaked("previousTrack")
-    }
-
-    override suspend fun removeEntry(entryId: String) {
-        unfaked("removeEntry")
-    }
-
-    override suspend fun reorderEntry(
-        entryId: String,
-        lane: BridgeQueueLane,
-        position: ULong,
-    ): Boolean = unfaked("reorderEntry")
-
-    override suspend fun playPickedTracks(
-        list: BridgeTrackList,
-        trackIds: List<String>,
-    ): BridgePlayOutcome = unfaked("playPickedTracks")
 
     override suspend fun trackIdsBetween(
         list: BridgeTrackList,
@@ -374,42 +209,6 @@ internal open class FakeAppHandle(
         setup: BridgeLibrarySetup?,
     ): BridgeStorageSetup = unfaked("saveSyncConfig")
 
-    override fun seekByRatio(ratio: Double) {
-        unfaked("seekByRatio")
-    }
-
-    override fun setLocalTimeZone(zone: BridgeLocalTimeZone) {
-        // The session tells every handle its time zone as it wires up, and no test reads it.
-    }
-
-    override fun setMuted(muted: Boolean) {
-        unfaked("setMuted")
-    }
-
-    override suspend fun setRepeatMode(mode: BridgeRepeatMode) {
-        unfaked("setRepeatMode")
-    }
-
-    override suspend fun setShuffle(on: Boolean) {
-        unfaked("setShuffle")
-    }
-
-    override suspend fun setVolume(volume: Float) {
-        unfaked("setVolume")
-    }
-
-    override fun setVolumeLive(volume: Float) {
-        unfaked("setVolumeLive")
-    }
-
-    override suspend fun skipToEntry(entryId: String) {
-        unfaked("skipToEntry")
-    }
-
-    override fun stop() {
-        unfaked("stop")
-    }
-
     override suspend fun fetchReleaseImageBytes(
         releaseId: String,
         source: BridgeGallerySource,
@@ -424,33 +223,6 @@ internal open class FakeAppHandle(
         x: UInt,
         y: UInt,
     ): ByteArray = unfaked("pictureTile")
-
-    override suspend fun castTo(
-        deviceId: String,
-        prompt: AirPlayCodePromptCallback,
-    ) {
-        unfaked("castTo")
-    }
-
-    override suspend fun setCastEnabled(enabled: Boolean) {
-        unfaked("setCastEnabled")
-    }
-
-    override suspend fun setCastTranscodeFormat(format: BridgeCastTranscodeFormat) {
-        unfaked("setCastTranscodeFormat")
-    }
-
-    override fun startCastDiscovery(asker: BridgeBrowsingFor) {
-        unfaked("startCastDiscovery")
-    }
-
-    override fun stopCastDiscovery(asker: BridgeBrowsingFor) {
-        unfaked("stopCastDiscovery")
-    }
-
-    override fun stopCasting() {
-        unfaked("stopCasting")
-    }
 
     override suspend fun removeLibrary(closing: BridgeLibraryClosing?): BridgeLibraryRemoval = unfaked("removeLibrary")
 

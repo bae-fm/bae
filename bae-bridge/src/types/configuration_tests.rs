@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::CatalogError;
 use bae_import::ImportError;

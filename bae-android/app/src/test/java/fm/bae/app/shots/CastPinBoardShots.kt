@@ -25,15 +25,15 @@ import fm.bae.app.ui.playback.castCodeDialogParts
 import fm.bae.app.ui.playback.castPickerHeading
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAirPlayCode
-import uniffi.bae_bridge.BridgeAirPlayCodeAsked
-import uniffi.bae_bridge.BridgeAirPlayCodeRefused
-import uniffi.bae_bridge.BridgeAirPlayCodeRequest
-import uniffi.bae_bridge.BridgeAudioOutputProblem
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgePlaybackErrorReason
-import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_playback.BridgeAirPlayCode
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeAsked
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRefused
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRequest
+import uniffi.bae_bridge_playback.BridgeAudioOutputProblem
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeListedCastReceiver
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
+import uniffi.bae_bridge_playback.BridgeRendererKind
 
 /**
  * The pairing boards' shots: the dialog that asks for an AirPlay receiver's PIN or password, over the cast picker

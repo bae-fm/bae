@@ -11,9 +11,9 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import kotlinx.coroutines.flow.StateFlow
-import uniffi.bae_bridge.BridgeAudioOutputProblem
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgePlaybackErrorReason
+import uniffi.bae_bridge_playback.BridgeAudioOutputProblem
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 
 /**
  * The session's playback failure, as a snackbar. A playback failure has no screen of its own: its snackbar shows

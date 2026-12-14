@@ -8,8 +8,8 @@ import fm.bae.app.ui.components.CastReceiverRole
 import fm.bae.app.ui.components.CastReceiverRows
 import fm.bae.app.ui.components.CastWait
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeRendererKind
 
 /** The component shots of `AndroidCastRow`, one for each row of its preview. */
 class AndroidCastRowShots : BaeBoardShot() {

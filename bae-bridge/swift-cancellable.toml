@@ -2,7 +2,7 @@
 # (`Type.method`, by their Rust names): the generated call runs inside
 # `withTaskCancellationHandler`, whose handler drops the Rust future, and the
 # call throws `CancellationError`. Every other async callable runs to its end
-# once started: `AppHandle.save_playback_state` is left out because dropping it
+# once started: `BridgePlayback.save_playback_state` is left out because dropping it
 # partway leaves the queue, current track and position unwritten.
 #
 # uniffi-bindgen refuses a name the generated interface lacks, so each name
@@ -14,43 +14,22 @@
 
 [crates.bae_bridge]
 every_build = [
-    "AppHandle.add_next",
-    "AppHandle.add_picked_next",
-    "AppHandle.add_picked_to_queue",
-    "AppHandle.add_release_next",
-    "AppHandle.add_release_to_queue",
-    "AppHandle.add_to_queue",
     "AppHandle.cancel_release_transition",
-    "AppHandle.clear_playing_from",
-    "AppHandle.clear_up_next",
     "AppHandle.copy_reset",
-    "AppHandle.dismiss_playback_failure",
     "AppHandle.dismiss_undone_storage_setup",
     "AppHandle.fetch_library_image_bytes",
     "AppHandle.fetch_release_image_bytes",
     "AppHandle.get_uploads_paused",
-    "AppHandle.insert_in_queue",
     "AppHandle.picture_tile",
     "AppHandle.picture_tiles",
-    "AppHandle.play_library_shuffled",
-    "AppHandle.play_picked_tracks",
-    "AppHandle.play_release",
-    "AppHandle.play_releases",
-    "AppHandle.play_tracks",
     "AppHandle.reconnect_sync",
     "AppHandle.release_memory",
-    "AppHandle.remove_entry",
     "AppHandle.remove_library",
-    "AppHandle.reorder_entry",
     "AppHandle.retry_now",
     "AppHandle.retry_outbox",
     "AppHandle.save_sync_config",
-    "AppHandle.set_repeat_mode",
-    "AppHandle.set_shuffle",
     "AppHandle.set_sync_paused",
     "AppHandle.set_unmetered_only",
-    "AppHandle.set_volume",
-    "AppHandle.skip_to_entry",
     "AppHandle.picked_tracks_in_order",
     "AppHandle.track_ids_between",
     "AppHandle.track_ids_of_choices",
@@ -86,18 +65,6 @@ every_build = [
     "ListPageSubscription.next",
     "ListViewSubscription.cancel",
     "ListViewSubscription.next",
-    "MediaControlSubscription.cancel",
-    "MediaControlSubscription.next",
-    "PlaybackTimelineSubscription.cancel",
-    "PlaybackTimelineSubscription.next",
-    "PlaybackValuesSubscription.cancel",
-    "PlaybackValuesSubscription.next",
-    "PreviewSubscription.cancel",
-    "PreviewSubscription.next",
-    "QueueStatusSubscription.cancel",
-    "QueueStatusSubscription.next",
-    "SessionUpNextSubscription.cancel",
-    "SessionUpNextSubscription.next",
     "SetupStatesSubscription.cancel",
     "SetupStatesSubscription.next",
     "StorageSetupFinishingSubscription.cancel",
@@ -116,8 +83,6 @@ every_build = [
     "SyncStatusSubscription.next",
     "UnmeteredOnlySubscription.cancel",
     "UnmeteredOnlySubscription.next",
-    "UpNextSubscription.cancel",
-    "UpNextSubscription.next",
     "UploadsPausedSubscription.cancel",
     "UploadsPausedSubscription.next",
 ]
@@ -220,16 +185,6 @@ every_build = [
     "InvalidCandidateImagesSubscription.next",
     "ScanningFoldersSubscription.cancel",
     "ScanningFoldersSubscription.next",
-]
-
-'feature = "cast"' = [
-    "AppHandle.cast_to",
-    "AppHandle.set_cast_enabled",
-    "AppHandle.set_cast_transcode_format",
-    "CastPickerListsNothingSubscription.cancel",
-    "CastPickerListsNothingSubscription.next",
-    "CastReceiversSubscription.cancel",
-    "CastReceiversSubscription.next",
 ]
 
 'feature = "oauth-providers"' = [
@@ -362,6 +317,61 @@ every_build = [
     "BridgeSearch.read_search_top_playable",
     "LibrarySearchSubscription.cancel",
     "LibrarySearchSubscription.next",
+]
+
+[crates.bae_bridge_playback]
+every_build = [
+    "BridgePlayback.add_next",
+    "BridgePlayback.add_picked_next",
+    "BridgePlayback.add_picked_to_queue",
+    "BridgePlayback.add_release_next",
+    "BridgePlayback.add_release_to_queue",
+    "BridgePlayback.add_to_queue",
+    "BridgePlayback.clear_playing_from",
+    "BridgePlayback.clear_up_next",
+    "BridgePlayback.dismiss_playback_failure",
+    "BridgePlayback.insert_in_queue",
+    "BridgePlayback.play_library_shuffled",
+    "BridgePlayback.play_picked_tracks",
+    "BridgePlayback.play_release",
+    "BridgePlayback.play_releases",
+    "BridgePlayback.play_tracks",
+    "BridgePlayback.remove_entry",
+    "BridgePlayback.reorder_entry",
+    "BridgePlayback.set_repeat_mode",
+    "BridgePlayback.set_shuffle",
+    "BridgePlayback.set_volume",
+    "BridgePlayback.skip_to_entry",
+    "TrackBufferedStream.next",
+    "MediaControlSubscription.cancel",
+    "MediaControlSubscription.next",
+    "PlaybackTimelineSubscription.cancel",
+    "PlaybackTimelineSubscription.next",
+    "PlaybackValuesSubscription.cancel",
+    "PlaybackValuesSubscription.next",
+    "PreviewSubscription.cancel",
+    "PreviewSubscription.next",
+    "QueueStatusSubscription.cancel",
+    "QueueStatusSubscription.next",
+    "SessionUpNextSubscription.cancel",
+    "SessionUpNextSubscription.next",
+    "UpNextSubscription.cancel",
+    "UpNextSubscription.next",
+    "UpcomingCountSubscription.cancel",
+    "UpcomingCountSubscription.next",
+    "UpcomingViewSubscription.cancel",
+    "UpcomingViewSubscription.next",
+]
+
+[crates.bae_bridge_playback.cfg]
+'feature = "cast"' = [
+    "BridgePlayback.cast_to",
+    "BridgePlayback.set_cast_enabled",
+    "BridgePlayback.set_cast_transcode_format",
+    "CastPickerListsNothingSubscription.cancel",
+    "CastPickerListsNothingSubscription.next",
+    "CastReceiversSubscription.cancel",
+    "CastReceiversSubscription.next",
 ]
 
 [crates.bae_bridge_playlists]

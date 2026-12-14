@@ -51,7 +51,7 @@ class NowPlayingWidgetTransportAction : ActionCallback {
         withContext(Dispatchers.Main.immediate) {
             when (command) {
                 COMMAND_TOGGLE -> session.playback.togglePlayPause()
-                COMMAND_NEXT -> session.appHandle.nextTrack()
+                COMMAND_NEXT -> session.appHandle.playbackArea.nextTrack()
                 else -> logger.warning("unknown widget transport command $command")
             }
         }

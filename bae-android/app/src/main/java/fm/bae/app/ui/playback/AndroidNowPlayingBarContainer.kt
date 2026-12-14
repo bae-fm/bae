@@ -26,8 +26,8 @@ import fm.bae.app.ui.components.color
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import uniffi.bae_bridge.BridgeRepeatMode
-import uniffi.bae_bridge.bridgeNextRepeatMode
+import uniffi.bae_bridge_playback.BridgeRepeatMode
+import uniffi.bae_bridge_playback.bridgeNextRepeatMode
 
 /**
  * Persistent now-playing bar, hidden until something is loaded or playback
@@ -128,7 +128,7 @@ private fun AndroidSidePause(
             }
         },
         onPlay = { session.playback.play() },
-        onClose = { session.appHandle.cancelSidePauseCountdown() },
+        onClose = { session.appHandle.playbackArea.cancelSidePauseCountdown() },
     )
 }
 
@@ -162,6 +162,6 @@ internal fun cycleRepeatMode(
     repeatMode: BridgeRepeatMode,
 ) {
     session.messages.perform("setRepeatMode") {
-        session.appHandle.setRepeatMode(bridgeNextRepeatMode(repeatMode))
+        session.appHandle.playbackArea.setRepeatMode(bridgeNextRepeatMode(repeatMode))
     }
 }

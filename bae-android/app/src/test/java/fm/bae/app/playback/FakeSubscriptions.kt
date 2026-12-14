@@ -4,24 +4,26 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeFastValueChange
-import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgePlaybackTimeline
-import uniffi.bae_bridge.BridgePlaybackValues
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge.BridgeSyncing
 import uniffi.bae_bridge.BridgeUploadQueueActivity
-import uniffi.bae_bridge.CastPickerListsNothingSubscription
-import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PinningLineSubscription
-import uniffi.bae_bridge.PlaybackTimelineSubscription
-import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.SyncingSubscription
 import uniffi.bae_bridge.UploadingLineSubscription
+import uniffi.bae_bridge_playback.BridgeListedCastReceiver
+import uniffi.bae_bridge_playback.BridgePlaybackTimeline
+import uniffi.bae_bridge_playback.BridgePlaybackValues
+import uniffi.bae_bridge_playback.BridgeTrackBufferedChange
+import uniffi.bae_bridge_playback.CastPickerListsNothingSubscription
+import uniffi.bae_bridge_playback.CastReceiversSubscription
+import uniffi.bae_bridge_playback.PlaybackTimelineSubscription
+import uniffi.bae_bridge_playback.PlaybackValuesSubscription
+import uniffi.bae_bridge_playback.TrackBufferedStream
 import uniffi.bae_bridge_playlists.BridgeCanCreatePlaylist
 import uniffi.bae_bridge_playlists.BridgePlaylistCard
 import uniffi.bae_bridge_playlists.BridgePlaylistListRow
@@ -44,6 +46,7 @@ import uniffi.bae_bridge_settings.RecordedStorageSubscription
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_transfers.BridgeTransfersFastValueChange
 import uniffi.bae_bridge_transfers.TransfersFastValueStream
+import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
@@ -76,8 +79,22 @@ internal class FakeTransfersFastValueStream : TransfersFastValueStream(Transfers
     }
 }
 
+/** The playing track's held bytes, which nothing writes: each pull waits until cancelled. */
+internal class FakeTrackBufferedStream : TrackBufferedStream(PlaybackNoHandle) {
+    private val cancelled = CompletableDeferred<Unit>()
+
+    override suspend fun next(): List<BridgeTrackBufferedChange> {
+        cancelled.await()
+        throw BridgeException.Cancelled()
+    }
+
+    override fun cancel() {
+        cancelled.complete(Unit)
+    }
+}
+
 /** Whether the cast picker lists nothing, which nothing delivers: each pull waits until cancelled. */
-internal class FakeCastPickerListsNothingSubscription : CastPickerListsNothingSubscription(NoHandle) {
+internal class FakeCastPickerListsNothingSubscription : CastPickerListsNothingSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()
@@ -88,7 +105,7 @@ internal class FakeCastPickerListsNothingSubscription : CastPickerListsNothingSu
 }
 
 /** A cast receiver list nothing delivers: each pull waits until cancelled. */
-internal class FakeCastReceiversSubscription : CastReceiversSubscription(NoHandle) {
+internal class FakeCastReceiversSubscription : CastReceiversSubscription(PlaybackNoHandle) {
     private val receivers = Channel<List<BridgeListedCastReceiver>>(Channel.UNLIMITED)
 
     override suspend fun next(): List<BridgeListedCastReceiver> = receivers.receive()
@@ -271,7 +288,7 @@ internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(Set
 }
 
 /** Playback values a test hands the app a value at a time: each pull waits for the next. */
-internal class FakePlaybackValuesSubscription : PlaybackValuesSubscription(NoHandle) {
+internal class FakePlaybackValuesSubscription : PlaybackValuesSubscription(PlaybackNoHandle) {
     private val values = Channel<BridgePlaybackValues>(Channel.UNLIMITED)
 
     fun deliver(playback: BridgePlaybackValues) {
@@ -290,7 +307,7 @@ internal class FakePlaybackValuesSubscription : PlaybackValuesSubscription(NoHan
 }
 
 /** Timelines a test hands the app one at a time: each pull waits for the next, or answers a failure a test queued. */
-internal class FakePlaybackTimelineSubscription : PlaybackTimelineSubscription(NoHandle) {
+internal class FakePlaybackTimelineSubscription : PlaybackTimelineSubscription(PlaybackNoHandle) {
     private val pulls = Channel<Result<BridgePlaybackTimeline>>(Channel.UNLIMITED)
 
     fun deliver(timeline: BridgePlaybackTimeline) {

@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
                 errors = session.errors,
                 showError = session.messages::show,
             ) {
-                session.appHandle.savePlaybackState()
+                session.appHandle.playbackArea.savePlaybackState()
             }
         }
     }

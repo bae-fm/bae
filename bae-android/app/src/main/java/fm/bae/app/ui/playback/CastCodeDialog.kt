@@ -25,11 +25,11 @@ import fm.bae.app.ui.components.TextFieldKind
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeAirPlayCodeRequest
-import uniffi.bae_bridge.bridgeAirplayCodeDigits
-import uniffi.bae_bridge.bridgeAirplayCodeFieldKey
-import uniffi.bae_bridge.bridgeAirplayCodeFits
-import uniffi.bae_bridge.bridgeAirplayCodeMessageKey
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRequest
+import uniffi.bae_bridge_playback.bridgeAirplayCodeDigits
+import uniffi.bae_bridge_playback.bridgeAirplayCodeFieldKey
+import uniffi.bae_bridge_playback.bridgeAirplayCodeFits
+import uniffi.bae_bridge_playback.bridgeAirplayCodeMessageKey
 
 /**
  * The dialog that asks for the PIN or password an AirPlay receiver wants while a cast to it connects, over

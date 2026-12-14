@@ -33,15 +33,6 @@ impl AppHandle {
     }
 }
 
-#[uniffi::export]
-impl AppHandle {
-    /// Write the parts of the playing track whose bytes this device holds
-    /// into a stream keyed by track id, the playing track's alone.
-    pub fn feed_track_buffered(&self) -> Arc<FastValueStream> {
-        crate::screens::track_buffered(self.runtime.clone(), self.run_feed())
-    }
-}
-
 #[cfg(desktop)]
 #[uniffi::export]
 impl AppHandle {

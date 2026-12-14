@@ -4,6 +4,7 @@ import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge_albums.BridgeAlbumsInterface
 import uniffi.bae_bridge_people.BridgePeopleInterface
+import uniffi.bae_bridge_playback.BridgePlaybackInterface
 import uniffi.bae_bridge_playlists.BridgePlaylistsInterface
 import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_transfers.BridgeTransfersInterface
@@ -17,6 +18,7 @@ interface OpenLibraryHandle :
     AutoCloseable {
     val albumsArea: BridgeAlbumsInterface get() = albums()
     val peopleArea: BridgePeopleInterface get() = people()
+    val playbackArea: BridgePlaybackInterface get() = playback()
     val playlistsArea: BridgePlaylistsInterface get() = playlists()
     val settingsArea: BridgeSettingsInterface get() = settings()
     val transfersArea: BridgeTransfersInterface get() = transfers()

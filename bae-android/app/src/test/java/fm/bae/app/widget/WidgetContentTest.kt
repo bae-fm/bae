@@ -29,7 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePlaybackValueState
+import uniffi.bae_bridge_playback.BridgePlaybackValueState
 
 /**
  * The widget draws what the open library's player plays: its track, shown as

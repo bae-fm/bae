@@ -24,9 +24,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeListedCastReceiver
-import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeListedCastReceiver
+import uniffi.bae_bridge_playback.BridgeRendererKind
 
 /** One row per receiver, wherever receivers are listed: the one cast to says so and offers Disconnect, the rest cast on a tap. */
 @RunWith(BaeRobolectricTestRunner::class)

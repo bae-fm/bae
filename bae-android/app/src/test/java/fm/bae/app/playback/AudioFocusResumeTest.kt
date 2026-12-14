@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePlaybackPauseReason
+import uniffi.bae_bridge_playback.BridgePlaybackPauseReason
 
 /**
  * Audio-focus pause/resume policy. A transient focus loss (a dictation session,
@@ -69,7 +69,7 @@ class AudioFocusResumeTest {
         audioFocus.onChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, handle.pauseCount)
+        assertEquals(1, handle.playback.pauseCount)
     }
 
     @Test
@@ -81,13 +81,13 @@ class AudioFocusResumeTest {
         player.startPlaying()
         player.reportPaused() // the user paused
         shadowOf(Looper.getMainLooper()).idle()
-        val resumesBeforeFocusChurn = handle.resumeCount
+        val resumesBeforeFocusChurn = handle.playback.resumeCount
 
         // Dictation grabs focus, then releases it.
         player.systemHooks.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         player.systemHooks.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
 
-        assertEquals(resumesBeforeFocusChurn, handle.resumeCount)
+        assertEquals(resumesBeforeFocusChurn, handle.playback.resumeCount)
     }
 
     @Test
@@ -98,12 +98,12 @@ class AudioFocusResumeTest {
 
         player.startPlaying()
         shadowOf(Looper.getMainLooper()).idle()
-        val resumesBeforeFocusChurn = handle.resumeCount
+        val resumesBeforeFocusChurn = handle.playback.resumeCount
 
         player.systemHooks.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         player.systemHooks.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
 
-        assertEquals(resumesBeforeFocusChurn + 1, handle.resumeCount)
+        assertEquals(resumesBeforeFocusChurn + 1, handle.playback.resumeCount)
     }
 
     @Test
@@ -114,12 +114,12 @@ class AudioFocusResumeTest {
 
         player.startPlaying()
         shadowOf(Looper.getMainLooper()).idle()
-        val resumesBeforeFocusChurn = handle.resumeCount
+        val resumesBeforeFocusChurn = handle.playback.resumeCount
 
         player.systemHooks.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS)
         player.systemHooks.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
 
-        assertEquals(resumesBeforeFocusChurn, handle.resumeCount)
+        assertEquals(resumesBeforeFocusChurn, handle.playback.resumeCount)
     }
 
     @Test
@@ -137,10 +137,10 @@ class AudioFocusResumeTest {
         // which must disarm it.
         player.pause()
         shadowOf(Looper.getMainLooper()).idle()
-        val resumesBeforeRegain = handle.resumeCount
+        val resumesBeforeRegain = handle.playback.resumeCount
 
         player.systemHooks.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
 
-        assertEquals(resumesBeforeRegain, handle.resumeCount)
+        assertEquals(resumesBeforeRegain, handle.playback.resumeCount)
     }
 }

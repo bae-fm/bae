@@ -2,8 +2,8 @@ package fm.bae.app.ui.settings
 
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
-import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 

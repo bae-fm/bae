@@ -84,7 +84,7 @@ fun AndroidLibraryScreenContainer(
     AndroidLibraryScreen(
         state = state,
         onShuffleLibrary = {
-            session.messages.play("play the library shuffled") { session.appHandle.playLibraryShuffled() }
+            session.messages.play("play the library shuffled") { session.appHandle.playbackArea.playLibraryShuffled() }
         },
         onLibraries = onLibraries,
         person = {

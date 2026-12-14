@@ -25,9 +25,9 @@ import fm.bae.app.ui.components.CastReceiverRows
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge.BridgeBrowsingFor
-import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeListedCastReceiver
+import uniffi.bae_bridge_playback.BridgeBrowsingFor
+import uniffi.bae_bridge_playback.BridgeCastReceiver
+import uniffi.bae_bridge_playback.BridgeListedCastReceiver
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 
 /** What flipping the Play on other devices switch should do. */

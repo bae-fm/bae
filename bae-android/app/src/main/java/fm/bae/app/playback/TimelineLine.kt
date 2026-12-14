@@ -1,6 +1,6 @@
 package fm.bae.app.playback
 
-import uniffi.bae_bridge.BridgeTimelinePoint
+import uniffi.bae_bridge_playback.BridgeTimelinePoint
 
 /**
  * One line of core's timeline: where [trackId] was at [atMs] of the wall clock, and whether it moves on from there

@@ -227,6 +227,8 @@ extension QueueStatusSubscription: PulledSubscription {}
 extension UpNextSubscription: PulledSubscription {}
 extension PreviewSubscription: PulledSubscription {}
 extension MediaControlSubscription: PulledSubscription {}
+extension UpcomingViewSubscription: PulledSubscription {}
+extension UpcomingCountSubscription: PulledSubscription {}
 extension DownloadCountsSubscription: PulledSubscription {}
 extension UploadsPausedSubscription: PulledSubscription {}
 extension SyncStatusSubscription: PulledSubscription {}

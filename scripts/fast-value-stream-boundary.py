@@ -81,6 +81,8 @@ STREAM_NAMES = (
     "TransfersFastValueStream",
     "BridgeTransfersFastValueChange",
     "BridgeTransfersFastValue",
+    "TrackBufferedStream",
+    "BridgeTrackBufferedChange",
 )
 # What a test writes a stream through in place of core.
 TEST_WRITER_NAMES = ("LatestTestWriter",)
@@ -93,6 +95,7 @@ BRIDGE_ROOTS = (
     "bae-bridge-shared/src",
     "bae-bridge-editing/src",
     "bae-bridge-people/src",
+    "bae-bridge-playback/src",
     "bae-bridge-playlists/src",
     "bae-bridge-albums/src",
     "bae-bridge-settings/src",

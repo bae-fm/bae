@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeDiagnosticsInterface
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgePlaybackErrorReason
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 
 private val logger = BaeLogger("bae.OpenLibrary")
 
@@ -87,7 +87,7 @@ class OpenLibrary(
 
     // Holds the multicast lock discovery needs, so it is built with the session
     // rather than per picker.
-    val cast = Cast(appHandle, appContext)
+    val cast = Cast(appHandle.playbackArea, appContext)
 
     // The cast connecting belongs to the open library, not to the picker or the page that started it.
     val castStart =
@@ -158,7 +158,7 @@ class OpenLibrary(
         started: SessionStartSubscriptions,
     ) {
         subscribeToValues(scope, started)
-        appHandle.setLocalTimeZone(DeviceTimeZone())
+        appHandle.playbackArea.setLocalTimeZone(DeviceTimeZone())
         person.start()
         memoryRelease = MemoryRelease(appContext, scope, appHandle::releaseMemory).also(MemoryRelease::start)
         sortLanguage =
@@ -197,11 +197,13 @@ class OpenLibrary(
         screenSubscriptions += playbackValues(scope)
         screenSubscriptions += playbackTimeline(scope)
         streamFeeds +=
-            playback.trackBuffered.feed(appHandle, scope) { bugs.report("read the playing track's held bytes", it) }
+            playback.trackBuffered.feed(appHandle.playbackArea, scope) {
+                bugs.report("read the playing track's held bytes", it)
+            }
         subscribeToTransfers(scope, started)
         screenSubscriptions +=
             ScreenSubscription(
-                appHandle.subscribeCastReceivers().let { pulled(it::next, it::cancel) },
+                appHandle.playbackArea.subscribeCastReceivers().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = stores.cast::setReceivers,
                 // The picker keeps the list it has; the next read that succeeds replaces it.
@@ -209,7 +211,7 @@ class OpenLibrary(
             )
         screenSubscriptions +=
             ScreenSubscription(
-                appHandle.subscribeCastPickerListsNothing().let { pulled(it::next, it::cancel) },
+                appHandle.playbackArea.subscribeCastPickerListsNothing().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = stores.cast::setListsNothing,
                 onError = { error -> subscriptionFailed("whether the cast picker lists nothing", error) },
@@ -281,7 +283,7 @@ class OpenLibrary(
     /** The queue's status as the player and its screens show it: its context, shuffle, repeat and transport flags. */
     private fun queueStatus(scope: CoroutineScope) =
         ScreenSubscription(
-            appHandle.subscribeQueueStatus().let { pulled(it::next, it::cancel) },
+            appHandle.playbackArea.subscribeQueueStatus().let { pulled(it::next, it::cancel) },
             scope,
             onValue = playback::onQueueStatus,
             onError = { error ->
@@ -292,7 +294,7 @@ class OpenLibrary(
     /** Up Next as the player and its screens show it. */
     private fun upNext(scope: CoroutineScope) =
         ScreenSubscription(
-            appHandle.subscribeUpNext().let { pulled(it::next, it::cancel) },
+            appHandle.playbackArea.subscribeUpNext().let { pulled(it::next, it::cancel) },
             scope,
             onValue = playback::onUpNext,
             onError = { error -> subscriptionFailed("up next", error)?.let(playback.readFailures::failUpNext) },
@@ -301,7 +303,9 @@ class OpenLibrary(
     /** The tracks the system media session lists after the current one, which one query returns. */
     private fun sessionUpNext(scope: CoroutineScope) =
         ScreenSubscription(
-            appHandle.subscribeSessionUpNext(SESSION_UP_NEXT_LIMIT.toUInt()).let { pulled(it::next, it::cancel) },
+            appHandle.playbackArea
+                .subscribeSessionUpNext(SESSION_UP_NEXT_LIMIT.toUInt())
+                .let { pulled(it::next, it::cancel) },
             scope,
             onValue = playback::onSessionUpNext,
             onError = { error ->
@@ -312,7 +316,7 @@ class OpenLibrary(
     /** What playback is doing, which also says when playback failed. */
     private fun playbackValues(scope: CoroutineScope) =
         ScreenSubscription(
-            appHandle.subscribePlaybackValues().let { pulled(it::next, it::cancel) },
+            appHandle.playbackArea.subscribePlaybackValues().let { pulled(it::next, it::cancel) },
             scope,
             onValue = { value ->
                 playback.applyValues(value)
@@ -327,7 +331,7 @@ class OpenLibrary(
     /** Where playback is, for Media3, which moves the position on itself. */
     private fun playbackTimeline(scope: CoroutineScope) =
         ScreenSubscription(
-            appHandle.subscribePlaybackTimeline().let { pulled(it::next, it::cancel) },
+            appHandle.playbackArea.subscribePlaybackTimeline().let { pulled(it::next, it::cancel) },
             scope,
             onValue = playback::applyTimeline,
             onError = { error -> subscriptionFailed("playback timeline", error)?.let(messages::show) },
@@ -361,11 +365,11 @@ class OpenLibrary(
      * none once the values say so. When dismissing fails, the app shows a snackbar with Retry.
      */
     fun dismissPlaybackFailure() {
-        messages.perform("dismissPlaybackFailure") { appHandle.dismissPlaybackFailure() }
+        messages.perform("dismissPlaybackFailure") { appHandle.playbackArea.dismissPlaybackFailure() }
     }
 
     /** A cast whose link was lost while the picker is closed: told wherever the person is. */
-    private fun announceCastEnded(ended: uniffi.bae_bridge.BridgeRemotePlayback.Ended) {
+    private fun announceCastEnded(ended: uniffi.bae_bridge_playback.BridgeRemotePlayback.Ended) {
         if (cast.pickerOpen) return
         messages.show(appContext.castEndedFailure(ended))
     }
@@ -427,7 +431,7 @@ class OpenLibrary(
         libraryQueries.cancel()
         person.stop()
         // Detach the audio-focus listener + becoming-noisy receiver: they call
-        // appHandle.pause()/resume() on their own (system-driven, no user
+        // appHandle.playbackArea.pause()/resume() on their own (system-driven, no user
         // action), so they must stop touching the handle before it's closed. The
         // service's onDestroy releases the MediaSession but not the player (the
         // player outlives the service), so this is the only place the player's

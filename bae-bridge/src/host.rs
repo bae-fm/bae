@@ -359,9 +359,10 @@ impl BridgeHost {
     pub fn with_test_keyring(
         diagnostics: Arc<BridgeDiagnostics>,
         app_dir: Arc<BridgeAppDir>,
-        audio_focus: Box<dyn crate::BridgeAudioFocus>,
+        audio_focus: Box<dyn bae_bridge_playback::BridgeAudioFocus>,
     ) -> Result<Arc<Self>, BridgeError> {
-        let audio_focus = crate::PlatformAudioFocus::new(audio_focus, diagnostics.core().clone());
+        let audio_focus =
+            bae_bridge_playback::PlatformAudioFocus::new(audio_focus, diagnostics.core().clone());
         Self::start_with_test_keyring(
             diagnostics,
             app_dir,
@@ -447,7 +448,7 @@ impl BridgeHost {
     pub fn new(
         diagnostics: Arc<BridgeDiagnostics>,
         app_dir: Arc<BridgeAppDir>,
-        audio_focus: Box<dyn crate::BridgeAudioFocus>,
+        audio_focus: Box<dyn bae_bridge_playback::BridgeAudioFocus>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
         #[cfg(bae_phone)]
@@ -455,7 +456,8 @@ impl BridgeHost {
         let diagnostics = diagnostics.core().clone();
         let files = coven::FileBudget::under_descriptor_limit();
         let coven = installation(&diagnostics, app_dir.core(), files.clone())?;
-        let audio_focus = crate::PlatformAudioFocus::new(audio_focus, diagnostics.clone());
+        let audio_focus =
+            bae_bridge_playback::PlatformAudioFocus::new(audio_focus, diagnostics.clone());
         Self::start(
             diagnostics,
             app_dir,

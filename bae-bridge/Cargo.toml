@@ -34,6 +34,7 @@ bae-app-dir = { workspace = true }
 bae-bridge-shared = { workspace = true }
 bae-bridge-editing = { workspace = true }
 bae-bridge-people = { workspace = true }
+bae-bridge-playback = { workspace = true }
 bae-bridge-playlists = { workspace = true }
 bae-bridge-albums = { workspace = true }
 bae-bridge-transfers = { workspace = true }
@@ -72,8 +73,6 @@ thiserror = { workspace = true }
 url = { workspace = true }
 # The calendar day a play was played on, which History's rows carry.
 time = { workspace = true }
-# The errors the apps' reads fail with as they shape a row.
-rusqlite = { workspace = true }
 # The ids the apps' reads bind as one JSON list: the releases the Storage
 # Manager's selection asks of.
 serde_json = { workspace = true }
@@ -154,7 +153,7 @@ oauth-providers = ["bae-app-base/oauth-providers", "bae-bridge-shared/oauth-prov
 cloudkit = []
 # The exports for casting to network receivers: the device picker and the
 # session. Off by default; every shipping platform turns it on.
-cast = ["bae-bridge-shared/cast"]
+cast = ["bae-bridge-shared/cast", "bae-bridge-playback/cast"]
 # On iOS, finds Cast and AirPlay receivers with bae's own multicast browse and
 # finds UPnP ones too, instead of through the system's Bonjour service. The iOS
 # build turns it on with the multicast entitlement (see bae-cast).
@@ -174,6 +173,7 @@ test-utils = [
     "bae-bridge-shared/test-utils",
     "bae-bridge-albums/test-utils",
     "bae-bridge-transfers/test-utils",
+    "bae-bridge-playback/test-utils",
     "bae-playback/test-utils",
     "bae-views/test-utils",
 ]

@@ -15,8 +15,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePlaybackValueState
-import uniffi.bae_bridge.BridgeTimelinePoint
+import uniffi.bae_bridge_playback.BridgePlaybackValueState
+import uniffi.bae_bridge_playback.BridgeTimelinePoint
 import java.time.Duration
 
 @RunWith(BaeRobolectricTestRunner::class)
@@ -31,7 +31,7 @@ class PlaybackSeekProjectionTest {
      */
     @Test
     fun inTrackSeekPublishesDropPositionUntilALineCountsTheSeek() {
-        val (player, handle) = player()
+        val (player, playback) = player()
 
         player.startPlaying(durationMs = 100_000uL)
         player.onLine(positionMs = 10_000, durationMs = 100_000)
@@ -39,7 +39,7 @@ class PlaybackSeekProjectionTest {
         player.seekTo(75_000)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(0.75, handle.seekRatios.single(), 0.0)
+        assertEquals(0.75, playback.seekRatios.single(), 0.0)
         assertMedia3Position(player, positionMs = 75_000, durationMs = 100_000)
 
         player.onLine(positionMs = 20_000, durationMs = 100_000)
@@ -129,7 +129,7 @@ class PlaybackSeekProjectionTest {
 
     @Test
     fun backwardInTrackSeekRejectsStaleForwardProgress() {
-        val (player, handle) = player()
+        val (player, playback) = player()
 
         player.startPlaying(durationMs = 100_000uL)
         player.onLine(positionMs = 80_000, durationMs = 100_000)
@@ -137,7 +137,7 @@ class PlaybackSeekProjectionTest {
         player.seekTo(25_000)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(0.25, handle.seekRatios.single(), 0.0)
+        assertEquals(0.25, playback.seekRatios.single(), 0.0)
         assertMedia3Position(player, positionMs = 25_000, durationMs = 100_000)
 
         player.onLine(positionMs = 82_000, durationMs = 100_000)
@@ -149,7 +149,7 @@ class PlaybackSeekProjectionTest {
 
     @Test
     fun inTrackSeekWithoutDurationDoesNotChangeProjectedPosition() {
-        val (player, handle) = player()
+        val (player, playback) = player()
 
         player.startPlaying(durationMs = null)
         player.onLine(positionMs = 10_000, durationMs = null)
@@ -157,7 +157,7 @@ class PlaybackSeekProjectionTest {
         player.seekTo(75_000)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(emptyList<Double>(), handle.seekRatios)
+        assertEquals(emptyList<Double>(), playback.seekRatios)
         assertEquals(10_000L, player.contentPosition)
     }
 
@@ -202,8 +202,8 @@ class PlaybackSeekProjectionTest {
 
     @Test
     fun nextTrackFailureDoesNotEscapeSeekHandler() {
-        val (player, handle) = player()
-        handle.nextTrackFailure = RuntimeException("next failed")
+        val (player, playback) = player()
+        playback.nextTrackFailure = RuntimeException("next failed")
         player.onQueueValue(
             queueSnapshot(
                 manual = emptyList(),
@@ -219,14 +219,14 @@ class PlaybackSeekProjectionTest {
         player.seekToNext()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, handle.nextTrackCalls)
+        assertEquals(1, playback.nextTrackCalls)
         assertEquals("next failed", reported.single().message)
     }
 
     @Test
     fun previousTrackFailureDoesNotEscapeSeekHandler() {
-        val (player, handle) = player()
-        handle.previousTrackFailure = RuntimeException("previous failed")
+        val (player, playback) = player()
+        playback.previousTrackFailure = RuntimeException("previous failed")
         player.onQueueValue(
             queueSnapshot(
                 manual = emptyList(),
@@ -242,17 +242,17 @@ class PlaybackSeekProjectionTest {
         player.seekToPrevious()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(1, handle.previousTrackCalls)
+        assertEquals(1, playback.previousTrackCalls)
         assertEquals("previous failed", reported.single().message)
     }
 
-    private fun player(): Pair<BaeCorePlayer, SeekRecordingHandle> {
+    private fun player(): Pair<BaeCorePlayer, SeekRecordingPlayback> {
         val context = RuntimeEnvironment.getApplication()
-        val handle = SeekRecordingHandle()
+        val playback = SeekRecordingPlayback()
         val player =
             BaeCorePlayer(
                 applicationLooper = Looper.getMainLooper(),
-                appHandle = handle,
+                appHandle = FakeAppHandle(playback = playback),
                 // The lines' moments are on the looper's clock, which Media3's is too.
                 system = PlaybackSystem(context, AudioFocus(context), PlaybackService::class.java, { false }, SystemClock::uptimeMillis),
                 creditLineText = ::plainCreditText,
@@ -261,7 +261,7 @@ class PlaybackSeekProjectionTest {
                         SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, error -> reported += error },
                     ),
             )
-        return player to handle
+        return player to playback
     }
 
     private fun BaeCorePlayer.startPlaying(durationMs: ULong?) {
@@ -314,7 +314,7 @@ class PlaybackSeekProjectionTest {
         assertEquals(durationMs, player.duration)
     }
 
-    private class SeekRecordingHandle : FakeAppHandle() {
+    private class SeekRecordingPlayback : FakePlayback() {
         val seekRatios = mutableListOf<Double>()
         var nextTrackCalls = 0
         var previousTrackCalls = 0

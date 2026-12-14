@@ -20,7 +20,6 @@ impl AppHandle {
     ) -> Result<Arc<crate::ListViewSubscription>, BridgeError> {
         let services = &self.services;
         let reads = match list {
-            BridgeList::Upcoming { shuffled } => services.upcoming_list(shuffled),
             BridgeList::History { member } => {
                 services.history_list(bae_bridge_shared::from_app::history_filter(member)?)
             }
@@ -75,7 +74,6 @@ impl AppHandle {
         list: BridgeList,
     ) -> Result<Arc<crate::ListCountSubscription>, BridgeError> {
         let live = match list {
-            BridgeList::Upcoming { shuffled } => self.services.subscribe_upcoming_count(shuffled),
             BridgeList::History { member } => self
                 .services
                 .subscribe_history_count(bae_bridge_shared::from_app::history_filter(member)?),

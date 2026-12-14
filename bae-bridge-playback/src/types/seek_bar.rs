@@ -1,7 +1,7 @@
 //! The seek bar's clocks: what its labels read of a position, and when they
 //! next read something else.
 
-use super::BridgeDurationClock;
+use bae_bridge_shared::BridgeDurationClock;
 use bae_util::duration::SeekBarClocks;
 
 /// The clocks of a seek bar that shows elapsed and remaining time together.

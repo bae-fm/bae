@@ -13,10 +13,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.AirPlayCodePromptCallback
-import uniffi.bae_bridge.BridgeAirPlayCodeAnswer
-import uniffi.bae_bridge.BridgeAirPlayCodeRequest
-import uniffi.bae_bridge.BridgeCastReceiver
+import uniffi.bae_bridge_playback.AirPlayCodePromptCallback
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeAnswer
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRequest
+import uniffi.bae_bridge_playback.BridgeCastReceiver
 import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.CastStart")

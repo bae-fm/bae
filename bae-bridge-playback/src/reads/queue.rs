@@ -10,7 +10,7 @@ coven::fragment!(
     ShownContext { source_title: Option<String> }
     record BridgePlaybackContext {
         kind: crate::types::BridgePlaybackSourceKind =
-            crate::reads::playback::queue::source_kind(source)?,
+            crate::reads::queue::source_kind(source)?,
         source_title,
     },
     r#"
@@ -30,7 +30,7 @@ coven::read!(
     record Option<BridgeQueueStatus> {
         context,
         shuffled,
-        repeat_mode: crate::types::BridgeRepeatMode = crate::reads::playback::queue::repeat(mode),
+        repeat_mode: crate::types::BridgeRepeatMode = crate::reads::queue::repeat(mode),
         has_next,
         has_previous,
         up_next_count,
@@ -42,7 +42,7 @@ coven::read!(
     FROM @bae_playback::tables::queue_reads::QueueShuffle AS shuffle
     JOIN @bae_playback::tables::queue_reads::QueueFlags AS flags ON 1
     JOIN @bae_playback::tables::queue_reads::QueueRepeat AS mode ON 1
-    LEFT JOIN @crate::reads::playback::queue::ShownContext AS context ON 1
+    LEFT JOIN @crate::reads::queue::ShownContext AS context ON 1
 "#
 );
 
@@ -61,7 +61,7 @@ coven::fragment!(
     with lane_rows(entry INTEGER, track_id TEXT, position INTEGER, in_context INTEGER)
     { entry: i64, position: sql, in_context: bool }
     record BridgeQueueEntry {
-        entry_id: String = crate::reads::playback::queue::entry_id(entry, in_context),
+        entry_id: String = crate::reads::queue::entry_id(entry, in_context),
         track,
     },
     r#"
@@ -81,7 +81,7 @@ coven::read!(
     UpNext,
     r#"
     SELECT item.*
-    FROM @crate::reads::playback::queue::ShownQueueEntry(
+    FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: (SELECT manual.entry, manual.track_id, manual.position, 0 AS in_context
                     FROM @bae_playback::tables::queue_reads::ManualQueueEntries AS manual)) AS item
     ORDER BY item.position
@@ -94,7 +94,7 @@ coven::read!(
     SessionUpNext(limit: u32),
     r#"
     SELECT item.*
-    FROM @crate::reads::playback::queue::ShownQueueEntry(
+    FROM @crate::reads::queue::ShownQueueEntry(
         lane_rows: @bae_playback::tables::queue_reads::NextQueueEntries(
             requested: (SELECT :limit))) AS item
     ORDER BY item.in_context, item.position
