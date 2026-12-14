@@ -13,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -25,37 +24,12 @@ import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 
 /**
- * Unpinning from the album page sends the unpin; when the dialog's box was ticked it sends the
- * setting first, and a setting that can't be saved leaves the release pinned, saying why.
+ * Unpinning from the album page with the dialog's box ticked saves the setting first, and a setting that can't be
+ * saved leaves the release pinned, saying why. [fm.bae.app.core.AlbumPinInteractionTest] tests the unpin itself.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class ReleaseUnpinTest {
-    @Test
-    fun unpinSendsTheUnpinAlone() {
-        val handle = RecordingHandle()
-        val unpin = unpin(handle)
-
-        unpin.unpin("rel-1", stopAsking = false)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals(listOf("unpin rel-1"), handle.calls)
-        assertFalse(unpin.unpinning)
-        assertNull(unpin.error)
-    }
-
-    @Test
-    fun aTickedBoxSendsTheSettingThenTheUnpin() {
-        val handle = RecordingHandle()
-        val unpin = unpin(handle)
-
-        unpin.unpin("rel-1", stopAsking = true)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals(listOf("ask false", "unpin rel-1"), handle.calls)
-        assertNull(unpin.error)
-    }
-
     @Test
     fun aSettingThatCantBeSavedLeavesTheReleasePinned() {
         val handle = RecordingHandle(settingFailure = BridgeException.Diagnostic(BridgeErrorCategory.Internal, "disk full"))
@@ -87,7 +61,7 @@ class ReleaseUnpinTest {
     }
 
     private class RecordingHandle(
-        settingFailure: BridgeException? = null,
+        settingFailure: BridgeException,
         val calls: MutableList<String> = mutableListOf(),
     ) : FakeAppHandle(settings = RecordingSettings(calls, settingFailure)) {
         private val area =
@@ -102,11 +76,11 @@ class ReleaseUnpinTest {
 
     private class RecordingSettings(
         private val calls: MutableList<String>,
-        private val settingFailure: BridgeException?,
+        private val settingFailure: BridgeException,
     ) : FakeSettings() {
         override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
             calls.add("ask $enabled")
-            settingFailure?.let { throw it }
+            throw settingFailure
         }
     }
 }

@@ -546,6 +546,126 @@ enum class Interaction {
 
     /** Remove from queue in a queued track's menu takes the track out of the queue. */
     REMOVE_FROM_QUEUE,
+
+    /** Play on an album's page plays the album. */
+    PLAY_ALBUM,
+
+    /** A tap on the playing track's row pauses it. */
+    PAUSE_ON_TRACK_ROW,
+
+    /** A tap on the paused track's row plays it on. */
+    RESUME_ON_TRACK_ROW,
+
+    /** The ⋮ on an album's page opens the album's menu. */
+    OPEN_ALBUM_OPTIONS,
+
+    /** Shuffle in the album's menu plays the album shuffled. */
+    SHUFFLE_ALBUM,
+
+    /** Play next in the album's menu queues the album. */
+    PLAY_ALBUM_NEXT,
+
+    /** Add to queue in the album's menu queues the album. */
+    ADD_ALBUM_TO_QUEUE,
+
+    /** Back on an album's page returns to the library. */
+    CLOSE_ALBUM_DETAIL,
+
+    /** A long press on a track of an album opens its menu. */
+    OPEN_TRACK_MENU,
+
+    /** Play in an album track's menu plays it. */
+    PLAY_TRACK_FROM_MENU,
+
+    /** Play next in an album track's menu queues it. */
+    PLAY_TRACK_NEXT,
+
+    /** Add to queue in an album track's menu queues it. */
+    ADD_TRACK_TO_QUEUE,
+
+    /** Credits in an album track's menu opens its credits. */
+    OPEN_TRACK_CREDITS,
+
+    /** Rate in the album's menu opens the sheet of stars. */
+    OPEN_RATING_SHEET,
+
+    /** A choice of stars in the sheet rates the album. */
+    RATE_ALBUM,
+
+    /** Clear rating in the sheet takes the album's stars off. */
+    CLEAR_ALBUM_RATING,
+
+    /** Add heart in the album's menu hearts the album. */
+    HEART_ALBUM,
+
+    /** Remove heart in the album's menu takes the heart off. */
+    UNHEART_ALBUM,
+
+    /** Delete album… in the album's menu asks before it deletes. */
+    ASK_TO_DELETE_ALBUM,
+
+    /** Cancel on the delete question keeps the album. */
+    CANCEL_DELETE_ALBUM,
+
+    /** Delete on the delete question deletes the album and closes its page. */
+    DELETE_ALBUM,
+
+    /** Pin in the album's menu queues the release to be pinned. */
+    PIN_ALBUM,
+
+    /** Cancel on the album's page takes the queued pin off. */
+    CANCEL_ALBUM_PIN,
+
+    /** Retry on a failed pin pins the release. */
+    RETRY_ALBUM_PIN,
+
+    /** Cancel on a failed pin takes the pin off. */
+    CANCEL_FAILED_ALBUM_PIN,
+
+    /** Unpin in the album's menu asks before it unpins. */
+    ASK_TO_UNPIN,
+
+    /** The box on the unpin question ticks to stop the asking. */
+    TICK_STOP_ASKING_TO_UNPIN,
+
+    /** Cancel on the unpin question keeps the release pinned. */
+    CANCEL_UNPIN,
+
+    /** Unpin on the unpin question unpins the release. */
+    UNPIN_ALBUM,
+
+    /** Unpin in the album's menu unpins at once while the person is not asked. */
+    UNPIN_ALBUM_WITHOUT_ASKING,
+
+    /** The release button on an album's page opens the sheet of its releases. */
+    OPEN_RELEASE_SHEET,
+
+    /** A release in the sheet shows that release on the page. */
+    PICK_RELEASE,
+
+    /** Set as primary release in the album's menu makes the shown release the primary one. */
+    SET_PRIMARY_RELEASE,
+
+    /** A tap on the cover opens the gallery. */
+    OPEN_GALLERY,
+
+    /** Close on the gallery closes it. */
+    CLOSE_GALLERY,
+
+    /** A tap off the gallery's picture closes the gallery. */
+    TAP_OFF_GALLERY_PICTURE,
+
+    /** A swipe down closes the gallery. */
+    SWIPE_GALLERY_CLOSED,
+
+    /** A swipe across the gallery shows the next picture. */
+    SWIPE_GALLERY_PICTURE,
+
+    /** A tap on a thumbnail shows its picture. */
+    PICK_GALLERY_THUMBNAIL,
+
+    /** A double tap zooms the gallery's picture. */
+    ZOOM_GALLERY_PICTURE,
 }
 
 /**
@@ -669,6 +789,7 @@ object WorkBudgets {
             BudgetTable(PlaylistBudgets.noRootNode, PlaylistBudgets.exceptions, PlaylistBudgets.frameExceptions),
             BudgetTable(HistoryBudgets.noRootNode, HistoryBudgets.exceptions, HistoryBudgets.frameExceptions),
             BudgetTable(PersonPageBudgets.noRootNode, PersonPageBudgets.exceptions, PersonPageBudgets.frameExceptions),
+            BudgetTable(AlbumDetailBudgets.noRootNode, AlbumDetailBudgets.exceptions, AlbumDetailBudgets.frameExceptions),
         )
 
     private val allNoRootNode = tables.flatMap(BudgetTable::noRootNode)

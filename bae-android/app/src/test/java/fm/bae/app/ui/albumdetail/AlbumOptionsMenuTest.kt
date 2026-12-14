@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.ui.TestTheme
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,7 +14,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The album's menu offers Shuffle, Play next and Add to queue when the release can play here.
- * Rate and Delete album… are always available, and other actions depend on the release.
+ * Rate and Delete album… are always available, and other actions depend on the release. The tests in
+ * [fm.bae.app.core] run the menu's items.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -23,20 +23,13 @@ class AlbumOptionsMenuTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val ran = mutableListOf<String>()
-
     private fun showMenu(
         pin: PinMenuItem? = null,
-        withSetPrimary: Boolean = false,
         withPlayback: Boolean = true,
     ) {
         val play =
             if (withPlayback) {
-                PlayMenuActions(
-                    onShuffle = { ran.add("shuffle") },
-                    onPlayNext = { ran.add("play next") },
-                    onAddToQueue = { ran.add("add to queue") },
-                )
+                PlayMenuActions(onShuffle = {}, onPlayNext = {}, onAddToQueue = {})
             } else {
                 null
             }
@@ -45,34 +38,15 @@ class AlbumOptionsMenuTest {
                 AlbumOptionsMenu(
                     AlbumMenuActions(
                         play = play,
-                        rating = { AlbumRatingAction.Rate { ran.add("rate") } },
+                        rating = { AlbumRatingAction.Rate {} },
                         pin = pin,
-                        onSetPrimaryRelease = if (withSetPrimary) ({ ran.add("primary") }) else null,
-                        onDelete = { ran.add("delete") },
+                        onSetPrimaryRelease = null,
+                        onDelete = {},
                     ),
                 )
             }
         }
         compose.onNodeWithContentDescription("Album options").performClick()
-    }
-
-    @Test
-    fun eachItemRunsItsAction() {
-        showMenu(pin = PinMenuItem(pinned = false) { ran.add("pin") }, withSetPrimary = true)
-
-        listOf(
-            "Shuffle" to "shuffle",
-            "Play next" to "play next",
-            "Add to queue" to "add to queue",
-            "Rate" to "rate",
-            "Pin" to "pin",
-            "Set as primary release" to "primary",
-            "Delete album…" to "delete",
-        ).forEach { (label, action) ->
-            compose.onNodeWithContentDescription("Album options").performClick()
-            compose.onNodeWithText(label).performClick()
-            assertEquals(action, ran.last())
-        }
     }
 
     @Test
