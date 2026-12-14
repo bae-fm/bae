@@ -50,8 +50,9 @@ object WorkBudgets {
     private const val SHOWS_NOTHING = "emits a node only while it has something to show, and shows nothing as the detail opens"
     private const val MEASURED_OVER_DEFAULT = "the count measured as the detail opens; no reason for work over the default is known"
 
-    private const val RUNS_FOR_EACH_PAGE_READ =
-        "the page reads the answers of its four reads itself, so it runs once to open and once more for each answer"
+    private const val RUNS_AS_PAGE_ANSWERS = "runs as the page opens and again as its four reads have answered"
+    private const val RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE =
+        "shows the page's menu as the page answers, and runs again as the release's storage answers"
 
     private val noRootNode: List<NoRootNode> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
@@ -59,34 +60,34 @@ object WorkBudgets {
                 NoRootNode("ActivateAlbumQueries", open, 5, "runs the page's effects and emits no node"),
                 NoRootNode("AlbumPageOverlays", open, 1, "emits the page's dialogs, and none shows as the detail opens"),
                 NoRootNode("AlbumDetailPlaceholderBox", open, 1, SHOWS_NOTHING),
-                NoRootNode("AndroidDownloadControlContainer", open, 1, SHOWS_NOTHING),
                 NoRootNode("AndroidMenu", open, 7, "a closed menu emits no node"),
                 NoRootNode("AndroidNowPlayingBarContainer", open, 1, SHOWS_NOTHING),
                 NoRootNode("PageDeletionShown", open, 1, SHOWS_NOTHING),
                 NoRootNode("BarSubjectSlot", open, 2, "emits the bar's title once the page's head answers, and none before"),
                 NoRootNode("ReleaseUnpinShown", open, 1, SHOWS_NOTHING),
                 NoRootNode("TrackPlaylistAddShown", open, 1, SHOWS_NOTHING),
+                NoRootNode("TransferLinesBlock", open, 2, SHOWS_NOTHING),
                 NoRootNode("androidMenuColor", open, 7, RETURNS_A_VALUE),
-                NoRootNode("color", open, 3, RETURNS_A_VALUE),
+                NoRootNode("color", open, 2, RETURNS_A_VALUE),
                 NoRootNode("disabledContainer", open, 1, RETURNS_A_VALUE),
                 NoRootNode("disabledContent", open, 1, RETURNS_A_VALUE),
                 NoRootNode("filledColors", open, 1, RETURNS_A_VALUE),
                 NoRootNode("loadedAlbum", open, 1, RETURNS_A_VALUE),
-                NoRootNode("releaseDetails", open, 5, RETURNS_A_VALUE),
-                NoRootNode("releaseReads", open, 5, RETURNS_A_VALUE),
-                NoRootNode("releaseStorage", open, 5, RETURNS_A_VALUE),
-                NoRootNode("rememberAlbumHeart", open, 5, RETURNS_A_VALUE),
-                NoRootNode("rememberCanCreatePlaylist", open, 5, RETURNS_A_VALUE),
-                NoRootNode("rememberDetailsOpens", open, 6, RETURNS_A_VALUE),
+                NoRootNode("releaseDetails", open, 2, RETURNS_A_VALUE),
+                NoRootNode("releaseReads", open, 2, RETURNS_A_VALUE),
+                NoRootNode("releaseStorage", open, 2, RETURNS_A_VALUE),
+                NoRootNode("rememberAlbumHeart", open, 2, RETURNS_A_VALUE),
+                NoRootNode("rememberCanCreatePlaylist", open, 2, RETURNS_A_VALUE),
+                NoRootNode("rememberDetailsOpens", open, 3, RETURNS_A_VALUE),
                 NoRootNode("rememberHeaderGone", open, 1, RETURNS_A_VALUE),
-                NoRootNode("rememberPageDeletion", open, 5, RETURNS_A_VALUE),
+                NoRootNode("rememberPageDeletion", open, 2, RETURNS_A_VALUE),
                 NoRootNode("rememberPositionColumnWidth", open, 1, RETURNS_A_VALUE),
-                NoRootNode("rememberReleaseUnpin", open, 5, RETURNS_A_VALUE),
-                NoRootNode("rememberScreenScope", open, 15, RETURNS_A_VALUE),
-                NoRootNode("rememberShownPage", open, 5, RETURNS_A_VALUE),
+                NoRootNode("rememberReleaseUnpin", open, 2, RETURNS_A_VALUE),
+                NoRootNode("rememberScreenScope", open, 6, RETURNS_A_VALUE),
+                NoRootNode("rememberShownPage", open, 2, RETURNS_A_VALUE),
                 NoRootNode("rememberShownRating", open, 1, RETURNS_A_VALUE),
-                NoRootNode("rememberTrackActions", open, 5, RETURNS_A_VALUE),
-                NoRootNode("rememberTrackPlaylistAdd", open, 5, RETURNS_A_VALUE),
+                NoRootNode("rememberTrackActions", open, 2, RETURNS_A_VALUE),
+                NoRootNode("rememberTrackPlaylistAdd", open, 2, RETURNS_A_VALUE),
                 NoRootNode("heldForMenu", open, 6, RETURNS_A_MODIFIER),
                 NoRootNode("menuActionsForScreenReaders", open, 6, RETURNS_A_MODIFIER),
                 NoRootNode("opensMenuOnLongPress", open, 6, RETURNS_A_MODIFIER),
@@ -96,13 +97,12 @@ object WorkBudgets {
     private val exceptions: List<Exception> =
         Interaction.OPEN_ALBUM_DETAIL.let { open ->
             listOf(
-                Exception("AlbumBarActions", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-                Exception("AlbumDetailScreen", open, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
-                Exception("AlbumOptionsMenu", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-                Exception("AlbumPageBody", open, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_PAGE_READ),
-                Exception("AndroidIconButton", open, Work.COMPOSITIONS, 4, MEASURED_OVER_DEFAULT),
-                Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, MEASURED_OVER_DEFAULT),
-                Exception("TransferLinesBlock", open, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+                Exception("AlbumBarActions", open, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE),
+                Exception("AlbumDetailScreen", open, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+                Exception("AlbumOptionsMenu", open, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE),
+                Exception("AlbumPageBody", open, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+                Exception("AndroidIconButton", open, Work.COMPOSITIONS, 4, TWO_FORMS),
+                Exception("AndroidTrackRow", open, Work.COMPOSITIONS, 12, TWO_FORMS),
             )
         }
 
