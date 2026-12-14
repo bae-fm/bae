@@ -227,7 +227,7 @@ async fn clearing_removes_every_standing() {
 /// full count finds waiting, running or having its answer written.
 async fn assert_batch(db: &Store, expected: (u32, u32), after: &str) {
     let tables = crate::tables::ImportTables::new(db.clone());
-    let (ended, admitted) = tables.load_identification_progress().await.unwrap();
+    let (ended, admitted, _) = tables.load_import_progress().await.unwrap();
     assert_eq!((ended, admitted), expected, "the count after {after}");
     let (full, in_flight) = db
         .read(|sql| {
@@ -388,7 +388,7 @@ async fn the_count_reads_one_row_by_its_key() {
         .read(|sql| {
             Ok(bae_store::test_fixtures::query_plan::plan_of(
                 &sql,
-                &super::ImportCountsReadParams {},
+                &super::ImportProgressNowParams {},
             )?)
         })
         .await
@@ -400,13 +400,7 @@ async fn the_count_reads_one_row_by_its_key() {
 /// How many imports the import counts' live query counts in flight.
 async fn imports_in_flight(db: &Store) -> u32 {
     let tables = crate::tables::ImportTables::new(db.clone());
-    tables
-        .subscribe_import_counts()
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .unwrap()
-        .imports_in_flight
+    tables.subscribe_import_progress().next_inline().await.expect("the query stays open").unwrap().2
 }
 
 /// The imports in flight are the rows an import holds, whatever it has
@@ -476,7 +470,8 @@ async fn admitted(db: &Store, key: &crate::CandidateKey, files: crate::Candidate
         .await
         .unwrap();
     assert!(tables.load_candidate_standing(key).await.unwrap().identification.is_some());
-    assert_eq!(tables.load_identification_progress().await.unwrap(), (0, 1));
+    let (ended, admitted, _) = tables.load_import_progress().await.unwrap();
+    assert_eq!((ended, admitted), (0, 1));
 }
 
 /// The candidate at `key` stands with no identification, and the batch it
@@ -488,7 +483,8 @@ async fn assert_identification_ended(db: &Store, key: &crate::CandidateKey) {
         None,
         "{key}'s identification ended with it"
     );
-    assert_eq!(tables.load_identification_progress().await.unwrap(), (0, 0));
+    let (ended, admitted, _) = tables.load_import_progress().await.unwrap();
+    assert_eq!((ended, admitted), (0, 0));
 }
 
 /// The pane candidate's key and files, stored and admitted.

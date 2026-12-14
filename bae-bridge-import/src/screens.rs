@@ -38,8 +38,8 @@ impl PulledRead for crate::live_reads::LiveImportCandidate {
 pulled_read! {
     /// How far the identifications and imports in flight have got.
     ImportCountsSubscription:
-        LiveValues<bae_import::ImportCounts> => crate::types::BridgeImportCounts,
-    converted by crate::types::BridgeImportCounts::from_core,
+        LiveValues<crate::types::BridgeImportCounts> => crate::types::BridgeImportCounts,
+    converted by std::convert::identity,
     built by import_counts
 }
 

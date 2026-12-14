@@ -77,8 +77,10 @@ impl ImportServices {
     }
 
     /// Whether bae watches any folder and whether Found has groups.
-    pub fn import_list_summary(&self) -> LiveValues<bae_import::ImportQueueSummary> {
-        self.library.import().subscribe_list_summary()
+    pub(crate) fn import_list_summary(&self) -> LiveValues<crate::types::BridgeImportQueueSummary> {
+        self.library.import().values_until_closed(
+            crate::reads::list_status::subscribe_queue_summary(self.library.store()),
+        )
     }
 
     /// Every entry of Found's filter with how many of Found's rows it holds.

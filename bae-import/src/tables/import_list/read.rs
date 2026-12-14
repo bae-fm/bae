@@ -1,15 +1,17 @@
 //! The reads of a list a surface follows, each its own live query over the
 //! surface's request: a window (a range of the list's order, read by its
-//! keys), how many items the list holds, where a key sits in it, the watched
-//! folders, whether Found has groups, Found's filter entries, and what the
-//! selected rows hold and which actions they offer. coven reruns each when a
-//! write changes what it read, so when a scan writes rows, coven reruns the
-//! count and the windows whose ranges hold those rows, and nothing else.
+//! keys), how many items the list holds, where a key sits in it, Found's
+//! filter entries, and what the selected rows hold and which actions they
+//! offer. coven reruns each when a write changes what it read, so when a scan
+//! writes rows, coven reruns the count and the windows whose ranges hold those
+//! rows, and nothing else.
 //! Beside them, the reads a surface makes once: the key at a position.
 
 use super::list_items::{KeyAtStatement, PositionStatement};
 use super::*;
-use crate::list::{ImportListCount, ImportQueueSummary, ImportWindow};
+#[cfg(test)]
+use crate::list::ImportQueueSummary;
+use crate::list::{ImportListCount, ImportWindow};
 use bae_store::list_windows::OrderKey;
 use bae_store::ListWindow;
 
@@ -55,11 +57,15 @@ impl ImportTables {
             })
     }
 
-    /// The watched folders and whether Found has groups, live.
+    /// The watched folders and whether Found has groups, live, for tests.
+    #[cfg(test)]
     pub(crate) fn subscribe_import_summary(&self) -> coven::LiveQuery<ImportQueueSummary, DbError> {
-        self.store
-            .subscribe_row(summary::SummaryParams {})
-            .process(|row| Ok(summary::summary_of(row)))
+        self.store.subscribe_row(summary::SummaryParams {}).process(|row| {
+            Ok(ImportQueueSummary {
+                has_watched_folders: row.has_watched_folders,
+                has_groups: row.has_groups,
+            })
+        })
     }
 
     /// Every entry of Found's filter with how many of Found's rows it holds,

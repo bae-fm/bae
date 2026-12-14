@@ -187,3 +187,18 @@ coven::fragment!(
     FROM import_candidate_release_link_partner AS partner
 "#
 );
+
+// How far the batch of identifications in flight has got, `identified` ended
+// of `admitted`, both 0 with no batch open, which stores no count row; and how
+// many candidates an import holds, whatever step it has reached.
+coven::fragment!(
+    ImportProgress { identified: sql, admitted: sql, imports_in_flight: sql },
+    r#"
+    SELECT COALESCE(batch.ended, 0) AS identified,
+           COALESCE(batch.admitted, 0) AS admitted,
+           (SELECT COUNT(*) FROM import_candidate_standing AS standing
+            WHERE standing.import_step IS NOT NULL) AS imports_in_flight
+    FROM (SELECT 1) AS one
+    LEFT JOIN import_identification_count AS batch ON batch.singleton = 1
+"#
+);

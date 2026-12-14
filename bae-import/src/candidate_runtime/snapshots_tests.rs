@@ -218,7 +218,7 @@ async fn a_key_s_runtime_query_shows_queued_then_running_from_the_table() {
 #[tokio::test]
 async fn the_import_counts_query_delivers_each_write_that_moves_them() {
     let runtime = CandidateRuntime::for_test().await;
-    let mut counts = runtime.tables.subscribe_import_counts();
+    let mut counts = runtime.tables.subscribe_import_progress();
     let first = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let second = &crate::CandidateKey::test_rooted("/watch/a/rel2");
     let marks = vec![
@@ -232,25 +232,16 @@ async fn the_import_counts_query_delivers_each_write_that_moves_them() {
             .expect("the query stays open")
             .expect("the query reads")
     };
-    assert_eq!(next_counts().await, crate::ImportCounts::default());
+    assert_eq!(next_counts().await, (0, 0, 0));
 
     runtime.admit(marks, Admission::Automatic).await.unwrap();
-    assert_eq!(
-        next_counts().await,
-        crate::ImportCounts { identified: 0, admitted: 2, imports_in_flight: 0 }
-    );
+    assert_eq!(next_counts().await, (0, 2, 0));
 
     runtime.withdraw(first).await.unwrap();
-    assert_eq!(
-        next_counts().await,
-        crate::ImportCounts { identified: 1, admitted: 2, imports_in_flight: 0 }
-    );
+    assert_eq!(next_counts().await, (1, 2, 0));
 
     claim(&runtime, &crate::CandidateKey::test_rooted("/watch/a/rel3")).await;
-    assert_eq!(
-        next_counts().await,
-        crate::ImportCounts { identified: 1, admitted: 2, imports_in_flight: 1 }
-    );
+    assert_eq!(next_counts().await, (1, 2, 1));
 }
 
 /// A key's runtime query hears its own key's writes and no other key's.

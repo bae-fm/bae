@@ -1,14 +1,15 @@
-//! The reads a surface makes beside a list's windows: whether bae watches
-//! any folder and whether Found has groups; the tab counts and Found's filter
-//! entries, which the counts kept beside the placement (`import_list_count`)
-//! hold; and how many items the list holds and how many its filters keep (a
-//! search counts the rows its index finds). The module also holds the reads
+//! The reads a surface makes beside a list's windows: the tab counts and
+//! Found's filter entries, which the counts kept beside the placement
+//! (`import_list_count`) hold; and how many items the list holds and how many
+//! its filters keep (a search counts the rows its index finds). The module also holds the reads
 //! a surface makes of a list on its own: the view that reveals a candidate,
 //! where the list shows it, and which candidate bae identifies first.
 
 use super::list_items::{order_name, ListBinding};
 use super::*;
-use crate::list::{ImportListCount, ImportListReveal, ImportQueueSummary, NarrowedCount};
+#[cfg(any(test, feature = "test-utils"))]
+use crate::list::ImportQueueSummary;
+use crate::list::{ImportListCount, ImportListReveal, NarrowedCount};
 use crate::{CandidateKey, PendingFilterEntry, TriageTabCounts};
 
 // Every tab's count: the releases and folders that failed validation it
@@ -34,17 +35,13 @@ impl TabCounts {
     }
 }
 
-// Whether bae watches any folder, and whether Found has any group: a group's
-// header is a placement row of its own, which the counts count.
+// Whether bae watches any folder and whether Found has groups, for tests.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
     Summary { has_watched_folders: bool, has_groups: bool },
     r#"
-    SELECT EXISTS (
-               SELECT 1 FROM @crate::tables::watched_folders::fragments::WatchedFolderRows
-                   AS watched) AS has_watched_folders,
-           EXISTS (
-               SELECT 1 FROM import_list_count
-               WHERE tab = 'pending' AND item = 'group') AS has_groups
+    SELECT presence.has_watched_folders, presence.has_groups
+    FROM @crate::tables::import_list::fragments::ListPresence AS presence
 "#
 );
 
@@ -205,12 +202,11 @@ fn entry_list(filters: &[PendingFilter]) -> String {
 /// any folder, and whether Found has any group.
 #[cfg(any(test, feature = "test-utils"))]
 pub(super) fn summary(sql: &impl bae_store::ReadStatements) -> Result<ImportQueueSummary, DbError> {
-    Ok(summary_of(statement_row(sql, &SummaryParams {})?))
-}
-
-/// The summary as its row holds it.
-pub(super) fn summary_of(row: SummaryRow) -> ImportQueueSummary {
-    ImportQueueSummary { has_watched_folders: row.has_watched_folders, has_groups: row.has_groups }
+    let row = statement_row(sql, &SummaryParams {})?;
+    Ok(ImportQueueSummary {
+        has_watched_folders: row.has_watched_folders,
+        has_groups: row.has_groups,
+    })
 }
 
 /// The statement counting a list: the read of its search's rows while it

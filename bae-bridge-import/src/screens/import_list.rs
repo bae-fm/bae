@@ -100,9 +100,9 @@ impl ImportList {
 pulled_read! {
     /// The import list's watched folders and whether Found has groups.
     ImportSummarySubscription:
-        bae_store::live_query::LiveValues<bae_import::ImportQueueSummary>
+        bae_store::live_query::LiveValues<crate::types::BridgeImportQueueSummary>
             => crate::types::BridgeImportQueueSummary,
-    converted by crate::types::BridgeImportQueueSummary::from_core,
+    converted by std::convert::identity,
     built by import_summary
 }
 

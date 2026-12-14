@@ -99,3 +99,17 @@ coven::fragment!(
             @crate::tables::credit_resolutions::row_fragments::StoredCreditAnswers
         ) AS standing
 "#);
+
+// Whether bae watches any folder, and whether Found has any group: a group's
+// header is a placement row of its own, which the counts count.
+coven::fragment!(
+    ListPresence { has_watched_folders: sql, has_groups: sql },
+    r#"
+    SELECT EXISTS (
+               SELECT 1 FROM @crate::tables::watched_folders::fragments::WatchedFolderRows
+                   AS watched) AS has_watched_folders,
+           EXISTS (
+               SELECT 1 FROM import_list_count
+               WHERE tab = 'pending' AND item = 'group') AS has_groups
+"#
+);

@@ -234,12 +234,12 @@ pub use identification::IdentificationHandle;
 pub use identify_service::{IdentifyRunId, IdentifyService};
 pub use import_failure::{ImportFailure, ImportFailureReason};
 #[cfg(any(test, feature = "test-utils"))]
-pub use list::{FollowedImportList, ImportListRead};
+pub use list::{FollowedImportList, ImportListRead, ImportQueueSummary};
 pub use list::{
-    ImportCounts, ImportGroupHeader, ImportGroupMember, ImportListCount, ImportListFolds,
-    ImportListItem, ImportListOpening, ImportListOrder, ImportListRequest, ImportListReveal,
-    ImportListView, ImportListViewChange, ImportQueueSummary, ImportWindow, NarrowedCount,
-    PendingFilter, PendingFilterEntry, SearchText,
+    ImportGroupHeader, ImportGroupMember, ImportListCount, ImportListFolds, ImportListItem,
+    ImportListOpening, ImportListOrder, ImportListRequest, ImportListReveal, ImportListView,
+    ImportListViewChange, ImportWindow, NarrowedCount, PendingFilter, PendingFilterEntry,
+    SearchText,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use mapping::mapping_tracks;

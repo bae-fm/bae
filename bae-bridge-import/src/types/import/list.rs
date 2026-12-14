@@ -162,18 +162,6 @@ pub struct BridgeImportListViewChange {
     pub left: Vec<Vec<u8>>,
 }
 
-/// What the chrome around the list shows beside its rows and counts. Where
-/// the folder scans stand is [`BridgeFolderScans`], sent on its own: a scan's
-/// progress moves no row. How many entries each tab holds is a stream of its
-/// own, the tab counts.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeImportQueueSummary {
-    /// Whether bae watches any folder: with none, the screen shows no list.
-    pub has_watched_folders: bool,
-    /// Whether Found has any group, which folding every group acts on.
-    pub has_groups: bool,
-}
-
 /// How many of a tab's entries a narrowed list shows, of how many it has.
 /// Mirrors `bae_import::NarrowedCount`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -195,19 +183,6 @@ pub struct BridgeTriageTabCounts {
     pub pending: u32,
     pub done: u32,
     pub skipped: u32,
-}
-
-/// How far the identifications and imports in flight have got, whoever
-/// started them. Mirrors `bae_import::ImportCounts`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeImportCounts {
-    /// How many identifications of the batch in flight have ended, of
-    /// `admitted`; both zero when no batch is in flight. A view must not
-    /// count its filtered rows instead.
-    pub identified: u32,
-    pub admitted: u32,
-    /// How many imports are waiting or running.
-    pub imports_in_flight: u32,
 }
 
 /// Where each watched folder's scan stands.

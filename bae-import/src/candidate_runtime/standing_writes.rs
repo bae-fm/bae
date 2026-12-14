@@ -188,7 +188,8 @@ impl CandidateRuntime {
     /// admitted, for a test; the live view carries it to everyone else.
     #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn identification_progress(&self) -> Result<(u32, u32), DbError> {
-        self.tables.load_identification_progress().await
+        let (ended, admitted, _importing) = self.tables.load_import_progress().await?;
+        Ok((ended, admitted))
     }
 
     /// `run`'s answer for `files` could not be written; the standing says why.

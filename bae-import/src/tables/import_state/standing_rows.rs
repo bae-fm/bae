@@ -29,7 +29,7 @@ use crate::candidate_runtime::{
 use crate::triage::TriageRuntimeFacts;
 use crate::IdentifyRunId;
 use crate::{Admission, CandidateFiles, SaveFailure};
-use crate::{ImportCounts, ImportPhase, ImportStep, PrepareStep};
+use crate::{ImportPhase, ImportStep, PrepareStep};
 use bae_store::WriteStatements as _;
 
 /// One row's columns as SQLite holds them.
@@ -246,34 +246,15 @@ pub(crate) fn load_standing_on(
     standing_of(bae_store::statement_optional(sql, &stored)?.map(|row| row.standing), candidate_key)
 }
 
-// How far the batch of identifications in flight has got, `identified` ended
-// of `admitted`, both 0 with no batch open, which stores no count row; and how
-// many candidates an import holds, whatever step it has reached.
+// The import's progress as it stands, for tests.
+#[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    ImportCountsRead { identified: u32, admitted: u32, imports_in_flight: u32 },
+    ImportProgressNow { identified: u32, admitted: u32, imports_in_flight: u32 },
     r#"
-    SELECT COALESCE(batch.ended, 0) AS identified,
-           COALESCE(batch.admitted, 0) AS admitted,
-           (SELECT COUNT(*) FROM import_candidate_standing AS standing
-            WHERE standing.import_step IS NOT NULL) AS imports_in_flight
-    FROM (SELECT 1) AS one
-    LEFT JOIN import_identification_count AS batch ON batch.singleton = 1
+    SELECT progress.identified, progress.admitted, progress.imports_in_flight
+    FROM @crate::tables::import_state::row_fragments::ImportProgress AS progress
 "#
 );
-
-#[cfg(any(test, feature = "test-utils"))]
-fn load_import_counts_on(sql: &impl bae_store::ReadStatements) -> Result<ImportCounts, DbError> {
-    Ok(import_counts_of(bae_store::statement_row(sql, &ImportCountsReadParams {})?))
-}
-
-/// The import counts as their row holds them.
-fn import_counts_of(row: ImportCountsReadRow) -> ImportCounts {
-    ImportCounts {
-        identified: row.identified,
-        admitted: row.admitted,
-        imports_in_flight: row.imports_in_flight,
-    }
-}
 
 /// End, inside the caller's write, `candidate_key`'s identification and its
 /// typed search unless they are of `held` — the files the write leaves the
@@ -592,20 +573,24 @@ impl ImportTables {
         self.store.read(move |sql| load_standing_on(&sql, &candidate_key)).await
     }
 
-    /// How far the batch of identifications in flight has got, for a test;
-    /// the live read carries it to everyone else.
+    /// How many identifications of the batch have ended, how many it holds
+    /// and how many imports are in flight, for a test; the live read carries
+    /// them to everyone else.
     #[cfg(any(test, feature = "test-utils"))]
-    pub(crate) async fn load_identification_progress(&self) -> Result<(u32, u32), DbError> {
-        let counts = self.store.read(|sql| load_import_counts_on(&sql)).await?;
-        Ok((counts.identified, counts.admitted))
+    pub(crate) async fn load_import_progress(&self) -> Result<(u32, u32, u32), DbError> {
+        let row = self.store.read_row(ImportProgressNowParams {}).await?;
+        Ok((row.identified, row.admitted, row.imports_in_flight))
     }
 
-    /// How far the identification batch has got and how many imports are in
-    /// flight, live.
-    pub(crate) fn subscribe_import_counts(
+    /// How many identifications of the batch have ended, how many it holds
+    /// and how many imports are in flight, live, for tests.
+    #[cfg(test)]
+    pub(crate) fn subscribe_import_progress(
         &self,
-    ) -> coven::LiveQuery<ImportCounts, bae_store::DbError> {
-        self.store.subscribe_row(ImportCountsReadParams {}).process(|row| Ok(import_counts_of(row)))
+    ) -> coven::LiveQuery<(u32, u32, u32), bae_store::DbError> {
+        self.store
+            .subscribe_row(ImportProgressNowParams {})
+            .process(|row| Ok((row.identified, row.admitted, row.imports_in_flight)))
     }
 
     /// Apply each change to its candidate's identification, in one write.

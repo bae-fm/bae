@@ -509,19 +509,6 @@ impl crate::types::BridgeImportListItem {
     }
 }
 
-mirror_struct! {
-    crate::types::BridgeImportCounts = bae_import::ImportCounts,
-    from_core: pub(crate) fn,
-    fields: { identified, admitted, imports_in_flight },
-}
-
-impl crate::types::BridgeImportQueueSummary {
-    pub(crate) fn from_core(summary: bae_import::ImportQueueSummary) -> Self {
-        let bae_import::ImportQueueSummary { has_watched_folders, has_groups } = summary;
-        Self { has_watched_folders, has_groups }
-    }
-}
-
 impl crate::types::BridgeImportListReveal {
     pub(crate) fn from_core(reveal: bae_import::ImportListReveal) -> Self {
         let bae_import::ImportListReveal { request, position } = reveal;

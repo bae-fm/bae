@@ -49,13 +49,6 @@ impl ImportServiceHandle {
         self.until_closed(self.services.tables.subscribe_import_position(request, initial))
     }
 
-    /// Whether bae watches any folder and whether Found has groups, live.
-    pub fn subscribe_list_summary(
-        &self,
-    ) -> bae_store::live_query::LiveValues<crate::ImportQueueSummary> {
-        self.values_until_closed(self.services.tables.subscribe_import_summary())
-    }
-
     /// Every entry of Found's filter with how many of Found's rows it holds,
     /// live.
     pub fn subscribe_filter_entries(
@@ -221,18 +214,6 @@ impl ImportServiceHandle {
     ) -> bae_store::live_query::LiveValues<crate::TriageTabCounts> {
         bae_store::live_query::LiveValues::new(
             self.services.tables.subscribe_tab_counts(),
-            self.services.closing.child_token(),
-            self.bugs(),
-            self.services.store.undelivered_changes(),
-        )
-    }
-
-    /// How far the identifications and imports in flight have got: the
-    /// first value at once, then a value after each write that moves them.
-    /// Closing the library ends it.
-    pub fn subscribe_counts(&self) -> bae_store::live_query::LiveValues<crate::ImportCounts> {
-        bae_store::live_query::LiveValues::new(
-            self.services.tables.subscribe_import_counts(),
             self.services.closing.child_token(),
             self.bugs(),
             self.services.store.undelivered_changes(),

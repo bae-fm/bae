@@ -53,7 +53,15 @@ impl ImportServices {
     ) -> coven::LiveQuery<Vec<crate::types::BridgeScanningFolder>, bae_store::DbError> {
         crate::reads::folder_scans::subscribe_scanning_folders(self.library.store())
     }
-    delegate_sync!(import, subscribe_import_counts => subscribe_counts() -> bae_store::live_query::LiveValues<bae_import::ImportCounts>);
+    /// How far the identifications and imports in flight have got, until the
+    /// library closes.
+    pub(crate) fn subscribe_import_counts(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeImportCounts> {
+        self.library.import().values_until_closed(
+            crate::reads::list_status::subscribe_import_counts(self.library.store()),
+        )
+    }
     delegate_sync!(import, subscribe_candidate_cards => subscribe_candidate_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_identify::MatchCards>);
     delegate_sync!(import, subscribe_candidate_search_head => subscribe_candidate_search_head(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::SearchHead>);
     delegate_sync!(import, subscribe_candidate_search_sources => subscribe_candidate_search_sources(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>>);
