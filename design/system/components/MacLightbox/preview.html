@@ -11,15 +11,17 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell bae-preview-cell-fit' }, h('div', { style: { position: 'relative', width: 800, height: 640 } }, c))); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   var CAA = 'Cover Art Archive:Front';
+  // The release's own four files, as the shots of the states below load them.
+  function files(props) { return h(B.MacLightbox, Object.assign({ groups: 'Your files:cover.jpg,back.jpg,disc.jpg,booklet.jpg', seeds: 'Low Tide Hours,Low Tide Hours back,Low Tide Hours disc,Low Tide Hours booklet' }, props)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Resting', h(B.MacLightbox, {})),
+    W('Resting', files({})),
     W('Spread shown', h(B.MacLightbox, { selected: 'Your files:booklet.jpg' })),
     W('Catalog cover, catalogs loading', h(B.MacLightbox, { selected: 'Cover Art Archive:Front', cover: 'Cover Art Archive:Front', loading: 'Discogs,Cover Art Archive' })),
     W('Embedded cover, no stored list', h(B.MacLightbox, { groups: 'Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Cover Art Archive:;Discogs:', selected: 'Embedded:Front', cover: 'Embedded:Front', unknown: 'Discogs,Cover Art Archive' })),
     W('Catalog cover, no stored list', h(B.MacLightbox, { groups: 'Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:;' + CAA, selected: CAA, cover: CAA, unknown: 'Discogs,Cover Art Archive' })),
-    W('Loading', h(B.MacLightbox, { state: 'loading' })),
-    W('Failed', h(B.MacLightbox, { state: 'failed' })),
-    W('Failed, Details', h(B.MacLightbox, { state: 'failed', details: true })),
+    W('Loading', files({ state: 'loading' })),
+    W('Failed', files({ state: 'failed' })),
+    W('Failed, Details', files({ state: 'failed', details: true })),
     W('One image', h(B.MacLightbox, { groups: 'Images:cover.jpg', album: 'Northbound' })),
     W('Folder', h(B.MacLightbox, { groups: 'Images:cover.jpg,back.jpg', album: 'Northbound', seeds: 'Northbound,Low Tide Hours back' }))));
 </script>
