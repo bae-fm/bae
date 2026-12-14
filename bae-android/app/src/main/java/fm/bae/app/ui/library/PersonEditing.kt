@@ -95,6 +95,29 @@ internal fun PersonEditScreen(
         EditTask.None -> {}
     }
     val addPicture = rememberPictureAdder(session, id)
+    // Kept, so that a field whose values stand is skipped as the editor's other reads answer.
+    val actions =
+        remember(session, id, onClose, addPicture) {
+            PersonEditActions(
+                onClose = onClose,
+                onSave = {
+                    draft.edit()?.let { edit ->
+                        val people = session.appHandle.peopleArea
+                        session.messages.perform("edit person $id") { people.editPerson(id, edit) }
+                    }
+                    onClose()
+                },
+                onDraft = { change -> draft = change(draft) },
+                onLanguage = { pickedLanguage = it },
+                onOpenField = { openField = it },
+                pictures =
+                    PictureActions(
+                        onBrowse = { task = EditTask.BrowsingPictures },
+                        onAdd = addPicture,
+                        onLink = { task = EditTask.Linking(it) },
+                    ),
+            )
+        }
     PersonEditPage(
         modifier = modifier.countsLayout("PersonEditScreen"),
         shown =
@@ -107,26 +130,7 @@ internal fun PersonEditScreen(
         draft = draft,
         failure = reads.failure,
         onRetry = reads::retry,
-        actions =
-            PersonEditActions(
-                onClose = onClose,
-                onSave = {
-                    draft.edit()?.let { edit ->
-                        val people = session.appHandle.peopleArea
-                        session.messages.perform("edit person $id") { people.editPerson(id, edit) }
-                    }
-                    onClose()
-                },
-                onDraft = { draft = it },
-                onLanguage = { pickedLanguage = it },
-                onOpenField = { openField = it },
-                pictures =
-                    PictureActions(
-                        onBrowse = { task = EditTask.BrowsingPictures },
-                        onAdd = addPicture,
-                        onLink = { task = EditTask.Linking(it) },
-                    ),
-            ),
+        actions = actions,
     )
 }
 
@@ -191,11 +195,11 @@ private sealed interface EditTask {
     ) : EditTask
 }
 
-/** What the editor's controls do. */
+/** What the editor's controls do. [onDraft] changes the draft as the draft stands when a control calls it. */
 class PersonEditActions(
     val onClose: () -> Unit,
     val onSave: () -> Unit,
-    val onDraft: (PersonEditDraft) -> Unit,
+    val onDraft: ((PersonEditDraft) -> PersonEditDraft) -> Unit,
     val onLanguage: (String) -> Unit,
     val onOpenField: (EditField?) -> Unit,
     val pictures: PictureActions,
@@ -261,23 +265,26 @@ private fun PersonEditBody(
         Section(stringResource(R.string.person_pictures)) {
             AndroidKeptPictures(shown.pictures?.pictures.orEmpty(), actions.pictures.onBrowse, actions.pictures.onAdd)
         }
-        NameField(shown, draft, actions)
+        // Each field takes only what it shows, so that another read's answer or another field's change skips it.
+        NameField(shown.head, shown.text, draft.name, shown.menuOf(EditField.NAME), actions)
         shown.text?.languages?.let { languages ->
             AndroidEditSection(
-                languages = languages.map { it.name },
+                languages = remember(languages) { languages.map { it.name } },
                 selected = languages.indexOfFirst { it.selected },
                 onSelect = { actions.onLanguage(languages[it].tag) },
             )
         }
-        TextFields(shown, draft, actions)
+        val language = shown.text?.language
+        BioField(shown.text, language?.let { draft.bios[it] }, shown.menuOf(EditField.BIO), actions)
+        LinksField(shown.text, language?.let { draft.links[it] }, shown.menuOf(EditField.LINKS), actions)
         Section(stringResource(R.string.person_edit_other_names)) {
             AndroidOtherNames(
                 names = draft.names(shown.head.alsoKnownAs.orEmpty()),
-                onRename = { key, text -> onDraft(draft.rename(key, text)) },
-                onRemove = { onDraft(draft.remove(it)) },
+                onRename = { key, text -> onDraft { it.rename(key, text) } },
+                onRemove = { key -> onDraft { it.remove(key) } },
                 adding = draft.adding,
-                onAddingChange = { onDraft(draft.typing(it)) },
-                onAdd = { onDraft(draft.add()) },
+                onAddingChange = { text -> onDraft { it.typing(text) } },
+                onAdd = { onDraft { it.add() } },
             )
         }
         Section(stringResource(R.string.person_edit_linked_to)) {
@@ -301,70 +308,59 @@ private fun Section(
     }
 }
 
+/** The open menu when it is [field]'s. */
+private fun PersonEditShown.menuOf(field: EditField): OpenMenu? = menu?.takeIf { it.field == field }
+
 /** The person's name, with the source it came from, and the menu that picks another source's name. */
 @Composable
 private fun NameField(
-    shown: PersonEditShown,
-    draft: PersonEditDraft,
+    head: BridgePersonHead,
+    text: BridgePersonEditText?,
+    picked: PickedText?,
+    menu: OpenMenu?,
     actions: PersonEditActions,
 ) {
-    val source = draft.name?.source ?: shown.text?.nameSource
+    val source = picked?.source ?: text?.nameSource
     AndroidSourceField(
         label = stringResource(R.string.artist_name),
-        value = draft.name?.text ?: shown.head.name,
+        value = picked?.text ?: head.name,
         source = source?.siteName(),
-        expanded = shown.menu?.field == EditField.NAME,
+        expanded = menu != null,
         onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
         modifier = Modifier.countsLayout("NameField"),
     ) {
-        shown.menu?.let { menu ->
-            TextMenuItems(menu.sources, EditField.NAME, { it.name }, source) { picked, text ->
+        menu?.let { open ->
+            TextMenuItems(open.sources, EditField.NAME, { it.name }, source) { from, name ->
                 actions.onOpenField(null)
-                actions.onDraft(draft.pickName(PickedText(text, picked)))
+                actions.onDraft { it.pickName(PickedText(name, from)) }
             }
         }
     }
 }
 
-/** The bio and the links of the language the editor shows, each with its source and the menu that picks another's. */
-@Composable
-private fun TextFields(
-    shown: PersonEditShown,
-    draft: PersonEditDraft,
-    actions: PersonEditActions,
-) {
-    BioField(shown, draft, actions)
-    LinksField(shown, draft, actions)
-}
-
 /** The bio of the language the editor shows, with its source and the menu that picks another's. */
 @Composable
 private fun BioField(
-    shown: PersonEditShown,
-    draft: PersonEditDraft,
+    text: BridgePersonEditText?,
+    picked: PickedText?,
+    menu: OpenMenu?,
     actions: PersonEditActions,
 ) {
-    val language = shown.text?.language
-    val bio = language?.let { draft.bios[it] }
-    val bioSource = bio?.source ?: shown.text?.bio?.source
+    val bioSource = picked?.source ?: text?.bio?.source
     AndroidSourceField(
         label = stringResource(R.string.person_edit_bio),
-        value =
-            bio?.text ?: shown.text
-                ?.bio
-                ?.text
-                .orEmpty(),
+        value = picked?.text ?: text?.bio?.text.orEmpty(),
         source = bioSource?.siteName(),
-        expanded = shown.menu?.field == EditField.BIO,
+        expanded = menu != null,
         onExpand = { open -> actions.onOpenField(if (open) EditField.BIO else null) },
         modifier = Modifier.countsLayout("BioField"),
     ) {
-        shown.menu?.let { menu ->
+        menu?.let { open ->
             // The menu waits for the text, which names the language a pick fills.
-            shown.text?.let { text ->
-                TextMenuItems(menu.sources, EditField.BIO, { it.bio }, bioSource) { picked, value ->
+            text?.let { shown ->
+                TextMenuItems(open.sources, EditField.BIO, { it.bio }, bioSource) { from, value ->
                     actions.onOpenField(null)
-                    actions.onDraft(draft.pickBio(text.language, PickedText(value, picked)))
+                    actions.onDraft { it.pickBio(shown.language, PickedText(value, from)) }
                 }
             } ?: AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
         }
@@ -374,29 +370,28 @@ private fun BioField(
 /** The links of the language the editor shows, with their source and the menu that picks another's. */
 @Composable
 private fun LinksField(
-    shown: PersonEditShown,
-    draft: PersonEditDraft,
+    text: BridgePersonEditText?,
+    picked: PickedLinks?,
+    menu: OpenMenu?,
     actions: PersonEditActions,
 ) {
-    val language = shown.text?.language
-    val links = language?.let { draft.links[it] }
-    val linksSource = links?.source ?: shown.text?.linksSource
-    val storedLinks = shown.text?.links.orEmpty()
+    val linksSource = picked?.source ?: text?.linksSource
+    val storedLinks = text?.links.orEmpty()
     val context = LocalContext.current
     AndroidSourceField(
         label = stringResource(R.string.person_links),
-        value = links?.urls?.let(context::namesLine) ?: context.namesLine(storedLinks.map { it.site.name() }),
+        value = picked?.urls?.let(context::namesLine) ?: context.namesLine(storedLinks.map { it.site.name() }),
         source = linksSource?.siteName(),
-        expanded = shown.menu?.field == EditField.LINKS,
+        expanded = menu != null,
         onExpand = { open -> actions.onOpenField(if (open) EditField.LINKS else null) },
         modifier = Modifier.countsLayout("LinksField"),
     ) {
-        shown.menu?.let { menu ->
+        menu?.let { open ->
             // The menu waits for the text, which names the language a pick fills.
-            shown.text?.let { text ->
-                LinksMenuItems(menu.sources, linksSource) { picked, urls ->
+            text?.let { shown ->
+                LinksMenuItems(open.sources, linksSource) { from, urls ->
                     actions.onOpenField(null)
-                    actions.onDraft(draft.pickLinks(text.language, PickedLinks(urls, picked)))
+                    actions.onDraft { it.pickLinks(shown.language, PickedLinks(urls, from)) }
                 }
             } ?: AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
         }
