@@ -35,6 +35,11 @@ struct MacArtistGroupHeading: View {
         }
         .contentShape(.rect)
         .onTapGesture(perform: open)
+        // One button named by the artist, the full heading and the pinned
+        // strip alike.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, open)
         .countsLayout(countsBody)
     }
@@ -51,15 +56,9 @@ struct MacArtistGroupHeading: View {
                 height: ThemeSize.rowArtwork
             )
             .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
-            // The heading holds the name as its text, as the board
-            // draws it, and not as the heading's own label.
-            VStack {
-                Text(verbatim: name)
-                    .themeText(.rowTitle)
-                    .lineLimit(1)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isHeader)
+            Text(verbatim: name)
+                .themeText(.rowTitle)
+                .lineLimit(1)
         }
         .padding(.horizontal, ThemeSpace.compact)
         // The covers start `ThemeSpace.edge` closer than the grid's row gap.
@@ -88,7 +87,5 @@ struct MacArtistGroupHeading: View {
                 .fill(Theme.hairline)
                 .frame(height: ThemeSpace.hairline)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
     }
 }
