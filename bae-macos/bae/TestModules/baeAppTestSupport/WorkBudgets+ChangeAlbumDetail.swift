@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let changeAlbumDetailTurns = TurnException(
         interaction: .changeAlbumDetail,
-        turns: 5,
+        turns: 6,
         reason:
-            "SwiftUI laid out the form across up to five turns as it showed the selection, the write's return and the saved value"
+            "SwiftUI lays out the form in up to two turns for each of the selection, the write's return and the saved value"
     )
 
     static let changeAlbumDetailExceptions = exceptions(
