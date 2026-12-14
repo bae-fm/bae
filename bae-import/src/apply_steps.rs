@@ -142,14 +142,15 @@ impl CatalogApplySteps {
 }
 
 /// One apply of a catalog release that a screen shows, under an id of its
-/// own: where the apply writes its steps, and the screen's read of them.
+/// own: it gives where the apply writes its steps, and the screen's read of
+/// them.
 pub struct ShownCatalogApply {
     /// The key of the apply's row.
     id: CatalogApplyId,
-    /// Where the apply writes its steps: the row `id` names.
-    steps: CatalogApplySteps,
     tables: crate::tables::ImportTables,
     diagnostics: bae_diagnostics::Diagnostics,
+    /// Where a dropped step's row is deleted.
+    runtime: tokio::runtime::Handle,
     /// Closing the library ends the read.
     closing: CancellationToken,
     /// Where the read notes a change it has not delivered.
@@ -168,14 +169,17 @@ impl ShownCatalogApply {
         undelivered: UndeliveredChanges,
     ) -> Self {
         let id = CatalogApplyId::new(ids);
-        let steps =
-            CatalogApplySteps::shown(id.clone(), tables.clone(), diagnostics.clone(), runtime);
-        Self { id, steps, tables, diagnostics, closing, undelivered }
+        Self { id, tables, diagnostics, runtime, closing, undelivered }
     }
 
     /// Where the apply writes its steps.
     pub fn steps(&self) -> CatalogApplySteps {
-        self.steps.clone()
+        CatalogApplySteps::shown(
+            self.id.clone(),
+            self.tables.clone(),
+            self.diagnostics.clone(),
+            self.runtime.clone(),
+        )
     }
 
     /// The network read the apply waits on. It sends the first value at once

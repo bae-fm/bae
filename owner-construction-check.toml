@@ -650,6 +650,9 @@ task_types = [
 # and password it adds.
 "bae_util::server::ServerWatch" = "bae_util::server::ServerController"
 "bae_subsonic::status::SubsonicWatch" = "bae_subsonic::controller::SubsonicServerController"
+# One apply of a catalog release that a screen shows: it writes the apply's
+# row and reads it.
+"bae_import::apply_steps::ShownCatalogApply" = "bae_import::handle::ImportServiceHandle"
 # Import events off the bus, the percents of the running imports, and the
 # snapshots of the extraction feeding one identify run.
 "bae_import::event_bus::ImportEvents" = "bae_import::event_bus::ImportEventBus"
