@@ -96,7 +96,8 @@ class JoinRequestInteractionTest {
      */
     private fun openTheRequest() {
         compose.openPeople()
-        device = JoiningDevice((compose.activity.application as BaeTestApp).diagnostics, folder.newFolder("joining-home"))
+        val app = compose.activity.application as BaeTestApp
+        device = JoiningDevice(app.diagnostics, folder.newFolder("joining-home"), app.dropboxTokenServer)
         device.stopWaiting(askToJoin(device))
         syncNow()
         compose.waitUntilShows(hasText(TITLE))

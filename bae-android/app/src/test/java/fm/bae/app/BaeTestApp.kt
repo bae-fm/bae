@@ -16,13 +16,17 @@ import java.io.File
  * The app as an interaction test launches it, which the test names in `@Config(application = BaeTestApp::class)`:
  * [BaeApp]'s startup over the bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh),
  * whose keys stay in memory, in Robolectric's folders for the test. The device starts with [startingLibraries]. When
- * the test ends, it closes the open library and the host, as the end of the app's process would. The cast receivers
- * the app lists are [RECEIVERS], which the host build reports instead of browsing the build host's network.
+ * the test ends, it closes the open library and the host, as the end of the app's process would, and its
+ * [dropboxTokenServer]. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of
+ * browsing the build host's network.
  */
 open class BaeTestApp : BaeApp() {
     /** The libraries the device starts with: by default a copy of the run's library, alone. */
     protected open val startingLibraries: StartingLibraries
         get() = StartingLibraries.CopyOf(SharedLibraryState.RunLibrary)
+
+    /** The server the Dropbox sign-ins of the app, and of a device that joins its library, get their tokens from. */
+    val dropboxTokenServer = DropboxTokenServer()
 
     override fun onCreate() {
         // The host reads the receivers file when a library opens, which is after the app's startup.
@@ -30,7 +34,7 @@ open class BaeTestApp : BaeApp() {
         super.onCreate()
         val starting = startingLibraries
         if (starting is StartingLibraries.CopyOf && startupError == null) {
-            SharedLibraryStates.restore(this, host, starting)
+            SharedLibraryStates.restore(this, host, starting, dropboxTokenServer)
         }
     }
 
@@ -62,6 +66,7 @@ open class BaeTestApp : BaeApp() {
             host.close()
         }
         diagnostics.close()
+        dropboxTokenServer.close()
         super.onTerminate()
     }
 }

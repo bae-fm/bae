@@ -1,6 +1,7 @@
 package fm.bae.app.core
 
 import android.content.Context
+import fm.bae.app.DropboxTokenServer
 import fm.bae.app.SharedLibraryState
 import fm.bae.app.StartingLibraries
 import fm.bae.app.TestStorage
@@ -33,22 +34,23 @@ internal object SharedLibraryStates {
 
     /**
      * Write a copy of [libraries] into [host], which holds no library yet, building them first when no test has, and
-     * sign [host] in to their storage.
+     * sign [host] in to their storage, with tokens from [tokenServer].
      */
     fun restore(
         context: Context,
         host: BridgeHost,
         libraries: StartingLibraries.CopyOf,
+        tokenServer: DropboxTokenServer,
     ) {
         val copy = synchronized(built) { built.getOrPut(libraries) { build(context, libraries) } }
         waiting { host.restoreTestState(copy) }
-        libraries.storage.signIn(host)
+        libraries.storage.signIn(host, tokenServer)
     }
 
     /**
-     * Builds [libraries] on a device of its own, whose diagnostics are its own, so its storage is too: creates the run's
-     * library, opens it on the run's fixture, syncs it, and adds what [state] holds beside it. Fails when core reports
-     * a bug while it builds.
+     * Builds [libraries] on a device of its own, whose diagnostics are its own, so its storage is too, with a token server
+     * of its own: creates the run's library, opens it on the run's fixture, syncs it, and adds what [state] holds beside
+     * it. Fails when core reports a bug while it builds.
      */
     private fun build(
         context: Context,
@@ -59,10 +61,12 @@ internal object SharedLibraryStates {
         val folder = Files.createTempDirectory("bae-shared-state").toFile()
         val built =
             try {
-                BridgeHost(diagnostics, BridgeAppDir(File(folder, "home").absolutePath), AudioFocus(context)).use { host ->
-                    val libraryId = waiting { libraries.storage.createRunLibrary(host) }
-                    buildOn(host, diagnostics, folder, libraryId, libraries.state, libraries.storage)
-                    waiting { host.copyTestState() }
+                DropboxTokenServer().use { tokenServer ->
+                    BridgeHost(diagnostics, BridgeAppDir(File(folder, "home").absolutePath), AudioFocus(context)).use { host ->
+                        val libraryId = waiting { libraries.storage.createRunLibrary(host, tokenServer) }
+                        buildOn(host, diagnostics, tokenServer, folder, libraryId, libraries.state, libraries.storage)
+                        waiting { host.copyTestState() }
+                    }
                 }
             } finally {
                 diagnostics.close()
@@ -76,6 +80,7 @@ internal object SharedLibraryStates {
     private fun buildOn(
         host: BridgeHost,
         diagnostics: BridgeDiagnostics,
+        tokenServer: DropboxTokenServer,
         folder: File,
         libraryId: String,
         state: SharedLibraryState,
@@ -83,7 +88,7 @@ internal object SharedLibraryStates {
     ) {
         val fixture = File(folder, "library.json").apply { writeText(runFixture().toString()) }
         val handle = initAppOnFixture(libraryId, false, fixture.absolutePath, host, BridgeLibraryOpening(host))
-        val joining = { JoiningDevice(diagnostics, File(folder, "joining-home"), storage) }
+        val joining = { JoiningDevice(diagnostics, File(folder, "joining-home"), tokenServer, storage) }
         try {
             awaitSync(handle)
             when (state) {

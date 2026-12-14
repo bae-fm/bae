@@ -1,5 +1,6 @@
 package fm.bae.app.core
 
+import fm.bae.app.DropboxTokenServer
 import fm.bae.app.INVITED_ACCOUNT
 import fm.bae.app.TestStorage
 import fm.bae.app.playback.AudioFocus
@@ -30,12 +31,13 @@ internal const val SECOND_DEVICE = "Second Phone"
 /**
  * A second device in the test's process, with its home in [home], which comes to hold a library: a second person joins
  * on it with an invite, or the library's own person restores on it. Its host is built over the library's
- * [diagnostics], so it reaches the library's [storage]: on Dropbox, a second person signs in to their own account. It
- * leaves the library closed, so it syncs nothing while a test counts the app's work.
+ * [diagnostics], so it reaches the library's [storage]: on Dropbox, a second person signs in to their own account, with
+ * tokens from [tokenServer]. It leaves the library closed, so it syncs nothing while a test counts the app's work.
  */
 internal class JoiningDevice(
     diagnostics: BridgeDiagnostics,
     home: File,
+    private val tokenServer: DropboxTokenServer,
     private val storage: TestStorage = TestStorage.S3,
 ) : AutoCloseable {
     private val host =
@@ -49,7 +51,7 @@ internal class JoiningDevice(
 
     /** Asks to join with [invite] as [SECOND_PERSON], and returns the join once it waits for an answer. */
     fun askToJoin(invite: String): Deferred<BridgeBootstrapResult> {
-        storage.signIn(host, INVITED_ACCOUNT)
+        storage.signIn(host, tokenServer, INVITED_ACCOUNT)
         val control = BridgeJoinControl()
         // As while its waiting screen shows, the join checks for the answer every few seconds.
         control.setScreenShown(true)
@@ -73,7 +75,7 @@ internal class JoiningDevice(
 
     /** Restores the library of the person whose restore code is [code]. */
     fun restore(code: String) {
-        storage.signIn(host)
+        storage.signIn(host, tokenServer)
         syncOnce(
             waiting {
                 host.restoreFromCode(

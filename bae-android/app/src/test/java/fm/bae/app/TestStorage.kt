@@ -5,7 +5,6 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge_settings.BridgeInviteAccess
 import uniffi.bae_bridge_shared.BridgeCloudProvider
-import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The storage a test library syncs with, which the host build keeps in memory. */
 sealed interface TestStorage {
@@ -17,18 +16,22 @@ sealed interface TestStorage {
 
     /**
      * Signs [host] in to this storage as the library's owner, or as [account], before it opens or brings a library to
-     * its device.
+     * its device. A sign-in that takes tokens gets them from [tokenServer].
      */
     fun signIn(
         host: BridgeHost,
+        tokenServer: DropboxTokenServer,
         account: String? = null,
     )
 
     /**
      * Creates the run's library on [host], with this storage, and returns its id. The library is closed again, so its
-     * first open is the caller's.
+     * first open is the caller's. A sign-in that takes tokens gets them from [tokenServer].
      */
-    suspend fun createRunLibrary(host: BridgeHost): String
+    suspend fun createRunLibrary(
+        host: BridgeHost,
+        tokenServer: DropboxTokenServer,
+    ): String
 
     /** S3, which a library reaches with a key and which has no accounts. */
     data object S3 : TestStorage {
@@ -37,10 +40,14 @@ sealed interface TestStorage {
 
         override fun signIn(
             host: BridgeHost,
+            tokenServer: DropboxTokenServer,
             account: String?,
         ) = Unit
 
-        override suspend fun createRunLibrary(host: BridgeHost): String = fm.bae.app.createRunLibrary(host)
+        override suspend fun createRunLibrary(
+            host: BridgeHost,
+            tokenServer: DropboxTokenServer,
+        ): String = fm.bae.app.createRunLibrary(host)
     }
 
     /**
@@ -51,18 +58,19 @@ sealed interface TestStorage {
         override val inviteAccess get() = BridgeInviteAccess.ProviderAccount(INVITED_ACCOUNT)
         override val restoreCredentials: BridgeS3Credentials? get() = null
 
-        /** The server the process's sign-ins get their tokens from, which runs until the process ends. */
-        private val tokens by lazy { TestCatalogs(listOf("" to CatalogAnswer.json(TOKENS))) }
-
         override fun signIn(
             host: BridgeHost,
+            tokenServer: DropboxTokenServer,
             account: String?,
         ) {
-            folderSignedInTo(host, account)
+            host.useTestDropbox(tokenServer.origin, account)
         }
 
-        override suspend fun createRunLibrary(host: BridgeHost): String {
-            val folder = folderSignedInTo(host, account = null)
+        override suspend fun createRunLibrary(
+            host: BridgeHost,
+            tokenServer: DropboxTokenServer,
+        ): String {
+            val folder = host.useTestDropbox(tokenServer.origin, null)
             host.createLibrary(null, "UI Test", "UI Test Phone", BridgeLibrarySetup(host)).use { library ->
                 val handle = library.open(false)
                 try {
@@ -75,14 +83,20 @@ sealed interface TestStorage {
                 return library.libraryId()
             }
         }
+    }
+}
 
-        /** Signs [host] in as the folder's owner, or as [account], and returns the folder. */
-        private fun folderSignedInTo(
-            host: BridgeHost,
-            account: String?,
-        ): BridgeStorageLocation = host.useTestDropbox(tokens.origin, account)
+/** The server a test's Dropbox sign-ins get their tokens from, which runs until it is closed. */
+class DropboxTokenServer : AutoCloseable {
+    private val server = TestCatalogs(listOf("" to CatalogAnswer.json(TOKENS)))
 
-        private const val TOKENS =
+    /** The server's `http://host:port`. */
+    val origin: String get() = server.origin
+
+    override fun close() = server.close()
+
+    private companion object {
+        const val TOKENS =
             """{"access_token":"access","refresh_token":"refresh","token_type":"Bearer","expires_in":3600}"""
     }
 }
