@@ -1472,6 +1472,7 @@ reason = "sends an HTTP request through the client's `execute`"
 # here to call one of these runs, which the typed lint checks in the types.
 [async_exports]
 runs = [
+    "bae_bridge_shared::operation_runtime::OperationRuntime::call",
     "bae_bridge_shared::operation_runtime::OperationRuntime::run",
     "bae_bridge_shared::operation_runtime::OperationRuntime::run_to_completion",
     "bae_bridge_shared::fast_value_stream::StreamPulls::pull",
