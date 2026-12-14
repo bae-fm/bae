@@ -43,7 +43,7 @@ extension ShotScene {
                                 seconds: 32
                             ),
                             durationMs: 272_000,
-                            rating: .hidden
+                            rating: .stars(mine: nil)
                         )
                     ],
                     composers: [],

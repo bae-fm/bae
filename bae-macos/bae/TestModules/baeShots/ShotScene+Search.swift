@@ -74,7 +74,8 @@ extension ShotScene {
                 "Harbor Lights",
                 artist: "Mara Quill",
                 album: "Low Tide Hours",
-                seconds: 272
+                seconds: 272,
+                stars: .five
             ),
             searchTrack(
                 "Low Tide",
@@ -116,7 +117,8 @@ extension ShotScene {
         _ title: String,
         artist: String,
         album: String,
-        seconds: UInt32
+        seconds: UInt32,
+        stars: BridgeStars? = nil
     ) -> BridgeListedTrack {
         BridgeListedTrack(
             trackId:
@@ -136,7 +138,7 @@ extension ShotScene {
                 seconds: seconds % 60
             ),
             durationMs: UInt64(seconds) * 1_000,
-            rating: .hidden
+            rating: .stars(mine: stars)
         )
     }
 
