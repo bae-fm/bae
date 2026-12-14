@@ -226,20 +226,6 @@ impl ImportServiceHandle {
         self.services.tables.subscribe_folder_scan_progress()
     }
 
-    /// The folders bae is scanning, each with how many folders its scan has
-    /// stored: the first value at once, then a value after each write that
-    /// changes one. Closing the library ends the subscription.
-    pub fn subscribe_scanning_folders(
-        &self,
-    ) -> bae_store::live_query::LiveValues<Vec<crate::ScanningFolder>> {
-        bae_store::live_query::LiveValues::new(
-            self.services.tables.subscribe_scanning_folders(),
-            self.services.closing.child_token(),
-            self.bugs(),
-            self.services.store.undelivered_changes(),
-        )
-    }
-
     /// How many entries each tab holds, for a test that waits on a scan: the
     /// first value at once, then a value after each write that moves one.
     /// Closing the library ends it. A screen reads each tab's count from its

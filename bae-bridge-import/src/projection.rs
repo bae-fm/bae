@@ -544,13 +544,6 @@ impl crate::types::BridgeImportListItem {
     }
 }
 
-impl crate::types::BridgeScanningFolder {
-    pub(crate) fn from_core(scan: bae_import::ScanningFolder) -> Self {
-        let bae_import::ScanningFolder { folder, found } = scan;
-        Self { folder: crate::types::BridgeWatchedFolder::from_core(folder), found }
-    }
-}
-
 mirror_struct! {
     crate::types::BridgeImportCounts = bae_import::ImportCounts,
     from_core: pub(crate) fn,

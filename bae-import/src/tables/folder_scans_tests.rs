@@ -553,7 +553,7 @@ async fn a_grouping_is_found_when_combined_only() {
 async fn found_counts(tables: &crate::tables::ImportTables) -> usize {
     let [folder] = <[_; 1]>::try_from(tables.load_scanning_folders().await.unwrap())
         .expect("one scan is under way");
-    folder.found as usize
+    folder.1 as usize
 }
 
 /// The count of the folders a scan has stored follows every kind of write a

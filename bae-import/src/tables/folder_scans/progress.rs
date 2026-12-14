@@ -5,16 +5,21 @@
 //! the app says it raised. Also the coordinator's writes of what it holds.
 //!
 //! The found count moves with every folder a scan walks, so it is not read
-//! here: the scanning folders have a read of their own,
-//! [`ImportTables::subscribe_scanning_folders`], and when a scan stores a
-//! folder, coven runs only that read again, never a read of the queue.
+//! here: a screen reads it through
+//! [`fragments::ScanStanding`](super::fragments) on a query of its own, and
+//! when a scan stores a folder, coven runs only that query again, never a
+//! read of the queue.
 
+#[cfg(test)]
+use super::test_reads::{scanning_folders_of, TestScanningFoldersParams};
 use super::*;
 use crate::folder_scan_status::{
     FolderScanAlert, FolderScanProblem, FolderScanProgress, FolderScanStatus, HeldRootScan,
-    HeldRootScans, RaisedScanAlerts, ScanningFolder, StoredRootScan, StoredScan, StoredScanOutcome,
+    HeldRootScans, RaisedScanAlerts, StoredRootScan, StoredScan, StoredScanOutcome,
     WatchedFolderScanStatus,
 };
+#[cfg(test)]
+use std::path::PathBuf;
 
 // Each watched folder's status, with the `position` the folders are listed in.
 coven::fragment!(
@@ -374,52 +379,20 @@ pub(super) fn stored_outcome(
     })
 }
 
-// The folders bae is scanning, in the order the folders are listed, each
-// with how many folders its scan's current generation has stored, which the
-// query counts through the index on `scan_candidate`.
-coven::read!(
-    ScanningFolders { watched_folder_path: Vec<u8>, found: i64 },
-    r#"
-    SELECT folder.watched_folder_path,
-           (SELECT COUNT(*) FROM scan_candidate AS candidate
-            WHERE candidate.watched_folder_path = roots.watched_folder_path
-              AND candidate.generation = roots.generation
-              AND candidate.source_kind = 'folder') AS found
-    FROM folder_scan_status AS folder
-    JOIN folder_scan_roots AS roots ON roots.watched_folder_path = folder.watched_folder_path
-    WHERE folder.status = 'scanning'
-    ORDER BY folder.position
-"#
-);
-
-/// The folders bae is scanning, as their rows hold them.
-fn scanning_folders_of(rows: Vec<ScanningFoldersRow>) -> Result<Vec<ScanningFolder>, DbError> {
-    rows.into_iter()
-        .map(|row| {
-            Ok(ScanningFolder {
-                folder: crate::WatchedFolder::from_path(path_column::decode(
-                    row.watched_folder_path,
-                )?),
-                found: to_u64(row.found, "a folder scan's found count")?,
-            })
-        })
-        .collect()
-}
-
 impl ImportTables {
     /// The folders bae is scanning now, each with how many folders its scan
-    /// has stored.
+    /// has stored, for a test.
     #[cfg(test)]
-    pub(crate) async fn load_scanning_folders(&self) -> Result<Vec<ScanningFolder>, DbError> {
-        scanning_folders_of(self.store.read_rows(ScanningFoldersParams {}).await?)
+    pub(crate) async fn load_scanning_folders(&self) -> Result<Vec<(PathBuf, u64)>, DbError> {
+        scanning_folders_of(self.store.read_rows(TestScanningFoldersParams {}).await?)
     }
 
-    /// The folders bae is scanning, each with how many folders its scan has
-    /// stored, live: a value for every write that changes one.
-    pub fn subscribe_scanning_folders(
+    /// [`Self::load_scanning_folders`], live.
+    #[cfg(test)]
+    pub(crate) fn subscribe_scanning_folders(
         &self,
-    ) -> coven::LiveQuery<Vec<ScanningFolder>, bae_store::DbError> {
-        self.store.subscribe(ScanningFoldersParams {}).process(scanning_folders_of)
+    ) -> coven::LiveQuery<Vec<(PathBuf, u64)>, DbError> {
+        self.store.subscribe(TestScanningFoldersParams {}).process(scanning_folders_of)
     }
 
     /// What each watched folder's scan has stored now.

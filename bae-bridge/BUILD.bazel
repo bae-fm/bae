@@ -117,6 +117,7 @@ cargo_build_script(
         "//bazel/config:dev": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -138,6 +139,7 @@ cargo_build_script(
         "//bazel/config:dev_linux": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -159,6 +161,7 @@ cargo_build_script(
         "//bazel/config:macos": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -180,6 +183,7 @@ cargo_build_script(
         "//bazel/config:macos_opt": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -201,6 +205,7 @@ cargo_build_script(
         "//bazel/config:ios": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -221,6 +226,7 @@ cargo_build_script(
         "//bazel/config:ios_opt": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -241,6 +247,7 @@ cargo_build_script(
         "//bazel/config:android": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -261,6 +268,7 @@ cargo_build_script(
         "//bazel/config:phone_host": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -281,6 +289,7 @@ cargo_build_script(
         "//bazel/config:phone_host_linux": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",
@@ -301,6 +310,7 @@ cargo_build_script(
         "//bazel/config:app_lint": [
             "//bae-app-base:bae-app-base",
             "//bae-bridge-albums:bae-bridge-albums",
+            "//bae-bridge-import:bae-bridge-import",
             "//bae-bridge-people:bae-bridge-people",
             "//bae-bridge-playback:bae-bridge-playback",
             "//bae-bridge-playlists:bae-bridge-playlists",

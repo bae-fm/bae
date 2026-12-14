@@ -124,9 +124,9 @@ pub enum UnwatchedCause {
 /// Read apart from the list, by its own live query, and sent on its own
 /// subscription: a scan re-confirms every folder it walks by moving its row
 /// to the scan's generation, which moves the found count and nothing the list
-/// shows. This query does not read the found count: the scanning folders'
-/// own query reads it ([`ScanningFolder`]), so the writes that change it do
-/// not run this query again.
+/// shows. This query does not read the found count, which the scan
+/// indicator's own query reads, so the writes that change it do not run this
+/// query again.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FolderScanProgress {
     /// Every watched root, in watched-folder order.
@@ -161,15 +161,6 @@ pub enum FolderScanProblem {
     /// The scan read the whole folder, and bae could not watch a directory
     /// in it.
     NotWatched { reason: UnwatchedReason },
-}
-
-/// A root bae is scanning, with how many folders its scan has stored so far,
-/// in watched-folder order, as the scan indicator lists it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ScanningFolder {
-    pub folder: crate::WatchedFolder,
-    /// How many folders the scan has stored so far.
-    pub found: u64,
 }
 
 /// One watched root's scan as its table row stores it.

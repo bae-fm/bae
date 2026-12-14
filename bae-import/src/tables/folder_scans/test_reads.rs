@@ -14,6 +14,29 @@ coven::read!(
 "#
 );
 
+// The folders being scanned with each one's found count, in the order the
+// folders are listed.
+#[cfg(test)]
+coven::read!(
+    TestScanningFolders { watched_folder_path: Vec<u8>, found: u64 },
+    r#"
+    SELECT scan.watched_folder_path, scan.found
+    FROM @crate::tables::folder_scans::fragments::ScanStanding AS scan
+    WHERE scan.status = 'scanning'
+    ORDER BY scan.position
+"#
+);
+
+/// The scanning folders as their rows hold them.
+#[cfg(test)]
+pub(super) fn scanning_folders_of(
+    rows: Vec<TestScanningFoldersRow>,
+) -> Result<Vec<(std::path::PathBuf, u64)>, crate::tables::DbError> {
+    rows.into_iter()
+        .map(|row| Ok((bae_store::path_column::decode(row.watched_folder_path)?, row.found)))
+        .collect()
+}
+
 // Every folder a scan found, as its text, in the order of its bytes.
 #[cfg(test)]
 coven::read!(

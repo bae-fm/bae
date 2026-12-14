@@ -246,15 +246,6 @@ pub enum BridgeFolderScanProblem {
     NotWatched { reason: BridgeUnwatchedReason },
 }
 
-/// A root bae is scanning, with how many folders its scan has stored so far,
-/// as the scan indicator lists it. Mirrors `bae_import::ScanningFolder`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeScanningFolder {
-    pub folder: BridgeWatchedFolder,
-    /// How many folders the scan has stored so far.
-    pub found: u64,
-}
-
 /// Where one candidate stands as the pane reads it: the folder, what the
 /// queue makes of it, where the queue places it, what runs for it, where its
 /// import stands, and where the pane opens, or the release this device

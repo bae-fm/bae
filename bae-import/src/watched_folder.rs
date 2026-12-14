@@ -13,7 +13,8 @@ pub struct WatchedFolder {
 }
 
 impl WatchedFolder {
-    pub(crate) fn from_path(path: PathBuf) -> Self {
+    /// The watched folder at `path`, with the text that shows it.
+    pub fn from_path(path: PathBuf) -> Self {
         if path.file_name().is_none() {
             warn!(
                 "watched folder {} has no final path component; \

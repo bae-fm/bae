@@ -25,6 +25,24 @@ coven::fragment!(
 "#
 );
 
+// Each watched folder's place in the list of watched folders, where its scan
+// stands, and how many folders its current generation has stored, which is
+// counted through the index on `scan_candidate`.
+coven::fragment!(
+    ScanStanding { watched_folder_path: sql, position: sql, status: sql, found: sql },
+    r#"
+    SELECT folder.watched_folder_path, folder.position, folder.status,
+           (SELECT COUNT(*)
+            FROM folder_scan_roots AS roots
+            JOIN scan_candidate AS candidate
+              ON candidate.watched_folder_path = roots.watched_folder_path
+             AND candidate.generation = roots.generation
+             AND candidate.source_kind = 'folder'
+            WHERE roots.watched_folder_path = folder.watched_folder_path) AS found
+    FROM folder_scan_status AS folder
+"#
+);
+
 coven::fragment!(
     ScanItems complete with keys(candidate_key BLOB) {
         watched_folder_path: Vec<u8>,

@@ -35,7 +35,24 @@ impl ImportServices {
     delegate_async!(import, import_set_candidate_album_people => set_candidate_album_people(candidate_key: &bae_import::CandidateKey, assignments: Vec<bae_import::Credited>) -> Result<(), bae_import::ImportError>);
     delegate_async!(import, import_set_candidate_track_edit => set_candidate_track_edit(candidate_key: &bae_import::CandidateKey, track: bae_import::RawTrackEdit) -> Result<(), bae_import::ImportError>);
     delegate_async!(import, import_set_candidate_track_people => set_candidate_track_people(candidate_key: &bae_import::CandidateKey, track_ids: Vec<String>, assignments: bae_import::TrackPersonAssignments) -> Result<(), bae_import::ImportError>);
-    delegate_sync!(import, subscribe_scanning_folders => subscribe_scanning_folders() -> bae_store::live_query::LiveValues<Vec<bae_import::ScanningFolder>>);
+    /// The folders bae is scanning, each with how many folders its scan has
+    /// stored, until the library closes.
+    pub(crate) fn subscribe_scanning_folders(
+        &self,
+    ) -> bae_store::live_query::LiveValues<Vec<crate::types::BridgeScanningFolder>> {
+        self.library.import().values_until_closed(
+            crate::reads::folder_scans::subscribe_scanning_folders(self.library.store()),
+        )
+    }
+
+    /// The query of [`Self::subscribe_scanning_folders`], for a test that
+    /// counts its runs.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_scanning_folders_query_for_test(
+        &self,
+    ) -> coven::LiveQuery<Vec<crate::types::BridgeScanningFolder>, bae_store::DbError> {
+        crate::reads::folder_scans::subscribe_scanning_folders(self.library.store())
+    }
     delegate_sync!(import, subscribe_import_counts => subscribe_counts() -> bae_store::live_query::LiveValues<bae_import::ImportCounts>);
     delegate_sync!(import, subscribe_candidate_cards => subscribe_candidate_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_identify::MatchCards>);
     delegate_sync!(import, subscribe_candidate_search_head => subscribe_candidate_search_head(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::SearchHead>);

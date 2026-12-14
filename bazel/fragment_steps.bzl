@@ -5,6 +5,7 @@ output folder holds the fragments the crate hands on."""
 FRAGMENT_STEPS = [
     "//bae-app-base:build_script",
     "//bae-bridge-albums:build_script",
+    "//bae-bridge-import:build_script",
     "//bae-bridge-people:build_script",
     "//bae-bridge-playback:build_script",
     "//bae-bridge-playlists:build_script",

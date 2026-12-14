@@ -52,6 +52,7 @@ cargo_build_script(
     }),
     deps = [
         "//bae-desktop-cfg:bae-desktop-cfg",
+        "//bae-fragments-build:bae-fragments-build",
     ],
     proc_macro_deps = [],
     aliases = {},
@@ -113,6 +114,8 @@ cargo_build_script(
         ],
         "//conditions:default": [],
     }),
+    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
+    links = "bae_bridge_import_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},

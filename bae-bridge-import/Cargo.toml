@@ -4,10 +4,13 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
+# Mac import's reads are in this crate, so their fragments compile here.
+links = "bae_bridge_import_sql"
 
 [build-dependencies]
 # Sets the `desktop` cfg for the crate's desktop-only code.
 bae-desktop-cfg = { workspace = true }
+bae-fragments-build = { workspace = true }
 
 [dependencies]
 bae-app-base = { workspace = true }

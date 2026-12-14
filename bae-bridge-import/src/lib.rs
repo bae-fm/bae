@@ -9,6 +9,8 @@ use std::sync::Arc;
 use bae_bridge_shared::OperationRuntime;
 
 uniffi::setup_scaffolding!();
+#[cfg(desktop)]
+coven::records!();
 
 #[cfg(desktop)]
 #[macro_use]
@@ -28,6 +30,8 @@ pub mod lists;
 pub mod live_reads;
 #[cfg(desktop)]
 mod projection;
+#[cfg(desktop)]
+pub mod reads;
 #[cfg(desktop)]
 mod screens;
 #[cfg(desktop)]

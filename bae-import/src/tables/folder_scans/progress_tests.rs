@@ -39,8 +39,8 @@ fn unstored(
 }
 
 /// The found count of each folder that the scanning folders list.
-fn found_counts(folders: &[crate::ScanningFolder]) -> Vec<u64> {
-    folders.iter().map(|folder| folder.found).collect()
+fn found_counts(folders: &[(std::path::PathBuf, u64)]) -> Vec<u64> {
+    folders.iter().map(|(_, found)| *found).collect()
 }
 
 /// The only watched folder's status.
@@ -105,13 +105,7 @@ async fn scanning_folders_follow_the_walk_in_flight() {
 
     let mut live = tables.subscribe_scanning_folders();
     let initial = live.next_inline().await.expect("the query stays open").unwrap();
-    assert_eq!(
-        initial,
-        [crate::ScanningFolder {
-            folder: crate::WatchedFolder { path: root.clone(), name: "music".to_string() },
-            found: 1,
-        }]
-    );
+    assert_eq!(initial, [(root.clone(), 1)]);
 
     tables.save_folder_scan_item(root, generation, &scan_candidate(root, "second")).await.unwrap();
     let grown = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -502,7 +496,10 @@ async fn progress_lists_the_folders_in_their_order_from_the_index() {
         .read(|sql| {
             Ok([
                 plan_of(&sql, &super::FolderScanStatusesParams {})?,
-                plan_of(&sql, &super::ScanningFoldersParams {})?,
+                plan_of(
+                    &sql,
+                    &crate::tables::folder_scans::test_reads::TestScanningFoldersParams {},
+                )?,
             ])
         })
         .await
@@ -589,7 +586,15 @@ async fn reading_the_scanning_folders_counts_off_an_index() {
 #[tokio::test]
 async fn the_found_count_is_counted_off_the_found_folders_index() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let plan = db.read(|sql| Ok(plan_of(&sql, &super::ScanningFoldersParams {})?)).await.unwrap();
+    let plan = db
+        .read(|sql| {
+            Ok(plan_of(
+                &sql,
+                &crate::tables::folder_scans::test_reads::TestScanningFoldersParams {},
+            )?)
+        })
+        .await
+        .unwrap();
     assert!(
         plan.iter().any(|step| step.contains("USING COVERING INDEX idx_scan_candidate_found")),
         "the count walks the index of a root's folders: {plan:?}"

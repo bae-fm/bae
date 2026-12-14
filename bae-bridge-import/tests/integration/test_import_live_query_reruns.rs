@@ -198,12 +198,12 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     // had run when it returned it. The test writes this scan straight to the
     // tables, so it holds the root as running in place of a coordinator.
     tables.hold_root_running_for_test(&root).await.unwrap();
-    let mut progress = tables.subscribe_scanning_folders();
+    let mut progress = services.subscribe_scanning_folders_query_for_test();
     let (progress_tx, mut progress_seen) = tokio::sync::watch::channel(None::<(u64, Counted)>);
     let progress_reader = bae_util::test_spawn::task(async move {
         while let Some(read) = progress.next_inline().await {
             let folders = read.expect("the scanning folders read");
-            let [bae_import::ScanningFolder { found, .. }] = folders[..] else {
+            let [bae_bridge_import::BridgeScanningFolder { found, .. }] = folders[..] else {
                 panic!("one scan is running: {folders:?}");
             };
             progress_tx.send_replace(Some((found, Counted::of(&progress.runs()))));

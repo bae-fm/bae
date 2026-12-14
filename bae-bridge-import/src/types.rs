@@ -15,6 +15,10 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeReleaseName);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeTermLabel);
 uniffi::use_remote_type!(bae_bridge_shared::Url);
 
+use bae_bridge_shared::remote_records;
+
+bae_bridge_import_records!(remote_records);
+
 mod conversion;
 mod cover;
 mod cover_image;
