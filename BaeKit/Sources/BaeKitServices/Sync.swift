@@ -213,79 +213,56 @@ public final class Sync: Sendable, Observable {
         host: BridgeHost,
         bugReporter: any BridgeBugReporter
     ) {
+        let settings = { @Sendable in handle.settings() }
         self.init(
-            saveSyncConfig: {
-                try await handle.saveSyncConfig(
-                    configData: $0,
-                    setup: $1
-                )
-            },
-            useAccessKey: {
-                try await handle.useAccessKey(
-                    accessKeyId: $0,
-                    secretAccessKey: $1,
-                    cancellation: $2
-                )
-            },
+            saveSyncConfig: Self.savingSyncConfig(handle),
+            useAccessKey: Self.usingAccessKey(handle),
             followStorageSetup: Self.following(host, bugReporter),
             cancelStorageSetup: { handle.cancelStorageSetup() },
             dismissUndoneStorageSetup: {
                 try await handle.dismissUndoneStorageSetup(operation: $0)
             },
-            generateRestoreCode: {
-                try await handle.settings().generateRestoreCode()
-            },
+            generateRestoreCode: { try await settings().generateRestoreCode() },
             addDevice: AddDeviceCalls(handle: handle),
-            removeMember: {
-                try await handle.settings().removeMember(member: $0)
-            },
-            removeDevice: {
-                try await handle.settings().removeDevice(device: $0)
-            },
+            removeMember: { try await settings().removeMember(member: $0) },
+            removeDevice: { try await settings().removeDevice(device: $0) },
             confirmDeviceCutOff: {
-                try await handle.settings().confirmDeviceCutOff(device: $0)
+                try await settings().confirmDeviceCutOff(device: $0)
             },
             setMemberRole: {
-                try await handle.settings().setMemberRole(member: $0, role: $1)
+                try await settings().setMemberRole(member: $0, role: $1)
             },
             acknowledgeAdminChange: {
-                try await handle.settings()
-                    .acknowledgeAdminChange(operation: $0)
+                try await settings().acknowledgeAdminChange(operation: $0)
             },
             dismissRefusedInvite: {
-                try await handle.settings().dismissRefusedInvite(operation: $0)
+                try await settings().dismissRefusedInvite(operation: $0)
             },
             inviteMember: {
-                try await handle.settings()
+                try await settings()
                     .inviteMember(role: $0, access: $1, lifetime: $2)
             },
             approveJoinRequest: {
-                try await handle.settings().approveJoinRequest(request: $0)
+                try await settings().approveJoinRequest(request: $0)
             },
             declineJoinRequest: {
-                try await handle.settings().declineJoinRequest(request: $0)
+                try await settings().declineJoinRequest(request: $0)
             },
-            cancelInvite: {
-                try await handle.settings().cancelInvite(invite: $0)
-            },
+            cancelInvite: { try await settings().cancelInvite(invite: $0) },
             setHistorySharing: {
-                try await handle.settings().setHistorySharing(sharing: $0)
+                try await settings().setHistorySharing(sharing: $0)
             },
-            renameProfile: {
-                try await handle.settings().renameProfile(name: $0)
-            },
-            setAvatar: { try await handle.settings().setAvatar(bytes: $0) },
+            renameProfile: { try await settings().renameProfile(name: $0) },
+            setAvatar: { try await settings().setAvatar(bytes: $0) },
             retryOutbox: { try await handle.retryOutbox() },
-            renameLibrary: {
-                try await handle.settings().renameLibrary(name: $0)
-            },
+            renameLibrary: { try await settings().renameLibrary(name: $0) },
             cancelReleaseTransition: {
                 try await handle.cancelReleaseTransition(releaseId: $0)
             },
             setSyncPaused: { try await handle.setSyncPaused(paused: $0) },
             reconnectSync: { try await handle.reconnectSync() },
             setMaxConcurrentUploads: {
-                try await handle.settings().setMaxConcurrentUploads(n: $0)
+                try await settings().setMaxConcurrentUploads(n: $0)
             },
             nudges: SyncNudges(handle: handle)
         )
@@ -294,6 +271,33 @@ public final class Sync: Sendable, Observable {
     #if DEBUG
         public static func stub() -> Sync { Sync() }
     #endif
+}
+
+/// The S3 storage's calls on the open library's handle.
+extension Sync {
+    private static func savingSyncConfig(
+        _ handle: any AppHandleProtocol
+    )
+        -> @Sendable (BridgeSaveSyncConfig, BridgeLibrarySetup) async throws ->
+        BridgeStorageSetup
+    {
+        { try await handle.saveSyncConfig(configData: $0, setup: $1) }
+    }
+
+    private static func usingAccessKey(
+        _ handle: any AppHandleProtocol
+    )
+        -> @Sendable (String, String, BridgeCancellation) async throws ->
+        BridgeAccessKeyOutcome
+    {
+        {
+            try await handle.useAccessKey(
+                accessKeyId: $0,
+                secretAccessKey: $1,
+                cancellation: $2
+            )
+        }
+    }
 }
 
 /// The requests that ask sync to run now. Only the person's retry waits for
