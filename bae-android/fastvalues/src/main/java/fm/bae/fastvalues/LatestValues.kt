@@ -26,10 +26,10 @@ import uniffi.bae_bridge_transfers.BridgeTransfersFastValue
 import uniffi.bae_bridge_transfers.TransfersFastValueStream
 import java.util.concurrent.ConcurrentHashMap
 
-// The one place the app touches the bridge's fast value streams: values core
-// sends many times a second (transfer bytes and rates, how much of the playing
-// track is here, a library open's steps, where a restore or join stands)
-// arrive at most four times a second for each key, pulled through a
+// The app touches the bridge's fast value streams only here and in
+// LibraryStepFeeds.kt. Values core sends many times a second (transfer bytes
+// and rates, how much of the playing track is here, a library open's steps,
+// where a restore or join stands) arrive at most four times a second for each key, pulled through a
 // ScreenSubscription as every screen value is, and the stream hands each one
 // on the main thread to the Views following its key (ValueFollowing), which
 // glide to it. App code passes streams and sources around; no Compose state
