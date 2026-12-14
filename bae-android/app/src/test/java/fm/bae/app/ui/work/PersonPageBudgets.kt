@@ -14,7 +14,6 @@ private const val CHECK_MOVES = "the check moves from one name to the other: bot
 private const val PICTURES_ANSWER_TWICE = "core answers the pictures read twice as it keeps a picture, and each answer shows"
 private const val TILE_FORMS_AND_ANSWERS =
     "the tile has two forms under one name, and core answers the pictures read twice as it keeps a picture"
-private const val MAIN_MARK_MOVES = "the main mark moves from one tile to the other: both run, and one lays out anew"
 private const val PICTURES_LOAD =
     "a tile's slot runs again as its picture loads; the count when each picture loads in a frame of its own"
 private const val REUSED_LINK_ROW =
