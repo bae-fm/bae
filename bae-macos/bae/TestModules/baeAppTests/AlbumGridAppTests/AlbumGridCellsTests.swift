@@ -70,16 +70,23 @@ struct AlbumGridCellsTests {
         ]
         #expect(texts.map(\.0).filter(tileTexts.contains) == tileTexts)
         #expect(!texts.contains { $0.0 == "Artist A and Artist B" })
-        // The group's artist is named once, by the heading above the cards,
-        // which is a button, and by no card.
+        // No card names the group's artist.
         #expect(!texts.contains { $0.0 == "Artist A" })
-        let headings = tree.nodes.filter {
+        try expectOneHeading(tree.nodes, above: [duet, solo])
+    }
+
+    /// One heading above `cards`, which is a button, names the group's artist.
+    private func expectOneHeading(
+        _ nodes: [AccessibilityTree.Node],
+        above cards: [AccessibilityTree.Node]
+    ) throws {
+        let headings = nodes.filter {
             $0.role == NSAccessibility.Role.button.rawValue
                 && $0.description == "Artist A"
         }
         #expect(headings.count == 1)
         let heading = try #require(headings.first)
-        #expect(heading.y < duet.y && heading.y < solo.y)
+        #expect(cards.allSatisfy { heading.y < $0.y })
     }
 
     private var groupedCreditRows: [BridgeAlbumAppearance] {
