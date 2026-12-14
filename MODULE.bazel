@@ -716,6 +716,15 @@ http_archive(
     url = "https://github.com/bnjbvr/cargo-machete/releases/download/v0.9.1/cargo-machete-v0.9.1-aarch64-apple-darwin.tar.gz",
 )
 
+# cargo-deny for the Macs, and for Linux (`--config=box` in .bazelrc).
+http_archive(
+    name = "cargo_deny_linux_x86_64",
+    build_file_content = TOOL_BUILD,
+    sha256 = "f1f8eedc2a3ac297c540873f93785d4104b102c0079506b2a6b3221b7ec956af",
+    strip_prefix = "cargo-deny-0.19.9-x86_64-unknown-linux-musl",
+    url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.19.9/cargo-deny-0.19.9-x86_64-unknown-linux-musl.tar.gz",
+)
+
 http_archive(
     name = "cargo_deny",
     build_file_content = TOOL_BUILD,

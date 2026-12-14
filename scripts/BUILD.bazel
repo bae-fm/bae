@@ -8,7 +8,7 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:fragment_steps.bzl", "FRAGMENT_STEPS")
-load("//bazel:mac.bzl", "mac_sh_test", "mac_toolchain_sh_test")
+load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 load(
     ":checks.bzl",
@@ -219,15 +219,24 @@ DENY_MANIFESTS = [":deny_manifest"] + [
     for crate in RUST_TARGETS
 ]
 
+# cargo-deny for the platform the build is for.
+alias(
+    name = "cargo_deny",
+    actual = select({
+        "//bazel/platforms:is_linux_x86_64": "@cargo_deny_linux_x86_64//:cargo-deny",
+        "//conditions:default": "@cargo_deny//:cargo-deny",
+    }),
+)
+
 # The advisories are one test and the rest another, since the advisory database
 # changes with no change here, and a license, ban or source does not.
 [
-    mac_toolchain_sh_test(
+    sh_test(
         name = "deny/" + name,
         srcs = ["run-check.sh"],
         args = [
             "$(rootpath :deny_checker)",
-            "$(rootpath @cargo_deny//:cargo-deny)",
+            "$(rootpath :cargo_deny)",
             "$(rootpath %s)" % CARGO,
             "$(rootpath %s)" % RUSTC,
             "scripts/deny_manifests",
@@ -238,7 +247,7 @@ DENY_MANIFESTS = [":deny_manifest"] + [
             ":deny_checker",
             "//:Cargo.lock",
             "//:deny.toml",
-            "@cargo_deny//:cargo-deny",
+            ":cargo_deny",
         ] + DENY_MANIFESTS,
         tags = [
             "check",

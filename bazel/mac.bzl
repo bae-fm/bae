@@ -14,15 +14,10 @@ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@with_cfg.bzl", "with_cfg")
 
-def _for_the_mac():
-    builder = with_cfg(sh_test)
-    builder.set("platforms", [Label("@bazel_tools//tools:host_platform")])
-    builder.set(Label("//bazel/config:bridge"), "dev")
-    return builder
-
-_mac_sh_test, _mac_sh_test_internal = _for_the_mac().build()
-
-_mac_toolchain_sh_test, _mac_toolchain_sh_test_internal = _for_the_mac().set(Label("//bazel/rust:rust_exec"), "macos").build()
+_mac_sh_test, _mac_sh_test_internal = with_cfg(sh_test).set(
+    "platforms",
+    [Label("@bazel_tools//tools:host_platform")],
+).set(Label("//bazel/config:bridge"), "dev").build()
 
 # The test step alone: a constraint on the whole target would also choose where
 # its other steps run.
@@ -30,12 +25,6 @@ _ON_A_MAC = {"test": [Label("@platforms//os:macos")]}
 
 def mac_sh_test(name, **kwargs):
     _mac_sh_test(name = name, exec_group_compatible_with = _ON_A_MAC, **kwargs)
-
-# The same, for a test whose own run calls cargo or rustc: its Rust toolchain
-# is the Mac's too, so the tools under it compile apart from other builds'. Every
-# other Mac test compiles its Rust where a build does.
-def mac_toolchain_sh_test(name, **kwargs):
-    _mac_toolchain_sh_test(name = name, exec_group_compatible_with = _ON_A_MAC, **kwargs)
 
 # A program that `bazel run` starts on this Mac, such as the formatter, with the
 # Mac's Rust toolchain for the cargo and rustc it calls. Every command takes the

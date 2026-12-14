@@ -1,10 +1,14 @@
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel:mac.bzl", "mac_toolchain_sh_test")
+load("//bazel:mac.bzl", "mac_sh_test")
 
-CARGO = "@rules_rust//rust/toolchain:current_cargo_files"
+# The Mac's Rust tools by name (MODULE.bazel), for the check that runs them: the
+# toolchain that resolves for a build is the one of the machine that compiles.
+MAC_RUST = "@rust_macos_aarch64__aarch64-apple-darwin__stable_tools//"
 
-RUSTC = "@rules_rust//rust/toolchain:current_rustc_files"
+CARGO = MAC_RUST + ":cargo"
+
+RUSTC = MAC_RUST + ":rustc"
 
 # coven's generator of the Rust crates' BUILD files and the crate universes, at
 # the coven revision MODULE.bazel pins, which reads bae's settings
@@ -29,7 +33,7 @@ py_binary(
 # The check that the generated files match the Cargo manifests. cargo reads the
 # crates' sources from the registry of the machine's cargo home (--offline),
 # which Bazel cannot hash, so the test runs on this machine.
-mac_toolchain_sh_test(
+mac_sh_test(
     name = "bazel_files",
     srcs = ["//scripts:run-check.sh"],
     # The files that come from cargo's resolution. Every Bazel command checks
@@ -48,6 +52,7 @@ mac_toolchain_sh_test(
         "//bazel/srcs:toml",
         CARGO,
         RUSTC,
+        MAC_RUST + ":rustc_lib",
     ],
     env = {
         "CARGO": "$(rootpath %s)" % CARGO,
