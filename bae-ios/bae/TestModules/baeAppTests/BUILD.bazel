@@ -20,6 +20,7 @@ bae_ios_swift_test_library(
         "MacAppKit.swift",
         "MacMenuRow.swift",
         "MacTestDisplay.swift",
+        "PartPagesTests.swift",
         "PlaybackScreenTests.swift",
         "PlaylistTests.swift",
         "ScrollAndDragTests.swift",

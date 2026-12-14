@@ -275,7 +275,7 @@ private struct PersonWorkRows: View {
                     art: .cover(row.work.representativeCover.map(ImageContent.libraryImage)),
                     part: row.part
                 ) {
-                    open(.work(id: row.work.workId))
+                    open(.work(id: row.pageWorkId))
                 }
             }
             else {

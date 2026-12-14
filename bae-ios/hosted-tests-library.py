@@ -14,6 +14,8 @@ test reads:
   Suite, a work page long enough to scroll its header out of view;
 - Paper Lanterns and Low Tide Hours, which the grid, Search and the album page
   read;
+- Ines Harrow's Tidewater Suite in two parts, which Paper Lanterns' tracks
+  perform, one part each;
 - Album To Delete, which the album page's test deletes;
 - the playlists Night Drive, whose entries a test moves, and Playlist To Edit,
   which a test renames and deletes;
@@ -85,7 +87,27 @@ def main(folder: Path) -> None:
                 "tracks": [
                     {"album": "Salt Meadow Sessions", "track": movement} for movement in MOVEMENTS
                 ],
-            }
+            },
+            {
+                "title": "Tidewater Suite",
+                "composers": ["Ines Harrow"],
+                "tracks": [
+                    {"album": "Paper Lanterns", "track": "First Light"},
+                    {"album": "Paper Lanterns", "track": "Lantern Song"},
+                ],
+            },
+            {
+                "title": "Tidewater: Ebb",
+                "composers": ["Ines Harrow"],
+                "part_of": "Tidewater Suite",
+                "tracks": [{"album": "Paper Lanterns", "track": "First Light"}],
+            },
+            {
+                "title": "Tidewater: Flow",
+                "composers": ["Ines Harrow"],
+                "part_of": "Tidewater Suite",
+                "tracks": [{"album": "Paper Lanterns", "track": "Lantern Song"}],
+            },
         ],
         "playing": {
             "title": "Album Title",

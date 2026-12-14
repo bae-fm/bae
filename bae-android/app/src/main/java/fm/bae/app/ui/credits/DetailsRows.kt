@@ -166,17 +166,17 @@ fun DetailsRow(
     }
 }
 
-/** A work's title, which opens its page when tapped, in [styles] when given. */
+/** A work's title, which opens the page [pageWorkId] when tapped, in [styles] when given. */
 fun workTitle(
     title: String,
-    workId: String,
+    pageWorkId: String,
     open: (String) -> Unit,
     styles: TextLinkStyles? = null,
 ): AnnotatedString =
     buildAnnotatedString {
         append(title)
         addLink(
-            LinkAnnotation.Clickable(tag = workId, styles = styles, linkInteractionListener = { open(workId) }),
+            LinkAnnotation.Clickable(tag = pageWorkId, styles = styles, linkInteractionListener = { open(pageWorkId) }),
             0,
             title.length,
         )
@@ -259,7 +259,7 @@ private fun DetailsWorks(
     val context = LocalContext.current
     works.forEach { work ->
         DetailsRow(
-            name = workTitle(work.title, work.workId, opens.work),
+            name = workTitle(work.title, work.pageWorkId, opens.work),
             role = work.composers?.let { linkedNames(it.people, opens.person) },
             tracks = work.tracks?.let(context::trackRunsText),
             indent = work.depth.toInt(),

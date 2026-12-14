@@ -743,6 +743,9 @@ enum class Interaction {
     /** A tap on a part on a person's page opens the work it is part of. */
     OPEN_PART_FROM_PERSON,
 
+    /** A tap on a part in an album's details opens the work it is part of. */
+    OPEN_PART_FROM_DETAILS,
+
     /** See all on the Works section of a person's page lists every work. */
     OPEN_WORKS_SECTION,
 

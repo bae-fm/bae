@@ -1,6 +1,9 @@
 package fm.bae.app.ui.work
 
-/** The work budgets of a work's page and its recordings' menu: each interaction's measured counts. */
+/**
+ * The work budgets of a work's page, its recordings' menu and a part in an album's details: each interaction's measured
+ * counts.
+ */
 internal object WorkPageBudgets {
     val noRootNode: List<WorkBudgets.NoRootNode> =
         listOf(
@@ -207,6 +210,21 @@ internal object WorkPageBudgets {
             WorkBudgets.NoRootNode("rememberShownRating", Interaction.GO_TO_RECORDING_ALBUM, 1, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberTrackActions", Interaction.GO_TO_RECORDING_ALBUM, 5, EMITS_NO_NODE),
             WorkBudgets.NoRootNode("rememberTrackPlaylistAdd", Interaction.GO_TO_RECORDING_ALBUM, 5, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidMenu", Interaction.OPEN_PART_FROM_DETAILS, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("AndroidNowPlayingBarContainer", Interaction.OPEN_PART_FROM_DETAILS, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("BarSubjectSlot", Interaction.OPEN_PART_FROM_DETAILS, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("DetailAnswer", Interaction.OPEN_PART_FROM_DETAILS, 2, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("TrackPlaylistAddShown", Interaction.OPEN_PART_FROM_DETAILS, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("androidMenuColor", Interaction.OPEN_PART_FROM_DETAILS, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("color", Interaction.OPEN_PART_FROM_DETAILS, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("heldForMenu", Interaction.OPEN_PART_FROM_DETAILS, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("menuActionsForScreenReaders", Interaction.OPEN_PART_FROM_DETAILS, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("opensMenuOnLongPress", Interaction.OPEN_PART_FROM_DETAILS, 3, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberCanCreatePlaylist", Interaction.OPEN_PART_FROM_DETAILS, 6, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberDetailsOpens", Interaction.OPEN_PART_FROM_DETAILS, 6, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberHeaderGone", Interaction.OPEN_PART_FROM_DETAILS, 1, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberTrackActions", Interaction.OPEN_PART_FROM_DETAILS, 6, EMITS_NO_NODE),
+            WorkBudgets.NoRootNode("rememberTrackPlaylistAdd", Interaction.OPEN_PART_FROM_DETAILS, 6, EMITS_NO_NODE),
         )
 
     val exceptions: List<WorkBudgets.Exception> =
@@ -262,6 +280,10 @@ internal object WorkPageBudgets {
             WorkBudgets.Exception("AndroidTrackRow", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 12, MEASURED),
             WorkBudgets.Exception("BarSubjectTitle", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidIconButton", Interaction.OPEN_PART_FROM_DETAILS, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidLibraryRow", Interaction.OPEN_PART_FROM_DETAILS, Work.COMPOSITIONS, 10, MEASURED),
+            WorkBudgets.Exception("AndroidTrackRow", Interaction.OPEN_PART_FROM_DETAILS, Work.COMPOSITIONS, 6, MEASURED),
+            WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_PART_FROM_DETAILS, Work.COMPOSITIONS, 6, RUNS_FOR_EACH_ANSWER),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

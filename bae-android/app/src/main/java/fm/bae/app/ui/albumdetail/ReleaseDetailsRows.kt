@@ -103,7 +103,7 @@ private fun WorkRow(
     val context = LocalContext.current
     val writers = work.composers?.let { linkedNames(it.people, opens.person, accentLinks()) }
     DetailsRow(
-        name = workTitle(work.title, work.workId, opens.work, accentLinks()),
+        name = workTitle(work.title, work.pageWorkId, opens.work, accentLinks()),
         role = writers?.let { byWriters(stringResource(R.string.work_by, WRITERS_MARK), it) },
         tracks = work.tracks?.let(context::trackRunsText),
         modifier = Modifier.padding(start = positionColumnWidth * work.depth.toInt()).countsLayout("WorkRow"),
