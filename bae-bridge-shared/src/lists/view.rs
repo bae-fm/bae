@@ -483,9 +483,14 @@ pub struct ListViewHandle<R> {
 impl<R> ListViewHandle<R> {
     /// The screen shows the rows `visible` now.
     pub fn set_visible(&self, visible: Visible) {
+        let report = (visible, self.changes.start());
         // A send fails only once the view has ended, which reads no more rows;
         // the part drops with the refused report.
-        drop(self.visible.send((visible, self.changes.start())));
+        if let Err(mpsc::error::SendError((refused, _part))) = self.visible.send(report) {
+            tracing::debug!(
+                "the list's view has ended and takes no report of the rows {refused:?}"
+            );
+        }
     }
 
     /// The screen's share of the store's count.
