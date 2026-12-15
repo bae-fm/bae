@@ -10,6 +10,7 @@ bae_swift_test_library(
         "ProgressTrackTests.swift",
         "QueueNowPlayingNavigationTests.swift",
         "QueueTableTests.swift",
+        "QueueTableTests+Hosting.swift",
         "QueueViewControlsTests.swift",
         "ReorderDragStepTests.swift",
     ],

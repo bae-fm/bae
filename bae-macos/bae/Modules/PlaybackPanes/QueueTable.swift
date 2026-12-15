@@ -31,6 +31,15 @@ struct QueueTableActions {
     let onDropFailed: @MainActor (DisplayError) -> Void
 }
 
+/// What the table's rows are drawn inside: the hover the rows share, where a
+/// bug is reported, and the host's environment that each row installs.
+struct QueueTableSurroundings {
+    let rowHover: QueueRowHover
+    let bugReporter: any BridgeBugReporter
+    let hosted: HostedEnvironment
+    let install: (AnyView) -> AnyView
+}
+
 /// The queue's lanes as the rows of one `NSTableView`, which scrolls them. The
 /// table moves and removes rows on Core Animation, so a reorder or a removal
 /// lays out once; its drop destination takes a reorder, a context track
@@ -77,19 +86,21 @@ struct QueueTable: NSViewRepresentable {
         context.coordinator.update(
             content: content,
             actions: actions,
-            rowHover: rowHover,
-            bugReporter: bugReports,
             fit: fit,
-            hosted: hosted,
-            install: { view in
-                hosted.install(
-                    on: AnyView(
-                        view
-                            .environment(store)
-                            .environment(\.listedTrackActions, listed)
+            inside: QueueTableSurroundings(
+                rowHover: rowHover,
+                bugReporter: bugReports,
+                hosted: hosted,
+                install: { view in
+                    hosted.install(
+                        on: AnyView(
+                            view
+                                .environment(store)
+                                .environment(\.listedTrackActions, listed)
+                        )
                     )
-                )
-            }
+                }
+            )
         )
     }
 }
@@ -98,6 +109,26 @@ struct QueueTable: NSViewRepresentable {
 final class QueueScrollView: NSScrollView {
     var onHeight: ((CGFloat) -> Void)?
     private var reportedHeight: CGFloat?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        drawsBackground = false
+        // No scroller: it only flashed as the pane animated in.
+        hasVerticalScroller = false
+        hasHorizontalScroller = false
+        automaticallyAdjustsContentInsets = false
+        contentInsets = NSEdgeInsets(
+            top: 0,
+            left: 0,
+            bottom: ThemeSpace.related,
+            right: 0
+        )
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError()
+    }
 
     override func layout() {
         super.layout()
@@ -112,6 +143,34 @@ final class QueueScrollView: NSScrollView {
 /// The table, which tells its owner when a drag over it ends.
 final class QueueNSTableView: NSTableView {
     var onDragEnd: (() -> Void)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        let column = NSTableColumn(
+            identifier: NSUserInterfaceItemIdentifier("queue")
+        )
+        column.resizingMask = .autoresizingMask
+        column.minWidth = 10
+        addTableColumn(column)
+        headerView = nil
+        style = .plain
+        backgroundColor = .clear
+        intercellSpacing = .zero
+        selectionHighlightStyle = .none
+        allowsTypeSelect = false
+        focusRingType = .none
+        columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+        draggingDestinationFeedbackStyle = .none
+        registerForDraggedTypes([
+            .queueEntry, .string,
+            NSPasteboard.PasteboardType("public.plain-text"),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError()
+    }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
         super.draggingExited(sender)

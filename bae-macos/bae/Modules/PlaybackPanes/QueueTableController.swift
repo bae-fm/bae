@@ -24,19 +24,8 @@ final class QueueTableController: NSObject {
 
     private var content: QueueTableContent?
     private var actions: QueueTableActions?
-    private var rowHover = QueueRowHover()
-    private var bugReporter: (any BridgeBugReporter)?
-    private var install: (AnyView) -> AnyView = { $0 }
+    private var surroundings: QueueTableSurroundings?
     private var hostGeneration = 0
-    /// The heights measured for headings and notices, by what they show and
-    /// the table's width.
-    private var measured: [MeasuredKey: CGFloat] = [:]
-
-    private struct MeasuredKey: Hashable {
-        let shown: QueueRowShown
-        let width: Int
-    }
-    private var hosted: HostedEnvironment?
     private(set) var rows: [QueueTableRow] = []
     private var layout = QueueTableLayout(
         manualStart: 1,
@@ -49,52 +38,15 @@ final class QueueTableController: NSObject {
     /// Entries the person removed whose writes have not returned, which the
     /// rows leave out. An entry id never names a later row.
     private var removing: Set<String> = []
-    private let line = QueueRowHostingView(rootView: AnyView(EmptyView()))
-    private let measurer = NSHostingController(rootView: AnyView(EmptyView()))
+    private let insertLine = QueueInsertLine()
+    private let measurer = QueueRowMeasurer()
 
     override init() {
         super.init()
-        let column = NSTableColumn(
-            identifier: NSUserInterfaceItemIdentifier("queue")
-        )
-        column.resizingMask = .autoresizingMask
-        column.minWidth = 10
-        table.addTableColumn(column)
-        table.headerView = nil
-        table.style = .plain
-        table.backgroundColor = .clear
-        table.intercellSpacing = .zero
-        table.selectionHighlightStyle = .none
-        table.allowsTypeSelect = false
-        table.focusRingType = .none
-        table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-        table.draggingDestinationFeedbackStyle = .none
-        table.registerForDraggedTypes([
-            .queueEntry, .string,
-            NSPasteboard.PasteboardType("public.plain-text"),
-        ])
         table.dataSource = self
         table.delegate = self
         table.onDragEnd = { [weak self] in self?.hideLine() }
-
         scrollView.documentView = table
-        scrollView.drawsBackground = false
-        // No scroller: it only flashed as the pane animated in.
-        scrollView.hasVerticalScroller = false
-        scrollView.hasHorizontalScroller = false
-        scrollView.automaticallyAdjustsContentInsets = false
-        scrollView.contentInsets = NSEdgeInsets(
-            top: 0,
-            left: 0,
-            bottom: ThemeSpace.related,
-            right: 0
-        )
-
-        line.sizingOptions = []
-        line.safeAreaRegions = []
-        line.rootView = AnyView(MacQueueInsertLine())
-        line.isHidden = true
-        table.addSubview(line)
     }
 
     /// Takes the lanes and what the person can do with them, and brings the
@@ -102,22 +54,18 @@ final class QueueTableController: NSObject {
     func update(
         content: QueueTableContent,
         actions: QueueTableActions,
-        rowHover: QueueRowHover,
-        bugReporter: any BridgeBugReporter,
         fit: @escaping @MainActor (CGFloat) -> Void,
-        hosted: HostedEnvironment,
-        install: @escaping (AnyView) -> AnyView
+        inside surroundings: QueueTableSurroundings
     ) {
         let first = self.content == nil
         self.content = content
         self.actions = actions
-        self.rowHover = rowHover
-        self.bugReporter = bugReporter
-        self.install = install
-        if !hosted.installsTheSame(as: self.hosted) {
+        if !surroundings.hosted.installsTheSame(
+            as: self.surroundings?.hosted
+        ) {
             hostGeneration += 1
         }
-        self.hosted = hosted
+        self.surroundings = surroundings
         scrollView.onHeight = { height in
             MainActor.assumeIsolated { fit(height) }
         }
@@ -240,15 +188,52 @@ final class QueueTableController: NSObject {
         }
     }
 
+    /// Removes the entry from the rows at once, with the table's removal
+    /// animation, and asks core to remove it.
+    private func remove(_ id: String) {
+        guard let actions else {
+            logger.reportBug(
+                operation: "remove a queue entry",
+                detail: "the queue's table has no actions to remove \(id)",
+                to: surroundings?.bugReporter
+            )
+            return
+        }
+        removing.insert(id)
+        reconcile()
+        Task { @MainActor [weak self] in
+            do {
+                try await actions.onRemove(id)
+            }
+            catch {
+                actions.onWriteFailed(error)
+            }
+            self?.removeReturned(id)
+        }
+    }
+
+    /// The write for the removal of `id` returned: the rows show what is
+    /// stored, so an entry whose removal failed comes back.
+    private func removeReturned(_ id: String) {
+        removing.remove(id)
+        reconcile()
+    }
+}
+
+// MARK: - Row content
+
+extension QueueTableController {
     private func rowView(for row: QueueTableRow) -> AnyView {
-        guard let content, let actions else { return AnyView(EmptyView()) }
+        guard let content, let actions, let surroundings else {
+            return AnyView(EmptyView())
+        }
         switch row {
         case .header(let id):
             guard let lane = lane(id) else { return missingLane(id, of: row) }
-            return install(AnyView(QueueLaneHeader(lane: lane)))
+            return surroundings.install(AnyView(QueueLaneHeader(lane: lane)))
         case .entry(let id, let source, _):
             guard let lane = lane(id) else { return missingLane(id, of: row) }
-            return install(
+            return surroundings.install(
                 AnyView(
                     QueueEntryRowView(
                         item: lane.itemAt(source),
@@ -256,7 +241,7 @@ final class QueueTableController: NSObject {
                         picksIn: lane.picksIn,
                         loadEpoch: lane.loadEpoch,
                         holdRow: lane.holdRow,
-                        rowHover: rowHover,
+                        rowHover: surroundings.rowHover,
                         onSkipTo: { [weak self] in self?.actions?.onSkipTo($0)
                         },
                         onRemove: { [weak self] in self?.remove($0) }
@@ -267,7 +252,7 @@ final class QueueTableController: NSObject {
             guard let failure = content.failure else {
                 return AnyView(EmptyView())
             }
-            return install(
+            return surroundings.install(
                 AnyView(
                     UpcomingFailureRow(
                         failure: failure.error,
@@ -287,7 +272,7 @@ final class QueueTableController: NSObject {
         logger.reportBug(
             operation: "show the queue",
             detail: "the row \(row) has no \(id) lane",
-            to: bugReporter
+            to: surroundings?.bugReporter
         )
         return AnyView(EmptyView())
     }
@@ -335,40 +320,11 @@ final class QueueTableController: NSObject {
         }
         return changed
     }
+}
 
-    /// Removes the entry from the rows at once, with the table's removal
-    /// animation, and asks core to remove it.
-    private func remove(_ id: String) {
-        guard let actions else {
-            logger.reportBug(
-                operation: "remove a queue entry",
-                detail: "the queue's table has no actions to remove \(id)",
-                to: bugReporter
-            )
-            return
-        }
-        removing.insert(id)
-        reconcile()
-        Task { @MainActor [weak self] in
-            do {
-                try await actions.onRemove(id)
-            }
-            catch {
-                actions.onWriteFailed(error)
-            }
-            self?.removeReturned(id)
-        }
-    }
+// MARK: - Dragging
 
-    /// The write for the removal of `id` returned: the rows show what is
-    /// stored, so an entry whose removal failed comes back.
-    private func removeReturned(_ id: String) {
-        removing.remove(id)
-        reconcile()
-    }
-
-    // MARK: - Dragging
-
+extension QueueTableController {
     /// The drag of the row `cell` shows, which moves it within its lane or
     /// puts its track in the manual lane.
     private func beginDrag(from cell: QueueRowCell, event: NSEvent) {
@@ -394,7 +350,7 @@ final class QueueTableController: NSObject {
         )
         let dragging = NSDraggingItem(pasteboardWriter: pasteboardItem)
         dragging.setDraggingFrame(cell.frame, contents: snapshot(of: cell))
-        rowHover.clear()
+        surroundings?.rowHover.clear()
         table.beginDraggingSession(with: [dragging], event: event, source: self)
     }
 
@@ -408,40 +364,17 @@ final class QueueTableController: NSObject {
     }
 
     private func payload(of info: NSDraggingInfo) -> QueuePayload? {
-        let pasteboard = info.draggingPasteboard
-        if let text = pasteboard.string(forType: .queueEntry) {
-            let parts = text.components(separatedBy: "\n")
-            guard parts.count == 4, let from = Int(parts[3]) else {
-                reportDropBug(
-                    "a queue row's drag carries \(parts.count) fields"
-                )
-                return nil
-            }
-            let lane: BridgeQueueLane
-            switch parts[0] {
-            case "manual": lane = .manual
-            case "context": lane = .context
-            default:
-                reportDropBug("a queue row's drag names the lane \(parts[0])")
-                return nil
-            }
-            return .entry(
-                lane: lane,
-                entryId: parts[1],
-                trackId: parts[2],
-                from: from
-            )
-        }
-        let types = pasteboard.types ?? []
-        guard types.contains(.string) else { return nil }
-        return .tracks
+        QueuePayload(
+            reading: info.draggingPasteboard,
+            reportBug: reportDropBug
+        )
     }
 
     private func reportDropBug(_ detail: String) {
         logger.reportBug(
             operation: "take a drop",
             detail: detail,
-            to: bugReporter
+            to: surroundings?.bugReporter
         )
     }
 
@@ -457,17 +390,11 @@ final class QueueTableController: NSObject {
         else {
             y = 0
         }
-        line.frame = NSRect(
-            x: 0,
-            y: y - 1,
-            width: table.bounds.width,
-            height: 2
-        )
-        line.isHidden = false
+        insertLine.show(at: y, in: table)
     }
 
     func hideLine() {
-        line.isHidden = true
+        insertLine.hide()
     }
 
     /// Keeps `move` on screen and asks core to make it; false when the drop
@@ -558,22 +485,10 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
         case .entry:
             return QueueRowMetrics.height
         case .header, .failure:
-            let key = MeasuredKey(
-                shown: shown(rows[row]),
-                width: Int(tableView.bounds.width)
-            )
-            if let height = measured[key] { return height }
-            measurer.rootView = rowView(for: rows[row])
-            let height =
-                measurer.sizeThatFits(
-                    in: CGSize(
-                        width: max(tableView.bounds.width, 1),
-                        height: .greatestFiniteMagnitude
-                    )
-                )
-                .height
-            measured[key] = height
-            return height
+            return measurer.height(
+                of: shown(rows[row]),
+                width: tableView.bounds.width
+            ) { rowView(for: rows[row]) }
         }
     }
 

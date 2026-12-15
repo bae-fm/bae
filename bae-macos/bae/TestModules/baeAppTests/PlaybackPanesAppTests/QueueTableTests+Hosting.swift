@@ -1,0 +1,260 @@
+import AppKit
+import BaeKit
+import SwiftUI
+import Testing
+
+@testable import MacComponents
+@testable import MacServices
+@testable import PlaybackPanes
+@testable import ShotsHarness
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+
+extension QueueTableTests {
+    static let size = NSSize(width: 420, height: 400)
+
+    /// What a hosted table's actions did.
+    @MainActor
+    final class Calls {
+        let removals = CallLog<String>()
+        let reorders = CallLog<String>()
+        let inserts = CallLog<String>()
+        /// Holds each removal's write until `releaseRemovals()`.
+        private var held: [CheckedContinuation<Void, Never>] = []
+        private var released = false
+
+        func holdRemoval() async {
+            guard !released else { return }
+            await withCheckedContinuation { held.append($0) }
+        }
+
+        func releaseRemovals() {
+            released = true
+            for continuation in held { continuation.resume() }
+            held = []
+        }
+    }
+
+    /// The views of the table's rows whose bodies the budget counts.
+    static let counted = ["QueueEntryRowView", "QueueLaneHeader"]
+
+    /// How many times each counted view has run its body.
+    @MainActor
+    static func bodies(_ recorder: MotionRecorder) throws -> [Int] {
+        try counted.map { try recorder.viewWork.bodies(of: $0) }
+    }
+
+    @MainActor
+    static func table(
+        _ items: [BridgeQueueEntry],
+        context: QueueLane? = nil,
+        calls: Calls,
+        recorder: MotionRecorder
+    ) -> some View {
+        QueueTable(
+            content: QueueTableContent(
+                manual: QueueLane(
+                    id: .manual,
+                    title: nil,
+                    shuffled: false,
+                    count: items.count,
+                    itemAt: { items.indices.contains($0) ? items[$0] : nil },
+                    loadEpoch: nil,
+                    holdRow: nil,
+                    onClear: {},
+                    onSetShuffle: nil
+                ),
+                context: context,
+                failure: nil
+            ),
+            actions: QueueTableActions(
+                onSkipTo: { _ in },
+                onRemove: {
+                    calls.removals.record($0)
+                    await calls.holdRemoval()
+                },
+                onReorder: { id, lane, position in
+                    calls.reorders.record("\(id) \(lane) \(position)")
+                },
+                onWriteFailed: { _ in },
+                onInsertTracks: { tracks, gap in
+                    calls.inserts.record("\(tracks) \(gap)")
+                },
+                onDropFailed: { _ in }
+            ),
+            rowHover: QueueRowHover(),
+            fit: { _ in }
+        )
+        .motionRecorder(recorder)
+    }
+
+    /// The lane's entries, which a test changes as core's answer would.
+    @MainActor
+    @Observable
+    final class Lane {
+        var items: [BridgeQueueEntry]
+        init(_ items: [BridgeQueueEntry]) { self.items = items }
+    }
+
+    struct LaneTable: View {
+        let lane: Lane
+        let calls: Calls
+        let recorder: MotionRecorder
+
+        var body: some View {
+            QueueTableTests.table(
+                lane.items,
+                calls: calls,
+                recorder: recorder
+            )
+        }
+    }
+
+    /// Hands the row the drag event that its host passes on once the pointer
+    /// has moved: the press itself runs AppKit's own tracking loop, which a
+    /// test cannot leave.
+    @MainActor
+    static func beginDrag(of table: NSTableView, row: Int) throws {
+        let window = try #require(table.window)
+        let rect = table.rect(ofRow: row)
+        let start = table.convert(NSPoint(x: 100, y: rect.midY), to: nil)
+        let event = try #require(
+            NSEvent.mouseEvent(
+                with: .leftMouseDragged,
+                location: NSPoint(x: 120, y: start.y),
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: 1
+            )
+        )
+        let cell = try #require(
+            table.view(atColumn: 0, row: row, makeIfNecessary: false)
+                as? QueueRowCell
+        )
+        let begin = try #require(cell.host.beginsDrag)
+        begin(event)
+    }
+
+    // MARK: - Helpers
+
+    /// The ids of the entries that the table's cells in `rows` show, in order.
+    @MainActor
+    static func shownEntries(
+        of table: NSTableView,
+        rows: ClosedRange<Int>
+    ) throws -> [String] {
+        try rows.map { row in
+            let cell = try #require(
+                table.view(atColumn: 0, row: row, makeIfNecessary: false)
+                    as? QueueRowCell,
+                "the table has a cell at row \(row)"
+            )
+            guard case .entry(_, _, let item?, _)? = cell.shown?.content
+            else {
+                Issue.record("row \(row) shows no entry")
+                return ""
+            }
+            return item.id
+        }
+    }
+
+    /// A drag of a queue row that the table's drop destination reads.
+    final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
+        let pasteboard = NSPasteboard(
+            name: NSPasteboard.Name(UUID().uuidString)
+        )
+        let location: NSPoint
+
+        @MainActor
+        init(
+            lane: String,
+            entryId: String,
+            trackId: String,
+            from: Int,
+            at location: NSPoint
+        ) {
+            self.location = location
+            super.init()
+            pasteboard.declareTypes([.queueEntry], owner: nil)
+            pasteboard.setString(
+                [lane, entryId, trackId, String(from)]
+                    .joined(separator: "\n"),
+                forType: .queueEntry
+            )
+        }
+
+        var draggingDestinationWindow: NSWindow? { nil }
+        var draggingSourceOperationMask: NSDragOperation { [.move, .copy] }
+        var draggingLocation: NSPoint { location }
+        var draggedImageLocation: NSPoint { .zero }
+        var draggedImage: NSImage? { nil }
+        var draggingPasteboard: NSPasteboard { pasteboard }
+        var draggingSource: Any? { nil }
+        var draggingSequenceNumber: Int { 0 }
+        var draggingFormation: NSDraggingFormation = .default
+        var animatesToDestination = false
+        var numberOfValidItemsForDrop = 1
+        var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+
+        func slideDraggedImage(to _: NSPoint) {}
+        func resetSpringLoading() {}
+        func enumerateDraggingItems(
+            options _: NSDraggingItemEnumerationOptions,
+            for _: NSView?,
+            classes _: [AnyClass],
+            searchOptions _: [NSPasteboard.ReadingOptionKey: Any],
+            using _: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) ->
+                Void
+        ) {}
+    }
+
+    /// Every place the hosted table held in the list.
+    @MainActor
+    final class HoldRecorder {
+        private(set) var holds: [Int] = []
+
+        func record(_ index: Int) {
+            holds.append(index)
+        }
+    }
+
+    /// A right click at `point` (in the window's coordinates) on the view
+    /// that takes right clicks there.
+    @MainActor
+    func openContextMenu(at point: NSPoint, in host: NSView) throws {
+        let window = try #require(host.window)
+        let catcher = try #require(
+            SnapshotTestSupport.descendants(of: host)
+                .last {
+                    String(describing: type(of: $0))
+                        .contains("ContextClickView")
+                        && $0.convert($0.bounds, to: nil).contains(point)
+                },
+            "a view takes the row's right click"
+        )
+        let event = try #require(
+            NSEvent.mouseEvent(
+                with: .rightMouseDown,
+                location: point,
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: 1
+            )
+        )
+        catcher.rightMouseDown(with: event)
+    }
+
+    /// The open menu's line called `title`, as VoiceOver finds it.
+    @MainActor
+    func menuItem(titled title: String) -> NSAccessibilityElement? {
+        OpenMenu.lines()?.first { $0.accessibilityLabel() == title }
+    }
+}
