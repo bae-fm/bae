@@ -48,6 +48,16 @@ struct CardMenuQueueInteractionTests {
                 try run.chooseFromCardMenu("Play", of: title)
             }
 
+            // The now playing bar names a track of the chosen album.
+            let shown = try #require(store.nowPlaying.display?.library)
+            #expect(shown.albumId == id)
+            #expect(
+                run.buttonNames()
+                    .contains(
+                        "Now playing, \(shown.title) by \(shown.artistLine.text)"
+                    ),
+                "the window's buttons: \(run.buttonNames())"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
 
             try await run.target.library.albumWrites.deleteAlbum(id)
