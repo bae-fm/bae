@@ -117,15 +117,19 @@ impl KeptSeeds {
         reason = "file system: keeps the seeds under target/bench-seed, folders no library reads: a seed's closed store is copied only through coven"
     )]
     async fn kept(&self, n: u64) -> PathBuf {
+        // Tests of one process start together and each finds the seed missing:
+        // the first makes it while the others wait for it, instead of every
+        // test creating a store at once.
+        static SEEDING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let _seeding = SEEDING.lock().await;
         let root = self.root();
         let mut previous: Option<(u64, PathBuf)> = None;
         for size in self.sizes.iter().copied().take_while(|size| *size <= n) {
             let dir = root.join(size.to_string());
             if !dir.exists() {
                 let started = Instant::now();
-                // Test processes, and the tests inside one, run at once and each
-                // makes the seed it finds missing, so each builds in a folder
-                // of its own.
+                // Test processes run at once and each makes the seed it finds
+                // missing, so each builds in a folder of its own.
                 static BUILDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
                 let building = root.join(format!(
                     "{size}.building.{}.{}",
