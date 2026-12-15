@@ -24,9 +24,9 @@ _APPLE_OPTIONS = [
     "//command_line_option:watchos_minimum_os",
 ]
 
-# The options that differ between the ways to the Android bridge: the APK's
-# transition sets dynamic_mode and clears android_platforms, and a unit test's
-# sets the hybrid mode.
+# The options that differ between the ways to the bridge: the APK's transition
+# sets dynamic_mode and clears android_platforms, a unit test's sets the hybrid
+# mode, and the Android shots set android_platforms to the phone's.
 _ANDROID_PLATFORMS = "@rules_android//flags:android_platforms"
 _HYBRID_MODE = "@rules_android//rules/flags:android_host_hybrid_mode"
 _ANDROID_OPTIONS = [
@@ -48,6 +48,11 @@ _OPTIONS = _APPLE_OPTIONS + _ANDROID_OPTIONS + [
 def _bridge_transition_impl(settings, attr):
     out = {option: settings[option] for option in _OPTIONS}
     out["//bazel/config:bridge"] = attr.config
+
+    # No bridge is a hybrid-mode build, whichever Android test reaches it. The
+    # default gives every way to a bridge one configuration, so that its
+    # crates compile once.
+    out[_HYBRID_MODE] = False
     if attr.platform:
         out["//command_line_option:platforms"] = [str(attr.platform)]
     if attr.config == "android":
@@ -56,18 +61,14 @@ def _bridge_transition_impl(settings, attr):
         # configuration, so Bazel compiles the bridge once.
         out["//command_line_option:dynamic_mode"] = "off"
         out[_ANDROID_PLATFORMS] = []
-        out[_HYBRID_MODE] = False
     if attr.apple_platform_type:
         # An app reaches this library through rules_apple's transition, and the
         # bindings' genrules reach it directly. Setting every option that
         # transition sets gives both one configuration, so Bazel compiles the
-        # bridge once.
+        # bridge once. The Android shots reach the Mac bridge with the phone's
+        # platform set, and the Mac app without it.
+        out[_ANDROID_PLATFORMS] = []
         cpu = {"ios": "ios_", "macos": "darwin_"}[attr.apple_platform_type] + attr.apple_arch
-
-        # An Android unit test reaches the host bridge with the hybrid mode
-        # set, and the Mac app and the bindings' genrules without it. The
-        # default makes all of them one configuration.
-        out[_HYBRID_MODE] = False
         out.update({
             "//command_line_option:apple_platform_type": attr.apple_platform_type,
             "//command_line_option:apple_split_cpu": attr.apple_arch,
