@@ -8203,7 +8203,11 @@ another device in its process that reaches the same storage and makes the invite
 or the restore code. A test of a restore that stopped starts a second host over
 the same storage and folder to stop the restore. No other Android or Mac test starts a
 second device: coven's tests cover what several devices do to a library, and an
-app test checks that the app makes the right calls on its own device. A test of a new phone's
+app test checks that the app makes the right calls on its own device. For that
+reason no Android test performs the interactions that need another person's or
+device's state in coven: a person's page with *Make admin*, *Make member* and
+*Remove from library…*, removing a device, the dialogs of a cut-off device, and
+approving or declining a join request. A test of a new phone's
 first screen launches with no library and no fixture. None of this is in an app that runs on a phone. Opening a
 library and writing to it start a sync pass that neither waits for, so before
 it counts, and after a write it counts, a test also waits for a sync pass to
