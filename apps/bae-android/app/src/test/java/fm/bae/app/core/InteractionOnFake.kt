@@ -1,7 +1,9 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import fm.bae.app.FakeAnswered
 import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
@@ -37,6 +39,18 @@ abstract class InteractionOnFake {
 
     /** The fake core's line of answers, for a test that holds one back to look at the screen while a call runs. */
     internal val answers: AnswerLine get() = app.answerLine
+
+    /** From the library, opens the person's menu and chooses [item], and waits until the app has settled. */
+    protected fun chooseFromPersonMenu(item: String) {
+        compose.onNodeWithContentDescription("Your menu").performClick()
+        compose.clickText(item)
+    }
+
+    /** The person's back gesture, once the app has settled. */
+    protected fun goBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
 
     /**
      * Does [interaction] by running [action], waits until the app has settled, runs [shows] to check what the screen

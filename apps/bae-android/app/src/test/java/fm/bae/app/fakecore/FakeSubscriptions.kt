@@ -362,62 +362,54 @@ internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(Setting
     }
 }
 
-/** A playlists read that delivers nothing: a page that only needs to open it, and never closes it, shows no playlists. */
+/** The list of playlists, which a test hands the app a value at a time: each pull waits for the next. */
 internal class FakePlaylistsSubscription : PlaylistsSubscription(PlaylistsNoHandle) {
-    private val events = Channel<List<BridgePlaylistListRow>>(Channel.UNLIMITED)
+    private val pulls = PullChannel<List<BridgePlaylistListRow>>()
 
-    override suspend fun next(): List<BridgePlaylistListRow> = events.receive()
+    fun deliver(rows: List<BridgePlaylistListRow>) = pulls.deliver(rows)
 
-    override suspend fun cancel() {
-        events.close(BridgeException.Cancelled())
-    }
+    override suspend fun next(): List<BridgePlaylistListRow> = pulls.next()
 
-    override fun close() {
-        events.close(BridgeException.Cancelled())
-    }
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
 }
 
-/** A read of the person's own playlists that delivers nothing, as [FakePlaylistsSubscription] does. */
+/** The person's own playlists, which a test hands the app a list at a time: each pull waits for the next. */
 internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscription(PlaylistsNoHandle) {
-    private val events = Channel<List<BridgePlaylistCard>>(Channel.UNLIMITED)
+    private val pulls = PullChannel<List<BridgePlaylistCard>>()
 
-    override suspend fun next(): List<BridgePlaylistCard> = events.receive()
+    fun deliver(cards: List<BridgePlaylistCard>) = pulls.deliver(cards)
 
-    override suspend fun cancel() {
-        events.close(BridgeException.Cancelled())
-    }
+    override suspend fun next(): List<BridgePlaylistCard> = pulls.next()
 
-    override fun close() {
-        events.close(BridgeException.Cancelled())
-    }
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
 }
 
-/** A count subscription whose caller supplies the count answers. */
-internal class FakePlaylistCountSubscription(
-    private val answers: Channel<ULong> = Channel(Channel.UNLIMITED),
-) : PlaylistCountSubscription(PlaylistsNoHandle) {
-    override suspend fun next(): ULong = answers.receive()
+/** How many playlists there are, which a test hands the app a value at a time: each pull waits for the next. */
+internal class FakePlaylistCountSubscription : PlaylistCountSubscription(PlaylistsNoHandle) {
+    private val pulls = PullChannel<ULong>()
 
-    override suspend fun cancel() {
-        close()
-    }
+    fun deliver(count: ULong) = pulls.deliver(count)
 
-    override fun close() {
-        answers.close(BridgeException.Cancelled())
-    }
+    override suspend fun next(): ULong = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
 }
 
-/** A read of whether the person can make a playlist that delivers nothing, as [FakePlaylistsSubscription] does. */
+/** Whether the person can make a playlist, which a test hands the app a value at a time: each pull waits for the next. */
 internal class FakeCanCreatePlaylistSubscription : CanCreatePlaylistSubscription(PlaylistsNoHandle) {
-    private val events = Channel<BridgeCanCreatePlaylist>(Channel.UNLIMITED)
+    private val pulls = PullChannel<BridgeCanCreatePlaylist>()
 
-    override suspend fun next(): BridgeCanCreatePlaylist = events.receive()
+    fun deliver(value: BridgeCanCreatePlaylist) = pulls.deliver(value)
 
-    override suspend fun cancel() {
-        events.close(BridgeException.Cancelled())
-    }
+    override suspend fun next(): BridgeCanCreatePlaylist = pulls.next()
 
-    override fun close() {
-        events.close(BridgeException.Cancelled())
-    }
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
 }

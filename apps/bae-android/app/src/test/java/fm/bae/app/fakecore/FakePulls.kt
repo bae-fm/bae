@@ -273,9 +273,12 @@ internal class FakeAddDeviceStatusSubscription : AddDeviceStatusSubscription(Set
     override fun close() = pulls.cancel()
 }
 
-/** A queue status nothing delivers: each pull waits until cancelled. */
+/** A queue status a test hands the app a value at a time: each pull waits for the next. */
 internal class FakeQueueStatusSubscription : QueueStatusSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<BridgeQueueStatus>()
+
+    /** Answer the next pull with [value]. */
+    fun deliver(value: BridgeQueueStatus) = pulls.deliver(value)
 
     override suspend fun next(): BridgeQueueStatus = pulls.next()
 
@@ -306,9 +309,12 @@ internal class FakePreviewSubscription : PreviewSubscription(PlaybackNoHandle) {
     override fun close() = pulls.cancel()
 }
 
-/** An Up Next list nothing delivers: each pull waits until cancelled. */
+/** An Up Next list a test hands the app a value at a time: each pull waits for the next. */
 internal class FakeUpNextSubscription : UpNextSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<List<BridgeQueueEntry>>()
+
+    /** Answer the next pull with [value]. */
+    fun deliver(value: List<BridgeQueueEntry>) = pulls.deliver(value)
 
     override suspend fun next(): List<BridgeQueueEntry> = pulls.next()
 
@@ -317,9 +323,12 @@ internal class FakeUpNextSubscription : UpNextSubscription(PlaybackNoHandle) {
     override fun close() = pulls.cancel()
 }
 
-/** A session up-next list nothing delivers: each pull waits until cancelled. */
+/** A session up-next list a test hands the app a value at a time: each pull waits for the next. */
 internal class FakeSessionUpNextSubscription : SessionUpNextSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<List<BridgeQueueEntry>>()
+
+    /** Answer the next pull with [value]. */
+    fun deliver(value: List<BridgeQueueEntry>) = pulls.deliver(value)
 
     override suspend fun next(): List<BridgeQueueEntry> = pulls.next()
 

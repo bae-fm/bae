@@ -9,25 +9,31 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.LONG_PLAYLIST
 import fm.bae.app.SHORT_PLAYLIST
+import fm.bae.app.fakecore.FakePlaylistLibrary
+import fm.bae.app.fakecore.PlaylistCall
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_playlists.BridgeSharing
 
 /**
- * The person's interactions with the Playlists list and its New playlist dialog, in the app's own activity over the
- * real core.
+ * The person's interactions with the Playlists list and its New playlist dialog, in the app's own activity over a
+ * fake core.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class PlaylistsListInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class PlaylistsListInteractionTest : InteractionOnFake() {
     @Before
     fun openTheLibrary() = openLibrary()
+
+    private val playlists get() = handle.playlists() as FakePlaylistLibrary
 
     private fun openPlaylists() = chooseFromPersonMenu("Playlists")
 
@@ -106,6 +112,7 @@ class PlaylistsListInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(LONG_PLAYLIST).assertIsDisplayed()
             },
         )
+        assertEquals(emptyList<PlaylistCall>(), playlists.calls)
     }
 
     @Test
@@ -121,6 +128,7 @@ class PlaylistsListInteractionTest : InteractionOnCore() {
                 compose.onNodeWithContentDescription("Playlist options").assertIsDisplayed()
             },
         )
+        assertEquals(listOf(PlaylistCall.Create(NEW_PLAYLIST, BridgeSharing.HOUSEHOLD, emptyList())), playlists.calls)
         // The page's Edit dialog starts on what Create wrote.
         compose.onNodeWithContentDescription("Playlist options").performClick()
         compose.clickText("Edit playlist…")

@@ -2,9 +2,6 @@ package fm.bae.app.ui.work
 
 /** The work budgets of the playlists' interactions: each interaction's measured counts, with why each is over the default. */
 internal object PlaylistBudgets {
-    private const val WRITE_RETURNS =
-        "the moved order stays on screen until core's write returns, so the frames it takes differ from run to run"
-
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception("AndroidMenu", Interaction.ASK_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
@@ -15,13 +12,11 @@ internal object PlaylistBudgets {
                 2,
                 DELETE_CONFIRMATION_OPENS_AND_CLOSES,
             ),
-            WorkBudgets.Exception("AndroidButton", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 2, PLAY_AFTER_CREATE),
-            WorkBudgets.Exception("PlaylistScreen", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, PAGE_OPENS_BEFORE_ITS_ANSWERS),
             WorkBudgets.Exception(
                 "LibraryPageContent",
                 Interaction.DELETE_PLAYLIST,
                 Work.COMPOSITIONS,
-                3,
+                2,
                 LIST_RETURNS_WITH_CAN_CREATE_READ,
             ),
             WorkBudgets.Exception(
@@ -35,13 +30,17 @@ internal object PlaylistBudgets {
                 "PlaylistListContent",
                 Interaction.DELETE_PLAYLIST,
                 Work.COMPOSITIONS,
-                3,
+                2,
                 LIST_RETURNS_WITH_CAN_CREATE_READ,
             ),
-            WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_EDIT_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
+            WorkBudgets.Exception("PlaylistScreen", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidButton", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, PLAY_AFTER_CREATE),
+            WorkBudgets.Exception("PlaylistScreen", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, PAGE_OPENS_BEFORE_ITS_ANSWERS),
             WorkBudgets.Exception("PlaylistScreen", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 3, PAGE_OPENS_BEFORE_ITS_ANSWERS),
             WorkBudgets.Exception("LibraryPageContent", Interaction.OPEN_PLAYLISTS, Work.COMPOSITIONS, 2, CAN_CREATE_ANSWERS),
             WorkBudgets.Exception("PlaylistListContent", Interaction.OPEN_PLAYLISTS, Work.COMPOSITIONS, 2, CAN_CREATE_ANSWERS),
+            WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_EDIT_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
+            WorkBudgets.Exception("AndroidMenu", Interaction.SHUFFLE_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("AndroidMenu", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception(
                 "PlaylistContent",
@@ -71,13 +70,14 @@ internal object PlaylistBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_DELETE_PLAYLIST, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.CANCEL_DELETE_PLAYLIST, 2, MEASURED),
-            WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_DOWN, 63, WRITE_RETURNS),
-            WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_UP, 63, MEASURED),
+            WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_DOWN, 23, MEASURED),
+            WorkBudgets.FrameException(Interaction.MOVE_PLAYLIST_ENTRY_UP, 23, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_ADD_TO_PLAYLIST, 39, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_EDIT_PLAYLIST, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_NEW_PLAYLIST, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_NEW_PLAYLIST_FROM_SHEET, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_PLAYLISTS, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.REMOVE_PLAYLIST_ENTRY, 30, MEASURED),
+            WorkBudgets.FrameException(Interaction.SHUFFLE_PLAYLIST, 6, MEASURED),
         )
 }

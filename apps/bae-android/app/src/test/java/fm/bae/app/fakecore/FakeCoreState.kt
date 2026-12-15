@@ -7,9 +7,17 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
+import java.time.LocalDate
+import uniffi.bae_bridge.BridgeDay
+import uniffi.bae_bridge.BridgeHistoryMember
+import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge_settings.BridgeMembersView
+import uniffi.bae_bridge_settings.BridgeMembership
 import uniffi.bae_bridge_shared.BridgeAlbum
+import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeMemberRef
 import uniffi.bae_bridge_shared.BridgeSideHeading
 
 /**
@@ -23,7 +31,8 @@ internal class FakeCoreState(
 ) {
     companion object {
         /** A device with the run library alone, which has no storage. */
-        fun runLibrary(): FakeCoreState = FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { openedHandle(runAlbums()) }
+        fun runLibrary(plays: List<BridgeHistoryPlay> = emptyList()): FakeCoreState =
+            FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { openedHandle(runAlbums(), plays) }
 
         /**
          * A device with the library of the browse and search tests ([BrowseLibrary]): twelve albums by three artists
@@ -45,13 +54,23 @@ internal class FakeCoreState(
          * A handle over [albums], each shown by its page, with the values an open library's start waits for and the
          * sync reads of a library that has synced.
          */
-        fun openedHandle(albums: List<AlbumPage>): FakeAppHandle =
-            withStartValues(
+        fun openedHandle(
+            albums: List<AlbumPage>,
+            plays: List<BridgeHistoryPlay> = emptyList(),
+        ): FakeAppHandle {
+            val player = FakePlayer()
+            val handle =
                 FakeAppHandle(
                     albumList = FakeAlbumList(albums.map { it.album }),
                     albumDetails = albums.associateBy { it.album.id },
-                ),
-            )
+                    playback = player,
+                    playlists = FakePlaylistLibrary(listOf(RunLibrary.longPlaylist(), RunLibrary.shortPlaylist()), player),
+                    history = FakeHistory(plays, listOf(BridgeHistoryMember(member = MEMBER.member, name = MEMBER.name, chosen = false))),
+                )
+            handle.settings.membersView = BridgeMembersView(own = PreviewData.person(), others = emptyList(), members = 1uL, devices = 1uL)
+            handle.settings.membership = BridgeMembership(members = listOf(PreviewData.member()), selfIsAdmin = true)
+            return withStartValues(handle)
+        }
 
         /** [handle] with the values an open library's start waits for and the sync reads of a library that has synced. */
         fun withStartValues(handle: FakeAppHandle): FakeAppHandle {
@@ -62,22 +81,40 @@ internal class FakeCoreState(
             return handle
         }
 
+        /** The person whose plays History lists. */
+        val MEMBER = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null)
+
+        /** A play of [track] that began now, the newest of its day. */
+        fun play(
+            track: BridgeListedTrack,
+            id: String = "play-1",
+        ): BridgeHistoryPlay {
+            val today = LocalDate.now()
+            return BridgeHistoryPlay(
+                id = id,
+                track = track,
+                startedAt = System.currentTimeMillis(),
+                playedOn = BridgeDay(today.year, today.monthValue.toUByte(), today.dayOfMonth.toUByte()),
+                opensDay = true,
+                member = MEMBER,
+            )
+        }
+
         /**
          * The run's library: the album of twelve discs, 147 tracks in all, each title 19 characters long, which
          * [fm.bae.app.runFixture] writes into core.
          */
         private fun runAlbums(): List<AlbumPage> {
-            val discs = listOf(16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13)
             val album: BridgeAlbum =
                 BridgeFixtures
-                    .album("run-album", TWELVE_DISC_ALBUM)
+                    .album(RunLibrary.ALBUM_ID, TWELVE_DISC_ALBUM)
                     .copy(artistLine = creditLineNamed("Artist"))
             val groups =
-                discs.mapIndexed { disc, count ->
+                RunLibrary.DISCS.mapIndexed { disc, count ->
                     PreviewData
                         .trackGroup(
                             (1..count).map { number ->
-                                PreviewData.track("run-track-${disc + 1}-$number", twelveDiscTrack(disc + 1, number), number)
+                                PreviewData.track(RunLibrary.trackId(disc + 1, number), twelveDiscTrack(disc + 1, number), number)
                             },
                         ).copy(heading = BridgeSideHeading.Disc((disc + 1).toUInt()))
                 }

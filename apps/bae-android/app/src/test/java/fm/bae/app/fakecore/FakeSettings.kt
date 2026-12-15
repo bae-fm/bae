@@ -17,6 +17,8 @@ import uniffi.bae_bridge_settings.BridgeInviteScreenHold
 import uniffi.bae_bridge_settings.BridgeJoinRequest
 import uniffi.bae_bridge_settings.BridgeLoudness
 import uniffi.bae_bridge_settings.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeMembership
+import uniffi.bae_bridge_settings.BridgeMembersView
 import uniffi.bae_bridge_settings.BridgeRatedItems
 import uniffi.bae_bridge_settings.BridgeRatingSystem
 import uniffi.bae_bridge_settings.BridgeRatingTarget
@@ -227,7 +229,17 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
     /** The people reads the app opened, newest last, which a test delivers to. */
     val peopleReads = mutableListOf<FakePeopleSubscription>()
 
-    override fun subscribeMembersView(): MembersViewSubscription = FakePeopleSubscription().also { peopleReads += it }
+    /** The people the library has, which each people read answers first; none until a test sets it. */
+    var membersView: BridgeMembersView? = null
+
+    /** The membership the library has, which each members read answers first; none until a test sets it. */
+    var membership: BridgeMembership? = null
+
+    override fun subscribeMembersView(): MembersViewSubscription =
+        FakePeopleSubscription().also {
+            peopleReads += it
+            membersView?.let(it.pulls::deliver)
+        }
 
     /** The person subscriptions that `subscribeMember` opened, which a test delivers to. */
     val persons = mutableListOf<Pair<String, FakePersonSubscription>>()
@@ -282,7 +294,7 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
         unfaked("acknowledgeAdminChange")
     }
 
-    override fun subscribeMembers(): MembersSubscription = FakeMembersSubscription()
+    override fun subscribeMembers(): MembersSubscription = FakeMembersSubscription().also { read -> membership?.let(read.pulls::deliver) }
 
     override fun followAddDevice(pairing: String): AddDeviceStatusSubscription = unfaked("followAddDevice")
 

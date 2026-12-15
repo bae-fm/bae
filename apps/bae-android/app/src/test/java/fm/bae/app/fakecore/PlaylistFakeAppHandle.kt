@@ -16,9 +16,9 @@ import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeTrackList
 
 /** The bridge handle's playlist calls, which go to the [FakePlaylists] a test gives it. */
-internal abstract class PlaylistFakeAppHandle : OpenLibraryHandle {
-    private val playlists = FakePlaylists()
-
+internal abstract class PlaylistFakeAppHandle(
+    private val playlists: FakePlaylists = FakePlaylists(),
+) : OpenLibraryHandle {
     override fun playlists(): BridgePlaylists = playlists
 }
 

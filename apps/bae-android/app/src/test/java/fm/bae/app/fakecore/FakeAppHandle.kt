@@ -75,7 +75,11 @@ internal open class FakeAppHandle(
     workReleases: Map<String, List<BridgeWorkReleaseSummary>> = emptyMap(),
     workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
     workSections: Map<String, BridgeWorkSections> = emptyMap(),
-) : PlaylistFakeAppHandle() {
+    /** The playlists calls, which a test that fakes the playlists passes its own. */
+    playlists: FakePlaylists = FakePlaylists(),
+    /** The plays History lists, or null when no test fakes History. */
+    private val history: FakeHistory? = null,
+) : PlaylistFakeAppHandle(playlists) {
     override fun settings(): FakeSettings = settings
 
     override fun playback(): BridgePlayback = playback
@@ -132,9 +136,17 @@ internal open class FakeAppHandle(
         list: BridgeList,
         first: ULong,
         last: ULong,
-    ): ListViewSubscription = unfaked("subscribeListView")
+    ): ListViewSubscription =
+        when (list) {
+            is BridgeList.History -> (history ?: unfaked("subscribeListView of History")).openView(list.member)
+            else -> unfaked("subscribeListView of $list")
+        }
 
-    override fun subscribeListCount(list: BridgeList): ListCountSubscription = unfaked("subscribeListCount")
+    override fun subscribeListCount(list: BridgeList): ListCountSubscription =
+        when (list) {
+            is BridgeList.History -> (history ?: unfaked("subscribeListCount of History")).openCount(list.member)
+            else -> unfaked("subscribeListCount of $list")
+        }
 
     override fun subscribeListPage(
         list: BridgePagedList,

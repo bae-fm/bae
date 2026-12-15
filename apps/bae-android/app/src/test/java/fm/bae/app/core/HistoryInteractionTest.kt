@@ -10,8 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.FakeCoreTestApp
+import fm.bae.app.fakecore.FakeCoreState
+import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
 import org.junit.Before
@@ -19,37 +20,25 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
+/** A fake core whose History lists one play, of the album's first track. */
+class HistoryWithAPlayApp : FakeCoreTestApp() {
+    override val core get() = FakeCoreState.runLibrary(plays = listOf(FakeCoreState.play(RunLibrary.track(1, 1))))
+}
+
 /**
- * The person's interactions with the History screen, in the app's own activity over the real core. The run's library
- * starts with no plays, so a test that needs one plays a track of the album, waits until core records the play,
- * and pauses, so no later track's play arrives.
+ * The person's interactions with the History screen, in the app's own activity over a fake core. The run's library
+ * starts with no plays; a test that needs one runs over [HistoryWithAPlayApp].
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class HistoryInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class HistoryInteractionTest : InteractionOnFake() {
     private val played = twelveDiscTrack(1, 1)
 
     @Before
     fun openTheLibrary() = openLibrary()
 
-    /**
-     * Plays [played] from the album's page, waits until core has recorded the play, pauses, and returns to the
-     * library.
-     */
-    private fun playATrack() {
-        compose.onNodeWithText(TWELVE_DISC_ALBUM).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(played).performClick()
-        compose.awaitTheRecordedPlay()
-        compose.onLibrary("pausing") { it.playbackArea.pause() }
-        goBack()
-    }
-
-    /** Opens History, which holds the play of [played]. */
-    private fun openHistoryWithAPlay() {
-        playATrack()
-        chooseFromPersonMenu("History")
-    }
+    /** Opens History, which lists the play of [played]. */
+    private fun openHistoryWithAPlay() = chooseFromPersonMenu("History")
 
     @Test
     fun choosingHistoryInThePersonsMenuSaysThereAreNoPlays() {
@@ -91,8 +80,8 @@ class HistoryInteractionTest : InteractionOnCore() {
     }
 
     @Test
+    @Config(application = HistoryWithAPlayApp::class)
     fun aPlayShowsUnderTodayWithItsTrack() {
-        playATrack()
         compose.onNodeWithContentDescription("Your menu").performClick()
         perform(
             Interaction.OPEN_HISTORY_WITH_A_PLAY,
@@ -105,6 +94,7 @@ class HistoryInteractionTest : InteractionOnCore() {
     }
 
     @Test
+    @Config(application = HistoryWithAPlayApp::class)
     fun aTapOnAPlayOpensItsAlbum() {
         openHistoryWithAPlay()
         perform(
@@ -115,6 +105,7 @@ class HistoryInteractionTest : InteractionOnCore() {
     }
 
     @Test
+    @Config(application = HistoryWithAPlayApp::class)
     fun goToAlbumInAPlaysMenuOpensItsAlbum() {
         openHistoryWithAPlay()
         compose.onNodeWithText(played).performTouchInput { longClick() }

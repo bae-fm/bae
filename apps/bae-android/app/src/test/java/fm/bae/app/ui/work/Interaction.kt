@@ -4,9 +4,9 @@ package fm.bae.app.ui.work
  * An interaction the person has with the app, which one interaction test performs. Its test checks what the screen
  * shows and, when [countsWork] holds, the work the interaction took against its budget.
  *
- * A play's interaction counts no work: playback writes that the track loads and then that it plays, and whether core
- * reads the library between those two writes depends on the machine, so the same play composes the transport two or
- * three times.
+ * A play's interaction that a test on the real core performs counts no work: playback writes that the track loads
+ * and then that it plays, and whether core reads the library between those two writes depends on the machine, so the
+ * same play composes the transport two or three times. On a fake core a play counts work like any interaction.
  */
 enum class Interaction(
     val countsWork: Boolean = true,
@@ -506,8 +506,8 @@ enum class Interaction(
     /** Go to album in a track result's menu opens its album. */
     GO_TO_SEARCH_TRACK_ALBUM,
 
-    /** A tap on a track on an album's page plays the album from it. It counts no work, as a play. */
-    PLAY_ALBUM_TRACK(countsWork = false),
+    /** A tap on a track on an album's page plays the album from it. */
+    PLAY_ALBUM_TRACK,
 
     /** A tap on Pause in the now-playing bar pauses the playback. */
     PAUSE_PLAYBACK,
@@ -521,14 +521,14 @@ enum class Interaction(
     /** A tap on a playlist's row in the list opens the playlist's page. */
     OPEN_PLAYLIST,
 
-    /** A tap on Play on a playlist's page plays the playlist from its first entry. It counts no work, as a play. */
-    PLAY_PLAYLIST(countsWork = false),
+    /** A tap on Play on a playlist's page plays the playlist from its first entry. */
+    PLAY_PLAYLIST,
 
-    /** Shuffle in a playlist's options menu plays the playlist shuffled. It counts no work, as a play. */
-    SHUFFLE_PLAYLIST(countsWork = false),
+    /** Shuffle in a playlist's options menu plays the playlist shuffled. */
+    SHUFFLE_PLAYLIST,
 
-    /** A tap on a playlist's entry plays the playlist from it. It counts no work, as a play. */
-    PLAY_PLAYLIST_ENTRY(countsWork = false),
+    /** A tap on a playlist's entry plays the playlist from it. */
+    PLAY_PLAYLIST_ENTRY,
 
     /** Remove from playlist in an entry's menu takes the entry out of the playlist. */
     REMOVE_PLAYLIST_ENTRY,
@@ -596,11 +596,11 @@ enum class Interaction(
     /** Go to album in a play's menu opens the album of its track. */
     OPEN_PLAY_ALBUM_FROM_MENU,
 
-    /** A tap on Next plays the next track. It counts no work, as a play. */
-    NEXT_TRACK(countsWork = false),
+    /** A tap on Next plays the next track. */
+    NEXT_TRACK,
 
-    /** A tap on Previous, soon after a track began, plays the track before it. It counts no work, as a play. */
-    PREVIOUS_TRACK(countsWork = false),
+    /** A tap on Previous, soon after a track began, plays the track before it. */
+    PREVIOUS_TRACK,
 
     /** A tap on the playing track in the bar opens the full player. */
     OPEN_FULL_PLAYER,
@@ -611,8 +611,8 @@ enum class Interaction(
     /** A tap on Queue in the bar opens the queue. */
     OPEN_QUEUE,
 
-    /** A tap on a queued track plays it and closes the queue. It counts no work, as a play. */
-    SKIP_TO_QUEUE_ENTRY(countsWork = false),
+    /** A tap on a queued track plays it and closes the queue. */
+    SKIP_TO_QUEUE_ENTRY,
 
     /** Remove from queue in a queued track's menu takes the track out of the queue. */
     REMOVE_FROM_QUEUE,

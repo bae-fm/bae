@@ -11,10 +11,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.fakecore.FakePlayer
+import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,14 +25,22 @@ import org.robolectric.annotation.Config
 
 /**
  * The person's interactions with the now-playing bar, the full player and the queue, in the app's own activity over
- * the real core, which plays the album's silent tracks. [PlaybackSettlesOnCoreTest] tests the bar's pause and resume.
+ * a fake core that plays the album's tracks one after the other. [PlaybackBarInteractionTest] tests the bar's pause
+ * and resume.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class PlayerInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class PlayerInteractionTest : InteractionOnFake() {
     private val first = twelveDiscTrack(1, 1)
     private val second = twelveDiscTrack(1, 2)
     private val third = twelveDiscTrack(1, 3)
+
+    private val player get() = handle.playback as FakePlayer
+
+    private fun entryOf(
+        disc: Int,
+        number: Int,
+    ) = "entry-${RunLibrary.trackId(disc, number)}"
 
     @Before
     fun playTheFirstTrack() {
@@ -40,7 +51,7 @@ class PlayerInteractionTest : InteractionOnCore() {
         compose.waitForIdle()
         goBack()
         showsPlaying(first)
-        compose.awaitThePlaySynced()
+        assertEquals(listOf(Triple(RunLibrary.RELEASE_ID, RunLibrary.trackId(1, 1), false)), player.playReleaseCalls)
     }
 
     /** The bar names [title] as the playing track. */
@@ -49,12 +60,14 @@ class PlayerInteractionTest : InteractionOnCore() {
     }
 
     @Test
-    fun nextPlaysTheNextTrack() =
+    fun nextPlaysTheNextTrack() {
         perform(
             Interaction.NEXT_TRACK,
             action = { compose.onNodeWithContentDescription("Next").performClick() },
             shows = { showsPlaying(second) },
         )
+        assertEquals(listOf("nextTrack"), player.transportCalls)
+    }
 
     @Test
     fun previousPlaysThePreviousTrack() {
@@ -67,6 +80,7 @@ class PlayerInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithContentDescription("Previous").performClick() },
             shows = { showsPlaying(first) },
         )
+        assertEquals(listOf("nextTrack", "previousTrack"), player.transportCalls)
     }
 
     @Test
@@ -108,6 +122,7 @@ class PlayerInteractionTest : InteractionOnCore() {
             action = { compose.onAllNodesWithText(third).onFirst().performClick() },
             shows = { showsPlaying(third) },
         )
+        assertEquals(listOf("skipToEntry ${entryOf(1, 3)}"), player.transportCalls)
     }
 
     @Test
@@ -122,5 +137,6 @@ class PlayerInteractionTest : InteractionOnCore() {
             },
             shows = { compose.onAllNodesWithText(second).assertCountEquals(0) },
         )
+        assertEquals(listOf("removeEntry ${entryOf(1, 2)}"), player.transportCalls)
     }
 }

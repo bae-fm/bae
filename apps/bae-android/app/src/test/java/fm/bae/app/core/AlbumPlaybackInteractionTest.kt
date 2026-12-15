@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The person's ways of playing from the album's page and its ⋮ menu, in the app's own activity over the real core,
- * which plays the album's silent tracks. [PlaybackSettlesOnCoreTest] tests a tap on a track.
+ * which plays the album's silent tracks. [PlaybackBarInteractionTest] tests a tap on a track.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")

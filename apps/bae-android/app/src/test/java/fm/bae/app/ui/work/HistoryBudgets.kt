@@ -14,22 +14,14 @@ internal object HistoryBudgets {
             ),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-            WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, TITLE_SHOWS_ONCE_HEADER_LEAVES),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception(
                 "AndroidMenu",
                 Interaction.OPEN_PLAY_ALBUM_FROM_MENU,
                 Work.COMPOSITIONS,
-                12,
+                7,
                 CLOSED_PAGE_MENUS_RUN_WITH_PAGE,
-            ),
-            WorkBudgets.Exception(
-                "BarSubjectTitle",
-                Interaction.OPEN_PLAY_ALBUM_FROM_MENU,
-                Work.COMPOSITIONS,
-                2,
-                TITLE_SHOWS_ONCE_HEADER_LEAVES,
             ),
         )
 
@@ -37,7 +29,7 @@ internal object HistoryBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.CHOOSE_WHOSE_PLAYS, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_HISTORY, 5, MEASURED),
-            WorkBudgets.FrameException(Interaction.OPEN_HISTORY_WITH_A_PLAY, 7, MEASURED),
+            WorkBudgets.FrameException(Interaction.OPEN_HISTORY_WITH_A_PLAY, 6, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_WHOSE_MENU, 2, MEASURED),
         )
 }

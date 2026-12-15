@@ -14,24 +14,30 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.LONG_PLAYLIST
 import fm.bae.app.SHORT_PLAYLIST
+import fm.bae.app.fakecore.FakePlaylistLibrary
+import fm.bae.app.fakecore.PlaylistCall
+import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_playlists.BridgeEntryPlace
+import uniffi.bae_bridge_playlists.BridgeSharing
 
 /**
- * The person's interactions with a playlist's page, in the app's own activity over the real core: playing it, its
+ * The person's interactions with a playlist's page, in the app's own activity over a fake core: playing it, its
  * entries' menus and moves, and its options menu with the Edit and Delete dialogs.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class PlaylistPageInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class PlaylistPageInteractionTest : InteractionOnFake() {
     private companion object {
         /** Longer than any motion of a move or of the now-playing bar. */
         const val SETTLED_MS = 2_000L
@@ -42,6 +48,11 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
     private val first = twelveDiscTrack(1, 1)
     private val second = twelveDiscTrack(1, 2)
     private val third = twelveDiscTrack(1, 3)
+
+    private val playlists get() = handle.playlists() as FakePlaylistLibrary
+    private val playlistId = RunLibrary.longPlaylist().id
+
+    private fun positionOf(number: Int) = "position-$playlistId-${RunLibrary.trackId(1, number)}"
 
     @Before
     fun openThePlaylist() {
@@ -86,15 +97,17 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
     }
 
     @Test
-    fun playPlaysThePlaylistFromItsFirstEntry() =
+    fun playPlaysThePlaylistFromItsFirstEntry() {
         perform(
             Interaction.PLAY_PLAYLIST,
             action = { compose.onNodeWithText("Play").performClick() },
             shows = { playingNow(first) },
         )
+        assertEquals(listOf(PlaylistCall.Play(playlistId, null, false)), playlists.calls)
+    }
 
     @Test
-    fun shufflePlaysThePlaylistShuffled() =
+    fun shufflePlaysThePlaylistShuffled() {
         perform(
             Interaction.SHUFFLE_PLAYLIST,
             action = { openOptions("Shuffle") },
@@ -103,17 +116,21 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 assertTrue(titles.any { compose.onAllNodesWithText(it).fetchSemanticsNodes().size >= 2 })
             },
         )
+        assertEquals(listOf(PlaylistCall.Play(playlistId, null, true)), playlists.calls)
+    }
 
     @Test
-    fun aTapOnAnEntryPlaysThePlaylistFromIt() =
+    fun aTapOnAnEntryPlaysThePlaylistFromIt() {
         perform(
             Interaction.PLAY_PLAYLIST_ENTRY,
             action = { compose.onNodeWithText(second).performClick() },
             shows = { playingNow(second) },
         )
+        assertEquals(listOf(PlaylistCall.Play(playlistId, positionOf(2), false)), playlists.calls)
+    }
 
     @Test
-    fun removeFromPlaylistTakesTheEntryOut() =
+    fun removeFromPlaylistTakesTheEntryOut() {
         perform(
             Interaction.REMOVE_PLAYLIST_ENTRY,
             action = {
@@ -126,6 +143,8 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(third).assertIsDisplayed()
             },
         )
+        assertEquals(listOf(PlaylistCall.RemoveEntry(playlistId, positionOf(2))), playlists.calls)
+    }
 
     private fun moveAction(
         row: Int,
@@ -141,7 +160,7 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
     }
 
     @Test
-    fun moveDownMovesTheEntryOnePlaceDown() =
+    fun moveDownMovesTheEntryOnePlaceDown() {
         perform(
             Interaction.MOVE_PLAYLIST_ENTRY_DOWN,
             action = { moveAction(row = 0, label = "Move down") },
@@ -150,9 +169,11 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 assertTrue(isAbove(first, third))
             },
         )
+        assertEquals(listOf(PlaylistCall.MoveEntry(playlistId, positionOf(1), BridgeEntryPlace.Down)), playlists.calls)
+    }
 
     @Test
-    fun moveUpMovesTheEntryOnePlaceUp() =
+    fun moveUpMovesTheEntryOnePlaceUp() {
         perform(
             Interaction.MOVE_PLAYLIST_ENTRY_UP,
             action = { moveAction(row = 2, label = "Move up") },
@@ -161,6 +182,8 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 assertTrue(isAbove(third, second))
             },
         )
+        assertEquals(listOf(PlaylistCall.MoveEntry(playlistId, positionOf(3), BridgeEntryPlace.Up)), playlists.calls)
+    }
 
     private fun replaceName(name: String) {
         compose.onNode(hasSetTextAction()).performTextReplacement(name)
@@ -192,6 +215,7 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 compose.onAllNodesWithText(LONG_PLAYLIST).onFirst().assertIsDisplayed()
             },
         )
+        assertEquals(emptyList<PlaylistCall>(), playlists.calls)
     }
 
     @Test
@@ -208,6 +232,7 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(LONG_PLAYLIST).assertDoesNotExist()
             },
         )
+        assertEquals(listOf(PlaylistCall.Edit(playlistId, NEW_NAME, BridgeSharing.HOUSEHOLD)), playlists.calls)
         // The dialog opens again on what Save wrote.
         openOptions("Edit playlist…")
         compose
@@ -239,6 +264,7 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(first).assertIsDisplayed()
             },
         )
+        assertEquals(emptyList<PlaylistCall>(), playlists.calls)
     }
 
     @Test
@@ -252,5 +278,6 @@ class PlaylistPageInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(SHORT_PLAYLIST).assertIsDisplayed()
             },
         )
+        assertEquals(listOf(PlaylistCall.Delete(playlistId)), playlists.calls)
     }
 }
