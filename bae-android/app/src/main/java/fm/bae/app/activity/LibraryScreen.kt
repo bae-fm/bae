@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -25,6 +24,7 @@ import fm.bae.app.ui.navigation.MembersOpening
 import fm.bae.app.ui.navigation.PersonOrigin
 import fm.bae.app.ui.sync.activityProblems
 import fm.bae.app.ui.work.countsLayout
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,8 +34,7 @@ fun LibraryScreen(
     session: OpenLibrary,
     libraries: StateFlow<LibraryListing>,
     launchProblems: List<AppProblem>,
-    openSearch: () -> Boolean,
-    onSearchOpened: () -> Unit,
+    searchRequests: Flow<Unit>,
     actions: SessionActions,
     modifier: Modifier = Modifier,
 ) {
@@ -51,12 +50,9 @@ fun LibraryScreen(
     // field), then open search. The request is read in the effect, never in this
     // composable, so that it fires once for each Search shortcut and runs nothing else.
     LaunchedEffect(Unit) {
-        snapshotFlow(openSearch).collect { requested ->
-            if (requested) {
-                while (navigator.entries.isNotEmpty()) popEntry()
-                browserState.searchOpen = true
-                onSearchOpened()
-            }
+        searchRequests.collect {
+            while (navigator.entries.isNotEmpty()) popEntry()
+            browserState.searchOpen = true
         }
     }
     BackHandler(enabled = navigator.entries.isNotEmpty()) { popEntry() }

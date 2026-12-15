@@ -18,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -52,8 +51,10 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
@@ -66,8 +67,7 @@ fun ContentView(
     oauthProvidersError: String?,
     startupFailure: ScreenFailure?,
     bugs: BugReports,
-    shortcutAction: () -> ShortcutAction?,
-    onShortcutHandled: () -> Unit,
+    shortcuts: Flow<ShortcutAction>,
 ) {
     val context = LocalContext.current
     var screen by remember(startupFailure) {
@@ -117,8 +117,7 @@ fun ContentView(
                             oauthProviders = oauthProviders,
                             oauthProvidersError = oauthProvidersError,
                             launchProblems = launchProblems,
-                            shortcutAction = shortcutAction,
-                            onShortcutHandled = onShortcutHandled,
+                            shortcuts = shortcuts,
                             snackbarHostState = snackbarHostState,
                             onScreen = { screen = it },
                         )
@@ -152,8 +151,7 @@ private fun AppScreenRouter(
     oauthProviders: OAuthProviders?,
     oauthProvidersError: String?,
     launchProblems: List<AppProblem>,
-    shortcutAction: () -> ShortcutAction?,
-    onShortcutHandled: () -> Unit,
+    shortcuts: Flow<ShortcutAction>,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
@@ -193,8 +191,7 @@ private fun AppScreenRouter(
                     session = current.session,
                     libraries = AppSessionHolder.libraries,
                     launchProblems = launchProblems,
-                    shortcutAction = shortcutAction,
-                    onShortcutHandled = onShortcutHandled,
+                    shortcuts = shortcuts,
                     snackbarHostState = snackbarHostState,
                     actions = routing.sessionActions(current.session, oauthProviders),
                 )
@@ -413,8 +410,7 @@ private fun LibraryOpenScreen(
     session: OpenLibrary,
     libraries: StateFlow<LibraryListing>,
     launchProblems: List<AppProblem>,
-    shortcutAction: () -> ShortcutAction?,
-    onShortcutHandled: () -> Unit,
+    shortcuts: Flow<ShortcutAction>,
     snackbarHostState: SnackbarHostState,
     actions: SessionActions,
     modifier: Modifier = Modifier,
@@ -449,12 +445,14 @@ private fun LibraryOpenScreen(
             onCancel = session.castStart::cancelCode,
         )
     }
-    // The Resume shortcut plays the queue that opening the library restored paused.
+    // The Resume shortcut plays the queue that opening the library restored paused;
+    // the Search shortcut goes on to the library screen.
+    val searchRequests = remember(session) { Channel<Unit>(Channel.UNLIMITED) }
     LaunchedEffect(session) {
-        snapshotFlow(shortcutAction).collect { action ->
-            if (action == ShortcutAction.RESUME) {
-                session.appHandle.playbackArea.resume()
-                onShortcutHandled()
+        shortcuts.collect { action ->
+            when (action) {
+                ShortcutAction.RESUME -> session.appHandle.playbackArea.resume()
+                ShortcutAction.SEARCH -> searchRequests.trySend(Unit)
             }
         }
     }
@@ -464,8 +462,7 @@ private fun LibraryOpenScreen(
             session = session,
             libraries = libraries,
             launchProblems = launchProblems,
-            openSearch = { shortcutAction() == ShortcutAction.SEARCH },
-            onSearchOpened = onShortcutHandled,
+            searchRequests = searchRequests.receiveAsFlow(),
             actions = actions,
         )
     }
