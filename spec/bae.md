@@ -8319,15 +8319,12 @@ and then reads what it did. An optimized build counts nothing.
 
 ### 11.8 The iOS app's hosted tests
 
-The iOS app's hosted tests run on a library that their bundle carries, in one of
-two places. On the person's Macs they run inside the iPhone app on a Mac ("My
-Mac (Designed for iPad)"), with no simulator: a hosted test takes tens to
-hundreds of milliseconds there, and the run boots no device. The iOS release on
-GitHub runs them in the simulator (`bae-ios/test.sh --hosted-in-simulator`),
-which needs no signing and no registered device, since a GitHub Mac is on no
-development profile. The run in the simulator turns on the simulator's
-accessibility default that SwiftUI reads before it builds the elements the tests
-read. The run on a Mac
+The iOS app's hosted tests run on a library that their bundle carries, either
+inside the iPhone app on a Mac ("My Mac (Designed for iPad)"), with no
+simulator, where a hosted test takes tens to hundreds of milliseconds and the
+run boots no device, or in the simulator. The run in the simulator turns on the
+simulator's accessibility default that SwiftUI reads before it builds the
+elements the tests read. The run on a Mac
 moves the iPhone app's window onto a virtual display that the test script adds,
 so the run never shows on the person's displays. The library names its audio
 files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
