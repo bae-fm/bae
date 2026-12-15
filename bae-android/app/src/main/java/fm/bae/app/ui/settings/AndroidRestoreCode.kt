@@ -40,6 +40,8 @@ import fm.bae.app.ui.components.rememberCopyText
 import fm.bae.app.ui.components.withWordGap
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
+import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -95,7 +97,7 @@ class RestoreCodeReveal(
             scope.launch {
                 val next =
                     try {
-                        RestoreCodeState.Masked(generate())
+                        RestoreCodeState.Masked(scope.coroutineContext[UnansweredReads].whileAnswering { generate() })
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: BridgeException) {
