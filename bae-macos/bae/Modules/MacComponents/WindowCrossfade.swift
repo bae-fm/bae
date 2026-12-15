@@ -1,6 +1,10 @@
 import AppKit
+import BaeKit
 import Combine
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("WindowCrossfade")
 
 extension CALayer {
     /// Crossfades what this layer and its sublayers show now to what the
@@ -22,6 +26,9 @@ public struct WindowCrossfade: NSViewRepresentable {
     private let changes: AnyPublisher<Void, Never>
     private let duration: CFTimeInterval
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     public init(changes: AnyPublisher<Void, Never>, duration: CFTimeInterval) {
         self.changes = changes
         self.duration = duration
@@ -29,7 +36,7 @@ public struct WindowCrossfade: NSViewRepresentable {
 
     public func makeNSView(context _: Context) -> NSView {
         let view = CrossfadeNSView()
-        view.listen(to: changes, duration: duration)
+        view.listen(to: changes, duration: duration, bugReporter: bugReports)
         return view
     }
 
@@ -53,11 +60,39 @@ private final class CrossfadeNSView: NSView {
 
     func listen(
         to changes: AnyPublisher<Void, Never>,
-        duration: CFTimeInterval
+        duration: CFTimeInterval,
+        bugReporter: any BridgeBugReporter
     ) {
         subscription = changes.sink { [weak self] in
-            self?.window?.contentView?.layer?
-                .addCrossfade(duration: duration)
+            self?.crossfade(duration: duration, bugReporter: bugReporter)
         }
+    }
+
+    /// A switch comes from a press in this view's window, so a missing
+    /// window, content view or layer is a bug: it is reported, and the window
+    /// changes without the fade.
+    private func crossfade(
+        duration: CFTimeInterval,
+        bugReporter: any BridgeBugReporter
+    ) {
+        let missing: String
+        if let layer = window?.contentView?.layer {
+            layer.addCrossfade(duration: duration)
+            return
+        }
+        else if window == nil {
+            missing = "the view is in no window"
+        }
+        else if window?.contentView == nil {
+            missing = "the window has no content view"
+        }
+        else {
+            missing = "the window's content view has no layer"
+        }
+        logger.reportBug(
+            operation: "crossfade a window",
+            detail: missing,
+            to: bugReporter
+        )
     }
 }
