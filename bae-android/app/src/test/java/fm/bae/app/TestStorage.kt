@@ -71,7 +71,7 @@ sealed interface TestStorage {
             tokenServer: DropboxTokenServer,
         ): String {
             val folder = host.useTestDropbox(tokenServer.origin, null)
-            host.createLibrary(null, "UI Test", "UI Test Phone", BridgeLibrarySetup(host)).use { library ->
+            host.createLibrary(RUN_LIBRARY, "UI Test", "UI Test Phone", BridgeLibrarySetup(host)).use { library ->
                 val handle = library.open(false)
                 try {
                     handle.sync().signIn(BridgeCloudProvider.DROPBOX)

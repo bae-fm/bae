@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import fm.bae.app.BaeTestApp
+import fm.bae.app.CoreAnswered
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
@@ -26,10 +27,11 @@ import org.junit.Assert.assertEquals
 /** The compose rule of a test that opens the app's own activity. */
 internal typealias InAppRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
 
-/** Waits until the app has opened its library and shows the run's album, as the settings screens' tests start. */
-internal fun InAppRule.startOnTheLibrary() {
-    launched(activity.application as BaeTestApp)
-}
+/**
+ * Waits until the app has opened its library and shows the run's album, as the settings screens' tests start, and
+ * returns the wait for core.
+ */
+internal fun InAppRule.startOnTheLibrary(): CoreAnswered = launched(activity.application as BaeTestApp)
 
 /** Opens Settings from the person's menu in the library's header, and waits for the app to settle. */
 internal fun InAppRule.openSettings() {
@@ -92,11 +94,12 @@ internal fun assertWithinBudget(
     assertEquals(emptyList<String>(), WorkBudgets.overBudget(interaction, counter))
 }
 
-/** Opens the Library page of Settings, and waits for the app to settle. */
-internal fun InAppRule.openLibrarySettings() {
-    startOnTheLibrary()
+/** Opens the Library page of Settings, waits for the app to settle, and returns the wait for core. */
+internal fun InAppRule.openLibrarySettings(): CoreAnswered {
+    val answered = startOnTheLibrary()
     openSettings()
     clickText("Library")
+    return answered
 }
 
 /** Opens People and devices from the Library page, and waits until it shows the people core read. */

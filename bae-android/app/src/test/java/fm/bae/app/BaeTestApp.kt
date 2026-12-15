@@ -114,7 +114,7 @@ sealed interface SharedLibraryState {
 
 /** Creates the run's library on [host], with storage, and returns its id. */
 internal suspend fun createRunLibrary(host: BridgeHost): String =
-    createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library")
+    createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library", RUN_LIBRARY)
 
 /** [BaeTestApp] on a device with a second library, named [SECOND_LIBRARY], beside the one it opens. */
 class TwoLibrariesTestApp : BaeTestApp() {
@@ -125,6 +125,12 @@ class TwoLibrariesTestApp : BaeTestApp() {
                 createRunLibrary(host)
             })
 }
+
+/**
+ * The name of the run's library. A screen lays a name out again only when its width changes, so a name that core made
+ * up, which differs from run to run, would change the work a test counts.
+ */
+const val RUN_LIBRARY = "Test Library"
 
 /** The name of [TwoLibrariesTestApp]'s second library. */
 const val SECOND_LIBRARY = "Second Library"

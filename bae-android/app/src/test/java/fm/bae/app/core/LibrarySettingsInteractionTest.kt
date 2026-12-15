@@ -1,12 +1,15 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.activity.MainActivity
+import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
 import org.junit.Test
@@ -34,13 +37,20 @@ class LibrarySettingsInteractionTest {
 
     @Test
     fun theNameRowRenamesTheLibrary() {
-        compose.openLibrarySettings()
+        val answered = compose.openLibrarySettings()
 
         val counter =
             compose.counting {
                 compose.clickText("Name")
                 compose.replaceFieldText("Renamed Library")
-                compose.clickText("Rename")
+                // The app takes nothing from core until the rename and the sync pass it starts have ended. Core does
+                // not count a pass as its own work, so the app would otherwise take the pass's values between the
+                // rename's in an order that differs from run to run.
+                compose.unregisterIdlingResource(answered)
+                compose.onNodeWithText("Rename").performClick()
+                compose.waitUntilGone(hasSetTextAction())
+                awaitSync(checkNotNull(AppSessionHolder.currentSession()).appHandle)
+                compose.registerIdlingResource(answered)
                 compose.waitUntilShows(hasText("Renamed Library"))
                 // The change's row ends as done once sync has published it, which the interaction includes.
                 compose.waitUntilShows(hasText("Dismiss"))

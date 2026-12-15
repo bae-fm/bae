@@ -17,7 +17,9 @@ abstract class InteractionOnCore {
     val compose = createAndroidComposeRule<MainActivity>()
 
     /** Waits until the app has opened its library and shows the run fixture's album. */
-    protected fun openLibrary() = compose.startOnTheLibrary()
+    protected fun openLibrary() {
+        compose.startOnTheLibrary()
+    }
 
     /** From the library, opens the person's menu and chooses [item], and waits until the app has settled. */
     protected fun chooseFromPersonMenu(item: String) {
