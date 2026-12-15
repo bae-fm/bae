@@ -16,6 +16,7 @@ import uniffi.bae_bridge_albums.BridgeAlbums
 import uniffi.bae_bridge_albums.BridgeAlbumsList
 import uniffi.bae_bridge_albums.BridgeAlbumsListRows
 import uniffi.bae_bridge_albums.BridgeAlbumsPagedList
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_albums.ReleaseDetailsSubscription
@@ -36,8 +37,31 @@ internal class FakeAlbums(
     private val releaseDetails: Map<String, BridgeRelease>,
     private val releaseTracks: Map<String, List<BridgeTrack>>,
     private val pinning: FakePinning,
+    /** The list a test gives each request, or none for the default grid and the empty composer list. */
+    private val listFor: (BridgeAlbumsList) -> FakeList<*>? = { null },
+    /** The sections a test gives the grid grouped by artist under a sort. */
+    private val sectionsFor: (List<BridgeSortCriterion>) -> List<BridgeLibraryBrowseSection> = { emptyList() },
 ) : BridgeAlbums(AlbumsNoHandle) {
     private val composerList = FakeComposerList()
+
+    /** Each list the app subscribed to, in the order it did, whether its view or its count. */
+    val listsOpened = mutableListOf<BridgeAlbumsList>()
+
+    /** The sorts the app asked the grouped grid's sections for, in order. */
+    val sectionsOpened = mutableListOf<List<BridgeSortCriterion>>()
+    private val lists = mutableMapOf<BridgeAlbumsList, FakeList<*>>()
+
+    private fun opened(list: BridgeAlbumsList): FakeList<*> {
+        listsOpened += list
+        return lists.getOrPut(list) {
+            listFor(list)
+                ?: when (list) {
+                    is BridgeAlbumsList.AlbumGrid -> albumList
+                    is BridgeAlbumsList.Composers -> composerList
+                    is BridgeAlbumsList.Artists -> unfaked("the artist list")
+                }
+        }
+    }
     private val albumTrackLists = mutableMapOf<String, FakeList<BridgeListedTrack>>()
     val albumChoicesSubscriptions = mutableListOf<FakeAlbumReleaseChoicesSubscription>()
 
@@ -47,19 +71,9 @@ internal class FakeAlbums(
         list: BridgeAlbumsList,
         first: ULong,
         last: ULong,
-    ): AlbumsListViewSubscription =
-        when (list) {
-            is BridgeAlbumsList.AlbumGrid -> albumList.openView(first, last)
-            is BridgeAlbumsList.Composers -> composerList.openView(first, last)
-            is BridgeAlbumsList.Artists -> unfaked("the artist list")
-        }
+    ): AlbumsListViewSubscription = opened(list).openView(first, last)
 
-    override fun subscribeListCount(list: BridgeAlbumsList): AlbumsListCountSubscription =
-        when (list) {
-            is BridgeAlbumsList.AlbumGrid -> albumList.openCount()
-            is BridgeAlbumsList.Composers -> composerList.openCount()
-            is BridgeAlbumsList.Artists -> unfaked("the artist list")
-        }
+    override fun subscribeListCount(list: BridgeAlbumsList): AlbumsListCountSubscription = opened(list).openCount()
 
     override fun subscribeListPage(
         list: BridgeAlbumsPagedList,
@@ -76,8 +90,10 @@ internal class FakeAlbums(
             is BridgeAlbumsPagedList.AlbumTracks -> albumTrackList(list.albumId)
         }
 
-    override fun subscribeAlbumSections(sortCriteria: List<BridgeSortCriterion>): AlbumSectionsSubscription =
-        unfaked("subscribeAlbumSections")
+    override fun subscribeAlbumSections(sortCriteria: List<BridgeSortCriterion>): AlbumSectionsSubscription {
+        sectionsOpened += sortCriteria
+        return FakeAlbumSectionsSubscription(sectionsFor(sortCriteria))
+    }
 
     override fun subscribeReleaseGallery(): ReleaseGallerySubscription = unfaked("subscribeReleaseGallery")
 

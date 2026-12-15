@@ -71,6 +71,24 @@ class AnswerLineTest {
     }
 
     @Test
+    fun aHeldCallIsHandedOnOnlyWhenTheTestSaysSo() {
+        line.hold("retry")
+        line.owedByCall("retry", emptyList()) { taken += "retry" }
+        line.owedByCall("fetch", listOf("a")) { taken += "fetch a" }
+
+        while (line.handOn()) Unit
+
+        assertEquals(listOf("fetch a"), taken)
+        assertFalse(line.isOwing)
+        assertEquals(1, line.owedCalls)
+
+        assertTrue(line.handOnHeld("retry"))
+
+        assertEquals(listOf("fetch a", "retry"), taken)
+        assertFalse(line.handOnHeld("retry"))
+    }
+
+    @Test
     fun anAnswerIsOnItsWayUntilTheReaderResumes() {
         val reader = Queued()
         val scope = CoroutineScope(reader)

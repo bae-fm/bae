@@ -6,6 +6,7 @@ import fm.bae.app.FakeAnswered
 import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
@@ -25,14 +26,17 @@ abstract class InteractionOnFake {
     internal val handle: FakeAppHandle get() = checkNotNull(app.openedHandle) { "the app has opened no library" }
 
     /**
-     * Has the app open its library, which takes the fake's answers one at a time, and waits until the app shows the
-     * run fixture's album.
+     * Has the app open its library, which takes the fake's answers one at a time, and waits until the app shows [album],
+     * by default the run fixture's.
      */
-    protected fun openLibrary() {
+    protected fun openLibrary(album: String = TWELVE_DISC_ALBUM) {
         compose.registerIdlingResource(FakeAnswered(app.answerLine, checkNotNull(app.coreWaits)))
         compose.waitForIdle()
-        compose.onNodeWithText(TWELVE_DISC_ALBUM).assertExists()
+        compose.onNodeWithText(album).assertExists()
     }
+
+    /** The fake core's line of answers, for a test that holds one back to look at the screen while a call runs. */
+    internal val answers: AnswerLine get() = app.answerLine
 
     /**
      * Does [interaction] by running [action], waits until the app has settled, runs [shows] to check what the screen

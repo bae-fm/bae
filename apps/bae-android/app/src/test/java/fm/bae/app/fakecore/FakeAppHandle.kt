@@ -17,10 +17,15 @@ import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_albums.BridgeAlbumsList
+import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
+import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgeWorkChild
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_playback.BridgePlayback
 import uniffi.bae_bridge_search.BridgeAlbumSearchResult
 import uniffi.bae_bridge_search.BridgeSearch
@@ -33,7 +38,7 @@ import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
-import uniffi.bae_bridge_sync.BridgeSync
+import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
@@ -60,6 +65,15 @@ internal open class FakeAppHandle(
     var deliverSearchResultsImmediately: Boolean = true,
     /** The settings calls, which a test that fakes one passes its own. */
     val settings: FakeSettings = FakeSettings(),
+    /** The lists the albums area answers, by request; see [FakeAlbums]. */
+    albumLists: (BridgeAlbumsList) -> FakeList<*>? = { null },
+    albumSections: (List<BridgeSortCriterion>) -> List<BridgeLibraryBrowseSection> = { emptyList() },
+    /** What the people area answers a person's page, a work's page and a work's releases with, by id. */
+    personHeads: Map<String, BridgePersonHead> = emptyMap(),
+    workHeads: Map<String, BridgeWorkSummary> = emptyMap(),
+    workReleases: Map<String, List<BridgeWorkReleaseSummary>> = emptyMap(),
+    workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
+    workSections: Map<String, BridgeWorkSections> = emptyMap(),
 ) : PlaylistFakeAppHandle() {
     override fun settings(): FakeSettings = settings
 
@@ -73,11 +87,11 @@ internal open class FakeAppHandle(
     /** Which releases the library offers to pin, and the pin calls the app makes, as the handle's reads answer them. */
     val pinning = FakePinning(downloadCounts, syncCalls.syncIndicator, syncCalls.pinningLine)
 
-    private val people = FakePeople(composerDetailRows, workChildren)
+    private val people = FakePeople(composerDetailRows, workChildren, personHeads, workHeads, workReleases, workTracks, workSections)
 
     override fun people(): FakePeople = people
 
-    private val albums = FakeAlbums(albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning)
+    private val albums = FakeAlbums(albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections)
 
     override fun albums(): FakeAlbums = albums
 

@@ -54,7 +54,14 @@ internal class FakeSync : EditionFakeSync() {
         unfaked("reconnectSync")
     }
 
-    override suspend fun retryNow(): BridgeSyncRetryOutcome = unfaked("retryNow")
+    /** How many times the app asked for a sync pass at once. */
+    var retriedNow = 0
+        private set
+
+    override suspend fun retryNow(): BridgeSyncRetryOutcome {
+        retriedNow++
+        return BridgeSyncRetryOutcome.Synced
+    }
 
     override suspend fun useAccessKey(
         accessKeyId: String,

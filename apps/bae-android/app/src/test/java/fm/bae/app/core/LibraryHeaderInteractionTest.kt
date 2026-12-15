@@ -4,88 +4,100 @@ import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BrowseTestApp
+import fm.bae.app.BrowseFakeApp
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.HARBOR_COMPOSER
 import fm.bae.app.NEWEST_ALBUM
 import fm.bae.app.activity.EXTRA_SHORTCUT_ACTION
-import fm.bae.app.activity.MainActivity
 import fm.bae.app.activity.ShortcutAction
 import fm.bae.app.ui.work.Interaction
-import org.junit.Rule
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_albums.BridgeAlbumsList
 
-/** Each interaction with the library's header, in the app's own activity on the real core. */
+/** Each interaction with the library's header, in the app's own activity on a fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
-class LibraryHeaderInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+@Config(sdk = [35], application = BrowseFakeApp::class, qualifiers = "w411dp-h914dp")
+class LibraryHeaderInteractionTest : InteractionOnFake() {
+    private fun listsOpened() = library.albums().listsOpened
 
     @Test
     fun theHeadingsMenuShowsTheArtists() {
-        compose.startOnTheBrowser()
+        openLibrary(NEWEST_ALBUM)
 
-        val counter =
-            compose.counting {
+        perform(
+            Interaction.SHOW_ARTISTS,
+            action = {
                 compose.clickText("Albums")
                 compose.onNodeWithText("Composers").assertIsDisplayed()
                 compose.onNodeWithText("Playlists").assertDoesNotExist()
                 compose.clickText("Artists")
-            }
-
-        compose.onNodeWithText(HARBOR_ARTIST).assertIsDisplayed()
-        compose.onNodeWithText("3 albums").assertIsDisplayed()
-        compose.onNodeWithText("Albums").assertDoesNotExist()
-        assertWithinBudget(Interaction.SHOW_ARTISTS, counter)
+            },
+            shows = {
+                compose.onNodeWithText(HARBOR_ARTIST).assertIsDisplayed()
+                compose.onNodeWithText("3 albums").assertIsDisplayed()
+                compose.onNodeWithText("Albums").assertDoesNotExist()
+                assertTrue(listsOpened().last() is BridgeAlbumsList.Artists)
+            },
+        )
     }
 
     @Test
     fun theHeadingsMenuShowsTheComposers() {
-        compose.startOnTheBrowser()
+        openLibrary(NEWEST_ALBUM)
 
-        val counter = compose.counting { compose.chooseView("Albums", "Composers") }
-
-        compose.onNodeWithText(HARBOR_COMPOSER).assertIsDisplayed()
-        compose.onNodeWithText("2 works").assertIsDisplayed()
-        assertWithinBudget(Interaction.SHOW_COMPOSERS, counter)
+        perform(
+            Interaction.SHOW_COMPOSERS,
+            action = { compose.chooseView("Albums", "Composers") },
+            shows = {
+                compose.onNodeWithText(HARBOR_COMPOSER).assertIsDisplayed()
+                compose.onNodeWithText("2 works").assertIsDisplayed()
+                assertTrue(listsOpened().last() is BridgeAlbumsList.Composers)
+            },
+        )
     }
 
     @Test
     fun theHeadingsMenuShowsTheAlbumsAgain() {
-        compose.startOnTheBrowser()
+        openLibrary(NEWEST_ALBUM)
         compose.chooseView("Albums", "Artists")
 
-        val counter = compose.counting { compose.chooseView("Artists", "Albums") }
-
-        compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-        assertWithinBudget(Interaction.SHOW_ALBUMS, counter)
+        perform(
+            Interaction.SHOW_ALBUMS,
+            action = { compose.chooseView("Artists", "Albums") },
+            shows = {
+                compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
+                assertTrue(listsOpened().last() is BridgeAlbumsList.AlbumGrid)
+            },
+        )
     }
 
     @Test
     fun theSearchButtonOpensTheSearchField() {
-        compose.startOnTheBrowser()
+        openLibrary(NEWEST_ALBUM)
 
-        val counter = compose.counting { compose.openSearch() }
-
-        compose.onNode(hasSetTextAction()).assertIsFocused()
-        compose.onNodeWithContentDescription("Close search").assertIsDisplayed()
-        // The library's view stays under the field until the person types.
-        compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-        assertWithinBudget(Interaction.OPEN_SEARCH, counter)
+        perform(
+            Interaction.OPEN_SEARCH,
+            action = { compose.openSearch() },
+            shows = {
+                compose.onNode(hasSetTextAction()).assertIsFocused()
+                compose.onNodeWithContentDescription("Close search").assertIsDisplayed()
+                // The library's view stays under the field until the person types.
+                compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
+            },
+        )
     }
 
     @Test
     fun theSearchShortcutReturnsToTheLibraryWithSearchOpen() {
-        compose.startOnTheBrowser()
+        openLibrary(NEWEST_ALBUM)
         compose.onNodeWithText(NEWEST_ALBUM).performClick()
         compose.waitForIdle()
 
@@ -93,13 +105,15 @@ class LibraryHeaderInteractionTest {
         // The compose rule follows the activity by its intent's action and categories, so the shortcut's intent keeps them.
         val intent = Intent(activity.intent).putExtra(EXTRA_SHORTCUT_ACTION, ShortcutAction.SEARCH.extraValue)
 
-        val counter =
-            compose.counting {
+        perform(
+            Interaction.OPEN_SEARCH_SHORTCUT,
+            action = {
                 compose.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, intent) }
-            }
-
-        compose.onNode(hasSetTextAction()).assertIsFocused()
-        compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-        assertWithinBudget(Interaction.OPEN_SEARCH_SHORTCUT, counter)
+            },
+            shows = {
+                compose.onNode(hasSetTextAction()).assertIsFocused()
+                compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
+            },
+        )
     }
 }

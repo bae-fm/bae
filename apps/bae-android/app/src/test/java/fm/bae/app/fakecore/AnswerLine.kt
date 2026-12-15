@@ -66,9 +66,35 @@ internal class AnswerLine {
     private var reads = 0L
     private var arrivals = 0L
     private var released = false
+    private val held = mutableSetOf<String>()
 
-    /** Whether the fake owes an answer, which waits for [handOn]. */
-    val isOwing: Boolean get() = synchronized(lock) { owed.isNotEmpty() }
+    /** Whether the fake owes an answer that waits for [handOn]: one of a call held by [hold] waits for [handOnHeld]. */
+    val isOwing: Boolean get() = synchronized(lock) { owed.any { !it.isHeld() } }
+
+    private fun Owed.isHeld(): Boolean = place is Place.Call && place.name in held
+
+    /**
+     * From now on the answers of the call [name] wait for [handOnHeld] and no wait for the app to settle hands them
+     * on, so a test can look at the screen while the call runs. The fake still owes them: the app does not count
+     * the call as work of its own.
+     */
+    fun hold(name: String) {
+        synchronized(lock) { held += name }
+    }
+
+    /** Hand on the answer of a held call [name] that arrived first, and return whether there was one. */
+    fun handOnHeld(name: String): Boolean {
+        val next =
+            synchronized(lock) {
+                owed.filter { it.place is Place.Call && it.place.name == name }.minByOrNull { it.arrival }?.also {
+                    owed -= it
+                    onItsWay += it
+                }
+            } ?: return false
+        next.resume()
+        if (next.takenWhenResumed) withdraw(next)
+        return true
+    }
 
     /**
      * How many calls the fake owes an answer to. A one-shot call of the app that waits for one of them stays counted
@@ -150,7 +176,7 @@ internal class AnswerLine {
     fun handOn(): Boolean {
         val next =
             synchronized(lock) {
-                owed.minWithOrNull(compareBy<Owed>({ it.place }, { it.arrival }))?.also {
+                owed.filter { !it.isHeld() }.minWithOrNull(compareBy<Owed>({ it.place }, { it.arrival }))?.also {
                     owed -= it
                     onItsWay += it
                 }
@@ -163,7 +189,10 @@ internal class AnswerLine {
 
     /** From now on every answer goes to the app as it is owed, as when the test ends and the app closes its library. */
     fun release() {
-        synchronized(lock) { released = true }
+        synchronized(lock) {
+            released = true
+            held.clear()
+        }
         while (handOn()) {
             // Each answer handed on may owe the next.
         }

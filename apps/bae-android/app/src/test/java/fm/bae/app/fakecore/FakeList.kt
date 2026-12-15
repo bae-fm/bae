@@ -64,7 +64,12 @@ internal open class FakeList<Row>(
         from: String?,
         limit: Int,
     ): BridgeAlbumsListView {
-        val start = from?.let { id -> rows.indexOfFirst { idOf(it) >= id }.let { if (it < 0) rows.size else it } } ?: 0
+        val start =
+            from?.let { id ->
+                // A row that is still there keeps the window at it; one that went leaves it at the first row after its id.
+                rows.indexOfFirst { idOf(it) == id }.takeIf { it >= 0 }
+                    ?: rows.indexOfFirst { idOf(it) >= id }.let { if (it < 0) rows.size else it }
+            } ?: 0
         val stop = minOf(start + limit, rows.size)
         return BridgeAlbumsListView(start.toULong(), wrap(if (start < stop) rows.subList(start, stop) else emptyList()))
     }
@@ -252,17 +257,19 @@ internal class FakeAlbumList(
     albums: List<BridgeAlbum> = emptyList(),
     deliverImmediately: Boolean = true,
     windowFailure: BridgeException? = null,
+    /** Whether the grid groups its albums by artist, so that its cards show no artist line of their own. */
+    grouped: Boolean = false,
 ) : FakeList<BridgeAlbum>(
         albums,
         idOf = { it.id },
         wrap = { held ->
             BridgeAlbumsListRows.Albums(
                 held.map {
-                    BridgeAlbumAppearance(album = it, displayArtistLine = it.artistLine, primaryReleaseUnplayable = false)
+                    BridgeAlbumAppearance(album = it, displayArtistLine = it.artistLine.takeUnless { grouped }, primaryReleaseUnplayable = false)
                 },
             )
         },
-        extra = { BridgeAlbumsListCountExtra.AlbumGrid(it > 0, grouped = false, everyCardShowsArtistLine = true) },
+        extra = { BridgeAlbumsListCountExtra.AlbumGrid(it > 0, grouped = grouped, everyCardShowsArtistLine = !grouped) },
         deliverImmediately = deliverImmediately,
         windowFailure = windowFailure,
     ) {
@@ -273,10 +280,11 @@ internal class FakeAlbumList(
         }
 }
 
-/** The composer list as the bridge lists it, with no composers. */
-internal class FakeComposerList :
-    FakeList<BridgeComposerSummary>(
-        emptyList(),
+/** The composer list as the bridge lists it, over [composers] in the order a test gives them. */
+internal class FakeComposerList(
+    composers: List<BridgeComposerSummary> = emptyList(),
+) : FakeList<BridgeComposerSummary>(
+        composers,
         idOf = { it.personId },
         wrap = { BridgeAlbumsListRows.Composers(it) },
     )

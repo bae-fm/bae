@@ -15,11 +15,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge_shared.BridgeSyncShown
 import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
-import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
 
@@ -41,11 +39,11 @@ class SyncPullsTest {
         session.wireUp(scope, testStartSubscriptions(handle))
         assertEquals(SyncLine.Checking, store.line.value)
 
-        handle.syncStatus.deliver(status(BridgeSyncStatusWord.SYNCING, "core.sync.syncing", BridgeSyncTone.NEUTRAL))
+        handle.syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCING, "core.sync.syncing", BridgeSyncTone.NEUTRAL))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(BridgeSyncStatusWord.SYNCING, (store.line.value as SyncLine.Read).shown.status)
 
-        handle.syncStatus.deliver(status(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
+        handle.syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(BridgeSyncStatusWord.SYNCED, (store.line.value as SyncLine.Read).shown.status)
 
@@ -85,24 +83,4 @@ class SyncPullsTest {
         session.disposeOnMain(scope)
         scope.cancel()
     }
-
-    private fun status(
-        status: BridgeSyncStatusWord,
-        statusKey: String,
-        tone: BridgeSyncTone,
-    ) = BridgeSyncStatusSnapshot(
-        shown =
-            BridgeSyncShown(
-                status = status,
-                statusKey = statusKey,
-                shortStatusKey = statusKey,
-                tone = tone,
-                cause = null,
-                fix = null,
-                lastSynced = null,
-            ),
-        setupRunning = false,
-        hasCloudHome = true,
-        undoneSetup = null,
-    )
 }

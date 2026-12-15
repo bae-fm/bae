@@ -2,31 +2,27 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BrowseTestApp
+import fm.bae.app.BrowseFakeApp
 import fm.bae.app.HARBOR_TRACK
 import fm.bae.app.HARBOR_WORK
 import fm.bae.app.NEWEST_ALBUM
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.BrowseLibrary
 import fm.bae.app.ui.work.Interaction
-import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Each interaction with the search bar, in the app's own activity on the real core. */
+/** Each interaction with the search bar, in the app's own activity on a fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
-class LibrarySearchInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = BrowseFakeApp::class, qualifiers = "w411dp-h914dp")
+class LibrarySearchInteractionTest : InteractionOnFake() {
     private fun startInSearch() {
-        compose.startOnTheBrowser()
+        openLibrary(NEWEST_ALBUM)
         compose.openSearch()
     }
 
@@ -35,72 +31,88 @@ class LibrarySearchInteractionTest {
         compose.typeInSearch(text)
     }
 
+    /** The queries the app set on its one live search, in order; null is a query that clears it. */
+    private fun queries() = library.searchSubscriptions.single().queries
+
     @Test
     fun typingShowsEachKindOfResult() {
         startInSearch()
 
-        val counter =
-            compose.counting {
-                compose.typeInSearch("harbor")
+        perform(
+            Interaction.TYPE_SEARCH,
+            action = {
+                compose.typeInSearch(BrowseLibrary.SEARCH_QUERY)
                 compose.waitUntilShown(HARBOR_WORK)
-            }
-
-        listOf("Albums", "Artists", "Tracks", "Composers", "Works", HARBOR_TRACK, "2 works", "3 albums")
-            .forEach { compose.onNodeWithText(it).assertIsDisplayed() }
-        compose.onNodeWithText(NEWEST_ALBUM).assertDoesNotExist()
-        assertWithinBudget(Interaction.TYPE_SEARCH, counter)
+            },
+            shows = {
+                listOf("Albums", "Artists", "Tracks", "Composers", "Works", HARBOR_TRACK, "2 works", "3 albums")
+                    .forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+                compose.onNodeWithText(NEWEST_ALBUM).assertDoesNotExist()
+                assertEquals(listOf<String?>(BrowseLibrary.SEARCH_QUERY), queries())
+            },
+        )
     }
 
     @Test
     fun typingWhatNothingMatchesSaysSo() {
         startInSearch()
 
-        val counter =
-            compose.counting {
+        perform(
+            Interaction.TYPE_SEARCH_WITHOUT_RESULTS,
+            action = {
                 compose.typeInSearch("zzz")
                 compose.waitUntilShown("No results for zzz")
-            }
-
-        compose.onNodeWithText("No results for zzz").assertIsDisplayed()
-        assertWithinBudget(Interaction.TYPE_SEARCH_WITHOUT_RESULTS, counter)
+            },
+            shows = {
+                compose.onNodeWithText("No results for zzz").assertIsDisplayed()
+                assertEquals(listOf<String?>("zzz"), queries())
+            },
+        )
     }
 
     @Test
     fun clearShowsTheLibraryAgainUnderTheField() {
-        search("harbor")
+        search(BrowseLibrary.SEARCH_QUERY)
 
-        val counter =
-            compose.counting { compose.onNodeWithContentDescription("Clear search").performClick() }
-
-        compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-        compose.onNodeWithText(HARBOR_WORK).assertDoesNotExist()
-        compose.onNode(hasSetTextAction()).assertIsDisplayed()
-        assertWithinBudget(Interaction.CLEAR_SEARCH, counter)
+        perform(
+            Interaction.CLEAR_SEARCH,
+            action = { compose.onNodeWithContentDescription("Clear search").performClick() },
+            shows = {
+                compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
+                compose.onNodeWithText(HARBOR_WORK).assertDoesNotExist()
+                compose.onNode(hasSetTextAction()).assertIsDisplayed()
+                assertEquals(listOf<String?>(BrowseLibrary.SEARCH_QUERY), queries())
+            },
+        )
     }
 
     @Test
     fun theArrowClosesSearch() {
-        search("harbor")
+        search(BrowseLibrary.SEARCH_QUERY)
 
-        val counter =
-            compose.counting { compose.onNodeWithContentDescription("Close search").performClick() }
-
-        compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).assertDoesNotExist()
-        assertWithinBudget(Interaction.CLOSE_SEARCH, counter)
+        perform(
+            Interaction.CLOSE_SEARCH,
+            action = { compose.onNodeWithContentDescription("Close search").performClick() },
+            shows = {
+                compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
+                compose.onNode(hasSetTextAction()).assertDoesNotExist()
+                assertEquals(true, library.searchSubscriptions.single().cancelled)
+            },
+        )
     }
 
     @Test
     fun backClosesSearch() {
-        search("harbor")
+        search(BrowseLibrary.SEARCH_QUERY)
 
-        val counter =
-            compose.counting {
-                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-            }
-
-        compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).assertDoesNotExist()
-        assertWithinBudget(Interaction.BACK_FROM_SEARCH, counter)
+        perform(
+            Interaction.BACK_FROM_SEARCH,
+            action = { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() } },
+            shows = {
+                compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
+                compose.onNode(hasSetTextAction()).assertDoesNotExist()
+                assertEquals(true, library.searchSubscriptions.single().cancelled)
+            },
+        )
     }
 }

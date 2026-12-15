@@ -25,6 +25,13 @@ internal class FakeCoreState(
         /** A device with the run library alone, which has no storage. */
         fun runLibrary(): FakeCoreState = FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { openedHandle(runAlbums()) }
 
+        /**
+         * A device with the library of the browse and search tests ([BrowseLibrary]): twelve albums by three artists
+         * and three works by two composers.
+         */
+        fun browseLibrary(): FakeCoreState =
+            FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { withStartValues(BrowseLibrary.handle()) }
+
         /** The library the device lists under [id]: a library that opens, stored on the device alone. */
         fun deviceLibrary(
             id: String,
@@ -39,11 +46,16 @@ internal class FakeCoreState(
          * sync reads of a library that has synced.
          */
         fun openedHandle(albums: List<AlbumPage>): FakeAppHandle {
-            val handle =
+            return withStartValues(
                 FakeAppHandle(
                     albumList = FakeAlbumList(albums.map { it.album }),
                     albumDetails = albums.associateBy { it.album.id },
-                )
+                ),
+            )
+        }
+
+        /** [handle] with the values an open library's start waits for and the sync reads of a library that has synced. */
+        fun withStartValues(handle: FakeAppHandle): FakeAppHandle {
             handle.settings.config.deliver(BridgeFixtures.config())
             handle.settings.recordedStorage.deliver(BridgeFixtures.recordedStorage())
             handle.downloadCounts.pulls.deliver(BridgeFixtures.downloadCounts())

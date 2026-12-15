@@ -42,7 +42,9 @@ open class FakeCoreTestApp : BaeApp() {
         audioFocus: AudioFocus,
     ): LibraryOpener {
         val state = core
-        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine) { id -> state.openLibrary(id).also { openedHandle = it } }
+        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine) { libraryId ->
+            state.openLibrary(libraryId).also { openedHandle = it }
+        }
     }
 
     /** The fake core signs in to no account provider. */
@@ -63,4 +65,9 @@ open class FakeCoreTestApp : BaeApp() {
         diagnostics.close()
         super.onTerminate()
     }
+}
+
+/** [FakeCoreTestApp] over the library of the browse and search tests: twelve albums by three artists and three works. */
+class BrowseFakeApp : FakeCoreTestApp() {
+    override val core: FakeCoreState get() = FakeCoreState.browseLibrary()
 }

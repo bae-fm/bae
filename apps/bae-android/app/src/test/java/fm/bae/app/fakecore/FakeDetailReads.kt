@@ -1,7 +1,6 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
-import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge_albums.AlbumHeadSubscription
 import uniffi.bae_bridge_albums.AlbumReleaseChoicesSubscription
 import uniffi.bae_bridge_albums.AlbumReleaseSubscription
@@ -266,31 +265,35 @@ internal class FakeWorkSectionsSubscription(
 internal class FakeLibrarySearchSubscription(
     private val answer: (String) -> Result<BridgeSearchResults>?,
 ) : LibrarySearchSubscription(SearchNoHandle) {
-    private val events = Channel<Result<BridgeLibrarySearchSnapshot>>(Channel.UNLIMITED)
+    private val events = PullChannel<BridgeLibrarySearchSnapshot>()
     private var query: String? = null
     private var revision = 0uL
+
+    /** Each query the app set, in order, with the nothing that clears it as null. */
+    val queries = mutableListOf<String?>()
     var cancelled = false
         private set
     var closed = false
         private set
 
     init {
-        events.trySend(Result.success(BridgeLibrarySearchSnapshot(null, BridgeFixtures.searchResults(), revision)))
+        events.deliver(BridgeLibrarySearchSnapshot(null, BridgeFixtures.searchResults(), revision))
     }
 
     override fun setQuery(query: String?): ULong {
         if (cancelled) throw BridgeException.Cancelled()
+        queries += query
         this.query = query?.trim()?.takeIf { it.isNotEmpty() }
         revision++
         this.query?.let { answer(it)?.let(::emit) }
         return revision
     }
 
-    override suspend fun next(): BridgeLibrarySearchSnapshot = events.receive().getOrThrow()
+    override suspend fun next(): BridgeLibrarySearchSnapshot = events.next()
 
     override suspend fun cancel() {
         cancelled = true
-        events.trySend(Result.failure(BridgeException.Cancelled()))
+        events.cancel()
     }
 
     override fun close() {
@@ -299,6 +302,9 @@ internal class FakeLibrarySearchSubscription(
     }
 
     private fun emit(value: Result<BridgeSearchResults>) {
-        events.trySend(value.map { BridgeLibrarySearchSnapshot(query, it, revision) })
+        value.fold(
+            onSuccess = { events.deliver(BridgeLibrarySearchSnapshot(query, it, revision)) },
+            onFailure = { events.fail(it as BridgeException) },
+        )
     }
 }

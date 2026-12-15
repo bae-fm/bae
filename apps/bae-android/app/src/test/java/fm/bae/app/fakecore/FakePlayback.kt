@@ -137,7 +137,14 @@ internal open class FakePlayback : BridgePlayback(PlaybackNoHandle) {
         unfaked("nextTrack")
     }
 
-    override suspend fun playLibraryShuffled(): BridgePlayOutcome = unfaked("playLibraryShuffled")
+    /** How many times the app asked to play the library shuffled. */
+    var libraryShuffledCount = 0
+        private set
+
+    override suspend fun playLibraryShuffled(): BridgePlayOutcome {
+        libraryShuffledCount++
+        return BridgePlayOutcome.Playing
+    }
 
     override suspend fun playReleases(releaseIds: List<String>): BridgePlayOutcome = unfaked("playReleases")
 

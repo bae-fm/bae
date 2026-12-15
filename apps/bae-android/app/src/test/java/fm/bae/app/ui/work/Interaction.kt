@@ -290,8 +290,8 @@ enum class Interaction(
     /** The direction item in the ⋮ menu reverses the composers' sort. */
     REVERSE_COMPOSER_SORT,
 
-    /** Shuffle library in the ⋮ menu plays the library. It counts no work, as a play. */
-    SHUFFLE_LIBRARY(countsWork = false),
+    /** Shuffle library in the ⋮ menu plays the library. */
+    SHUFFLE_LIBRARY,
 
     /** A swipe scrolls the album grid and shrinks the heading. */
     SCROLL_ALBUMS,
@@ -500,8 +500,8 @@ enum class Interaction(
     /** A long press on a track's result opens its menu. */
     OPEN_SEARCH_TRACK_MENU,
 
-    /** Play in a track result's menu plays it. It counts no work, as a play. */
-    PLAY_SEARCH_TRACK(countsWork = false),
+    /** Play in a track result's menu plays it. */
+    PLAY_SEARCH_TRACK,
 
     /** Go to album in a track result's menu opens its album. */
     GO_TO_SEARCH_TRACK_ALBUM,

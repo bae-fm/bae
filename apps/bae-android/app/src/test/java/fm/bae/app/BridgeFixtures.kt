@@ -61,9 +61,13 @@ import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
+import uniffi.bae_bridge_shared.BridgeSyncShown
+import uniffi.bae_bridge_shared.BridgeSyncStatusWord
+import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.BridgeDownloadProgress
 
@@ -329,6 +333,27 @@ object BridgeFixtures {
                     works = works.size.toULong(),
                 ),
         )
+
+    /** The sync status a library that is [status] shows: [statusKey] is core's key of the words that say so. */
+    fun syncStatus(
+        status: BridgeSyncStatusWord,
+        statusKey: String,
+        tone: BridgeSyncTone,
+    ) = BridgeSyncStatusSnapshot(
+        shown =
+            BridgeSyncShown(
+                status = status,
+                statusKey = statusKey,
+                shortStatusKey = statusKey,
+                tone = tone,
+                cause = null,
+                fix = null,
+                lastSynced = null,
+            ),
+        setupRunning = false,
+        hasCloudHome = true,
+        undoneSetup = null,
+    )
 
     fun downloadCounts(
         queued: UInt = 0u,

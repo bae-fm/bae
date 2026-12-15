@@ -7,7 +7,10 @@ import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePeoplePagedList
 import uniffi.bae_bridge_people.BridgePersonEdit
+import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgeWorkChild
+import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
+import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_people.CatalogArtistSearchSubscription
 import uniffi.bae_bridge_people.CatalogPeopleSubscription
 import uniffi.bae_bridge_people.MergePreviewSubscription
@@ -28,6 +31,7 @@ import uniffi.bae_bridge_people.WorkPartsSubscription
 import uniffi.bae_bridge_people.WorkReleasesSubscription
 import uniffi.bae_bridge_people.WorkSectionsSubscription
 import uniffi.bae_bridge_people.WorkTracksSubscription
+import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
@@ -40,8 +44,25 @@ internal typealias FakePeoplePages<Row> = FakeListPaging<Row, BridgePeopleListRo
 internal class FakePeople(
     private val composerRows: Map<String, List<BridgeComposerDetailRow>>,
     private val workChildren: Map<String, List<BridgeWorkChild>>,
+    private val personHeads: Map<String, BridgePersonHead> = emptyMap(),
+    private val workHeads: Map<String, BridgeWorkSummary> = emptyMap(),
+    private val workReleases: Map<String, List<BridgeWorkReleaseSummary>> = emptyMap(),
+    private val workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
+    private val workSections: Map<String, BridgeWorkSections> = emptyMap(),
 ) : BridgePeople(NoHandle) {
-    override fun subscribePersonHead(): PersonHeadSubscription = FakePersonHeadSubscription(FakeDetailRead { null })
+    /** The people whose page the app asked the head of, in order. */
+    val personHeadsRead = mutableListOf<String>()
+
+    /** The works whose page the app asked the head of, in order. */
+    val workHeadsRead = mutableListOf<String>()
+
+    override fun subscribePersonHead(): PersonHeadSubscription =
+        FakePersonHeadSubscription(
+            FakeDetailRead {
+                personHeadsRead += it
+                personHeads[it]
+            },
+        )
 
     override fun subscribePersonPictures(personId: String): PersonPicturesSubscription = FakePersonPicturesSubscription()
 
@@ -121,15 +142,23 @@ internal class FakePeople(
         pictureId: String,
     ) = unfaked("removePersonPicture")
 
-    override fun subscribeWorkHead(): WorkHeadSubscription = FakeWorkHeadSubscription(FakeDetailRead { null })
+    override fun subscribeWorkHead(): WorkHeadSubscription =
+        FakeWorkHeadSubscription(
+            FakeDetailRead {
+                workHeadsRead += it
+                workHeads[it]
+            },
+        )
 
-    override fun subscribeWorkParts(): WorkPartsSubscription = FakeWorkPartsSubscription(FakeDetailRead { null })
+    // A work with a head has no parts of its own.
+    override fun subscribeWorkParts(): WorkPartsSubscription =
+        FakeWorkPartsSubscription(FakeDetailRead { if (it in workHeads) emptyList() else null })
 
-    override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead { null })
+    override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead { workReleases[it] })
 
-    override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead { null })
+    override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead { workTracks[it] })
 
-    override fun subscribeWorkSections(): WorkSectionsSubscription = FakeWorkSectionsSubscription(FakeDetailRead { null })
+    override fun subscribeWorkSections(): WorkSectionsSubscription = FakeWorkSectionsSubscription(FakeDetailRead { workSections[it] })
 
     override suspend fun readWorkItem(workId: String): BridgeWorkSummary? = null
 

@@ -13,9 +13,9 @@ open class BrowseTestApp : BaeTestApp() {
 
     private fun fixture(): JSONObject =
         JSONObject()
-            .put("albums", JSONArray(ALBUMS.map { it.json() }))
+            .put("albums", JSONArray(BROWSE_ALBUMS.map { it.json() }))
             .put("playlists", JSONArray())
-            .put("works", JSONArray(WORKS.map { it.json() }))
+            .put("works", JSONArray(BROWSE_WORKS.map { it.json() }))
 }
 
 /** The artist of three of [BrowseTestApp]'s albums, first by name. */
@@ -57,7 +57,8 @@ const val NEWEST_ALBUM = "Glass Bobbin Station"
 /** The album added before [NEWEST_ALBUM]. */
 const val SECOND_NEWEST_ALBUM = "Quiet Bobbin Engines"
 
-private class Album(
+/** One album of the browse library: its title, its artist and the titles of its tracks. */
+internal class BrowseAlbum(
     val title: String,
     val artist: String,
     val tracks: List<String> = listOf("$title Song 1", "$title Song 2"),
@@ -70,23 +71,24 @@ private class Album(
 }
 
 /** The albums in the order they were added, the oldest first. */
-private val ALBUMS =
+internal val BROWSE_ALBUMS =
     listOf(
-        Album(OLDEST_ALBUM, MARA_ARTIST),
-        Album(SECOND_OLDEST_ALBUM, MARA_ARTIST),
-        Album(HARBOR_ALBUM, HARBOR_ARTIST, listOf(HARBOR_TRACK, HARBOR_OTHER_TRACK)),
-        Album("Copper Thimble Ledger", MARA_ARTIST),
-        Album("Night Kettle Ferry", HARBOR_ARTIST),
-        Album("Low Tide Ledger", MARA_ARTIST),
-        Album("Salt Teacup Meridian", COLD_ARTIST),
-        Album("Stone Ladle Garden", HARBOR_ARTIST),
-        Album("Orchard Kettle Radio", MARA_ARTIST),
-        Album("Paper Spoon Lanterns", COLD_ARTIST),
-        Album(SECOND_NEWEST_ALBUM, COLD_ARTIST),
-        Album(NEWEST_ALBUM, COLD_ARTIST),
+        BrowseAlbum(OLDEST_ALBUM, MARA_ARTIST),
+        BrowseAlbum(SECOND_OLDEST_ALBUM, MARA_ARTIST),
+        BrowseAlbum(HARBOR_ALBUM, HARBOR_ARTIST, listOf(HARBOR_TRACK, HARBOR_OTHER_TRACK)),
+        BrowseAlbum("Copper Thimble Ledger", MARA_ARTIST),
+        BrowseAlbum("Night Kettle Ferry", HARBOR_ARTIST),
+        BrowseAlbum("Low Tide Ledger", MARA_ARTIST),
+        BrowseAlbum("Salt Teacup Meridian", COLD_ARTIST),
+        BrowseAlbum("Stone Ladle Garden", HARBOR_ARTIST),
+        BrowseAlbum("Orchard Kettle Radio", MARA_ARTIST),
+        BrowseAlbum("Paper Spoon Lanterns", COLD_ARTIST),
+        BrowseAlbum(SECOND_NEWEST_ALBUM, COLD_ARTIST),
+        BrowseAlbum(NEWEST_ALBUM, COLD_ARTIST),
     )
 
-private class Work(
+/** One work of the browse library, performed by [track] of [album]. */
+internal class BrowseWork(
     val title: String,
     val composer: String,
     val album: String,
@@ -99,9 +101,10 @@ private class Work(
             .put("tracks", JSONArray(listOf(JSONObject().put("album", album).put("track", track))))
 }
 
-private val WORKS =
+/** The works of the browse library, in the order they were added. */
+internal val BROWSE_WORKS =
     listOf(
-        Work(HARBOR_WORK, HARBOR_COMPOSER, HARBOR_ALBUM, HARBOR_TRACK),
-        Work("Tide Ledger Studies", HARBOR_COMPOSER, "Low Tide Ledger", "Low Tide Ledger Song 1"),
-        Work("Vale Thimble Nocturne", VALE_COMPOSER, "Salt Teacup Meridian", "Salt Teacup Meridian Song 1"),
+        BrowseWork(HARBOR_WORK, HARBOR_COMPOSER, HARBOR_ALBUM, HARBOR_TRACK),
+        BrowseWork("Tide Ledger Studies", HARBOR_COMPOSER, "Low Tide Ledger", "Low Tide Ledger Song 1"),
+        BrowseWork("Vale Thimble Nocturne", VALE_COMPOSER, "Salt Teacup Meridian", "Salt Teacup Meridian Song 1"),
     )
