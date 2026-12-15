@@ -1,0 +1,11 @@
+# Explicit modules (bazel/swift.bazelrc) build every module the SDKs contain,
+# and the compiler refuses these, which it cannot build from their interfaces.
+system_sdk = use_extension("@rules_swift//swift:extensions.bzl", "system_sdk")
+system_sdk.configure_sdks(
+    exclude_modules = {
+        "MacOSX": ["MobileGestaltPrivate"],
+        "iPhoneOS": ["MobileGestaltPrivate"],
+        "iPhoneSimulator": ["MobileGestaltPrivate"],
+    },
+)
+use_repo(system_sdk, "system_sdk")
