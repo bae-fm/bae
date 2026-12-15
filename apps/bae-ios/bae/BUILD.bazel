@@ -18,6 +18,7 @@ load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 # gazelle:map_kind swift_library bae_ios_swift_library //bazel/ios:swift.bzl
 # gazelle:map_kind swift_test bae_ios_swift_test_library //bazel/ios:swift.bzl
 # gazelle:resolve swift bae //apps/bae-ios/bae/Modules/bae
+# gazelle:resolve swift baeAppTestSupport //apps/bae-ios/bae/TestModules/baeAppTestSupport
 # gazelle:resolve swift BoardScan //apps/BaeKit:BoardScan
 # gazelle:resolve swift FakeCore //apps/BaeKit:FakeCore
 # gazelle:resolve swift WorkBudgetTable //apps/BaeKit:WorkBudgetTable

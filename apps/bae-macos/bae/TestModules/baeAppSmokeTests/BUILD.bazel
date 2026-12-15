@@ -8,7 +8,6 @@ bae_swift_test_library(
     ],
     module_name = "baeAppSmokeTests",
     deps = [
-        "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/bae-macos/bae/Modules/bae",
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",

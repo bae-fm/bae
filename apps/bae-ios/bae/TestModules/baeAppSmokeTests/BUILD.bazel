@@ -8,7 +8,7 @@ bae_ios_swift_test_library(
     ],
     module_name = "baeAppSmokeTests",
     deps = [
-        "//apps/bae-ios/bae/TestModules/baeAppTestSupport",
         "//apps/bae-ios/bae/Modules/IosSession",
+        "//apps/bae-ios/bae/TestModules/baeAppTestSupport",
     ],
 )
