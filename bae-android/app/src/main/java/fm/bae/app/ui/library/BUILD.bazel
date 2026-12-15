@@ -23,6 +23,7 @@ kt_jvm_library(
         "LibraryPageContent.kt",
         "MergePreview.kt",
         "PersonEditDraft.kt",
+        "PersonEditFields.kt",
         "PersonEditParts.kt",
         "PersonEditReads.kt",
         "PersonEditing.kt",
@@ -44,6 +45,7 @@ kt_jvm_library(
         "PlaylistsBrowser.kt",
         "PlaylistsScreen.kt",
         "SearchResultsScreen.kt",
+        "ViewSortItems.kt",
     ],
     deps = [
         "//bae-android/app:res",

@@ -39,10 +39,8 @@ import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumRating
-import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeReleasePlayability
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
-import uniffi.bae_bridge_settings.BridgeRatingTarget
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeStars
@@ -134,23 +132,7 @@ fun AlbumDetailScreen(
             rememberUpdatedState(detail?.let { BarSubject(it.album.title, BarPicture.Cover(it.shownRelease.cover)) }),
         actions = {
             if (loaded != null) {
-                val shownRating = loaded.shownRating
-                val shownAlbum = rememberUpdatedState(loaded.detail.album)
-                val askToDelete: () -> Unit = remember(deletion) { { deletion.ask(shownAlbum.value) } }
-                AlbumBarActions(
-                    session = session,
-                    albumId = albumId,
-                    releaseId = loaded.detail.shownRelease.id,
-                    offersPlayback = loaded.detail.shownRelease.offersPlayback,
-                    canBecomePrimary = loaded.detail.shownReleaseCanBecomePrimary,
-                    callbacks = loaded.callbacks,
-                    storage = reads.storage.state,
-                    unpin = unpin,
-                    onDelete = askToDelete,
-                    shownRating = { shownRating.value },
-                    onSetHearted = heart::choose,
-                    onRate = { rating = true },
-                )
+                AlbumDetailBarActions(session, albumId, loaded, reads, unpin, deletion, heart) { rating = true }
             }
         },
     ) { listState ->
@@ -160,6 +142,37 @@ fun AlbumDetailScreen(
         }
         AlbumPageBody(session, loaded, reads, detailsOpens, listState, albumDetailPlaceholder(query, loadError))
     }
+}
+
+/** The album's bar menu for the [loaded] album, which asks [deletion] to delete it and [onRate] to open its rating. */
+@Composable
+private fun AlbumDetailBarActions(
+    session: OpenLibrary,
+    albumId: String,
+    loaded: LoadedAlbum,
+    reads: ReleaseReads,
+    unpin: ReleaseUnpin,
+    deletion: PageDeletion<BridgeAlbum>,
+    heart: AlbumHeartChoice,
+    onRate: () -> Unit,
+) {
+    val shownRating = loaded.shownRating
+    val shownAlbum = rememberUpdatedState(loaded.detail.album)
+    val askToDelete: () -> Unit = remember(deletion) { { deletion.ask(shownAlbum.value) } }
+    AlbumBarActions(
+        session = session,
+        albumId = albumId,
+        releaseId = loaded.detail.shownRelease.id,
+        offersPlayback = loaded.detail.shownRelease.offersPlayback,
+        canBecomePrimary = loaded.detail.shownReleaseCanBecomePrimary,
+        callbacks = loaded.callbacks,
+        storage = reads.storage.state,
+        unpin = unpin,
+        onDelete = askToDelete,
+        shownRating = { shownRating.value },
+        onSetHearted = heart::choose,
+        onRate = onRate,
+    )
 }
 
 /**
@@ -274,74 +287,6 @@ private fun AlbumPageOverlays(
 ) {
     PageDeletionShown(deletion) { _, onConfirm, onDismiss -> DeleteAlbumDialog(onConfirm, onDismiss) }
     ReleaseUnpinShown(unpin)
-}
-
-/** The page's commands, each run in the session, which shows a failure as a message. */
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-private fun buildAlbumDetailCallbacks(
-    session: OpenLibrary,
-    release: BridgeRelease,
-    track: TrackActions,
-    selectRelease: (String) -> Unit,
-): AlbumDetailCallbacks {
-    fun runPlayReleaseCommand(
-        operation: (BridgeRelease) -> String,
-        startTrackId: String?,
-        shuffled: Boolean,
-    ) {
-        session.messages.play(operation(release)) {
-            session.appHandle.playbackArea.playRelease(release.id, startTrackId, shuffled)
-        }
-    }
-
-    /** Adds the release to Up Next and shows a snackbar with the number of tracks the command added. */
-    fun runReleaseTransportCommand(
-        operation: String,
-        command: suspend (String) -> UInt,
-    ) {
-        session.messages.perform("$operation ${release.id}") {
-            session.playback.onTracksAdded(command(release.id).toInt())
-        }
-    }
-
-    return AlbumDetailCallbacks(
-        onSelectRelease = selectRelease,
-        onPause = { session.playback.pause() },
-        onResume = { session.playback.play() },
-        onPlayTrack = { trackId ->
-            runPlayReleaseCommand(
-                operation = { "playRelease ${it.id} track $trackId" },
-                startTrackId = trackId,
-                shuffled = false,
-            )
-        },
-        onPlayRelease = {
-            runPlayReleaseCommand(
-                operation = { "playRelease ${it.id}" },
-                startTrackId = null,
-                shuffled = false,
-            )
-        },
-        onShuffleRelease = {
-            runPlayReleaseCommand(
-                operation = { "shuffleRelease ${it.id}" },
-                startTrackId = null,
-                shuffled = true,
-            )
-        },
-        onPlayReleaseNext = {
-            runReleaseTransportCommand("addReleaseNext", session.appHandle.playbackArea::addReleaseNext)
-        },
-        onAddReleaseToQueue = {
-            runReleaseTransportCommand("addReleaseToQueue", session.appHandle.playbackArea::addReleaseToQueue)
-        },
-        onRateAlbum = { stars ->
-            session.messages.perform("setRating album ${release.albumId}") {
-                session.appHandle.settingsArea.setRating(BridgeRatingTarget.Album(release.albumId), stars)
-            }
-        },
-        track = track,
-    )
 }
 
 /**

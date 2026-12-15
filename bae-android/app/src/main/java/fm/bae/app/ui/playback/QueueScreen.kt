@@ -48,6 +48,7 @@ import fm.bae.app.ui.tracks.nowPlayingMenu
 import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -295,11 +296,9 @@ private fun LazyListScope.queueRows(
     track: TrackActions,
     onSkipped: (() -> Unit)?,
 ) {
-    val failures = queue.failures
     val laneKind = lane.lane
     items(count = lane.size, key = { index -> lane.itemAt(index)?.entryId ?: "placeholder-$index" }) { index ->
         val item = lane.itemAt(index)
-        val scope = rememberCoroutineScope()
         lane.hold?.let { hold ->
             DisposableEffect(hold, index) {
                 val release = hold(index)
@@ -314,44 +313,7 @@ private fun LazyListScope.queueRows(
                 onDispose { queue.order.unplaced(item.entryId) }
             }
             ReorderableItem(queue.reorderState, key = item.entryId) { isDragging ->
-                // The list gives each run of this item a new scope, so the row takes the modifier the scope makes, which
-                // the item keeps for the row's place, and the row skips when its own values are the same.
-                val entryId = item.entryId
-                val handle =
-                    remember(entryId, laneKind, index, queue) {
-                        Modifier.longPressDraggableHandle(
-                            onDragStarted = { queue.order.started(entryId, RowPlace(laneKind, index)) },
-                            onDragStopped = queue.onDropped,
-                        )
-                    }
-                val skip: () -> Unit = {
-                    scope.launch {
-                        failures
-                            .answer("skipToEntry ${item.entryId}") {
-                                session.appHandle.playbackArea.skipToEntry(item.entryId)
-                            }?.let { onSkipped?.invoke() }
-                    }
-                }
-                AndroidTrackRow(
-                    data = LocalContext.current.listedTrackRow(item.track, current = false),
-                    menu =
-                        track.menu(
-                            track = item.track,
-                            onPlay = skip,
-                            removal =
-                                TrackRemoval(R.string.track_menu_remove_from_queue) {
-                                    scope.launch {
-                                        failures.answer("removeEntry ${item.entryId}") {
-                                            session.appHandle.playbackArea.removeEntry(item.entryId)
-                                        }
-                                    }
-                                },
-                        ),
-                    onClick = skip,
-                    dragging = isDragging,
-                    reorderable = true,
-                    modifier = handle,
-                )
+                QueueEntryRow(session, queue, RowPlace(laneKind, index), item, track, isDragging, onSkipped)
             }
         }
     }
@@ -408,5 +370,58 @@ private fun ContextSectionLabel(
             }
         },
         modifier = Modifier.countsLayout("ContextSectionLabel"),
+    )
+}
+
+/** One queue entry's row: its track, Play and Remove from queue in its menu, and the handle that drags it. */
+@Composable
+private fun ReorderableCollectionItemScope.QueueEntryRow(
+    session: OpenLibrary,
+    queue: ReorderableQueue,
+    place: RowPlace,
+    item: BridgeQueueEntry,
+    track: TrackActions,
+    isDragging: Boolean,
+    onSkipped: (() -> Unit)?,
+) {
+    val failures = queue.failures
+    val scope = rememberCoroutineScope()
+    // The list gives each run of this item a new scope, so the row takes the modifier the scope makes, which the
+    // item keeps for the row's place, and the row skips when its own values are the same.
+    val entryId = item.entryId
+    val handle =
+        remember(entryId, place, queue) {
+            Modifier.longPressDraggableHandle(
+                onDragStarted = { queue.order.started(entryId, place) },
+                onDragStopped = queue.onDropped,
+            )
+        }
+    val skip: () -> Unit = {
+        scope.launch {
+            failures
+                .answer("skipToEntry ${item.entryId}") {
+                    session.appHandle.playbackArea.skipToEntry(item.entryId)
+                }?.let { onSkipped?.invoke() }
+        }
+    }
+    AndroidTrackRow(
+        data = LocalContext.current.listedTrackRow(item.track, current = false),
+        menu =
+            track.menu(
+                track = item.track,
+                onPlay = skip,
+                removal =
+                    TrackRemoval(R.string.track_menu_remove_from_queue) {
+                        scope.launch {
+                            failures.answer("removeEntry ${item.entryId}") {
+                                session.appHandle.playbackArea.removeEntry(item.entryId)
+                            }
+                        }
+                    },
+            ),
+        onClick = skip,
+        dragging = isDragging,
+        reorderable = true,
+        modifier = handle,
     )
 }

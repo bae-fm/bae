@@ -11,9 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,7 +32,6 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
-import fm.bae.app.ui.components.RemoveLibraryDialog
 import fm.bae.app.ui.settings.libraryDetail
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
@@ -88,7 +84,8 @@ fun AndroidWelcomeLibrariesContainer(
 
 /**
  * The list, from the first read of the libraries on: it reads the list here, so the screen above runs no more when
- * it changes, and shows nothing until there is a library or an unreadable installation to list, so the list's own first run has something to show.
+ * it changes, and shows nothing until there is a library or an unreadable installation to list, so the list's own
+ * first run has something to show.
  */
 @Composable
 private fun ListedLibraries(
@@ -117,56 +114,6 @@ private fun ListedLibraries(
         unreadableInstallation = unreadableInstallation,
         modifier = modifier.countsLayout("ListedLibraries"),
     )
-}
-
-/** The details sheet, the removal's confirmation and its failure, each while [removals] has one to show. */
-@Composable
-fun LibraryRemovalDialogs(removals: LibraryRemovals) {
-    FailedRemovalHost(removals)
-    DetailsSheetHost(removals)
-    PendingRemovalHost(removals)
-}
-
-/** The failure's dialog; it reads [LibraryRemovals.failed] here, so only this runs when it changes. */
-@Composable
-private fun FailedRemovalHost(removals: LibraryRemovals) {
-    removals.failed?.let { failure ->
-        RemovalFailedDialog(
-            library = failure.library,
-            error = failure.error,
-            onRetry = { removals.retry(failure) },
-            onCancel = removals::dismissFailure,
-        )
-    }
-}
-
-/**
- * The details sheet. It follows which library shows, and the sheet reads how the library stands where it draws that,
- * so the answer to the read runs only the rows.
- */
-@Composable
-private fun DetailsSheetHost(removals: LibraryRemovals) {
-    val library by remember(removals) { derivedStateOf { removals.details?.library } }
-    library?.let { shown ->
-        LibraryDetailsSheet(
-            library = shown,
-            standing = { checkNotNull(removals.details) { "The details sheet shows only while a library has details" }.standing },
-            onDismiss = removals::closeDetails,
-        )
-    }
-}
-
-/** The removal's confirmation; it reads [LibraryRemovals.pending] here, so only this runs when it changes. */
-@Composable
-private fun PendingRemovalHost(removals: LibraryRemovals) {
-    removals.pending?.let { pending ->
-        RemoveLibraryDialog(
-            library = pending.library,
-            loss = pending.loss,
-            onConfirm = { removals.remove(pending) },
-            onDismiss = removals::dismiss,
-        )
-    }
 }
 
 /**

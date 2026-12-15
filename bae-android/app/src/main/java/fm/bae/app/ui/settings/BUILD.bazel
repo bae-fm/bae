@@ -19,6 +19,8 @@ kt_jvm_library(
         "InviteShownDialog.kt",
         "KeyedRead.kt",
         "LibrarySettingsScreen.kt",
+        "MemberDialogContents.kt",
+        "MemberRemovals.kt",
         "MembersDialogs.kt",
         "MembersScreen.kt",
         "NothingFails.kt",

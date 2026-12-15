@@ -56,6 +56,36 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
 
+/** The button's icon for what the library does or needs: a warning alone when only a problem is listed. */
+@Composable
+private fun ActivityButton(
+    moving: Boolean,
+    held: Boolean,
+    needsAttention: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = LocalContext.current.coreString("core.activity.title")
+    val warning = StatusTone.WARNING.glyph(StatusGlyphSet.MATERIAL)
+    val onlyAttention = needsAttention && !moving && !held
+    if (onlyAttention && warning != null) {
+        AndroidIconButton(
+            icon = warning,
+            contentDescription = label,
+            onClick = onClick,
+            tone = IconTone.WARNING,
+            glyph = ThemeIcon.large,
+            modifier = Modifier.countsLayout("AndroidActivityButton"),
+        )
+    } else {
+        AndroidIconButton(
+            onClick = onClick,
+            modifier = Modifier.semantics { contentDescription = label }.countsLayout("AndroidActivityButton"),
+        ) {
+            ActivityGlyph(moving = moving, held = held, needsAttention = needsAttention)
+        }
+    }
+}
+
 /**
  * The Activity sheet's place in the library's top bar: a small spinner while bytes move, a pause
  * symbol while a queue is held and nothing moves, a warning symbol while a problem the person hasn't
@@ -74,7 +104,8 @@ fun AndroidActivityButton(
     onOpenDownloads: () -> Unit,
     onSetDownloadsPaused: (Boolean) -> Unit,
 ) {
-    // The button reads only what it shows, so a change to the indicator or the error that shows the same runs it no more.
+    // The button reads only what it shows, so a change to the indicator or the error that shows the same runs it
+    // no more.
     val indicator = store.indicator.collectAsState()
     val error = store.error.collectAsState()
     val look by remember(app, dismissed) {
@@ -90,26 +121,7 @@ fun AndroidActivityButton(
     var listShown by rememberSaveable { mutableStateOf(false) }
     var details by remember { mutableStateOf<ErrorDetails?>(null) }
     if (moving || held || needsAttention) {
-        val label = LocalContext.current.coreString("core.activity.title")
-        val warning = StatusTone.WARNING.glyph(StatusGlyphSet.MATERIAL)
-        val onlyAttention = needsAttention && !moving && !held
-        if (onlyAttention && warning != null) {
-            AndroidIconButton(
-                icon = warning,
-                contentDescription = label,
-                onClick = { listShown = true },
-                tone = IconTone.WARNING,
-                glyph = ThemeIcon.large,
-                modifier = Modifier.countsLayout("AndroidActivityButton"),
-            )
-        } else {
-            AndroidIconButton(
-                onClick = { listShown = true },
-                modifier = Modifier.semantics { contentDescription = label }.countsLayout("AndroidActivityButton"),
-            ) {
-                ActivityGlyph(moving = moving, held = held, needsAttention = needsAttention)
-            }
-        }
+        ActivityButton(moving, held, needsAttention) { listShown = true }
     }
     if (listShown) {
         ActivitySheet(
