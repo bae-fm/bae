@@ -22,6 +22,7 @@ import fm.bae.app.ui.navigation.PeoplePage
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_settings.BridgeAdminChangePlace
 import uniffi.bae_bridge_settings.BridgeLibraryMember
+import uniffi.bae_bridge_settings.BridgeMember
 import uniffi.bae_bridge_settings.BridgeMembersView
 
 // The pages of People and devices as the screen shows them once it has read the people.
@@ -35,7 +36,7 @@ import uniffi.bae_bridge_settings.BridgeMembersView
 internal fun LoadedPeoplePage(
     session: OpenLibrary,
     model: MembersModel,
-    people: () -> BridgeMembersView?,
+    people: () -> BridgeMembersView,
     callbacks: MemberCallbacks,
     dialogs: MembersDialogs,
     page: PeoplePage,
@@ -85,12 +86,12 @@ internal fun LoadedPeoplePage(
 @Composable
 private fun OwnDevicesPage(
     model: MembersModel,
-    people: () -> BridgeMembersView?,
+    people: () -> BridgeMembersView,
     callbacks: MemberCallbacks,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val own = people()?.own
+    val own = people().own
     if (own == null) {
         val title = stringResource(R.string.people_your_devices)
         PeopleFrame(
@@ -137,8 +138,19 @@ private fun MemberPage(
     } else {
         val name = remember(shown, unnamed) { derivedStateOf { shown.value?.profile?.name ?: unnamed } }
         val changes = remember(model, id) { derivedStateOf { model.adminChangesAt(BridgeAdminChangePlace.Member(id)) } }
+        // The page has answered, so the member is present. When a write removes the person, the read turns empty
+        // before this composable runs again and leaves the page, so a part that reads then gets the last answer.
+        val member =
+            remember(shown) {
+                var last: BridgeMember? = null
+                derivedStateOf {
+                    val now = shown.value?.membership
+                    if (now != null) last = now
+                    checkNotNull(last) { "the member's page shows only once the member has answered" }
+                }
+            }
         AndroidSettingsPerson(
-            member = { shown.value?.membership },
+            member = { member.value },
             name = { name.value },
             adminChanges = { changes.value },
             callbacks = callbacks,
@@ -175,27 +187,35 @@ private fun PeopleNotice(error: () -> DisplayError?) {
     }
 }
 
-@Composable
+/** The bar's title for [page]; a person's page shows that person's name, or [unnamed] while there is none. */
 internal fun pageTitle(
     page: PeoplePage,
     person: Shown<String, BridgeLibraryMember?>?,
+    titles: PageTitles,
 ): String =
     when (page) {
         PeoplePage.People -> {
-            stringResource(R.string.members_title)
+            titles.people
         }
 
         PeoplePage.Devices -> {
-            stringResource(R.string.people_your_devices)
+            titles.devices
         }
 
         is PeoplePage.Person -> {
             person
                 .at(page.memberId)
                 ?.profile
-                ?.name ?: stringResource(R.string.members_unnamed)
+                ?.name ?: titles.unnamed
         }
     }
+
+/** The titles of the pages that have a fixed one, read from the resources where the page is composed. */
+internal class PageTitles(
+    val people: String,
+    val devices: String,
+    val unnamed: String,
+)
 
 internal fun youActions(session: OpenLibrary): YouActions =
     YouActions(

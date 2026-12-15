@@ -54,7 +54,7 @@ class YouActions(
 @Composable
 fun AndroidSettingsPeople(
     you: YouActions,
-    people: () -> BridgeMembersView?,
+    people: () -> BridgeMembersView,
     selfIsAdmin: () -> Boolean,
     invites: () -> List<BridgeInviteEntry>,
     adminChanges: () -> BridgeAdminChanges?,
@@ -96,7 +96,7 @@ fun AndroidSettingsPeople(
 @Composable
 internal fun PeopleHome(
     you: YouActions,
-    people: () -> BridgeMembersView?,
+    people: () -> BridgeMembersView,
     selfIsAdmin: () -> Boolean,
     invites: () -> List<BridgeInviteEntry>,
     adminChanges: () -> BridgeAdminChanges?,
@@ -106,8 +106,8 @@ internal fun PeopleHome(
     onOpen: (PeoplePage) -> Unit,
 ) {
     // Derived, so that an answer that changes only the others runs the You card no more than it runs it.
-    val me = remember(people) { derivedStateOf { people()?.own } }
-    val others = remember(people) { derivedStateOf { people()?.others.orEmpty() } }
+    val me = remember(people) { derivedStateOf { people().own } }
+    val others = remember(people) { derivedStateOf { people().others } }
     LazyColumn(
         modifier = Modifier.fillMaxSize().countsLayout("PeopleHome"),
         // A section heading first on the page counts on a gap above it, so the page starts 8dp, not 16, from the bar.

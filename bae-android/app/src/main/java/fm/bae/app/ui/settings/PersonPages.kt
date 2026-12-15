@@ -41,7 +41,7 @@ import uniffi.bae_bridge_settings.BridgeMemberRoleChange
  */
 @Composable
 fun AndroidSettingsPerson(
-    member: () -> BridgeMember?,
+    member: () -> BridgeMember,
     name: () -> String,
     adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
@@ -97,15 +97,15 @@ private data class FormerDevicesShown(
  */
 @Composable
 internal fun PersonPage(
-    member: () -> BridgeMember?,
+    member: () -> BridgeMember,
     name: () -> String,
     adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
 ) {
     // Derived, so that a change of role or of name runs neither the devices nor the former devices.
-    val devices = remember(member) { derivedStateOf { member()?.activeDevices.orEmpty() } }
+    val devices = remember(member) { derivedStateOf { member().activeDevices } }
     val former =
-        remember(member) { derivedStateOf { member()?.let { FormerDevicesShown(it.formerDevices, it.formerDeviceCount) } } }
+        remember(member) { derivedStateOf { member().let { FormerDevicesShown(it.formerDevices, it.formerDeviceCount) } } }
     LazyColumn(
         modifier = Modifier.fillMaxSize().countsLayout("PersonPage"),
         contentPadding = PaddingValues(ThemeSpace.edge),
@@ -116,7 +116,7 @@ internal fun PersonPage(
             item { AdminChangesList(changes = changes, onDismiss = callbacks.onDismissChange) }
         }
         item { RoleCard(member = member, name = name, callbacks = callbacks) }
-        (member()?.access as? BridgeMemberAccess.S3AccessKey)?.let { key ->
+        (member().access as? BridgeMemberAccess.S3AccessKey)?.let { key ->
             item {
                 AndroidNote(LocalContext.current.coreString("core.access_key.id", mapOf("key" to key.accessKeyId)))
             }
@@ -130,11 +130,11 @@ internal fun PersonPage(
 /** The person's role, with the change this device may ask for, and Remove from library when allowed. */
 @Composable
 private fun RoleCard(
-    member: () -> BridgeMember?,
+    member: () -> BridgeMember,
     name: () -> String,
     callbacks: MemberCallbacks,
 ) {
-    val shown = member() ?: return
+    val shown = member()
     AndroidCard {
         val roleChange = shown.roleChange
         AndroidRow(
@@ -200,9 +200,9 @@ internal fun DevicesPage(
 }
 
 @Composable
-private fun FormerDevicesIfAny(former: () -> FormerDevicesShown?) {
+private fun FormerDevicesIfAny(former: () -> FormerDevicesShown) {
     val shown = former()
-    if (shown != null && shown.count > 0u) {
+    if (shown.count > 0u) {
         // The design sets the removed devices a gap of their own below the devices card.
         Box(modifier = Modifier.padding(top = ThemeSpace.related).countsLayout("FormerDevicesIfAny")) {
             FormerDevices(devices = shown.devices, count = shown.count)

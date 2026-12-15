@@ -309,7 +309,7 @@ private fun PeopleContent(
         LoadedPeoplePage(
             session = session,
             model = model,
-            people = { people.value },
+            people = { checkNotNull(people.value) { "the people page shows only once the people have loaded" } },
             callbacks = remember(session, model, dialogs) { memberCallbacks(session, model, dialogs) },
             dialogs = dialogs,
             page = page,
@@ -319,9 +319,14 @@ private fun PeopleContent(
         )
         return
     }
-    val title = pageTitle(page, model.person.shown)
+    val titles =
+        PageTitles(
+            people = stringResource(R.string.members_title),
+            devices = stringResource(R.string.people_your_devices),
+            unnamed = stringResource(R.string.members_unnamed),
+        )
     PeopleFrame(
-        title = { title },
+        title = { pageTitle(page, model.person.shown, titles) },
         error = { model.error },
         onBack = onBack,
         modifier = modifier.countsLayout("PeopleContent"),
