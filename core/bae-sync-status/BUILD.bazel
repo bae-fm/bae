@@ -56,6 +56,13 @@ cargo_build_script(
             "default",
             "oauth-providers",
         ],
+        "//bazel/config:macos_release": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "default",
+        ],
         "//bazel/config:ios": [
             "default",
             "oauth-providers",
@@ -111,6 +118,12 @@ cargo_build_script(
         "//bazel/config:macos_opt": [
             "//core/bae-store:bae-store",
         ],
+        "//bazel/config:macos_release": [
+            "//core/bae-store:bae-store",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "//core/bae-store:bae-store",
+        ],
         "//bazel/config:ios": [
             "//core/bae-store:bae-store",
         ],
@@ -141,6 +154,8 @@ cargo_build_script(
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
+        "//bazel/config:macos_release": {},
+        "//bazel/config:macos_baeium_release": {},
         "//bazel/config:ios": {},
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
@@ -155,6 +170,8 @@ cargo_build_script(
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -188,6 +205,8 @@ rust_library(
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -224,6 +243,13 @@ rust_library(
         "//bazel/config:macos_opt": [
             "default",
             "oauth-providers",
+        ],
+        "//bazel/config:macos_release": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "default",
         ],
         "//bazel/config:ios": [
             "default",
@@ -308,6 +334,30 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:macos_opt": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:macos_release": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:macos_baeium_release": [
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
             "//core/bae-types:bae-types",

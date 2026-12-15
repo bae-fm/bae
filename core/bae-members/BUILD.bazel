@@ -52,6 +52,12 @@ cargo_build_script(
         "//bazel/config:macos_opt": [
             "default",
         ],
+        "//bazel/config:macos_release": [
+            "default",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "default",
+        ],
         "//bazel/config:ios": [
             "default",
         ],
@@ -91,6 +97,8 @@ cargo_build_script(
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
+        "//bazel/config:macos_release": {},
+        "//bazel/config:macos_baeium_release": {},
         "//bazel/config:ios": {},
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
@@ -105,6 +113,8 @@ cargo_build_script(
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -138,6 +148,8 @@ rust_library(
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -169,6 +181,12 @@ rust_library(
             "default",
         ],
         "//bazel/config:macos_opt": [
+            "default",
+        ],
+        "//bazel/config:macos_release": [
+            "default",
+        ],
+        "//bazel/config:macos_baeium_release": [
             "default",
         ],
         "//bazel/config:ios": [
@@ -250,6 +268,34 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos_opt": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:time-0.3.47",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:uuid-1.28.0",
+        ],
+        "//bazel/config:macos_release": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:time-0.3.47",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:uuid-1.28.0",
+        ],
+        "//bazel/config:macos_baeium_release": [
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",

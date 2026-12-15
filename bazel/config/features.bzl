@@ -4,6 +4,8 @@
 BRIDGE_FEATURES = {
     "macos": "oauth-providers,cloudkit,cast,dev-reset,test-keyring,memory-storage",
     "macos_opt": "oauth-providers,cloudkit,cast,dev-reset",
+    "macos_release": "oauth-providers,cloudkit,cast",
+    "macos_baeium_release": "cast",
     "ios": "oauth-providers,cloudkit,cast,test-keyring",
     "ios_opt": "oauth-providers,cloudkit,cast",
     "android": "oauth-providers,cast",

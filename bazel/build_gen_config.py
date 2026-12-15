@@ -122,6 +122,11 @@ CONFIGS = [
     # where coven has `test-utils`.
     _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,memory-storage", "build-macos.sh"),  # noqa: F821
     _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
+    # The Mac app as the release ships it, one bridge for each edition: no
+    # dev-reset, and the baeium edition has neither OAuth nor CloudKit
+    # (//apps/bae-macos/bae:bae_release and :baeium_release).
+    _bridge("macos_release", [HOST], "oauth-providers,cloudkit,cast", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
+    _bridge("macos_baeium_release", [HOST], "cast", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     _bridge(
         "ios",
         ["aarch64-apple-ios", "aarch64-apple-ios-sim"],

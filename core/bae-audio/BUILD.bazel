@@ -55,6 +55,12 @@ cargo_build_script(
         "//bazel/config:macos_opt": [
             "default",
         ],
+        "//bazel/config:macos_release": [
+            "default",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "default",
+        ],
         "//bazel/config:ios": [
             "default",
         ],
@@ -97,6 +103,12 @@ cargo_build_script(
         "//bazel/config:macos_opt": [
             "@crates_bridge//:ffmpeg-sys-next-8.1.0",
         ],
+        "//bazel/config:macos_release": [
+            "@crates_bridge//:ffmpeg-sys-next-8.1.0",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "@crates_bridge//:ffmpeg-sys-next-8.1.0",
+        ],
         "//bazel/config:ios": [
             "@crates_bridge//:ffmpeg-sys-next-8.1.0",
         ],
@@ -123,6 +135,8 @@ cargo_build_script(
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
+        "//bazel/config:macos_release": {},
+        "//bazel/config:macos_baeium_release": {},
         "//bazel/config:ios": {},
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
@@ -137,6 +151,8 @@ cargo_build_script(
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -171,6 +187,8 @@ rust_library(
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -205,6 +223,12 @@ rust_library(
             "default",
         ],
         "//bazel/config:macos_opt": [
+            "default",
+        ],
+        "//bazel/config:macos_release": [
+            "default",
+        ],
+        "//bazel/config:macos_baeium_release": [
             "default",
         ],
         "//bazel/config:ios": [
@@ -286,6 +310,34 @@ rust_library(
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos_opt": [
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:ffmpeg-next-8.1.0",
+            "@crates_bridge//:ffmpeg-sys-next-8.1.0",
+            "@crates_bridge//:futures-util-0.3.34",
+            "@crates_bridge//:lofty-0.25.4",
+            "@crates_bridge//:rtrb-0.3.5",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:macos_release": [
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:ffmpeg-next-8.1.0",
+            "@crates_bridge//:ffmpeg-sys-next-8.1.0",
+            "@crates_bridge//:futures-util-0.3.34",
+            "@crates_bridge//:lofty-0.25.4",
+            "@crates_bridge//:rtrb-0.3.5",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:macos_baeium_release": [
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates_bridge//:bytes-1.12.1",
