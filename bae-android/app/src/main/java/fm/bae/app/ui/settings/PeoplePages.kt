@@ -108,6 +108,8 @@ internal fun PeopleHome(
     // Derived, so that an answer that changes only the others runs the You card no more than it runs it.
     val me = remember(people) { derivedStateOf { people().own } }
     val others = remember(people) { derivedStateOf { people().others } }
+    // Only whether there is a change runs the page; each change's state runs its row.
+    val hasChanges by rememberAnyChange(adminChanges)
     LazyColumn(
         modifier = Modifier.fillMaxSize().countsLayout("PeopleHome"),
         // A section heading first on the page counts on a gap above it, so the page starts 8dp, not 16, from the bar.
@@ -120,9 +122,8 @@ internal fun PeopleHome(
             ),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
-        val changes = adminChanges()
-        if (changes?.any == true) {
-            item { AdminChangesList(changes = { changes }, onDismiss = callbacks.onDismissChange) }
+        if (hasChanges) {
+            item { AdminChangesList(changes = adminChanges, onDismiss = callbacks.onDismissChange) }
         }
         item { AndroidSection(text = stringResource(R.string.members_you)) }
         item { YouCard(you = you, me = { me.value }, onOpenDevices = { onOpen(PeoplePage.Devices) }) }

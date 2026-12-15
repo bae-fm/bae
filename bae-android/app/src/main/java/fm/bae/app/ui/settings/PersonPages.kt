@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -106,14 +107,15 @@ internal fun PersonPage(
     val devices = remember(member) { derivedStateOf { member().activeDevices } }
     val former =
         remember(member) { derivedStateOf { member().let { FormerDevicesShown(it.formerDevices, it.formerDeviceCount) } } }
+    // Only whether there is a change runs the page; each change's state runs its row.
+    val hasChanges by rememberAnyChange(adminChanges)
     LazyColumn(
         modifier = Modifier.fillMaxSize().countsLayout("PersonPage"),
         contentPadding = PaddingValues(ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
-        val changes = adminChanges()
-        if (changes?.any == true) {
-            item { AdminChangesList(changes = { changes }, onDismiss = callbacks.onDismissChange) }
+        if (hasChanges) {
+            item { AdminChangesList(changes = adminChanges, onDismiss = callbacks.onDismissChange) }
         }
         item { RoleCard(member = member, name = name, callbacks = callbacks) }
         (member().access as? BridgeMemberAccess.S3AccessKey)?.let { key ->

@@ -17,8 +17,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -145,6 +145,8 @@ fun AndroidSettingsLibrary(
     modifier: Modifier = Modifier,
     aboveRows: @Composable ColumnScope.() -> Unit = {},
 ) {
+    // Read where the list shows, so that a change's coming runs the page's column and not the page.
+    val hasChanges by rememberAnyChange(adminChanges)
     AndroidScreen(
         title = stringResource(R.string.settings_library),
         onBack = onBack,
@@ -161,7 +163,7 @@ fun AndroidSettingsLibrary(
                 if (hasStorage) PeopleRow(peopleAndDevices = peopleAndDevices, onOpen = onOpenPeople)
             }
             RatingSystemsCard(ratingSystems, onChange = onChangeRatingSystem)
-            AdminChangesList(changes = adminChanges, onDismiss = onDismissChange)
+            if (hasChanges) AdminChangesList(changes = adminChanges, onDismiss = onDismissChange)
         }
     }
 }

@@ -8,19 +8,15 @@ package fm.bae.app.ui.work
 internal object MemberChangesBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
-            WorkBudgets.Exception("AdminChangeRow", Interaction.APPROVE_JOIN_REQUEST, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_STATE),
-            WorkBudgets.Exception("AdminChangesList", Interaction.APPROVE_JOIN_REQUEST, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_STATE),
+            WorkBudgets.Exception("AdminChangeRow", Interaction.APPROVE_JOIN_REQUEST, Work.COMPOSITIONS, 2, ROW_SHOWS_EACH_STATE),
             WorkBudgets.Exception("AndroidMenu", Interaction.ASK_TO_REMOVE_DEVICE, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-            WorkBudgets.Exception("AdminChangeRow", Interaction.CONFIRM_PERSON_REMOVAL, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
-            WorkBudgets.Exception("AdminChangesList", Interaction.CONFIRM_PERSON_REMOVAL, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
-            WorkBudgets.Exception("AdminChangeRow", Interaction.MAKE_ADMIN, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
-            WorkBudgets.Exception("AdminChangesList", Interaction.MAKE_ADMIN, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
+            WorkBudgets.Exception("AdminChangeRow", Interaction.CONFIRM_PERSON_REMOVAL, Work.COMPOSITIONS, 2, ROW_SHOWS_EACH_STATE),
+            WorkBudgets.Exception("AdminChangeRow", Interaction.MAKE_ADMIN, Work.COMPOSITIONS, 2, ROW_SHOWS_EACH_STATE),
             WorkBudgets.Exception("AndroidButton", Interaction.MAKE_ADMIN, Work.COMPOSITIONS, 3, ROLE_BUTTON_NEW_ACTION),
             WorkBudgets.Exception("AndroidRow", Interaction.MAKE_ADMIN, Work.COMPOSITIONS, 6, PERSON_PAGE_ROWS),
             WorkBudgets.Exception("RoleToggle", Interaction.MAKE_ADMIN, Work.COMPOSITIONS, 2, ROLE_TOGGLE_CHANGES),
             WorkBudgets.Exception("Subtitle", Interaction.MAKE_ADMIN, Work.COMPOSITIONS, 2, ROLE_LINE_CHANGES),
-            WorkBudgets.Exception("AdminChangeRow", Interaction.MAKE_MEMBER, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
-            WorkBudgets.Exception("AdminChangesList", Interaction.MAKE_MEMBER, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_STATE),
+            WorkBudgets.Exception("AdminChangeRow", Interaction.MAKE_MEMBER, Work.COMPOSITIONS, 2, ROW_SHOWS_EACH_STATE),
             WorkBudgets.Exception("AndroidButton", Interaction.MAKE_MEMBER, Work.COMPOSITIONS, 3, ROLE_BUTTON_NEW_ACTION),
             WorkBudgets.Exception("AndroidRow", Interaction.MAKE_MEMBER, Work.COMPOSITIONS, 6, PERSON_PAGE_ROWS),
             WorkBudgets.Exception("RoleToggle", Interaction.MAKE_MEMBER, Work.COMPOSITIONS, 2, ROLE_TOGGLE_CHANGES),

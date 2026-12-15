@@ -197,10 +197,6 @@ internal const val LIBRARY_PAGE_READS =
     "each row reads the value it shows, so the Sync row runs for each state of the rename's sync pass and the Name " +
         "row for the new name"
 
-/** Why the list of changes may run again on a page that passes it the changes' value. */
-internal const val PAGE_PASSES_CHANGES_VALUE =
-    "the People and devices page reads the changes and passes their value on, so the list runs for each state of a change"
-
 /** Why a row of a change may run again. */
 internal const val ROW_SHOWS_EACH_STATE = "the row shows the change waiting and then done, refused or stopped"
 

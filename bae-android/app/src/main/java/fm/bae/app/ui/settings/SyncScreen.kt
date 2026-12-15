@@ -357,7 +357,8 @@ private fun SyncDialogs(
     val keyDialogOpen by remember(runner) { derivedStateOf { runner.keyReplacement.sheet != null } }
     if (keyDialogOpen) {
         S3KeyDialog(
-            sheet = { runner.keyReplacement.sheet ?: S3KeyReplacement.Sheet.Fields(null) },
+            // The dialog shows only while the sheet is open.
+            sheet = { checkNotNull(runner.keyReplacement.sheet) },
             onSave = runner.keyReplacement::save,
             onCancel = runner.keyReplacement::cancel,
         )

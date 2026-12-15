@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,40 +31,46 @@ import uniffi.bae_bridge_settings.BridgeMemberRole
  * The admin changes this phone asked for that show in one place: renaming the library, changing a role, removing a
  * person or a device. Each shows waiting until sync publishes it, then done, refused with why, or stopped with why
  * this phone stopped syncing for good before it was made, until the person dismisses it. Nothing shows while there is
- * none.
+ * none: the page shows the list only while [rememberAnyChange] says there is one.
  */
 @Composable
 internal fun AdminChangesList(
     changes: () -> BridgeAdminChanges?,
     onDismiss: (BridgeAdminChange) -> Unit,
 ) {
-    // The list runs when a change comes or goes, not when one of them changes its state: each row reads its own.
-    val operations by remember(changes) { derivedStateOf { changes()?.changes?.map { it.operation }.orEmpty() } }
-    if (operations.isEmpty()) return
     Column(
         modifier = Modifier.fillMaxWidth().countsLayout("AdminChangesList"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         AndroidSection(text = stringResource(R.string.admin_changes_title))
-        AndroidCard {
-            operations.forEach { operation ->
-                key(operation) {
-                    AdminChangeRow(
-                        readChange = { changes()?.changes?.firstOrNull { it.operation == operation } },
-                        onDismiss = onDismiss,
-                    )
-                }
-            }
-        }
+        AndroidCard { AdminChangeRows(changes = changes, onDismiss = onDismiss) }
+    }
+}
+
+/**
+ * Whether core says there is a change to show. A page reads it where it decides to show [AdminChangesList], so the
+ * list itself reads no state and runs once.
+ */
+@Composable
+internal fun rememberAnyChange(changes: () -> BridgeAdminChanges?): State<Boolean> =
+    remember(changes) { derivedStateOf { changes()?.any == true } }
+
+/** A row for each change as core hands it over, so a change's new state runs its row and not the list. */
+@Composable
+private fun AdminChangeRows(
+    changes: () -> BridgeAdminChanges?,
+    onDismiss: (BridgeAdminChange) -> Unit,
+) {
+    changes()?.changes?.forEach { change ->
+        key(change.operation) { AdminChangeRow(change = change, onDismiss = onDismiss) }
     }
 }
 
 @Composable
 private fun AdminChangeRow(
-    readChange: () -> BridgeAdminChange?,
+    change: BridgeAdminChange,
     onDismiss: (BridgeAdminChange) -> Unit,
 ) {
-    val change = readChange() ?: return
     AndroidRow(
         title = change.change.description(),
         subtitle = change.state.whyRes()?.let { stringResource(it) },
