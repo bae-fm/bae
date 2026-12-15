@@ -103,13 +103,13 @@ class LibraryGridInteractionTest : InteractionOnFake() {
             Interaction.PULL_TO_RETRY_SYNC,
             action = {
                 compose.list().performTouchInput { swipeDown() }
-                handle.sync().syncStatus.deliver(
+                handle.syncStatus.deliver(
                     BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCING, "core.sync.syncing", BridgeSyncTone.NEUTRAL),
                 )
                 compose.waitForIdle()
                 compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodes(retrying).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText(syncLine()).assertIsDisplayed()
-                handle.sync().syncStatus.deliver(
+                handle.syncStatus.deliver(
                     BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS),
                 )
                 answers.handOnHeld("retryNow")
@@ -117,7 +117,7 @@ class LibraryGridInteractionTest : InteractionOnFake() {
             shows = {
                 compose.onNode(retrying).assertDoesNotExist()
                 compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-                assertEquals(1, handle.sync().retriedNow)
+                assertEquals(1, handle.retriedNow)
             },
         )
     }
