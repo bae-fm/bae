@@ -80,14 +80,14 @@ class PersonSectionShown(
 /**
  * A person's page below its bar: the header, the bio, each section under its pinned heading, then the links as
  * rows. [state] is the list's scroll, which the bar reads to show the person's small picture and name. The page
- * takes its bio as a state that only the bio's own composable reads, so that the text's answer runs that composable
- * and no other.
+ * takes its bio and links as states that only the bio's own composable and this page read, so that the text's answer
+ * runs those and not the screen above.
  */
 @Composable
 fun PersonPageContent(
     head: BridgePersonHead,
     bio: State<BridgePersonBio?>,
-    links: List<BridgeWebLink>?,
+    links: State<List<BridgeWebLink>?>,
     sections: List<PersonSectionShown>,
     state: LazyListState,
     opens: PersonOpens,
@@ -95,6 +95,8 @@ fun PersonPageContent(
     onOpenLink: (BridgeWebLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Read here, in the page's own body, so that the links' answer runs the page and not the screen above it.
+    val shownLinks = links.value
     LazyColumn(state = state, modifier = modifier.fillMaxSize().countsLayout("PersonPageContent")) {
         // The page's header, which the bar's title follows as it scrolls away: the head and the bio.
         item(key = "head") {
@@ -135,7 +137,7 @@ fun PersonPageContent(
                 section.rowAt(index)?.let { PersonRowContent(it, opens) }
             }
         }
-        links?.let { links ->
+        shownLinks?.let { links ->
             item(key = "links-heading") { AndroidSearchSection(stringResource(R.string.person_links)) }
             items(links, key = { it.url }) { link -> PersonLinkRow(link, onClick = { onOpenLink(link) }) }
         }

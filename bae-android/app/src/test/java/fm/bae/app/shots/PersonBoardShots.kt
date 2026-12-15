@@ -86,7 +86,7 @@ class PersonBoardShots : BaeBoardShot() {
                 PersonPageContent(
                     head = person.head,
                     bio = rememberUpdatedState(person.text.bio),
-                    links = person.text.links,
+                    links = rememberUpdatedState(person.text.links),
                     sections = person.sections,
                     state = state,
                     opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),
