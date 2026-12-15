@@ -72,7 +72,7 @@ class CoreWaits(
         changes.coreIdle &&
             calls.count == 0 &&
             lifecycle.running.isEmpty() &&
-            reads.unansweredCalls == 0 &&
+            reads.unansweredCallWaits.isEmpty() &&
             reads.releaseAnswer()
 
     override fun toString(): String {

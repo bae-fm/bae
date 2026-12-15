@@ -272,11 +272,11 @@ class ScreenSubscriptionTest {
             val written = CompletableDeferred<Unit>()
             val save = async { reads.whileAnswering { written.await() } }
             runCurrent()
-            assertEquals(1, reads.unansweredCalls)
+            assertEquals(1, reads.unansweredCallWaits.size)
 
             written.complete(Unit)
             runCurrent()
-            assertEquals("its answer waits for its turn", 0, reads.unansweredCalls)
+            assertEquals("its answer waits for its turn", 0, reads.unansweredCallWaits.size)
 
             assertTrue(reads.releaseAnswer())
             save.await()

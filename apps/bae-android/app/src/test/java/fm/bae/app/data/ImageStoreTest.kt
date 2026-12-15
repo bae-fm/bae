@@ -106,12 +106,13 @@ class ImageStoreTest {
                     override suspend fun fetchLibraryImageBytes(
                         image: BridgeImageRef,
                         pixels: UInt?,
-                    ): ByteArray = TestImages.png(128)
+                    ): ByteArray = byteArrayOf(1)
                 }
             val store =
                 ImageStore(
                     fetchLibraryImageBytes = OwingHandle(handle, line)::fetchLibraryImageBytes,
                     dispatcher = Dispatchers.Unconfined,
+                    decode = { _, _ -> Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) },
                     reads = waits.reads,
                 )
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
@@ -126,7 +127,7 @@ class ImageStoreTest {
                 saved.complete(Unit)
                 save.await()
 
-                assertEquals("two requests wait for the image", 2, waits.reads.unansweredCalls)
+                assertEquals("two requests wait for the image", 2, waits.reads.unansweredCallWaits.size)
                 assertFalse(idle.isIdleNow)
                 assertFalse("the fake handed on the shared fetch", line.isOwing)
                 assertSame(first.await().orFail("the first request"), second.await())

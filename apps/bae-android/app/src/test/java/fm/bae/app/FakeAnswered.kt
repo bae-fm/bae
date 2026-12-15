@@ -21,7 +21,7 @@ internal class FakeAnswered(
 ) : IdlingResource {
     override val isIdleNow: Boolean
         get() {
-            if (line.hasAnswerOnItsWay || waits.reads.hasUnansweredCallsExcept(line.owedAnsweringCalls)) return false
+            if (line.hasAnswerOnItsWay || !line.owedAnsweringCalls.containsAll(waits.reads.unansweredCallWaits)) return false
             if (line.isOwing) {
                 line.handOn()
                 WorkCounter.running?.handedOnValue()
@@ -31,6 +31,6 @@ internal class FakeAnswered(
         }
 
     override fun getDiagnosticMessageIfBusy(): String =
-        "the app waits for the fake core: $line, one-shot calls: ${waits.reads.unansweredCalls}, " +
+        "the app waits for the fake core: $line, one-shot calls: ${waits.reads.unansweredCallWaits.size}, " +
             "opens and closes: ${waits.lifecycle.running}"
 }

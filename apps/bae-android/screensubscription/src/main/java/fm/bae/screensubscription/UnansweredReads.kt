@@ -43,20 +43,15 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
     /** How many reads wait for their answer now. */
     val count: Int @Synchronized get() = waiting.size
 
-    /** How many calls ([whileAnswering]) have yet to answer: their answer has neither arrived nor been handed on. */
-    val unansweredCalls: Int
-        @Synchronized get() = waiting.count { it.unansweredCall() != null }
-
-    /** Whether a caller still waits for work other than the calls the fake core owes answers to. */
-    @Synchronized
-    fun hasUnansweredCallsExcept(owed: Set<AnsweringCall>): Boolean =
-        waiting.any { wait -> wait.unansweredCall()?.let { it !in owed } == true }
-
-    private fun ReadAnswerWait.unansweredCall(): AnsweringCall? =
-        answeringCall?.takeUnless {
-            held?.containsKey(this) ==
-                true
-        }
+    /** The calls whose answers have yet to arrive, with one entry per waiting caller. */
+    val unansweredCallWaits: List<AnsweringCall>
+        @Synchronized get() =
+            waiting.mapNotNull { wait ->
+                wait.answeringCall?.takeUnless {
+                    held?.containsKey(wait) ==
+                        true
+                }
+            }
 
     /** One call, which can answer several callers when they share its work. */
     fun newCall(): AnsweringCall = AnsweringCall(this)
