@@ -2,9 +2,10 @@
 """The macOS chrome-string gate: compiled code ⇄ Localizable.xcstrings.
 
 The Swift compiler writes each file's localizable strings to a .stringsdata
-file during compilation (SWIFT_EMIT_LOC_STRINGS, set in project.yml). This
-script unions that ground truth for the app target and holds it against the
-macOS app's Localizable.xcstrings:
+file during compilation (the `swift.emit_localized_strings` feature of the
+app's modules, bazel/macos/swift.bzl). This script unions that ground truth for
+the app's modules and BaeKit's, and holds it against the macOS app's
+Localizable.xcstrings:
 
   1. every extracted key has a catalog entry;
   2. every catalog entry is extracted from compiled code (no orphans), unless
@@ -29,62 +30,31 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-# The app target and the BaeKit package target. BaeKit's Text/String(localized:)
-# calls resolve against the main bundle at runtime, so its strings are app-
-# catalog obligations like the app's own. Other packages (Sparkle, Sentry) keep
-# their own tables and stay out of the union.
-STRINGSDATA_TARGETS = ("bae", "BaeKit")
-
-CATALOG = REPO / "bae-macos/bae/bae/Localizable.xcstrings"
-DERIVED_DATA = Path(
-    subprocess.run(
-        [REPO / "scripts" / "xcode-trees.sh", "macos-unsigned"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-)
+CATALOG = Path("bae-macos/bae/bae/Localizable.xcstrings")
 
 
-def extracted_keys(derived_data: Path) -> set[str]:
-    root = derived_data / "Build/Intermediates.noindex"
-    files: list[Path] = []
-    for target in STRINGSDATA_TARGETS:
-        files += sorted(
-            (root / f"{target}.build").glob(
-                f"*/{target}.build/Objects-normal/*/*.stringsdata"
-            )
-        )
+def extracted_keys(folders: list[Path]) -> set[str]:
+    """The keys of the strings that the compile of each module found, from the
+    .stringsdata files under `folders`, the compiles' output."""
+    files = sorted(
+        file
+        for folder in folders
+        for file in folder.rglob("*.stringsdata")
+        if file.is_file()
+    )
     if not files:
-        sys.exit(
-            f"no .stringsdata under {root} — build the bae scheme with "
-            "SWIFT_EMIT_LOC_STRINGS=YES first"
-        )
-    # Old build-config and architecture directories keep stale .stringsdata
-    # forever; per source file, only the newest emission tells the truth, and
-    # a source file that no longer exists tells none.
-    newest: dict[str, tuple[float, dict]] = {}
-    for f in files:
-        data = json.loads(f.read_text())
-        source = data.get("source", "")
-        if not Path(source).exists():
-            continue
-        mtime = f.stat().st_mtime
-        if source not in newest or mtime > newest[source][0]:
-            newest[source] = (mtime, data)
+        sys.exit(f"no .stringsdata under {', '.join(map(str, folders))}")
     keys: set[str] = set()
-    for _, data in newest.values():
-        for entry in data.get("tables", {}).get("Localizable", []):
+    for file in files:
+        for entry in json.loads(file.read_text()).get("tables", {}).get("Localizable", []):
             keys.add(entry["key"])
     return keys
 
 
-def target_locales() -> set[str]:
+def target_locales(loc_gen: Path) -> set[str]:
     """The shipping locale set, straight from bae-loc's TARGET_LOCALES."""
     out = subprocess.run(
-        ["cargo", "run", "-q", "-p", "bae-loc", "--bin", "loc-gen", "--", "locales"],
-        cwd=REPO,
+        [loc_gen, "locales"],
         capture_output=True,
         text=True,
     )
@@ -127,10 +97,23 @@ def untranslated(entry: dict, locales: set[str]) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--derived-data",
+        "--stringsdata",
         type=Path,
-        default=None,
-        help="derived-data path of a completed bae-scheme build",
+        nargs="+",
+        required=True,
+        help="the folders of the .stringsdata files that the app's compile wrote",
+    )
+    parser.add_argument(
+        "--catalog",
+        type=Path,
+        default=CATALOG,
+        help="the app's string catalog",
+    )
+    parser.add_argument(
+        "--loc-gen",
+        type=Path,
+        required=True,
+        help="bae-loc's loc-gen program",
     )
     parser.add_argument(
         "--allow-unreferenced-catalog-keys",
@@ -142,9 +125,9 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    extracted = extracted_keys(args.derived_data or DERIVED_DATA)
-    catalog = json.loads(CATALOG.read_text())["strings"]
-    locales = target_locales()
+    extracted = extracted_keys(args.stringsdata)
+    catalog = json.loads(args.catalog.read_text())["strings"]
+    locales = target_locales(args.loc_gen)
 
     missing = sorted(extracted - catalog.keys())
     orphans = (

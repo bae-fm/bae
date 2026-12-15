@@ -831,6 +831,12 @@ mac_sh_test(
 )
 
 checker_py_test(
+    name = "localizable_strings_test",
+    data = ["check_localizable_strings.py"],
+    main = "tests/check-localizable-strings-test.py",
+)
+
+checker_py_test(
     name = "loc_words_test",
     data = ["loc-words.py"],
     main = "tests/loc-words-test.py",

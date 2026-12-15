@@ -514,5 +514,32 @@ mac_sh_test(
     tags = ["check"],
 )
 
+py_binary(
+    name = "localizable_strings_checker",
+    srcs = ["//scripts:check_localizable_strings.py"],
+    main = "//scripts:check_localizable_strings.py",
+)
+
+# The strings that the compile of the full edition's modules found, against the
+# catalog and the locales bae ships (scripts/check_localizable_strings.py).
+mac_sh_test(
+    name = "localizable_strings",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :localizable_strings_checker)",
+        "--stringsdata",
+        "$(rootpaths :localized_strings)",
+        "--loc-gen",
+        "$(rootpath //bae-loc:loc-gen)",
+    ],
+    data = [
+        "bae/Localizable.xcstrings",
+        ":localizable_strings_checker",
+        ":localized_strings",
+        "//bae-loc:loc-gen",
+    ],
+    tags = ["check"],
+)
+
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
