@@ -1,8 +1,3 @@
-#![expect(
-    unreachable_pub,
-    reason = "`pulled_read!` makes each item public, as a screen's read is, and this test alone uses its object"
-)]
-
 use std::future::Future;
 use std::task::{Context, Waker};
 
@@ -10,13 +5,6 @@ use bae_diagnostics::Diagnostics;
 use bae_store::live_query::LiveValues;
 
 use crate::OperationRuntime;
-
-crate::pulled_read! {
-    /// The preferences' concurrent uploads, as a screen pulls them.
-    UploadsSubscription: LiveValues<u32> => u32,
-    converted by std::convert::identity,
-    built by uploads
-}
 
 fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap()
@@ -27,6 +15,18 @@ fn runtime() -> tokio::runtime::Runtime {
 /// that marked the read's query counts as core's work from then on.
 #[test]
 fn a_pull_has_begun_once_the_call_first_returns() {
+    #![expect(
+        unreachable_pub,
+        reason = "`pulled_read!` makes each item public, as a screen's read is, and this test alone uses its object"
+    )]
+
+    crate::pulled_read! {
+        /// The preferences' concurrent uploads, as a screen pulls them.
+        UploadsSubscription: LiveValues<u32> => u32,
+        converted by std::convert::identity,
+        built by uploads
+    }
+
     let driver = runtime();
     // Never driven, so nothing a pull hands it ever runs.
     let idle = runtime();
