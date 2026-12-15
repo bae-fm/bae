@@ -1,3 +1,5 @@
+import FakeCore
+
 /// Every failure a store told the person rather than stating it on a pane,
 /// for a test to read back.
 final class FailureRecorder: Sendable {

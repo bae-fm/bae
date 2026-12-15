@@ -1,0 +1,93 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+    import Foundation
+
+    /// An `AppHandle` with no core object behind it, which answers the reads
+    /// and calls the apps' `AppService` makes from the state its test gives and
+    /// the line of answers it owes (`line`). A call no area fakes stops with the
+    /// handle-less precondition that names it.
+    public final class FakeAppHandle: AppHandle, @unchecked Sendable {
+        /// The answers this core owes, which the test hands on one at a time.
+        public let line: OwedAnswers
+        public let fakeSettings: FakeSettings
+        public let fakeSync: FakeSync
+        public let fakePlayback: FakePlayback
+        private let albumRows: [BridgeAlbumAppearance]?
+
+        /// A core whose library list answers `albumRows`, as core sends them,
+        /// when the test gives them.
+        public init(
+            line: OwedAnswers = OwedAnswers(),
+            albumRows: [BridgeAlbumAppearance]? = nil
+        ) {
+            self.line = line
+            self.albumRows = albumRows
+            fakeSettings = FakeSettings(line: line)
+            fakeSync = FakeSync(line: line)
+            fakePlayback = FakePlayback(line: line)
+            super.init(noHandle: AppHandle.NoHandle())
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake core is made by init(line:)")
+        }
+
+        public override func settings() -> BridgeSettings { fakeSettings }
+
+        public override func sync() -> BridgeSync { fakeSync }
+
+        public override func playback() -> BridgePlayback { fakePlayback }
+
+        public override func albums() -> BridgeAlbums {
+            guard let albumRows else {
+                preconditionFailure(
+                    "a fake core reached the albums area, which its test gave no album rows"
+                )
+            }
+            return FakeAlbums(rows: albumRows)
+        }
+
+        #if os(macOS)
+            public override func `import`() -> BridgeImport {
+                UntouchedImport()
+            }
+        #endif
+
+        public override func transfers() -> BridgeTransfers {
+            FakeTransfers(line: line)
+        }
+
+        public override func feedActivityBars() -> FastValueStream {
+            NoopFastValueStream(line: line)
+        }
+
+        public func deliverSyncIndicator(_ indicator: BridgeSyncIndicator) {
+            fakeSync.syncIndicator.values.deliver(indicator)
+        }
+
+        public func deliverUploadingLine(_ line: BridgeUploadQueueActivity?) {
+            fakeSync.uploadingLine.values.deliver(line)
+        }
+
+        public func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
+            fakeSync.syncStatus.values.deliver(status)
+        }
+
+        public func failSyncStatusRead(_ error: BridgeError) {
+            fakeSync.syncStatus.values.fail(error)
+        }
+
+        public func deliverPlayback(_ value: BridgePlaybackValues) {
+            fakePlayback.playbackValues.deliver(value)
+        }
+
+        public func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
+            fakePlayback.timeline.deliver(timeline)
+        }
+
+        public func deliverMedia(_ value: BridgeMediaControlPlayback) {
+            fakePlayback.mediaControl.deliver(value)
+        }
+    }
+#endif

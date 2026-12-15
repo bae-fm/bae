@@ -1,0 +1,322 @@
+import BaeKit
+import FakeCore
+import Foundation
+import Testing
+
+@testable import ShotsHarness
+
+/// The line of answers a fake core owes: what waits in it, the order it hands
+/// answers on in, and which answers count as on their way.
+@MainActor
+@Suite("OwedAnswers")
+struct OwedAnswersTests {
+    private let line = OwedAnswers()
+
+    /// What each pull or call received, in the order they received it.
+    private let received = CallLog<String>()
+
+    /// Pulls `read` once, noting the value that arrives.
+    private func pull(_ read: PullQueue<String>) {
+        Task { [received] in
+            if let value = try? await read.next() { received.record(value) }
+        }
+    }
+
+    /// Calls `name` once on the line, noting its answer when it comes.
+    private func call(_ name: String, _ arguments: String = "") {
+        Task { [line, received] in
+            let answer = try await line.call(name, arguments) {
+                "\(name)(\(arguments))"
+            }
+            received.record(answer)
+        }
+    }
+
+    @Test("a read owes nothing until its test gives it a value")
+    func aReadOwesNothingWithoutAValue() async throws {
+        let read = PullQueue<String>(line: line)
+        pull(read)
+        try await Wait.until { line.readersWaiting == 1 }
+
+        #expect(line.owed == 0)
+        #expect(!line.handOnNext())
+
+        read.owe("first")
+        try await Wait.until { line.owed == 1 }
+    }
+
+    @Test("an owed value waits in the line until the test hands it on")
+    func anOwedValueWaitsForItsTurn() async throws {
+        let read = PullQueue<String>(line: line)
+        read.owe("first")
+        pull(read)
+        try await Wait.until { line.owed == 1 }
+        #expect(received.all.isEmpty)
+
+        #expect(line.handOnNext())
+        try await Wait.until { received.all == ["first"] }
+        #expect(line.owed == 0)
+    }
+
+    @Test("a value the reader has not asked for is not owed yet")
+    func aValueNobodyAsksForIsNotOwed() async throws {
+        let read = PullQueue<String>(line: line)
+        read.owe("first")
+
+        #expect(line.owed == 0)
+        #expect(!line.handOnNext())
+
+        pull(read)
+        try await Wait.until { line.owed == 1 }
+    }
+
+    @Test("a read's answer is on its way until its reader pulls again")
+    func aReadAnswerIsOnItsWayUntilThePullsAgain() async throws {
+        let read = PullQueue<String>(line: line)
+        read.owe("first")
+        pull(read)
+        try await Wait.until { line.owed == 1 }
+
+        #expect(line.handOnNext())
+        #expect(line.onTheirWay == 1)
+        #expect(!line.isSettled)
+        try await Wait.until { received.all == ["first"] }
+        #expect(line.onTheirWay == 1)
+
+        pull(read)
+        try await Wait.until { line.isSettled }
+        #expect(line.onTheirWay == 0)
+    }
+
+    @Test("a read's answer is on its way until its read ends")
+    func aReadAnswerIsOnItsWayUntilTheReadEnds() async throws {
+        let read = PullQueue<String>(line: line)
+        read.owe("first")
+        pull(read)
+        try await Wait.until { line.owed == 1 }
+        line.handOnNext()
+        try await Wait.until { received.all == ["first"] }
+        #expect(line.onTheirWay == 1)
+
+        read.cancel()
+
+        #expect(line.isSettled)
+    }
+
+    @Test("cancelling a read answers its waiting pull that it was cancelled")
+    func cancellingAnswersTheWaitingPull() async throws {
+        let read = PullQueue<String>(line: line)
+        let outcome = Task { () -> Bool in
+            do {
+                _ = try await read.next()
+                return false
+            }
+            catch BridgeError.Cancelled {
+                return true
+            }
+            catch {
+                return false
+            }
+        }
+        try await Wait.until { line.readersWaiting == 1 }
+
+        read.cancel()
+
+        #expect(await outcome.value)
+    }
+
+    @Test("a failed read hands its error on in its turn")
+    func aFailedReadHandsItsErrorOn() async throws {
+        let read = PullQueue<String>(line: line)
+        read.owe(failure: BridgeError.Cancelled)
+        let failed = Task { () -> Bool in
+            do {
+                _ = try await read.next()
+                return false
+            }
+            catch {
+                return true
+            }
+        }
+        try await Wait.until { line.owed == 1 }
+
+        line.handOnNext()
+
+        #expect(await failed.value)
+    }
+
+    @Test("delivering a value hands it on as soon as its reader waits")
+    func deliveringHandsOnAtOnce() async throws {
+        let read = PullQueue<String>(line: line)
+        read.deliver("first")
+        #expect(line.owed == 0)
+
+        pull(read)
+
+        try await Wait.until { received.all == ["first"] }
+    }
+
+    @Test("reads come in the order the app made them, before calls")
+    func readsComeInTheOrderTheyWereMade() async throws {
+        let made = PullQueue<String>(line: line, registered: false)
+        let early = PullQueue<String>(line: line)
+        let late = PullQueue<String>(line: line, registered: false)
+        late.made()
+        made.made()
+        for (read, name) in [
+            (made, "made last"), (early, "early"), (late, "late"),
+        ] {
+            read.owe(name)
+            pull(read)
+        }
+        call("addToQueue")
+        try await Wait.until { line.owed == 4 }
+
+        var order: [String] = []
+        for count in 1...4 {
+            #expect(line.handOnNext())
+            try await Wait.until { received.all.count == count }
+            order.append(received.all[count - 1])
+        }
+
+        #expect(order == ["early", "late", "made last", "addToQueue()"])
+    }
+
+    @Test("calls come by name and arguments, then by arrival")
+    func callsComeByNameAndArguments() async throws {
+        call("remove", "b")
+        try await Wait.until { line.calls.all.count == 1 }
+        call("play", "z")
+        try await Wait.until { line.calls.all.count == 2 }
+        call("remove", "a")
+        try await Wait.until { line.calls.all.count == 3 }
+        call("remove", "a")
+        try await Wait.until { line.owed == 4 }
+
+        for count in 1...4 {
+            #expect(line.handOnNext())
+            try await Wait.until { received.all.count == count }
+        }
+
+        #expect(
+            received.all == ["play(z)", "remove(a)", "remove(a)", "remove(b)"]
+        )
+        #expect(!line.handOnNext())
+    }
+
+    @Test("a call is logged with its arguments when it reaches the fake")
+    func aCallIsLogged() async throws {
+        call("rename", "Library")
+        try await Wait.until { line.calls.all.count == 1 }
+        line.record("setLocalTimeZone", "UTC")
+
+        #expect(
+            line.calls.all == [
+                RecordedCall("rename", "Library"),
+                RecordedCall("setLocalTimeZone", "UTC"),
+            ]
+        )
+        #expect(
+            line.calls.all.map(\.description) == [
+                "rename(Library)", "setLocalTimeZone(UTC)",
+            ]
+        )
+    }
+
+    @Test("a call's answer is on its way until the fake's method returns")
+    func aCallAnswerIsOnItsWayUntilItReturns() async throws {
+        let seen = CallLog<Int>()
+        Task { [line, received] in
+            let answer = try await line.call("rename") {
+                seen.record(line.onTheirWay)
+                return "renamed"
+            }
+            received.record(answer)
+        }
+        try await Wait.until { line.owed == 1 }
+
+        line.handOnNext()
+        try await Wait.until { received.all == ["renamed"] }
+
+        #expect(seen.all == [1])
+        try await Wait.until { line.isSettled }
+    }
+
+    @Test("a call answers the error its answer throws")
+    func aCallAnswersItsError() async throws {
+        let failed = Task { [line] () -> Bool in
+            do {
+                _ = try await line.call("rename") { () throws -> String in
+                    throw BridgeError.Cancelled
+                }
+                return false
+            }
+            catch {
+                return true
+            }
+        }
+        try await Wait.until { line.owed == 1 }
+
+        line.handOnNext()
+
+        #expect(await failed.value)
+        try await Wait.until { line.isSettled }
+    }
+
+    @Test("a held call is passed over until the test hands it on by itself")
+    func aHeldCallWaitsForItsOwnStep() async throws {
+        line.hold(call: "play")
+        call("play")
+        try await Wait.until { line.calls.all.count == 1 }
+        call("rename")
+        try await Wait.until { line.owed == 1 && line.calls.all.count == 2 }
+
+        #expect(line.handOnNext())
+        try await Wait.until { received.all == ["rename()"] }
+        #expect(!line.handOnNext())
+        #expect(line.owed == 0)
+
+        #expect(line.handOnHeld(call: "play"))
+        try await Wait.until { received.all == ["rename()", "play()"] }
+        #expect(!line.handOnHeld(call: "play"))
+    }
+
+    @Test("handing on everything owed hands on each answer in turn order")
+    func handingOnEverythingOwed() async throws {
+        call("b")
+        try await Wait.until { line.calls.all.count == 1 }
+        call("a")
+        try await Wait.until { line.owed == 2 }
+
+        #expect(line.handOnEverythingOwed() == 2)
+
+        try await Wait.until { received.all.count == 2 }
+        #expect(line.handOnEverythingOwed() == 0)
+    }
+
+    @Test("a read made off the main thread stops, naming itself")
+    func aReadMadeOffTheMainThreadStops() async throws {
+        let result = await #expect(
+            processExitsWith: .signal(SIGTRAP),
+            observing: [\.standardErrorContent]
+        ) {
+            let line = OwedAnswers()
+            await Task.detached {
+                _ = PullQueue<Int>(
+                    line: line,
+                    name: "AlbumsListViewSubscription"
+                )
+            }
+            .value
+        }
+        let exit = try #require(result)
+        let message = try #require(
+            String(bytes: exit.standardErrorContent, encoding: .utf8)
+        )
+        #expect(
+            message.contains(
+                "the fake core read AlbumsListViewSubscription was made off the main thread"
+            )
+        )
+    }
+}

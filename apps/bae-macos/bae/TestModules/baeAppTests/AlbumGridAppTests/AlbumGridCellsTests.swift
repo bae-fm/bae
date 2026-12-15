@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -17,7 +18,7 @@ struct AlbumGridCellsTests {
     @Test("each grouped card reads its title, other artists and year together")
     func groupedCardCredits() async throws {
         let library = Library(
-            handle: AlbumCreditsHandle(rows: groupedCreditRows),
+            handle: FakeAppHandle(albumRows: groupedCreditRows),
             holding: nil
         )
         let read = try library.albumList([], true).view(0, 1).values
@@ -429,64 +430,4 @@ extension AlbumGridCellsTests {
         #expect(old.flatMap { during.detailKey(at: $0) } == "a1")
         #expect(new.flatMap { during.detailKey(at: $0) } == "a7")
     }
-}
-
-/// Answers the real library list adapter with the album rows core sends.
-private final class AlbumCreditsHandle: AppHandle, @unchecked Sendable {
-    private let rows: [BridgeAlbumAppearance]
-
-    init(rows: [BridgeAlbumAppearance]) {
-        self.rows = rows
-        super.init(noHandle: AppHandle.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("The album credits fixture needs rows")
-    }
-
-    override func albums() -> BridgeAlbums { AlbumCreditsArea(rows: rows) }
-}
-
-private final class AlbumCreditsArea: BridgeAlbums, @unchecked Sendable {
-    private let rows: [BridgeAlbumAppearance]
-
-    init(rows: [BridgeAlbumAppearance]) {
-        self.rows = rows
-        super.init(noHandle: BridgeAlbums.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("The album credits fixture needs rows")
-    }
-
-    override func subscribeListView(
-        list: BridgeAlbumsList,
-        first: UInt64,
-        last: UInt64
-    ) -> AlbumsListViewSubscription {
-        AlbumCreditsSubscription(rows: rows)
-    }
-}
-
-private final class AlbumCreditsSubscription: AlbumsListViewSubscription,
-    @unchecked Sendable
-{
-    private let deliveries: FixedSubscription<BridgeAlbumsListView>
-
-    init(rows: [BridgeAlbumAppearance]) {
-        deliveries = FixedSubscription(
-            value: BridgeAlbumsListView(start: 0, rows: .albums(rows: rows))
-        )
-        super.init(noHandle: AlbumsListViewSubscription.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("The album credits fixture needs rows")
-    }
-
-    override func next() async throws -> BridgeAlbumsListView {
-        try await deliveries.next()
-    }
-
-    override func cancel() async throws { try await deliveries.cancel() }
 }

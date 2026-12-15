@@ -29,6 +29,11 @@ public final class LibraryBootstrap {
     private let host: BridgeHost
     private let deviceName: String
     private let bugReporter: any BridgeBugReporter
+    /// Makes the setup each attempt is handed and the opening of a restore
+    /// over this device's copy: the bridge's, made from `host`, unless a test
+    /// that has no real host gives its own.
+    private let makeSetup: () -> BridgeLibrarySetup
+    private let makeOpening: () -> BridgeLibraryOpening
     private var cancelAttempt: (() -> Void)?
     private var joinControl: BridgeJoinControl?
     /// Whether the join's waiting screen shows. A join control made while it
@@ -39,11 +44,15 @@ public final class LibraryBootstrap {
     public init(
         host: BridgeHost,
         deviceName: String,
-        bugReporter: any BridgeBugReporter
+        bugReporter: any BridgeBugReporter,
+        makeSetup: (() -> BridgeLibrarySetup)? = nil,
+        makeOpening: (() -> BridgeLibraryOpening)? = nil
     ) {
         self.host = host
         self.deviceName = deviceName
         self.bugReporter = bugReporter
+        self.makeSetup = makeSetup ?? { BridgeLibrarySetup(host: host) }
+        self.makeOpening = makeOpening ?? { BridgeLibraryOpening(host: host) }
     }
 
     public func restore(code: String, credentials: BridgeS3Credentials?)
@@ -86,7 +95,7 @@ public final class LibraryBootstrap {
         credentials: BridgeS3Credentials?
     ) async throws -> BridgeBootstrapResult {
         let progress = LibraryOpenProgress(
-            host: host,
+            opening: makeOpening(),
             bugReporter: bugReporter
         )
         openSteps = progress.steps
@@ -237,7 +246,7 @@ public final class LibraryBootstrap {
         running = true
         cancelAttempt = cancel
         let following = BootstrapFollowing(
-            setup: BridgeLibrarySetup(host: host),
+            setup: makeSetup(),
             bugReporter: bugReporter
         )
         self.following = following

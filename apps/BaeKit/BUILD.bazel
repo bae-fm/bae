@@ -130,5 +130,40 @@ parallel_swift_library(
     deps = ["//apps/BaeKit/Sources/BaeKitViews"],
 )
 
+# The fake core that both Apple apps' tests build their screens over: fake
+# subclasses of the bridge's generated handle, host, areas and subscriptions,
+# the line of answers the fake owes, and the log of the calls it receives. It
+# reads the debug-only recorders, so it has a debug build only.
+parallel_swift_library(
+    name = "FakeCore",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = [
+        "UITestSupport/FakeCore/CallLog.swift",
+        "UITestSupport/FakeCore/FakeAppHandle.swift",
+        "UITestSupport/FakeCore/FakeAreas.swift",
+        "UITestSupport/FakeCore/FakeBridgeHost.swift",
+        "UITestSupport/FakeCore/FakeStates.swift",
+        "UITestSupport/FakeCore/FakeSubscriptions.swift",
+        "UITestSupport/FakeCore/FixedSubscription.swift",
+        "UITestSupport/FakeCore/OwedAnswers.swift",
+        "UITestSupport/FakeCore/PullQueue.swift",
+    ],
+    copts = [
+        "-swift-version",
+        "6",
+    ] + SWIFT_DEBUG_COPTS,
+    module_name = "FakeCore",
+    visibility = [
+        "//apps/bae-ios/bae:__subpackages__",
+        "//apps/bae-macos/bae:__subpackages__",
+    ],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
+    ],
+)
+
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Testing
 
 @testable import MacServices
@@ -76,7 +77,7 @@ private let unopenable: [BridgeLibrary] = [
 @MainActor
 @Suite("LibraryRemovals closed libraries")
 struct LibraryRemovalsClosedLibraryTests {
-    private let host = TestHost.make()
+    private let host = FakeBridgeHost()
 
     private let bridge = ClosedLibraryBridge()
 
@@ -84,9 +85,9 @@ struct LibraryRemovalsClosedLibraryTests {
         let bridge = bridge
         let host = host
         return LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { libraryId, _ in await bridge.unsent(libraryId) },
             removeClosed: { libraryId, _, _ in await bridge.remove(libraryId) },
             removeUnopenable: { libraryId, _ in
@@ -176,9 +177,9 @@ struct LibraryRemovalsClosedLibraryTests {
     @Test("a removal that fails keeps what was confirmed, for Retry")
     func failedRemovalKeepsWhatWasConfirmed() async {
         let removals = LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 Issue.record("nothing is counted")
                 return false
@@ -220,9 +221,9 @@ struct LibraryRemovalsClosedLibraryTests {
     @Test("a removal that leaves files behind is not a failed removal")
     func leftoverFilesAreNotAFailure() async {
         let removals = LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 Issue.record("nothing is counted")
                 return false
@@ -263,9 +264,9 @@ struct LibraryRemovalsClosedLibraryTests {
     func uncountedRemovalWritesItsSteps() async {
         let watched = WatchedRemovals()
         let removals = LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 Issue.record("nothing is counted")
                 return false
@@ -299,9 +300,9 @@ struct LibraryRemovalsClosedLibraryTests {
     @Test("a count that fails asks again on Retry")
     func failedCountAsksAgain() async {
         let removals = LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 throw BridgeError.Diagnostic(category: .database, detail: "x")
             },
@@ -436,15 +437,15 @@ private actor UnfinishedRemovalBridge {
 @MainActor
 @Suite("LibraryRemovals unfinished removals")
 struct LibraryRemovalsUnfinishedTests {
-    private let host = TestHost.make()
+    private let host = FakeBridgeHost()
 
     @Test("a removal left unfinished shows at launch until a retry finishes it")
     func retryFinishesAnEarlierRemoval() async throws {
         let bridge = UnfinishedRemovalBridge(failures: 1)
         let removals = LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 false
             },
@@ -484,9 +485,9 @@ struct LibraryRemovalsUnfinishedTests {
     @Test("a removal that stopped before the delete shows without Retry")
     func stoppedBeforeTheDelete() async {
         let removals = LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 false
             },
@@ -515,9 +516,9 @@ struct LibraryRemovalsUnfinishedTests {
     @Test("nothing shows when no removal was left unfinished")
     func nothingLeft() async {
         let removals = LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 false
             },

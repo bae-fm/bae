@@ -1,0 +1,276 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+    import Foundation
+
+    /// A call the screen made on the fake core: its name and its arguments, as
+    /// text.
+    public struct RecordedCall: Equatable, Sendable, CustomStringConvertible {
+        public let name: String
+        public let arguments: String
+
+        public init(_ name: String, _ arguments: String = "") {
+            self.name = name
+            self.arguments = arguments
+        }
+
+        public var description: String {
+            arguments.isEmpty ? name : "\(name)(\(arguments))"
+        }
+    }
+
+    /// A read of the fake core that waits in the line for its turn.
+    protocol OwingRead: AnyObject {
+        var number: Int { get set }
+        /// Whether an answer is owed and its reader waits for it. Called under
+        /// the line's lock.
+        var isOwed: Bool { get }
+        /// Whether the reader waits for its next answer, whether or not one is
+        /// owed. Called under the line's lock.
+        var isWaiting: Bool { get }
+        /// Takes the owed answer and returns what hands it to the reader. Called
+        /// under the line's lock.
+        func takeOwed() -> () -> Void
+    }
+
+    /// The one line of answers a fake core owes, and the log of the calls its
+    /// screen makes.
+    ///
+    /// Every answer the fake owes waits here until the test hands it on, one at
+    /// a time: a read's value once its reader waits for one, and the answer of
+    /// each suspending call. The test hands on a turn, waits for the screen to
+    /// take it, and hands on the next. A blocking call answers at once and owes
+    /// nothing.
+    ///
+    /// Each turn goes to the owed answer that comes first. Reads come before
+    /// calls. Reads come in the order the app made them, which the line numbers
+    /// at the blocking call that makes each, and fails any made off the main
+    /// thread, since the numbers would then differ between runs. Calls come by
+    /// name and arguments, then by arrival.
+    ///
+    /// An answer counts as on its way from its hand-on until the app has taken
+    /// it: a read's when its reader pulls again or ends, a call's when the
+    /// fake's method returns.
+    public final class OwedAnswers: @unchecked Sendable {
+        /// Every call the screen made, in the order they reached the fake.
+        public let calls = CallLog<RecordedCall>()
+
+        private let lock = NSLock()
+        private var reads: [any OwingRead] = []
+        private var parked: [ParkedCall] = []
+        private var held: Set<String> = []
+        private var arrivals = 0
+        private var onTheirWayNow = 0
+        private var owedNow = 0
+        private var waitingNow = 0
+        /// What the line owes and has on its way, for a wait that reads them
+        /// under observation. Written after each change, outside the lock, so
+        /// that no observer runs under it.
+        private let counts = Recorded(
+            Counts(version: 0, owed: 0, onTheirWay: 0, waiting: 0)
+        )
+        private var version = 0
+
+        private struct Counts: Equatable, Sendable {
+            var version: Int
+            var owed: Int
+            var onTheirWay: Int
+            var waiting: Int
+        }
+
+        public init() {}
+
+        /// How many answers wait in the line, held calls apart.
+        public var owed: Int { counts.value.owed }
+
+        /// How many readers wait for a value, owed or not.
+        public var readersWaiting: Int { counts.value.waiting }
+
+        /// How many answers the line handed on and the app has not taken.
+        public var onTheirWay: Int { counts.value.onTheirWay }
+
+        /// Whether the fake owes nothing and every answer it handed on has been
+        /// taken.
+        public var isSettled: Bool { owed == 0 && onTheirWay == 0 }
+
+        /// Hands on the owed answer that comes first, and returns whether there
+        /// was one.
+        @discardableResult
+        public func handOnNext() -> Bool {
+            let handed: (() -> Void)? = locking {
+                if let read = reads.first(where: { $0.isOwed }) {
+                    onTheirWayNow += 1
+                    let resume = read.takeOwed()
+                    recount()
+                    return resume
+                }
+                let waiting = parked.enumerated()
+                    .filter {
+                        !held.contains($0.element.name)
+                    }
+                guard
+                    let next = waiting.min(by: { left, right in
+                        let (a, b) = (left.element, right.element)
+                        return (a.name, a.arguments, a.arrival)
+                            < (b.name, b.arguments, b.arrival)
+                    })
+                else { return nil }
+                onTheirWayNow += 1
+                let call = parked.remove(at: next.offset)
+                recount()
+                return { call.resume.resume() }
+            }
+            handed?()
+            return handed != nil
+        }
+
+        /// Hands on every answer that is owed now, in turn order, and returns
+        /// how many. For a test that counts no work and does not wait for the
+        /// screen between answers.
+        @discardableResult
+        public func handOnEverythingOwed() -> Int {
+            var count = 0
+            while handOnNext() { count += 1 }
+            return count
+        }
+
+        /// Holds the answers of calls named `name`: the line owes none of them
+        /// and `handOnNext` passes over them, until `handOnHeld` hands one on.
+        /// A test that shows the screen while a call runs, such as a busy row,
+        /// holds that call.
+        public func hold(call name: String) {
+            locking {
+                held.insert(name)
+                recount()
+            }
+        }
+
+        /// Hands on the answer of the first held call named `name` that arrived,
+        /// and returns whether there was one.
+        @discardableResult
+        public func handOnHeld(call name: String) -> Bool {
+            let handed: (() -> Void)? = locking {
+                guard
+                    let index = parked.firstIndex(where: {
+                        $0.name == name && held.contains(name)
+                    })
+                else { return nil }
+                onTheirWayNow += 1
+                let call = parked.remove(at: index)
+                recount()
+                return { call.resume.resume() }
+            }
+            handed?()
+            return handed != nil
+        }
+
+        /// How many calls named `name` wait for their answer, held ones
+        /// included.
+        public func waiting(call name: String) -> Int {
+            locking { parked.filter { $0.name == name }.count }
+        }
+
+        /// A suspending call reached the fake: records it, waits for its turn,
+        /// and returns `answer`, whose thrown error is the bridge error the
+        /// call answers. The call counts as on its way until this returns.
+        public func call<Value: Sendable>(
+            _ name: String,
+            _ arguments: String = "",
+            answer: @Sendable () throws -> Value
+        ) async throws -> Value {
+            await withCheckedContinuation { (continuation: Resume) in
+                locking {
+                    arrivals += 1
+                    parked.append(
+                        ParkedCall(
+                            name: name,
+                            arguments: arguments,
+                            arrival: arrivals,
+                            resume: continuation
+                        )
+                    )
+                    recount()
+                }
+                // The call is logged once it waits, so a test that waits on the
+                // log finds it parked.
+                calls.record(RecordedCall(name, arguments))
+            }
+            defer { locking { onTheirWayNow -= 1 } }
+            return try answer()
+        }
+
+        /// A blocking call reached the fake: records it. It owes nothing.
+        public func record(_ name: String, _ arguments: String = "") {
+            calls.record(RecordedCall(name, arguments))
+        }
+
+        typealias Resume = CheckedContinuation<Void, Never>
+
+        private struct ParkedCall {
+            let name: String
+            let arguments: String
+            let arrival: Int
+            let resume: Resume
+        }
+
+        // MARK: Reads
+
+        /// Numbers `slot` at the blocking call that makes its read, once. A
+        /// read made off the main thread fails, naming its name.
+        func register(_ slot: any OwingRead, named name: String) {
+            precondition(
+                Thread.isMainThread,
+                "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
+            )
+            locking {
+                guard !reads.contains(where: { $0 === slot }) else { return }
+                slot.number = reads.count
+                reads.append(slot)
+                recount()
+            }
+        }
+
+        /// Counts again what the line owes. Call under the lock after a change
+        /// of what waits.
+        func recount() {
+            let readsOwed = reads.filter { $0.isOwed }.count
+            let callsOwed = parked.filter { !held.contains($0.name) }.count
+            owedNow = readsOwed + callsOwed
+            waitingNow = reads.filter { $0.isWaiting }.count
+        }
+
+        /// Runs `body` under the line's lock, then publishes the counts.
+        private func locking<Result>(_ body: () throws -> Result) rethrows
+            -> Result
+        {
+            let result = try lock.withLock(body)
+            let now = lock.withLock {
+                version += 1
+                return Counts(
+                    version: version,
+                    owed: owedNow,
+                    onTheirWay: onTheirWayNow,
+                    waiting: waitingNow
+                )
+            }
+            // A later change may publish first; the newest version wins.
+            counts.change { if now.version > $0.version { $0 = now } }
+            return result
+        }
+
+        func locked<Result>(_ body: () throws -> Result) rethrows -> Result {
+            try locking(body)
+        }
+
+        /// A read's answer was handed on outside `handOnNext`. Call under the
+        /// lock.
+        func handedOn() {
+            onTheirWayNow += 1
+        }
+
+        /// A reader took the answer last handed on to it.
+        func answerTaken() {
+            onTheirWayNow -= 1
+        }
+    }
+#endif

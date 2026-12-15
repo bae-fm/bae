@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Foundation
 import Testing
 
@@ -8,7 +9,7 @@ import Testing
 @MainActor
 @Suite("CreateLibraryForm")
 struct CreateLibraryFormTests {
-    private let host = TestHost.make()
+    private let host = FakeBridgeHost()
 
     /// A form whose create reports the creator's name it was given, then
     /// ends as cancelled.
@@ -33,7 +34,7 @@ struct CreateLibraryFormTests {
                 preconditionFailure("a create starts no restore")
             },
             makeSetupSteps: {
-                LibrarySetupSteps(testHost: host)
+                host.setupSteps()
             }
         )
         .createForm(onLibraryReady: { _ in })

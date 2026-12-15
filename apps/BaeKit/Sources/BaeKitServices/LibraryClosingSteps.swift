@@ -13,8 +13,22 @@ public final class LibraryClosingSteps: Sendable {
     /// step and nothing feeds it.
     private let feed: LatestFeed?
 
-    public init(host: BridgeHost, bugReporter: any BridgeBugReporter) {
-        closing = BridgeLibraryClosing(host: host)
+    public convenience init(
+        host: BridgeHost,
+        bugReporter: any BridgeBugReporter
+    ) {
+        self.init(
+            closing: BridgeLibraryClosing(host: host),
+            bugReporter: bugReporter
+        )
+    }
+
+    /// The steps of `closing`, which a test that has no host makes itself.
+    public init(
+        closing: BridgeLibraryClosing,
+        bugReporter: any BridgeBugReporter
+    ) {
+        self.closing = closing
         let stream = LatestStream<BridgeClosingProgress>.closingSteps()
         feed = stream.feed(from: closing, bugReporter: bugReporter)
         steps = stream.only

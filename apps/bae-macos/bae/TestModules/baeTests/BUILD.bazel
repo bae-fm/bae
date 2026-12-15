@@ -11,6 +11,7 @@ bae_swift_test_library(
     ],
     module_name = "baeTests",
     deps = [
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/bae-macos/bae:ShotsHarness",

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Foundation
 import Testing
 
@@ -11,13 +12,8 @@ import Testing
 /// whose finishing of a restore onto this device reports the restore it was
 /// given, each then ending as cancelled, or a restore from a code with
 /// `restoreAnswer` when a test sets one; no other call is made by these
-/// tests. Each test's is the one core host of the test process, which the
-/// attempt's setup is made on: an attempt's reads end after the test does, as
-/// a screen's end after it goes, so the host they end on lives for the
-/// process, as the app's does.
-private final class RestoreRecordingHost: BridgeHost, @unchecked Sendable {
-    private static let core = TestHost.make()
-
+/// tests. The attempt's setups and openings are the fake host's.
+private final class RestoreRecordingHost: FakeBridgeHost, @unchecked Sendable {
     let restoredCodes: AsyncStream<String>
     private let record: AsyncStream<String>.Continuation
     let joinedCodes: AsyncStream<JoinCall>
@@ -50,7 +46,7 @@ private final class RestoreRecordingHost: BridgeHost, @unchecked Sendable {
         (resumedRestores, recordResume) = AsyncStream.makeStream(
             of: ObjectIdentifier.self
         )
-        super.init(unsafeFromHandle: Self.core.uniffiCloneHandle())
+        super.init()
     }
 
     required init(unsafeFromHandle handle: UInt64) {
@@ -198,8 +194,7 @@ struct BootstrapCodeFormTests {
             entry: entry,
             decodeCode: { _ in info },
             makeBootstrap: {
-                LibraryBootstrap(
-                    host: host,
+                host.bootstrap(
                     deviceName: "Test Mac",
                     bugReporter: RecordingBugReporter()
                 )
@@ -351,8 +346,7 @@ struct BootstrapCodeFormTests {
             entry: .restoreOver(libraryId: "library-1"),
             decodeCode: { _ in throw CocoaError(.fileReadCorruptFile) },
             makeBootstrap: {
-                LibraryBootstrap(
-                    host: host,
+                host.bootstrap(
                     deviceName: "Test Mac",
                     bugReporter: RecordingBugReporter()
                 )

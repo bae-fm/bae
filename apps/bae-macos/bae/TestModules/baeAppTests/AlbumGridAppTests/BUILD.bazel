@@ -14,6 +14,7 @@ bae_swift_test_library(
     ],
     module_name = "AlbumGridAppTests",
     deps = [
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/bae-macos/bae:ShotsHarness",

@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import Combine
+import FakeCore
 import SwiftUI
 import Testing
 

@@ -1,0 +1,83 @@
+import BaeKit
+import FakeCore
+import Foundation
+import Testing
+
+@testable import ShotsHarness
+@testable import baeTestSupport
+
+/// The fake core handle: its reads owe the state its test gives, in the
+/// order the app made the reads.
+@MainActor
+@Suite("FakeAppHandle")
+struct FakeAppHandleTests {
+    private func snapshot() -> BridgeSyncStatusSnapshot {
+        .fakeSynced()
+    }
+
+    @Test("a read owes nothing until the app makes it")
+    func aReadNobodyMadeOwesNothing() {
+        let handle = FakeAppHandle()
+
+        handle.fakeSync.syncStatus.values.owe(snapshot())
+
+        #expect(handle.line.owed == 0)
+    }
+
+    @Test("reads come in the order the app made them, not the order the fake built them")
+    func readsComeInTheOrderTheAppMadeThem() async throws {
+        let handle = FakeAppHandle()
+        let indicator = BridgeSyncIndicator(moving: true, held: false, failure: nil)
+        handle.fakeSync.syncStatus.values.owe(snapshot())
+        handle.fakeSync.syncIndicator.values.owe(indicator)
+
+        // The app reads the indicator first, then the status.
+        let first = handle.fakeSync.subscribeSyncIndicator()
+        let second = handle.fakeSync.subscribeSyncStatus()
+        let arrived = CallLog<String>()
+        Task { _ = try await first.next(); arrived.record("indicator") }
+        Task { _ = try await second.next(); arrived.record("status") }
+        try await Wait.until { handle.line.owed == 2 }
+
+        for count in 1...2 {
+            #expect(handle.line.handOnNext())
+            try await Wait.until { arrived.all.count == count }
+        }
+
+        #expect(arrived.all == ["indicator", "status"])
+    }
+
+    @Test("a suspending call waits for its turn and answers what the fake says")
+    func aSuspendingCallWaitsForItsTurn() async throws {
+        let handle = FakeAppHandle()
+        let added = Task {
+            try await handle.playback().addToQueue(trackIds: ["a", "missing"])
+        }
+        try await Wait.until { handle.line.owed == 1 }
+
+        handle.line.handOnNext()
+
+        #expect(try await added.value == 1)
+        #expect(
+            handle.line.calls.all == [
+                RecordedCall("addToQueue", "[\"a\", \"missing\"]")
+            ]
+        )
+    }
+
+    @Test("the albums area answers the rows its test gives")
+    func theAlbumsAreaAnswersItsRows() async throws {
+        let handle = FakeAppHandle(albumRows: [])
+
+        let read = handle.albums()
+            .subscribeListView(
+                list: .albumGrid(sort: [], groupByArtist: false),
+                first: 0,
+                last: 0
+            )
+        let view = try await read.next()
+        try await read.cancel()
+
+        #expect(view.start == 0)
+    }
+}

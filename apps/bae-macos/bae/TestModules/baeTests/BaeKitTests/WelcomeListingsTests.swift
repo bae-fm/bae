@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Testing
 
 @testable import baeTestSupport
@@ -31,7 +32,7 @@ private enum WelcomeTestError: Error {
 @MainActor
 @Suite("WelcomeListings")
 struct WelcomeListingsTests {
-    private let host = TestHost.make()
+    private let host = FakeBridgeHost()
 
     private let bridge = WelcomeBridge()
 
@@ -62,9 +63,9 @@ struct WelcomeListingsTests {
         let bridge = bridge
         let host = host
         return LibraryRemovals(
-            makeOpenProgress: { LibraryOpenProgress(testHost: host) },
-            makeRemovalSteps: { LibraryClosingSteps(testHost: host) },
-            makeFinishingSteps: { LibrarySetupSteps(testHost: host) },
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in throw WelcomeTestError.notUsed },
             removeClosed: { libraryId, _, _ in await bridge.remove(libraryId) },
             removeUnopenable: { _, _ in throw WelcomeTestError.notUsed },

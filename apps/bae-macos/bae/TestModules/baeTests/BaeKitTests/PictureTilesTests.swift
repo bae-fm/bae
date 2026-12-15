@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import CoreGraphics
+import FakeCore
 import Foundation
 import Observation
 import Testing

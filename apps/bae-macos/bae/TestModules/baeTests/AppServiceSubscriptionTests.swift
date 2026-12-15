@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import Combine
+import FakeCore
 import MediaPlayer
 import Testing
 
@@ -75,11 +76,17 @@ struct QueueAdditionTests {
         // Two adds of the same number of tracks each show their own badge.
         queue.addToQueue(["a", "b", "c"])
         queue.insertInQueue(["a", "b", "c"], 1)
-        try await Wait.until { addedCounts.all == [3, 3] }
+        try await Wait.until {
+            handOnAnswers(of: handle)
+            return addedCounts.all == [3, 3]
+        }
 
         queue.addNext(["missing"])
         queue.addNext(["a"])
-        try await Wait.until { addedCounts.all == [3, 3, 1] }
+        try await Wait.until {
+            handOnAnswers(of: handle)
+            return addedCounts.all == [3, 3, 1]
+        }
     }
 }
 
@@ -548,6 +555,14 @@ private func playbackValues(
 
 // MARK: - Test doubles
 
+/// Hands on each call the fake core owes as the calls arrive: the wait that
+/// reads the log of calls runs again on each arrival.
+@MainActor
+private func handOnAnswers(of handle: FakeAppHandle) {
+    _ = handle.line.calls.all
+    handle.line.handOnEverythingOwed()
+}
+
 /// The instant the tests' Now Playing measures elapsed time against, which
 /// stands still, so an elapsed time reads what was written.
 private let fixedInstant = ContinuousClock.now
@@ -574,7 +589,7 @@ private func makeAppService(
         uiStore: uiStore,
         config: testBridgeConfig(),
         seed: emptySeed,
-        host: TestHost.make(),
+        host: FakeBridgeHost(),
         holding: nil
     )
 }
@@ -592,328 +607,4 @@ private var emptySeed: LibrarySessionSeed {
         saving: .test,
         recordedStorage: .test()
     )
-}
-
-/// The transfers area of `FakeAppHandle`, whose reads and feeds hand over
-/// nothing.
-private final class SilentTransfers: BridgeTransfers, @unchecked Sendable {
-    init() {
-        super.init(noHandle: BridgeTransfers.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        super.init(unsafeFromHandle: handle)
-    }
-
-    override func feedDownloadTransfers() -> TransfersFastValueStream {
-        NoopTransfersFastValueStream()
-    }
-
-    override func subscribeDownloadCounts() -> DownloadCountsSubscription {
-        SilentDownloadCounts()
-    }
-
-    override func feedOutboxTransfers() -> BridgeOutboxFeeds {
-        .streams(
-            releases: NoopTransfersFastValueStream(),
-            total: NoopTransfersFastValueStream()
-        )
-    }
-}
-
-/// The sync calls of a `FakeAppHandle`, answering the reads the macOS
-/// `AppService` opens.
-private final class FakeSync: BridgeSync, @unchecked Sendable {
-    let syncStatus = FakeSyncStatus()
-    let syncIndicator = FakeSyncIndicator()
-    let uploadingLine = FakeUploadingLine()
-
-    init() {
-        super.init(noHandle: BridgeSync.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        super.init(unsafeFromHandle: handle)
-    }
-
-    override func subscribeSyncStatus() -> SyncStatusSubscription {
-        syncStatus
-    }
-
-    override func subscribeSyncIndicator() -> SyncIndicatorSubscription {
-        syncIndicator
-    }
-
-    override func subscribeSyncing() -> SyncingSubscription {
-        SilentSyncing()
-    }
-
-    override func subscribeUploadingLine() -> UploadingLineSubscription {
-        uploadingLine
-    }
-
-    override func subscribePinningLine() -> PinningLineSubscription {
-        SilentPinningLine()
-    }
-
-    override func subscribeMovingToThisDeviceLine()
-        -> MovingToThisDeviceLineSubscription
-    {
-        SilentMovingToThisDeviceLine()
-    }
-
-    override func subscribeUploadsPaused() -> UploadsPausedSubscription {
-        SilentUploadsPaused()
-    }
-}
-
-/// A handle-less `AppHandle` that answers the reads the macOS `AppService`
-/// constructor and its subscriptions make, so a test can build the real
-/// service without a live core.
-private final class FakeAppHandle: AppHandle, @unchecked Sendable {
-    private let player = FakePlayback()
-    private let syncCalls = FakeSync()
-    let fakeSettings = FakeSettings()
-
-    func deliverSyncIndicator(_ indicator: BridgeSyncIndicator) {
-        syncCalls.syncIndicator.values.deliver(indicator)
-    }
-
-    func deliverUploadingLine(_ line: BridgeUploadQueueActivity?) {
-        syncCalls.uploadingLine.values.deliver(line)
-    }
-
-    func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
-        syncCalls.syncStatus.values.deliver(status)
-    }
-
-    func failSyncStatusRead(_ error: BridgeError) {
-        syncCalls.syncStatus.values.fail(error)
-    }
-
-    init() {
-        super.init(noHandle: AppHandle.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        super.init(unsafeFromHandle: handle)
-    }
-
-    override func settings() -> BridgeSettings { fakeSettings }
-
-    override func sync() -> BridgeSync {
-        syncCalls
-    }
-
-    override func playback() -> BridgePlayback {
-        player
-    }
-
-    override func `import`() -> BridgeImport {
-        UntouchedImport()
-    }
-
-    override func transfers() -> BridgeTransfers {
-        SilentTransfers()
-    }
-
-    override func feedActivityBars() -> FastValueStream {
-        NoopFastValueStream()
-    }
-
-    func deliverPlayback(_ value: BridgePlaybackValues) {
-        player.playbackValues.deliver(value)
-    }
-
-    func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
-        player.timeline.deliver(timeline)
-    }
-
-    func deliverMedia(_ value: BridgeMediaControlPlayback) {
-        player.mediaControl.deliver(value)
-    }
-}
-
-/// The settings of [FakeAppHandle]: silent reads, and the membership and
-/// invite reads it records.
-private final class FakeSettings: BridgeSettings, @unchecked Sendable {
-    private let invites = FakeInvites()
-    private let subscribedNames = CallLog<String>()
-
-    /// The membership and library-name reads opened so far, in order.
-    var subscribed: [String] { subscribedNames.all }
-    /// How many times an invites read has been ended.
-    var invitesCancels: Int { invites.cancels }
-
-    private func record(_ name: String) {
-        subscribedNames.record(name)
-    }
-
-    init() {
-        super.init(noHandle: BridgeSettings.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("a fake has no core object")
-    }
-
-    override func subscribeConfig() -> ConfigSubscription {
-        SilentConfig()
-    }
-
-    override func subscribeSaving() -> SavingSubscription {
-        SilentSaving()
-    }
-
-    override func subscribeRecordedStorage() -> RecordedStorageSubscription {
-        SilentRecordedStorage()
-    }
-
-    override func subscribeLibraryName() -> LibraryNameSubscription {
-        record("libraryName")
-        return SilentLibraryName()
-    }
-
-    override func subscribeMembers() -> MembersSubscription {
-        record("members")
-        return SilentMembers()
-    }
-
-    override func subscribeMembersView() -> MembersViewSubscription {
-        record("membersView")
-        return SilentPeople()
-    }
-
-    override func subscribeInvites() -> InvitesSubscription {
-        record("invites")
-        return invites
-    }
-
-    override func subscribeAdminChanges(place: BridgeAdminChangePlace) throws
-        -> AdminChangesSubscription
-    {
-        record("adminChanges \(place)")
-        return SilentAdminChanges()
-    }
-
-    private let waitingReads =
-        CallLog<(closed: [String], read: FakeOpenInvite)>()
-    /// The reads of the waiting join request opened so far, each with the
-    /// invites it leaves out, in order.
-    var waitingRequestReads: [(closed: [String], read: FakeOpenInvite)] {
-        waitingReads.all
-    }
-
-    private let inviteReadList =
-        CallLog<(inviteId: String, read: FakeOpenInvite)>()
-    /// The reads of one invite opened so far, each with its invite id, in
-    /// order.
-    var inviteReads: [(inviteId: String, read: FakeOpenInvite)] {
-        inviteReadList.all
-    }
-
-    override func subscribeInvite(invite: String) throws
-        -> OpenInviteSubscription
-    {
-        let read = FakeOpenInvite()
-        inviteReadList.record((invite, read))
-        return read
-    }
-
-    override func subscribeWaitingJoinRequest(closed: [String]) throws
-        -> OpenInviteSubscription
-    {
-        let read = FakeOpenInvite()
-        waitingReads.record((closed.sorted(), read))
-        return read
-    }
-
-    func deliverInvites(
-        _ value: [BridgeInvite],
-        refused: [BridgeRefusedInvite] = []
-    ) {
-        invites.values.deliver(
-            value.map { .open(invite: $0) }
-                + refused.map { .refused(refused: $0) }
-        )
-    }
-}
-
-/// A handle-less `BridgePlayback` that answers the playback reads the macOS
-/// `AppService` starts, and the queue's adds.
-private final class FakePlayback: BridgePlayback, @unchecked Sendable {
-    let queueStatus = FakeQueueStatus()
-    let upNext = FakeUpNext()
-    let preview = FakePreview()
-    let mediaControl = FakeMediaControl()
-    let playbackValues = FakePlaybackValues()
-    let timeline = FakePlaybackTimeline()
-
-    init() {
-        super.init(noHandle: BridgePlayback.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("a fake playback is made by init()")
-    }
-
-    /// The service tells core the device's time zone as it is built.
-    override func setLocalTimeZone(zone: BridgeLocalTimeZone) {}
-
-    override func subscribePlaybackValues() -> PlaybackValuesSubscription {
-        playbackValues
-    }
-
-    /// The library holds every track but "missing", which an add leaves out.
-    private func tracksAdded(_ trackIds: [String]) -> UInt32 {
-        UInt32(trackIds.filter { $0 != "missing" }.count)
-    }
-
-    override func addToQueue(trackIds: [String]) async throws -> UInt32 {
-        tracksAdded(trackIds)
-    }
-
-    override func addNext(trackIds: [String]) async throws -> UInt32 {
-        tracksAdded(trackIds)
-    }
-
-    override func insertInQueue(trackIds: [String], index: UInt32) async throws
-        -> UInt32
-    {
-        tracksAdded(trackIds)
-    }
-
-    override func subscribePlaybackTimeline() -> PlaybackTimelineSubscription {
-        timeline
-    }
-
-    override func feedTrackBuffered() -> TrackBufferedStream {
-        NoopTrackBufferedStream()
-    }
-
-    override func subscribeCastPickerListsNothing()
-        -> CastPickerListsNothingSubscription
-    {
-        NoCastPickerListsNothing()
-    }
-
-    override func subscribeCastReceivers() -> CastReceiversSubscription {
-        NoCastReceivers()
-    }
-
-    override func subscribeQueueStatus() -> QueueStatusSubscription {
-        queueStatus
-    }
-
-    override func subscribeUpNext() -> UpNextSubscription {
-        upNext
-    }
-
-    override func subscribePreview() -> PreviewSubscription {
-        preview
-    }
-
-    override func subscribeMediaControl() -> MediaControlSubscription {
-        mediaControl
-    }
 }

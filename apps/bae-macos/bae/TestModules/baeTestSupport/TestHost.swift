@@ -1,5 +1,4 @@
 import BaeKit
-import BaeKitServices
 import Foundation
 
 /// The host a test hands the bridge a setup or an opening over: a fresh bae
@@ -19,26 +18,5 @@ enum TestHost {
         catch {
             preconditionFailure("The test host could not start: \(error)")
         }
-    }
-}
-
-// The steps a test follows over its host, when it reads none of the bugs
-// they report.
-
-extension LibraryOpenProgress {
-    convenience init(testHost: BridgeHost) {
-        self.init(host: testHost, bugReporter: RecordingBugReporter())
-    }
-}
-
-extension LibraryClosingSteps {
-    convenience init(testHost: BridgeHost) {
-        self.init(host: testHost, bugReporter: RecordingBugReporter())
-    }
-}
-
-extension LibrarySetupSteps {
-    convenience init(testHost: BridgeHost) {
-        self.init(host: testHost, bugReporter: RecordingBugReporter())
     }
 }

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Foundation
 import Testing
 
@@ -14,7 +15,7 @@ import Testing
 @MainActor
 @Suite("LibrarySessionOpener")
 struct LibrarySessionOpenerTests {
-    private let host = TestHost.make()
+    private let host = FakeBridgeHost()
 
     private typealias TestOpener = LibrarySessionOpener<FakeHandle, AppService>
 
@@ -38,7 +39,7 @@ struct LibrarySessionOpenerTests {
         let waiter = OutcomeWaiter()
         opener.open(
             libraryId: "lib-1",
-            progress: LibraryOpenProgress(testHost: host)
+            progress: host.openProgress()
         ) { waiter.record($0) }
         let outcome = await waiter.value()
 
@@ -70,7 +71,7 @@ struct LibrarySessionOpenerTests {
         let waiter = OutcomeWaiter()
         opener.open(
             libraryId: "lib-1",
-            progress: LibraryOpenProgress(testHost: host)
+            progress: host.openProgress()
         ) { waiter.record($0) }
         let outcome = await waiter.value()
 
@@ -105,11 +106,11 @@ struct LibrarySessionOpenerTests {
         let second = OutcomeWaiter()
         opener.open(
             libraryId: "parked",
-            progress: LibraryOpenProgress(testHost: host)
+            progress: host.openProgress()
         ) { first.record($0) }
         opener.open(
             libraryId: "failing",
-            progress: LibraryOpenProgress(testHost: host)
+            progress: host.openProgress()
         ) { second.record($0) }
 
         // The second open runs to completion while the first is parked.
@@ -151,7 +152,7 @@ struct LibrarySessionOpenerTests {
         let waiter = OutcomeWaiter()
         opener.open(
             libraryId: "lib-3",
-            progress: LibraryOpenProgress(testHost: host)
+            progress: host.openProgress()
         ) { waiter.record($0) }
         let outcome = await waiter.value()
 

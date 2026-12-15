@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import Foundation
 import Testing
 import UniformTypeIdentifiers

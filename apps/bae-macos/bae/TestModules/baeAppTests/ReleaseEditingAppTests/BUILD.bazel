@@ -27,6 +27,7 @@ bae_swift_test_library(
     ],
     module_name = "ReleaseEditingAppTests",
     deps = [
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",

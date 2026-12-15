@@ -8402,6 +8402,21 @@ folder imports only folders above it in this list:
 | BaeKitServices | the services and stores that open the library and run playback, sync, import, cast and the screens' reads and writes |
 | BaeKitViews | the design system's components and the views that both apps draw |
 
+BaeKit's test-only modules are in `apps/BaeKit/UITestSupport`, and both apps'
+tests import them. `FakeCore` is the fake core that a test builds the app's
+service and screens over: it contains subclasses of the bridge's generated
+handle, host, areas and subscriptions, which have no core object behind them.
+A fake answers each read from the state its test gives it, records each call it
+receives with the call's arguments, and fails naming a call that no test fakes.
+Each answer that a fake owes waits in one line until the test hands it on, one
+answer at a time, and the test waits for the screen to settle before it hands
+on the next. The line hands on reads before calls: reads in the order the app
+made them, and calls by name and arguments, then by arrival. An answer counts
+as on its way from its hand-on until the app has taken it. A test of what the
+app does over a host, such as opening, creating, restoring or removing a
+library, uses the fake host, which hands out its own progress objects, since
+the bridge makes the real ones from a real host.
+
 The tests and the shots are split the same way, into the folders in
 `apps/bae-macos/bae/TestModules`, all of which are test-only code. A folder of
 `baeTests` and `baeAppTests` contains the tests of one folder of the app or of
