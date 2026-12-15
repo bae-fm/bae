@@ -86,6 +86,7 @@ def bae_swift_test_library(name, srcs, module_name, deps = [], visibility = None
         testonly = True,
         srcs = srcs,
         copts = SWIFT_COPTS,
+        features = ["swift.index_while_building"],
         module_name = module_name,
         target_compatible_with = MACOS_ONLY,
         visibility = visibility,

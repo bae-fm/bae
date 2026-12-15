@@ -119,6 +119,17 @@ swift_index_stores(
     deps = [":bae"],
 )
 
+# The index store of the test modules that the Xcode scheme `bae` built, which
+# count as readers of the app's code (project.yml).
+swift_index_stores(
+    name = "test_index_stores",
+    testonly = True,
+    deps = [
+        ":baeTests",
+        ":baeUITests",
+    ],
+)
+
 swift_localized_strings(
     name = "localized_strings",
     deps = [":bae"],
@@ -567,6 +578,82 @@ mac_sh_test(
     ],
     tags = ["check"],
 )
+
+# The tests that count as readers of the app's code, as the Xcode scheme `bae`
+# built them (project.yml).
+PERIPHERY_TEST_FOLDERS = [
+    "bae-macos/bae/TestModules/Fixtures",
+    "bae-macos/bae/TestModules/baeTestSupport",
+    "bae-macos/bae/TestModules/baeTests",
+    "bae-macos/bae/TestModules/baeUITests",
+]
+
+py_binary(
+    name = "periphery_runner",
+    srcs = ["//scripts:run-periphery.py"],
+    main = "//scripts:run-periphery.py",
+)
+
+# Periphery's two scans of the app (scripts/run-periphery.py), over the index
+# store of the app's modules and of the tests that read them. The first
+# reports the dead code of the app's own modules. The second reports a
+# property of BaeKit's store wrappers that nothing reads, which the screen
+# fields check would count as a read of a field.
+[
+    mac_sh_test(
+        name = name,
+        srcs = ["//scripts:run-check.sh"],
+        args = [
+            "$(rootpath :periphery_runner)",
+            "$(rootpath @periphery//:periphery)",
+            "--config",
+            "$(rootpath %s)" % config,
+            "--index-stores",
+            "$(rootpaths :index_stores)",
+            "$(rootpaths :test_index_stores)",
+        ] + [
+            "--target=" + target
+            for target in targets
+        ],
+        data = [
+            config,
+            ":index_stores",
+            ":periphery_runner",
+            ":test_index_stores",
+            "@periphery//:periphery",
+        ] + sources,
+        tags = ["check"],
+    )
+    for name, config, targets, sources in [
+        (
+            "periphery",
+            ".periphery.yml",
+            [
+                "bae=bae-macos/bae/Modules",
+                "baeTests=" + ",".join(PERIPHERY_TEST_FOLDERS),
+            ],
+            APP_SWIFT + [
+                file
+                for folder in PERIPHERY_TEST_FOLDERS
+                for file in files_under(folder, "swift")
+            ],
+        ),
+        (
+            "periphery_wrappers",
+            ".periphery-wrappers.yml",
+            [
+                "bae=bae-macos/bae/Modules",
+                "BaeKit=" + ",".join(APP_SWIFT_FOLDERS[1:]),
+                "baeTests=" + ",".join(PERIPHERY_TEST_FOLDERS),
+            ],
+            APP_SWIFT + [
+                file
+                for folder in PERIPHERY_TEST_FOLDERS
+                for file in files_under(folder, "swift")
+            ],
+        ),
+    ]
+]
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

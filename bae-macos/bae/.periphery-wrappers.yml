@@ -3,12 +3,6 @@
 # scripts/check-screen-fields.py, and this scan reports the property. It reports
 # only BaeKit/Sources/BaeKitStore. The rest of BaeKit holds what only iOS or tests
 # use, which a scan of the Mac app does not see, and .periphery.yml scans the app.
-project: bae.xcodeproj
-schemes:
-  - bae
-targets:
-  - bae
-  - BaeKit
 index_exclude:
   # The generated uniffi bindings.
   - "**/BaeKit/Sources/BaeBridge/**"

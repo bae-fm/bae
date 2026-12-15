@@ -741,6 +741,15 @@ http_archive(
     url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz",
 )
 
+# The Mac app's dead-code scans read the index store of its compile. The
+# release's zip holds one universal binary.
+http_archive(
+    name = "periphery",
+    build_file_content = TOOL_BUILD,
+    sha256 = "e5b4e802f794df230a2e4b9d5bb176626b3a9fd74ea6cf7d0d42c20ebe57fd4a",
+    url = "https://github.com/peripheryapp/periphery/releases/download/2.21.2/periphery-2.21.2.zip",
+)
+
 # actionlint checks the workflows' shell steps with shellcheck.
 http_archive(
     name = "shellcheck",
