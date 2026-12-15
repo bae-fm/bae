@@ -403,48 +403,30 @@ impl AppHandle {
     }
 }
 
-/// In debug builds, how many changes of `handle`'s library's live queries
+/// With the `test-hooks` feature, how many changes of `handle`'s library's live queries
 /// have yet to reach the screen reads that pull them, with the changes
 /// playback has yet to write (`Store::undelivered_live_queries`): an
 /// interaction test waits until it
 /// reads zero before it reads the screen. A function, not a method, so that
 /// the app's interface of the handle, which its fakes and wrappers
 /// implement, has no call that a release build lacks.
-#[cfg(debug_assertions)]
+#[cfg(feature = "test-hooks")]
 #[uniffi::export]
 pub fn undelivered_live_query_changes(handle: std::sync::Arc<AppHandle>) -> u64 {
     handle.library.store().undelivered_live_queries() as u64
 }
 
-/// In debug builds, how much core still works on for `handle`'s library that
+/// With the `test-hooks` feature, how much core still works on for `handle`'s library that
 /// will change what the app sees without the app doing anything
 /// (`Store::core_works`): its own work, what it does toward a value the app is
 /// pulling, and the live queries a write changed whose reader waits. What waits
 /// for the app to pull is not in this count, and is in
 /// [`undelivered_live_query_changes`]. A function, not a method, for the reason
 /// that one is.
-#[cfg(debug_assertions)]
+#[cfg(feature = "test-hooks")]
 #[uniffi::export]
 pub fn core_work_count(handle: std::sync::Arc<AppHandle>) -> u64 {
     handle.library.store().core_works() as u64
-}
-
-/// In debug builds, replace the keys of the person who has `handle`'s library
-/// open, and return the restore code that carries the new ones: an interaction
-/// test's second device calls it, so that the first device's copy can't send
-/// and offers a restore. A function, not a method, for the reason
-/// [`undelivered_live_query_changes`] is one.
-#[cfg(debug_assertions)]
-#[uniffi::export]
-pub async fn replace_member_keys(handle: std::sync::Arc<AppHandle>) -> Result<String, BridgeError> {
-    let membership = handle.library.membership().clone();
-    handle
-        .runtime
-        .clone()
-        .run("replace_member_keys", move || async move {
-            Ok(membership.replace_member_keys().await.map_err(bae_app_base::LibraryError::from)?)
-        })
-        .await
 }
 
 #[cfg(test)]

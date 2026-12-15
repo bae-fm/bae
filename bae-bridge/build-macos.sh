@@ -26,7 +26,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo ""
     echo "  A debug build adds 'test-keyring', the in-memory keychain UI tests"
     echo "  start the app with, and 'memory-storage', the in-memory storage a"
-    echo "  hosted test's library keeps its storage in."
+    echo "  hosted test's library keeps its storage in, and 'test-hooks', the"
+    echo "  calls that tests make and no release exports."
     echo "  Every build adds 'dev-reset', the --dev-reset"
     echo "  launch argument, except the release the release workflow builds with"
     echo "  BAE_RELEASE_BUILD=1: that build is a release build, and every other"
@@ -71,7 +72,7 @@ fi
 # UI tests launch the debug app with an in-memory keychain, so they never touch
 # the login keychain, and give a test's library storage kept in memory.
 if [[ "$CARGO_PROFILE" == "debug" ]]; then
-    for feature in test-keyring memory-storage; do
+    for feature in test-keyring memory-storage test-hooks; do
         case ",$BAE_BRIDGE_FEATURES," in
             *,"$feature",*) ;;
             *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,$feature" ;;

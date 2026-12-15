@@ -120,7 +120,7 @@ CONFIGS = [
     # build adds. The Mac's debug bridge also has coven's in-memory storage,
     # for its hosted tests, so it takes its third-party crates from `crates`,
     # where coven has `test-utils`.
-    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,memory-storage", "build-macos.sh"),  # noqa: F821
+    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,memory-storage,test-hooks", "build-macos.sh"),  # noqa: F821
     _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     # The Mac app as the release ships it, one bridge for each edition: no
     # dev-reset, and the baeium edition has neither OAuth nor CloudKit
@@ -130,7 +130,7 @@ CONFIGS = [
     _bridge(
         "ios",
         ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
-        "oauth-providers,cloudkit,cast,test-keyring",
+        "oauth-providers,cloudkit,cast,test-keyring,test-hooks",
         "build-ios.sh",
         **_SHIPPING,
     ),
@@ -142,18 +142,18 @@ CONFIGS = [
         "release",
         **_SHIPPING,
     ),
-    _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh", **_SHIPPING),
+    _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast,test-hooks", "build-android.sh", **_SHIPPING),
     # The Android app's host tests load this one and no app ships it, so it
     # takes its third-party crates from `crates`, where coven has `test-utils`:
     # its libraries keep their storage in memory. The shipping bridges' crates
     # stay without that feature.
-    _bridge("phone_host", [HOST], "oauth-providers,cast,memory-storage", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
+    _bridge("phone_host", [HOST], "oauth-providers,cast,memory-storage,test-hooks", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
     # `phone_host` for Linux, where the box runs the Android app's host tests
     # under --config=box: its third-party crates for Linux, as `dev_linux`'s.
     _bridge(
         "phone_host_linux",
         ["x86_64-unknown-linux-gnu"],
-        "oauth-providers,cast,memory-storage",
+        "oauth-providers,cast,memory-storage,test-hooks",
         "build-android-host.sh",
         cfgs=["bae_phone"],
     ),
@@ -164,7 +164,7 @@ CONFIGS = [
         "app_lint",
         [HOST],  # noqa: F821
         _workspace(
-            lambda name, feature: name == "bae-bridge" and feature not in ("default", "test-keyring", "memory-storage", "dev-reset")
+            lambda name, feature: name == "bae-bridge" and feature not in ("default", "test-keyring", "memory-storage", "dev-reset", "test-hooks")
         ),
         what="the workspace's libraries and binaries as the apps' releases build them",
     ),

@@ -44,7 +44,7 @@ echo "Building bae-bridge for the host's tests ($CARGO_PROFILE, features: ${BAE_
 ./scripts/cargo.sh build ${CARGO_FLAGS[@]+"${CARGO_FLAGS[@]}"} \
     --config 'build.rustflags=["--cfg","bae_phone"]' \
     --target-dir "$ANDROID_HOST_BRIDGE_TARGET_DIR" \
-    -p bae-bridge --features "${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}memory-storage"
+    -p bae-bridge --features "${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}memory-storage,test-hooks"
 
 case "$(uname -s)" in
     Darwin) LIBRARY="libbae_bridge.dylib" ;;

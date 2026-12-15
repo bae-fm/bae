@@ -55,6 +55,10 @@ if [[ "$CARGO_PROFILE" == "debug" ]]; then
         *,test-keyring,*) ;;
         *) BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}test-keyring" ;;
     esac
+    case ",$BAE_BRIDGE_FEATURES," in
+        *,test-hooks,*) ;;
+        *) BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}test-hooks" ;;
+    esac
 fi
 # BAE_IOS_MULTICAST (apps/bae-ios/bae/Config.xcconfig) YES finds receivers with bae's
 # own multicast discovery and UPnP, and signs with the multicast entitlement;

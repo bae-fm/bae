@@ -55,6 +55,13 @@ for ABI in "${ABIS[@]}"; do
 done
 
 BAE_BRIDGE_FEATURES=$(android_bridge_features)
+# A debug build has the calls that Android's tests make; a release has none.
+if [[ "$CARGO_PROFILE" == "debug" ]]; then
+    case ",$BAE_BRIDGE_FEATURES," in
+        *,test-hooks,*) ;;
+        *) BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}test-hooks" ;;
+    esac
+fi
 BINDINGS_DIR=$(android_bindings_dir "$BAE_BRIDGE_FEATURES")
 
 # The pinned release's FFmpeg and libvips for each arch, installed when

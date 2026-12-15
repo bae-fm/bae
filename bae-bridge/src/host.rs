@@ -84,7 +84,7 @@ impl BridgeHost {
 
     /// [`Self::open_app`] with the fixture a debug UI test left at `fixture`
     /// written into the library before its services start.
-    #[cfg(debug_assertions)]
+    #[cfg(feature = "test-hooks")]
     pub(crate) fn open_app_on_fixture(
         self: &Arc<Self>,
         fixture: std::path::PathBuf,
@@ -779,7 +779,7 @@ pub fn init_app(
     host.open_app(library_id, store, restore_playback, &opening)
 }
 
-#[cfg(debug_assertions)]
+#[cfg(feature = "test-hooks")]
 #[uniffi::export]
 pub fn init_app_on_fixture(
     library_id: String,
@@ -935,9 +935,9 @@ mod steps;
 // An Android interaction test's copy of a host's libraries, which the
 // phones' build on a desktop host makes and the Android app's debug build
 // exports too, since both export the same bindings.
-#[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
+#[cfg(all(feature = "test-hooks", any(target_os = "android", bae_phone)))]
 mod test_state;
-#[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
+#[cfg(all(feature = "test-hooks", any(target_os = "android", bae_phone)))]
 pub use test_state::BridgeTestState;
 
 #[cfg(test)]
