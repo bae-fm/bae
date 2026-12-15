@@ -15,6 +15,7 @@ import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.TrackMenuItems
+import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.library.PlaylistContent
 import fm.bae.app.ui.library.PlaylistEntryActions
 import fm.bae.app.ui.library.PlaylistOptionsMenu
@@ -135,7 +136,16 @@ class PlaylistBoardShots : BaeBoardShot() {
                 Box {
                     Page()
                     OpenMenu(top = TRACK_MENU_TOP, end = ThemeSpace.related) {
-                        AndroidMenuItemStyle { TrackMenuItems(actions.menu(entries[2], yours = true), close = {}) }
+                        AndroidMenuItemStyle {
+                            TrackMenuItems(
+                                actions.track.menu(
+                                    entries[2].track,
+                                    onPlay = {},
+                                    removal = TrackRemoval(R.string.playlist_remove_entry) {},
+                                ),
+                                close = {},
+                            )
+                        }
                     }
                 }
             }

@@ -124,47 +124,60 @@ private fun ExpandedPlayer(
     onCollapse: () -> Unit,
 ) {
     val player = session.playback
-    val isPlaying by player.isPlayingOrLoading.collectAsState()
-    val waitsOnStorage by player.waitsOnStorage.collectAsState()
-    val repeatMode by player.repeatMode.collectAsState()
-    val volume by player.volume.collectAsState()
-    val isMuted by player.isMuted.collectAsState()
-    val castStatus by session.castStore.status.collectAsState()
     AndroidFullPlayer(
         track = track,
         menu = menu,
         failure = failure,
         onCollapse = onCollapse,
         seek = { ExpandedSeekSection(session = session, player = player) },
-        transport = {
-            AndroidTransport(
-                isPlaying = isPlaying,
-                waitsOnStorage = waitsOnStorage,
-                onPrevious = { player.seekToPreviousMediaItem() },
-                onPlayPause = { player.togglePlayPause() },
-                onNext = { player.seekToNextMediaItem() },
-                full = true,
-            )
-        },
-        secondaryControls = {
-            ExpandedSecondaryControls(
-                repeatMode = repeatMode,
-                onCycleRepeat = { cycleRepeatMode(session, repeatMode) },
-            )
-        },
-        volumeRow = {
-            AndroidVolumeRow(
-                volume = volume,
-                isMuted = isMuted,
-                onSetMuted = { session.appHandle.playbackArea.setMuted(it) },
-                onDragVolume = { session.appHandle.playbackArea.setVolumeLive(it) },
-                onSetVolume = { level ->
-                    session.messages.performAndWait("setVolume") { session.appHandle.playbackArea.setVolume(level) }
-                },
-                receiverWithoutVolume = receiverWithoutVolume(castStatus),
-            )
-        },
+        transport = { ExpandedTransport(player) },
+        secondaryControls = { ExpandedRepeat(session) },
+        volumeRow = { ExpandedVolume(session) },
         modifier = Modifier.countsLayout("ExpandedPlayer"),
+    )
+}
+
+/** The transport, which reads whether the player plays and waits on storage where it draws them. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+private fun ExpandedTransport(player: fm.bae.app.playback.BaeCorePlayer) {
+    val isPlaying by player.isPlayingOrLoading.collectAsState()
+    val waitsOnStorage by player.waitsOnStorage.collectAsState()
+    AndroidTransport(
+        isPlaying = isPlaying,
+        waitsOnStorage = waitsOnStorage,
+        onPrevious = { player.seekToPreviousMediaItem() },
+        onPlayPause = { player.togglePlayPause() },
+        onNext = { player.seekToNextMediaItem() },
+        full = true,
+    )
+}
+
+/** The repeat button, which reads the repeat mode where it draws it. */
+@Composable
+private fun ExpandedRepeat(session: OpenLibrary) {
+    val repeatMode by session.playback.repeatMode.collectAsState()
+    ExpandedSecondaryControls(
+        repeatMode = repeatMode,
+        onCycleRepeat = { cycleRepeatMode(session, repeatMode) },
+    )
+}
+
+/** The volume row, which reads the volume, the mute and the cast status where it draws them. */
+@Composable
+private fun ExpandedVolume(session: OpenLibrary) {
+    val volume by session.playback.volume.collectAsState()
+    val isMuted by session.playback.isMuted.collectAsState()
+    val castStatus by session.castStore.status.collectAsState()
+    AndroidVolumeRow(
+        volume = volume,
+        isMuted = isMuted,
+        onSetMuted = { session.appHandle.playbackArea.setMuted(it) },
+        onDragVolume = { session.appHandle.playbackArea.setVolumeLive(it) },
+        onSetVolume = { level ->
+            session.messages.performAndWait("setVolume") { session.appHandle.playbackArea.setVolume(level) }
+        },
+        receiverWithoutVolume = receiverWithoutVolume(castStatus),
     )
 }
 

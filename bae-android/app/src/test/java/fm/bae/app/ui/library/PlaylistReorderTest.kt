@@ -23,7 +23,7 @@ class PlaylistReorderTest {
 
     private fun reorder(entries: List<BridgePlaylistEntryRow>) =
         PlaylistReorder(
-            entries,
+            mutableStateOf(entries),
             { positionId, place, onReturned ->
                 moves += positionId to place
                 returns += onReturned

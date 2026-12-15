@@ -13,10 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -111,14 +113,18 @@ internal class ReorderableQueue(
     /** A drag ended: sends core the one reorder its steps made. */
     val onDropped: () -> Unit,
     val failures: QueueFailures,
+    private val readFailureState: State<DisplayError?>,
+    private val valueState: State<QueueProjection>,
+) {
     /** The queue's last read failed, so its order is no longer known to be current; shown in its place. */
-    val readFailure: DisplayError?,
+    val readFailure: DisplayError? get() = readFailureState.value
+
     /**
      * Core's queue value: its shuffle mode, which the context section's toggle shows, its count of Up Next
      * and whether nothing is to play after the playing track.
      */
-    val value: QueueProjection,
-)
+    val value: QueueProjection get() = valueState.value
+}
 
 /** The optimistic queue order and its reorderable list state, re-seeded from core except during a drag. */
 @Composable
@@ -126,9 +132,10 @@ internal fun rememberReorderableQueue(
     session: OpenLibrary,
     listState: LazyListState,
 ): ReorderableQueue {
-    val queue by session.playback.queue.collectAsState()
-    val readFailure by session.playback.readFailures.queue
-        .collectAsState()
+    val queueState = session.playback.queue.collectAsState()
+    val readFailure =
+        session.playback.readFailures.queue
+            .collectAsState()
     val order = remember { QueueOrder() }
     val failures = rememberQueueFailures()
     val scope = rememberCoroutineScope()
@@ -162,21 +169,20 @@ internal fun rememberReorderableQueue(
     }
 
     // QueueOrder ignores new queue values during a drag, and replaces both lanes with core's latest rows when it ends.
-    LaunchedEffect(queue, reorderState.isAnyItemDragging) {
-        if (reorderState.isAnyItemDragging) {
-            order.dragging()
-        } else {
-            order.apply(queue.manual, queue.context)
+    LaunchedEffect(order, reorderState, queueState) {
+        snapshotFlow { reorderState.isAnyItemDragging to queueState.value }.collect { (dragging, queue) ->
+            if (dragging) {
+                order.dragging()
+            } else {
+                order.apply(queue.manual, queue.context)
+            }
         }
     }
-    return ReorderableQueue(
-        order,
-        reorderState,
-        onDropped,
-        failures,
-        readFailure,
-        queue,
-    )
+    // One object for as long as the sheet shows, which reads the queue's values where it draws them, so a change of
+    // them runs only what draws them and no row captures a new one.
+    return remember(order, reorderState, onDropped, failures) {
+        ReorderableQueue(order, reorderState, onDropped, failures, readFailure, queueState)
+    }
 }
 
 // The queue's lanes, an empty message, or the failure of its last read, below the caller's now-playing header;
@@ -290,6 +296,7 @@ private fun LazyListScope.queueRows(
     onSkipped: (() -> Unit)?,
 ) {
     val failures = queue.failures
+    val laneKind = lane.lane
     items(count = lane.size, key = { index -> lane.itemAt(index)?.entryId ?: "placeholder-$index" }) { index ->
         val item = lane.itemAt(index)
         val scope = rememberCoroutineScope()
@@ -303,10 +310,20 @@ private fun LazyListScope.queueRows(
             AndroidQueuePlaceholderRow()
         } else {
             DisposableEffect(item.entryId, index) {
-                queue.order.placed(item.entryId, RowPlace(lane.lane, index))
+                queue.order.placed(item.entryId, RowPlace(laneKind, index))
                 onDispose { queue.order.unplaced(item.entryId) }
             }
             ReorderableItem(queue.reorderState, key = item.entryId) { isDragging ->
+                // The list gives each run of this item a new scope, so the row takes the modifier the scope makes, which
+                // the item keeps for the row's place, and the row skips when its own values are the same.
+                val entryId = item.entryId
+                val handle =
+                    remember(entryId, laneKind, index, queue) {
+                        Modifier.longPressDraggableHandle(
+                            onDragStarted = { queue.order.started(entryId, RowPlace(laneKind, index)) },
+                            onDragStopped = queue.onDropped,
+                        )
+                    }
                 val skip: () -> Unit = {
                     scope.launch {
                         failures
@@ -333,11 +350,7 @@ private fun LazyListScope.queueRows(
                     onClick = skip,
                     dragging = isDragging,
                     reorderable = true,
-                    modifier =
-                        Modifier.longPressDraggableHandle(
-                            onDragStarted = { queue.order.started(item.entryId, RowPlace(lane.lane, index)) },
-                            onDragStopped = queue.onDropped,
-                        ),
+                    modifier = handle,
                 )
             }
         }

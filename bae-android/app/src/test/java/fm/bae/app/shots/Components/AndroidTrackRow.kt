@@ -140,11 +140,7 @@ private fun listed(
 private fun menu(withRemoval: Boolean = false) =
     TrackMenuActions(
         onPlay = {},
-        onPlayNext = {},
-        onAddToQueue = {},
-        onCredits = {},
-        onAddToPlaylist = {},
-        onGoToAlbum = {},
+        commands = InertTrackCommands(),
         removal = if (withRemoval) TrackRemoval(R.string.playlist_remove_entry) {} else null,
     )
 

@@ -2,17 +2,21 @@ package fm.bae.app.ui.work
 
 /** The work budgets of the playlists' interactions: each interaction's measured counts, with why each is over the default. */
 internal object PlaylistBudgets {
-    private const val ANSWERS_IN_PARTS =
-        "core's answers reach the page in one change or in two, so the count is one higher in some runs"
     private const val WRITE_RETURNS =
         "the moved order stays on screen until core's write returns, so the frames it takes differ from run to run"
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception("AndroidMenu", Interaction.ASK_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-            WorkBudgets.Exception("PageDeletionShown", Interaction.CANCEL_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception(
+                "PageDeletionConfirmation",
+                Interaction.CANCEL_DELETE_PLAYLIST,
+                Work.COMPOSITIONS,
+                2,
+                DELETE_CONFIRMATION_OPENS_AND_CLOSES,
+            ),
             WorkBudgets.Exception("AndroidButton", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 2, PLAY_AFTER_CREATE),
-            WorkBudgets.Exception("PlaylistScreen", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, MEASURED),
+            WorkBudgets.Exception("PlaylistScreen", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, PAGE_OPENS_BEFORE_ITS_ANSWERS),
             WorkBudgets.Exception(
                 "LibraryPageContent",
                 Interaction.DELETE_PLAYLIST,
@@ -20,30 +24,47 @@ internal object PlaylistBudgets {
                 3,
                 LIST_RETURNS_WITH_CAN_CREATE_READ,
             ),
-            WorkBudgets.Exception("PageDeletionShown", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PlaylistListContent", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("PlaylistEntry", Interaction.MOVE_PLAYLIST_ENTRY_DOWN, Work.COMPOSITIONS, 6, MEASURED),
-            WorkBudgets.Exception("PlaylistEntry", Interaction.MOVE_PLAYLIST_ENTRY_UP, Work.COMPOSITIONS, 6, MEASURED),
+            WorkBudgets.Exception(
+                "PageDeletionConfirmation",
+                Interaction.DELETE_PLAYLIST,
+                Work.COMPOSITIONS,
+                2,
+                DELETE_CONFIRMATION_OPENS_AND_CLOSES,
+            ),
+            WorkBudgets.Exception(
+                "PlaylistListContent",
+                Interaction.DELETE_PLAYLIST,
+                Work.COMPOSITIONS,
+                3,
+                LIST_RETURNS_WITH_CAN_CREATE_READ,
+            ),
             WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_EDIT_PLAYLIST, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-            WorkBudgets.Exception("AndroidTrackRow", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 12, MEASURED),
-            WorkBudgets.Exception("PlaylistEntry", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 6, MEASURED),
-            WorkBudgets.Exception("PlaylistScreen", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 3, ANSWERS_IN_PARTS),
-            WorkBudgets.Exception("TrackTexts", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 6, MEASURED),
+            WorkBudgets.Exception("PlaylistScreen", Interaction.OPEN_PLAYLIST, Work.COMPOSITIONS, 3, PAGE_OPENS_BEFORE_ITS_ANSWERS),
             WorkBudgets.Exception("LibraryPageContent", Interaction.OPEN_PLAYLISTS, Work.COMPOSITIONS, 2, CAN_CREATE_ANSWERS),
             WorkBudgets.Exception("PlaylistListContent", Interaction.OPEN_PLAYLISTS, Work.COMPOSITIONS, 2, CAN_CREATE_ANSWERS),
             WorkBudgets.Exception("AndroidMenu", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-            WorkBudgets.Exception("AndroidMenuAction", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 14, MEASURED),
             WorkBudgets.Exception(
-                "AndroidMenuEntry",
+                "PlaylistContent",
                 Interaction.REMOVE_PLAYLIST_ENTRY,
                 Work.COMPOSITIONS,
-                14,
-                OPEN_MENU_RUNS_WITH_ITS_ROW,
+                2,
+                HEAD_AND_ENTRIES_ANSWER_ONE_AFTER_THE_OTHER,
             ),
-            WorkBudgets.Exception("PlaylistContent", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PlaylistEntry", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 11, MEASURED),
-            WorkBudgets.Exception("PlaylistPage", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PlaylistScreen", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("PlaylistEntry", Interaction.REMOVE_PLAYLIST_ENTRY, Work.COMPOSITIONS, 3, HELD_ENTRY_LIFTS_AND_LANDS),
+            WorkBudgets.Exception(
+                "PlaylistPage",
+                Interaction.REMOVE_PLAYLIST_ENTRY,
+                Work.COMPOSITIONS,
+                2,
+                HEAD_AND_ENTRIES_ANSWER_ONE_AFTER_THE_OTHER,
+            ),
+            WorkBudgets.Exception(
+                "PlaylistScreen",
+                Interaction.REMOVE_PLAYLIST_ENTRY,
+                Work.COMPOSITIONS,
+                2,
+                HEAD_AND_ENTRIES_ANSWER_ONE_AFTER_THE_OTHER,
+            ),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

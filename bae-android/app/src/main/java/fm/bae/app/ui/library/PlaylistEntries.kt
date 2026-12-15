@@ -4,6 +4,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +23,6 @@ import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.work.countsLayout
-import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import uniffi.bae_bridge_playlists.BridgeBesideEntry
@@ -41,20 +42,7 @@ class PlaylistEntryActions(
      * playlist; [onReturned] runs when the write returns.
      */
     val onMove: (positionId: String, place: BridgeEntryPlace, onReturned: () -> Unit) -> Unit,
-) {
-    /**
-     * What [entry]'s menu runs: its Play plays the playlist from the entry, and Remove from playlist is there when
-     * the playlist is the person's own ([yours]).
-     */
-    fun menu(
-        entry: BridgePlaylistEntryRow,
-        yours: Boolean,
-    ) = track.menu(
-        track = entry.track,
-        onPlay = { onPlay(entry.positionId) },
-        removal = if (yours) TrackRemoval(R.string.playlist_remove_entry) { onRemove(entry.positionId) } else null,
-    )
-}
+)
 
 /**
  * The order the page draws a playlist's entries in while its owner moves one: the order a drag draws
@@ -62,7 +50,7 @@ class PlaylistEntryActions(
  * draws the playlist's rows, in the order the library stores.
  */
 class PlaylistReorder(
-    private val entries: List<BridgePlaylistEntryRow>,
+    private val latestEntries: State<List<BridgePlaylistEntryRow>>,
     private val write: (positionId: String, place: BridgeEntryPlace, onReturned: () -> Unit) -> Unit,
     private val held: MutableState<List<String>?>,
 ) {
@@ -81,6 +69,7 @@ class PlaylistReorder(
     /** The entries as drawn: the drag's order while it runs, the written order until its write returns. */
     val shown: List<BridgePlaylistEntryRow>
         get() {
+            val entries = latestEntries.value
             val order = dragging?.order ?: held.value ?: return entries
             val byId = entries.associateBy { it.positionId }
             return order.mapNotNull { byId[it] }
@@ -149,9 +138,10 @@ internal fun rememberPlaylistReorder(
 ): PlaylistReorder {
     val held = remember { mutableStateOf<List<String>?>(null) }
     val latestWrite by rememberUpdatedState(write)
-    return remember(entries) {
+    val latestEntries = rememberUpdatedState(entries)
+    return remember {
         PlaylistReorder(
-            entries,
+            latestEntries,
             { positionId, place, returned -> latestWrite(positionId, place, returned) },
             held,
         )
@@ -172,43 +162,60 @@ fun LazyListScope.playlistEntries(
     val yours = summary.yours
     items(reorder.shown, key = { it.positionId }) { entry ->
         ReorderableItem(reorderState, key = entry.positionId, enabled = yours) { lifted ->
-            PlaylistEntry(entry, lifted, yours, actions, reorder, currentTrackId)
+            // The list gives each run of this item a new scope, so the entry takes the modifier the scope makes, which
+            // the item keeps, and not the scope: the entry skips when its own values are the same.
+            val positionId = entry.positionId
+            val handle =
+                remember(positionId, yours, reorder) {
+                    if (yours) {
+                        Modifier.longPressDraggableHandle(
+                            onDragStarted = { reorder.start(positionId) },
+                            onDragStopped = { reorder.finish() },
+                        )
+                    } else {
+                        Modifier
+                    }
+                }
+            PlaylistEntry(entry, lifted, yours, actions, reorder, currentTrackId, handle)
         }
     }
 }
 
 @Composable
-private fun ReorderableCollectionItemScope.PlaylistEntry(
+private fun PlaylistEntry(
     entry: BridgePlaylistEntryRow,
     lifted: Boolean,
     yours: Boolean,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
     currentTrackId: () -> String?,
+    handle: Modifier,
 ) {
     val context = LocalContext.current
-    val latestReorder by rememberUpdatedState(reorder)
+    // Derived, so the entry runs again only when its track starts or stops being the playing one.
+    val current by remember(entry.track.trackId, currentTrackId) { derivedStateOf { entry.track.trackId == currentTrackId() } }
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
+    val play = { actions.onPlay(entry.positionId) }
+    val remove = { actions.onRemove(entry.positionId) }
+    val modifier =
+        remember(handle, reorder, entry.positionId, entry.canMoveUp, entry.canMoveDown, moveUp, moveDown, yours) {
+            (if (yours) Modifier.screenReaderMoves(reorder, entry, moveUp, moveDown).then(handle) else Modifier)
+                .countsLayout("PlaylistEntry")
+        }
     AndroidTrackRow(
-        data = context.listedTrackRow(entry.track, current = entry.track.trackId == currentTrackId()),
-        menu = actions.menu(entry, yours),
-        onClick = { actions.onPlay(entry.positionId) },
+        data = context.listedTrackRow(entry.track, current = current),
+        // Play plays the playlist from the entry, and Remove from playlist is there when the playlist is the person's own.
+        menu =
+            actions.track.menu(
+                track = entry.track,
+                onPlay = play,
+                removal = if (yours) TrackRemoval(R.string.playlist_remove_entry, remove) else null,
+            ),
+        onClick = play,
         dragging = lifted,
         reorderable = yours,
-        modifier =
-            (
-                if (yours) {
-                    Modifier
-                        .screenReaderMoves(latestReorder, entry, moveUp, moveDown)
-                        .longPressDraggableHandle(
-                            onDragStarted = { latestReorder.start(entry.positionId) },
-                            onDragStopped = { latestReorder.finish() },
-                        )
-                } else {
-                    Modifier
-                }
-            ).countsLayout("PlaylistEntry"),
+        modifier = modifier,
     )
 }
 

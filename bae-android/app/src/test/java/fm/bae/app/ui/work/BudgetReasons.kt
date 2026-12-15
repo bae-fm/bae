@@ -263,3 +263,27 @@ internal const val PIN_SUMMARY_CHANGES =
 /** Why a list's body may run twice as its page opens. */
 internal const val BODY_WAITS_FOR_COUNT =
     "the body draws nothing until the list's count answers, and runs again to draw the list"
+
+/** Why a page that confirms a deletion runs again. */
+internal const val DELETE_CONFIRMATION_OPENS_AND_CLOSES =
+    "the confirmation opens and then closes, and its composable reads the open state, so it runs once for each"
+
+/** Why every row of a reorderable list runs when a person holds one. */
+internal const val DRAG_HANDLE_READS_DRAG_STATE =
+    "the reorder library's drag handle reads the list's drag state where it draws the row, so holding one row runs " +
+        "the row of every other"
+
+/** Why a playlist's entry runs when the person holds it and its neighbour is removed. */
+internal const val HELD_ENTRY_LIFTS_AND_LANDS =
+    "holding the entry lifts it and letting go sets it down, one run each, and the removal runs the entry whose " +
+        "move buttons change"
+
+/** Why a playlist's page runs again after a removal. */
+internal const val HEAD_AND_ENTRIES_ANSWER_ONE_AFTER_THE_OTHER =
+    "core answers the playlist's head and its entries one after the other, and the screen reads each answer where " +
+        "it draws the page"
+
+/** Why a playlist's page runs again as it opens. */
+internal const val PAGE_OPENS_BEFORE_ITS_ANSWERS =
+    "the page opens before core's answers for the playlist's head and its entries reach it, and the screen reads " +
+        "each answer where it draws the page"

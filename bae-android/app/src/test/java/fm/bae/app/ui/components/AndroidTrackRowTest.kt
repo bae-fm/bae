@@ -27,6 +27,7 @@ import builds.shots.ReadingOrder
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
+import fm.bae.app.shots.InertTrackCommands
 import fm.bae.app.shots.settleInBaeLook
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
@@ -62,10 +63,7 @@ class AndroidTrackRowTest {
     private fun menu(onPlay: (() -> Unit)? = {}) =
         TrackMenuActions(
             onPlay = onPlay,
-            onPlayNext = {},
-            onAddToQueue = {},
-            onCredits = {},
-            onGoToAlbum = {},
+            commands = InertTrackCommands(offersAddToPlaylist = false),
         )
 
     @Test

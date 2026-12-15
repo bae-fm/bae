@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +46,11 @@ class TrackPlaylistAdd(
      * read answers, or after it failed, the menu offers it, and the sheet shows the wait or the failure of its own
      * read of the playlists.
      */
-    val offered: Boolean get() = canCreate.value != false
+    val offered: Boolean get() = offeredState.value
+
+    // Derived, so a menu that reads it runs again when the answer changes whether it offers Add to playlist, and not
+    // when the read answers that the person can make a playlist after the menu offered it.
+    private val offeredState = derivedStateOf { canCreate.value != false }
 
     /** The track whose Add to playlist sheet is open. */
     var trackId by mutableStateOf<String?>(null)

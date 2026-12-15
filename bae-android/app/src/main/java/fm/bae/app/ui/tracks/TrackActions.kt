@@ -10,6 +10,7 @@ import fm.bae.app.playback.NowPlaying
 import fm.bae.app.playback.library
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.TrackMenuActions
+import fm.bae.app.ui.components.TrackMenuCommands
 import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.credits.TrackCreditsSheet
 import fm.bae.app.ui.credits.TrackCreditsTarget
@@ -24,16 +25,16 @@ import uniffi.bae_bridge_shared.BridgeListedTrack
  * builds with [menu].
  */
 class TrackActions(
-    private val onPlayNext: (trackId: String) -> Unit,
-    private val onAddToQueue: (trackId: String) -> Unit,
+    internal val onPlayNext: (trackId: String) -> Unit,
+    internal val onAddToQueue: (trackId: String) -> Unit,
     /**
      * Gives the command that opens the Add to playlist sheet, or null while the menu leaves the item out
      * (TrackPlaylistAdd.offered). A menu reads it as it composes, so it follows the playlists read.
      */
-    private val addToPlaylist: () -> ((trackId: String) -> Unit)?,
-    private val onCredits: (TrackCreditsTarget) -> Unit,
-    private val onOpenAlbum: (AlbumTarget) -> Unit,
-    private val onPlayRelease: (releaseId: String, trackId: String) -> Unit,
+    internal val addToPlaylist: () -> ((trackId: String) -> Unit)?,
+    internal val onCredits: (TrackCreditsTarget) -> Unit,
+    internal val onOpenAlbum: (AlbumTarget) -> Unit,
+    internal val onPlayRelease: (releaseId: String, trackId: String) -> Unit,
 ) {
     /** Plays [track]'s release from [track]. */
     fun playRelease(track: BridgeListedTrack) = onPlayRelease(track.display.releaseId, track.trackId)
@@ -53,11 +54,7 @@ class TrackActions(
         removal: TrackRemoval? = null,
     ) = TrackMenuActions(
         onPlay = onPlay,
-        onPlayNext = { onPlayNext(trackId) },
-        onAddToQueue = { onAddToQueue(trackId) },
-        onAddToPlaylist = addToPlaylist()?.let { add -> { add(trackId) } },
-        onCredits = { onCredits(TrackCreditsTarget(trackId, title)) },
-        onGoToAlbum = album?.let { target -> { onOpenAlbum(target) } },
+        commands = TrackCommands(this, trackId, title, album, offersAddToPlaylist = addToPlaylist() != null),
         removal = removal,
     )
 
@@ -73,6 +70,31 @@ class TrackActions(
         album = track.albumTarget(),
         removal = removal,
     )
+}
+
+/** The shared items of the menu of the track [trackId], equal for the same track in the same state. */
+private data class TrackCommands(
+    val actions: TrackActions,
+    val trackId: String,
+    val title: String,
+    val album: AlbumTarget?,
+    override val offersAddToPlaylist: Boolean,
+) : TrackMenuCommands {
+    override val offersGoToAlbum: Boolean get() = album != null
+
+    override fun playNext() = actions.onPlayNext(trackId)
+
+    override fun addToQueue() = actions.onAddToQueue(trackId)
+
+    override fun credits() = actions.onCredits(TrackCreditsTarget(trackId, title))
+
+    override fun addToPlaylist() {
+        actions.addToPlaylist()?.invoke(trackId)
+    }
+
+    override fun goToAlbum() {
+        album?.let(actions.onOpenAlbum)
+    }
 }
 
 /**

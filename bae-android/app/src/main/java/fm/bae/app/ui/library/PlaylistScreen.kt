@@ -166,14 +166,13 @@ internal fun PlaylistPage(
 ) {
     val playlistId = head.summary.card.id
     val nowPlaying = session.playback.nowPlaying.collectAsState()
-    PlaylistContent(
-        head = head,
-        entries = entries,
-        listState = listState,
-        actions =
+    val track = rememberTrackActions(session)
+    // The same actions for as long as the page shows this playlist, so the rows skip.
+    val actions =
+        remember(session, playlistId, track) {
             PlaylistEntryActions(
                 onPlay = { startPositionId -> session.playPlaylist(playlistId, startPositionId, shuffle = false) },
-                track = rememberTrackActions(session),
+                track = track,
                 onRemove = { positionId ->
                     session.messages.perform("remove $positionId from playlist $playlistId") {
                         session.appHandle.playlistsArea.removePlaylistEntry(playlistId, positionId)
@@ -188,7 +187,13 @@ internal fun PlaylistPage(
                         }
                     }
                 },
-            ),
+            )
+        }
+    PlaylistContent(
+        head = head,
+        entries = entries,
+        listState = listState,
+        actions = actions,
         currentTrackId = { nowPlaying.value?.trackId },
         modifier = Modifier.countsLayout("PlaylistPage"),
     )

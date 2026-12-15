@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import fm.bae.app.ui.components.TrackMenuCommands
 import fm.bae.app.ui.navigation.CatalogOpens
 import fm.bae.app.ui.tracks.TrackActions
 
@@ -16,6 +17,22 @@ internal val noTrackActions =
         onOpenAlbum = {},
         onPlayRelease = { _, _ -> },
     )
+
+/** The shared items of a track menu as a shot or a unit test draws them: each does nothing. */
+internal data class InertTrackCommands(
+    override val offersAddToPlaylist: Boolean = true,
+    override val offersGoToAlbum: Boolean = true,
+) : TrackMenuCommands {
+    override fun playNext() = Unit
+
+    override fun addToQueue() = Unit
+
+    override fun credits() = Unit
+
+    override fun addToPlaylist() = Unit
+
+    override fun goToAlbum() = Unit
+}
 
 /** A track as the boards list it: its title, the album it is on, which names its artist, and its length. */
 internal class BoardTrack(

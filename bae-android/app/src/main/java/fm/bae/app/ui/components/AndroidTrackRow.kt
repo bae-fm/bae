@@ -88,7 +88,7 @@ sealed interface TrackLead {
  * What a row of a list that draws covers adds: the release's [cover], or the plain tile while the release has none,
  * and, in History, [who] played the track, whose picture ends the row.
  */
-class TrackListing(
+data class TrackListing(
     val cover: BridgeImageRef?,
     val who: AvatarFace? = null,
 )
@@ -109,7 +109,7 @@ enum class TrackMark {
  * the cover; every other list's row has a [listing], and History's a time lead. [line] is the credit line and the
  * album joined by a comma, or null for no line, and [duration] is null while the length is not known.
  */
-class TrackRowData(
+data class TrackRowData(
     val title: String,
     val line: String?,
     val duration: String?,

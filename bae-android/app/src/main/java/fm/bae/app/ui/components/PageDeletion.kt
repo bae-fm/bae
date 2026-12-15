@@ -82,20 +82,36 @@ fun <Target : Any> rememberPageDeletion(
 /**
  * Shows why the last delete failed, under the page's bar, and the [dialog] for what the open
  * confirmation names. The dialog's buttons call the two functions it receives: confirm, then dismiss.
+ * The two parts read their own state, so a change of one runs only it.
  */
 @Composable
 fun <Target : Any> PageDeletionShown(
     deletion: PageDeletion<Target>,
     dialog: @Composable (target: Target, onConfirm: () -> Unit, onDismiss: () -> Unit) -> Unit,
 ) {
+    PageDeletionError(deletion)
+    PageDeletionConfirmation(deletion, dialog)
+}
+
+/** Why the last delete failed, which the deletion's error says. */
+@Composable
+private fun PageDeletionError(deletion: PageDeletion<*>) {
     deletion.error?.let {
         AndroidNotice(
             error = it,
             modifier =
                 Modifier
                     .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
-                    .countsLayout("PageDeletionShown"),
+                    .countsLayout("PageDeletionError"),
         )
     }
+}
+
+/** The [dialog] for what the open confirmation names. */
+@Composable
+private fun <Target : Any> PageDeletionConfirmation(
+    deletion: PageDeletion<Target>,
+    dialog: @Composable (target: Target, onConfirm: () -> Unit, onDismiss: () -> Unit) -> Unit,
+) {
     deletion.confirming?.let { dialog(it, deletion::confirm, deletion::dismiss) }
 }
