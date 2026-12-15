@@ -15,7 +15,7 @@ type StepQuery = coven::LiveQuery<Option<CatalogApplyStep>, bae_store::DbError>;
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn reads() -> (ReleaseReads, ImportTables, bae_util::test_files::TestFolder) {
     let (sessions, db, temp_dir) =
-        crate::catalog_sessions::tests::test_sessions_over(crate::TEST_SCHEMA).await;
+        bae_import_base::test_fixtures::test_sessions_over(crate::TEST_SCHEMA).await;
     let tables = ImportTables::new(db);
     let reads = ReleaseReads::new(
         tables.clone(),

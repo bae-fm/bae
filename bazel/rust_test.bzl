@@ -14,7 +14,8 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 SHARDS = {
     "bae-app-base:test_integration": 16,
     "bae-app-base:unit_tests": 8,
-    "bae-import:unit_tests": 6,
+    "bae-import-base:unit_tests": 2,
+    "bae-import:unit_tests": 2,
 }
 
 def rust_test(name, **kwargs):

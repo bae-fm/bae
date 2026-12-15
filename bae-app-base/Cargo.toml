@@ -81,6 +81,10 @@ coven = { workspace = true, features = ["test-utils"] }
 # Import: watched folders, candidates, identification and the import that
 # writes a release into the store, and the release-edit model.
 bae-import = { workspace = true }
+# The import tables and the import list, whose parts of the library's schema
+# make its migration.
+bae-import-tables = { workspace = true }
+bae-import-list = { workspace = true }
 # The identify reducer, its view and its verdicts, which only the desktop
 # import pipeline drives.
 bae-identify = { workspace = true }

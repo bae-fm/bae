@@ -100,8 +100,18 @@ RUST_TARGETS = {
         "bae-identify/src/lib.rs": False,
     },
     "bae-import": {
-        "bae-import/build.rs": False,
         "bae-import/src/lib.rs": False,
+    },
+    "bae-import-base": {
+        "bae-import-base/src/lib.rs": False,
+    },
+    "bae-import-list": {
+        "bae-import-list/build.rs": False,
+        "bae-import-list/src/lib.rs": False,
+    },
+    "bae-import-tables": {
+        "bae-import-tables/build.rs": False,
+        "bae-import-tables/src/lib.rs": False,
     },
     "bae-loc": {
         "bae-loc/src/bin/loc-gen.rs": False,

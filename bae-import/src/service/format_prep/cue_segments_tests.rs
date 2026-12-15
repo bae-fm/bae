@@ -85,8 +85,7 @@ INDEX 01 00:00:00
 #[test]
 fn cue_backed_segments_emit_audio_pregap_byte_window() {
     bae_audio::init();
-    let audio_path =
-        bae_util::test_files::crate_folder().join("tests/fixtures/cue_ape/Test Album.ape");
+    let audio_path = bae_import_base::test_fixtures::fixtures_dir().join("cue_ape/Test Album.ape");
     // A synthetic CUE over the real container: track 2 carries a genuine
     // audio pregap (INDEX 00 at 0:20, after track 1's INDEX 01 at 0:00). All
     // positions sit inside the ~1:30 fixture so every seek lands.
@@ -698,7 +697,7 @@ fn cue_backed_tracks(dir: &Path) -> Vec<TrackFile> {
 #[test]
 fn build_audio_formats_gives_ape_cue_tracks_real_end_bytes() {
     bae_audio::init();
-    let dir = bae_util::test_files::crate_folder().join("tests/fixtures/cue_ape");
+    let dir = bae_import_base::test_fixtures::fixtures_dir().join("cue_ape");
     let tracks = cue_backed_tracks(&dir);
     assert_eq!(tracks.len(), 3, "fixture is a 3-track single-file CUE album");
 

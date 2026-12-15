@@ -88,10 +88,10 @@ fn test_categorized_yields_discid_and_track_count() {
     let tmp = TestFolder::new();
     let dir = tmp.path();
 
-    let fixture_log = std::path::Path::new("tests/fixtures/logs/test_album.log");
+    let fixture_log = bae_import_base::test_fixtures::fixtures_dir().join("logs/test_album.log");
     tmp.copy_fixture(fixture_log, dir.join("test_album.log"));
 
-    let fixture_dir = std::path::Path::new("tests/fixtures/flac");
+    let fixture_dir = bae_import_base::test_fixtures::flac_dir();
     tmp.copy_fixture(fixture_dir.join("01 Test Track 1.flac"), dir.join("01 Test Track 1.flac"));
     tmp.copy_fixture(fixture_dir.join("02 Test Track 2.flac"), dir.join("02 Test Track 2.flac"));
 
@@ -361,7 +361,7 @@ fn a_store_s_marker_proves_a_download() {
 #[test]
 fn a_rip_log_outweighs_a_store_s_marker() {
     let log = bae_util::test_files::read_fixture(
-        bae_util::test_files::crate_folder().join("tests/fixtures/logs/test_album.log"),
+        bae_import_base::test_fixtures::fixtures_dir().join("logs/test_album.log"),
     );
     assert!(matches!(
         origin_of(&[("COMMENT", "Visit https://artistname.bandcamp.com")], &[("Album.log", &log)])
@@ -445,7 +445,10 @@ fn a_text_file_that_cannot_be_read_is_left_out_of_the_pass() {
     let tmp = TestFolder::new();
     let dir = tmp.path();
     for name in ["01 Test Track 1.flac", "02 Test Track 2.flac"] {
-        tmp.copy_fixture(Path::new("tests/fixtures/flac").join(name), dir.join(name));
+        tmp.copy_fixture(
+            bae_import_base::test_fixtures::fixtures_dir().join("flac").join(name),
+            dir.join(name),
+        );
     }
     tmp.write(dir.join("notes.txt"), "Catalog LBL-1001\n");
     let categorized = crate::folder_scanner::collect_release_candidate_files_with_scope(

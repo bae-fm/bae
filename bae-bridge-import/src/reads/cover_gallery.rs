@@ -72,13 +72,13 @@ coven::read!(
     r#"
     WITH scanned AS (
         SELECT scan.*
-        FROM @bae_import::tables::folder_scans::row_fragments::ScanContent AS scan
+        FROM @bae_import_tables::folder_scans::row_fragments::ScanContent AS scan
         WHERE scan.candidate_key = :key
         LIMIT 1
     ),
     own AS (
         SELECT cover.*
-        FROM @bae_import::tables::import_state::listed_fragments::ListedCover AS cover
+        FROM @bae_import_tables::import_state::listed_fragments::ListedCover AS cover
     ),
     chosen (kind, key) AS (
         SELECT CASE own.cover_kind WHEN 'local' THEN 'file' ELSE own.cover_kind END,
@@ -89,26 +89,26 @@ coven::read!(
     shown (rank, pos, kind, key, item) AS (
         SELECT 1, offered.position, 'remote', json_extract(offered.cover, '$.image.url'),
                json_object('kind', 'remote', 'cover', json(offered.cover))
-        FROM @bae_import::tables::import_state::cover_fetch::CandidateCatalogCovers(
+        FROM @bae_import_tables::import_state::cover_fetch::CandidateCatalogCovers(
             keys: (SELECT :key AS candidate_key)) AS offered
         UNION ALL
         SELECT 2, file.position, 'file', file.relative_path,
                json_object('kind', 'folder_file', 'id', file.relative_path,
                            'path', hex(file.absolute_path), 'size', file.size,
                            'modified_at_ns', file.modified_at_ns)
-        FROM @bae_import::tables::folder_scans::row_fragments::ShowableArtwork AS file
+        FROM @bae_import_tables::folder_scans::row_fragments::ShowableArtwork AS file
         WHERE file.candidate_key = :key
         UNION ALL
         SELECT 3, picture.entry_position, 'embedded', picture.entry_hash,
                json_object('kind', 'candidate_embedded', 'hash', picture.entry_hash,
                            'picture_type', picture.entry_picture_type,
                            'file_count', picture.entry_file_count)
-        FROM @bae_import::tables::folder_scans::row_fragments::CandidateEmbeddedPictureEntries
+        FROM @bae_import_tables::folder_scans::row_fragments::CandidateEmbeddedPictureEntries
             AS picture
         WHERE picture.candidate_key = :key
     )
     SELECT (SELECT standing.linked
-            FROM @bae_import::tables::import_state::cover_fetch::CandidateCoverFetchStanding(
+            FROM @bae_import_tables::import_state::cover_fetch::CandidateCoverFetchStanding(
                 keys: (SELECT :key AS candidate_key)) AS standing) AS fetched,
            walk.*
     FROM @crate::reads::cover_gallery::PickerWalk(

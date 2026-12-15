@@ -200,7 +200,7 @@ impl CastLibrary {
             self.profiles.clone(),
             diagnostics,
             bae_import::tables::ImportTables::new(store.clone()),
-            bae_import::tables::import_list::ImportList::new(store.clone()),
+            bae_import::import_list::ImportList::new(store.clone()),
             store.test_sources().clock().clone(),
             store.test_sources().ids().clone(),
             self.files.clone(),

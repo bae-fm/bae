@@ -13,7 +13,7 @@ coven::read!(
     ShownSearchHead(key: bae_import::CandidateKey),
     r#"
     SELECT head.*
-    FROM @bae_import::tables::import_state::search_reads::SearchHeadFacts(key: :key) AS head
+    FROM @bae_import_tables::import_state::search_reads::SearchHeadFacts(key: :key) AS head
 "#
 );
 
@@ -21,7 +21,7 @@ coven::read!(
     ShownSearchSources(key: bae_import::CandidateKey),
     r#"
     SELECT part.*
-    FROM @bae_import::tables::import_state::search_reads::SearchSourceParts(key: :key) AS part
+    FROM @bae_import_tables::import_state::search_reads::SearchSourceParts(key: :key) AS part
     ORDER BY part.position
 "#
 );
@@ -30,7 +30,7 @@ coven::read!(
     ShownSearchCards(key: bae_import::CandidateKey),
     r#"
     SELECT cards.*
-    FROM @bae_import::tables::import_state::search_reads::TypedSearchCardRows(key: :key) AS cards
+    FROM @bae_import_tables::import_state::search_reads::TypedSearchCardRows(key: :key) AS cards
     ORDER BY cards.drawn_place
 "#
 );

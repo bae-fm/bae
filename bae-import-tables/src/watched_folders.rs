@@ -1,0 +1,270 @@
+//! The watched folders, `watched_import_folders`: which folders import reads,
+//! each keyed by its canonical spelling and in the order it was added. No two
+//! overlap: every write that watches a folder refuses one that does
+//! ([`watch_folder_on`] says how). Every folder a scan, a decision or a skip
+//! stores lies under one. Its table is `watched_folders.sql`.
+
+use super::*;
+use bae_import_base::watched_folder::WatchedFolderRefusal;
+use bae_import_base::RelativeFolder;
+use bae_store::{statement_optional, statement_row, statement_rows};
+use std::path::{Path, PathBuf};
+
+pub mod fragments;
+pub mod removal;
+pub use removal::WatchedFoldersRemoved;
+
+/// The folders at or below one folder, as the stored bytes of the folder and
+/// the range of those below it: what each owner of rows kept by folder
+/// forgets when the folder stops being watched.
+pub struct FoldersAtOrBelow {
+    /// The folder's stored bytes.
+    pub(crate) folder: Vec<u8>,
+    /// The first of the byte range the paths below the folder are in.
+    pub(crate) below_first: Vec<u8>,
+    /// The first bytes past that range.
+    pub(crate) below_past: Vec<u8>,
+}
+
+impl FoldersAtOrBelow {
+    pub fn of(folder: &Path) -> Self {
+        let (below_first, below_past) = bae_import_base::watched_path::paths_below(folder);
+        Self { folder: coven::path_bytes(folder), below_first, below_past }
+    }
+}
+
+/// `folder`, a stored folder under the watched folder `root`, as the folder
+/// below it.
+pub(super) fn relative_below(root: &Path, folder: &Path) -> Result<RelativeFolder, DbError> {
+    bae_import_base::watched_path::candidate_relative_path(root, folder)
+        .map_err(|_refused| DbError::unreadable("a stored folder below its watched folder", folder))
+}
+
+/// The watched folder covering `folder`. A decision about a folder is deleted
+/// with the watched folder covering it, so one stored outside every watched
+/// folder would never be deleted.
+pub(super) fn require_watched(
+    sql: &WriteContext<'_>,
+    folder: &Path,
+) -> Result<PathBuf, bae_import_base::ImportError> {
+    watched_folder_among_on(sql, folder.ancestors())?
+        .ok_or_else(|| WatchedFolderRefusal::Unwatched(folder.to_path_buf()).into())
+}
+
+coven::read!(
+    WatchedAmong(folders: String),
+    r#"
+    SELECT watched.path
+    FROM watched_import_folders AS watched
+    WHERE watched.path IN (SELECT unhex(wanted.value) FROM json_each(:folders) AS wanted)
+    LIMIT 1
+"#
+);
+
+coven::read!(
+    WatchedRoots,
+    "SELECT watched.path FROM watched_import_folders AS watched ORDER BY watched.position"
+);
+
+coven::read!(
+    IsWatched(path: Vec<u8>) { watched: bool },
+    "SELECT EXISTS (SELECT 1 FROM watched_import_folders AS stored
+                    WHERE stored.path = :path) AS watched"
+);
+
+// The watched folders inside a folder, not the folder itself, in their order:
+// those whose key is in the range of paths below it, from `first` to `past`.
+coven::read!(
+    WatchedBelow(first: Vec<u8>, past: Vec<u8>, folder: Vec<u8>, most: i64),
+    r#"
+    SELECT watched.path
+    FROM watched_import_folders AS watched
+    WHERE watched.path >= :first AND watched.path < :past AND watched.path <> :folder
+    ORDER BY watched.position
+    LIMIT :most
+"#
+);
+
+/// A `LIMIT` that takes every row.
+const ALL: i64 = -1;
+
+/// The watched folder among `folders`, each looked up by the watched
+/// folders' key. Watched folders never overlap, so the ancestors of one
+/// folder name at most one.
+pub(super) fn watched_folder_among_on<'a>(
+    sql: &impl bae_store::ReadStatements,
+    folders: impl Iterator<Item = &'a Path>,
+) -> Result<Option<PathBuf>, DbError> {
+    let request = WatchedAmongParams { folders: path_column::hex_list(folders) };
+    statement_optional(sql, &request)?.map(|row| path_column::decode(row.path)).transpose()
+}
+
+/// Every watched root, as stored, in the order they were added.
+pub(super) fn watched_roots_on(
+    sql: &impl bae_store::ReadStatements,
+) -> Result<Vec<PathBuf>, DbError> {
+    statement_rows(sql, &WatchedRootsParams {})?
+        .into_iter()
+        .map(|row| path_column::decode(row.path))
+        .collect()
+}
+
+/// Every watched folder, in the order they were added. The add stores each
+/// in its canonical spelling, so the read takes them as stored.
+pub(super) fn watched_folders_on(
+    sql: &impl bae_store::ReadStatements,
+) -> Result<Vec<bae_import_base::WatchedFolder>, DbError> {
+    Ok(watched_roots_on(sql)?.into_iter().map(bae_import_base::WatchedFolder::from_path).collect())
+}
+
+/// Whether `folder`, spelled as the store keys it, is a watched folder, read
+/// by the watched folders' key.
+fn is_watched_on(sql: &impl bae_store::ReadStatements, folder: &Path) -> Result<bool, DbError> {
+    let request = IsWatchedParams { path: coven::path_bytes(folder) };
+    Ok(statement_row(sql, &request)?.watched)
+}
+
+/// A watched folder other than `folder` that overlaps it: the watched folder
+/// that holds `folder`, or else the first watched folder inside it, in their
+/// order. The read looks up the folders above `folder` by the watched
+/// folders' key and finds the folders below it in the range of paths below
+/// it.
+fn overlapping_watched_folder_on(
+    sql: &impl bae_store::ReadStatements,
+    folder: &Path,
+) -> Result<Option<PathBuf>, DbError> {
+    if let Some(above) = watched_folder_among_on(sql, folder.ancestors().skip(1))? {
+        return Ok(Some(above));
+    }
+    Ok(watched_folders_below_on(sql, folder, 1)?.pop())
+}
+
+/// The watched folders inside `folder`, not `folder` itself, in their order:
+/// the first `most` of them, or all where `most` is [`ALL`].
+fn watched_folders_below_on(
+    sql: &impl bae_store::ReadStatements,
+    folder: &Path,
+    most: i64,
+) -> Result<Vec<PathBuf>, DbError> {
+    let (first, past) = bae_import_base::watched_path::paths_below(folder);
+    let request = WatchedBelowParams { first, past, folder: coven::path_bytes(folder), most };
+    statement_rows(sql, &request)?.into_iter().map(|row| path_column::decode(row.path)).collect()
+}
+
+/// Refuse `folder` when it holds, or lies in, a watched folder. The error
+/// names that watched folder.
+fn refuse_overlap_on(
+    sql: &WriteContext<'_>,
+    folder: &Path,
+) -> Result<(), bae_import_base::ImportError> {
+    match overlapping_watched_folder_on(sql, folder)? {
+        Some(watched) => {
+            Err(WatchedFolderRefusal::Overlap { folder: folder.to_path_buf(), watched }.into())
+        }
+        None => Ok(()),
+    }
+}
+
+coven::write!(
+    AppendWatchedFolder(path: Vec<u8>),
+    r#"
+    INSERT INTO watched_import_folders (path, position)
+    SELECT :path, COALESCE(MAX(held.position) + 1, 0) FROM watched_import_folders AS held
+"#
+);
+
+/// Watch `folder`, keyed by its canonical spelling, after every folder
+/// watched now. Each caller checks, in the same write, that `folder`
+/// overlaps no watched folder: the add with [`refuse_overlap_on`], and the
+/// takeover by checking that no watched folder holds `folder` and that the
+/// watched folders inside it are the ones the takeover deleted.
+pub(super) fn watch_folder_on(sql: &WriteContext<'_>, folder: &Path) -> Result<(), DbError> {
+    sql.run(&AppendWatchedFolderParams { path: coven::path_bytes(folder) })?;
+    Ok(())
+}
+
+impl ImportTables {
+    /// Every watched folder, in the order they were added.
+    pub async fn load_watched_import_folders(
+        &self,
+    ) -> Result<Vec<bae_import_base::WatchedFolder>, DbError> {
+        self.store.read(move |sql| watched_folders_on(&sql)).await
+    }
+
+    /// Whether `path`, spelled as the store keys it, is a watched folder,
+    /// read by the watched folders' key.
+    pub async fn is_watched_import_folder(&self, path: &Path) -> Result<bool, DbError> {
+        let path = path.to_path_buf();
+        self.store.read(move |sql| is_watched_on(&sql, &path)).await
+    }
+
+    /// The watched folders inside `path`, not `path` itself, in their order:
+    /// those whose key lies in the range of paths below it.
+    pub async fn watched_import_folders_below(&self, path: &Path) -> Result<Vec<PathBuf>, DbError> {
+        let path = path.to_path_buf();
+        self.store.read(move |sql| watched_folders_below_on(&sql, &path, ALL)).await
+    }
+
+    /// Watch the folder `path` names, keyed by its canonical spelling, and
+    /// return the folders watched after the add, read inside its write;
+    /// `None` when it is already watched.
+    ///
+    /// Whether the folder is watched and whether it overlaps a watched one are
+    /// read inside the inserting write, so two overlapping folders added at
+    /// once cannot both pass.
+    pub async fn add_watched_import_folder(
+        &self,
+        path: &Path,
+    ) -> Result<Option<Vec<bae_import_base::WatchedFolder>>, bae_import_base::ImportError> {
+        let path = bae_import_base::watched_path::canonical_absolute_root(path)?;
+        self.store
+            .write(move |sql| {
+                let sql = &sql;
+                if is_watched_on(sql, &path)? {
+                    return Ok(None);
+                }
+                refuse_overlap_on(sql, &path)?;
+                watch_folder_on(sql, &path)?;
+                Ok(Some(watched_folders_on(sql)?))
+            })
+            .await
+    }
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl ImportTables {
+    /// Plant damage for a test: the table of the watched folders is gone
+    /// from the library under `directory`, so every read of the watched
+    /// folders fails.
+    pub async fn lose_watched_folders_for_test(directory: &Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "watched_import_folders",
+                "PRAGMA foreign_keys = OFF; DROP TABLE watched_import_folders;",
+            )
+        })
+        .await;
+    }
+
+    /// Plant damage for a test: every write that watches a folder in the
+    /// library under `directory` fails, as on a full disk.
+    pub async fn fail_every_watched_folder_add_for_test(directory: &Path) {
+        let directory = directory.to_path_buf();
+        bae_util::test_spawn::on_blocking_pool(move || {
+            bae_store::test_fixtures::planted_damage::plant_in_library_file(
+                &directory,
+                "watched_import_folders",
+                "CREATE TRIGGER fail_each_added_watched_folder \
+                 BEFORE INSERT ON watched_import_folders \
+                 BEGIN SELECT RAISE(ABORT, 'planted: the disk is full'); END;",
+            )
+        })
+        .await;
+    }
+}
+
+#[cfg(test)]
+#[path = "watched_folders_tests.rs"]
+pub mod tests;

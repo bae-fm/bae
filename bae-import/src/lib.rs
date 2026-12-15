@@ -9,86 +9,82 @@
 // crate links with no Rust path naming it.
 extern crate bae_playback as _;
 
-pub mod apply_steps;
-pub mod assemble;
-pub mod audio_layout;
-pub mod candidate_detail;
-mod candidate_documents;
-pub mod candidate_key;
+pub use bae_import_base::apply_steps;
+pub use bae_import_base::assemble;
+pub use bae_import_base::audio_layout;
+use bae_import_base::candidate_documents;
+pub use bae_import_base::candidate_key;
+pub use bae_import_list::candidate_detail;
 pub(crate) mod candidate_runtime;
-pub mod candidate_search;
-pub(crate) mod candidate_standing;
-mod catalog_sessions;
-pub mod cover_art;
+pub use bae_import_base::candidate_search;
+use bae_import_base::candidate_standing;
+pub use bae_import_base::cover_art;
 mod cover_copies;
 #[doc(hidden)]
-pub mod cue_sheet;
-pub mod discid;
-mod error;
+pub use bae_import_base::cue_sheet;
+pub use bae_import_base::discid;
 mod event_bus;
 pub mod extraction;
-mod file_evidence;
-pub(crate) mod file_metadata_seed;
-pub mod file_tag_mapper;
-pub(crate) mod file_tag_reader;
-pub(crate) mod file_tag_snapshot;
-pub mod folder_scan_status;
-pub mod folder_scanner;
+use bae_import_base::file_metadata_seed;
+pub use bae_import_base::file_tag_mapper;
+use bae_import_base::file_tag_reader;
+use bae_import_base::file_tag_snapshot;
+pub use bae_import_base::folder_scan_status;
+pub use bae_import_base::folder_scanner;
 pub(crate) mod folder_state_commit;
-pub mod grouping;
+pub use bae_import_base::grouping;
 mod handle;
 pub mod identification;
 pub mod identify_service;
 pub(crate) mod import_cancel;
-mod import_failure;
-pub(crate) mod left_out;
+use bae_import_base::left_out;
 mod library_audio;
-mod library_documents;
-pub use library_documents::LibraryDocumentError;
-pub mod list;
+use bae_import_base::library_documents;
+pub use bae_import_base::library_documents::LibraryDocumentError;
+pub use bae_import_list::list;
 pub mod loudness;
 mod metadata_source_switch;
-pub use metadata_source_switch::stop_asking_metadata_source;
-pub mod mapping;
-mod track_table;
-pub use track_table::{
+pub use bae_import_base::mapping;
+pub use bae_import_base::pane;
+pub use bae_import_base::track_table::{
     MappingContainer, SheetBound, SheetBoundAudio, SheetGroup, TrackArtistDisplay, TrackAudition,
     TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
 };
-pub mod pane;
+pub use metadata_source_switch::stop_asking_metadata_source;
 mod pictures;
+pub use bae_import_base::probe;
+pub use bae_import_base::reading_draft;
+pub use bae_import_base::release_candidate;
 pub use bae_pictures::AskedTurn;
-pub mod probe;
-pub mod reading_draft;
-pub mod release_candidate;
 mod release_editor;
 mod release_reads;
-pub mod rip_reading;
+pub use bae_import_base::rip_reading;
 mod scan_passes;
-pub mod selection;
+pub use bae_import_list::selection;
 pub mod service;
-pub mod session;
+pub use bae_import_base::session;
 pub(crate) mod shared_album;
-pub mod tables;
+pub use bae_import_list as import_list;
+pub use bae_import_tables as tables;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_imports;
+use bae_import_base::track_numbers;
+pub use bae_import_base::triage;
+use bae_import_base::types;
+use bae_import_base::volume;
+pub use bae_import_base::watched_folder;
+pub use bae_import_base::watched_path;
 #[cfg(any(test, feature = "test-utils"))]
-pub mod test_searches;
+pub use bae_import_tables::test_searches;
 #[cfg(any(test, feature = "test-utils"))]
-pub mod test_verdicts;
-pub(crate) mod track_numbers;
-pub mod triage;
-mod types;
-pub(crate) mod volume;
-pub mod watched_folder;
-pub mod watched_path;
+pub use bae_import_tables::test_verdicts;
 mod watching;
 
-pub use volume::check_period_minutes;
-pub use volume::VolumeKind;
-pub use watched_path::{RelativeFolder, WatchedPathError};
+pub use bae_import_base::volume::check_period_minutes;
+pub use bae_import_base::volume::VolumeKind;
+pub use bae_import_base::watched_path::{RelativeFolder, WatchedPathError};
 
 /// The import service's shared dependencies: the store it reads and writes,
 /// import's tables over it, coven's clock and id sources, the lock that
@@ -114,7 +110,7 @@ pub(crate) struct ImportServices {
     tables: tables::ImportTables,
     /// The import list's own tables in that store, which the list's reads and
     /// the pane's read.
-    list: tables::import_list::ImportList,
+    list: import_list::ImportList,
     /// The catalogs as this library may ask them.
     catalogs: CatalogSessions,
     /// The provider images candidates' covers and new artists' pictures are
@@ -158,7 +154,7 @@ impl ImportServices {
         remote_images: bae_local_cache::images::RemoteImageCache,
         profiles: bae_members::Profiles,
         tables: tables::ImportTables,
-        list: tables::import_list::ImportList,
+        list: import_list::ImportList,
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
@@ -189,18 +185,52 @@ impl ImportServices {
     }
 }
 
-pub use apply_steps::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps};
+pub use bae_import_base::apply_steps::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps};
+pub use bae_import_base::candidate_documents::DocumentRefusal;
+pub use bae_import_base::candidate_key::CandidateKey;
+pub use bae_import_base::candidate_search::{
+    SearchHead, SearchStatus, SourceSearch, TypedSearchHead,
+};
+pub use bae_import_base::candidate_standing::{
+    Admission, CandidateFiles, CandidateRuntimeSnapshot, CandidateRuntimeView,
+    IdentificationInFlight, IdentificationRuntime, IdentifyRunId, ImportInFlight, MetadataAuthor,
+    ProvenanceContradiction, SaveFailure, SavingAnswer, ShownIdentifyState, ShownState,
+};
+pub use bae_import_base::catalog_sessions::{
+    CatalogSessionError, CatalogSessions, DiscogsKeyError,
+};
+pub use bae_import_base::cover_art::CoverSelection;
+pub use bae_import_base::cover_art::{
+    CoverChoice, CoverImageSource, CoverRefusal, ImportPicture, PictureError,
+};
+pub use bae_import_base::error::ImportError;
+pub use bae_import_base::file_evidence::{EvidenceSignal, FileEvidence};
+pub use bae_import_base::folder_scan_status::{
+    FolderScanStatus, StoredRootScan, StoredScan, StoredScanOutcome, UnwatchedCause,
+    UnwatchedReason, WatchRefusal, WatchedFolderScanStatus,
+};
+pub use bae_import_base::folder_scanner::{
+    FolderCandidate, FolderReleaseDecision, FolderReleaseDecisionKey, InvalidCandidate,
+    InvalidReason, ReleaseFileScope, ReleasePart,
+};
+pub use bae_import_base::grouping::GroupingBlock;
+pub use bae_import_base::import_failure::{ImportFailure, ImportFailureReason};
+#[cfg(any(test, feature = "test-utils"))]
+pub use bae_import_base::mapping::mapping_tracks;
+pub use bae_import_base::mapping::{
+    file_name, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
+};
+pub use bae_import_base::session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
+#[cfg(any(test, feature = "test-utils"))]
+pub use bae_import_list::TEST_SCHEMA;
 #[cfg(any(test, feature = "test-utils"))]
 pub use candidate_detail::CandidateDraftPane;
 #[cfg(any(test, feature = "test-utils"))]
 pub use candidate_detail::ImportCandidateDetail;
-pub(crate) use candidate_detail::ListedRelease;
 pub use candidate_detail::{
     CandidateDraftSummary, CandidateImportStatus, CandidatePanePlacement, CandidateStage,
     ImportCandidateHead, LeftOutAudio,
 };
-pub use candidate_documents::DocumentRefusal;
-pub use candidate_key::CandidateKey;
 pub use candidate_runtime::CandidateRuntime;
 pub(crate) use candidate_runtime::CandidateWork;
 pub use candidate_runtime::ImportPercentsWatch;
@@ -208,38 +238,17 @@ pub use candidate_runtime::ImportPercentsWatch;
 pub use candidate_runtime::{
     CandidateRuntimeChange, CandidateRuntimeChanges, IdentificationCounts,
 };
-pub use candidate_search::{SearchHead, SearchStatus, SourceSearch, TypedSearchHead};
-pub use candidate_standing::{
-    Admission, CandidateFiles, CandidateRuntimeSnapshot, CandidateRuntimeView,
-    IdentificationInFlight, IdentificationRuntime, IdentifyRunId, ImportInFlight, MetadataAuthor,
-    ProvenanceContradiction, SaveFailure, SavingAnswer, ShownIdentifyState, ShownState,
-};
-pub use catalog_sessions::{CatalogSessionError, CatalogSessions, DiscogsKeyError};
-pub use cover_art::CoverSelection;
-pub use cover_art::{CoverChoice, CoverImageSource, CoverRefusal, ImportPicture, PictureError};
 pub use cover_copies::{content_type_of, cover_copies_of, make_cover_copies};
-pub use error::ImportError;
 pub use event_bus::{ImportEvent, ImportEventBus, ImportEvents, ScanEvent};
 #[cfg(any(test, feature = "test-utils"))]
 pub use event_bus::{ImportProgressFeed, ScanEvents};
-pub use file_evidence::{EvidenceSignal, FileEvidence};
-pub use folder_scan_status::{
-    FolderScanStatus, StoredRootScan, StoredScan, StoredScanOutcome, UnwatchedCause,
-    UnwatchedReason, WatchRefusal, WatchedFolderScanStatus,
-};
-pub use folder_scanner::{
-    FolderCandidate, FolderReleaseDecision, FolderReleaseDecisionKey, InvalidCandidate,
-    InvalidReason, ReleaseFileScope, ReleasePart,
-};
 pub(crate) use folder_state_commit::{FolderStateCommit, FolderStateCommitGuard};
-pub use grouping::GroupingBlock;
 #[cfg(any(test, feature = "test-utils"))]
 pub use handle::ImportCandidateSnapshot;
 pub(crate) use handle::{external_metadata_with_cover, VerdictWrite};
 pub use handle::{GroupedSearchResults, ImportServiceHandle, ImportStart};
 pub use identification::IdentificationHandle;
 pub use identify_service::IdentifyService;
-pub use import_failure::{ImportFailure, ImportFailureReason};
 #[cfg(any(test, feature = "test-utils"))]
 pub use list::{FollowedImportList, ImportListRead, ImportQueueSummary};
 pub use list::{
@@ -247,11 +256,6 @@ pub use list::{
     ImportListOpening, ImportListOrder, ImportListRequest, ImportListReveal, ImportListView,
     ImportListViewChange, ImportWindow, NarrowedCount, PendingFilter, PendingFilterEntry,
     SearchText,
-};
-#[cfg(any(test, feature = "test-utils"))]
-pub use mapping::mapping_tracks;
-pub use mapping::{
-    file_name, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use release_editor::ReleaseEditParts;
@@ -262,24 +266,19 @@ pub use release_reads::ReleaseReads;
 #[cfg(any(test, feature = "test-utils"))]
 pub use scan_passes::store_scan_item;
 pub use service::ImportService;
-pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 pub use tables::preparations::{CandidateAsRead, CandidatePreparation};
 pub use tables::CandidateStanding;
-include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
 #[cfg(any(test, feature = "test-utils"))]
-pub use tables::TEST_SCHEMA;
-
-#[cfg(any(test, feature = "test-utils"))]
-pub use triage::PendingState;
-pub use triage::{
+pub use bae_import_base::triage::PendingState;
+pub use bae_import_base::triage::{
     BadgeTone, CandidateAction, CandidateActionBasis, CandidateLiveState, IdentificationStatus,
     IdentifyingStep, ImportedRelease, NeedsYouReason, PendingBadge, PendingStanding, TriageGroup,
     TriageImportStatus, TriagePlacement, TriageRow, TriageRuntimeFacts, TriageTab, TriageTabCounts,
 };
-pub use types::ImportCommand;
-pub use types::ReleaseLink;
-pub use types::{
+pub use bae_import_base::types::ImportCommand;
+pub use bae_import_base::types::ReleaseLink;
+pub use bae_import_base::types::{
     credited_line, AlbumLine, AlbumPick, ArtistField, AudioFile, CandidateDraft,
     CandidateEditField, CandidateTrack, Credited, DraftAlbum, DraftFieldEdit, DraftReleaseLines,
     DraftTrack, EditValidationError, LibraryDraft, LibraryTrack, ListRow, MetadataProvenance,
@@ -288,15 +287,15 @@ pub use types::{
     ReleaseEditLoadError, ReleaseEditTrackContext, ReleaseMetadataEdit, ReleaseUserEdit,
     StandingCredit, SuggestedPerson, TrackBinding, TrackPersonAssignments, TrackUserEdit,
 };
-pub use types::{
+pub use bae_import_base::types::{
     AppliedCatalog, CoverKey, ReleaseEditDisplayContext, ReleaseEditForm, ReleaseEditHead,
     ReleaseEditSeed, ReleaseImage,
 };
-pub use types::{
+pub use bae_import_base::types::{
     CandidateMetadataDraft, CueAnalyzedAudioFile, CueFlacAnalysis, ImportDestination, ImportPhase,
     ImportProgress, ImportStep, PrepareStep, TrackAudio, TrackFile,
 };
-pub use watched_folder::WatchedFolder;
+pub use bae_import_base::watched_folder::WatchedFolder;
 
 #[cfg(test)]
 #[path = "lib_tests.rs"]

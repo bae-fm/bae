@@ -4,8 +4,8 @@
 //! hold.
 
 use crate::handle::tests::*;
-use crate::tests::reads::{self, FileRead};
 use crate::ImportPicture;
+use bae_import_base::test_reads::{self, FileRead};
 use bae_pictures::{AskedTurn, PictureTurn};
 
 /// `fixture`'s folder holding a GIF named `name`, stored as a scan reads it,
@@ -50,7 +50,7 @@ async fn a_picture_is_made_at_the_step_that_covers_the_request_and_read_once() {
         .read_picture(picture.clone(), 150, AskedTurn::unchanging(PictureTurn::Visible))
         .await;
     let (first, second) = (first.unwrap(), second.unwrap());
-    let reads = reads::count(FileRead::PictureOriginal, &path);
+    let reads = test_reads::count(FileRead::PictureOriginal, &path);
     let owner =
         fixture.handle.services.tables.picture_owner(&picture, None).await.unwrap().unwrap().owner;
     let kept = fixture.handle.services.tables.picture_copy_count(&owner).await.unwrap();
@@ -81,7 +81,7 @@ async fn two_requests_for_one_picture_and_size_read_the_file_once() {
             AskedTurn::unchanging(PictureTurn::Prefetch)
         ),
     );
-    let reads = reads::count(FileRead::PictureOriginal, &path);
+    let reads = test_reads::count(FileRead::PictureOriginal, &path);
     shut_down(fixture.handle).await;
 
     assert_eq!(first.unwrap(), second.unwrap());
@@ -230,7 +230,7 @@ async fn a_rescan_that_finds_the_same_file_keeps_its_copies() {
         .handle
         .read_picture(picture.clone(), 100, AskedTurn::unchanging(PictureTurn::Visible))
         .await;
-    let reads = reads::count(FileRead::PictureOriginal, &path);
+    let reads = test_reads::count(FileRead::PictureOriginal, &path);
     shut_down(fixture.handle).await;
 
     assert_eq!(first.unwrap(), second.unwrap());

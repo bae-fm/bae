@@ -19,11 +19,12 @@ crates = [
     "bae-sync-status",
     "bae-preferences",
     "bae-playback",
-    "bae-import",
+    "bae-import-tables",
+    "bae-import-list",
     "bae-transfers",
     "bae-views",
 ]
-desktop_only = ["bae-import"]
+desktop_only = ["bae-import-tables", "bae-import-list"]
 # The interface that reads the import tables, which a phone's library lacks, is
 # built only for a desktop.
 desktop_readers = ["bae-mcp"]

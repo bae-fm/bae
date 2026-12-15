@@ -26,6 +26,9 @@ bae-catalogs = { workspace = true }
 # The identify views, verdicts and match cards the pane mirrors.
 bae-identify = { workspace = true }
 bae-import = { workspace = true }
+# The import list and import tables whose fragments its reads spread.
+bae-import-list = { workspace = true }
+bae-import-tables = { workspace = true }
 # Which file the preview player holds.
 bae-playback = { workspace = true }
 # What the library already holds of a release the pane shows.

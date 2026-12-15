@@ -39,54 +39,10 @@ cargo_build_script(
     ],
     proc_macro_deps = [],
     aliases = {},
-    link_deps = select({
-        "//bazel/config:dev": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-import:bae-import",
-        ],
-        "//bazel/config:dev_linux": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-import:bae-import",
-        ],
-        "//bazel/config:macos": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-import:bae-import",
-        ],
-        "//bazel/config:macos_opt": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-import:bae-import",
-        ],
-        "//bazel/config:ios": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-        ],
-        "//bazel/config:ios_opt": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-        ],
-        "//bazel/config:android": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-        ],
-        "//bazel/config:phone_host": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-        ],
-        "//bazel/config:phone_host_linux": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-        ],
-        "//bazel/config:app_lint": [
-            "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
-            "//bae-import:bae-import",
-        ],
-        "//conditions:default": [],
-    }),
+    link_deps = [
+        "//bae-app-base:bae-app-base",
+        "//bae-bridge-shared:bae-bridge-shared",
+    ],
     build_script_env = select({
         "//bazel/config:dev": {},
         "//bazel/config:dev_linux": {},

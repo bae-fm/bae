@@ -22,7 +22,7 @@ coven::fragment!(
     r#"
     SELECT file.candidate_key, file.role, file.position, file.relative_path, file.file_name,
            file.absolute_path, file.size, file.modified_at_ns
-    FROM @bae_import::tables::folder_scans::row_fragments::CandidateFiles AS file
+    FROM @bae_import_tables::folder_scans::row_fragments::CandidateFiles AS file
 "#
 );
 

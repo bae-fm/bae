@@ -87,7 +87,7 @@ fn rip_log(release_id: &str) -> bae_records::NewReleaseFile {
 /// path.
 fn write_rip_log(folder: &TestFolder, dir: &std::path::Path) -> std::path::PathBuf {
     folder.copy_fixture(
-        std::path::Path::new("tests/fixtures/logs/test_album.log"),
+        bae_import_base::test_fixtures::fixtures_dir().join("logs/test_album.log"),
         dir.join("test_album.log"),
     )
 }
@@ -256,7 +256,7 @@ async fn test_resolve_release_identity_local() {
     let local_dir = temp.path().join("rip");
     temp.create_folder(&local_dir);
     write_rip_log(&temp, &local_dir);
-    let fixture_dir = std::path::Path::new("tests/fixtures/flac");
+    let fixture_dir = bae_import_base::test_fixtures::flac_dir();
     temp.copy_fixture(
         fixture_dir.join("01 Test Track 1.flac"),
         local_dir.join("01 Test Track 1.flac"),

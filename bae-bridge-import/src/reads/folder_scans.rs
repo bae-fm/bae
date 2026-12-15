@@ -36,7 +36,7 @@ coven::fragment!(
     r#"
     SELECT scan.watched_folder_path, scan.status, scan.detail, scan.unwatched_directory,
            scan.unwatched_cause, scan.volume, scan.position
-    FROM @bae_import::tables::folder_scans::progress::WatchedScanStatus AS scan
+    FROM @bae_import_tables::folder_scans::progress::WatchedScanStatus AS scan
 "#
 );
 
@@ -59,10 +59,10 @@ coven::read!(
     FolderScanAlerts(raised: String) { has_problem: bool, scanning: bool },
     r#"
     SELECT EXISTS (SELECT 1
-                   FROM @bae_import::tables::folder_scans::progress::WatchedScanStatus AS scan
+                   FROM @bae_import_tables::folder_scans::progress::WatchedScanStatus AS scan
                    WHERE scan.status IN ('failed', 'unwatched')) AS has_problem,
            EXISTS (SELECT 1
-                   FROM @bae_import::tables::folder_scans::progress::WatchedScanStatus AS scan
+                   FROM @bae_import_tables::folder_scans::progress::WatchedScanStatus AS scan
                    WHERE scan.status = 'scanning') AS scanning,
            owed.*
     FROM (SELECT 1) AS flags
@@ -91,7 +91,7 @@ coven::fragment!(
     },
     r#"
     SELECT scan.watched_folder_path, scan.position, scan.status, scan.found
-    FROM @bae_import::tables::folder_scans::fragments::ScanStanding AS scan
+    FROM @bae_import_tables::folder_scans::fragments::ScanStanding AS scan
 "#
 );
 

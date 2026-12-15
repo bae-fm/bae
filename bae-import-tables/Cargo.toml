@@ -1,0 +1,76 @@
+[package]
+name = "bae-import-tables"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+# The crates that depend on this one receive its fragments through this key.
+links = "bae_import_tables_sql"
+
+[lib]
+name = "bae_import_tables"
+path = "src/lib.rs"
+
+[build-dependencies]
+# Checks the crate's read fragments against the schema and writes the Rust they include.
+bae-fragments-build = { workspace = true }
+# Writes the schema this crate declares from its `schema.toml`.
+bae-schema-manifest = { workspace = true }
+
+[dependencies]
+# Audio the test support writes.
+bae-audio = { workspace = true }
+# Time the test support dates scans by.
+time = { workspace = true }
+# The values the tables store and the folder scanner they store the scans of.
+bae-import-base = { workspace = true }
+bae-catalogs = { workspace = true }
+bae-store = { workspace = true }
+bae-records = { workspace = true }
+bae-members = { workspace = true }
+bae-diagnostics = { workspace = true }
+bae-identify = { workspace = true }
+bae-preferences = { workspace = true }
+bae-types = { workspace = true }
+bae-util = { workspace = true }
+coven = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+# The stored page address of a search card's album, read back as a URL.
+url = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+thiserror = { workspace = true }
+hex = { workspace = true }
+# The catalog image cache the import's covers and pictures are read through.
+bae-local-cache = { workspace = true }
+# The copies of a candidate's pictures, made at the sizes a screen asks for.
+bae-pictures = { workspace = true }
+# The part of the schema the tests open a store on that playback owns.
+bae-playback = { workspace = true }
+
+[dev-dependencies]
+bae-import-base = { workspace = true, features = ["test-utils"] }
+bae-app-dir = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-identify = { workspace = true, features = ["test-utils"] }
+bae-preferences = { workspace = true, features = ["test-utils"] }
+bae-diagnostics = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+bae-types = { workspace = true, features = ["test-utils"] }
+bae-catalogs = { workspace = true, features = ["test-utils"] }
+coven = { workspace = true, features = ["test-utils"] }
+tokio = { workspace = true, features = ["test-util"] }
+regex = { workspace = true }
+
+[features]
+default = []
+# The stored candidates and library rows a test of this crate or of the crates
+# above it starts from, and the schema their tests open a store on. Dev/test-only:
+# a production build never enables it.
+test-utils = ["bae-audio/test-utils", "bae-import-base/test-utils", "coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils", "bae-identify/test-utils", "bae-local-cache/test-utils", "bae-members/test-utils", "bae-preferences/test-utils", "bae-playback/test-utils"]
+
+[lints]
+workspace = true

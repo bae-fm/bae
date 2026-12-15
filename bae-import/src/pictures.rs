@@ -239,7 +239,10 @@ fn read_picture(
 fn open(version: &FileVersion, lease: &coven::FileLease) -> Result<FileOrigin, PictureError> {
     let path = &version.path;
     #[cfg(test)]
-    crate::tests::reads::record(crate::tests::reads::FileRead::PictureOriginal, path);
+    bae_import_base::test_reads::record(
+        bae_import_base::test_reads::FileRead::PictureOriginal,
+        path,
+    );
     let open_error = |error| PictureError::Open { path: path.clone(), error };
     let file = lease.place_blocking().open(path).map_err(open_error)?;
     // The opened file is the one that is read, so its size and time are the

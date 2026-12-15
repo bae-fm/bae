@@ -5,20 +5,18 @@ authors = ["dima"]
 edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
-# The crates that depend on this one receive its fragments through this key.
-links = "bae_import_sql"
 
 [lib]
 name = "bae_import"
 path = "src/lib.rs"
 
-[build-dependencies]
-# Checks the crate's read fragments against the schema and writes the Rust they include.
-bae-fragments-build = { workspace = true }
-# Writes the schema this crate declares from its `schema.toml`.
-bae-schema-manifest = { workspace = true }
-
 [dependencies]
+# The values and reading of folders that import's domains and service share.
+bae-import-base = { workspace = true }
+# Import's tables.
+bae-import-tables = { workspace = true }
+# The import list's tables and reads.
+bae-import-list = { workspace = true }
 # The decode, probe and transcode an import reads its files with.
 bae-audio = { workspace = true }
 # The catalog clients, the catalog model a draft is read from, and the image
@@ -93,6 +91,12 @@ ebur128 = { workspace = true }
 windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem", "Win32_System_WindowsProgramming"] }
 
 [dev-dependencies]
+# The fixture audio, the gate a test holds a worker behind, and the read counts
+# the tests read back.
+bae-import-base = { workspace = true, features = ["test-utils", "test-instrumentation"] }
+# The stored candidates a test starts from.
+bae-import-tables = { workspace = true, features = ["test-utils"] }
+bae-import-list = { workspace = true, features = ["test-utils"] }
 # Encodes the non-UTF-8 tags the tests read back.
 encoding_rs = { workspace = true }
 # The test codec helpers, and the instrumentation the tests read: probe
@@ -134,7 +138,7 @@ default = []
 # bae-catalogs' and bae-util's the catalog fakes, the stand-in image host and
 # the test transport the runs ask. Dev/test-only: a production build never
 # enables it.
-test-utils = ["coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils", "bae-identify/test-utils", "bae-local-cache/test-utils"]
+test-utils = ["bae-import-base/test-utils", "bae-import-tables/test-utils", "bae-import-list/test-utils", "coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils", "bae-identify/test-utils", "bae-local-cache/test-utils"]
 
 [lints]
 workspace = true

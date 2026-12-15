@@ -33,50 +33,50 @@ coven::fragment!(
            run_statuses.library_statuses AS run_library_statuses, draft.*,
            failure.*, tracks.*
     FROM keys
-    LEFT JOIN @bae_import::tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
+    LEFT JOIN @bae_import_tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
         AS scan ON scan.path = keys.candidate_key
-    LEFT JOIN @bae_import::tables::release_groupings::fragments::GroupingOfCandidate(
+    LEFT JOIN @bae_import_tables::release_groupings::fragments::GroupingOfCandidate(
         keys: (SELECT * FROM keys)) AS grouping ON grouping.grouping_of_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::folder_scans::fragments::FolderAudio(keys: (SELECT * FROM keys))
+    LEFT JOIN @bae_import_tables::folder_scans::fragments::FolderAudio(keys: (SELECT * FROM keys))
         AS audio ON audio.audio_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
+    LEFT JOIN @bae_import_tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
         AS standing ON standing.standing_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::import_origin::fragments::ImportedRelease(
+    LEFT JOIN @bae_import_tables::import_origin::fragments::ImportedRelease(
         keys: (SELECT * FROM keys)) AS imported ON imported.imported_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::import_state::current_owner::CurrentOwner(
+    LEFT JOIN @bae_import_tables::import_state::current_owner::CurrentOwner(
         keys: (SELECT * FROM keys)) AS owner ON owner.owner_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::import_state::state_fragments::CurrentState(
+    LEFT JOIN @bae_import_tables::import_state::state_fragments::CurrentState(
         owner: (SELECT owner.content_hash, owner.identify_run
-            FROM @bae_import::tables::import_state::current_owner::CurrentOwner(
+            FROM @bae_import_tables::import_state::current_owner::CurrentOwner(
                 keys: (SELECT * FROM keys)) AS owner),
         cell_cards_of: (SELECT owner.content_hash, owner.identify_run
-            FROM @bae_import::tables::import_state::current_owner::CurrentOwner(
+            FROM @bae_import_tables::import_state::current_owner::CurrentOwner(
                 keys: (SELECT * FROM keys)) AS owner))
         AS state ON state.owner_row = owner.content_hash
-    LEFT JOIN @bae_import::tables::import_state::fragments::FileEvidence(keys: (SELECT * FROM keys))
+    LEFT JOIN @bae_import_tables::import_state::fragments::FileEvidence(keys: (SELECT * FROM keys))
         AS evidence ON evidence.file_evidence_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::import_state::run_rows::RuntimeRows(keys: (SELECT * FROM keys))
+    LEFT JOIN @bae_import_tables::import_state::run_rows::RuntimeRows(keys: (SELECT * FROM keys))
         AS runtime ON runtime.runtime_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::import_state::card_fragments::VerdictLibraryStatuses(
+    LEFT JOIN @bae_import_tables::import_state::card_fragments::VerdictLibraryStatuses(
         owner: (SELECT owner.content_hash, owner.identify_run
-            FROM @bae_import::tables::import_state::current_owner::CurrentOwner(
+            FROM @bae_import_tables::import_state::current_owner::CurrentOwner(
                 keys: (SELECT * FROM keys)) AS owner))
         AS stored_statuses ON stored_statuses.statuses_row = owner.content_hash
-    LEFT JOIN @bae_import::tables::import_state::card_fragments::VerdictLibraryStatuses(
+    LEFT JOIN @bae_import_tables::import_state::card_fragments::VerdictLibraryStatuses(
         owner: (SELECT NULL AS content_hash, run.identify_run
-            FROM @bae_import::tables::import_state::run_rows::ChosenRun(
+            FROM @bae_import_tables::import_state::run_rows::ChosenRun(
                 keys: (SELECT * FROM keys)) AS run
             WHERE run.identify_run IS NOT NULL))
         AS run_statuses ON run_statuses.statuses_row = 'run ' || runtime.runtime_run
-    LEFT JOIN @bae_import::tables::folder_scans::row_fragments::ScanContent AS content
+    LEFT JOIN @bae_import_tables::folder_scans::row_fragments::ScanContent AS content
         ON content.candidate_key = keys.candidate_key
-    LEFT JOIN @bae_import::tables::import_state::fragments::DraftRows(
+    LEFT JOIN @bae_import_tables::import_state::fragments::DraftRows(
         candidate: (SELECT scanned.content_hash
             FROM keys
-            JOIN @bae_import::tables::folder_scans::row_fragments::ScanContent AS scanned
+            JOIN @bae_import_tables::folder_scans::row_fragments::ScanContent AS scanned
                 ON scanned.candidate_key = keys.candidate_key))
         AS draft ON imported.imported_key IS NULL AND draft.draft_hash = content.content_hash
-    LEFT JOIN @bae_import::tables::import_state::fragments::Failure(keys: (SELECT * FROM keys))
+    LEFT JOIN @bae_import_tables::import_state::fragments::Failure(keys: (SELECT * FROM keys))
         AS failure ON imported.imported_key IS NULL AND failure.failure_key = keys.candidate_key
     LEFT JOIN @crate::reads::candidates::ListedTracks(
         keys: (SELECT * FROM keys))
@@ -93,7 +93,7 @@ coven::fragment!(
     r#"
     SELECT keys.candidate_key AS tracks_key, (
         SELECT json_group_array(json(track.row_track) ORDER BY track.row_position)
-        FROM @bae_import::tables::import_list::part_fragments::PaneTrackRows(
+        FROM @bae_import_list::part_fragments::PaneTrackRows(
             keys: (SELECT keys.candidate_key AS candidate_key)) AS track
     ) AS draft_tracks
     FROM keys
@@ -119,13 +119,13 @@ coven::fragment!(
            CASE WHEN p.placement_kind = 'invalid' THEN row.placement_listed_row END AS invalid_row,
            folder.*, owner_cards.*
     FROM keys
-    JOIN @bae_import::tables::import_list::placement::Placement AS p
+    JOIN @bae_import_list::placement::Placement AS p
         ON p.placement_key = keys.candidate_key AND p.placement_kind IN ('candidate', 'invalid')
-    JOIN @bae_import::tables::import_list::placement::PlacementRow AS row
+    JOIN @bae_import_list::placement::PlacementRow AS row
         ON row.row_key = p.placement_key
     LEFT JOIN @crate::reads::candidates::ListedFolderRows(keys: (SELECT * FROM keys)) AS folder
         ON folder.folder_key = p.placement_key
-    LEFT JOIN @bae_import::tables::import_state::card_fragments::KeyOwnerCards(
+    LEFT JOIN @bae_import_tables::import_state::card_fragments::KeyOwnerCards(
         keys: (SELECT * FROM keys)) AS owner_cards ON owner_cards.cards_key = p.placement_key
 "#);
 
@@ -135,7 +135,7 @@ coven::read!(
     SELECT listed.*
     FROM @crate::reads::candidates::ListedCandidateRows(keys: (
         SELECT p.placement_key AS candidate_key
-        FROM @bae_import::tables::import_list::placement::Placement AS p
+        FROM @bae_import_list::placement::Placement AS p
         WHERE p.placement_kind IN ('candidate', 'invalid'))) AS listed
     ORDER BY listed.listed_candidate_key, listed.owner_kind, listed.drawn_place
 "#
@@ -374,13 +374,11 @@ fn listed_of(rows: Vec<ListedCandidateRows>) -> Result<ListedCandidate, bae_impo
         let document = row.invalid_row.ok_or_else(|| {
             DbError::unreadable(format!("the listed row of {key}"), None::<String>)
         })?;
-        return Ok(ListedCandidate::Invalid(
-            bae_import::tables::import_list::invalid_row_of_document(
-                row.listed_root,
-                key,
-                &document,
-            )?,
-        ));
+        return Ok(ListedCandidate::Invalid(bae_import::import_list::invalid_row_of_document(
+            row.listed_root,
+            key,
+            &document,
+        )?));
     }
     let folder = row
         .folder

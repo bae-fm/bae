@@ -10,8 +10,8 @@ use bae_catalogs::test_releases::{mb_release_json, mb_search_json};
 use bae_util::test_channels::HANG_GUARD;
 use std::sync::Arc;
 
-/// An analyzer held at each image behind a [`crate::tests::gate::Gate`].
-struct GatedAnalyzer(crate::tests::gate::Held);
+/// An analyzer held at each image behind a [`bae_import_base::test_fixtures::gate::Gate`].
+struct GatedAnalyzer(bae_import_base::test_fixtures::gate::Held);
 
 impl ArtworkAnalyzer for GatedAnalyzer {
     fn analyze(&self, _image: &[u8]) -> Result<ArtworkAnalysis, ArtworkUnreadable> {
@@ -407,7 +407,7 @@ async fn an_import_start_takes_a_queued_candidate_out_of_work_and_progress() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_candidate_removed_mid_flight_does_not_wedge_the_queue() {
     let fixture = Fixture::new("removed-mid-flight").await;
-    let (gate, held, entered) = crate::tests::gate::closed();
+    let (gate, held, entered) = bae_import_base::test_fixtures::gate::closed();
     fixture.import.register_artwork_analyzer(Arc::new(GatedAnalyzer(held)));
     let dir = fixture.barcode_candidate("Vanishing");
     let hash = fixture.content_hash(&dir);

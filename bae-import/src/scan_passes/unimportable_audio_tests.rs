@@ -2,9 +2,9 @@
 //! goes on with the rest of its watched folder.
 
 use super::*;
+use crate::import_list::tests::request;
 use crate::scan_passes::tests::*;
 use crate::service::tests::*;
-use crate::tables::import_list::tests::request;
 
 /// Four seconds of 64-bit float silence in a WAV file.
 fn wav_of_64_bits() -> Vec<u8> {

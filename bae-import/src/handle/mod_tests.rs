@@ -393,7 +393,7 @@ pub(super) async fn unscanned_candidate(
     let root = tmp.path().join("watched");
     let folder = root.join(folder_name);
     tmp.create_folder(&folder);
-    let fixtures = bae_util::test_files::crate_folder().join("tests/fixtures/flac");
+    let fixtures = bae_import_base::test_fixtures::fixtures_dir().join("flac");
     let mut files = Vec::new();
     for (index, name) in ["01 Test Track 1.flac", "02 Test Track 2.flac"].into_iter().enumerate() {
         let relative_path = format!("{:02} Track.flac", index + 1);
@@ -667,8 +667,9 @@ impl CountingFileTagReader {
 
     /// A reader held at its first file until the gate opens, and what hears
     /// that it got there.
-    pub(super) fn held() -> (Self, std::sync::mpsc::Receiver<()>, crate::tests::gate::Gate) {
-        let (gate, held, reached) = crate::tests::gate::closed();
+    pub(super) fn held(
+    ) -> (Self, std::sync::mpsc::Receiver<()>, bae_import_base::test_fixtures::gate::Gate) {
+        let (gate, held, reached) = bae_import_base::test_fixtures::gate::closed();
         let reader = Self {
             reads: std::sync::atomic::AtomicUsize::new(0),
             fail_on_read: None,

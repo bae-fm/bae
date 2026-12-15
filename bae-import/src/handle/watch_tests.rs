@@ -17,7 +17,7 @@ async fn removing_a_watched_folder_cancels_in_flight_extraction() {
     // lands while the pass has as many reads under way as it may.
     struct HeldAnalyzer {
         calls: AtomicUsize,
-        held: crate::tests::gate::Held,
+        held: bae_import_base::test_fixtures::gate::Held,
     }
     impl ArtworkAnalyzer for HeldAnalyzer {
         fn analyze(&self, _image: &[u8]) -> Result<ArtworkAnalysis, ArtworkUnreadable> {
@@ -30,7 +30,7 @@ async fn removing_a_watched_folder_cancels_in_flight_extraction() {
     // One FLAC, and more JPEGs than the OCR pass reads at once.
     fn fixture_flac() -> Vec<u8> {
         bae_util::test_files::read_fixture(
-            bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
+            bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac"),
         )
     }
     fn minimal_jpeg() -> Vec<u8> {
@@ -48,7 +48,7 @@ async fn removing_a_watched_folder_cancels_in_flight_extraction() {
     }
 
     let import_handle = parts.start().await.unwrap();
-    let (gate, held, reached) = crate::tests::gate::closed();
+    let (gate, held, reached) = bae_import_base::test_fixtures::gate::closed();
     let analyzer = std::sync::Arc::new(HeldAnalyzer { calls: AtomicUsize::new(0), held });
     import_handle.register_artwork_analyzer(analyzer.clone());
 
@@ -134,7 +134,7 @@ async fn removing_a_root_queued_behind_a_decision_does_not_deadlock() {
     let folder = root.join("Collection").join("Album");
     temp.create_folder(&folder);
     temp.copy_fixture(
-        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
+        bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac"),
         folder.join("01.flac"),
     );
     let root = crate::watched_path::canonical_absolute_root(&root).unwrap();

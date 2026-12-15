@@ -64,7 +64,7 @@ pub struct TestLibrary {
     sync_status: SyncStatus,
     catalogs: CatalogSessions,
     import_tables: bae_import::tables::ImportTables,
-    import_list: bae_import::tables::import_list::ImportList,
+    import_list: bae_import::import_list::ImportList,
     closing: CancellationToken,
     clock: ClockRef,
     ids: IdSourceRef,
@@ -120,7 +120,7 @@ impl TestLibrary {
             tokio::runtime::Handle::current(),
         );
         let import_tables = bae_import::tables::ImportTables::new(store.clone());
-        let import_list = bae_import::tables::import_list::ImportList::new(store.clone());
+        let import_list = bae_import::import_list::ImportList::new(store.clone());
         let closing = CancellationToken::new();
         let tiles = bae_local_cache::tiles::PictureTiles::for_test(
             store.clone(),
@@ -320,7 +320,7 @@ impl TestLibrary {
 
     /// The import list's tables over the library's store, which the import
     /// service started on it holds.
-    pub fn import_list(&self) -> &bae_import::tables::import_list::ImportList {
+    pub fn import_list(&self) -> &bae_import::import_list::ImportList {
         &self.import_list
     }
 

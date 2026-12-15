@@ -23,6 +23,9 @@ bae-records = { workspace = true }
 bae-identify = { workspace = true }
 # The import queue, candidates and release drafts its tools read and drive.
 bae-import = { workspace = true }
+# The import list and import tables whose fragments its reads spread.
+bae-import-list = { workspace = true }
+bae-import-tables = { workspace = true }
 # The MCP server's settings.
 bae-preferences = { workspace = true }
 bae-diagnostics = { workspace = true }
@@ -57,6 +60,8 @@ tracing = { workspace = true }
 bae-app-base = { workspace = true, features = ["test-utils"] }
 # The import runs the import tests land releases with.
 bae-import = { workspace = true, features = ["test-utils"] }
+# The fixture audio the import tests copy.
+bae-import-base = { workspace = true, features = ["test-utils"] }
 # The tests read the album cards that bae-identify's test-only code builds in
 # memory by the identify rules.
 bae-identify = { workspace = true, features = ["test-utils"] }

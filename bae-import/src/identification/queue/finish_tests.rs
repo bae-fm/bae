@@ -459,17 +459,7 @@ async fn an_unreadable_import_setting_is_the_candidates_failed_import() {
 
 /// Each catalog record of every release, as its catalog and key.
 async fn release_records(db: &bae_store::Store) -> Vec<String> {
-    db.read(|sql| {
-        Ok(bae_store::statement_rows(
-            &sql,
-            &crate::test_fixtures::library_rows::EveryReleaseRecordParams {},
-        )?
-        .into_iter()
-        .map(|row| row.record)
-        .collect())
-    })
-    .await
-    .unwrap()
+    crate::test_fixtures::library_rows::every_release_record(db).await
 }
 
 /// The row of a run reading its pick is Identified, counted under Identified

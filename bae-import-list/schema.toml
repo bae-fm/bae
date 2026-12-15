@@ -1,0 +1,18 @@
+# The import list: its placement, and the triggers that keep it current.
+
+[[part]]
+sql = [
+    "src/placement.sql",
+    "src/groups.sql",
+    "src/counts.sql",
+    "src/search.sql",
+    "src/follows_scans.sql",
+    "src/follows_groupings.sql",
+    "src/follows_candidates.sql",
+    "src/follows_library.sql",
+]
+functions = [
+    "bae_store::FOLD_CASE",
+    "bae_store::SEARCH_PATTERN",
+]
+collations = ["bae_store::NATURAL_ORDER"]

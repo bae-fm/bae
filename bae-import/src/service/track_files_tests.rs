@@ -2,7 +2,9 @@
 
 use super::*;
 use crate::audio_layout::audio_units;
-use crate::audio_layout::tests::{cue_sheet_text, rows_for, scan, write_flac, write_sheet_audio};
+use bae_import_base::test_fixtures::audio_layout_files::{
+    cue_sheet_text, rows_for, scan, write_flac, write_sheet_audio,
+};
 use bae_util::test_files::TestFolder;
 
 /// A slot nobody named commits under its file's own name. An empty title is

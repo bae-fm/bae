@@ -482,7 +482,7 @@ fn fixture_candidate(folder: &str, state: crate::FixtureCandidateState) -> crate
 
 /// Found's rows the import list reads, by display path, newest first.
 async fn found_rows(manager: &LibraryManager) -> bae_import::ImportListRead {
-    let tables = bae_import::tables::import_list::ImportList::new(manager.store.clone());
+    let tables = bae_import::import_list::ImportList::new(manager.store.clone());
     let list = bae_import::ImportListRequest::of(bae_import::ImportListView::default());
     tables.read_import_list_for_test(list, Vec::new()).await.unwrap()
 }
@@ -561,7 +561,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
         ])
     );
     assert_eq!(
-        bae_import::tables::import_list::ImportList::new(manager.store.clone())
+        bae_import::import_list::ImportList::new(manager.store.clone())
             .load_tab_counts()
             .await
             .unwrap()

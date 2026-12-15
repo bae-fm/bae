@@ -1,0 +1,132 @@
+# The SQL functions whose bodies the import tables define.
+
+[[function]]
+static = "FOLDER_BELOW"
+name = "bae_folder_below"
+arguments = 2
+version = 2
+compute = "bae_import_base::watched_path::folder_below_sql"
+
+[[function]]
+static = "FOLDER_RELATIVE"
+name = "bae_folder_relative"
+arguments = 2
+version = 2
+compute = "bae_import_base::watched_path::folder_relative_sql"
+
+[[function]]
+static = "TRIM"
+name = "bae_trim"
+arguments = 1
+version = 1
+compute = "crate::trim::trim"
+
+[[function]]
+static = "SUPPORTED_COVER"
+name = "bae_supported_cover"
+arguments = 1
+version = 1
+compute = "crate::folder_scans::supported_cover::supported_cover"
+
+# Import's parts, in the order they run.
+
+[[part]]
+sql = [
+    "src/watched_folders.sql",
+]
+
+[[part]]
+sql = [
+    "src/skipped_candidates.sql",
+]
+
+[[part]]
+sql = [
+    "src/folder_scans.sql",
+    "src/folder_scans/progress.sql",
+]
+functions = [
+    "crate::FOLDER_BELOW",
+    "crate::FOLDER_RELATIVE",
+    "crate::TRIM",
+    "crate::SUPPORTED_COVER",
+]
+
+[[part]]
+sql = [
+    "src/release_groupings.sql",
+]
+
+[[part]]
+sql = [
+    "src/import_origin.sql",
+]
+
+[[part]]
+sql = [
+    "src/release_sheet_decisions.sql",
+]
+synced = { tables = "crate::release_sheet_decisions::synced_tables", namespaces = "crate::release_sheet_decisions::no_namespaces" }
+
+# Each file of candidate state runs after the ones creating the tables its
+# triggers fire on: the standings before the runs a standing moving off deletes.
+[[part]]
+sql = [
+    "src/import_state/seed_rows.sql",
+    "src/import_state/pane_rows.sql",
+    "src/import_state/pane_rows/values.sql",
+    "src/import_state/file_decision_rows.sql",
+    "src/import_state/cover_rows.sql",
+    "src/import_state/album_pick_rows.sql",
+    "src/import_state/pane_rows/provenance.sql",
+    "src/import_state/release_link_rows.sql",
+    "src/import_state/claim_rows.sql",
+    "src/import_state/pane_failure_rows.sql",
+    "src/import_state/standing_rows.sql",
+    "src/import_state/run_rows.sql",
+    "src/import_state/search_rows.sql",
+    "src/import_state/failure_rows.sql",
+    "src/import_state/signal_rows.sql",
+    "src/import_state/lookup_choice_rows.sql",
+    "src/import_state/verdict_rows.sql",
+    "src/import_state/match_rows.sql",
+    "src/import_state/ledger_rows.sql",
+    "src/import_state/blank_draft_rows.sql",
+]
+
+# The release tables come first; the triggers that delete a release when no row
+# names it fire on candidate state's tables, so this part runs after candidate
+# state's.
+[[part]]
+sql = [
+    "src/source_releases.sql",
+    "src/source_releases/tracklist.sql",
+    "src/album_link_rows.sql",
+]
+
+# The import list's files each run after the ones creating the tables its
+# triggers fire on: the placement first, then the triggers that follow other
+# domains' tables.
+[[part]]
+sql = [
+    "src/import_state/cover_fetch.sql",
+]
+
+[[part]]
+sql = [
+    "src/catalog_apply_steps.sql",
+]
+
+# Runs after the part creating the draft's credit tables, which its triggers fire on.
+[[part]]
+sql = [
+    "src/credit_resolutions.sql",
+]
+before_commit = { function = "crate::credit_resolutions::answer_due_credits", tables = [
+    "import_credit_resolution_due",
+] }
+
+[[part]]
+sql = [
+    "src/picture_copies.sql",
+]

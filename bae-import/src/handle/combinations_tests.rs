@@ -79,8 +79,7 @@ async fn combining_every_release_under_a_folder_reads_that_folder_as_one() {
     let tables = crate::tables::ImportTables::new(db);
     let tmp = TestFolder::new();
     let root = tmp.path().join("music");
-    let fixture =
-        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
     for live in ["Live A", "Live B"] {
         let folder = root.join("Artist").join(live);
         tmp.create_folder(&folder);
@@ -135,8 +134,7 @@ async fn separating_picked_releases_answers_with_their_keys_in_path_order() {
     let tables = crate::tables::ImportTables::new(db);
     let tmp = TestFolder::new();
     let root = tmp.path().join("music");
-    let fixture =
-        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
     for live in ["Live 2", "Live 3", "Live 10"] {
         let folder = root.join("Artist").join(live);
         tmp.create_folder(&folder);
@@ -174,8 +172,7 @@ async fn album_of_discs(
 ) -> (ImportServiceHandle, PathBuf) {
     let root = tmp.path().join("music");
     let album = root.join("Album");
-    let fixture =
-        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
     for disc in discs {
         tmp.create_folder(album.join(disc));
         tmp.copy_fixture(&fixture, album.join(disc).join("01.flac"));

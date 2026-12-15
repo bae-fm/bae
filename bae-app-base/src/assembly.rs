@@ -97,7 +97,7 @@ pub async fn start_library_services(
     sync_status: bae_sync_status::SyncStatus,
     #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
     #[cfg(desktop)] import_tables: bae_import::tables::ImportTables,
-    #[cfg(desktop)] import_list: bae_import::tables::import_list::ImportList,
+    #[cfg(desktop)] import_list: bae_import::import_list::ImportList,
     #[cfg(desktop)] closing: CancellationToken,
     #[cfg(desktop)] clock: ClockRef,
     ids: IdSourceRef,

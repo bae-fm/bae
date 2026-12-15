@@ -1,0 +1,107 @@
+[package]
+name = "bae-import-base"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_import_base"
+path = "src/lib.rs"
+
+[dependencies]
+# The decode, probe and transcode an import reads its files with.
+bae-audio = { workspace = true }
+# The catalog clients, the catalog model a draft is read from, and the image
+# cache covers and artist pictures are fetched through.
+bae-catalogs = { workspace = true }
+bae-store = { workspace = true }
+bae-records = { workspace = true }
+# The bugs and telemetry an import reports, and the error categories a pane
+# shows.
+bae-diagnostics = { workspace = true }
+# The identify reducer import's identification runs drive.
+bae-identify = { workspace = true }
+# The preferences an import and identification read.
+bae-preferences = { workspace = true }
+# The readers a stored track's audio is read through.
+bae-track-audio = { workspace = true }
+# Pressing values, mediums and track positions.
+bae-types = { workspace = true }
+# Content types, HTTP, error text and the panic-reporting tasks.
+bae-util = { workspace = true }
+# The store's files, clock and ids.
+coven = { workspace = true }
+rusqlite = { workspace = true }
+# The provider errors import classifies; the transport is bae-util's.
+reqwest = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+thiserror = { workspace = true }
+uuid = { workspace = true, features = ["v4", "v5"] }
+time = { workspace = true }
+hex = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+regex = { workspace = true }
+# A watched folder's volume and file times on macOS and Linux
+# (src/volume.rs, src/folder_scanner/folder_times/).
+libc = { workspace = true }
+# The catalog image cache the import's covers and pictures are read through.
+bae-local-cache = { workspace = true }
+# The copies of a candidate's pictures, made at the sizes a screen asks for.
+bae-pictures = { workspace = true }
+lofty = { workspace = true }
+# A scanned file's name is matched against a sheet's or a tag's with its
+# Unicode composition set aside (src/folder_scanner/sheet_references.rs).
+unicode-normalization = { workspace = true }
+# The MusicBrainz Disc ID is a SHA-1 of the disc's table of contents
+# (src/discid.rs).
+sha1 = { workspace = true }
+async-trait = { workspace = true }
+notify = { workspace = true }
+url = { workspace = true }
+image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
+
+# Whether a watched folder is on a network volume (src/volume.rs): a drive
+# letter mapped to a share looks local by spelling, and only `GetDriveTypeW`
+# tells it apart.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem", "Win32_System_WindowsProgramming"] }
+
+[dev-dependencies]
+# Encodes the non-UTF-8 tags the tests read back.
+encoding_rs = { workspace = true }
+# The test codec helpers, and the instrumentation the tests read: probe
+# counts, buffer ranges and reads.
+bae-audio = { workspace = true, features = ["test-utils", "test-instrumentation"] }
+bae-app-dir = { workspace = true, features = ["test-utils"] }
+bae-store = { workspace = true, features = ["test-utils"] }
+bae-records = { workspace = true, features = ["test-utils"] }
+bae-identify = { workspace = true, features = ["test-utils"] }
+bae-preferences = { workspace = true, features = ["test-utils"] }
+bae-track-audio = { workspace = true, features = ["test-utils"] }
+bae-diagnostics = { workspace = true, features = ["test-utils"] }
+bae-util = { workspace = true, features = ["test-utils"] }
+bae-types = { workspace = true, features = ["test-utils"] }
+bae-catalogs = { workspace = true, features = ["test-utils", "test-instrumentation"] }
+bae-members = { workspace = true }
+coven = { workspace = true, features = ["test-utils"] }
+tokio = { workspace = true, features = ["test-util"] }
+
+[features]
+default = []
+# The fixture audio (tests/fixtures) and copies of it tagged as a test says,
+# and the gate a test holds a worker behind, for the tests of every crate that
+# builds on this one. Dev/test-only: a production build never enables it.
+test-utils = ["coven/test-utils", "bae-store/test-utils", "bae-records/test-utils", "bae-catalogs/test-utils", "bae-util/test-utils", "bae-identify/test-utils", "bae-local-cache/test-utils", "bae-audio/test-utils"]
+# The count of each file this crate's code reads, which the tests of the
+# crates above read back.
+test-instrumentation = []
+
+[lints]
+workspace = true

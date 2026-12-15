@@ -1,9 +1,6 @@
-//! The crate's own test tools, shared by tests across its modules: the
-//! checked-in fixture files, files a test makes misbehave, a gate a test holds
-//! a worker behind, the import service a unit test starts, and how many times
-//! this test binary has read each file.
-
-use std::path::PathBuf;
+//! The crate's own test tools, shared by tests across its modules: files a
+//! test makes misbehave and the import service a unit test starts. The
+//! fixture files, the gate and the file-read counter are in `bae-import-base`.
 
 pub(crate) mod files {
     //! Files a test makes misbehave.
@@ -48,60 +45,6 @@ pub(crate) mod files {
         fn drop(&mut self) {
             use std::os::unix::fs::PermissionsExt;
             self.folder.set_permissions(&self.path, std::fs::Permissions::from_mode(0o600));
-        }
-    }
-}
-
-pub(crate) mod gate {
-    //! A gate a test holds a worker thread behind, so it can act while that work
-    //! is in flight.
-
-    use std::sync::mpsc::{Receiver, Sender};
-    use std::sync::{Arc, Condvar, Mutex};
-
-    type Opened = Arc<(Mutex<bool>, Condvar)>;
-
-    /// Holds every [`Held::pass`] until opened. Dropping it opens it, so a test
-    /// that fails first never leaves a worker blocked.
-    pub(crate) struct Gate(Opened);
-
-    /// The worker's side of a [`Gate`].
-    pub(crate) struct Held {
-        entered: Sender<()>,
-        opened: Opened,
-    }
-
-    /// A closed gate, its worker side, and a report of each pass entering.
-    pub(crate) fn closed() -> (Gate, Held, Receiver<()>) {
-        let opened = Opened::default();
-        let (entered, entries) = std::sync::mpsc::channel();
-        (Gate(opened.clone()), Held { entered, opened }, entries)
-    }
-
-    impl Gate {
-        pub(crate) fn open(&self) {
-            let (open, changed) = &*self.0;
-            *open.lock().unwrap() = true;
-            changed.notify_all();
-        }
-    }
-
-    impl Drop for Gate {
-        fn drop(&mut self) {
-            self.open();
-        }
-    }
-
-    impl Held {
-        /// Report entering, then wait until the gate is open.
-        pub(crate) fn pass(&self) {
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "a test that stopped watching for entry needs no report"
-            )]
-            let _ = self.entered.send(());
-            let (open, changed) = &*self.opened;
-            let _open = changed.wait_while(open.lock().unwrap(), |open| !*open).unwrap();
         }
     }
 }
@@ -187,7 +130,7 @@ pub(crate) mod import {
                 bae_members::Profiles::new(self.db.clone(), self.db.test_sources().files().clone()),
                 self.diagnostics.clone(),
                 crate::tables::ImportTables::new(self.db.clone()),
-                crate::tables::import_list::ImportList::new(self.db.clone()),
+                crate::import_list::ImportList::new(self.db.clone()),
                 self.clock.clone(),
                 self.ids.clone(),
                 self.db.test_sources().files().clone(),
@@ -216,7 +159,7 @@ pub(crate) mod import {
                 bae_members::Profiles::new(self.db.clone(), self.db.test_sources().files().clone()),
                 self.diagnostics.clone(),
                 crate::tables::ImportTables::new(self.db.clone()),
-                crate::tables::import_list::ImportList::new(self.db.clone()),
+                crate::import_list::ImportList::new(self.db.clone()),
                 self.clock.clone(),
                 self.ids.clone(),
                 self.db.test_sources().files().clone(),
@@ -242,56 +185,4 @@ pub(crate) mod import {
                 .expect("the test's preferences are stored");
         }
     }
-}
-
-pub(crate) mod reads {
-    //! How many times this test binary has read each file, by what read it, so a
-    //! test can assert that asking about a folder again reads nothing off disk.
-
-    use std::collections::HashMap;
-    use std::path::{Path, PathBuf};
-    use std::sync::{Mutex, OnceLock};
-
-    /// What read a file. A probe's opens are counted where the probe runs, by
-    /// `bae_audio::test_reads`.
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub(crate) enum FileRead {
-        /// Its header was checked for the image its name says.
-        ImageCheck,
-        /// It was parsed as a CUE sheet.
-        CueParse,
-        /// It was opened to make a copy of the picture it holds, or to read
-        /// the picture whole.
-        PictureOriginal,
-    }
-
-    fn counts() -> &'static Mutex<HashMap<(FileRead, PathBuf), u64>> {
-        static COUNTS: OnceLock<Mutex<HashMap<(FileRead, PathBuf), u64>>> = OnceLock::new();
-        COUNTS.get_or_init(Default::default)
-    }
-
-    /// Count one `read` of `path`.
-    pub(crate) fn record(read: FileRead, path: &Path) {
-        *counts()
-            .lock()
-            .expect("file read counts mutex poisoned")
-            .entry((read, path.to_path_buf()))
-            .or_default() += 1;
-    }
-
-    /// How many times `read` has read `path`.
-    pub(crate) fn count(read: FileRead, path: &Path) -> u64 {
-        counts()
-            .lock()
-            .expect("file read counts mutex poisoned")
-            .get(&(read, path.to_path_buf()))
-            .copied()
-            .unwrap_or(0)
-    }
-}
-
-/// Resolve a checked-in test fixture by path relative to the crate root, so
-/// tests don't depend on the process working directory.
-pub(crate) fn fixture(rel: &str) -> PathBuf {
-    bae_util::test_files::crate_folder().join("tests/fixtures").join(rel)
 }

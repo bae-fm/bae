@@ -246,7 +246,7 @@ impl Fixture {
         let dir = self.candidate_dir(folder);
         copy_fixture(
             &self.temp,
-            Path::new("tests/fixtures/logs/test_album.log"),
+            &bae_import_base::test_fixtures::fixtures_dir().join("logs/test_album.log"),
             &dir.join("test_album.log"),
         );
         dir
@@ -268,7 +268,11 @@ impl Fixture {
         let dir = folder.split('/').fold(self.root.clone(), |dir, part| dir.join(part));
         self.temp.create_folder(&dir);
         for name in FLAC_FIXTURES {
-            copy_fixture(&self.temp, &Path::new("tests/fixtures/flac").join(name), &dir.join(name));
+            copy_fixture(
+                &self.temp,
+                &bae_import_base::test_fixtures::fixtures_dir().join("flac").join(name),
+                &dir.join(name),
+            );
         }
         dir
     }
@@ -402,8 +406,8 @@ impl Fixture {
 
     /// Import's tables over the fixture's store.
     /// The import list's tables over the fixture's store.
-    pub(crate) fn import_list(&self) -> crate::tables::import_list::ImportList {
-        crate::tables::import_list::ImportList::new(self.db.clone())
+    pub(crate) fn import_list(&self) -> crate::import_list::ImportList {
+        crate::import_list::ImportList::new(self.db.clone())
     }
 
     pub(crate) fn tables(&self) -> crate::tables::ImportTables {

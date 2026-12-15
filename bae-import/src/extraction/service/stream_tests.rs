@@ -287,7 +287,7 @@ async fn an_unreadable_image_is_left_out_and_the_reading_is_not_kept_as_settled(
 async fn cancelled_ocr_run_does_not_settle() {
     let tmp = TestFolder::new();
     let folder = build_release(&tmp, "Some Folder", &["p1.jpg", "p2.jpg", "p3.jpg"], &[]);
-    let (gate, held, entries) = crate::tests::gate::closed();
+    let (gate, held, entries) = bae_import_base::test_fixtures::gate::closed();
     let analyzer: Arc<dyn ArtworkAnalyzer> = Arc::new(
         StubAnalyzer::new()
             .with("p1.jpg", vec!["Artist A".to_string()])
@@ -488,7 +488,7 @@ struct ConcurrencyAnalyzer {
     reading: AtomicUsize,
     most_at_once: AtomicUsize,
     calls: AtomicUsize,
-    gate: crate::tests::gate::Held,
+    gate: bae_import_base::test_fixtures::gate::Held,
 }
 
 impl ArtworkAnalyzer for ConcurrencyAnalyzer {
@@ -524,7 +524,9 @@ async fn bound_reached_and_held(
     entries
 }
 
-fn concurrency_analyzer(gate: crate::tests::gate::Held) -> Arc<ConcurrencyAnalyzer> {
+fn concurrency_analyzer(
+    gate: bae_import_base::test_fixtures::gate::Held,
+) -> Arc<ConcurrencyAnalyzer> {
     Arc::new(ConcurrencyAnalyzer {
         reading: AtomicUsize::new(0),
         most_at_once: AtomicUsize::new(0),
@@ -540,7 +542,7 @@ async fn no_more_than_the_bound_are_read_at_once() {
     let tmp = TestFolder::new();
     let images = image_names(IMAGES_IN_FLIGHT * 3);
     let folder = folder_with(&tmp, &images);
-    let (gate, held, entries) = crate::tests::gate::closed();
+    let (gate, held, entries) = bae_import_base::test_fixtures::gate::closed();
     let analyzer = concurrency_analyzer(held);
     let (handle, mut rx, mut run, _lib_tmp) = start_signals(folder, analyzer.clone()).await;
 
@@ -567,7 +569,7 @@ async fn passes_running_at_once_share_the_bound() {
     let names: Vec<&str> = images.iter().map(String::as_str).collect();
     let first = build_release(&tmp, "Album Title A", &names, &[]);
     let second = build_release(&tmp, "Album Title B", &names, &[]);
-    let (gate, held, entries) = crate::tests::gate::closed();
+    let (gate, held, entries) = bae_import_base::test_fixtures::gate::closed();
     let analyzer = concurrency_analyzer(held);
     let (handle, _tx, mut rx, _lib_tmp) = make_service().await;
     handle.register_analyzer(analyzer.clone());

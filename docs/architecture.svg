@@ -114,7 +114,7 @@
 <text class="sub" x="159" y="615">lists, search, details</text>
 <rect class="box domain" x="318" y="580" width="160" height="43" rx="7"/>
 <text class="name" x="327" y="599">bae-import</text>
-<text class="sub" x="327" y="615">import, editor (desktop)</text>
+<text class="sub" x="327" y="615">import, editor, tables, list</text>
 <rect class="box domain" x="486" y="580" width="160" height="43" rx="7"/>
 <text class="name" x="495" y="599">bae-transfers</text>
 <text class="sub" x="495" y="615">moves, saves, queues</text>

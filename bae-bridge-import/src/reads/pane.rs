@@ -4,9 +4,9 @@
 //! images run the statements bae-import's operations run; the other four are
 //! stated here.
 
-use bae_import::tables::import_list::mapping_rows;
-use bae_import::tables::import_list::pane::{album_artists_of, filed_album_of, summary_of};
-use bae_import::tables::import_list::pane_read::{
+use bae_import::import_list::mapping_rows;
+use bae_import::import_list::pane::{album_artists_of, filed_album_of, summary_of};
+use bae_import::import_list::pane_read::{
     PaneImagesParams, PaneSummaryParams, PaneTracksParams, PaneUnplayedFilesParams,
 };
 use bae_import::{
@@ -23,7 +23,7 @@ coven::read!(
     ShownPaneHead(key: Option<bae_import::CandidateKey>),
     r#"
     SELECT head.*
-    FROM @bae_import::tables::import_list::pane_read::PaneHeadRows(
+    FROM @bae_import_list::pane_read::PaneHeadRows(
         keys: (SELECT :key AS candidate_key)) AS head
 "#
 );
@@ -32,7 +32,7 @@ coven::read!(
     ShownPaneAlbumArtists(key: Option<bae_import::CandidateKey>),
     r#"
     SELECT artist.*
-    FROM @bae_import::tables::import_list::pane_read::DraftAlbumArtists(
+    FROM @bae_import_list::pane_read::DraftAlbumArtists(
         keys: (SELECT :key AS candidate_key)) AS artist
 "#
 );
@@ -41,7 +41,7 @@ coven::read!(
     ShownPaneFiledAlbum(key: Option<bae_import::CandidateKey>),
     r#"
     SELECT album.*
-    FROM @bae_import::tables::import_list::pane_read::DraftLibraryAlbum(
+    FROM @bae_import_list::pane_read::DraftLibraryAlbum(
         keys: (SELECT :key AS candidate_key)) AS album
 "#
 );
@@ -50,7 +50,7 @@ coven::read!(
     ShownPaneLeftOut(key: Option<bae_import::CandidateKey>),
     r#"
     SELECT unread.*
-    FROM @bae_import::tables::import_list::pane_read::DraftLeftOutFiles(
+    FROM @bae_import_list::pane_read::DraftLeftOutFiles(
         keys: (SELECT :key AS candidate_key)) AS unread
     ORDER BY unread.position
 "#

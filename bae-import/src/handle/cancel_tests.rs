@@ -165,8 +165,8 @@ async fn nothing_importing_is_nothing_to_cancel() {
 struct StoreState {
     library: crate::test_fixtures::library_rows::LibraryTotals,
     failures: Vec<crate::tables::import_state::test_reads::RecordedImportFailure>,
-    placements: Vec<crate::tables::import_list::test_reads::PlacementStanding>,
-    counts: Vec<crate::tables::import_list::test_reads::PlacementCount>,
+    placements: Vec<crate::import_list::test_reads::PlacementStanding>,
+    counts: Vec<crate::import_list::test_reads::PlacementCount>,
     files: Vec<PathBuf>,
 }
 
@@ -181,8 +181,8 @@ async fn store_state(handle: &ImportServiceHandle, library_dir: &Path) -> StoreS
     StoreState {
         library: crate::test_fixtures::library_rows::library_counts(store).await,
         failures: crate::tables::import_state::test_reads::every_import_failure(store).await,
-        placements: crate::tables::import_list::test_reads::every_placement_standing(store).await,
-        counts: crate::tables::import_list::test_reads::stored_counts(store).await,
+        placements: crate::import_list::test_reads::every_placement_standing(store).await,
+        counts: crate::import_list::test_reads::stored_counts(store).await,
         files,
     }
 }
@@ -342,7 +342,7 @@ async fn a_failed_import_leaves_only_its_failure_and_starts_over() {
     let expected = std::mem::take(&mut before.placements)
         .into_iter()
         .map(|placed| match placed.key.as_slice() == key.as_bytes() && placed.item == "candidate" {
-            true => crate::tables::import_list::test_reads::PlacementStanding {
+            true => crate::import_list::test_reads::PlacementStanding {
                 pending_state: Some("import_error".to_string()),
                 pending_entry: Some("needs_you".to_string()),
                 import_failed: Some(1),

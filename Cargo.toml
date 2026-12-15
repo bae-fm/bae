@@ -31,6 +31,9 @@ members = [
     "bae-schema-manifest",
     "bae-diagnostics",
     "bae-identify",
+    "bae-import-base",
+    "bae-import-tables",
+    "bae-import-list",
     "bae-import",
     "bae-loc",
     "bae-mcp",
@@ -138,6 +141,9 @@ bae-fragments-build = { path = "bae-fragments-build" }
 bae-schema-manifest = { path = "bae-schema-manifest" }
 bae-diagnostics = { path = "bae-diagnostics" }
 bae-identify = { path = "bae-identify" }
+bae-import-base = { path = "bae-import-base" }
+bae-import-tables = { path = "bae-import-tables" }
+bae-import-list = { path = "bae-import-list" }
 bae-import = { path = "bae-import" }
 bae-loc = { path = "bae-loc" }
 bae-mcp = { path = "bae-mcp" }

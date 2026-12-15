@@ -19,7 +19,7 @@ coven::fragment!(
     },
     r#"
     SELECT progress.identified, progress.admitted, progress.imports_in_flight
-    FROM @bae_import::tables::import_state::row_fragments::ImportProgress AS progress
+    FROM @bae_import_tables::import_state::row_fragments::ImportProgress AS progress
 "#
 );
 
@@ -44,7 +44,7 @@ coven::fragment!(
     },
     r#"
     SELECT presence.has_watched_folders, presence.has_groups
-    FROM @bae_import::tables::import_list::fragments::ListPresence AS presence
+    FROM @bae_import_list::fragments::ListPresence AS presence
 "#
 );
 

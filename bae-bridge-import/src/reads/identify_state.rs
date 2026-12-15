@@ -10,7 +10,7 @@ coven::read!(
     ShownRuntime(key: bae_import::CandidateKey),
     r#"
     SELECT identify.*
-    FROM @bae_import::tables::import_state::identify_state_rows::IdentifyStateRows(
+    FROM @bae_import_tables::import_state::identify_state_rows::IdentifyStateRows(
         keys: (SELECT :key AS candidate_key)) AS identify
 "#
 );
@@ -19,7 +19,7 @@ coven::read!(
     ShownCards(key: bae_import::CandidateKey),
     r#"
     SELECT shown.*
-    FROM @bae_import::tables::import_state::identify_state_rows::ShownCardRows(key: :key) AS shown
+    FROM @bae_import_tables::import_state::identify_state_rows::ShownCardRows(key: :key) AS shown
     ORDER BY shown.drawn_place
 "#
 );

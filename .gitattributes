@@ -33,6 +33,9 @@
 /bae-fragments-build/BUILD.bazel linguist-generated
 /bae-gen/BUILD.bazel linguist-generated
 /bae-identify/BUILD.bazel linguist-generated
+/bae-import-base/BUILD.bazel linguist-generated
+/bae-import-list/BUILD.bazel linguist-generated
+/bae-import-tables/BUILD.bazel linguist-generated
 /bae-import/BUILD.bazel linguist-generated
 /bae-loc/BUILD.bazel linguist-generated
 /bae-local-cache/BUILD.bazel linguist-generated

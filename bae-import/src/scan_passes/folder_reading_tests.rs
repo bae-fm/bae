@@ -246,7 +246,7 @@ async fn changed_folders_are_read_again_and_nothing_beside_them() {
 /// Each Pending group header with whether it can combine, and each row with
 /// whether it can separate.
 async fn offers(db: &Store) -> (Vec<(String, bool)>, Vec<(String, bool)>) {
-    let import_list = crate::tables::import_list::ImportList::new(db.clone());
+    let import_list = crate::import_list::ImportList::new(db.clone());
     let list = crate::ImportListRequest::of(crate::ImportListView {
         order: crate::ImportListOrder::PathAscending,
         ..crate::ImportListView::default()

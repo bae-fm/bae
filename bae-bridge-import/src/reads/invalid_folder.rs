@@ -22,7 +22,7 @@ coven::fragment!(
         folder.listed_grouping_key IS NOT NULL AS separable, folder.listed_invalid_reason,
         folder.listed_invalid_file_name, folder.listed_damaged_audio, folder.listed_audio_bits,
         folder.listed_invalid_tags, folder.listed_invalid_cover
-    FROM @bae_import::tables::folder_scans::invalid::InvalidFolderAt(key: :key) AS folder
+    FROM @bae_import_tables::folder_scans::invalid::InvalidFolderAt(key: :key) AS folder
 "#
 );
 
@@ -48,7 +48,7 @@ coven::fragment!(
     r#"
     SELECT file.candidate_key, file.position, file.role, file.relative_path, file.absolute_path,
            file.size, file.modified_at_ns
-    FROM @bae_import::tables::folder_scans::row_fragments::InvalidFolderFiles AS file
+    FROM @bae_import_tables::folder_scans::row_fragments::InvalidFolderFiles AS file
 "#
 );
 
@@ -81,7 +81,7 @@ coven::fragment!(
     r#"
     SELECT file.candidate_key, file.position, file.relative_path, file.absolute_path, file.size,
            file.role, file.audio_damage, file.audio_bits, file.document_kind
-    FROM @bae_import::tables::folder_scans::row_fragments::InvalidFolderFiles AS file
+    FROM @bae_import_tables::folder_scans::row_fragments::InvalidFolderFiles AS file
 "#
 );
 

@@ -7,7 +7,7 @@ use bae_catalogs::catalog::LookupCatalog;
 #[tokio::test]
 async fn a_release_read_fails_when_the_preferences_cannot_be_read() {
     let (sessions, database, temp_dir) =
-        crate::catalog_sessions::tests::test_sessions_over(crate::TEST_SCHEMA).await;
+        bae_import_base::test_fixtures::test_sessions_over(crate::TEST_SCHEMA).await;
     let directory = temp_dir.path().to_path_buf();
     bae_util::test_spawn::on_blocking_pool(move || {
         bae_preferences::plant_unknown_replay_gain_mode_for_test(&directory)

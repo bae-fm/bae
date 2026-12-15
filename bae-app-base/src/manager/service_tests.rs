@@ -129,7 +129,7 @@ async fn read_list(
     offset: u64,
     limit: u64,
 ) -> bae_import::ImportWindow {
-    let tables = bae_import::tables::import_list::ImportList::new(db.clone());
+    let tables = bae_import::import_list::ImportList::new(db.clone());
     let key =
         tables.import_key_at(list.clone(), offset).await.unwrap().expect("the list has items");
     let window = bae_store::ListWindow { from: Some(key), limit };
@@ -143,7 +143,7 @@ async fn read_list(
 async fn done_runs_the_releases_still_uploading_first() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let tables = bae_import::tables::import_list::ImportList::new(manager.store.clone());
+    let tables = bae_import::import_list::ImportList::new(manager.store.clone());
     let keys = done_with_two_uploading(&test, &temp_dir).await;
     let done = |order| bae_import::ImportListView {
         tab: bae_import::TriageTab::Done,
@@ -294,7 +294,7 @@ async fn a_done_row_carries_its_release_upload() {
 async fn extending_on_done_selects_the_run_across_its_two_parts() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let tables = bae_import::tables::import_list::ImportList::new(manager.store.clone());
+    let tables = bae_import::import_list::ImportList::new(manager.store.clone());
     let keys = done_with_two_uploading(&test, &temp_dir).await;
     let key = |name: &str| keys.iter().find(|(key, _)| key == name).unwrap().1.clone();
     let list = bae_import::ImportListRequest::of(bae_import::ImportListView {

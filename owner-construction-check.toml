@@ -50,6 +50,9 @@ crate_order = [
     "bae-audio-http",
     "bae-identify",
     "bae-playback",
+    "bae-import-base",
+    "bae-import-tables",
+    "bae-import-list",
     "bae-import",
     "bae-transfers",
     "bae-views",
@@ -236,7 +239,7 @@ non_owner_types = [
     # Plain data the owner that holds it guards with its own lock: the
     # holder is built at its root, the data starts empty inside it.
     "bae_import::candidate_runtime::work::WorkInFlight",
-    "bae_import::catalog_sessions::DiscogsKey",
+    "bae_import_base::catalog_sessions::DiscogsKey",
     "bae_import::identification::queue::Queue",
     "bae_import::watching::active_roots::Queued",
     # A server controller's state, plain data behind its lock.
@@ -490,7 +493,7 @@ task_types = [
     "bae_transfers::transfers::pin_transfer::TransferProgressFeed",
     # One scan pass's file reads, and what one finished removal leaves to
     # announce.
-    "bae_import::folder_scanner::file_reads::FileReads",
+    "bae_import_base::folder_scanner::file_reads::FileReads",
     "bae_import::watching::active_roots::RemovalOutcome",
     # One encode, and one track's sink and stream with their shared state and
     # ready signal.
@@ -561,10 +564,10 @@ task_types = [
     "bae_playback::airplay_output::AirPlayControl",
     # One scan pass: the walk, the root it reads, what stops it and the task
     # running it.
-    "bae_import::folder_scanner::scan::ScanCancellation",
+    "bae_import_base::folder_scanner::scan::ScanCancellation",
     "bae_import::scan_passes::RootScanTask",
-    "bae_import::folder_scanner::scan::Walk",
-    "bae_import::folder_scanner::scan::ScanRoot",
+    "bae_import_base::folder_scanner::scan::Walk",
+    "bae_import_base::folder_scanner::scan::ScanRoot",
     # One extraction in flight, what it consumes and the release it reads; one
     # identification run's driver; one import's artist rows and registration; one
     # loudness pass and its track streams; a test's hold on a sender.
@@ -573,9 +576,9 @@ task_types = [
     "bae_import::extraction::service::ExtractionRelease",
     "bae_import::extraction::service::Artwork",
     # The reads of one pass's or one reading's inputs: what they left out.
-    "bae_import::left_out::FolderInputs",
+    "bae_import_base::left_out::FolderInputs",
     "bae_import::identify_service::Driver",
-    "bae_import::assemble::PersonRows",
+    "bae_import_base::assemble::PersonRows",
     "bae_import::import_cancel::RegisteredImport",
     "bae_import::loudness::LoudnessProgressSink",
     "bae_import::loudness::LoudnessProgress",
@@ -1089,8 +1092,8 @@ task_types = [
     "Diagnostics::with_transport",
     "DiagnosticsWorker::new",
 ]
-"bae-import/src/assemble.rs" = ["PersonRows::new"]
-"bae-import/src/catalog_sessions.rs" = ["CatalogSessions::new"]
+"bae-import-base/src/assemble.rs" = ["PersonRows::new"]
+"bae-import-base/src/catalog_sessions.rs" = ["CatalogSessions::new"]
 "bae-import/src/event_bus.rs" = [
     "EventDelivery::new",
     "ImportEventBus::new",
@@ -1112,7 +1115,7 @@ task_types = [
     # Stopped by its key's cancellation token.
     "ExtractionService::start",
 ]
-"bae-import/src/folder_scanner/scan.rs" = [
+"bae-import-base/src/folder_scanner/scan.rs" = [
     "ScanCancellation::child",
     "ScanCancellation::new",
     "Walk::new",
@@ -1130,8 +1133,8 @@ task_types = [
     "RootScanTask::new",
     "ScanServices::new",
 ]
-"bae-import/src/tables.rs" = ["ImportTables::new"]
-"bae-import/src/tables/import_list.rs" = ["ImportList::new"]
+"bae-import-tables/src/lib.rs" = ["ImportTables::new"]
+"bae-import-list/src/lib.rs" = ["ImportList::new"]
 "bae-import/src/watching/active_roots.rs" = ["ActiveRoots::new"]
 "bae-import/src/watching/coordinator.rs" = [
     "Coordinator::new",
@@ -1247,8 +1250,8 @@ homes = [
     "bae-playback/src/tables.rs",
     "bae-playback/src/tables/",
     "bae-playback/src/renderer/picker.rs",
-    "bae-import/src/tables.rs",
-    "bae-import/src/tables/",
+    "bae-import-tables/src/",
+    "bae-import-list/src/",
     "bae-transfers/src/download_entry.rs",
     "bae-transfers/src/queue_counts.rs",
     "bae-transfers/src/queued_releases/",
@@ -1661,40 +1664,40 @@ tables = ["cast_receiver"]
 
 [[database.domains]]
 name = "watched folders"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/watched_folders.rs",
-    "bae-import/src/tables/watched_folders.sql",
-    "bae-import/src/tables/watched_folders/",
+    "bae-import-tables/src/watched_folders.rs",
+    "bae-import-tables/src/watched_folders.sql",
+    "bae-import-tables/src/watched_folders/",
 ]
 tables = ["watched_import_folders"]
 
 [[database.domains]]
 name = "skipped candidates"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/skipped_candidates.rs",
-    "bae-import/src/tables/skipped_candidates.sql",
-    "bae-import/src/tables/skipped_candidates/",
+    "bae-import-tables/src/skipped_candidates.rs",
+    "bae-import-tables/src/skipped_candidates.sql",
+    "bae-import-tables/src/skipped_candidates/",
 ]
 tables = ["skipped_import_candidates"]
 
 [[database.domains]]
 name = "import picture copies"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/picture_copies.rs",
-    "bae-import/src/tables/picture_copies.sql",
+    "bae-import-tables/src/picture_copies.rs",
+    "bae-import-tables/src/picture_copies.sql",
 ]
 tables = ["import_picture_copy", "import_embedded_picture_copy"]
 
 [[database.domains]]
 name = "folder scans"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/folder_scans.rs",
-    "bae-import/src/tables/folder_scans.sql",
-    "bae-import/src/tables/folder_scans/",
+    "bae-import-tables/src/folder_scans.rs",
+    "bae-import-tables/src/folder_scans.sql",
+    "bae-import-tables/src/folder_scans/",
 ]
 tables = [
     "folder_discovery",
@@ -1723,18 +1726,18 @@ tables = [
 
 [[database.domains]]
 name = "release groupings"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/release_groupings.rs",
-    "bae-import/src/tables/release_groupings.sql",
-    "bae-import/src/tables/release_groupings/",
+    "bae-import-tables/src/release_groupings.rs",
+    "bae-import-tables/src/release_groupings.sql",
+    "bae-import-tables/src/release_groupings/",
 ]
 tables = ["release_grouping", "release_grouping_member"]
 
 [[database.domains]]
 name = "candidate state"
-owner = "bae_import::tables::ImportTables"
-homes = ["bae-import/src/tables/import_state.rs", "bae-import/src/tables/import_state/"]
+owner = "bae_import_tables::ImportTables"
+homes = ["bae-import-tables/src/import_state.rs", "bae-import-tables/src/import_state/"]
 tables = [
     "import_candidate_state",
     "import_candidate_folder",
@@ -1804,13 +1807,13 @@ tables = [
 
 [[database.domains]]
 name = "source releases"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/source_releases.rs",
-    "bae-import/src/tables/source_releases.sql",
-    "bae-import/src/tables/source_releases/",
-    "bae-import/src/tables/album_link_rows.rs",
-    "bae-import/src/tables/album_link_rows.sql",
+    "bae-import-tables/src/source_releases.rs",
+    "bae-import-tables/src/source_releases.sql",
+    "bae-import-tables/src/source_releases/",
+    "bae-import-tables/src/album_link_rows.rs",
+    "bae-import-tables/src/album_link_rows.sql",
 ]
 tables = [
     "source_release",
@@ -1838,20 +1841,20 @@ tables = [
 
 [[database.domains]]
 name = "catalog apply steps"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/catalog_apply_steps.rs",
-    "bae-import/src/tables/catalog_apply_steps.sql",
+    "bae-import-tables/src/catalog_apply_steps.rs",
+    "bae-import-tables/src/catalog_apply_steps.sql",
 ]
 tables = ["import_catalog_apply_step"]
 
 [[database.domains]]
 name = "credit resolutions"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/credit_resolutions.rs",
-    "bae-import/src/tables/credit_resolutions.sql",
-    "bae-import/src/tables/credit_resolutions/",
+    "bae-import-tables/src/credit_resolutions.rs",
+    "bae-import-tables/src/credit_resolutions.sql",
+    "bae-import-tables/src/credit_resolutions/",
 ]
 tables = [
     "import_credit_resolution",
@@ -1861,27 +1864,27 @@ tables = [
 
 [[database.domains]]
 name = "import origin"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/import_origin.rs",
-    "bae-import/src/tables/import_origin.sql",
-    "bae-import/src/tables/import_origin/",
+    "bae-import-tables/src/import_origin.rs",
+    "bae-import-tables/src/import_origin.sql",
+    "bae-import-tables/src/import_origin/",
 ]
 tables = ["local_release_origin"]
 
 [[database.domains]]
 name = "release sheet decisions"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import/src/tables/release_sheet_decisions.rs",
-    "bae-import/src/tables/release_sheet_decisions.sql",
+    "bae-import-tables/src/release_sheet_decisions.rs",
+    "bae-import-tables/src/release_sheet_decisions.sql",
 ]
 tables = ["release_sheet_bindings", "release_sheet_places"]
 
 [[database.domains]]
 name = "import list"
-owner = "bae_import::tables::import_list::ImportList"
-homes = ["bae-import/src/tables/import_list.rs", "bae-import/src/tables/import_list/"]
+owner = "bae_import_list::ImportList"
+homes = ["bae-import-list/src/"]
 tables = [
     "import_list_placement",
     "import_list_count",

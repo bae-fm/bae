@@ -80,8 +80,7 @@ impl crate::folder_scanner::DirectoryReader for RecordingListing {
 /// `count` playable FLAC files in `folder`, named `01.flac` onwards.
 pub(crate) fn write_disc(tmp: &TestFolder, folder: &Path, count: usize) {
     tmp.create_folder(folder);
-    let fixture =
-        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac");
+    let fixture = bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac");
     for track in 1..=count {
         tmp.copy_fixture(&fixture, folder.join(format!("{track:02}.flac")));
     }

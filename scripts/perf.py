@@ -100,12 +100,12 @@ def test_command(package: str, target: tuple[str, ...], filter_: tuple[str, ...]
 SCENARIOS: tuple[Scenario, ...] = (
     Scenario(
         "import-list-windows",
-        test_command("bae-import", ("--lib",), ("import_list_window_cost",)),
+        test_command("bae-import-list", ("--lib",), ("import_list_window_cost",)),
         "reading one window of the import list, by jump and by scroll",
     ),
     Scenario(
         "import-list-search",
-        test_command("bae-import", ("--lib",), ("import_list_search_window_cost",)),
+        test_command("bae-import-list", ("--lib",), ("import_list_search_window_cost",)),
         "a text-filtered import list's windows, first jumps and typing, each size in its own store",
     ),
     Scenario(

@@ -27,8 +27,8 @@ impl TestService {
     }
 
     /// The import list's tables in this service's library.
-    pub(crate) fn import_list(&self) -> crate::tables::import_list::ImportList {
-        crate::tables::import_list::ImportList::new(self.db.clone())
+    pub(crate) fn import_list(&self) -> crate::import_list::ImportList {
+        crate::import_list::ImportList::new(self.db.clone())
     }
 
     /// Report the bugs this service finds to `bugs`.
@@ -65,7 +65,7 @@ impl TestService {
             records: bae_records::test_fixtures::test_records(&self.db),
             cover_lists: bae_records::test_fixtures::test_cover_lists(&self.db),
             tables: service.tables.clone(),
-            list: crate::tables::import_list::ImportList::new(self.db.clone()),
+            list: crate::import_list::ImportList::new(self.db.clone()),
             catalogs: service.catalogs.clone(),
             remote_images: service.remote_images.clone(),
             profiles: service.profiles.clone(),
@@ -286,7 +286,7 @@ pub(crate) async fn store_scanned_candidate(
 
 pub(crate) fn flac() -> Vec<u8> {
     bae_util::test_files::read_fixture(
-        bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
+        bae_import_base::test_fixtures::fixtures_dir().join("flac/01 Test Track 1.flac"),
     )
 }
 

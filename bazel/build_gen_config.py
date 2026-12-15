@@ -207,7 +207,7 @@ BUILD_SCRIPT_DATA = {
 # third-party crate's library no exec_properties, so the table names only
 # workspace crates.
 CPU_COUNT = {
-    "bae-import": {"lib": 2, "unit_tests": 2},
+    "bae-import-tables": {"lib": 2, "unit_tests": 2},
 }
 
 # What every member crate compiles with besides: what the typed lints read.

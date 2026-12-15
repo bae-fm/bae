@@ -10,7 +10,6 @@ use bae_catalogs::test_releases::{
 };
 use bae_identify::TerminalVerdict;
 use bae_util::test_channels::HANG_GUARD;
-use std::path::Path;
 use std::sync::Arc;
 
 // What a run asks the catalogs by catalog number, read off the requests the
@@ -190,7 +189,9 @@ async fn a_combined_folder_settles_on_the_release_that_holds_all_its_tracks() {
     for at in 3..=20 {
         copy_fixture(
             &fixture.temp,
-            &Path::new("tests/fixtures/flac").join(FLAC_FIXTURES[at % 2]),
+            &bae_import_base::test_fixtures::fixtures_dir()
+                .join("flac")
+                .join(FLAC_FIXTURES[at % 2]),
             &dir.join(format!("{at:02} Test Track {at}.flac")),
         );
     }
