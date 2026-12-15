@@ -86,18 +86,7 @@
         public static func overDefaultBudget(
             counter: ViewWorkCounter
         ) -> [String] {
-            counter.allWork.sorted { $0.key < $1.key }
-                .flatMap { view, counts in
-                    ViewWork.allCases.compactMap { work -> String? in
-                        guard
-                            let budget = defaultBudget(of: work, for: counts)
-                        else { return nil }
-                        let count = counts.count(of: work)
-                        return count > budget
-                            ? "\(view) did \(count) \(work), budget \(budget)"
-                            : nil
-                    }
-                }
+            overBudgetViews(counter: counter) { _, _, byDefault in byDefault }
         }
     }
 #endif

@@ -2,8 +2,7 @@ import BaeKitViews
 
 /// The exceptions to the default budgets as an album's detail opens. The test
 /// counts after the sync pass that opening the library starts has ended, so
-/// the counts are the interaction's own and the test passed in each of sixty
-/// runs.
+/// the counts are the interaction's own.
 extension WorkBudgets {
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,

@@ -107,6 +107,37 @@
             }
         }
 
+        /// Each view type whose work `counter` counted over its budget, with
+        /// its counts and its budget. `budgetOf` gives the budget of a view's
+        /// work from its default.
+        @MainActor
+        public static func overBudgetViews(
+            counter: ViewWorkCounter,
+            budgetOf: (_ view: String, _ work: ViewWork, _ byDefault: Int) ->
+                Int
+        ) -> [String] {
+            var over: [String] = []
+            for (view, counts) in counter.allWork.sorted(by: { $0.key < $1.key }
+            ) {
+                let exceeded = ViewWork.allCases.compactMap { work -> String? in
+                    guard
+                        let byDefault = defaultBudget(of: work, for: counts)
+                    else { return nil }
+                    let budget = budgetOf(view, work, byDefault)
+                    let count = counts.count(of: work)
+                    return count > budget
+                        ? "\(work) \(count), budget \(budget)" : nil
+                }
+                if !exceeded.isEmpty {
+                    over.append(
+                        "\(view) (\(counts.instances) ran their body, \(counts.laidOut) laid out): "
+                            + exceeded.joined(separator: ", ")
+                    )
+                }
+            }
+            return over
+        }
+
         /// Each view type whose work in `interaction` `counter` counted over
         /// its budget, with its counts and its budget, the window, when it
         /// laid out in more turns than its budget, and the size and alignment
@@ -136,28 +167,12 @@
                     "SwiftUI asked the views \(questions) size, placement and alignment questions, over the budget of \(budget)"
                 )
             }
-            for (view, counts) in counter.allWork.sorted(by: { $0.key < $1.key }
-            ) {
-                let exceeded = ViewWork.allCases.compactMap { work -> String? in
-                    guard
-                        let byDefault = defaultBudget(of: work, for: counts)
-                    else { return nil }
-                    let budget =
-                        exceptions.first {
-                            $0.view == view && $0.interaction == interaction
-                                && $0.work == work
-                        }?
-                        .number ?? byDefault
-                    let count = counts.count(of: work)
-                    return count > budget
-                        ? "\(work) \(count), budget \(budget)" : nil
-                }
-                if !exceeded.isEmpty {
-                    over.append(
-                        "\(view) (\(counts.instances) ran their body, \(counts.laidOut) laid out): "
-                            + exceeded.joined(separator: ", ")
-                    )
-                }
+            over += overBudgetViews(counter: counter) { view, work, byDefault in
+                exceptions.first {
+                    $0.view == view && $0.interaction == interaction
+                        && $0.work == work
+                }?
+                .number ?? byDefault
             }
             return over
         }

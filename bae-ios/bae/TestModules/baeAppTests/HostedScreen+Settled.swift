@@ -18,6 +18,15 @@ struct Unsettled: Error, CustomStringConvertible {
     }
 }
 
+/// The sync pass the test waited for did not end with the library synced.
+struct SyncPassDidNotSync: Error, CustomStringConvertible {
+    let outcome: String
+
+    var description: String {
+        "the sync pass came to \(outcome), and the test counts only after a pass that synced"
+    }
+}
+
 extension HostedScreen {
     /// The one wait for what an interaction did: returns once the app has
     /// settled (`Settled`) and `condition` holds, or fails naming `what` and
@@ -67,7 +76,12 @@ extension HostedScreen {
     /// (spec §11.5).
     func untilNothingSyncs() async throws {
         guard let core else { return }
-        _ = try await core.syncPassForTesting()
+        let outcome = try await core.syncPassForTesting()
+        guard case .synced = outcome else {
+            let failure = SyncPassDidNotSync(outcome: "\(outcome)")
+            XCTFail("\(failure)")
+            throw failure
+        }
         let activity = core.syncActivityStoreForTesting
         try await untilSettled("sync to show that nothing syncs") {
             activity.indicator?.moving == false && !activity.syncing
