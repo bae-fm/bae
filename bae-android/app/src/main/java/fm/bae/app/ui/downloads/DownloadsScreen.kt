@@ -130,7 +130,7 @@ fun AndroidStoragePinning(
             onPauseToggle = onPauseToggle,
             onRetry = onRetry,
         )
-        AndroidPinsAtOnce(value = concurrency, limit = concurrencyLimit, onSelect = onSelectConcurrency)
+        AndroidPinsAtOnceContainer(value = concurrency, limit = concurrencyLimit, onSelect = onSelectConcurrency)
         AndroidDivider()
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), content = body)
     }

@@ -34,11 +34,11 @@ fun setDownloadConcurrency(
  *  [value] and passes each tap to [onSelect]. */
 @Composable
 fun AndroidPinsAtOnce(
-    value: State<UInt>,
-    limit: State<UInt>,
+    value: UInt,
+    limit: UInt,
     onSelect: (UInt) -> Unit,
 ) {
-    val options = (1u..limit.value).toList()
+    val options = (1u..limit).toList()
     val context = LocalContext.current
     Column(
         modifier =
@@ -54,8 +54,19 @@ fun AndroidPinsAtOnce(
         )
         AndroidSegmentedControl(
             options = options.map { context.countText(it) },
-            selected = options.indexOf(value.value),
+            selected = options.indexOf(value),
             onSelect = { onSelect(options[it]) },
         )
     }
+}
+
+/** Reads the saved concurrency and its limit where the picker shows them, so that only the picker runs when either
+ *  changes. */
+@Composable
+fun AndroidPinsAtOnceContainer(
+    value: State<UInt>,
+    limit: State<UInt>,
+    onSelect: (UInt) -> Unit,
+) {
+    AndroidPinsAtOnce(value = value.value, limit = limit.value, onSelect = onSelect)
 }
