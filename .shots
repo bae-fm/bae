@@ -6,6 +6,9 @@
 app-folders mac bae-macos BaeKit
 app-folders ios bae-ios BaeKit
 app-folders android bae-android
+# The files that configure only an app's compiles. Swift builds only in the Mac and iPhone apps.
+app-plumbing mac bazel/swift.bazelrc
+app-plumbing ios bazel/swift.bazelrc
 shots-declared mac bae-macos/bae/TestModules/baeShots
 shots-declared android bae-android/app/src/test/java/fm/bae/app/shots
 shots-declared ios bae-ios/bae/TestModules/baeShotsHost/ShotScenes

@@ -1,0 +1,14 @@
+# The settings of the Swift compiles, which shared.bazelrc imports. Only the
+# Mac and iPhone apps compile Swift (.shots, app-plumbing).
+
+# Swift compiles take the SDK's C and Swift modules as inputs that Bazel builds
+# once and caches (rules_swift's explicit modules), where each compile built
+# them into a module cache of its own that no later compile could use.
+build --features=swift.emit_c_module --host_features=swift.emit_c_module
+build --features=swift.use_c_modules --host_features=swift.use_c_modules
+build --features=swift.use_explicit_swift_module_map --host_features=swift.use_explicit_swift_module_map
+
+# The Swift packages' C and Objective-C (Sentry's; Sparkle comes built),
+# optimized and with no debug info; the apps' own code stays as Xcode's Debug
+# builds it.
+build --per_file_copt=external/rules_swift_package_manager.*swiftpkg_.*@-O2,-g0

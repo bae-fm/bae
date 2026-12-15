@@ -41,6 +41,15 @@ single_version_override(
     patch_strip = 1,
     patches = ["//bazel/patches:rules_swift-compile-exec-group.patch"],
 )
+# Explicit modules (bazel/swift.bazelrc) build every module the SDKs contain,
+# and the compiler refuses these, which it cannot build from their interfaces.
+system_sdk = use_extension("@rules_swift//swift:extensions.bzl", "system_sdk")
+system_sdk.configure_sdks(
+    exclude_modules = {
+        "MacOSX": ["MobileGestaltPrivate"],
+    },
+)
+use_repo(system_sdk, "system_sdk")
 bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
 
 # Gazelle with the Swift plugin, which writes the BUILD file of each folder
