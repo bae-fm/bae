@@ -8416,8 +8416,8 @@ core reads, a rating chosen on an album's page shows there from core's live
 read, Play on an album's page starts playback and the now playing bar shows its
 track, and the welcome creates a library and the app opens it. Each test waits
 for its result on the screen and counts no work. The Mac's test bundles are
-`baeAppTests`, `baeAppSmokeTests` and `baeUITests`, and the per-library bundles
-that the screen tests still use.
+`baeTests`, `baeAppTests`, `baeAppSmokeTests` and `baeUITests`, and the
+per-library bundles that the screen tests use.
 
 The Mac shots launch the app with the multicolour accent of macOS, so that the
 controls macOS colours draw bae's own accent colour, whatever accent the Mac

@@ -58,8 +58,8 @@ struct CreateLibrarySmokeTests {
                 try run.lists("No albums")
             }
 
-            // Back to the library the other tests read.
-            delegate.closeLibrary()
+            // Back to the library the other tests read; opening a library
+            // closes the one it replaces.
             delegate.openLocalLibrary(id: first)
             try await run.settled("the first library to open again", within: 30)
             {
