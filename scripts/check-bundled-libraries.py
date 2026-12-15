@@ -28,12 +28,15 @@ A symlink inside a bundle must not point outside it.
 
 --platform names whose system libraries an ELF bundle may use: android or
 linux. Mach-O and PE bundles need no platform; their system locations are
-fixed. --allow-rpath accepts one absolute LC_RPATH, for the build products'
-PackageFrameworks folder Xcode adds to a Debug build; nothing resolves through
-it, so every load must still resolve inside the bundle.
+fixed. --allow-rpath accepts an absolute LC_RPATH, or a pattern of them with `*`
+for any characters, such as the build products' PackageFrameworks folder Xcode
+adds to a Debug build, or the Swift toolchain's folder of runtime libraries
+that Bazel's link adds; nothing resolves through it, so every load must still
+resolve inside the bundle.
 """
 
 import argparse
+import fnmatch
 import os
 import posixpath
 import struct
@@ -327,13 +330,24 @@ def inside(root, path):
 
 
 class Checker:
+    def allowed(self, rpath):
+        """Whether --allow-rpath names the runpath, as a path or as a pattern
+        (`*` matches any characters), by the path it has or the one it
+        resolves to."""
+        real = os.path.realpath(rpath)
+        return any(
+            fnmatch.fnmatchcase(path, pattern) or real == os.path.realpath(pattern)
+            for pattern in self.allowed_rpaths
+            for path in (rpath, real)
+        )
+
     def __init__(self, root, label, platform, allowed_rpaths=()):
         self.root = Path(root)
         self.label = label
         self.platform = platform
         # Compared by real path: a build folder reached through a symlink is
         # recorded in the binary by its target.
-        self.allowed_rpaths = {os.path.realpath(path) for path in allowed_rpaths}
+        self.allowed_rpaths = list(allowed_rpaths)
         self.problems = []
         self.binaries = {}
 
@@ -385,7 +399,7 @@ class Checker:
         for rpath in macho.rpaths:
             if rpath.startswith(MACHO_SYSTEM_PREFIXES):
                 continue
-            if not rpath.startswith("@") and os.path.realpath(rpath) in self.allowed_rpaths:
+            if not rpath.startswith("@") and self.allowed(rpath):
                 continue
             if not rpath.startswith("@"):
                 self.problem(path, f"LC_RPATH outside the bundle: {rpath}")

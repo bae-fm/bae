@@ -127,6 +127,14 @@ class MachOTests(unittest.TestCase):
             self.assertEqual(status, 1)
             self.assertIn("@rpath/libbar.1.dylib", output)
 
+    def test_an_allowed_rpath_pattern_matches_the_runpaths_it_names(self):
+        with tempfile.TemporaryDirectory() as root:
+            toolchain = "/Xcode/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-6.2/macosx"
+            app = self.app(root, ("@executable_path/../Frameworks", toolchain))
+            pattern = "*/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-*/macosx"
+            self.assertEqual(check("--allow-rpath", pattern, app)[0], 0)
+            self.assertEqual(check("--allow-rpath", "*/Other/*", app)[0], 1)
+
     def test_homebrew_load_fails(self):
         with tempfile.TemporaryDirectory() as root:
             app = self.app(root, library_loads=(

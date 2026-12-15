@@ -541,5 +541,32 @@ mac_sh_test(
     tags = ["check"],
 )
 
+py_binary(
+    name = "bundled_libraries_checker",
+    srcs = ["//scripts:check-bundled-libraries.py"],
+    main = "//scripts:check-bundled-libraries.py",
+)
+
+# The dev app loads only libraries that it bundles or the system provides
+# (scripts/check-bundled-libraries.py).
+mac_sh_test(
+    name = "bundled_libraries",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :bundled_libraries_checker)",
+        # The Swift runtime libraries' folder in the toolchain, which the link
+        # adds as a runpath and the app loads nothing through.
+        "--allow-rpath",
+        "*/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-*/macosx",
+        # The archive that the app's rule writes beside the app's launcher.
+        "bae-macos/bae/bae.zip",
+    ],
+    data = [
+        ":bae",
+        ":bundled_libraries_checker",
+    ],
+    tags = ["check"],
+)
+
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
