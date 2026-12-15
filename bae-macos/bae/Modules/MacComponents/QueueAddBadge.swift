@@ -1,0 +1,206 @@
+import AppKit
+import BaeKit
+import BaeKitViews
+import Combine
+import SwiftUI
+
+public struct QueueAddBadgeStyle {
+    fileprivate let fill: Color
+    fileprivate let offset: CGSize
+
+    public init(fill: Color, offset: CGSize) {
+        self.fill = fill
+        self.offset = offset
+    }
+}
+
+/// The count of the tracks just added to the queue, which pops in over its
+/// control and pops out again 1400 ms later.
+public struct QueueAddBadge: View {
+    @CountsBody(QueueAddBadge.self)
+    private var countsBody
+
+    private let events: AnyPublisher<Int, Never>
+    private let scheduler: RunLoop
+    private let style: QueueAddBadgeStyle
+
+    @State
+    private var displayedCount: Int?
+    @State
+    private var hideCancellable: AnyCancellable?
+
+    public init(
+        events: AnyPublisher<Int, Never>,
+        scheduler: RunLoop,
+        style: QueueAddBadgeStyle
+    ) {
+        self.events = events
+        self.scheduler = scheduler
+        self.style = style
+    }
+
+    public var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        QueueAddBadgeLayer(count: displayedCount, fill: style.fill)
+            .offset(style.offset)
+            .allowsHitTesting(false)
+            .onReceive(events) { count in
+                show(count: count)
+            }
+            .onDisappear {
+                hideCancellable?.cancel()
+                hideCancellable = nil
+            }
+    }
+
+    private func show(count: Int) {
+        hideCancellable?.cancel()
+        displayedCount = count
+        hideCancellable =
+            Just(())
+            .delay(for: .milliseconds(1400), scheduler: scheduler)
+            .sink { _ in displayedCount = nil }
+    }
+}
+
+/// The badge of `count` tracks, or none, as a picture that Core Animation
+/// pops in and out.
+private struct QueueAddBadgeLayer: NSViewRepresentable {
+    let count: Int?
+    let fill: Color
+
+    func makeNSView(context _: Context) -> QueueAddBadgeNSView {
+        QueueAddBadgeNSView()
+    }
+
+    func updateNSView(_ view: QueueAddBadgeNSView, context: Context) {
+        guard let count else {
+            view.hide()
+            return
+        }
+        let renderer = ImageRenderer(
+            content: badge(count)
+                .transformEnvironment(\.self) { $0 = context.environment }
+        )
+        renderer.scale = context.environment.displayScale
+        view.show(
+            renderer.nsImage!,
+            scale: renderer.scale,
+            count: count.formatted(
+                .number.locale(context.environment.locale)
+            )
+        )
+    }
+
+    /// The last badge's size, which it keeps while it pops out.
+    func sizeThatFits(
+        _: ProposedViewSize,
+        nsView view: QueueAddBadgeNSView,
+        context _: Context
+    ) -> CGSize? {
+        view.size
+    }
+
+    private func badge(_ count: Int) -> some View {
+        HStack(spacing: ThemeSpace.hairline) {
+            Image(systemName: "plus")
+                .themeIcon(.badge)
+            Text(count, format: .number)
+        }
+        .themeText(.chip)
+        .foregroundStyle(Theme.onFill)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, ThemeSpace.compact)
+        .padding(.vertical, ThemeSpace.line)
+        .background(
+            Capsule(style: .continuous)
+                .fill(fill)
+        )
+    }
+}
+
+/// The badge's picture in a layer, which pops in on a spring and pops out in
+/// 200 ms, the render server playing both, so the app lays out nothing for
+/// each frame. While it shows, VoiceOver reads its count.
+private final class QueueAddBadgeNSView: NSView {
+    private static let popKey = "pop"
+    /// How small the badge is where it pops in from and out to.
+    private static let smallest: CGFloat = 0.6
+
+    private let picture: CALayer = StillLayer.make()
+    private(set) var size = CGSize.zero
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        picture.opacity = 0
+        layer?.addSublayer(picture)
+        setAccessibilityElement(false)
+        setAccessibilityRole(.staticText)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError()
+    }
+
+    override func hitTest(_: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        picture.frame = bounds
+    }
+
+    func show(_ image: NSImage, scale: CGFloat, count: String) {
+        picture.contentsScale = scale
+        picture.contents = image.layerContents(forContentsScale: scale)
+        size = image.size
+        invalidateIntrinsicContentSize()
+        setAccessibilityValue(count)
+        guard !isAccessibilityElement() else { return }
+        setAccessibilityElement(true)
+        pop(
+            to: 1,
+            animating: Spring(response: 0.3, dampingRatio: 0.6)
+                .animation(of:)
+        )
+    }
+
+    func hide() {
+        guard isAccessibilityElement() else { return }
+        setAccessibilityElement(false)
+        pop(to: 0) { keyPath in
+            let animation = CABasicAnimation(keyPath: keyPath)
+            animation.duration = 0.2
+            animation.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            return animation
+        }
+    }
+
+    /// Fades the picture to `opacity`, 0 or 1, growing it to its size as it
+    /// appears and shrinking it as it goes.
+    private func pop(
+        to opacity: Float,
+        animating: (String) -> CABasicAnimation
+    ) {
+        let small = Self.smallest
+        let ends: [(key: String, from: CGFloat, to: CGFloat)] = [
+            ("opacity", CGFloat(1 - opacity), CGFloat(opacity)),
+            (
+                "transform.scale", opacity == 1 ? small : 1,
+                opacity == 1 ? 1 : small
+            ),
+        ]
+        picture.opacity = opacity
+        for end in ends {
+            let animation = animating(end.key)
+            animation.fromValue = end.from
+            animation.toValue = end.to
+            // A badge that pops out stays small, unseen, until the next one.
+            animation.fillMode = .forwards
+            picture.add(animation, forKey: "\(Self.popKey).\(end.key)")
+        }
+    }
+}

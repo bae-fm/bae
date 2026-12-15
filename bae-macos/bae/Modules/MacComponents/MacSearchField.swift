@@ -119,15 +119,7 @@ private struct MacSearchFieldBox: ViewModifier {
                 .frame(height: 28)
                 // A sunken well like the section control's.
                 .background(Capsule().fill(Theme.well))
-                .overlay(
-                    Capsule()
-                        .strokeBorder(
-                            focused ? Theme.accent : Color.clear,
-                            lineWidth: 1
-                        )
-                        .allowsHitTesting(false)
-                )
-                .countedAnimation(.easeInOut(duration: 0.15), value: focused)
+                .overlay(FocusRingOutline(shown: focused))
         case .filter:
             content
                 .padding(.horizontal, ThemeSpace.related)

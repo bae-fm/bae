@@ -86,8 +86,9 @@ public struct MacTrackRow: View {
     /// Whether the row is among the tracks picked together: it sits on the
     /// soft accent, and VoiceOver reads its texts as selected.
     var picked = false
-    /// How much of the accent the jump's flash fills the row with.
-    var highlight: Double = 0
+    /// The jump's flashes the row has had, each of which fills it with the
+    /// accent and fades out.
+    var flashes = 0
     /// The person's rating of the track under the library's rating system,
     /// in the slot after the row: stars, one heart for a hearted track, or
     /// no slot at all. The slot stays empty for a track with nothing to show
@@ -124,7 +125,7 @@ public struct MacTrackRow: View {
         isPlaying: Bool,
         hover: Bool = false,
         picked: Bool = false,
-        highlight: Double = 0,
+        flashes: Int = 0,
         rating: BridgeTrackRating
     ) {
         self.lead = lead
@@ -136,7 +137,7 @@ public struct MacTrackRow: View {
         self.isPlaying = isPlaying
         self.hover = hover
         self.picked = picked
-        self.highlight = highlight
+        self.flashes = flashes
         self.rating = rating
     }
 
@@ -254,8 +255,13 @@ public struct MacTrackRow: View {
                 .opacity(lift == .dragging ? 1 : 0)
                 RoundedRectangle(cornerRadius: ThemeRadius.control)
                     .fill(fill)
-                RoundedRectangle(cornerRadius: ThemeRadius.control)
-                    .fill(Theme.accent.opacity(highlight))
+                // A row that no jump has arrived at needs no flash layer.
+                if flashes > 0 {
+                    FlashFill(
+                        flashes: flashes,
+                        cornerRadius: ThemeRadius.control
+                    )
+                }
             }
         }
         .opacity(lift == .lifted ? 0.45 : lift == .dragging ? 0.75 : 1)
@@ -281,7 +287,7 @@ extension MacTrackRow {
         isPlaying: Bool,
         hover: Bool = false,
         picked: Bool = false,
-        highlight: Double = 0,
+        flashes: Int = 0,
         rating: BridgeTrackRating,
         onPlay: @escaping () -> Void,
         onTogglePlayPause: @escaping () -> Void
@@ -301,7 +307,7 @@ extension MacTrackRow {
             isPlaying: isPlaying,
             hover: hover,
             picked: picked,
-            highlight: highlight,
+            flashes: flashes,
             rating: rating
         )
     }

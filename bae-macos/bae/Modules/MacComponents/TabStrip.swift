@@ -76,6 +76,9 @@ public struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
     /// Whether the strip takes the width its row offers, as tabs that share
     /// a row equally do, rather than its drawing's own width.
     var fillsWidth = false
+    /// How long the drawing crossfades from one selection to the next, `nil`
+    /// for a strip that changes at once.
+    var selectionFade: CFTimeInterval?
     @ViewBuilder
     let drawing: (TabStripModel<Tab>) -> Drawing
 
@@ -84,12 +87,14 @@ public struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
         selection: Tab,
         onSelect: @escaping (Tab) -> Void,
         fillsWidth: Bool = false,
+        selectionFade: CFTimeInterval? = nil,
         @ViewBuilder drawing: @escaping (TabStripModel<Tab>) -> Drawing
     ) {
         self.tabs = tabs
         self.selection = selection
         self.onSelect = onSelect
         self.fillsWidth = fillsWidth
+        self.selectionFade = selectionFade
         self.drawing = drawing
     }
 
@@ -105,6 +110,9 @@ public struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
 
     public func updateNSView(_ view: TabStripView<Tab>, context _: Context) {
         if view.model.tabs != tabs { view.model.tabs = tabs }
+        if let selectionFade, view.model.selection != selection {
+            view.crossfade(duration: selectionFade)
+        }
         view.model.selection = selection
         view.model.onSelect = onSelect
         view.show(
@@ -138,6 +146,8 @@ public final class TabStripView<Tab: Hashable>: NSView {
         self.model = model
         drawing = NSHostingView(rootView: AnyView(EmptyView()))
         super.init(frame: .zero)
+        // A crossfade of the drawing runs on the strip's layer.
+        wantsLayer = true
         // The strip's own size and the four edge constraints below size the
         // drawing; the hosting view's minimum and maximum size constraints
         // would conflict with them, and each change to one would make the
@@ -160,6 +170,11 @@ public final class TabStripView<Tab: Hashable>: NSView {
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         fatalError()
+    }
+
+    /// Crossfades the drawing from what it shows now to its next one.
+    func crossfade(duration: CFTimeInterval) {
+        layer?.addCrossfade(duration: duration)
     }
 
     /// Draws `content`, the caller's drawing in the strip's environment.

@@ -5,13 +5,18 @@ import MacServices
 import SwiftUI
 
 /// The title bar's Library and Import tabs: pills in a well, with the
-/// selected section raised in it.
+/// selected section raised in it. A press that changes the section crossfades
+/// the window.
 struct MacSectionTabs: View {
     @CountsBody(MacSectionTabs.self)
     private var countsBody
 
     let selection: MainSection
     let onSelect: (MainSection) -> Void
+
+    /// The section switches the person made on these tabs.
+    @State
+    private var switches = 0
 
     static let tabs: [TabStripTab<MainSection>] = [
         TabStripTab(tab: .library, name: String(localized: "Library")),
@@ -22,10 +27,15 @@ struct MacSectionTabs: View {
         TabStrip(
             tabs: Self.tabs,
             selection: selection,
-            onSelect: onSelect
+            onSelect: { section in
+                if section != selection { switches += 1 }
+                onSelect(section)
+            },
+            selectionFade: 0.15
         ) { model in
             SectionPills(model: model)
         }
+        .background { WindowCrossfade(changes: switches, duration: 0.2) }
         .countsLayout(countsBody)
     }
 }
@@ -77,7 +87,6 @@ private struct SectionPills: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.accentPlain)
-        .countedAnimation(.easeInOut(duration: 0.15), value: active)
         .tabStripFrame(section, in: model)
     }
 }

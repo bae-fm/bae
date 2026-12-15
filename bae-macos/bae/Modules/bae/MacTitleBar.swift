@@ -61,11 +61,7 @@ struct MacTitleBar: View {
         ZStack {
             MacSectionTabs(
                 selection: uiStore.activeSection,
-                onSelect: { newValue in
-                    withCountedAnimation(.spring(duration: 0.2, bounce: 0.15)) {
-                        uiStore.switchSection(newValue)
-                    }
-                }
+                onSelect: uiStore.switchSection
             )
             .padding(
                 .trailing,

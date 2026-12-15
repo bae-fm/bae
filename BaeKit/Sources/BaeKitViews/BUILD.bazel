@@ -64,7 +64,6 @@ baekit_swift_library(
         "PlayPauseControl.swift",
         "PrimaryButtonStyle.swift",
         "QRCode.swift",
-        "QueueAddBadge.swift",
         "RestoreCodePage.swift",
         "RunningAnimations.swift",
         "SecondaryButtonStyle.swift",

@@ -52,8 +52,9 @@ struct TrackRowView: View, @MainActor Equatable {
     private var isHovered = false
     @State
     private var hoverWorkItem: DispatchWorkItem?
+    /// The jumps that have arrived at the track since the row appeared.
     @State
-    private var highlightOpacity: Double = 0
+    private var flashes = 0
     /// The heart the person chose for the track, until its write returns.
     @State
     private var pendingHeart = PendingHeart()
@@ -70,7 +71,7 @@ struct TrackRowView: View, @MainActor Equatable {
             isPlaying: isPlaying,
             hover: isHovered,
             picked: picked,
-            highlight: highlightOpacity,
+            flashes: flashes,
             rating: shownRating,
             onPlay: onPlay,
             onTogglePlayPause: onTogglePlayPause
@@ -78,10 +79,7 @@ struct TrackRowView: View, @MainActor Equatable {
         .revealsAsTrackRow(track.id)
         .onReceive(uiStore.trackFlashes) { trackId in
             guard trackId == track.id else { return }
-            highlightOpacity = ThemeOpacity.tintStrong
-            withCountedAnimation(.easeOut(duration: 3)) {
-                highlightOpacity = 0
-            }
+            flashes += 1
         }
         .onTapGesture(count: 2) {
             onPlay()
