@@ -63,10 +63,20 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         val count = reads?.list?.count?.answer
         when {
             reads == null -> ListPageState.Waiting
-            failure != null -> ListPageState.Failed(PageError(appContext.getString(loadFailed), failure, errors, ::retry))
+            failure != null -> failedFor(failure)
             count == null -> ListPageState.Waiting
             else -> ListPageState.Counted(count.rows.toInt())
         }
+    }
+
+    private var lastFailed: Pair<BridgeException, ListPageState.Failed>? = null
+
+    /** The page state for [failure], the same instance while the same failure stands, since a [PageError] compares by instance. */
+    private fun failedFor(failure: BridgeException): ListPageState.Failed {
+        lastFailed?.let { (known, state) -> if (known === failure) return state }
+        val state = ListPageState.Failed(PageError(appContext.getString(loadFailed), failure, errors, ::retry))
+        lastFailed = failure to state
+        return state
     }
 
     /** What the list's count carries besides the number of rows, such as History's choice of whose plays. */

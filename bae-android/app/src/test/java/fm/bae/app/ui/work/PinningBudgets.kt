@@ -1,8 +1,5 @@
 package fm.bae.app.ui.work
 
-private const val PIN_STATES =
-    "resuming moves the pin from queued to pinning to done, and what shows the pin runs again for each state"
-
 /**
  * The work the Pinning screen's interactions do: an entry for each composable over its default, which the budget
  * table adds to its own.

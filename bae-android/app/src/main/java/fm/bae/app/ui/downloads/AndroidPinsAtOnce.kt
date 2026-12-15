@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,11 +34,11 @@ fun setDownloadConcurrency(
  *  [value] and passes each tap to [onSelect]. */
 @Composable
 fun AndroidPinsAtOnce(
-    value: UInt,
-    limit: UInt,
+    value: State<UInt>,
+    limit: State<UInt>,
     onSelect: (UInt) -> Unit,
 ) {
-    val options = (1u..limit).toList()
+    val options = (1u..limit.value).toList()
     val context = LocalContext.current
     Column(
         modifier =
@@ -53,7 +54,7 @@ fun AndroidPinsAtOnce(
         )
         AndroidSegmentedControl(
             options = options.map { context.countText(it) },
-            selected = options.indexOf(value),
+            selected = options.indexOf(value.value),
             onSelect = { onSelect(options[it]) },
         )
     }

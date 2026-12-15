@@ -221,10 +221,6 @@ internal const val ROLE_LINE_CHANGES =
 internal const val ROW_MENU_OFF_WHILE_REMOVING =
     "the list disables each ⋮ button while a removal runs and enables it after"
 
-/** Why the Pinning bar's button may run again. */
-internal const val PINNING_BAR_NEW_ACTION =
-    "DownloadsScreen gives the bar's button a new action for each download count and pause state it reads"
-
 /** Why a button may run twice as a playlist is made. */
 internal const val PLAY_AFTER_CREATE =
     "the dialog's Create button disables while core makes the playlist, and the new page's Play button composes"
