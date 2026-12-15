@@ -15,15 +15,10 @@ extension WorkBudgets {
             (
                 "the pane's read answers several times as the search starts and finishes, and each time the Find online pane's views run their bodies again, in some runs down to the search form's fields and buttons",
                 [
-                    "AutocompleteTextField": [.body: 10],
                     "CandidateRuntimeReader": [.body: 5],
-                    "FieldColumn": [.body: 5],
                     "FindOnlineDiscogsBar": [.body: 5],
-                    "FindOnlineHeader": [.body: 5],
                     "FindOnlineSectionGlyphView": [.body: 10],
                     "FindOnlineSectionHeader": [.body: 10],
-                    "ImportSearchFormView": [.body: 5],
-                    "MacButton": [.body: 11],
                     "MacEyebrow": [.body: 10],
                     "MacFindOnline": [.body: 5],
                     "MacFindOnlineContainer": [.body: 5],
@@ -31,9 +26,6 @@ extension WorkBudgets {
                     "MacItem": [.body: 5],
                     "MacNotice": [.body: 5],
                     "MacProgress": [.body: 2],
-                    "MacSegmentedControl": [.body: 5],
-                    "MacTextField": [.body: 10],
-                    "SecondaryButtonStyle.Face": [.body: 6],
                     "StatusGlyph": [.body: 5],
                     "SubscriptionReader": [.body: 2],
                 ]
@@ -44,7 +36,6 @@ extension WorkBudgets {
                     "FindOnlineSearchResults": [.body: 4],
                     "MacPressingTable": [.body: 5],
                     "MacReleaseCard": [.body: 3],
-                    "MacReleaseGroup": [.body: 2],
                     "MacSourcedValue": [.body: 15],
                     "PressingCell": [.body: 10],
                     "PressingTableRow": [.body: 2],

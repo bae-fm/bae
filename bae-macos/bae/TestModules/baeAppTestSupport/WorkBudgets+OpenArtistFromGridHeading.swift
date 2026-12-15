@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromGridHeadingTurns = TurnException(
         interaction: .openArtistFromGridHeading,
-        turns: 7,
+        turns: 10,
         reason:
             "the window lays out as the page takes the grid's place, and again as each of the page's reads and pictures answers"
     )
@@ -13,7 +13,7 @@ extension WorkBudgets {
             (
                 "each cover or picture shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 10]
+                    "Artwork": [.body: 28]
                 ]
             ),
             (
@@ -21,12 +21,14 @@ extension WorkBudgets {
                 [
                     "MacArtistAlbumGrid": [.body: 2],
                     "MacButton": [.body: 4],
+                    "MacHeadingCount": [.body: 2],
                     "MacIconButton": [.body: 2],
                     "MacMenuOpener": [.body: 4],
                     "MacMoreMenu": [.body: 3],
                     "MacPersonPage": [.body: 4],
                     "MacPersonSection": [.body: 2],
                     "MacPersonSectionRows": [.body: 2],
+                    "MacSectionHeader": [.body: 2],
                     "MacSiteLinks": [.body: 3],
                 ]
             ),

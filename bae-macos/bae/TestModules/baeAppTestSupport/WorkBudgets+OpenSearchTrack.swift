@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchTrackTurns = TurnException(
         interaction: .openSearchTrack,
-        turns: 372,
+        turns: 8,
         reason:
-            "the reveal scrolls the grid and opens the detail on a spring, and the window lays out on each frame of it"
+            "the window lays out as the card closes, as the grid scrolls to the album, as its detail opens and as the track's row flashes"
     )
     static let openSearchTrackExceptions = exceptions(
         of: .openSearchTrack,
@@ -50,18 +50,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the window's content draws again as the card closes and the keyboard leaves the search field",
-                [
-                    "MacCheckbox": [.body: 2],
-                    "MacSortCriteria": [.body: 2],
-                    "MacSortPill": [.body: 2],
-                ]
-            ),
-            (
                 "picking a result empties the search field, closes the card and gives up the keyboard, and the title bar draws for each",
                 [
                     "MacSearchField": [.body: 3],
-                    "MacSectionTabs": [.body: 4],
                     "MacTitleBar": [.body: 5],
                 ]
             ),

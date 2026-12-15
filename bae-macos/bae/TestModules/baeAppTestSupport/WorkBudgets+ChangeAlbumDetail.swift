@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .changeAlbumDetail,
         turns: 6,
         reason:
-            "SwiftUI lays out the form in up to two turns for each of the selection, the write's return and the saved value"
+            "the window lays out the form in up to two turns for each of the selection, the write's return and the saved value"
     )
     static let changeAlbumDetailExceptions = exceptions(
         of: .changeAlbumDetail,

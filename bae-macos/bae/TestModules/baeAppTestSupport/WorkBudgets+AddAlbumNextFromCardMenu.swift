@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let addAlbumNextFromCardMenuTurns = TurnException(
-        interaction: .addAlbumNextFromCardMenu,
-        turns: 147,
-        reason:
-            "the badge that confirms the addition on the queue button comes and goes on an animation, and the window lays out on its frames"
-    )
     static let addAlbumNextFromCardMenuExceptions = exceptions(
         of: .addAlbumNextFromCardMenu,
         [

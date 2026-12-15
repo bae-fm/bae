@@ -24,6 +24,7 @@ bae_swift_test_library(
         "SortCriteriaRowTests.swift",
         "StorageManagerLayoutTests.swift",
         "TrafficLightOffsetTests.swift",
+        "WorkBudgetBaselineTests.swift",
     ],
     module_name = "baeAppTests",
     deps = [

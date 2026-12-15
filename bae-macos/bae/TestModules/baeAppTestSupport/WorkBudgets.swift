@@ -194,18 +194,15 @@ enum WorkBudgets: WorkBudgetTable {
 
     static let turnExceptions: [TurnException] = [
         openAlbumDetailTurns,
+        playAlbumFromCardMenuTurns,
         changeAlbumDetailTurns,
-        addAlbumNextFromCardMenuTurns,
         addAlbumSortCriterionTurns,
-        addAlbumToQueueFromCardMenuTurns,
         changeAlbumSortFieldTurns,
         changeArtistSortFieldTurns,
         closeAlbumDetailByButtonTurns,
         closeAlbumDetailByCardTurns,
         cancelNewPlaylistTurns,
         deleteAlbumTurns,
-        focusSearchByClickTurns,
-        focusSearchFromViewMenuTurns,
         groupAlbumsByArtistTurns,
         openArtistFromGridHeadingTurns,
         openArtistFromPinnedStripTurns,
@@ -271,15 +268,14 @@ enum WorkBudgets: WorkBudgetTable {
         openAlbumDetailExceptions,
         changeAlbumDetailExceptions,
         addAlbumNextFromCardMenuExceptions,
+        playAlbumFromCardMenuExceptions,
         addAlbumSortCriterionExceptions,
-        addAlbumToQueueFromCardMenuExceptions,
         askToDeleteAlbumFromCardMenuExceptions,
         changeAlbumSortFieldExceptions,
         changeArtistSortFieldExceptions,
         closeAlbumDetailByButtonExceptions,
         closeAlbumDetailByCardExceptions,
         deleteAlbumExceptions,
-        focusSearchFromViewMenuExceptions,
         groupAlbumsByArtistExceptions,
         openArtistFromGridHeadingExceptions,
         openArtistFromPinnedStripExceptions,
@@ -346,9 +342,9 @@ enum WorkBudgets: WorkBudgetTable {
     .flatMap { $0 }
 
     /// One body run for each instance that ran its body, and in each turn
-    /// three placements for each view of the type's bodies that SwiftUI laid
-    /// out: SwiftUI places a view of the window's root up to three times in a
-    /// turn, whatever the view holds.
+    /// four placements for each view of the type's bodies that SwiftUI laid
+    /// out: SwiftUI places a view with no work of its own up to four times in a
+    /// turn, as it does an item of a lazy grid when the window resizes.
     static func defaultBudget(
         of work: ViewWork,
         for counts: ViewCounts,
@@ -356,7 +352,7 @@ enum WorkBudgets: WorkBudgetTable {
     ) -> Int? {
         switch work {
         case .body: counts.instances
-        case .placement: 3 * counts.laidOut * turns
+        case .placement: 4 * counts.laidOut * turns
         case .size, .alignment: nil
         }
     }

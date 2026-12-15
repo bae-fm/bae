@@ -72,7 +72,13 @@ struct SearchInteractionTests {
                         && uiStore.searchResults?.query == "Album 0"
                 }
             ) {
-                try run.type("Album 0")
+                // Each character's search answers before the next, as a
+                // person's typing gets them, so the card draws the same
+                // answers on every run.
+                for character in "Album 0" {
+                    try run.type(String(character))
+                    try await run.settled("the search to answer")
+                }
             }
 
             #expect(try run.lists("Albums"))

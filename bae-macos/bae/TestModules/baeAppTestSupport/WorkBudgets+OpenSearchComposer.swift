@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchComposerTurns = TurnException(
         interaction: .openSearchComposer,
-        turns: 41,
+        turns: 7,
         reason:
             "the window lays out as the card closes, as the page takes the grid's place and as each of the page's reads and pictures answers"
     )
@@ -34,14 +34,7 @@ extension WorkBudgets {
                 "picking a result empties the search field, closes the card and gives up the keyboard, and the title bar draws for each",
                 [
                     "MacSearchField": [.body: 4],
-                    "MacSectionTabs": [.body: 5],
                     "MacTitleBar": [.body: 5],
-                ]
-            ),
-            (
-                "the window's content draws again as the card closes and the keyboard leaves the search field",
-                [
-                    "ModalHosted": [.body: 8]
                 ]
             ),
         ]

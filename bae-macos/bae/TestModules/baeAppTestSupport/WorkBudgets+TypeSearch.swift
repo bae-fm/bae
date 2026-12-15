@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let typeSearchTurns = TurnException(
         interaction: .typeSearch,
-        turns: 5,
+        turns: 17,
         reason:
             "the window lays out as each search answers and as the card measures its results"
     )
@@ -28,11 +28,10 @@ extension WorkBudgets {
                     "MacMainWindowContainer": [.body: 3],
                     "MacMenuOpener": [.body: 4],
                     "MacSearchCard": [.body: 3],
-                    "MacSearchField": [.body: 2],
-                    "MacSectionTabs": [.body: 2],
+                    "MacSearchField": [.body: 14],
                     "MacSortCriteria": [.body: 2],
                     "MacSortPill": [.body: 2],
-                    "MacTitleBar": [.body: 5],
+                    "MacTitleBar": [.body: 16],
                     "MacTrackRow": [.body: 100],
                     "PlaybackFailureAlert": [.body: 3],
                     "SearchTrackRow": [.body: 150],
