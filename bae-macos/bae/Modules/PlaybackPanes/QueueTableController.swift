@@ -379,7 +379,7 @@ final class QueueTableController: NSObject {
             held[id] == nil,
             // An entry whose removal has not returned is still in core's
             // lane but not in the rows, so the rows' places are not core's.
-            entryRows(of: lane).count == lane.count
+            removing.isEmpty
         else { return }
         let start = id == .manual ? layout.manualStart : layout.context?.start
         guard let start else { return }

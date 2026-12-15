@@ -224,6 +224,132 @@ struct QueueTableTests {
         }
     }
 
+    /// The lane's entries, which a test changes as core's answer would.
+    @MainActor
+    @Observable
+    final class Lane {
+        var items: [BridgeQueueEntry]
+        init(_ items: [BridgeQueueEntry]) { self.items = items }
+    }
+
+    private struct LaneTable: View {
+        let lane: Lane
+        let calls: Calls
+        let recorder: MotionRecorder
+
+        var body: some View {
+            QueueTableTests.table(
+                lane.items,
+                calls: calls,
+                recorder: recorder
+            )
+        }
+    }
+
+    /// One answer of core that drops two entries leaves the other rows in
+    /// the table, and no row that stays goes away.
+    @MainActor
+    @Test("two rows removed at once are the two rows that leave")
+    func removesSeveralRows() async throws {
+        let calls = Calls()
+        let recorder = try HostedResize.counter()
+        let items = Array(PreviewData.queueEntries.prefix(5))
+        let lane = Lane(items)
+        try await AppHostedWindow.with(
+            LaneTable(lane: lane, calls: calls, recorder: recorder),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            #expect(table.numberOfRows == 6)
+            lane.items = [items[0], items[2], items[4]]
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 4)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...3) == [
+                    items[0].id, items[2].id, items[4].id,
+                ]
+            )
+        }
+    }
+
+    /// While a removal has not returned, the rows' places are not core's, so
+    /// a row does not start a drag: the drag pasteboard stays empty.
+    @MainActor
+    @Test("a row does not drag while a removal is pending")
+    func noDragDuringRemoval() async throws {
+        let calls = Calls()
+        let recorder = try HostedResize.counter()
+        let items = Array(PreviewData.queueEntries.prefix(3))
+        try await AppHostedWindow.with(
+            Self.table(items, calls: calls, recorder: recorder),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            let window = try #require(host.window)
+            let dragPasteboard = NSPasteboard(name: .drag)
+            @MainActor
+            func drag(row: Int) throws {
+                dragPasteboard.clearContents()
+                let rect = table.rect(ofRow: row)
+                let start = table.convert(
+                    NSPoint(x: 100, y: rect.midY),
+                    to: nil
+                )
+                @MainActor
+                func event(_ type: NSEvent.EventType, x: CGFloat) throws
+                    -> NSEvent
+                {
+                    try #require(
+                        NSEvent.mouseEvent(
+                            with: type,
+                            location: NSPoint(x: x, y: start.y),
+                            modifierFlags: [],
+                            timestamp: 0,
+                            windowNumber: window.windowNumber,
+                            context: nil,
+                            eventNumber: 0,
+                            clickCount: 1,
+                            pressure: 1
+                        )
+                    )
+                }
+                let cell = try #require(
+                    table.view(atColumn: 0, row: row, makeIfNecessary: false)
+                        as? QueueRowCell
+                )
+                // The press itself runs AppKit's own tracking loop, which a
+                // test cannot leave, so the test hands the row the drag
+                // event that the host passes on once the pointer has moved.
+                let begin = try #require(cell.host.beginsDrag)
+                begin(try event(.leftMouseDragged, x: 120))
+            }
+            // Remove the first entry and hold its write, then drag the
+            // second, which is table row 1 now.
+            let rect = table.rect(ofRow: 1)
+            try openContextMenu(
+                at: table.convert(NSPoint(x: 100, y: rect.midY), to: nil),
+                in: host
+            )
+            let element = try #require(
+                menuItem(titled: String(localized: "Remove from queue"))
+            )
+            #expect(element.accessibilityPerformPress())
+            try await Wait.until { !calls.removals.all.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            try drag(row: 1)
+            #expect(dragPasteboard.string(forType: .queueEntry) == nil)
+            calls.releaseRemovals()
+        }
+    }
+
     // MARK: - Helpers
 
     /// The ids of the entries that the table's cells in `rows` show, in order.
