@@ -5,6 +5,7 @@ use super::*;
 use crate::cue_sheet::tests::{cue_sheet, titled_cue_track};
 use crate::file_tag_mapper::read_file_tags;
 use crate::file_tag_mapper::tests::*;
+use crate::test_fixtures::fixtures_dir;
 use bae_catalogs::release_values::{ReleaseValues, TrackCredits};
 use bae_util::test_files::TestFolder;
 use std::path::PathBuf;

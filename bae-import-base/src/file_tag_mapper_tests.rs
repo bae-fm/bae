@@ -6,6 +6,7 @@ use super::*;
 use crate::cue_sheet::tests::{cue_sheet, titled_cue_track};
 use crate::cue_sheet::CueSheet;
 use crate::file_tag_snapshot::FileTagSnapshot;
+use crate::test_fixtures::fixtures_dir;
 use bae_util::test_files::{read_fixture, TestFolder};
 use lofty::prelude::*;
 use lofty::tag::items::Timestamp;
@@ -109,10 +110,6 @@ fn draft_numbers(values: ReleaseValues) -> Vec<u32> {
         .iter()
         .map(|track| track.track_number.get())
         .collect()
-}
-
-pub(super) fn fixtures_dir() -> PathBuf {
-    bae_util::test_files::crate_folder().join("tests").join("fixtures")
 }
 
 #[test]
