@@ -202,7 +202,7 @@ extension GridWindow {
         try await CountedInteraction.run(
             "\(interaction)",
             counter: counter,
-            core: try await GridHost.service()
+            core: try await GridHost.core()
         ) {
             try await perform()
             try await settled()

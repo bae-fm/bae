@@ -39,7 +39,7 @@ struct AlbumDetailOpensTests {
             try await CountedInteraction.run(
                 "opening \(Self.album)'s detail",
                 counter: counter,
-                core: try await GridHost.service()
+                core: try await GridHost.core()
             ) {
                 try await run.clickAndSettle(card: Self.album, then: .open)
             }
