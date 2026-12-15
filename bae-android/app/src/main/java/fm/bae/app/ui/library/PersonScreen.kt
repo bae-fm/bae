@@ -166,7 +166,9 @@ private fun PersonPageOf(
     val shown = rememberSectionsShown(session, id, sections.value?.sections.orEmpty())
     PersonPageContent(
         head = head,
-        text = text.value,
+        // What the page draws of its text, so that a text with neither a bio nor links lays nothing out as it answers.
+        bio = text.value?.bio,
+        links = text.value?.links,
         sections = shown,
         state = listState,
         opens = opens,
@@ -219,7 +221,10 @@ internal fun <Value> rememberPersonRead(
     return read
 }
 
-/** The sections [sections] lists, each with the read of its rows, open while the page shows them. */
+/**
+ * The sections [sections] lists, each with the read of its rows, open while the page shows them. The list stays the
+ * same one while its sections do, so that the page is skipped as another of its reads answers.
+ */
 @Composable
 private fun rememberSectionsShown(
     session: OpenLibrary,
@@ -227,11 +232,13 @@ private fun rememberSectionsShown(
     sections: List<BridgePersonSection>,
 ): List<PersonSectionShown> {
     val context = LocalContext.current
-    return sections.map { section ->
-        key(section.kind) {
-            rememberSectionShown(session, personId, section, context.sectionTitle(section.kind))
+    val shown =
+        sections.map { section ->
+            key(section.kind) {
+                rememberSectionShown(session, personId, section, context.sectionTitle(section.kind))
+            }
         }
-    }
+    return remember(shown) { shown }
 }
 
 /** The words of the heading over a section. */

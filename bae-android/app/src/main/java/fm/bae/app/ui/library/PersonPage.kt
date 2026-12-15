@@ -51,7 +51,6 @@ import uniffi.bae_bridge_people.BridgePersonBio
 import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
-import uniffi.bae_bridge_people.BridgePersonShownText
 import uniffi.bae_bridge_people.BridgePersonSource
 import uniffi.bae_bridge_people.BridgeWebLink
 
@@ -84,7 +83,8 @@ class PersonSectionShown(
 @Composable
 fun PersonPageContent(
     head: BridgePersonHead,
-    text: BridgePersonShownText?,
+    bio: BridgePersonBio?,
+    links: List<BridgeWebLink>?,
     sections: List<PersonSectionShown>,
     state: LazyListState,
     opens: PersonOpens,
@@ -97,7 +97,7 @@ fun PersonPageContent(
         item(key = "head") {
             Column(modifier = Modifier.countsLayout("PersonPageHeader")) {
                 PersonHeader(head)
-                text?.bio?.let { bio -> PersonBio(bio) }
+                bio?.let { PersonBio(it) }
             }
         }
         for (section in sections) {
@@ -132,7 +132,7 @@ fun PersonPageContent(
                 section.rowAt(index)?.let { PersonRowContent(it, opens) }
             }
         }
-        text?.links?.let { links ->
+        links?.let { links ->
             item(key = "links-heading") { AndroidSearchSection(stringResource(R.string.person_links)) }
             items(links, key = { it.url }) { link -> PersonLinkRow(link, onClick = { onOpenLink(link) }) }
         }
