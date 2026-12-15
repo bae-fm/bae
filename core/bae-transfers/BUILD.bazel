@@ -38,6 +38,10 @@ cargo_build_script(
             "default",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "default",
             "test-utils",
@@ -86,6 +90,7 @@ cargo_build_script(
     links = "bae_transfers_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -99,6 +104,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -131,6 +137,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-transfers"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -150,6 +157,10 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
             "default",
             "test-utils",
         ],
@@ -186,6 +197,25 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-playback:bae-playback",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-track-audio:bae-track-audio",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:lofty-0.25.4",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-audio:bae-audio",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-playback:bae-playback",
@@ -389,6 +419,10 @@ rust_test(
             "default",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "default",
             "test-utils",
@@ -397,6 +431,17 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:image-0.25.10",
+            "@crates//:tokio-1.53.3",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-audio:bae-audio",
             "//core/bae-preferences:bae-preferences",
             "//core/bae-records:bae-records",
@@ -422,11 +467,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -450,6 +497,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

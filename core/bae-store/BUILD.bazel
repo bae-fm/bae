@@ -39,6 +39,10 @@ cargo_build_script(
             "oauth-providers",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "default",
             "oauth-providers",
@@ -91,6 +95,7 @@ cargo_build_script(
     links = "bae_store_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -104,6 +109,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -137,6 +143,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-store"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -158,6 +165,10 @@ rust_library(
         "//bazel/config:dev": [
             "default",
             "oauth-providers",
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "default",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -202,6 +213,21 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:hex-0.4.3",
+            "@crates//:regex-1.12.3",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:sha2-0.10.9",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
             "@crates//:hex-0.4.3",
@@ -350,6 +376,10 @@ rust_test(
             "oauth-providers",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "default",
             "oauth-providers",
@@ -359,6 +389,15 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:regex-1.12.3",
+            "@crates//:sha2-0.10.9",
+            "@crates//:sqlive-reads-0.1.0",
+            "@crates//:tokio-1.53.3",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
             "@crates//:regex-1.12.3",
@@ -380,11 +419,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -400,6 +441,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

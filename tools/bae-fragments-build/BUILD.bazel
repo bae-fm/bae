@@ -36,6 +36,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-fragments-build"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -56,6 +57,14 @@ rust_library(
     crate_features = [],
     deps = select({
         "//bazel/config:dev": [
+            "//tools/bae-desktop-cfg:bae-desktop-cfg",
+            "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates//:coven-schema-0.1.0",
+            "@crates//:serde-1.0.230",
+            "@crates//:sqlive-compose-0.1.0",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
             "//tools/bae-schema-manifest:bae-schema-manifest",
             "@crates//:coven-schema-0.1.0",
@@ -152,6 +161,7 @@ rust_binary(
     rustc_env = {"CARGO_PKG_NAME": "bae-fragments-build"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -172,6 +182,15 @@ rust_binary(
     crate_features = [],
     deps = select({
         "//bazel/config:dev": [
+            "//tools/bae-desktop-cfg:bae-desktop-cfg",
+            "//tools/bae-schema-manifest:bae-schema-manifest",
+            ":bae-fragments-build",
+            "@crates//:coven-schema-0.1.0",
+            "@crates//:serde-1.0.230",
+            "@crates//:sqlive-compose-0.1.0",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
             "//tools/bae-schema-manifest:bae-schema-manifest",
             ":bae-fragments-build",
@@ -273,21 +292,25 @@ rust_test(
     crate = ":bae-fragments-build",
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -350,6 +373,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

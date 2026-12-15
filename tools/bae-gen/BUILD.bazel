@@ -36,30 +36,35 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-gen"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
@@ -67,6 +72,7 @@ rust_library(
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": ["@platforms//:incompatible"],
@@ -78,11 +84,15 @@ rust_test(
     crate = ":bae-gen",
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [
+            "@crates//:tempfile-3.27.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_linux": [
@@ -92,11 +102,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -111,6 +123,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

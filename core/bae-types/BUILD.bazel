@@ -41,6 +41,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-types"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -60,6 +61,10 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
             "default",
             "test-utils",
         ],
@@ -96,6 +101,16 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:regex-1.12.3",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:unicode-normalization-0.1.25",
+            "@crates//:url-2.5.9",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-util:bae-util",
             "@crates//:coven-0.1.0",
             "@crates//:regex-1.12.3",
@@ -224,6 +239,10 @@ rust_test(
             "default",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "default",
             "test-utils",
@@ -232,16 +251,19 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -257,6 +279,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

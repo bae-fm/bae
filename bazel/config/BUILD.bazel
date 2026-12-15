@@ -12,6 +12,7 @@ string_flag(
     build_setting_default = "dev",
     values = [
         "dev",
+        "dev_baeium",
         "dev_linux",
         "macos",
         "macos_opt",
@@ -28,6 +29,12 @@ string_flag(
 config_setting(
     name = "dev",
     flag_values = {":bridge": "dev"},
+)
+
+# every target of the workspace on this Mac, with baeium's bridge features
+config_setting(
+    name = "dev_baeium",
+    flag_values = {":bridge": "dev_baeium"},
 )
 
 # every target of the workspace, for the Linux workers

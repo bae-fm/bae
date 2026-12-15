@@ -38,6 +38,10 @@ cargo_build_script(
             "default",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "default",
             "test-utils",
@@ -79,6 +83,7 @@ cargo_build_script(
     ],
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -92,6 +97,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -121,6 +127,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-track-audio"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -140,6 +147,10 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
             "default",
             "test-utils",
         ],
@@ -176,6 +187,17 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-audio:bae-audio",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
@@ -302,6 +324,10 @@ rust_test(
             "default",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "default",
             "test-utils",
@@ -310,6 +336,14 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-audio:bae-audio",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
@@ -329,11 +363,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -353,6 +389,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

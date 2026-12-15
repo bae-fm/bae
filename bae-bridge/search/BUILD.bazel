@@ -51,6 +51,7 @@ cargo_build_script(
     links = "bae_bridge_search_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -64,6 +65,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -96,6 +98,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-bridge-search"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -116,6 +119,17 @@ rust_library(
     crate_features = [],
     deps = select({
         "//bazel/config:dev": [
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "//core/bae-views:bae-views",
+            "@crates//:coven-0.1.0",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:dev_baeium": [
             "//bae-bridge/shared:bae-bridge-shared",
             "//core/bae-app-base:bae-app-base",
             "//core/bae-records:bae-records",
@@ -239,11 +253,20 @@ rust_test(
     crate = ":bae-bridge-search",
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-app-base:bae-app-base",
             "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",
@@ -263,11 +286,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -290,6 +315,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

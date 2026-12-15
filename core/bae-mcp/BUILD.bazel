@@ -35,6 +35,7 @@ cargo_build_script(
     version = "0.1.0",
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -43,6 +44,10 @@ cargo_build_script(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//tools/bae-desktop-cfg:bae-desktop-cfg",
+            "//tools/bae-fragments-build:bae-fragments-build",
+        ],
+        "//bazel/config:dev_baeium": [
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
             "//tools/bae-fragments-build:bae-fragments-build",
         ],
@@ -66,6 +71,7 @@ cargo_build_script(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -74,6 +80,7 @@ cargo_build_script(
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -82,6 +89,16 @@ cargo_build_script(
     }),
     link_deps = select({
         "//bazel/config:dev": [
+            "//core/bae-import/list:bae-import-list",
+            "//core/bae-import/tables:bae-import-tables",
+            "//core/bae-members:bae-members",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-transfers:bae-transfers",
+            "//core/bae-views:bae-views",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-import/list:bae-import-list",
             "//core/bae-import/tables:bae-import-tables",
             "//core/bae-members:bae-members",
@@ -137,6 +154,7 @@ cargo_build_script(
     links = "bae_mcp_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -145,6 +163,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -153,6 +172,7 @@ cargo_build_script(
     }),
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -171,6 +191,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-mcp"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -179,6 +200,7 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -187,6 +209,32 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-identify:bae-identify",
+            "//core/bae-import/list:bae-import-list",
+            "//core/bae-import/tables:bae-import-tables",
+            "//core/bae-import:bae-import",
+            "//core/bae-members:bae-members",
+            "//core/bae-mirror:bae-mirror",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-transfers:bae-transfers",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "//core/bae-views:bae-views",
+            "@crates//:axum-0.8.9",
+            "@crates//:coven-0.1.0",
+            "@crates//:hex-0.4.3",
+            "@crates//:rmcp-3.9.0",
+            "@crates//:schemars-1.2.1",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-identify:bae-identify",
@@ -322,6 +370,7 @@ rust_library(
     ],
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -330,6 +379,7 @@ rust_library(
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -339,6 +389,7 @@ rust_library(
     lint_config = ":lints",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -352,11 +403,24 @@ rust_test(
     crate = ":bae-mcp",
     crate_features = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-identify:bae-identify",
+            "//core/bae-import/base:bae-import-base",
+            "//core/bae-import:bae-import",
+            "//core/bae-records:bae-records",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-app-base:bae-app-base",
             "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
@@ -384,11 +448,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -420,6 +486,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

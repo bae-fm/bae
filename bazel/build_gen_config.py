@@ -3,8 +3,8 @@ gen.py's Settings lists), which //tools/bazel-gen:gen runs. gen.py defines
 Config, Variant, HOST and ROOT.
 
 Each configuration is one cargo selection: `dev` is every target of the
-workspace on the Mac, `app_lint` its libraries and binaries as the apps'
-releases build them, and each bridge configuration is the
+workspace on the Mac, `dev_baeium` the same with baeium's bridge features,
+`app_lint` its libraries and binaries as the apps' releases build them, and each bridge configuration is the
 `cargo rustc -p bae-bridge` command of one bridge script (bazel/bridge sets
 //bazel/config:bridge to it).
 
@@ -58,6 +58,13 @@ def _dev_feature(name, feature):
     )
 
 
+def _baeium_dev_feature(name, feature):
+    """`_dev_feature` with the one bridge feature that baeium's apps turn on."""
+    if name == "bae-bridge":
+        return feature in ("test-utils", "cast")
+    return _dev_feature(name, feature)
+
+
 # The universe of the bridge configurations that take no third-party crate's
 # test feature.
 _SHIPPING = {"universe": "crates_bridge", "universe_folder": "bazel/bridge-crates"}
@@ -85,6 +92,16 @@ CONFIGS = [
         edges="normal,build,dev",
         universe_folder="bazel/dev-crates",
         what="every target of the workspace on this Mac",
+    ),
+    # `dev` with bae-bridge's `cast` alone, the features of baeium's apps (the
+    # release gate runs the crates' tests with them), and its test features.
+    Config(  # noqa: F821
+        "dev_baeium",
+        [HOST],  # noqa: F821
+        _workspace(_baeium_dev_feature),
+        edges="normal,build,dev",
+        tests=True,
+        what="every target of the workspace on this Mac, with baeium's bridge features",
     ),
     # `dev` for Linux, where a build under --config=box runs, its tests among
     # them: cargo builds some members differently there (the Mac's frameworks

@@ -39,6 +39,10 @@ cargo_build_script(
             "multicast",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "discovery-test",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "discovery-test",
             "multicast",
@@ -59,6 +63,10 @@ cargo_build_script(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//tools/bae-desktop-cfg:bae-desktop-cfg",
+            "//tools/bae-fragments-build:bae-fragments-build",
+        ],
+        "//bazel/config:dev_baeium": [
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
             "//tools/bae-fragments-build:bae-fragments-build",
         ],
@@ -104,6 +112,7 @@ cargo_build_script(
     data = glob(["**/*.rs"]) + ["//:schema_inputs"],
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -117,6 +126,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -146,6 +156,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-cast"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -169,6 +180,10 @@ rust_library(
             "multicast",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "discovery-test",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "discovery-test",
             "multicast",
@@ -189,6 +204,50 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-audio-http:bae-audio-http",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-members:bae-members",
+            "//core/bae-playback:bae-playback",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-track-audio:bae-track-audio",
+            "//core/bae-util:bae-util",
+            "@crates//:aes-0.8.4",
+            "@crates//:aes-gcm-0.10.3",
+            "@crates//:axum-0.8.9",
+            "@crates//:base64-0.22.1",
+            "@crates//:cbc-0.1.2",
+            "@crates//:chacha20poly1305-0.10.1",
+            "@crates//:coven-0.1.0",
+            "@crates//:ctr-0.9.2",
+            "@crates//:ed25519-dalek-3.0.0",
+            "@crates//:hex-0.4.3",
+            "@crates//:hkdf-0.12.4",
+            "@crates//:libc-0.2.191",
+            "@crates//:local-ip-address-0.6.13",
+            "@crates//:md-5-0.10.6",
+            "@crates//:mdns-sd-0.20.2",
+            "@crates//:num-bigint-0.4.8",
+            "@crates//:prost-0.14.4",
+            "@crates//:rand-0.9.2",
+            "@crates//:rand_core-0.6.4",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:roxmltree-0.20.0",
+            "@crates//:rsa-0.9.10",
+            "@crates//:rustls-0.23.46",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
+            "@crates//:sha1-0.10.6",
+            "@crates//:sha2-0.10.9",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tokio-rustls-0.26.4",
+            "@crates//:tokio-util-0.7.18",
+            "@crates//:tracing-0.1.44",
+            "@crates//:x25519-dalek-3.0.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-audio-http:bae-audio-http",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-members:bae-members",
@@ -643,6 +702,10 @@ rust_test(
             "multicast",
             "test-utils",
         ],
+        "//bazel/config:dev_baeium": [
+            "discovery-test",
+            "test-utils",
+        ],
         "//bazel/config:dev_linux": [
             "discovery-test",
             "multicast",
@@ -652,6 +715,21 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-import:bae-import",
+            "//core/bae-local-cache:bae-local-cache",
+            "//core/bae-playback:bae-playback",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:rcgen-0.14.10",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:time-0.3.47",
+            "@crates//:tokio-1.53.3",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-catalogs:bae-catalogs",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-import:bae-import",
@@ -685,11 +763,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -717,6 +797,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

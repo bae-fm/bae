@@ -39,6 +39,9 @@ cargo_build_script(
             "default",
             "oauth-providers",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+        ],
         "//bazel/config:dev_linux": [
             "cloudkit",
             "default",
@@ -102,6 +105,7 @@ cargo_build_script(
     links = "bae_bridge_sync_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
@@ -115,6 +119,7 @@ cargo_build_script(
     }),
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -147,6 +152,7 @@ rust_library(
     rustc_env = {"CARGO_PKG_NAME": "bae-bridge-sync"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
@@ -169,6 +175,9 @@ rust_library(
             "cloudkit",
             "default",
             "oauth-providers",
+        ],
+        "//bazel/config:dev_baeium": [
+            "default",
         ],
         "//bazel/config:dev_linux": [
             "cloudkit",
@@ -216,6 +225,20 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mirror:bae-mirror",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-sync-status:bae-sync-status",
+            "//core/bae-transfers:bae-transfers",
+            "//core/bae-views:bae-views",
+            "@crates//:coven-0.1.0",
+            "@crates//:tokio-1.53.3",
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:dev_baeium": [
             "//bae-bridge/shared:bae-bridge-shared",
             "//core/bae-app-base:bae-app-base",
             "//core/bae-diagnostics:bae-diagnostics",
@@ -373,6 +396,9 @@ rust_test(
             "default",
             "oauth-providers",
         ],
+        "//bazel/config:dev_baeium": [
+            "default",
+        ],
         "//bazel/config:dev_linux": [
             "cloudkit",
             "default",
@@ -382,6 +408,16 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-app-dir:bae-app-dir",
+            "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "//core/bae-views:bae-views",
+            "@crates//:coven-0.1.0",
+        ],
+        "//bazel/config:dev_baeium": [
             "//core/bae-app-base:bae-app-base",
             "//core/bae-app-dir:bae-app-dir",
             "//core/bae-catalogs:bae-catalogs",
@@ -405,11 +441,13 @@ rust_test(
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//conditions:default": {},
     }),
@@ -437,6 +475,7 @@ rust_test(
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),

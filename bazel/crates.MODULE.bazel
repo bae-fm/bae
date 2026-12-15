@@ -3,6 +3,7 @@
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
 # The third-party crates of every target of the workspace on this Mac;
+# and of every target of the workspace on this Mac, with baeium's bridge features;
 # and of every target of the workspace, for the Linux workers;
 # and of bae-bridge/build-macos.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
