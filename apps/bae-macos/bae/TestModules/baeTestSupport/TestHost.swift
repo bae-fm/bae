@@ -22,23 +22,6 @@ enum TestHost {
     }
 }
 
-extension TestHost {
-    /// `make` for another device of the started app's: every library it
-    /// restores, joins or creates keeps its storage in the memory that
-    /// `diagnostics`, the app's own, holds, so it reaches the storage of the
-    /// library the run's fixture wrote.
-    static func makeSharingMemoryStorage(
-        _ diagnostics: BridgeDiagnostics
-    ) -> BridgeHost {
-        BaeHost.make {
-            try BridgeHost.withMemoryStorage(
-                diagnostics: diagnostics,
-                appDir: BridgeAppDir.temporary()
-            )
-        }
-    }
-}
-
 // The steps a test follows over its host, when it reads none of the bugs
 // they report.
 

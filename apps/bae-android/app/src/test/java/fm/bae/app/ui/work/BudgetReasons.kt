@@ -132,11 +132,6 @@ internal const val INVITE_SHOWS_CODE =
 internal const val SHOWS_DIALOG_WHILE_SET =
     "the composable shows its dialog while its state is set, so it runs as the state is set and again as it ends"
 
-/** Why the role toggle may run again. */
-internal const val ROLE_TOGGLE_CHANGES =
-    "the toggle shows the label and the enabled state of the role change the library offers, which change with " +
-        "the change's states"
-
 /** Why the You card may run again. */
 internal const val YOU_CARD_SHOWS_PICTURE =
     "the card reads the person, whose picture version changes when the picture is set, and passes it to the picture rows"
@@ -220,23 +215,9 @@ internal const val PICTURE_ROWS_SAVE =
 internal const val AVATAR_NEW_PICTURE =
     "the avatar runs again to show the person's new picture"
 
-/** Why the role button may run again. */
-internal const val ROLE_BUTTON_NEW_ACTION =
-    "the role card gives the role button a new action for each member it reads, and the finished change's " +
-        "Dismiss button composes"
-
-/** Why the rows of a person's page may run again. */
-internal const val PERSON_PAGE_ROWS =
-    "the role card runs for the member and for each state of the change, and gives its role and Remove rows a " +
-        "new action or control each time"
-
 /** Why a heading's count may run again. */
 internal const val SECTION_COUNT_ANSWERS =
     "the heading's count shows nothing until the section's read answers, and runs again for each answer"
-
-/** Why a role's line may run again. */
-internal const val ROLE_LINE_CHANGES =
-    "the role row's line changes to the new role"
 
 /** Why a library row's menu button may run again. */
 internal const val ROW_MENU_OFF_WHILE_REMOVING =

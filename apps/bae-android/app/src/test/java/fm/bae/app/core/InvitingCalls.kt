@@ -1,7 +1,8 @@
 package fm.bae.app.core
 
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.TestStorage
+import fm.bae.app.TEST_ACCESS_KEY
+import fm.bae.app.TEST_SECRET_KEY
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import uniffi.bae_bridge_settings.BridgeInviteAccess
@@ -23,7 +24,7 @@ internal fun <T> waiting(wait: suspend () -> T): T = runBlocking { withTimeout(H
 internal fun inviteCodeOf(
     settings: BridgeSettingsInterface,
     role: BridgeMemberRole,
-    access: BridgeInviteAccess = TestStorage.S3.inviteAccess,
+    access: BridgeInviteAccess = BridgeInviteAccess.S3AccessKey(TEST_ACCESS_KEY, TEST_SECRET_KEY),
 ): String =
     waiting {
         val invite = settings.inviteMember(role, access, BridgeInviteLifetime.SEVEN_DAYS)

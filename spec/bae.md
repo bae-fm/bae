@@ -8193,15 +8193,15 @@ reads never depends on how long the test took to get there. Each library has S3
 storage that the test process keeps in memory, as every phone's library has
 storage (§6.2). Most tests start from a copy of a state that the test process
 builds once, on a device of its own: one library, opened on the run's fixture
-and synced, alone, with a second person who joined it, or with a second device
-of its person. The launch writes the copy's files, keys and storage into the
+and synced, alone. The launch writes the copy's files, keys and storage into the
 new app before the app lists its libraries, and the app opens that library. A
 test that needs a state of its own, such as two libraries or a library of other
 albums, builds it at launch instead: when the device has no library, the launch
 creates one, or two for a test of two libraries, and opens the one it created
-last, which holds the test's fixture. Another device that the test starts in
-its process reaches the same storage, so a test joins a new phone with that
-device's invite. A test of a new phone's first screen launches with no library
+last, which holds the test's fixture. A test of joining a new phone starts another device
+in its process that reaches the same storage and makes the invite. No other test
+starts a second device: coven's tests cover what several devices do to a library,
+and an app test checks that the app makes the right calls on its own device. A test of a new phone's first screen launches with no library
 and no fixture. None of this is in an app that runs on a phone. Opening a
 library and writing to it start a sync pass that neither waits for, so before
 it counts, and after a write it counts, a test also waits for a sync pass to

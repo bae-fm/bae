@@ -9,32 +9,27 @@ import kotlinx.coroutines.cancel
 import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.bae_bridge.BridgeHost
-import uniffi.bae_bridge_settings.BridgeMemberRole
 import java.io.File
 
 /**
  * The app as an interaction test launches it, which the test names in `@Config(application = BaeTestApp::class)`:
  * [BaeApp]'s startup over the bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh),
  * whose keys stay in memory, in Robolectric's folders for the test. The device starts with [startingLibraries]. When
- * the test ends, it closes the open library and the host, as the end of the app's process would, and its
- * [dropboxTokenServer]. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of
+ * the test ends, it closes the open library and the host, as the end of the app's process would. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of
  * browsing the build host's network.
  */
 open class BaeTestApp : BaeApp() {
     /** The libraries the device starts with: by default a copy of the run's library, alone. */
     protected open val startingLibraries: StartingLibraries
-        get() = StartingLibraries.CopyOf(SharedLibraryState.RunLibrary)
-
-    /** The server the Dropbox sign-ins of the app, and of a device that joins its library, get their tokens from. */
-    val dropboxTokenServer = DropboxTokenServer()
+        get() = StartingLibraries.RunLibraryCopy
 
     override fun onCreate() {
         // The host reads the receivers file when a library opens, which is after the app's startup.
         File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
         super.onCreate()
         val starting = startingLibraries
-        if (starting is StartingLibraries.CopyOf && startupError == null) {
-            SharedLibraryStates.restore(this, host, starting, dropboxTokenServer)
+        if (starting is StartingLibraries.RunLibraryCopy && startupError == null) {
+            SharedLibraryStates.restore(this, host)
         }
     }
 
@@ -45,7 +40,7 @@ open class BaeTestApp : BaeApp() {
                 UiTestLaunch(fixtureFile.absolutePath, starting.createLibraries)
             }
 
-            is StartingLibraries.CopyOf, StartingLibraries.NoLibrary -> {
+            StartingLibraries.RunLibraryCopy, StartingLibraries.NoLibrary -> {
                 null
             }
         }
@@ -66,7 +61,6 @@ open class BaeTestApp : BaeApp() {
             host.close()
         }
         diagnostics.close()
-        dropboxTokenServer.close()
         super.onTerminate()
     }
 }
@@ -74,13 +68,10 @@ open class BaeTestApp : BaeApp() {
 /** The libraries a [BaeTestApp]'s device starts with. */
 sealed interface StartingLibraries {
     /**
-     * A copy of [state] with its storage on [storage], which the test process builds once and the app's startup writes
-     * into the device.
+     * A copy of the run's library, opened on the run's fixture and synced, alone, which the test process builds once
+     * and the app's startup writes into the device.
      */
-    data class CopyOf(
-        val state: SharedLibraryState,
-        val storage: TestStorage = TestStorage.S3,
-    ) : StartingLibraries
+    data object RunLibraryCopy : StartingLibraries
 
     /**
      * Libraries the launch creates, each with storage, with [createLibraries]; the app opens the one created last, on
@@ -93,23 +84,6 @@ sealed interface StartingLibraries {
 
     /** No library and no fixture, so the app starts at the first screen of a phone that has no library. */
     data object NoLibrary : StartingLibraries
-}
-
-/**
- * A state of the device that the interaction tests of one process share: the run's library ([runFixture]), opened and
- * synced, with what joined it.
- */
-sealed interface SharedLibraryState {
-    /** The run's library alone. */
-    data object RunLibrary : SharedLibraryState
-
-    /** The run's library, which a second person joined in [role] from a device of their own, and synced. */
-    data class WithSecondPerson(
-        val role: BridgeMemberRole,
-    ) : SharedLibraryState
-
-    /** The run's library, which the app's person restored on a second device of their own, and synced. */
-    data object WithSecondDevice : SharedLibraryState
 }
 
 /** Creates the run's library on [host], with storage, and returns its id. */
