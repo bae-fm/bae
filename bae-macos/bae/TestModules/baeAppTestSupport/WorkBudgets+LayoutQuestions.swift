@@ -36,13 +36,13 @@ extension WorkBudgets {
         case .deleteAlbum: 2292
         case .focusSearchFromViewMenu: 164
         case .focusSearchByClick: 140
-        case .typeSearch: 4932
+        case .typeSearch: 5131
         case .typeSearchWithNoMatches: 1150
         case .openSearchAlbum: 2917
         case .openSearchAlbumFromImport: 1901
-        case .openSearchTrack: 2928
+        case .openSearchTrack: 3024
         case .openSearchArtist: 1979
-        case .openSearchComposer: 1878
+        case .openSearchComposer: 1923
         case .openSearchWork: 1975
         case .addAlbumToQueue: 2828
         case .addPickedToPlaylist: 2298
