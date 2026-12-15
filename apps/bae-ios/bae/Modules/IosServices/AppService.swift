@@ -23,6 +23,8 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     let personWrites: PersonWrites
     /// What the sources of a person's linked records give the editor.
     let personSources: PersonSources
+    /// The iOS app passes no holder of core's answers.
+    private static let holding: HeldAnswers? = nil
     /// What the library's screens do to the session itself.
     private var actions: SessionActions?
     /// Sign in again to the library's Dropbox or OneDrive, with the setup
@@ -41,12 +43,56 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         host: BridgeHost
     ) {
         appHandle.tellDeviceTimeZone()
-        // The iOS app passes no holder of core's answers.
-        let holding: HeldAnswers? = nil
+        let holding = Self.holding
         let messages = SessionMessages()
+        let components = Self.components(
+            appHandle: appHandle,
+            bugReports: bugReports,
+            config: config,
+            seed: seed,
+            messages: messages
+        )
+        self.messages = messages
+        #if BAE_OAUTH_PROVIDERS
+        signInAgain = { try await appHandle.sync().signInAgain(setup: $0) }
+        #else
+        signInAgain = nil
+        #endif
+        settingsCalls = SettingsCalls(handle: appHandle, holding: holding)
+        deviceStorage = DeviceStorageStore(
+            handle: appHandle,
+            holding: holding,
+            showError: { messages.show($0) }
+        )
+        albumDetailsReads = AlbumDetailsReads(handle: appHandle, holding: holding)
+        storageReads = StorageReads(handle: appHandle, holding: holding)
+        personEditorReads = PersonEditorReads(handle: appHandle, holding: holding)
+        personWrites = PersonWrites(handle: appHandle)
+        personSources = PersonSources(handle: appHandle, holding: holding)
+        super
+            .init(
+                appHandle: appHandle,
+                mediaControlService: mediaControlService,
+                diagnostics: diagnostics,
+                bugReports: bugReports,
+                holding: holding,
+                components: components
+            )
+    }
+
+    /// The stores and services every screen of the library shares, each made
+    /// from the open library's handle.
+    private static func components(
+        appHandle: AppHandle,
+        bugReports: BugReports,
+        config: BridgeConfig,
+        seed: LibrarySessionSeed,
+        messages: SessionMessages
+    ) -> AppServiceComponents {
+        let holding = Self.holding
         let playbackStore = PlaybackStore()
         let cast = Cast(handle: appHandle)
-        let components = AppServiceComponents(
+        return AppServiceComponents(
             playbackStore: playbackStore,
             configStore: ConfigStore(
                 config: Config(bridge: config),
@@ -80,32 +126,6 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             cast: cast,
             castStart: CastStart(cast: cast, report: { messages.show($0) })
         )
-        self.messages = messages
-        #if BAE_OAUTH_PROVIDERS
-        signInAgain = { try await appHandle.sync().signInAgain(setup: $0) }
-        #else
-        signInAgain = nil
-        #endif
-        settingsCalls = SettingsCalls(handle: appHandle, holding: holding)
-        deviceStorage = DeviceStorageStore(
-            handle: appHandle,
-            holding: holding,
-            showError: { messages.show($0) }
-        )
-        albumDetailsReads = AlbumDetailsReads(handle: appHandle, holding: holding)
-        storageReads = StorageReads(handle: appHandle, holding: holding)
-        personEditorReads = PersonEditorReads(handle: appHandle, holding: holding)
-        personWrites = PersonWrites(handle: appHandle)
-        personSources = PersonSources(handle: appHandle, holding: holding)
-        super
-            .init(
-                appHandle: appHandle,
-                mediaControlService: mediaControlService,
-                diagnostics: diagnostics,
-                bugReports: bugReports,
-                holding: holding,
-                components: components
-            )
     }
 
     public override func showError(_ error: DisplayError) {

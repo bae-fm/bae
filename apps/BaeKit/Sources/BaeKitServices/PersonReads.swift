@@ -122,48 +122,74 @@ public struct PersonReads: Sendable {
                     holding: holding
                 )
             },
-            albums: { personId, kind in
-                BridgeListQueries(
-                    people: handle.people(),
-                    holding: holding,
-                    list: .personSection(personId: personId, section: kind)
-                ) { rows in
-                    guard case .albums(let albums) = rows else {
-                        preconditionFailure(
-                            "a person's albums section delivered other rows"
-                        )
-                    }
-                    return albums
-                }
-            },
-            members: { personId, kind in
-                BridgeListQueries(
-                    people: handle.people(),
-                    holding: holding,
-                    list: .personSection(personId: personId, section: kind)
-                ) { rows in
-                    guard case .personMembers(let members) = rows else {
-                        preconditionFailure(
-                            "a person's members section delivered other rows"
-                        )
-                    }
-                    return members
-                }
-            },
-            works: { personId in
-                BridgeListQueries(
-                    people: handle.people(),
-                    holding: holding,
-                    list: .personSection(personId: personId, section: .works)
-                ) { rows in
-                    guard case .personWorks(let works) = rows else {
-                        preconditionFailure(
-                            "a person's works section delivered other rows"
-                        )
-                    }
-                    return works
-                }
-            }
+            albums: Self.albums(handle: handle, holding: holding),
+            members: Self.members(handle: handle, holding: holding),
+            works: Self.works(handle: handle, holding: holding)
         )
+    }
+    private static func albums(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    )
+        -> @Sendable (String, BridgePersonSectionKind)
+        -> BridgeListQueries<BridgeAlbumAppearance>
+    {
+        { personId, kind in
+            BridgeListQueries(
+                people: handle.people(),
+                holding: holding,
+                list: .personSection(personId: personId, section: kind)
+            ) { rows in
+                guard case .albums(let albums) = rows else {
+                    preconditionFailure(
+                        "a person's albums section delivered other rows"
+                    )
+                }
+                return albums
+            }
+        }
+    }
+
+    private static func members(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    )
+        -> @Sendable (String, BridgePersonSectionKind)
+        -> BridgeListQueries<BridgePersonMember>
+    {
+        { personId, kind in
+            BridgeListQueries(
+                people: handle.people(),
+                holding: holding,
+                list: .personSection(personId: personId, section: kind)
+            ) { rows in
+                guard case .personMembers(let members) = rows else {
+                    preconditionFailure(
+                        "a person's members section delivered other rows"
+                    )
+                }
+                return members
+            }
+        }
+    }
+
+    private static func works(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    ) -> @Sendable (String) -> BridgeListQueries<BridgePersonWork> {
+        { personId in
+            BridgeListQueries(
+                people: handle.people(),
+                holding: holding,
+                list: .personSection(personId: personId, section: .works)
+            ) { rows in
+                guard case .personWorks(let works) = rows else {
+                    preconditionFailure(
+                        "a person's works section delivered other rows"
+                    )
+                }
+                return works
+            }
+        }
     }
 }

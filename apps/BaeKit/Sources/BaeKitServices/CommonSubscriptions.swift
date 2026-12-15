@@ -16,7 +16,6 @@ struct PlaybackApplies {
 final class CommonSubscriptions {
     private let appHandle: AppHandle
     private let configStore: ConfigStore
-    private let syncStatusStore: SyncStatusStore
     private let syncActivityStore: SyncActivityStore
     private let outboxStore: OutboxStore
     private let downloadStore: DownloadStore
@@ -24,6 +23,7 @@ final class CommonSubscriptions {
     private let castStore: CastStore
     private let bugReporter: any BridgeBugReporter
     private let holding: HeldAnswers?
+    private let sync: SyncSubscriptions
     private var playbackValues: ScreenSubscription<PlaybackValuesSubscription>?
     private var playbackTimeline:
         ScreenSubscription<PlaybackTimelineSubscription>?
@@ -40,13 +40,6 @@ final class CommonSubscriptions {
         ScreenSubscription<RecordedStorageSubscription>?
     private var uploadsPaused: ScreenSubscription<UploadsPausedSubscription>?
     private var downloadCounts: ScreenSubscription<DownloadCountsSubscription>?
-    private var syncStatus: ScreenSubscription<SyncStatusSubscription>?
-    private var syncIndicator: ScreenSubscription<SyncIndicatorSubscription>?
-    private var syncing: ScreenSubscription<SyncingSubscription>?
-    private var uploadingLine: ScreenSubscription<UploadingLineSubscription>?
-    private var pinningLine: ScreenSubscription<PinningLineSubscription>?
-    private var movingToThisDeviceLine:
-        ScreenSubscription<MovingToThisDeviceLineSubscription>?
     /// The fast streams' feeds, which stop with these subscriptions.
     private var feeds: [LatestFeed] = []
 
@@ -63,9 +56,14 @@ final class CommonSubscriptions {
         holding: HeldAnswers?
     ) {
         self.holding = holding
+        sync = SyncSubscriptions(
+            appHandle: appHandle,
+            syncStatusStore: syncStatusStore,
+            syncActivityStore: syncActivityStore,
+            holding: holding
+        )
         self.appHandle = appHandle
         self.configStore = configStore
-        self.syncStatusStore = syncStatusStore
         self.syncActivityStore = syncActivityStore
         self.outboxStore = outboxStore
         self.downloadStore = downloadStore
@@ -137,7 +135,7 @@ final class CommonSubscriptions {
             onError: onError
         )
         startFeeds(onError: onError)
-        startSync()
+        sync.start()
     }
 
     /// The queue's status and Up Next, what the media controls show and the
@@ -220,68 +218,4 @@ final class CommonSubscriptions {
                 ),
             ]
     }
-
-    /// What sync is doing and what it waits on, for the status line and the
-    /// Activity panel.
-    private func startSync() {
-        syncStatus = ScreenSubscription(
-            appHandle.sync().subscribeSyncStatus(),
-            holding: holding,
-            onValue: { [syncStatusStore] value in
-                syncStatusStore.apply(value)
-            },
-            onError: { [syncStatusStore] error in syncStatusStore.fail(error) }
-        )
-        syncIndicator = ScreenSubscription(
-            appHandle.sync().subscribeSyncIndicator(),
-            holding: holding,
-            onValue: { [syncActivityStore] value in
-                syncActivityStore.apply(indicator: value)
-            },
-            onError: { [syncActivityStore] error in
-                syncActivityStore.fail(error, in: .indicator)
-            }
-        )
-        syncing = ScreenSubscription(
-            appHandle.sync().subscribeSyncing(),
-            holding: holding,
-            onValue: { [syncActivityStore] value in
-                syncActivityStore.apply(syncing: value.syncing)
-            },
-            onError: { [syncActivityStore] error in
-                syncActivityStore.fail(error, in: .syncing)
-            }
-        )
-        uploadingLine = ScreenSubscription(
-            appHandle.sync().subscribeUploadingLine(),
-            holding: holding,
-            onValue: { [syncActivityStore] value in
-                syncActivityStore.apply(uploads: value)
-            },
-            onError: { [syncActivityStore] error in
-                syncActivityStore.fail(error, in: .uploads)
-            }
-        )
-        pinningLine = ScreenSubscription(
-            appHandle.sync().subscribePinningLine(),
-            holding: holding,
-            onValue: { [syncActivityStore] value in
-                syncActivityStore.apply(pins: value)
-            },
-            onError: { [syncActivityStore] error in
-                syncActivityStore.fail(error, in: .pins)
-            }
-        )
-        movingToThisDeviceLine = ScreenSubscription(
-            appHandle.sync().subscribeMovingToThisDeviceLine(),
-            holding: holding,
-            onValue: { [syncActivityStore] value in
-                syncActivityStore.apply(movingToThisDevice: value)
-            },
-            onError: { [syncActivityStore] error in
-                syncActivityStore.fail(error, in: .movingToThisDevice)
-            }
-        )
-    }
-
 }

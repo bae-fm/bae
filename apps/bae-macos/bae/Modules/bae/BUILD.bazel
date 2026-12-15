@@ -13,6 +13,7 @@ bae_swift_library(
         "AppService.swift",
         "ApplicationServices.swift",
         "BaeApp.swift",
+        "DesktopServices.swift",
         "HostingWindowController.swift",
         "KeychainUnlockRetry.swift",
         "LibraryShutdownCoordinator.swift",

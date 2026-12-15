@@ -57,30 +57,9 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     /// shows it.
     private let deviceStorageStore: DeviceStorageStore
 
-    // MARK: - Desktop-only domain services
-
-    private let previewAudio: PreviewAudio
-    /// The Storage Manager inspector's and the Storage sheet's reads of a
-    /// release's files.
-    private let storageReads: StorageReads
-    /// The Details sheet's and the track Credits popover's reads.
-    private let albumDetailsReads: AlbumDetailsReads
-    private let personEditorReads: PersonEditorReads
-    private let personWrites: PersonWrites
-    private let personSources: PersonSources
-    private let releaseEditor: ReleaseEditor
-    private let importer: Importer
-    private let outputs: Outputs
-    private let discogs: Discogs
-    private let automation: Automation
-    private let subsonic: SubsonicServer
-    /// What the Subsonic server is doing, read by its settings, the Settings
-    /// sidebar and the Activity panel.
-    private let subsonicStore: SubsonicStore
-    private let export: TrackSave
-    #if BAE_OAUTH_PROVIDERS
-        private let cloudSyncSetup: CloudSyncSetup
-    #endif
+    /// The desktop-only domain services, which the views read from the
+    /// environment.
+    private let desktop: DesktopServices
 
     // This is the composition root: every retained capability is constructed
     // here and assigned directly to its owner before the superclass starts.
@@ -139,7 +118,12 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             report: { uiStore.showError($0) }
         )
         let importStore = ImportStore()
-        let importer = Importer(handle: appHandle, holding: holding)
+        let desktop = DesktopServices(
+            appHandle: appHandle,
+            holding: holding,
+            host: host,
+            bugReports: bugReports
+        )
         importStore.onFailure = { uiStore.showError($0) }
         self.uiStore = uiStore
         self.importStore = importStore
@@ -158,44 +142,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             holding: holding,
             showError: { uiStore.showError($0) }
         )
-        previewAudio = PreviewAudio(handle: appHandle)
-        storageReads = StorageReads(
-            handle: appHandle,
-            holding: holding
-        )
-        albumDetailsReads = AlbumDetailsReads(
-            handle: appHandle,
-            holding: holding
-        )
-        personEditorReads = PersonEditorReads(
-            handle: appHandle,
-            holding: holding
-        )
-        personWrites = PersonWrites(handle: appHandle)
-        personSources = PersonSources(
-            handle: appHandle,
-            holding: holding
-        )
-        releaseEditor = ReleaseEditor(
-            handle: appHandle,
-            holding: holding,
-            bugReporter: bugReports
-        )
-        self.importer = importer
-        outputs = Outputs(
-            handle: appHandle,
-            holding: holding,
-            host: host
-        )
-        discogs = Discogs(handle: appHandle)
-        automation = Automation(handle: appHandle)
-        subsonic = SubsonicServer(handle: appHandle)
-        let subsonicStore = SubsonicStore()
-        self.subsonicStore = subsonicStore
-        export = TrackSave(handle: appHandle)
-        #if BAE_OAUTH_PROVIDERS
-            cloudSyncSetup = CloudSyncSetup(handle: appHandle)
-        #endif
+        self.desktop = desktop
         let libraryBrowseSession = LibraryBrowseSession(
             library: library,
             uiStore: uiStore
@@ -220,7 +167,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             outputStore: outputStore,
             outboxStore: outboxStore,
             downloadStore: downloadStore,
-            subsonicStore: subsonicStore,
+            subsonicStore: desktop.subsonicStore,
             uiStore: uiStore,
             bugReporter: bugReports
         )
@@ -283,50 +230,36 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         startCommonSubscriptions()
         desktopSubscriptions.start()
         registerArtworkAnalyzer(VisionArtworkAnalyzer())
-        activateMediaControls(previewAudio: previewAudio)
+        activateMediaControls(previewAudio: desktop.previewAudio)
         revalidateDiscogsToken()
     }
 
     public func installEnvironment<Content: View>(_ content: Content)
         -> some View
     {
-        installSharedEnvironment(content.installsListedTrackActions())
-            .environment(importStore)
-            .environment(desktopSubscriptions.importList)
-            .environment(desktopSubscriptions.importSelection)
-            .environment(libraryBrowseSession)
-            .environment(storageManagerStore)
-            .environment(historyStore)
-            .environment(settingsNavigation)
-            .environment(libraryNameStore)
-            .environment(ratingSystemsStore)
-            .environment(deviceStorageStore)
-            .environment(previewAudio)
-            .environment(storageReads)
-            .environment(albumDetailsReads)
-            .environment(personEditorReads)
-            .environment(personWrites)
-            .environment(personSources)
-            .environment(releaseEditor)
-            .environment(importer)
-            .environment(outputs)
-            .environment(discogs)
-            .environment(automation)
-            .environment(subsonic)
-            .environment(subsonicStore)
-            .environment(export)
-            .environment(outputStore)
-            .environment(uiStore)
-            .environment(\.importPercents, importStore.importPercents)
-            #if BAE_OAUTH_PROVIDERS
-                .environment(cloudSyncSetup)
-            #endif
+        let shared = installSharedEnvironment(
+            content.installsListedTrackActions()
+        )
+        .environment(importStore)
+        .environment(desktopSubscriptions.importList)
+        .environment(desktopSubscriptions.importSelection)
+        .environment(libraryBrowseSession)
+        .environment(storageManagerStore)
+        .environment(historyStore)
+        .environment(settingsNavigation)
+        .environment(libraryNameStore)
+        .environment(ratingSystemsStore)
+        .environment(deviceStorageStore)
+        .environment(outputStore)
+        .environment(uiStore)
+        .environment(\.importPercents, importStore.importPercents)
+        return desktop.install(shared)
     }
 
     /// Where Finder's Open With hands a folder: the same entry the window's
     /// picker and drop use.
     var importFolderEntry: ImportFolderEntry {
-        ImportFolderEntry(importer: importer, uiStore: uiStore)
+        ImportFolderEntry(importer: desktop.importer, uiStore: uiStore)
     }
 
     #if DEBUG
@@ -341,7 +274,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     /// covers use-time). Core no-ops unless the stored key is `Unvalidated`, so
     /// this calls unconditionally rather than inspecting the status here.
     private func revalidateDiscogsToken() {
-        let discogs = discogs
+        let discogs = desktop.discogs
         Task {
             do { try await discogs.revalidateDiscogsToken() }
             catch {

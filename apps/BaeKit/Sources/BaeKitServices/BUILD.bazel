@@ -105,6 +105,7 @@ baekit_swift_library(
         "Sync.swift",
         "SyncActivityStore.swift",
         "SyncStatusStore.swift",
+        "SyncSubscriptions.swift",
         "TrackListReads.swift",
         "UnpinAsk.swift",
         "Waiting.swift",

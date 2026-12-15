@@ -74,6 +74,7 @@ bae_swift_library(
         "OptionalFactPicker.swift",
         "ReleaseAreaPicker.swift",
         "ReleaseEditControls.swift",
+        "ReleaseEditFormCommands+Held.swift",
         "ReleaseEditPartReads.swift",
         "ReleaseEditor.swift",
         "ReleaseEditorCatalogSearch.swift",

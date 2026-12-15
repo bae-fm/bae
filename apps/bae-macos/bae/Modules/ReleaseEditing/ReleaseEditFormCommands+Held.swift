@@ -1,0 +1,58 @@
+import BaeKit
+import BaeKitServices
+import BaeKitStore
+import Foundation
+
+extension ReleaseEditFormCommands {
+    /// The commands the editor sends to `form`.
+    init(sendingTo form: HeldReleaseEditForm) {
+        self.init(
+            setField: { field, value in
+                try await form.change {
+                    $0.withField(field: field, value: value)
+                }
+            },
+            setLabels: { labels in
+                try await form.change { $0.withLabels(labels: labels) }
+            },
+            setBarcodes: { barcodes in
+                try await form.change {
+                    $0.withBarcodes(barcodes: barcodes)
+                }
+            },
+            setPressingFact: { fact in
+                try await form.change { $0.withPressingFact(fact: fact) }
+            },
+            setAlbumPeople: { assignments in
+                try await form.change {
+                    $0.withAlbumPeople(assignments: assignments)
+                }
+            },
+            setTrack: { track in
+                try await form.change { try $0.withTrack(track: track) }
+            },
+            apply: { try await form.apply(link: $0, apply: $1) },
+            applyFileTags: { try await form.applyFileTags() },
+            clear: { try await form.clear() },
+            unlink: { _ = try await form.change { $0.unlinked() } },
+            setAlbum: { pick in
+                _ = try await form.change { $0.withAlbum(pick: pick) }
+            },
+            setSheetPlace: { sheet, place in
+                try await form.setSheetPlace(sheet, place: place)
+            },
+            setSheetFile: { sheetFileId, fileReference, audioFileId in
+                _ = try await form.change {
+                    $0.withSheetFile(
+                        sheetFileId: sheetFileId,
+                        fileReference: fileReference,
+                        audioFileId: audioFileId
+                    )
+                }
+            },
+            facts: { await form.facts() },
+            cancel: { try await form.reopen() },
+            save: { try await form.save(acceptsTrackDataLoss: $0) }
+        )
+    }
+}

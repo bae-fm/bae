@@ -208,14 +208,10 @@ public final class Outputs: Sendable, Observable {
                     holding: holding
                 )
             },
-            subscribeSaveChoice: { selected in
-                let read = settings()
-                    .subscribeSaveChoice(selected: selected)
-                return SaveChoiceRead(
-                    values: PulledValues(read, holding: holding),
-                    select: { try read.select(presetId: $0) }
-                )
-            },
+            subscribeSaveChoice: Outputs.saveChoice(
+                handle: handle,
+                holding: holding
+            ),
             addSavePreset: { try await settings().addSavePreset(preset: $0) },
             replaceSavePreset: {
                 try await settings().replaceSavePreset(preset: $0)
@@ -235,6 +231,22 @@ public final class Outputs: Sendable, Observable {
                 try await settings().setSaveLoudnessTags(on: $0)
             }
         )
+    }
+
+    /// The read of the format a save panel's pop-up shows, with the call
+    /// that moves its selection.
+    private static func saveChoice(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    ) -> @Sendable (_ selected: String) throws -> SaveChoiceRead {
+        { selected in
+            let read = handle.settings()
+                .subscribeSaveChoice(selected: selected)
+            return SaveChoiceRead(
+                values: PulledValues(read, holding: holding),
+                select: { try read.select(presetId: $0) }
+            )
+        }
     }
 
     #if DEBUG
