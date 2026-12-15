@@ -69,7 +69,7 @@ fun InviteDialog(
     InviteFormDialog(
         storage = storage,
         error = error,
-        busy = busy,
+        busy = { busy },
         onCreate = { role, access, lifetime ->
             busy = true
             error = null
@@ -160,7 +160,7 @@ fun AndroidInviteFields(
 internal fun InviteFormDialog(
     storage: BridgeStorageLocation?,
     error: DisplayError?,
-    busy: Boolean,
+    busy: () -> Boolean,
     onCreate: (BridgeMemberRole, BridgeInviteAccess, BridgeInviteLifetime) -> Unit,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
@@ -178,25 +178,23 @@ internal fun InviteFormDialog(
 fun inviteFormParts(
     storage: BridgeStorageLocation?,
     error: DisplayError?,
-    busy: Boolean,
+    busy: () -> Boolean,
     onCreate: (BridgeMemberRole, BridgeInviteAccess, BridgeInviteLifetime) -> Unit,
     onDismiss: () -> Unit,
     input: InviteAccessInput = remember { InviteAccessInput() },
-): DialogParts {
-    val access = storage?.let(input::access)
-    return DialogParts(
+): DialogParts =
+    DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = stringResource(R.string.invite_person_title),
         content = { AndroidInviteFields(storage = storage, input = input, error = error) },
         action =
             DialogAction(
                 stringResource(R.string.invite_create),
-                { access?.let { onCreate(input.role, it, input.lifetime) } },
-                enabled = { access != null && !busy },
+                { storage?.let(input::access)?.let { onCreate(input.role, it, input.lifetime) } },
+                enabled = { storage?.let(input::access) != null && !busy() },
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )
-}
 
 /** The role the invited person joins in, and how long the invite stays open. */
 @Composable

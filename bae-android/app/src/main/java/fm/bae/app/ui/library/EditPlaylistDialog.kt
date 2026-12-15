@@ -44,10 +44,10 @@ fun EditPlaylistDialog(
             playlistDialogParts(
                 title = stringResource(R.string.playlist_edit_title),
                 confirmLabel = stringResource(R.string.save),
-                name = name,
+                name = { name },
                 sharing = sharing,
                 error = error,
-                canConfirm = !nameIsBlank(name) && !saving,
+                canConfirm = { !nameIsBlank(name) && !saving },
                 onNameChange = { name = it },
                 onSharingChange = { sharing = it },
                 onConfirm = {

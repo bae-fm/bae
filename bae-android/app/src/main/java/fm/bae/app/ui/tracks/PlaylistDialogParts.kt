@@ -27,10 +27,10 @@ val SHARING_CHOICES = listOf(BridgeSharing.PRIVATE, BridgeSharing.HOUSEHOLD)
 fun playlistDialogParts(
     title: String,
     confirmLabel: String,
-    name: String,
+    name: () -> String,
     sharing: BridgeSharing,
     error: DisplayError?,
-    canConfirm: Boolean,
+    canConfirm: () -> Boolean,
     onNameChange: (String) -> Unit,
     onSharingChange: (BridgeSharing) -> Unit,
     onConfirm: () -> Unit,
@@ -42,7 +42,7 @@ fun playlistDialogParts(
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.page)) {
                 AndroidTextField(
-                    value = name,
+                    value = name(),
                     onValueChange = onNameChange,
                     label = stringResource(R.string.playlist_name),
                 )
@@ -55,6 +55,6 @@ fun playlistDialogParts(
                 error?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
             }
         },
-        action = DialogAction(confirmLabel, onConfirm, enabled = { canConfirm }),
+        action = DialogAction(confirmLabel, onConfirm, enabled = canConfirm),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

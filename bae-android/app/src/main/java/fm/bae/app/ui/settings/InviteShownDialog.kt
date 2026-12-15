@@ -93,7 +93,7 @@ internal fun InviteShownDialog(
         providerName = cloudProviderLabel(storageProvider(storage)),
         offline = offline,
         error = error,
-        busy = busy,
+        busy = { busy },
         onCancelInvite = { confirmingCancel = true },
         onDismiss = onDismiss,
     )
@@ -150,7 +150,7 @@ internal fun InviteCodeDialog(
     providerName: String,
     offline: Boolean,
     error: DisplayError?,
-    busy: Boolean,
+    busy: () -> Boolean,
     onCancelInvite: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -176,7 +176,7 @@ fun inviteCodeParts(
     providerName: String,
     offline: Boolean,
     error: DisplayError?,
-    busy: Boolean,
+    busy: () -> Boolean,
     onCancelInvite: () -> Unit,
     onDismiss: () -> Unit,
 ): DialogParts {
@@ -200,7 +200,7 @@ fun inviteCodeParts(
                 { InviteShownContent(invite, offline, error) }
             },
         action = DialogAction(stringResource(R.string.done), onDismiss),
-        dismiss = DialogAction(stringResource(R.string.invite_cancel), onCancelInvite, enabled = { !busy }),
+        dismiss = DialogAction(stringResource(R.string.invite_cancel), onCancelInvite, enabled = { !busy() }),
     )
 }
 

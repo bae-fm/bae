@@ -65,8 +65,11 @@ enum class RowPlace(
     ALONE(top = true, bottom = true),
 }
 
-/** A row's switch: whether it is [checked], and what a tap anywhere on the row does, [onChange]. */
-class RowSwitch(
+/**
+ * A row's switch: whether it is [checked], and what a tap anywhere on the row does, [onChange]. Two equal switches
+ * are one to Compose, so a row runs again only when its switch changes.
+ */
+data class RowSwitch(
     val checked: Boolean,
     val onChange: (Boolean) -> Unit,
 )

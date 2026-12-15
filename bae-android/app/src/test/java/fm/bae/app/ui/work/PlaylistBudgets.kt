@@ -12,7 +12,7 @@ internal object PlaylistBudgets {
             WorkBudgets.Exception("AndroidMenu", Interaction.ASK_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PlaylistOptionsMenu", Interaction.ASK_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PageDeletionShown", Interaction.CANCEL_DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AndroidButton", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AndroidButton", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 2, PLAY_AFTER_CREATE),
             WorkBudgets.Exception("PlaylistScreen", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("LibraryPageContent", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("PageDeletionShown", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),

@@ -122,7 +122,7 @@ private fun Invite(
 private fun InviteForm(
     storage: BridgeStorageLocation,
     input: InviteAccessInput,
-) = inviteFormParts(storage = storage, error = null, busy = false, onCreate = { _, _, _ -> }, onDismiss = {}, input = input)
+) = inviteFormParts(storage = storage, error = null, busy = { false }, onCreate = { _, _, _ -> }, onDismiss = {}, input = input)
 
 @Composable
 private fun InviteDialog(
@@ -133,7 +133,7 @@ private fun InviteDialog(
     providerName = "Dropbox",
     offline = offline,
     error = null,
-    busy = false,
+    busy = { false },
     onCancelInvite = {},
     onDismiss = {},
 )

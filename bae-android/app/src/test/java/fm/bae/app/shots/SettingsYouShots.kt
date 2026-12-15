@@ -53,5 +53,5 @@ private fun YourName(
     draft: String,
     error: DisplayError?,
 ) = InPlaceDialogScene(behind = { PeoplePageScene(anaAndBen()) }, keyboardUp = true) {
-    renameProfileParts(draft = draft, error = error, saving = false, onDraftChange = {}, onSave = {}, onDismiss = {})
+    renameProfileParts(draft = { draft }, error = error, saving = { false }, onDraftChange = {}, onSave = {}, onDismiss = {})
 }

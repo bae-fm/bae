@@ -85,9 +85,9 @@ internal fun RenameProfileDialog(
     var error by remember { mutableStateOf<DisplayError?>(null) }
     var saving by remember { mutableStateOf(false) }
     RenameProfileDialogContent(
-        draft = draft,
+        draft = { draft },
         error = error,
-        saving = saving,
+        saving = { saving },
         onDraftChange = { draft = it },
         onSave = {
             saving = true
@@ -114,9 +114,9 @@ internal fun RenameProfileDialog(
 
 @Composable
 internal fun RenameProfileDialogContent(
-    draft: String,
+    draft: () -> String,
     error: DisplayError?,
-    saving: Boolean,
+    saving: () -> Boolean,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
@@ -139,9 +139,9 @@ internal fun RenameProfileDialogContent(
 
 @Composable
 fun renameProfileParts(
-    draft: String,
+    draft: () -> String,
     error: DisplayError?,
-    saving: Boolean,
+    saving: () -> Boolean,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
@@ -151,7 +151,7 @@ fun renameProfileParts(
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge)) {
                 AndroidTextField(
-                    value = draft,
+                    value = draft(),
                     onValueChange = onDraftChange,
                     label = stringResource(R.string.invite_name),
                     helper = stringResource(R.string.name_shown_to_everyone),
@@ -167,6 +167,6 @@ fun renameProfileParts(
                 }
             }
         },
-        action = DialogAction(stringResource(R.string.save), onSave, enabled = { draft.isNotBlank() && !saving }),
+        action = DialogAction(stringResource(R.string.save), onSave, enabled = { draft().isNotBlank() && !saving() }),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

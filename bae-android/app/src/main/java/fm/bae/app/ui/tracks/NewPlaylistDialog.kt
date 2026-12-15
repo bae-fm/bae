@@ -45,10 +45,10 @@ fun NewPlaylistDialog(
             playlistDialogParts(
                 title = stringResource(R.string.playlist_new),
                 confirmLabel = stringResource(R.string.playlist_create),
-                name = name,
+                name = { name },
                 sharing = sharing,
                 error = error,
-                canConfirm = !nameIsBlank(name) && !saving,
+                canConfirm = { !nameIsBlank(name) && !saving },
                 onNameChange = { name = it },
                 onSharingChange = { sharing = it },
                 onConfirm = {

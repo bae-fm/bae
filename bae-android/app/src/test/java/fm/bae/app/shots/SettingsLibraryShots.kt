@@ -25,9 +25,9 @@ class SettingsLibraryShots : BaeBoardShot() {
         shot("android.settings.library.rename") {
             InPlaceDialogScene(behind = { Library() }, keyboardUp = true) {
                 renameLibraryParts(
-                    draft = "Our music",
+                    draft = { "Our music" },
                     error = null,
-                    saving = false,
+                    saving = { false },
                     onDraftChange = {},
                     onSave = {},
                     onDismiss = {},

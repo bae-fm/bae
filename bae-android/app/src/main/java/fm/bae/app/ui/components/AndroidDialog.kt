@@ -19,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -79,9 +82,10 @@ val NARROW_DIALOG_WIDTH = 320.dp
 /**
  * One button of a dialog's last row: its [label], what a tap does, and whether it takes a tap now. An
  * action is [destructive] when it loses something, and [filled] when it is what the dialog is for, such as
- * Play after a side ends.
+ * Play after a side ends. Two actions that say and do the same are equal to Compose, so a dialog whose parts
+ * are equal is skipped. An [enabled] that reads states runs only the button again when its answer changes.
  */
-class DialogAction(
+data class DialogAction(
     val label: String,
     val onClick: () -> Unit,
     val enabled: () -> Boolean = { true },
@@ -128,11 +132,13 @@ private fun DialogActionButton(
     kind: ButtonKind,
     tone: ButtonTone,
 ) {
+    // Derived, so that a state [DialogAction.enabled] reads runs the button again only when its answer changes.
+    val enabled by remember(action) { derivedStateOf(action.enabled) }
     AndroidButton(
         kind = kind,
         tone = tone,
         onClick = action.onClick,
-        enabled = action.enabled(),
+        enabled = enabled,
         modifier = Modifier.countsLayout("DialogActionButton"),
     ) {
         Text(action.label)
@@ -143,7 +149,7 @@ private fun DialogActionButton(
  * What a dialog says and offers: its [title], [message] and [content], its [action] and [dismiss] buttons,
  * and the [width] it holds.
  */
-class DialogParts(
+data class DialogParts(
     val action: DialogAction? = null,
     val dismiss: DialogAction? = null,
     val title: String? = null,

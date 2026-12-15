@@ -115,10 +115,10 @@ class PlaylistBoardShots : BaeBoardShot() {
                 playlistDialogParts(
                     title = stringResource(R.string.playlist_edit_title),
                     confirmLabel = stringResource(R.string.save),
-                    name = "Late night",
+                    name = { "Late night" },
                     sharing = SHARING_CHOICES.last(),
                     error = null,
-                    canConfirm = true,
+                    canConfirm = { true },
                     onNameChange = {},
                     onSharingChange = {},
                     onConfirm = {},

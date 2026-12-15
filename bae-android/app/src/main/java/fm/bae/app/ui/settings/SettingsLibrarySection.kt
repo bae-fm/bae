@@ -64,9 +64,9 @@ internal fun RenameLibraryDialog(
     var error by remember { mutableStateOf<DisplayError?>(null) }
     var saving by remember { mutableStateOf(false) }
     RenameLibraryDialogContent(
-        draft = draft,
+        draft = { draft },
         error = error,
-        saving = saving,
+        saving = { saving },
         onDraftChange = { draft = it },
         onSave = {
             saving = true
@@ -93,9 +93,9 @@ internal fun RenameLibraryDialog(
 
 @Composable
 internal fun RenameLibraryDialogContent(
-    draft: String,
+    draft: () -> String,
     error: DisplayError?,
-    saving: Boolean,
+    saving: () -> Boolean,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
@@ -118,9 +118,9 @@ internal fun RenameLibraryDialogContent(
 
 @Composable
 fun renameLibraryParts(
-    draft: String,
+    draft: () -> String,
     error: DisplayError?,
-    saving: Boolean,
+    saving: () -> Boolean,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
@@ -130,7 +130,7 @@ fun renameLibraryParts(
         content = {
             Column {
                 AndroidTextField(
-                    value = draft,
+                    value = draft(),
                     onValueChange = onDraftChange,
                     label = stringResource(R.string.settings_library_new_name),
                     helper = stringResource(R.string.name_shown_to_everyone),
@@ -143,7 +143,7 @@ fun renameLibraryParts(
             DialogAction(
                 stringResource(R.string.settings_rename_library),
                 onSave,
-                enabled = { draft.isNotBlank() && !saving },
+                enabled = { draft().isNotBlank() && !saving() },
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )

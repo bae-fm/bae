@@ -12,7 +12,7 @@ internal val pinningExceptions: List<WorkBudgets.Exception> =
         WorkBudgets.Exception("DownloadsBody", Interaction.CANCEL_PIN, Work.COMPOSITIONS, 2, MEASURED),
         WorkBudgets.Exception("DownloadsBody", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 4, MEASURED),
         WorkBudgets.Exception("ActivityDismissalsPruned", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, MEASURED),
-        WorkBudgets.Exception("AndroidButton", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, MEASURED),
+        WorkBudgets.Exception("AndroidButton", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, PINNING_BAR_NEW_ACTION),
         WorkBudgets.Exception("AndroidPinningRow", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 4, PIN_STATES),
         WorkBudgets.Exception("DownloadProgress", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, PIN_STATES),
         WorkBudgets.Exception("DownloadRowState", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 4, PIN_STATES),

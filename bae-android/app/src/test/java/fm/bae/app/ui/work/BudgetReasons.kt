@@ -10,9 +10,6 @@ internal const val RUNS_FOR_EACH_PERSON_READ =
 /** Why a page that reads several answers itself may run more often than the default. */
 internal const val RUNS_FOR_EACH_ANSWER = "the page reads the answers of its reads itself, so it runs again for each answer"
 
-/** Why a composable with two forms of one name may run for both. */
-internal const val TWO_FORMS = "the composable has two forms under one name, one calling the other, and both count"
-
 /** Why the grid's cards may run again as their order changes. */
 internal const val ANOTHER_ALBUM_AT_EACH_PLACE = "the new order puts another album in each card's place"
 
@@ -109,10 +106,6 @@ internal const val CLOSED_MENUS = "each row has a ⋮ menu, which runs closed an
 internal const val REMOVAL_STEPS =
     "core counts what a removal loses and then removes the library in steps, and what shows each step runs again"
 
-/** Why each ⋮ button may run several times during a removal. */
-internal const val BUTTONS_FOR_EACH_STEP =
-    "each ⋮ button disables and enables again as the removal's steps come, and both forms of the button run each time"
-
 /** Why the details sheet may run again. */
 internal const val STANDING_ANSWERS = "the sheet opens before core says how the library stands, and runs again to show the answer"
 
@@ -163,3 +156,76 @@ internal const val PROGRESS_FORMS_AND_STEPS =
 /** Why a call may lay the window out in more frames. */
 internal const val SCREENS_OF_A_CALL =
     "the call's screens and the lines core reports follow one another, and each lays out in its own frame"
+
+/** Why a dialog's action button may run again. */
+internal const val ACTION_OFF_WHILE_SAVED =
+    "the dialog's action button runs again as it disables while the dialog makes its change"
+
+/** Why a dialog's text field may run again. */
+internal const val FIELD_SHOWS_TYPED =
+    "the field runs again to show the typed name"
+
+/** Why an invite's row may run again. */
+internal const val INVITE_ROW_NEW_ACTION =
+    "InviteRow gives the invite's row a new tap action each time it runs, so the row runs again"
+
+/** Why the Library page's rows may run again for a rename. */
+internal const val LIBRARY_PAGE_READS =
+    "the page reads the sync line and the name itself, so the Sync row runs for each state of the rename's sync " +
+        "pass and the Name row for the new name"
+
+/** Why a person's rows may run again for a new name. */
+internal const val NAME_AND_INITIALS =
+    "the name row shows the new name, and the picture row the initials of that name"
+
+/** Why the picture rows may run again. */
+internal const val PICTURE_ROWS_SAVE =
+    "PictureRows disables its rows while the picture is saved and enables them after, and the row shows the " +
+        "new picture"
+
+/** Why an avatar may run again. */
+internal const val AVATAR_NEW_PICTURE =
+    "the avatar runs again to show the person's new picture"
+
+/** Why the role button may run again. */
+internal const val ROLE_BUTTON_NEW_ACTION =
+    "PersonPage gives the role button a new action for each member it reads, and the finished change's Dismiss " +
+        "button composes"
+
+/** Why the back button of a People page may run again. */
+internal const val PEOPLE_BACK_NEW_ACTION =
+    "MembersScreen builds a new back action each time it runs, so the bar's back button runs again"
+
+/** Why the rows of a person's page may run again. */
+internal const val PERSON_PAGE_ROWS =
+    "PersonPage runs for the member and for each state of the change, and gives its role, Remove and device " +
+        "rows a new action or control each time"
+
+/** Why a role's line may run again. */
+internal const val ROLE_LINE_CHANGES =
+    "the role row's line changes to the new role"
+
+/** Why a library row's menu button may run again. */
+internal const val ROW_MENU_OFF_WHILE_REMOVING =
+    "the list disables each ⋮ button while a removal runs and enables it after"
+
+/** Why the Pinning bar's button may run again. */
+internal const val PINNING_BAR_NEW_ACTION =
+    "DownloadsScreen gives the bar's button a new action for each download count and pause state it reads"
+
+/** Why a button may run twice as a playlist is made. */
+internal const val PLAY_AFTER_CREATE =
+    "the dialog's Create button disables while core makes the playlist, and the new page's Play button composes"
+
+/** Why the Settings list's rows may run again. */
+internal const val SETTINGS_ROWS_ANSWER =
+    "the Library row's line and the Storage row's line change as SettingsScreen's reads answer, after the list " +
+        "shows"
+
+/** Why a button may run again as a name is added. */
+internal const val ADDED_NAME_BUTTONS =
+    "the Add button disables as the added name empties its field, and the added name's Remove button composes"
+
+/** Why a field may run again as a name is added. */
+internal const val ADDED_NAME_FIELDS =
+    "the added name's field composes, and the field that adds one runs again to show it is empty"
