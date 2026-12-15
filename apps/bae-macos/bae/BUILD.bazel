@@ -541,13 +541,13 @@ mac_sh_test(
         "--stringsdata",
         "$(rootpaths :localized_strings)",
         "--loc-gen",
-        "$(rootpath //bae-loc:loc-gen)",
+        "$(rootpath //tools/bae-loc:loc-gen)",
     ],
     data = [
         "bae/Localizable.xcstrings",
         ":localizable_strings_checker",
         ":localized_strings",
-        "//bae-loc:loc-gen",
+        "//tools/bae-loc:loc-gen",
     ],
     tags = ["check"],
 )
