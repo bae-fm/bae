@@ -97,10 +97,12 @@ android = [
     "BridgeAlbumTrackList.revealed_item_index",
     "BridgeAlbumsListCountExtra::AlbumGrid.grouped",
     "BridgeAlbumsListRows::AlbumTracks.rows",
+    "BridgeArtistSummary.count_line",
     "BridgeComposerDetailItem::ReleaseCredit.credit",
     "BridgeComposerDetailItem::TrackCredit.credit",
     "BridgeComposerDetailItem::Work.work",
     "BridgeComposerDetailRow.item",
+    "BridgeComposerSummary.count_line",
     "BridgeDetailsCredit.picture",
     "BridgeDeviceStorage.cache",
     "BridgeDownloadCounts.has_entries",
@@ -134,6 +136,8 @@ android = [
 ]
 
 ios = [
+    "BridgeArtistSummary.count_line",
+    "BridgeComposerSummary.count_line",
     "BridgeReleaseHead.phone_edition",
     "BridgeReleaseStorageBand.shows_transfer_lines",
 ]
