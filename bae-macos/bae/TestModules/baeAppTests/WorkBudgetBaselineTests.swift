@@ -5,11 +5,11 @@ import SwiftUI
 import Testing
 import WorkBudgetTable
 
-@testable import baeWorkBudgets
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// A counted view with no work of its own does, in each container the app's
 /// views stand in, no more SwiftUI work than the default budget allows: what
@@ -37,18 +37,18 @@ struct WorkBudgetBaselineTests {
         case .shared(let shared):
             WorkBudgetBaseline.content(of: shared, words)
         case .mainWindow:
-            MacMainWindow(showSidePane: { true }) {
-                Empty().frame(height: 56)
-            } content: {
-                VStack {
-                    Label(words: words)
-                    Empty()
-                }
-            } queuePanel: {
-                Empty().frame(width: 200)
-            } nowPlayingBar: {
-                Empty().frame(height: 80)
-            }
+            MacMainWindow(
+                showSidePane: { true },
+                titleBar: { Empty().frame(height: 56) },
+                content: {
+                    VStack {
+                        Label(words: words)
+                        Empty()
+                    }
+                },
+                queuePanel: { Empty().frame(width: 200) },
+                nowPlayingBar: { Empty().frame(height: 80) }
+            )
         }
     }
 
