@@ -47,6 +47,8 @@ system_sdk = use_extension("@rules_swift//swift:extensions.bzl", "system_sdk")
 system_sdk.configure_sdks(
     exclude_modules = {
         "MacOSX": ["MobileGestaltPrivate"],
+        "iPhoneOS": ["MobileGestaltPrivate"],
+        "iPhoneSimulator": ["MobileGestaltPrivate"],
     },
 )
 use_repo(system_sdk, "system_sdk")
