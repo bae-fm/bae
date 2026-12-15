@@ -54,7 +54,7 @@ class TrackActions(
         removal: TrackRemoval? = null,
     ) = TrackMenuActions(
         onPlay = onPlay,
-        commands = TrackCommands(this, trackId, title, album, offersAddToPlaylist = addToPlaylist() != null),
+        commands = TrackCommands(this, trackId, title, album, addToPlaylistCommand = addToPlaylist()),
         removal = removal,
     )
 
@@ -78,8 +78,10 @@ private data class TrackCommands(
     val trackId: String,
     val title: String,
     val album: AlbumTarget?,
-    override val offersAddToPlaylist: Boolean,
+    /** The Add to playlist command as the menu was built, null when it left the item out. A tap runs this one. */
+    val addToPlaylistCommand: ((trackId: String) -> Unit)?,
 ) : TrackMenuCommands {
+    override val offersAddToPlaylist: Boolean get() = addToPlaylistCommand != null
     override val offersGoToAlbum: Boolean get() = album != null
 
     override fun playNext() = actions.onPlayNext(trackId)
@@ -89,7 +91,7 @@ private data class TrackCommands(
     override fun credits() = actions.onCredits(TrackCreditsTarget(trackId, title))
 
     override fun addToPlaylist() {
-        val command = checkNotNull(actions.addToPlaylist()) { "Add to playlist ran for $trackId while it is not offered" }
+        val command = checkNotNull(addToPlaylistCommand) { "Add to playlist ran for $trackId while it is not offered" }
         command(trackId)
     }
 
