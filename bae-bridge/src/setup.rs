@@ -22,7 +22,9 @@ impl crate::BridgeLibraryListing {
     /// Converts core's listing and keeps its libraries in core's order.
     pub(crate) fn from_core(listing: bae_app_dir::LibraryListing) -> Result<Self, BridgeError> {
         let bae_app_dir::LibraryListing { libraries, active_neighbors } = listing;
+        let has_libraries = !libraries.is_empty();
         Ok(Self {
+            has_libraries,
             libraries: libraries
                 .into_iter()
                 .map(BridgeLibrary::from_core_info)

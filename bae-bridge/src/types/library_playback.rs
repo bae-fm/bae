@@ -43,6 +43,8 @@ pub struct BridgeLibrary {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeLibraryListing {
     pub libraries: Vec<BridgeLibrary>,
+    /// Whether any library is registered on this device.
+    pub has_libraries: bool,
     /// The libraries the next and previous library commands open, when
     /// the active library opens and another listed library opens too.
     pub active_neighbors: Option<BridgeLibraryNeighbors>,

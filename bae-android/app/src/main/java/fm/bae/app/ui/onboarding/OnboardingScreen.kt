@@ -15,8 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -122,7 +122,7 @@ fun OnboardingScreen(
                     scope,
                     WelcomeLibrariesCore(
                         listLibraries = {
-                            app.coreWaits?.reads.whileAnswering { app.host.listLibraries().libraries }
+                            app.coreWaits?.reads.whileAnswering { app.host.listLibraries() }
                         },
                         removals = LibraryRemovalsCore.live(app.host, scope, app.bugs, app.coreWaits),
                     ),

@@ -64,7 +64,7 @@ sealed interface SavedRestoreEntry {
 }
 
 /** Whether the section has nothing to draw: the read has not answered, or it answered with no code. */
-internal fun SavedCodesList.showsNothing(): Boolean = this == SavedCodesList.Loading || (this is SavedCodesList.Loaded && entries.isEmpty())
+internal fun SavedCodesList.showsNothing(): Boolean = this == SavedCodesList.Loading || (this is SavedCodesList.Loaded && !hasEntries)
 
 /** The saved codes as last read, or why they couldn't be read. */
 sealed interface SavedCodesList {
@@ -72,6 +72,7 @@ sealed interface SavedCodesList {
 
     data class Loaded(
         val entries: List<SavedRestoreEntry>,
+        val hasEntries: Boolean,
     ) : SavedCodesList
 
     data class Failed(
@@ -112,7 +113,7 @@ class SavedRestoreCodes(
         val read =
             try {
                 val saved = scope.coroutineContext[UnansweredReads].whileAnswering { host.savedRestoreCodes() }
-                SavedCodesList.Loaded(saved.map(SavedRestoreEntry::of))
+                SavedCodesList.Loaded(saved.entries.map(SavedRestoreEntry::of), saved.hasEntries)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {

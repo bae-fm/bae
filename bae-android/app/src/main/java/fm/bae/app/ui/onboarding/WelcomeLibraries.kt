@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.ReceiveChannel
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeOpenProgress
@@ -24,6 +25,7 @@ sealed interface WelcomeLibrariesList {
 
     data class Loaded(
         val libraries: List<BridgeLibrary>,
+        val hasLibraries: Boolean,
     ) : WelcomeLibrariesList
 
     data class Failed(
@@ -33,7 +35,7 @@ sealed interface WelcomeLibrariesList {
 
 /** Whether the welcome has a library or an unreadable installation to list. */
 internal fun WelcomeLibrariesList.Loaded.listsAnything(unreadableInstallation: String?): Boolean =
-    libraries.isNotEmpty() || unreadableInstallation != null
+    hasLibraries || unreadableInstallation != null
 
 /** How a library stands with its storage, as the details sheet last read it. */
 sealed interface StandingRead {
@@ -105,7 +107,7 @@ fun interface RemovalSteps {
 
 /** What the welcome calls on to list the libraries on this device, and to read and remove one. */
 class WelcomeLibrariesCore(
-    val listLibraries: suspend () -> List<BridgeLibrary>,
+    val listLibraries: suspend () -> BridgeLibraryListing,
     val removals: LibraryRemovalsCore,
 )
 
@@ -144,7 +146,8 @@ class WelcomeLibraries(
     suspend fun load() {
         list =
             try {
-                WelcomeLibrariesList.Loaded(core.listLibraries())
+                val listing = core.listLibraries()
+                WelcomeLibrariesList.Loaded(listing.libraries, listing.hasLibraries)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {

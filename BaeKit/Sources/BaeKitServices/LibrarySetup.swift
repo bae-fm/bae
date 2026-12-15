@@ -110,7 +110,7 @@ public final class LibrarySetup: Sendable, Observable {
                     setup: $1
                 )
             },
-            savedRestoreCodes: { try await host.savedRestoreCodes() },
+            savedRestoreCodes: { try await host.savedRestoreCodes().entries },
             forgetSavedRestoreCode: {
                 try await host.forgetSavedRestoreCode(libraryId: $0)
             },

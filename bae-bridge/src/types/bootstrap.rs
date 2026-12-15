@@ -211,6 +211,22 @@ impl BridgeBootstrapResult {
     }
 }
 
+/// The saved restore entries of this device, in the order coven lists them.
+#[derive(Clone, uniffi::Record)]
+pub struct BridgeSavedRestoreListing {
+    pub entries: Vec<BridgeSavedRestoreEntry>,
+    /// Whether any entry is saved.
+    pub has_entries: bool,
+}
+impl BridgeSavedRestoreListing {
+    pub(crate) fn from_core(entries: Vec<coven::SavedRestoreEntry>) -> Self {
+        Self {
+            has_entries: !entries.is_empty(),
+            entries: entries.into_iter().map(BridgeSavedRestoreEntry::from_core).collect(),
+        }
+    }
+}
+
 /// One library's saved entry, in iCloud Keychain on Apple or Block Store on
 /// Android, as listing found it. Only a
 /// readable entry carries a code to restore from; either can be deleted by

@@ -11,7 +11,7 @@ import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
-import uniffi.bae_bridge.BridgeSavedRestoreEntry
+import uniffi.bae_bridge.BridgeSavedRestoreListing
 import uniffi.bae_bridge.BridgeTestState
 import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
@@ -38,7 +38,8 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         unfaked("discardUnfinishedInstallation")
     }
 
-    override suspend fun savedRestoreCodes(): List<BridgeSavedRestoreEntry> = emptyList()
+    override suspend fun savedRestoreCodes(): BridgeSavedRestoreListing =
+        BridgeSavedRestoreListing(entries = emptyList(), hasEntries = false)
 
     override suspend fun createLibrary(
         name: String?,

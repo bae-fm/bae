@@ -107,6 +107,7 @@ fun WelcomeLibrariesSceneContent(
                     ),
                     PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
                 ) + extra,
+                hasLibraries = true,
             ),
         running = { running },
         callbacks =

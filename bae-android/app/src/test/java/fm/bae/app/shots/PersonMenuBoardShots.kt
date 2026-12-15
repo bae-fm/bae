@@ -130,6 +130,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
                                                 offersOpen = true,
                                             ),
                                         ),
+                                    hasLibraries = true,
                                     activeNeighbors = null,
                                 ),
                             ),

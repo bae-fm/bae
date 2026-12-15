@@ -286,7 +286,7 @@ fun WelcomeSavedCodesScene() {
         libraries = WelcomeLibrariesView(listed = { true }) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
         savedCodes = {
             SavedCodesContent(
-                list = SavedCodesList.Loaded(sceneSavedEntries),
+                list = SavedCodesList.Loaded(sceneSavedEntries, hasEntries = true),
                 deletingLibraryId = null,
                 deleteError = null,
                 callbacks = SavedCodesCallbacks(onOpen = {}, onDelete = {}),

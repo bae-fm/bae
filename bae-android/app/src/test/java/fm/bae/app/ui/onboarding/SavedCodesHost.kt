@@ -8,6 +8,7 @@ import uniffi.bae_bridge.BridgeS3Credentials
 import uniffi.bae_bridge.BridgeSavedRestoreCode
 import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge.BridgeSavedRestoreEntry
+import uniffi.bae_bridge.BridgeSavedRestoreListing
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_shared.BridgeCancellation
@@ -81,10 +82,12 @@ internal class SavedCodesHost(
     /** Answer a restore from a saved code as coven does once the code is gone. */
     var savedCodeGone = false
 
-    override suspend fun savedRestoreCodes(): List<BridgeSavedRestoreEntry> {
+    override suspend fun savedRestoreCodes(): BridgeSavedRestoreListing {
         if (refuseReads) throw BridgeException.Diagnostic(BridgeErrorCategory.Keyring, "Block Store refused the read")
-        return readable.map { BridgeSavedRestoreEntry.Readable(FakeSavedRestoreCode(it)) } +
-            unreadable.map { BridgeSavedRestoreEntry.Unreadable(it, BridgeUnreadableSavedCode.FORMAT) }
+        val entries =
+            readable.map { BridgeSavedRestoreEntry.Readable(FakeSavedRestoreCode(it)) } +
+                unreadable.map { BridgeSavedRestoreEntry.Unreadable(it, BridgeUnreadableSavedCode.FORMAT) }
+        return BridgeSavedRestoreListing(entries = entries, hasEntries = entries.isNotEmpty())
     }
 
     override suspend fun forgetSavedRestoreCode(libraryId: String) {

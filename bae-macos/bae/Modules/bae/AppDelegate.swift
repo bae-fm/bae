@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// submenu and the Previous Library and Next Library commands.
     private(set) var libraryListing = BridgeLibraryListing(
         libraries: [],
+        hasLibraries: false,
         activeNeighbors: nil
     ) {
         didSet { openLibraryMenu.show(libraryListing.libraries) }

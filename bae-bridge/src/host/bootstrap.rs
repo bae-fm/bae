@@ -52,16 +52,13 @@ impl BridgeHost {
 impl BridgeHost {
     pub async fn saved_restore_codes(
         self: Arc<Self>,
-    ) -> Result<Vec<BridgeSavedRestoreEntry>, BridgeError> {
+    ) -> Result<crate::BridgeSavedRestoreListing, BridgeError> {
         self.operations
             .clone()
             .run("BridgeHost.saved_restore_codes", move || async move {
-                Ok(self
-                    .saved_restore_codes_now()
-                    .await?
-                    .into_iter()
-                    .map(BridgeSavedRestoreEntry::from_core)
-                    .collect())
+                Ok(crate::BridgeSavedRestoreListing::from_core(
+                    self.saved_restore_codes_now().await?,
+                ))
             })
             .await
     }

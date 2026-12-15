@@ -37,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
@@ -102,7 +103,7 @@ private class FakeLibraries(
         WelcomeLibrariesCore(
             listLibraries = {
                 calls += "list"
-                libraries
+                BridgeLibraryListing(libraries = libraries, hasLibraries = libraries.isNotEmpty(), activeNeighbors = null)
             },
             removals = core(),
         ),
@@ -227,7 +228,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(listOf(nameUnreadable)),
+                    list = WelcomeLibrariesList.Loaded(listOf(nameUnreadable), hasLibraries = true),
                     running = { null },
                     callbacks =
                         WelcomeLibrariesCallbacks(
@@ -252,7 +253,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(fake.libraries),
+                    list = WelcomeLibrariesList.Loaded(fake.libraries, fake.libraries.isNotEmpty()),
                     running = { RunningRemoval(synced.id, removing = false, opening = null, closing = null) },
                     callbacks =
                         WelcomeLibrariesCallbacks(
@@ -496,7 +497,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(fake.libraries),
+                    list = WelcomeLibrariesList.Loaded(fake.libraries, fake.libraries.isNotEmpty()),
                     running = { null },
                     callbacks =
                         WelcomeLibrariesCallbacks(
@@ -524,7 +525,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(emptyList()),
+                    list = WelcomeLibrariesList.Loaded(emptyList(), hasLibraries = false),
                     running = { null },
                     callbacks = WelcomeLibrariesCallbacks(onOpen = {}, onDetails = {}, onRemove = {}, onAdd = {}),
                     unreadableInstallation = "3b9e07d4-51a2",
