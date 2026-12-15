@@ -203,7 +203,7 @@ fun AndroidWelcomeLibraries(
             Column(modifier = column, verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
                 AndroidSection(stringResource(R.string.onboarding_libraries_title))
                 AndroidCard {
-                    shown.libraries.forEach { library ->
+                    shown.listing.libraries.forEach { library ->
                         WelcomeLibraryRow(library = library, running = running, callbacks = callbacks)
                     }
                     unreadableInstallation?.let {

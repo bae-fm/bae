@@ -24,8 +24,7 @@ sealed interface WelcomeLibrariesList {
     data object Loading : WelcomeLibrariesList
 
     data class Loaded(
-        val libraries: List<BridgeLibrary>,
-        val hasLibraries: Boolean,
+        val listing: BridgeLibraryListing,
     ) : WelcomeLibrariesList
 
     data class Failed(
@@ -35,7 +34,7 @@ sealed interface WelcomeLibrariesList {
 
 /** Whether the welcome has a library or an unreadable installation to list. */
 internal fun WelcomeLibrariesList.Loaded.listsAnything(unreadableInstallation: String?): Boolean =
-    hasLibraries || unreadableInstallation != null
+    listing.hasLibraries || unreadableInstallation != null
 
 /** How a library stands with its storage, as the details sheet last read it. */
 sealed interface StandingRead {
@@ -146,8 +145,7 @@ class WelcomeLibraries(
     suspend fun load() {
         list =
             try {
-                val listing = core.listLibraries()
-                WelcomeLibrariesList.Loaded(listing.libraries, listing.hasLibraries)
+                WelcomeLibrariesList.Loaded(core.listLibraries())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {

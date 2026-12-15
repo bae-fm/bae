@@ -103,7 +103,7 @@ private class FakeLibraries(
         WelcomeLibrariesCore(
             listLibraries = {
                 calls += "list"
-                BridgeLibraryListing(libraries = libraries, hasLibraries = libraries.isNotEmpty(), activeNeighbors = null)
+                listing(libraries)
             },
             removals = core(),
         ),
@@ -228,7 +228,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(listOf(nameUnreadable), hasLibraries = true),
+                    list = WelcomeLibrariesList.Loaded(listing(listOf(nameUnreadable))),
                     running = { null },
                     callbacks =
                         WelcomeLibrariesCallbacks(
@@ -253,7 +253,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(fake.libraries, fake.libraries.isNotEmpty()),
+                    list = WelcomeLibrariesList.Loaded(listing(fake.libraries)),
                     running = { RunningRemoval(synced.id, removing = false, opening = null, closing = null) },
                     callbacks =
                         WelcomeLibrariesCallbacks(
@@ -497,7 +497,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(fake.libraries, fake.libraries.isNotEmpty()),
+                    list = WelcomeLibrariesList.Loaded(listing(fake.libraries)),
                     running = { null },
                     callbacks =
                         WelcomeLibrariesCallbacks(
@@ -525,7 +525,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(emptyList(), hasLibraries = false),
+                    list = WelcomeLibrariesList.Loaded(listing(emptyList())),
                     running = { null },
                     callbacks = WelcomeLibrariesCallbacks(onOpen = {}, onDetails = {}, onRemove = {}, onAdd = {}),
                     unreadableInstallation = "3b9e07d4-51a2",
@@ -572,3 +572,6 @@ class WelcomeLibrariesTest {
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
     onAllNodes(hasText(text)).fetchSemanticsNodes().size
+
+private fun listing(libraries: List<BridgeLibrary>) =
+    BridgeLibraryListing(libraries = libraries, hasLibraries = libraries.isNotEmpty(), activeNeighbors = null)

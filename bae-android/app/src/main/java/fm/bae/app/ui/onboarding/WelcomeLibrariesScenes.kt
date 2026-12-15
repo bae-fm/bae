@@ -9,6 +9,7 @@ import fm.bae.fastvalues.only
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeClosingStep
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
 import uniffi.bae_bridge_shared.BridgeStorageLocation
@@ -96,18 +97,22 @@ fun WelcomeLibrariesSceneContent(
     AndroidWelcomeLibraries(
         list =
             WelcomeLibrariesList.Loaded(
-                listOf(
-                    BridgeLibrary(
-                        "lib-1",
-                        "Home music",
-                        "/tmp/lib-1",
-                        dropbox,
-                        isActive = false,
-                        offersOpen = true,
-                    ),
-                    PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
-                ) + extra,
-                hasLibraries = true,
+                BridgeLibraryListing(
+                    libraries =
+                        listOf(
+                            BridgeLibrary(
+                                "lib-1",
+                                "Home music",
+                                "/tmp/lib-1",
+                                dropbox,
+                                isActive = false,
+                                offersOpen = true,
+                            ),
+                            PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
+                        ) + extra,
+                    hasLibraries = true,
+                    activeNeighbors = null,
+                ),
             ),
         running = { running },
         callbacks =
