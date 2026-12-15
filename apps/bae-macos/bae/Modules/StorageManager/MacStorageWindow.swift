@@ -25,6 +25,8 @@ public struct MacStorageWindow<Inspector: View>: View {
     @CountsBody(MacStorageWindow.self)
     private var countsBody
 
+    @Environment(\.filePanels)
+    private var filePanels
     @Environment(StorageManagerStore.self)
     private var storageManagerStore
     @Environment(ReleaseEditor.self)
@@ -134,6 +136,7 @@ public struct MacStorageWindow<Inspector: View>: View {
                     outputs: outputs,
                     configStore: configStore,
                     uiStore: uiStore,
+                    panels: filePanels,
                     openSaveAsSettings: {
                         settingsNavigation.open(
                             .formats,

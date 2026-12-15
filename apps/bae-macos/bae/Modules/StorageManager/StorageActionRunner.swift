@@ -37,6 +37,8 @@ public final class StorageActionRunner {
     private let configStore: ConfigStore
     private let uiStore: UiStore
     /// Opens Settings at the Save as pane, in front of a save panel.
+    /// Shows each open panel.
+    private let panels: any FilePanelPresenter
     private let openSaveAsSettings: @MainActor () -> Void
 
     /// Releases awaiting the "Move to cloud" confirm sheet. Non-nil while
@@ -54,6 +56,7 @@ public final class StorageActionRunner {
         outputs: Outputs,
         configStore: ConfigStore,
         uiStore: UiStore,
+        panels: any FilePanelPresenter,
         openSaveAsSettings: @escaping @MainActor () -> Void
     ) {
         self.releaseEditor = releaseEditor
@@ -62,6 +65,7 @@ public final class StorageActionRunner {
         self.outputs = outputs
         self.configStore = configStore
         self.uiStore = uiStore
+        self.panels = panels
         self.openSaveAsSettings = openSaveAsSettings
     }
 
@@ -70,7 +74,8 @@ public final class StorageActionRunner {
     /// output queue, which serializes the batch and reports progress via the
     /// Exporting pane.
     func export(releaseIds: [String]) {
-        guard let targetDir = OutputTarget.resolveExportDir() else {
+        guard let targetDir = OutputTarget.resolveExportDir(panels: panels)
+        else {
             return
         }
         Task {
@@ -93,6 +98,7 @@ public final class StorageActionRunner {
         Task {
             guard
                 let target = await OutputTarget.resolveReleaseSave(
+                    panels: panels,
                     configStore: configStore,
                     outputs: outputs,
                     openFormats: openSaveAsSettings
@@ -220,13 +226,15 @@ public final class StorageActionRunner {
 
     /// Prompt for the folder a local release's files move into. Returns
     /// the chosen directory, or nil when the user cancels the panel.
-    public static func promptMoveToThisDeviceDestination() -> URL? {
+    public static func promptMoveToThisDeviceDestination(
+        panels: any FilePanelPresenter
+    ) -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Move here")
-        guard FilePanels.presenter.runModal(panel) == .OK, let url = panel.url
+        guard panels.runModal(panel) == .OK, let url = panel.url
         else {
             return nil
         }
@@ -234,7 +242,9 @@ public final class StorageActionRunner {
     }
 
     private func moveToThisDevice(releaseIds: [String]) {
-        guard let newPath = Self.promptMoveToThisDeviceDestination() else {
+        guard
+            let newPath = Self.promptMoveToThisDeviceDestination(panels: panels)
+        else {
             return
         }
         Task {

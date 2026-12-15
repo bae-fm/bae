@@ -1,4 +1,5 @@
 import BaeKit
+import MacComponents
 import SwiftUI
 
 @testable import Fixtures
@@ -90,6 +91,7 @@ extension ShotScene {
                 outputs: .stub(),
                 configStore: PreviewData.configStore(),
                 uiStore: fixture.uiStore,
+                panels: SystemFilePanels(),
                 openSaveAsSettings: {}
             )
             let table = ShotStorageList(store: fixture.storageManagerStore) {

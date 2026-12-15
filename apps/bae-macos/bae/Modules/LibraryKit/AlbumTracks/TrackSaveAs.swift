@@ -10,6 +10,7 @@ import OSLog
 /// page and every other track list's menu share it.
 @MainActor
 public struct TrackSaveAs {
+    let panels: any FilePanelPresenter
     let export: TrackSave
     let configStore: ConfigStore
     let outputs: Outputs
@@ -17,11 +18,13 @@ public struct TrackSaveAs {
     let openFormats: @MainActor () -> Void
 
     public init(
+        panels: any FilePanelPresenter,
         export: TrackSave,
         configStore: ConfigStore,
         outputs: Outputs,
         openFormats: @escaping @MainActor () -> Void
     ) {
+        self.panels = panels
         self.export = export
         self.configStore = configStore
         self.outputs = outputs
@@ -40,7 +43,7 @@ public struct TrackSaveAs {
             openFormats: openFormats
         )
         defer { panel.picker.stop() }
-        let response = await FilePanels.presenter.begin(panel.savePanel)
+        let response = await panels.begin(panel.savePanel)
         guard response == .OK else {
             return  // user cancelled the save panel
         }

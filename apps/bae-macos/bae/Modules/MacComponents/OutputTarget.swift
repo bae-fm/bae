@@ -42,9 +42,11 @@ public enum OutputTarget {
     /// Verbatim export: a plain folder dialog, no format anywhere. Returns the
     /// chosen directory.
     @MainActor
-    public static func resolveExportDir() -> URL? {
+    public static func resolveExportDir(
+        panels: any FilePanelPresenter
+    ) -> URL? {
         let panel = makeFolderPanel()
-        guard FilePanels.presenter.runModal(panel) == .OK, let url = panel.url
+        guard panels.runModal(panel) == .OK, let url = panel.url
         else {
             return nil
         }
@@ -61,6 +63,7 @@ public enum OutputTarget {
     /// folder plus preset id.
     @MainActor
     public static func resolveReleaseSave(
+        panels: any FilePanelPresenter,
         configStore: ConfigStore,
         outputs: Outputs,
         openFormats: @escaping @MainActor () -> Void
@@ -75,7 +78,7 @@ public enum OutputTarget {
         )
         defer { picker.stop() }
         panel.accessoryView = MacSavePanelFormat(popup: picker.popup)
-        let response = await FilePanels.presenter.begin(panel)
+        let response = await panels.begin(panel)
         guard response == .OK, let url = panel.url else {
             return nil
         }

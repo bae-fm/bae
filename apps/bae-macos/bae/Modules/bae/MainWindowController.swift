@@ -31,6 +31,7 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         appDelegate: AppDelegate,
         library: @escaping @MainActor () -> MainAppMenuTarget?,
         motionRecorder: MotionRecorderHandle? = nil,
+        filePanels: any FilePanelPresenter = SystemFilePanels(),
         onClose: @escaping () -> Void
     ) {
         self.appDelegate = appDelegate
@@ -47,10 +48,11 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
                     showLimits: { limitChanges.send($0) }
                 )
                 .stoppingAlignmentQuestions()
-                // The recorder reaches the root's own views and every
-                // layer they present.
-                .layerEnvironment { [motionRecorder] content in
+                // The recorder and the file panels' presenter reach the root's
+                // own views and every layer they present.
+                .layerEnvironment { [motionRecorder, filePanels] content in
                     content.motionRecorder(motionRecorder)
+                        .environment(\.filePanels, filePanels)
                 }
                 .modalWindows(appDelegate.modalWindows),
                 contentSize: limits.openingSize,

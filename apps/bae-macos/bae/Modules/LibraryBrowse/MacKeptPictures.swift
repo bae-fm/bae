@@ -25,6 +25,8 @@ struct MacKeptPictures: View {
     private var uiStore
     @State
     private var writer = PictureWriter()
+    @Environment(\.filePanels)
+    private var filePanels
 
     var body: some View {
         HStack(alignment: .center, spacing: ThemeSpace.fieldInset) {
@@ -62,7 +64,7 @@ struct MacKeptPictures: View {
             }
             MacButton("Browse sources…", action: onBrowse)
             MacButton("Add picture…") {
-                writer.addPicture(writes, personId, uiStore)
+                writer.addPicture(filePanels, writes, personId, uiStore)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

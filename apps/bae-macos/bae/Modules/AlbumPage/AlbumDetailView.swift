@@ -20,6 +20,8 @@ public struct AlbumDetailView: View, Equatable {
 
     let albumId: String
     let library: Library
+    @Environment(\.filePanels)
+    private var filePanels
     @Environment(Playback.self)
     var playback
     @Environment(Queue.self)
@@ -386,7 +388,8 @@ extension AlbumDetailView {
     /// release's locality. The copy runs on the output queue and surfaces in the
     /// Storage Manager's inspector for the release.
     private func exportRelease(releaseId: String) {
-        guard let targetDir = OutputTarget.resolveExportDir() else {
+        guard let targetDir = OutputTarget.resolveExportDir(panels: filePanels)
+        else {
             return
         }
         Task {
@@ -406,6 +409,7 @@ extension AlbumDetailView {
         Task {
             guard
                 let target = await OutputTarget.resolveReleaseSave(
+                    panels: filePanels,
                     configStore: configStore,
                     outputs: outputs,
                     openFormats: openSaveAsSettings
@@ -497,7 +501,9 @@ extension AlbumDetailView {
     private func makeReleaseLocal(releaseId: String) {
         guard
             let newPath =
-                StorageActionRunner.promptMoveToThisDeviceDestination()
+                StorageActionRunner.promptMoveToThisDeviceDestination(
+                    panels: filePanels
+                )
         else {
             return
         }
@@ -536,6 +542,7 @@ extension AlbumDetailView {
 
     private func exportTrack(trackId: String) {
         let saveAs = TrackSaveAs(
+            panels: filePanels,
             export: export,
             configStore: configStore,
             outputs: outputs,

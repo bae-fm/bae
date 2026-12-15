@@ -1,6 +1,7 @@
 import AlbumTracks
 import BaeKit
 import BaeKitServices
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -101,6 +102,8 @@ private struct InstallsListedTrackActions: ViewModifier {
     private var settingsNavigation
     @Environment(\.openSettingsWindow)
     private var openSettings
+    @Environment(\.filePanels)
+    private var filePanels
     // Absent in a window that hosts lists without the library's reads.
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections: LibraryProjectionStore?
@@ -123,6 +126,7 @@ private struct InstallsListedTrackActions: ViewModifier {
         let libraryProjections = libraryProjections
         let saves = saves
         let saveAs = TrackSaveAs(
+            panels: filePanels,
             export: export,
             configStore: configStore,
             outputs: outputs,

@@ -49,6 +49,8 @@ public struct MacPictureGallery: View {
     private var added: String?
     @State
     private var writer = PictureWriter()
+    @Environment(\.filePanels)
+    private var filePanels
 
     /// The sheet for the person `personId`; `pick` is the picture it starts
     /// on, for a shot.
@@ -70,7 +72,7 @@ public struct MacPictureGallery: View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Pictures", large: true) {
                 MacButton("Add picture…") {
-                    writer.addPicture(writes, personId, uiStore) {
+                    writer.addPicture(filePanels, writes, personId, uiStore) {
                         added = $0
                     }
                 }

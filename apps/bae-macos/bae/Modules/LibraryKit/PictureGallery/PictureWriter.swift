@@ -39,6 +39,7 @@ public final class PictureWriter {
     /// Open the system's picker; the picked file joins the kept pictures, and
     /// `onAdded` gets its id.
     public func addPicture(
+        _ panels: any FilePanelPresenter,
         _ writes: PersonWrites,
         _ personId: String,
         _ uiStore: UiStore,
@@ -47,7 +48,7 @@ public final class PictureWriter {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
-        guard FilePanels.presenter.runModal(panel) == .OK, let url = panel.url
+        guard panels.runModal(panel) == .OK, let url = panel.url
         else { return }
         write(writes, personId, uiStore) { writes, personId in
             onAdded(

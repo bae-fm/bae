@@ -63,7 +63,7 @@ struct AlbumPageTrackMenuTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
-            let asked = SystemPanel.cancelAtOnce(afterwards: run.afterwards)
+            let asked = run.panels
             let over = try await run.overBudget(.saveTrackAs) {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Save as…")

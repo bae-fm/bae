@@ -21,6 +21,8 @@ struct PictureRow: View {
     /// Runs a write of the page, which shows its failure.
     let run: (@escaping () async throws -> Void) -> Void
 
+    @Environment(\.filePanels)
+    private var filePanels
     @Environment(Sync.self)
     private var sync
 
@@ -47,7 +49,7 @@ struct PictureRow: View {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        guard FilePanels.presenter.runModal(panel) == .OK, let url = panel.url
+        guard filePanels.runModal(panel) == .OK, let url = panel.url
         else { return }
         run {
             let bytes = try await Task.detached { try Data(contentsOf: url) }

@@ -39,6 +39,9 @@ final class GridWindow {
     let window: NSWindow
     let recorder: MotionRecorder
     let recording: MotionRecording
+    /// The window's file panels, which each test of a panel reads and which
+    /// cancel at once, so that the person's screen shows none.
+    let panels: SystemPanel.Asked
     private let controller: MainWindowController
     private let folder: URL
     let target: MainAppMenuTarget
@@ -79,6 +82,7 @@ final class GridWindow {
         // window's first size keeps an album on top as a person's scroll
         // does.
         target.uiStore.navigateToImport()
+        let panels = SystemPanel.Asked()
         let delegate = AppHost.delegate
         let controller = MainWindowController(
             appDelegate: delegate,
@@ -87,6 +91,7 @@ final class GridWindow {
             },
             // The views report to the recorder from their first frame.
             motionRecorder: recorder,
+            filePanels: panels,
             onClose: {}
         )
         guard let window = controller.window else {
@@ -109,6 +114,7 @@ final class GridWindow {
         self.target = target
         self.folder = folder
         self.recorder = recorder
+        self.panels = panels
         self.recording = MotionRecording(recorder: recorder)
         self.controller = controller
         self.window = window

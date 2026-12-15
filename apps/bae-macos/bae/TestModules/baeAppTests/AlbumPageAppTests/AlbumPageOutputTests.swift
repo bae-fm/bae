@@ -23,7 +23,7 @@ struct AlbumPageOutputTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let options = try run.pageControl("Album options")
-            let asked = SystemPanel.cancelAtOnce(afterwards: run.afterwards)
+            let asked = run.panels
             let over = try await run.overBudget(.saveAlbumAs) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Save as…")
@@ -40,7 +40,7 @@ struct AlbumPageOutputTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let options = try run.pageControl("Album options")
-            let asked = SystemPanel.cancelAtOnce(afterwards: run.afterwards)
+            let asked = run.panels
             let over = try await run.overBudget(.exportRelease) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Export…")
