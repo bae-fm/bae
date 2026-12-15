@@ -35,8 +35,6 @@ internal sealed interface PinCall {
         val releaseId: String,
     ) : PinCall
 
-    data object RetryDownloads : PinCall
-
     data class SetDownloadsPaused(
         val paused: Boolean,
     ) : PinCall
@@ -73,9 +71,10 @@ internal class FakePinning(
     private val storageReads = mutableListOf<FakeReleaseStorageBandSubscription>()
     private val lists = mutableListOf<FakeDownloadList>()
 
-    private var lastCounts: BridgeDownloadCounts = BridgeFixtures.downloadCounts()
-    private var lastIndicator = BridgeSyncIndicator(moving = false, held = false, failure = null)
-    private var lastPinningLine: BridgeDownloadQueueActivity? = null
+    private val owedCounts = OweOnChange(BridgeFixtures.downloadCounts()) { downloadCounts.pulls.deliver(it) }
+    private val owedIndicator =
+        OweOnChange(BridgeSyncIndicator(moving = false, held = false, failure = null)) { syncIndicator.deliver(it) }
+    private val owedPinningLine = OweOnChange<BridgeDownloadQueueActivity?>(null) { pinningLine.deliver(it) }
 
     /** Whether the queue is paused. */
     var paused = false
@@ -105,7 +104,7 @@ internal class FakePinning(
     /** Put [releaseId]'s pin in the queue without a call, to set the state a test starts from. */
     fun queued(releaseId: String) {
         synchronized(lock) {
-            check(releaseId in titles) { "$releaseId is not offered to pin" }
+            checkOffered(releaseId)
             queue += Entry(releaseId, BridgeDownloadState.Queued)
         }
     }
@@ -123,6 +122,7 @@ internal class FakePinning(
 
     fun queuePins(releaseIds: List<String>) =
         change(PinCall.QueuePins(releaseIds)) {
+            releaseIds.forEach(::checkOffered)
             releaseIds.forEach { id -> if (queue.none { it.releaseId == id }) queue += Entry(id, BridgeDownloadState.Queued) }
             run()
         }
@@ -138,19 +138,19 @@ internal class FakePinning(
             run()
         }
 
-    fun retryDownloads() =
-        change(PinCall.RetryDownloads) {
-            queue.filter { it.state is BridgeDownloadState.Failed }.forEach { it.state = BridgeDownloadState.Queued }
-            run()
-        }
-
     fun setPaused(paused: Boolean) =
         change(PinCall.SetDownloadsPaused(paused)) {
             this.paused = paused
             run()
         }
 
-    fun unpin(releaseIds: List<String>) = change(PinCall.UnpinReleases(releaseIds)) { releaseIds.forEach { pinned[it] = false } }
+    fun unpin(releaseIds: List<String>) =
+        change(PinCall.UnpinReleases(releaseIds)) {
+            releaseIds.forEach(::checkOffered)
+            releaseIds.forEach { pinned[it] = false }
+        }
+
+    private fun checkOffered(releaseId: String) = check(releaseId in titles) { "$releaseId is not offered to pin" }
 
     /** The queued pins run, unless the queue is paused: each is pinned, or fails with [failure]. */
     private fun run() {
@@ -209,7 +209,7 @@ internal class FakePinning(
 
     private fun rows(): List<BridgeDownloadOp> =
         synchronized(lock) {
-            queue.map { PreviewData.downloadOp(releaseId = it.releaseId, state = it.state, title = titles[it.releaseId]) }
+            queue.map { PreviewData.downloadOp(releaseId = it.releaseId, state = it.state, title = titles.getValue(it.releaseId)) }
         }
 
     private fun counts(): BridgeDownloadCounts =
@@ -263,18 +263,9 @@ internal class FakePinning(
         val indicator = indicator()
         val line = line()
         synchronized(lock) {
-            if (counts != lastCounts) {
-                lastCounts = counts
-                downloadCounts.pulls.deliver(counts)
-            }
-            if (indicator != lastIndicator) {
-                lastIndicator = indicator
-                syncIndicator.deliver(indicator)
-            }
-            if (line != lastPinningLine) {
-                lastPinningLine = line
-                pinningLine.deliver(line)
-            }
+            owedCounts.owe(counts)
+            owedIndicator.owe(indicator)
+            owedPinningLine.owe(line)
         }
     }
 }
@@ -302,14 +293,11 @@ internal class FakeDownloadList(
 
 internal class FakeDownloadWindow : TransfersListViewSubscription(TransfersNoHandle) {
     private val pulls = PullChannel<BridgeTransfersListView>()
-    private var last: List<BridgeDownloadOp>? = null
+    private val owed =
+        OweOnChange<List<BridgeDownloadOp>> { pulls.deliver(BridgeTransfersListView(0UL, BridgeTransfersListRows.Downloads(it))) }
 
     /** Owe the rows, unless they are the ones the window last owed. */
-    fun deliver(rows: List<BridgeDownloadOp>) {
-        if (rows == last) return
-        last = rows
-        pulls.deliver(BridgeTransfersListView(0UL, BridgeTransfersListRows.Downloads(rows)))
-    }
+    fun deliver(rows: List<BridgeDownloadOp>) = owed.owe(rows)
 
     /** The window already holds every row, so the rows on view move nothing. */
     override fun setVisible(
@@ -326,14 +314,11 @@ internal class FakeDownloadWindow : TransfersListViewSubscription(TransfersNoHan
 
 internal class FakeDownloadCount : TransfersListCountSubscription(TransfersNoHandle) {
     private val pulls = PullChannel<BridgeTransfersListCount>()
-    private var last: Int? = null
+    private val owed =
+        OweOnChange<Int> { pulls.deliver(BridgeTransfersListCount(it.toULong(), it.toULong(), BridgeTransfersListCountExtra.None)) }
 
     /** Owe [size], unless it is the count the read last owed. */
-    fun deliver(size: Int) {
-        if (size == last) return
-        last = size
-        pulls.deliver(BridgeTransfersListCount(size.toULong(), size.toULong(), BridgeTransfersListCountExtra.None))
-    }
+    fun deliver(size: Int) = owed.owe(size)
 
     override suspend fun next(): BridgeTransfersListCount = pulls.next()
 

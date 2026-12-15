@@ -63,23 +63,17 @@ internal class FakeDetailRead<Id, Value>(
     private val events = PullChannel<Pair<Id?, Value?>>()
     val requestedIds = mutableListOf<Id>()
     var cancelled = false
-    private var last: Pair<Id?, Value?>? = null
+    private val owed = OweOnChange<Pair<Id?, Value?>> { events.deliver(it) }
 
     fun setId(id: Id) {
         requestedIds += id
-        owe(id to lookup(id))
+        owed.oweAlways(id to lookup(id))
     }
 
     /** Owe the answer for the id the read is pointed at as the lookup gives it now, unless it is the one last owed. */
     fun reload() {
         val id = requestedIds.lastOrNull() ?: return
-        val answer = id to lookup(id)
-        if (answer != last) owe(answer)
-    }
-
-    private fun owe(answer: Pair<Id?, Value?>) {
-        last = answer
-        events.deliver(answer)
+        owed.owe(id to lookup(id))
     }
 
     /** Answer the next pull with [error], as a read that failed does. */

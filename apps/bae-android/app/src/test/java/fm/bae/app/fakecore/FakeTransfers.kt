@@ -84,7 +84,7 @@ internal open class FakeTransfers(
 
     override suspend fun retryDownload(releaseId: String) = pins().retryDownload(releaseId)
 
-    override suspend fun retryDownloads() = pins().retryDownloads()
+    override suspend fun retryDownloads(): Unit = unfaked("retryDownloads")
 
     override suspend fun setDownloadsPaused(paused: Boolean) = pins().setPaused(paused)
 

@@ -90,6 +90,35 @@ internal class PullChannel<V>(
     }
 }
 
+/**
+ * Hands a value on only when it differs from the one last handed on, as core's live queries do. A helper made with
+ * [alreadyOwed] starts from that value, and one made without it hands on the first value it gets.
+ */
+internal class OweOnChange<V>(
+    private val deliver: (V) -> Unit,
+) {
+    private var last: V? = null
+    private var owedOnce = false
+
+    constructor(alreadyOwed: V, deliver: (V) -> Unit) : this(deliver) {
+        last = alreadyOwed
+        owedOnce = true
+    }
+
+    /** Hand [value] on, unless it is the one last handed on. */
+    fun owe(value: V) {
+        if (owedOnce && value == last) return
+        oweAlways(value)
+    }
+
+    /** Hand [value] on whether or not it is the one last handed on, as when a read is pointed at a new id. */
+    fun oweAlways(value: V) {
+        last = value
+        owedOnce = true
+        deliver(value)
+    }
+}
+
 /** The library's name a test hands the app. */
 internal class FakeLibraryNameSubscription : LibraryNameSubscription(SettingsNoHandle) {
     val pulls = PullChannel<String>()
