@@ -15,8 +15,6 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.Exception("PersonMenu", Interaction.FINISH_RESET, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception("SpinnerUnlessCounting", Interaction.FINISH_RESET, Work.COMPOSITIONS, 2, SPINNER_GIVES_WAY_TO_STEPS),
             WorkBudgets.Exception("PersonMenu", Interaction.FINISH_RESTORE_WITH_CODE, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
-            WorkBudgets.Exception("AndroidActivityButton", Interaction.LEAVE_RESTORE_OFFERED, Work.COMPOSITIONS, 2, ACTIVITY_LOOK_CHANGES),
-            WorkBudgets.Exception("PersonMenu", Interaction.LEAVE_RESTORE_OFFERED, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception(
                 "AndroidWelcomeLibrariesContainer",
                 Interaction.LEAVE_RESTORE_UNFINISHED,
@@ -25,7 +23,6 @@ internal object LifecycleScreenBudgets {
                 WELCOME_GAINS_LIST,
             ),
             WorkBudgets.Exception("ListedLibraries", Interaction.LEAVE_RESTORE_UNFINISHED, Work.COMPOSITIONS, 2, WELCOME_GAINS_LIST),
-            WorkBudgets.Exception("PersonMenu", Interaction.RESTORE_OVER_COPY, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception("AndroidActivityButton", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 3, ACTIVITY_LOOK_CHANGES),
             WorkBudgets.Exception("PersonMenu", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception("PersonMenu", Interaction.RETRY_OPEN, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),

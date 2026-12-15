@@ -833,12 +833,6 @@ enum class Interaction(
     /** Restore with the person's code on a restore that stopped partway finishes it. */
     FINISH_RESTORE_WITH_CODE,
 
-    /** Back on the screen that offers a restore over this phone's copy opens the library again. */
-    LEAVE_RESTORE_OFFERED,
-
-    /** Restore with the person's code on that screen restores the library over this phone's copy and opens it. */
-    RESTORE_OVER_COPY,
-
     /** Retry after a library did not open opens it. */
     RETRY_OPEN,
 
