@@ -30,6 +30,9 @@ open class FakeCoreTestApp : BaeApp() {
     /** What the fake core answers: the device's libraries, and the library that opens. */
     internal open val core: FakeCoreState get() = FakeCoreState.runLibrary()
 
+    /** The clock stands at [FakeCoreState.NOW_MS], the moment the fake's plays began. */
+    override val nowMs: () -> Long get() = { FakeCoreState.NOW_MS }
+
     override fun onCreate() {
         AnswerLine.ofTheRunningApp = answerLine
         super.onCreate()

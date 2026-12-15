@@ -58,6 +58,5 @@ internal object RunLibrary {
         PlaylistRecord("run-playlist-long", LONG_PLAYLIST, BridgeSharing.PRIVATE, (1..3).map { track(1, it) })
 
     /** The playlist of [SHORT_PLAYLIST]: the album's first track. */
-    fun shortPlaylist(): PlaylistRecord =
-        PlaylistRecord("run-playlist-short", SHORT_PLAYLIST, BridgeSharing.PRIVATE, listOf(track(1, 1)))
+    fun shortPlaylist(): PlaylistRecord = PlaylistRecord("run-playlist-short", SHORT_PLAYLIST, BridgeSharing.PRIVATE, listOf(track(1, 1)))
 }

@@ -1,16 +1,14 @@
 package fm.bae.app.fakecore
 
+import fm.bae.app.BridgeFixtures
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
 import uniffi.bae_bridge_playlists.BridgeCanCreatePlaylist
 import uniffi.bae_bridge_playlists.BridgeEntryPlace
-import uniffi.bae_bridge_playlists.BridgePlaylistCard
-import uniffi.bae_bridge_playlists.BridgePlaylistCover
 import uniffi.bae_bridge_playlists.BridgePlaylistEntriesSnapshot
 import uniffi.bae_bridge_playlists.BridgePlaylistEntryRow
 import uniffi.bae_bridge_playlists.BridgePlaylistHead
 import uniffi.bae_bridge_playlists.BridgePlaylistHeadSnapshot
 import uniffi.bae_bridge_playlists.BridgePlaylistListRow
-import uniffi.bae_bridge_playlists.BridgePlaylistSummary
 import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
 import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
@@ -18,10 +16,8 @@ import uniffi.bae_bridge_playlists.PlaylistCountSubscription
 import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
 import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
-import uniffi.bae_bridge_shared.BridgeCountLabel
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
-import uniffi.bae_bridge_shared.BridgeMemberRef
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 
@@ -82,38 +78,23 @@ internal class FakePlaylistLibrary(
     private val lock = Any()
     private var playlists = initial
     private var created = 0
-    private var deliveredRows = rows()
-    private var deliveredCount = playlists.size.toULong()
+    private val rowsRead = Delivery<List<BridgePlaylistListRow>>().also { it.publish(rows()) }
+    private val countRead = Delivery<ULong>().also { it.publish(playlists.size.toULong()) }
 
     /** The calls the app made that change or play a playlist, in order. */
     val calls = mutableListOf<PlaylistCall>()
 
-    private val listReads = mutableListOf<FakePlaylistsSubscription>()
-    private val countReads = mutableListOf<FakePlaylistCountSubscription>()
     private val headReads = mutableListOf<FakePlaylistHeadRead>()
     private val entryReads = mutableListOf<FakePlaylistEntriesRead>()
 
     private fun record(id: String): PlaylistRecord? = playlists.firstOrNull { it.id == id }
 
     private fun card(record: PlaylistRecord) =
-        BridgePlaylistCard(
-            id = record.id,
-            name = record.name,
-            sharing = record.sharing,
-            trackCount = BridgeCountLabel(key = "core.library.track_count", count = record.tracks.size.toULong()),
-            cover = BridgePlaylistCover.Single(cover = null),
-        )
+        BridgeFixtures.playlistCard(record.id, record.name, record.sharing, trackCount = record.tracks.size.toULong())
 
     private fun head(record: PlaylistRecord) =
-        BridgePlaylistHead(
-            summary =
-                BridgePlaylistSummary(
-                    card = card(record),
-                    owner = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null),
-                    yours = true,
-                    headerSharing = record.sharing,
-                    totalDuration = null,
-                ),
+        BridgeFixtures.playlistHead(
+            BridgeFixtures.playlistSummary(record.id, record.name, record.sharing, trackCount = record.tracks.size.toULong()),
             empty = record.tracks.isEmpty(),
         )
 
@@ -137,12 +118,8 @@ internal class FakePlaylistLibrary(
 
     /** Deliver each read the change reached. */
     private fun changed() {
-        val rows = rows()
-        if (rows != deliveredRows) listReads.forEach { it.deliver(rows) }
-        deliveredRows = rows
-        val count = playlists.size.toULong()
-        if (count != deliveredCount) countReads.forEach { it.deliver(count) }
-        deliveredCount = count
+        rowsRead.publish(rows())
+        countRead.publish(playlists.size.toULong())
         headReads.forEach { it.read.reload() }
         entryReads.forEach { it.read.reload() }
     }
@@ -157,10 +134,10 @@ internal class FakePlaylistLibrary(
     }
 
     override fun subscribePlaylists(): PlaylistsSubscription =
-        synchronized(lock) { FakePlaylistsSubscription().also { listReads += it; it.deliver(rows()) } }
+        synchronized(lock) { FakePlaylistsSubscription().also { rowsRead.add(it::deliver) } }
 
     override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription =
-        synchronized(lock) { FakePlaylistCountSubscription().also { countReads += it; it.deliver(playlists.size.toULong()) } }
+        synchronized(lock) { FakePlaylistCountSubscription().also { countRead.add(it::deliver) } }
 
     override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription =
         FakeCanCreatePlaylistSubscription().also { it.deliver(BridgeCanCreatePlaylist(canCreate = true)) }
@@ -188,7 +165,14 @@ internal class FakePlaylistLibrary(
                 calls += PlaylistCall.Play(playlistId, startPositionId, shuffle)
                 checkNotNull(record(playlistId)) { "no playlist $playlistId" }
             }
-        val start = playing.tracks.indices.firstOrNull { positionId(playing, playing.tracks[it]) == startPositionId } ?: 0
+        val start =
+            if (startPositionId == null) {
+                0
+            } else {
+                playing.tracks.indices
+                    .firstOrNull { positionId(playing, playing.tracks[it]) == startPositionId }
+                    .let { checkNotNull(it) { "no entry $startPositionId in playlist $playlistId" } }
+            }
         player.play(BridgePlaybackSourceKind.TRACKS, playing.tracks, start, shuffle)
         return BridgePlayOutcome.Playing
     }
@@ -236,7 +220,10 @@ internal class FakePlaylistLibrary(
         trackIds: List<String>,
     ): String {
         val id = synchronized(lock) { "created-playlist-${++created}" }
-        val tracks = trackIds.map { trackId -> checkNotNull(RunLibrary.tracks.firstOrNull { it.trackId == trackId }) { "no track $trackId" } }
+        val tracks =
+            trackIds.map { trackId ->
+                checkNotNull(RunLibrary.tracks.firstOrNull { it.trackId == trackId }) { "no track $trackId" }
+            }
         change(PlaylistCall.Create(name, sharing, trackIds)) { it + PlaylistRecord(id, name, sharing, tracks) }
         return id
     }

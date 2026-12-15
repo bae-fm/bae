@@ -77,6 +77,9 @@ import uniffi.bae_bridge_transfers.BridgeDownloadProgress
  * can be exercised without the Rust runtime.
  */
 object BridgeFixtures {
+    /** The person who owns the playlists and whose plays History lists. */
+    val person1 = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null)
+
     fun album(
         id: String,
         title: String = "Album Title",
@@ -192,10 +195,11 @@ object BridgeFixtures {
         name: String = "Late night",
         sharing: BridgeSharing = BridgeSharing.PRIVATE,
         cover: BridgePlaylistCover = BridgePlaylistCover.Single(cover = null),
+        trackCount: ULong = 12uL,
     ): BridgePlaylistSummary =
         BridgePlaylistSummary(
-            card = playlistCard(id, name, sharing, cover),
-            owner = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null),
+            card = playlistCard(id, name, sharing, cover, trackCount),
+            owner = person1,
             yours = true,
             headerSharing = sharing,
             totalDuration = null,
@@ -237,23 +241,25 @@ object BridgeFixtures {
         id: String = "playlist-1",
         name: String = "Late night",
         sharing: BridgeSharing = BridgeSharing.PRIVATE,
+        trackCount: ULong = 12uL,
     ): BridgePlaylistListRow =
         BridgePlaylistListRow(
-            playlist = playlistCard(id, name, sharing),
+            playlist = playlistCard(id, name, sharing, trackCount = trackCount),
             yours = true,
         )
 
-    private fun playlistCard(
+    fun playlistCard(
         id: String,
         name: String,
         sharing: BridgeSharing,
         cover: BridgePlaylistCover = BridgePlaylistCover.Single(cover = null),
+        trackCount: ULong = 12uL,
     ): BridgePlaylistCard =
         BridgePlaylistCard(
             id = id,
             name = name,
             sharing = sharing,
-            trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),
+            trackCount = BridgeCountLabel(key = "core.library.track_count", count = trackCount),
             cover = cover,
         )
 

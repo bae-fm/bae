@@ -15,6 +15,7 @@ import fm.bae.app.performBridgeAction
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.ui.BaeTheme
+import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.appearance.AppearanceStore
 import fm.bae.app.ui.appearance.appearanceFile
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             BaeTheme(appearance) {
                 ActivityAppearance()
-                CompositionLocalProvider(LocalCoreWaits provides app.coreWaits) {
+                CompositionLocalProvider(LocalCoreWaits provides app.coreWaits, LocalNowMs provides app.nowMs) {
                     ContentView(
                         oauthProviders = app.oauthProviders,
                         oauthProvidersError = app.oauthProvidersError,

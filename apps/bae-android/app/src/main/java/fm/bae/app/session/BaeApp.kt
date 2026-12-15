@@ -83,6 +83,9 @@ open class BaeApp : Application() {
      */
     protected open val temporaryTables: File get() = cacheDir
 
+    /** The clock the views that word a time against now read ([fm.bae.app.ui.LocalNowMs]); a test sets a fixed one. */
+    open val nowMs: () -> Long get() = System::currentTimeMillis
+
     /** The telemetry sink the app starts with, which core makes. */
     protected open fun configureDiagnostics(): BridgeDiagnostics = BaeDiagnostics.configure()
 

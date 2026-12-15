@@ -17,8 +17,8 @@ import uniffi.bae_bridge_settings.BridgeInviteScreenHold
 import uniffi.bae_bridge_settings.BridgeJoinRequest
 import uniffi.bae_bridge_settings.BridgeLoudness
 import uniffi.bae_bridge_settings.BridgeMemberRole
-import uniffi.bae_bridge_settings.BridgeMembership
 import uniffi.bae_bridge_settings.BridgeMembersView
+import uniffi.bae_bridge_settings.BridgeMembership
 import uniffi.bae_bridge_settings.BridgeRatedItems
 import uniffi.bae_bridge_settings.BridgeRatingSystem
 import uniffi.bae_bridge_settings.BridgeRatingTarget

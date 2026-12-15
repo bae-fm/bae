@@ -28,10 +28,7 @@ import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
  * The queue is one context: the tracks a play started with, the playing one among them, and the tracks after it as the
  * queue's tail. Up Next holds nothing.
  */
-internal class FakePlayer(
-    private val releaseTracks: (releaseId: String) -> List<BridgeListedTrack> = { RunLibrary.tracks.filter { t -> t.display.releaseId == it } },
-    private val trackById: (trackId: String) -> BridgeListedTrack? = { id -> RunLibrary.tracks.firstOrNull { it.trackId == id } },
-) : FakePlayback() {
+internal class FakePlayer : FakePlayback() {
     private val lock = Any()
     private var kind = BridgePlaybackSourceKind.RELEASE
     private var tracks: List<BridgeListedTrack> = emptyList()
@@ -40,16 +37,12 @@ internal class FakePlayer(
     private var paused = false
     private var shuffled = false
 
-    private val statusReads = mutableListOf<FakeQueueStatusSubscription>()
-    private val upNextReads = mutableListOf<FakeUpNextSubscription>()
-    private val sessionReads = mutableListOf<FakeSessionUpNextSubscription>()
-    private val countReads = mutableListOf<FakeUpcomingCountSubscription>()
     private val viewReads = mutableListOf<FakeUpcomingViewSubscription>()
 
-    private var deliveredValues: BridgePlaybackValues? = null
-    private var deliveredStatus: BridgeQueueStatus? = null
-    private var deliveredSession: List<BridgeQueueEntry>? = null
-    private var deliveredCount: ULong? = null
+    private val valuesRead = Delivery<BridgePlaybackValues>().also { it.add(playbackValues::deliver) }
+    private val statusRead = Delivery<BridgeQueueStatus>()
+    private val sessionRead = Delivery<List<BridgeQueueEntry>>()
+    private val countRead = Delivery<ULong>()
 
     /** The transport and queue calls the app made, in order, by name and what they name. */
     val transportCalls = mutableListOf<String>()
@@ -59,23 +52,28 @@ internal class FakePlayer(
     }
 
     override fun subscribeQueueStatus(): FakeQueueStatusSubscription =
-        synchronized(lock) { FakeQueueStatusSubscription().also { statusReads += it; deliveredStatus?.let(it::deliver) } }
+        synchronized(lock) { FakeQueueStatusSubscription().also { statusRead.add(it::deliver) } }
 
     override fun subscribeUpNext(): FakeUpNextSubscription =
-        synchronized(lock) { FakeUpNextSubscription().also { upNextReads += it; it.deliver(emptyList()) } }
+        synchronized(lock) { FakeUpNextSubscription().also { it.deliver(emptyList()) } }
 
     override fun subscribeSessionUpNext(limit: UInt): FakeSessionUpNextSubscription =
-        synchronized(lock) { FakeSessionUpNextSubscription().also { sessionReads += it; deliveredSession?.let(it::deliver) } }
+        synchronized(lock) { FakeSessionUpNextSubscription().also { sessionRead.add(it::deliver) } }
 
     override fun subscribeUpcomingCount(shuffled: Boolean): UpcomingCountSubscription =
-        synchronized(lock) { FakeUpcomingCountSubscription().also { countReads += it; it.deliver(tail().size.toULong()) } }
+        synchronized(lock) { FakeUpcomingCountSubscription().also { countRead.add(it::deliver) } }
 
     override fun subscribeUpcomingView(
         shuffled: Boolean,
         first: ULong,
         last: ULong,
     ): UpcomingViewSubscription =
-        synchronized(lock) { FakeUpcomingViewSubscription(first.toInt()..last.toInt()).also { viewReads += it; it.deliver(tail()) } }
+        synchronized(lock) {
+            FakeUpcomingViewSubscription(first.toInt()..last.toInt()).also {
+                viewReads += it
+                it.deliver(tail())
+            }
+        }
 
     /** Start playing [tracks] from [startIndex] as the context of [kind]. */
     fun play(
@@ -99,8 +97,18 @@ internal class FakePlayer(
         shuffle: Boolean,
     ): BridgePlayOutcome {
         super.playRelease(releaseId, startTrackId, shuffle)
-        val release = releaseTracks(releaseId)
-        play(BridgePlaybackSourceKind.RELEASE, release, release.indexOfFirst { it.trackId == startTrackId }.coerceAtLeast(0), shuffle)
+        val release = RunLibrary.tracks.filter { it.display.releaseId == releaseId }
+        val start =
+            if (startTrackId == null) {
+                0
+            } else {
+                release.indexOfFirst { it.trackId == startTrackId }.also {
+                    check(
+                        it >= 0,
+                    ) { "no track $startTrackId on release $releaseId" }
+                }
+            }
+        play(BridgePlaybackSourceKind.RELEASE, release, start, shuffle)
         return BridgePlayOutcome.Playing
     }
 
@@ -109,7 +117,14 @@ internal class FakePlayer(
         startIndex: UInt,
     ): BridgePlayOutcome {
         super.playTracks(trackIds, startIndex)
-        play(BridgePlaybackSourceKind.TRACKS, trackIds.map { checkNotNull(trackById(it)) { "no track $it" } }, startIndex.toInt(), false)
+        play(
+            BridgePlaybackSourceKind.TRACKS,
+            trackIds.map { id ->
+                checkNotNull(RunLibrary.tracks.firstOrNull { it.trackId == id }) { "no track $id" }
+            },
+            startIndex.toInt(),
+            false,
+        )
         return BridgePlayOutcome.Playing
     }
 
@@ -178,11 +193,17 @@ internal class FakePlayer(
                 BridgePlaybackValueState.Stopped
             } else {
                 val now = BridgeNowPlayingTrack(BridgePlayingTrack(track.trackId, track.durationMs), BridgeNowPlayingDisplay.Library(track))
-                if (paused) BridgePlaybackValueState.Paused(now, BridgePlaybackPauseReason.Manual) else BridgePlaybackValueState.Playing(now)
+                if (paused) {
+                    BridgePlaybackValueState.Paused(
+                        now,
+                        BridgePlaybackPauseReason.Manual,
+                    )
+                } else {
+                    BridgePlaybackValueState.Playing(now)
+                }
             }
         val values = BridgePlaybackValues(state, volume = 1f, isMuted = false, remote = BridgeRemotePlayback.Local, failure = null)
-        if (values != deliveredValues) playbackValues.deliver(values)
-        deliveredValues = values
+        valuesRead.publish(values)
 
         val tail = tail()
         val status =
@@ -195,16 +216,9 @@ internal class FakePlayer(
                 upNextCount = 0u,
                 isEmpty = tail.isEmpty(),
             )
-        if (status != deliveredStatus) statusReads.forEach { it.deliver(status) }
-        deliveredStatus = status
-
-        val session = tail.take(SESSION_UP_NEXT_LIMIT)
-        if (session != deliveredSession) sessionReads.forEach { it.deliver(session) }
-        deliveredSession = session
-
-        val count = tail.size.toULong()
-        if (count != deliveredCount) countReads.forEach { it.deliver(count) }
-        deliveredCount = count
+        statusRead.publish(status)
+        sessionRead.publish(tail.take(SESSION_UP_NEXT_LIMIT))
+        countRead.publish(tail.size.toULong())
         viewReads.forEach { it.deliver(tail) }
     }
 

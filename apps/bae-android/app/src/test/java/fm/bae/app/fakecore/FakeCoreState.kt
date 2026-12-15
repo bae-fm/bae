@@ -7,7 +7,6 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
-import java.time.LocalDate
 import uniffi.bae_bridge.BridgeDay
 import uniffi.bae_bridge.BridgeHistoryMember
 import uniffi.bae_bridge.BridgeHistoryPlay
@@ -19,6 +18,8 @@ import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeMemberRef
 import uniffi.bae_bridge_shared.BridgeSideHeading
+import java.time.Instant
+import java.util.TimeZone
 
 /**
  * What a fake core answers for a device, as the bridge's own records: the libraries the device lists and, for the
@@ -82,19 +83,19 @@ internal class FakeCoreState(
         }
 
         /** The person whose plays History lists. */
-        val MEMBER = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null)
+        val MEMBER = BridgeFixtures.person1
 
-        /** A play of [track] that began now, the newest of its day. */
-        fun play(
-            track: BridgeListedTrack,
-            id: String = "play-1",
-        ): BridgeHistoryPlay {
-            val today = LocalDate.now()
+        /** The moment the app's clock reads in a run over the fake core, in Unix epoch milliseconds. */
+        const val NOW_MS = 1_781_524_800_000L
+
+        /** A play of [track] that began at [NOW_MS], the newest of its day. */
+        fun play(track: BridgeListedTrack): BridgeHistoryPlay {
+            val day = Instant.ofEpochMilli(NOW_MS).atZone(TimeZone.getDefault().toZoneId()).toLocalDate()
             return BridgeHistoryPlay(
-                id = id,
+                id = "play-1",
                 track = track,
-                startedAt = System.currentTimeMillis(),
-                playedOn = BridgeDay(today.year, today.monthValue.toUByte(), today.dayOfMonth.toUByte()),
+                startedAt = NOW_MS,
+                playedOn = BridgeDay(day.year, day.monthValue.toUByte(), day.dayOfMonth.toUByte()),
                 opensDay = true,
                 member = MEMBER,
             )
