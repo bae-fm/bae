@@ -39,7 +39,7 @@ class AlbumOptionsMenuTest {
                     AlbumMenuActions(
                         play = play,
                         rating = { AlbumRatingAction.Rate {} },
-                        pin = pin,
+                        pin = { pin },
                         onSetPrimaryRelease = null,
                         onDelete = {},
                     ),

@@ -46,8 +46,11 @@ import fm.bae.app.ui.components.Stars
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge_albums.BridgeAlbumRating
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge_albums.BridgeReleasePlayability
+import uniffi.bae_bridge_shared.BridgeCreditLine
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeReleaseName
 
 private val STAR_SIZE = 12.dp
 
@@ -99,7 +102,9 @@ fun AndroidAlbumHeader(
                     },
             )
         },
-        byline = { Byline(detail, shownRating, onSelectRelease) },
+        byline = {
+            Byline(detail.album.artistLine, detail.album.year, detail.shownRelease.name, detail.choices, shownRating, onSelectRelease)
+        },
         modifier = modifier.countsLayout("AndroidAlbumHeader"),
     ) {
         if (detail.shownRelease.playability is BridgeReleasePlayability.OnOtherDevice) {
@@ -114,27 +119,30 @@ fun AndroidAlbumHeader(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Byline(
-    detail: AlbumPage,
+    artistLine: BridgeCreditLine,
+    year: Int?,
+    releaseName: BridgeReleaseName,
+    choices: BridgeAlbumReleaseChoices,
     shownRating: () -> BridgeAlbumRating,
     onSelectRelease: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val album = detail.album
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         itemVerticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.countsLayout("Byline"),
     ) {
-        ArtistYearAndRating(context.creditLineText(album.artistLine), album.year?.let(context::yearText), shownRating)
-        if (detail.showsReleaseChoices) ReleaseButton(detail, onSelectRelease)
+        ArtistYearAndRating(context.creditLineText(artistLine), year?.let(context::yearText), shownRating)
+        if (choices.showsReleaseChoices) ReleaseButton(releaseName, choices, onSelectRelease)
     }
 }
 
 /** The shown release's name as an outlined button with a down arrow, which opens the sheet of the album's releases. */
 @Composable
 private fun ReleaseButton(
-    detail: AlbumPage,
+    releaseName: BridgeReleaseName,
+    choices: BridgeAlbumReleaseChoices,
     onSelect: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -147,10 +155,10 @@ private fun ReleaseButton(
         menu = true,
         modifier = Modifier.semantics { contentDescription = label }.countsLayout("ReleaseButton"),
     ) {
-        Text(detail.shownRelease.name.text(context))
+        Text(releaseName.text(context))
     }
     if (open) {
-        ReleaseSheet(detail, onSelect, onDismiss = { open = false })
+        ReleaseSheet(choices, onSelect, onDismiss = { open = false })
     }
 }
 

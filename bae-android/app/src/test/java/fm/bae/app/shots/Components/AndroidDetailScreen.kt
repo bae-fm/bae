@@ -30,7 +30,7 @@ class AndroidDetailScreenShots : BaeBoardShot() {
                     AlbumMenuActions(
                         play = PlayMenuActions(onShuffle = {}, onPlayNext = {}, onAddToQueue = {}),
                         rating = { AlbumRatingAction.Rate {} },
-                        pin = PinMenuItem(pinned = true) {},
+                        pin = { PinMenuItem(pinned = true) {} },
                         onSetPrimaryRelease = null,
                         onDelete = {},
                     ),

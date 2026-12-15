@@ -123,7 +123,7 @@ private fun SheetWithHandle(
 ) {
     Column {
         AndroidSheetDragHandle(closeSheet = {})
-        Column(modifier = Modifier.fillMaxWidth()) { AndroidSheetBody(heading, content) }
+        Column(modifier = Modifier.fillMaxWidth()) { AndroidSheetBody(heading, content = content) }
     }
 }
 

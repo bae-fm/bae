@@ -46,14 +46,15 @@ sealed interface AlbumRatingAction {
 
 /**
  * What the album's menu does. [play] is absent when the release cannot play on this device.
- * [pin] is `null` while the page's own control is the way to act on the
- * release's pin, and [onSetPrimaryRelease] is `null` when the release in view already is the album's
+ * [pin] answers `null` while the page's own control is the way to act on the
+ * release's pin, and is read only while the menu draws its items, so a change of the pin's offer does not run the
+ * menu's owner. [onSetPrimaryRelease] is `null` when the release in view already is the album's
  * primary one or the album holds one release.
  */
 class AlbumMenuActions(
     val play: PlayMenuActions?,
     val rating: @Composable () -> AlbumRatingAction?,
-    val pin: PinMenuItem?,
+    val pin: @Composable () -> PinMenuItem?,
     val onSetPrimaryRelease: (() -> Unit)?,
     val onDelete: () -> Unit,
 )
@@ -89,10 +90,11 @@ fun AlbumMenuItems(
         AndroidMenuAction(stringResource(R.string.add_to_queue), close, play.onAddToQueue)
     }
     val rating = actions.rating()
-    val hasMiddleGroup = rating != null || actions.pin != null || actions.onSetPrimaryRelease != null
+    val pin = actions.pin()
+    val hasMiddleGroup = rating != null || pin != null || actions.onSetPrimaryRelease != null
     if (actions.play != null && hasMiddleGroup) AndroidMenuDivider()
     RatingMenuItems(rating, close)
-    actions.pin?.let {
+    pin?.let {
         AndroidMenuAction(stringResource(if (it.pinned) R.string.unpin else R.string.pin), close, it.onClick)
     }
     actions.onSetPrimaryRelease?.let {

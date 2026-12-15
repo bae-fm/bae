@@ -143,7 +143,7 @@ class AlbumBoardShots : BaeBoardShot() {
                         ),
                 )
             SheetScene(heading = releaseSheetHeading(), behind = { AlbumPage(detail) }) {
-                ReleaseSheetChoices(detail, onSelect = {})
+                ReleaseSheetChoices(detail.choices, onSelect = {})
             }
         }
 
@@ -247,7 +247,7 @@ private fun UnavailableAlbumPage() {
             AlbumMenuActions(
                 play = null,
                 rating = { AlbumRatingAction.Rate {} },
-                pin = null,
+                pin = { null },
                 onSetPrimaryRelease = null,
                 onDelete = {},
             ),
@@ -296,7 +296,7 @@ internal val boardMenu =
     AlbumMenuActions(
         play = PlayMenuActions(onShuffle = {}, onPlayNext = {}, onAddToQueue = {}),
         rating = { AlbumRatingAction.Rate {} },
-        pin = null,
+        pin = { null },
         onSetPrimaryRelease = null,
         onDelete = {},
     )
@@ -310,7 +310,7 @@ private fun AlbumPageWithMenu(
         AlbumMenuActions(
             play = boardMenu.play,
             rating = { rating },
-            pin = PinMenuItem(pinned = true, onClick = {}),
+            pin = { PinMenuItem(pinned = true, onClick = {}) },
             onSetPrimaryRelease = null,
             onDelete = {},
         )

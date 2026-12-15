@@ -112,6 +112,8 @@ fun AlbumDetailScreen(
         rememberPageDeletion<BridgeAlbum>(session.errors, "delete album $albumId", rememberScreenScope(), onBack) {
             session.appHandle.albumsArea.deleteAlbum(albumId)
         }
+    val shownAlbum = rememberUpdatedState(detail?.album)
+    val askToDelete: () -> Unit = remember(deletion) { { shownAlbum.value?.let(deletion::ask) } }
     val track = rememberTrackActions(session)
     val unpin = rememberReleaseUnpin(session)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
@@ -137,11 +139,14 @@ fun AlbumDetailScreen(
                 val shownRating = loaded.shownRating
                 AlbumBarActions(
                     session = session,
-                    detail = loaded.detail,
+                    albumId = albumId,
+                    releaseId = loaded.detail.shownRelease.id,
+                    offersPlayback = loaded.detail.shownRelease.offersPlayback,
+                    canBecomePrimary = loaded.detail.shownReleaseCanBecomePrimary,
                     callbacks = loaded.callbacks,
-                    storage = reads.storage.state.value.answer,
-                    deletion = deletion,
+                    storage = reads.storage.state,
                     unpin = unpin,
+                    onDelete = askToDelete,
                     shownRating = { shownRating.value },
                     onSetHearted = heart::choose,
                     onRate = { rating = true },

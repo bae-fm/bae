@@ -14,11 +14,12 @@ import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
 
 /** The sheet that picks which of the album's releases the page shows: tapping one picks it and closes the sheet. */
 @Composable
 internal fun ReleaseSheet(
-    detail: AlbumPage,
+    choices: BridgeAlbumReleaseChoices,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -27,7 +28,7 @@ internal fun ReleaseSheet(
         heading = releaseSheetHeading(),
         modifier = Modifier.countsLayout("ReleaseSheet"),
     ) {
-        ReleaseSheetChoices(detail, onSelect = {
+        ReleaseSheetChoices(choices, onSelect = {
             onSelect(it)
             onDismiss()
         })
@@ -44,17 +45,17 @@ fun releaseSheetHeading(): AndroidSheetHeading = AndroidSheetHeading(stringResou
  */
 @Composable
 fun ReleaseSheetChoices(
-    detail: AlbumPage,
+    choices: BridgeAlbumReleaseChoices,
     onSelect: (String) -> Unit,
 ) {
     val context = LocalContext.current
     Column(modifier = Modifier.verticalScroll(rememberScrollState()).countsLayout("ReleaseSheetChoices")) {
         AndroidMenuItemStyle {
-            detail.releases.forEachIndexed { index, release ->
+            choices.releases.forEachIndexed { index, release ->
                 AndroidMenuItem(
                     label = release.name.text(context),
                     selected = false,
-                    check = index == detail.shownReleaseIndex.toInt(),
+                    check = index == choices.shownReleaseIndex.toInt(),
                     onClick = { onSelect(release.id) },
                 )
             }

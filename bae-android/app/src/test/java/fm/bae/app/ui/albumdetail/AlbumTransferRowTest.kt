@@ -98,7 +98,7 @@ class AlbumTransferRowTest {
     fun theBarOffersPlaybackActionsOnlyWhenCoreOffersPlayback() {
         val playable = BridgeFixtures.release(id = album.primaryReleaseId, albumId = album.id)
 
-        assertNotNull(playMenuActions(playable, noAlbumCallbacks))
-        assertNull(playMenuActions(onAnotherDevice, noAlbumCallbacks))
+        assertNotNull(playMenuActions(playable.offersPlayback, noAlbumCallbacks))
+        assertNull(playMenuActions(onAnotherDevice.offersPlayback, noAlbumCallbacks))
     }
 }

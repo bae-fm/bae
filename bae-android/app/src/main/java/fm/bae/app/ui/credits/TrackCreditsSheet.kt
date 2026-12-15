@@ -9,10 +9,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.collectShownFor
@@ -45,19 +43,24 @@ fun TrackCreditsSheet(
     onDismiss: () -> Unit,
 ) {
     val store = session.libraryQueries.trackCredits
-    val query by store.collectShownFor(target.trackId)
+    val query = store.collectShownFor(target.trackId)
     LaunchedEffect(target.trackId, session) { store.activate(target.trackId) }
     DisposableEffect(target.trackId, session) { onDispose { store.deactivate(target.trackId) } }
 
     val context = LocalContext.current
-    val failure = (query as? LiveQueryState.Failed)?.error?.let(context::displayError)
-    val credits = (query as? LiveQueryState.Answered)?.value
-    val number = credits?.let { stringResource(R.string.track_one, it.positionText) }
     AndroidSheet(
         onDismiss = onDismiss,
-        heading = AndroidSheetHeading(target.title, number),
+        heading = AndroidSheetHeading(target.title),
+        // The credits answer after the sheet opens: the sheet's body reads them for the number and its content for
+        // the credits, so the answer does not run this function.
+        laterNote = {
+            (query.value as? LiveQueryState.Answered)?.value?.let { context.getString(R.string.track_one, it.positionText) }
+        },
         modifier = Modifier.countsLayout("TrackCreditsSheet"),
     ) {
+        val state = query.value
+        val failure = (state as? LiveQueryState.Failed)?.error?.let(context::displayError)
+        val credits = (state as? LiveQueryState.Answered)?.value
         when {
             credits != null -> {
                 AndroidTrackCredits(credits, opens)

@@ -52,13 +52,15 @@ data class AndroidSheetHeading(
  * the [heading], which can supply a title, a note, or both. Swiping it down or tapping
  * outside it closes it, so it has no Close button. The sheet insets its content by
  * `ThemeSpace.related`, so rows that inset themselves by `ThemeSpace.edge` put their text 24dp in,
- * where the title sits too.
+ * where the title sits too. A note that arrives after the sheet opens is [laterNote], which only the sheet's body
+ * reads, so its answer runs the body and not the sheet's owner.
  */
 @Composable
 fun AndroidSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     heading: AndroidSheetHeading = AndroidSheetHeading(),
+    laterNote: () -> String? = NO_LATER_NOTE,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     AndroidSheet(
@@ -66,9 +68,11 @@ fun AndroidSheet(
         paneTitle = heading.title,
         modifier = modifier,
     ) {
-        AndroidSheetBody(heading, content)
+        AndroidSheetBody(heading, laterNote, content)
     }
 }
+
+private val NO_LATER_NOTE: () -> String? = { null }
 
 /** Opens the sheet window. Its content can close it with the same animation as the handle. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,6 +153,7 @@ fun ColumnScope.AndroidSheetDragHandle(closeSheet: () -> Unit) {
 @Composable
 fun AndroidSheetBody(
     heading: AndroidSheetHeading,
+    laterNote: () -> String? = NO_LATER_NOTE,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -169,7 +174,7 @@ fun AndroidSheetBody(
                 modifier = Modifier.padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.group),
             )
         }
-        heading.note?.let {
+        (heading.note ?: laterNote())?.let {
             Text(
                 text = it,
                 style = ThemeText.body.style,

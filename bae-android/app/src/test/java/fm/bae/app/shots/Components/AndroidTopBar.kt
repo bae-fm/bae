@@ -80,7 +80,7 @@ class AndroidTopBarShots : BaeBoardShot() {
                     AlbumMenuActions(
                         play = PlayMenuActions(onShuffle = {}, onPlayNext = {}, onAddToQueue = {}),
                         rating = { AlbumRatingAction.Rate {} },
-                        pin = null,
+                        pin = { null },
                         onSetPrimaryRelease = null,
                         onDelete = {},
                     ),
