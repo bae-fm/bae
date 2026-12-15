@@ -435,7 +435,6 @@ import BaeKitServices
                 // meanwhile.
                 entry.panel.ignoresMouseEvents = true
                 let parent = entry.parent
-                entry.model.shown = false
                 Self.fade(panel.contentView, to: 0) {
                     parent.removeChildWindow(panel)
                     panel.orderOut(nil)
