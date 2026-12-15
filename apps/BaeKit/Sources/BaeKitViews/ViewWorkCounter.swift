@@ -2,6 +2,7 @@ import BaeKit
 
 #if DEBUG
     import CoreFoundation
+    import os
     import SwiftUI
 
     /// Each kind of SwiftUI work of a view that a counter counts
@@ -31,12 +32,19 @@ import BaeKit
         private var interaction = Interaction()
         /// The view instances that have run their body in the interaction.
         private var ranBody: Set<Namespace.ID> = []
-        private static var runLoopTurn = 0
+        /// The turns of the main run loop so far. The run loop's observer
+        /// adds to it from a plain closure, which makes no isolation check,
+        /// because the check (`MainActor.assumeIsolated`) read a bad pointer
+        /// in that closure and crashed the app.
+        private nonisolated static let runLoopTurns = OSAllocatedUnfairLock(
+            initialState: 0
+        )
         private var lastLayoutTurn: Int?
 
         /// Core Foundation sends this activity once at the start of each
         /// iteration, including iterations that process work without sleeping.
         private static let observeTurns: Void = {
+            let turns = runLoopTurns
             guard
                 let observer = CFRunLoopObserverCreateWithHandler(
                     nil,
@@ -44,9 +52,7 @@ import BaeKit
                     true,
                     CFIndex.min,
                     { _, _ in
-                        MainActor.assumeIsolated {
-                            ViewWorkCounter.runLoopTurn += 1
-                        }
+                        turns.withLock { $0 += 1 }
                     }
                 )
             else {
@@ -95,7 +101,7 @@ import BaeKit
         private func count(_ work: ViewWork, of view: String, first: Bool) {
             counts[view, default: ViewCounts()]
                 .add(work, firstOfItsInstance: first)
-            let turn = Self.runLoopTurn
+            let turn = Self.runLoopTurns.withLock { $0 }
             if work != .body, lastLayoutTurn != turn {
                 lastLayoutTurn = turn
                 layoutTurns += 1
