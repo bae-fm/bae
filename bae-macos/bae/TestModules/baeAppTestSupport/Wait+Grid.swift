@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Foundation
 
 @testable import ShotsHarness
@@ -107,13 +108,14 @@ extension Wait {
                 try await nextIdle(before: end, file: file, line: line)
                 if let running = Settled.unsettled(window: window, core: core) {
                     busy = running
-                    // Each held answer takes its turn once the app has
-                    // nothing else to do (`HeldAnswers`).
-                    if let blocked = Settled.releaseHeldAnswer(
-                        window: window,
-                        core: core
-                    ) {
-                        busy += "; no answer handed on: \(blocked)"
+                    // Each held answer takes its turn once the window has
+                    // nothing to lay out or animate and core has nothing
+                    // left to hand its reads (`HeldAnswers`).
+                    if Settled.windowWork(window) == nil,
+                        core?.coreWorks ?? 0 == 0,
+                        core?.undeliveredChanges ?? 0 == 0
+                    {
+                        HeldAnswers.release()
                     }
                     continue
                 }

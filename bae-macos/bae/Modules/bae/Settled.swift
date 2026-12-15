@@ -25,6 +25,22 @@ import BaeKitViews
         )
             -> String?
         {
+            if let work = windowWork(window) { return work }
+            if HeldAnswers.waiting > 0 {
+                return "\(HeldAnswers.waiting) answers wait for their turn"
+            }
+            if UnansweredCount.unanswered > 0 {
+                return "\(UnansweredCount.unanswered) reads wait for an answer"
+            }
+            if let changes = core?.undeliveredChanges, changes > 0 {
+                return "core has \(changes) changes to hand its reads"
+            }
+            return nil
+        }
+
+        /// What the window, with its sheets and child windows, still has to
+        /// lay out or animate, in words; nil when nothing.
+        static func windowWork(_ window: NSWindow) -> String? {
             let windows = shown(from: window)
             if let view = windows.lazy.compactMap(awaitingLayout).first {
                 return "\(type(of: view)) waits to lay out"
@@ -39,53 +55,7 @@ import BaeKitViews
             {
                 return "a Core Animation animation of \(running) runs"
             }
-            if HeldAnswers.waiting > 0 {
-                return "\(HeldAnswers.waiting) answers wait for their turn"
-            }
-            if UnansweredCount.unanswered > 0 {
-                return "\(UnansweredCount.unanswered) reads wait for an answer"
-            }
-            if let changes = core?.undeliveredChanges, changes > 0 {
-                return "core has \(changes) changes to hand its reads"
-            }
             return nil
-        }
-
-        /// Hands on the held answer of the read the app opened first, once
-        /// nothing else can arrive before it: the window has nothing to lay
-        /// out or animate and core works on nothing that would change what
-        /// the app sees (spec 11.5). Returns what keeps it from handing one
-        /// on, or nil when it did.
-        static func releaseHeldAnswer(
-            window: NSWindow,
-            core: BaeKitServices.AppService?
-        ) -> String? {
-            let windows = shown(from: window)
-            if let view = windows.lazy.compactMap(awaitingLayout).first {
-                return "\(type(of: view)) waits to lay out"
-            }
-            if RunningAnimations.count > 0 {
-                return "\(RunningAnimations.count) SwiftUI animations run"
-            }
-            if windows.contains(where: {
-                animating(in: $0, at: CACurrentMediaTime()) != nil
-            }) {
-                return "a Core Animation animation runs"
-            }
-            if let core {
-                // Each read goes on pulling while its values wait, so
-                // core has delivered all it has once it counts nothing.
-                let works = core.coreWorks
-                let changes = core.undeliveredChanges
-                if works > 0 {
-                    return "core works on \(works) things"
-                }
-                if changes > 0 {
-                    return
-                        "core has \(changes) changes to hand its reads"
-                }
-            }
-            return HeldAnswers.release() ? nil : "no answer waits"
         }
 
         /// `window` with its sheets and child windows, and theirs.
