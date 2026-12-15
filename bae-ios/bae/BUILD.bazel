@@ -286,10 +286,8 @@ ios_application(
     deps = ["//bae-ios/bae/TestModules/baeShotsHost"],
 )
 
-# The shots' UI test, which launches the shots host once for each run and
-# takes every scene the run names into the test's outputs. It runs only with
-# the BUILDS_SHOTS_* variables, which `builds shots take` sets, and fails loud
-# without them, so no `bazel test` of a package runs it.
+# The shots harness's test half: the runner's element list and the request
+# the shots test reads.
 parallel_swift_library(
     name = "ShotsRunner",
     testonly = True,
@@ -304,7 +302,12 @@ parallel_swift_library(
     visibility = ["//bae-ios/bae:__subpackages__"],
 )
 
-ios_ui_test(
+# The shots' test, which runs inside the shots host app: it shows every scene
+# the run names in the leased simulator and writes each scene's picture and
+# element list into the test's outputs. It runs only with the BUILDS_SHOTS_*
+# variables, which `builds shots take` sets, and fails loud without them, so
+# no `bazel test` of a package runs it.
+ios_unit_test(
     name = "baeShots",
     env = SIMULATOR_ENV,
     exec_properties = shots_properties(SIMULATOR),

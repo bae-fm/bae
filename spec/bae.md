@@ -8410,7 +8410,12 @@ shots host's folder, `baeShotsHost`, contains the host's entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and
 `ShotScenes/Components` contains the scenes of the components. `baeShots`
-contains the test that takes the scenes.
+contains the test that takes the scenes. It runs inside the shots host app in
+the simulator, with no UI-test driver: it reads each scene's texts and buttons
+from the app's own accessibility tree, activates what a scene taps, and takes
+the picture of the screen, the keyboard and the status bar included. It reaches
+the accessibility switches and the screen's picture through Apple's private
+functions, which two wrappers in `InAppScreen` call.
 
 ### 11.10 Releases
 
