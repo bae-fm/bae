@@ -2,15 +2,14 @@
 
 use crate::folder_scanner::FolderCandidate;
 use crate::tables::folder_scans::tag_snapshot::tests::*;
-use crate::tables::import_list::tests::*;
+use crate::tables::test_library::*;
 use crate::tables::tests::*;
 use crate::MetadataProvenance;
-use crate::TriageTab;
 use bae_catalogs::catalog::LookupCatalog;
 
 fn save_expectation(
     candidate: &FolderCandidate,
-    preparation: &crate::preparations::CandidatePreparation,
+    preparation: &crate::tables::preparations::CandidatePreparation,
 ) -> crate::tables::CandidateSaveExpectation {
     crate::tables::CandidateSaveExpectation {
         edit_revision: preparation.file_edits.revision,
@@ -165,7 +164,7 @@ async fn a_save_of_a_tag_reading_outside_its_audio_is_a_bug() {
     {
         let (db, _tmp, heard) =
             bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
-        let root = crate::tables::watched_path::host_root("/music");
+        let root = crate::watched_path::host_root("/music");
         let tables = crate::tables::ImportTables::new(db.clone());
         let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
         let key = crate::CandidateKey::folder(&candidate.path);
@@ -230,12 +229,9 @@ async fn a_pick_of_a_release_nothing_stored_is_refused() {
         .await
         .expect_err("a pick of a release nothing stored is refused");
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
-    assert_eq!(
-        rows(&projection)[0].metadata_provenance,
-        None,
-        "the refused pick left nothing behind"
-    );
+    let hash = candidate.files.content_hash();
+    let stored = tables.load_candidate_preparation(&hash).await.unwrap().unwrap().stored().unwrap();
+    assert_eq!(stored.metadata.provenance, None, "the refused pick left nothing behind");
 }
 
 /// A preparation whose author could not have read its draft from where it
@@ -340,7 +336,7 @@ async fn a_tag_reading_of_another_file_revision_refuses_the_save_as_changed() {
         .expect_err("the reading is of other files than the save writes");
 
     assert!(
-        matches!(&error, crate::ImportError::Preparation(crate::tables::PreparationRefusal::TagsChanged(key)) if *key == crate::CandidateKey::folder(&candidate.path)),
+        matches!(&error, crate::ImportError::Preparation(crate::candidate_standing::PreparationRefusal::TagsChanged(key)) if *key == crate::CandidateKey::folder(&candidate.path)),
         "{error:?}"
     );
     assert_eq!(

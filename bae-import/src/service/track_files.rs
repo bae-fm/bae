@@ -3,7 +3,7 @@
 
 use crate::folder_scanner::{CategorizedFiles, ScannedFile};
 use crate::probe::sheet_analysis;
-use crate::types::{AudioFile, CueFlacAnalysis, TrackAudio, TrackFile};
+use crate::types::{title_of_file_name, AudioFile, CueFlacAnalysis, TrackAudio, TrackFile};
 use crate::ImportError;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -92,23 +92,6 @@ fn audio_file<'a>(
 /// A file's name without its extension — the title an unnamed row writes.
 fn file_title(file: &ScannedFile) -> String {
     title_of_file_name(&file.file_name)
-}
-
-/// The title a track that plays a whole file takes from the file's name: the
-/// name without its extension.
-fn title_of_file_name(name: &str) -> String {
-    std::path::Path::new(name)
-        .file_stem()
-        .and_then(|stem| stem.to_str())
-        .unwrap_or(name)
-        .to_string()
-}
-
-/// The title of the track a save of a release editor's form adds for
-/// `added`: the title the person typed, else the file's name without its
-/// extension.
-pub(crate) fn added_track_title(added: &bae_records::records::sheet_files::AddedFile) -> String {
-    added.typed_title.clone().unwrap_or_else(|| title_of_file_name(&added.name))
 }
 
 #[cfg(test)]

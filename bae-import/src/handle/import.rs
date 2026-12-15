@@ -201,7 +201,7 @@ impl ImportServiceHandle {
         }
         let content_hash = candidate.files.content_hash();
         let preparation =
-            crate::preparations::stored_preparation(&self.services.tables, &content_hash)
+            crate::tables::preparations::stored_preparation(&self.services.tables, &content_hash)
                 .await?
                 .filter(|preparation| {
                     preparation.file_edits.is_at_revision(candidate.file_edit_revision)
@@ -252,7 +252,7 @@ impl ImportServiceHandle {
             snapshot
         };
         let import_id = self.services.ids.new_id().to_string();
-        let expectation = crate::service::ImportExpectation {
+        let expectation = crate::tables::ImportExpectation {
             candidate: crate::CandidateAsRead {
                 content_hash: content_hash.clone(),
                 file_edit_revision: candidate.file_edit_revision,
@@ -325,7 +325,7 @@ impl ImportServiceHandle {
                 })
                 .await??
         };
-        let watched_folder = crate::tables::watched_path::canonical_absolute_root(&folder)?;
+        let watched_folder = crate::watched_path::canonical_absolute_root(&folder)?;
         let candidate_key = crate::CandidateKey::folder(&watched_folder);
         let candidate_name =
             coven::path_text(std::path::Path::new(folder.file_name().ok_or_else(|| {
@@ -407,12 +407,14 @@ impl ImportServiceHandle {
             self.read_candidate_file_tags_write(command.candidate_key.clone()).await?;
         }
         if let Some(edit) = command.user_edit.clone() {
-            let preparation =
-                crate::preparations::stored_preparation(&self.services.tables, &content_hash)
-                    .await?
-                    .ok_or_else(|| crate::ImportError::Internal {
-                        detail: "test import has no candidate state".into(),
-                    })?;
+            let preparation = crate::tables::preparations::stored_preparation(
+                &self.services.tables,
+                &content_hash,
+            )
+            .await?
+            .ok_or_else(|| crate::ImportError::Internal {
+                detail: "test import has no candidate state".into(),
+            })?;
             let draft = crate::pane::edit_over_audio(
                 crate::RawReleaseEdit::from_user_edit(edit, "test-import-track"),
                 &preparation.metadata.draft,
@@ -461,7 +463,7 @@ impl ImportServiceHandle {
             .ok_or_else(|| crate::ImportError::FileTags {
                 detail: "test import has no prepared file-tag snapshot".into(),
             })?;
-        let expectation = crate::service::ImportExpectation {
+        let expectation = crate::tables::ImportExpectation {
             candidate: crate::CandidateAsRead {
                 content_hash,
                 file_edit_revision: candidate.file_edit_revision,
@@ -479,7 +481,7 @@ impl ImportServiceHandle {
     async fn send_command_with_expectation(
         &self,
         command: ImportCommand,
-        expectation: crate::service::ImportExpectation,
+        expectation: crate::tables::ImportExpectation,
     ) -> Result<String, crate::ImportError> {
         let import_id = command.import_id.clone();
         let candidate_key = command.candidate_key.clone();
@@ -495,7 +497,7 @@ impl ImportServiceHandle {
     async fn send_claimed_command(
         &self,
         command: ImportCommand,
-        expectation: crate::service::ImportExpectation,
+        expectation: crate::tables::ImportExpectation,
     ) -> Result<(), crate::ImportError> {
         let candidate_key = command.candidate_key.clone();
         let import_id = command.import_id.clone();

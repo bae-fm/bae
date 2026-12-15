@@ -15,7 +15,7 @@ use crate::list::{ImportListCount, ImportWindow};
 use bae_store::list_windows::OrderKey;
 use bae_store::ListWindow;
 
-impl ImportTables {
+impl ImportList {
     /// One window of the list `request` shows as a live query whose request
     /// is the window, so moving its bounds reruns it on the same
     /// subscription. It reads its own range of the list's order, so a write

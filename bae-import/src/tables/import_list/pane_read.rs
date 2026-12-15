@@ -205,11 +205,11 @@ coven::fragment!(
     r#"
     SELECT unread.*,
            (SELECT COUNT(*)
-            FROM @crate::tables::import_list::fragments::LeftOutAudio AS counted
+            FROM @crate::tables::import_state::row_fragments::LeftOutAudio AS counted
             WHERE counted.candidate_key = drafting.drafting_key) AS left_out_count
     FROM @crate::tables::import_list::pane_read::PaneDrafting(keys: (SELECT * FROM keys))
         AS drafting
-    JOIN @crate::tables::import_list::fragments::LeftOutAudio AS unread
+    JOIN @crate::tables::import_state::row_fragments::LeftOutAudio AS unread
         ON unread.candidate_key = drafting.drafting_key
 "#);
 

@@ -451,7 +451,7 @@ async fn album_artist_assignments_preserve_existing_and_new_artist_choices() {
 async fn a_track_edit_cannot_change_the_audio_it_plays() {
     let (handle, _tmp, key, hash) = pane_fixture().await;
     let before = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
-    let stored = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let stored = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .unwrap();
@@ -470,7 +470,7 @@ async fn a_track_edit_cannot_change_the_audio_it_plays() {
 
     assert!(error.to_string().contains("audio"), "{error}");
     assert_eq!(
-        crate::preparations::stored_preparation(&handle.services.tables, &hash)
+        crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
             .await
             .unwrap()
             .unwrap()
@@ -521,7 +521,7 @@ async fn an_edited_track_row_redraws_alone() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_claimed_candidate_refuses_every_preparation_mutation() {
     let (handle, _tmp, key, hash) = pane_fixture().await;
-    let before = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let before = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the candidate is prepared");
@@ -541,7 +541,7 @@ async fn a_claimed_candidate_refuses_every_preparation_mutation() {
     })
     .await;
 
-    let after = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let after = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the candidate remains prepared");
@@ -580,7 +580,7 @@ async fn track_artist_assignments_fill_across_named_rows() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cover_the_scan_did_not_store_is_refused() {
     let (handle, _tmp, key, hash) = pane_fixture().await;
-    let before = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let before = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the candidate is prepared");
@@ -606,7 +606,7 @@ async fn a_cover_the_scan_did_not_store_is_refused() {
         );
     }
 
-    let after = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let after = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the candidate remains prepared");
@@ -641,7 +641,7 @@ async fn a_folder_image_in_a_format_no_cover_can_be_is_refused() {
     let fixture = started(parts, db, candidate, key.clone(), tmp).await;
     let handle = fixture.handle;
     handle.select_candidate_file_tags(key.clone()).await.unwrap();
-    let before = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let before = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the candidate is prepared");
@@ -659,7 +659,7 @@ async fn a_folder_image_in_a_format_no_cover_can_be_is_refused() {
         "{error:?}"
     );
 
-    let after = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let after = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the candidate remains prepared");

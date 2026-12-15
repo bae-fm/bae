@@ -4,9 +4,11 @@
 //! with a sheet for one of them (test-fixtures/alac); and those files copied
 //! with the tags a test wants written on them.
 
+mod analyzer;
 pub mod library_rows;
 pub mod scanned;
 pub mod tagged;
+pub use analyzer::PerFolderBarcodeAnalyzer;
 
 use std::path::{Path, PathBuf};
 
@@ -14,6 +16,18 @@ use bae_util::test_files::{read_fixture, TestFolder};
 use lofty::config::WriteOptions;
 use lofty::file::{AudioFile, TaggedFile};
 use lofty::tag::TagExt;
+
+/// The schema the tests of import's own values open a store on: the library
+/// under import's tables, with the local cache, records, people and
+/// membership, and preferences.
+#[cfg(test)]
+pub(crate) const BASE_TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
+    bae_local_cache::SCHEMA_PARTS,
+    bae_records::SCHEMA_PARTS,
+    bae_members::SCHEMA_PARTS,
+    bae_preferences::SCHEMA_PARTS,
+]);
 
 /// The JPEG magic bytes, which are all the import checks to take a file as an
 /// image.
@@ -30,26 +44,6 @@ pub fn image_named(name: &str) -> Vec<u8> {
 /// The name [`image_named`] put in `image`; empty for an image with none.
 pub fn image_name(image: &[u8]) -> &str {
     std::str::from_utf8(&image[JPEG_MAGIC.len()..]).expect("an image named by image_named")
-}
-
-/// Reads a different barcode off the image of each numbered candidate folder,
-/// where `barcode_candidate`-style folders write [`image_named`] their own
-/// folder's name, so each folder asks its own lookup rather than hitting the
-/// response cache.
-pub struct PerFolderBarcodeAnalyzer;
-
-impl crate::extraction::ArtworkAnalyzer for PerFolderBarcodeAnalyzer {
-    fn analyze(
-        &self,
-        image: &[u8],
-    ) -> Result<crate::extraction::ArtworkAnalysis, crate::extraction::ArtworkUnreadable> {
-        let digits: String = image_name(image).chars().filter(|c| c.is_ascii_digit()).collect();
-        let ordinal: u32 = digits.parse().expect("a numbered candidate folder");
-        Ok(crate::extraction::ArtworkAnalysis {
-            barcodes: vec![bae_types::barcode::with_check_digit(&format!("01234567{ordinal:04}"))],
-            text_lines: Vec::new(),
-        })
-    }
 }
 
 /// The FLAC tracks' folder: `01 Test Track 1.flac` to `03 Test Track 3.flac`
@@ -171,4 +165,83 @@ pub fn copy_and_tag(
     tagged.insert_tag(tag);
     save_tagged(folder, &dest, &tagged);
     dest
+}
+
+// ── States a run publishes, as the tests of what stores them build them ───────
+
+#[cfg(test)]
+pub(crate) fn signals_context(track_count: u32) -> bae_identify::state::SignalsContext {
+    bae_identify::state::SignalsContext {
+        origin: bae_catalogs::AudioOrigin::default(),
+        providers: Vec::new(),
+        artwork: bae_identify::signals::ArtworkScan::Absent,
+        disc: bae_identify::state::DiscIdEvidence {
+            signal: bae_identify::signals::DiscIdSignal::Absent,
+            ..Default::default()
+        },
+        barcode: Default::default(),
+        catalog: Default::default(),
+        search: Default::default(),
+        text: Default::default(),
+        text_settled: true,
+        audio: bae_identify::signals::AudioFacts { track_count, ..Default::default() },
+        documents: bae_identify::documents::DocumentReading::Pending,
+        pressings: Vec::new(),
+        isrc: Default::default(),
+        track_titles: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn run(number: u64) -> crate::IdentifyRunId {
+    crate::IdentifyRunId::for_test(number)
+}
+
+#[cfg(test)]
+/// A run's state partway through, which the runtime records as running.
+pub(crate) fn triangulating() -> bae_identify::IdentifyState {
+    bae_identify::IdentifyState::Triangulating {
+        discid: bae_identify::DiscidProgress::Computing,
+        barcode: bae_identify::BarcodeProgress::Scanning,
+        catalog: bae_identify::CatalogProgress::Skipped,
+        isrc: bae_identify::IsrcProgress::Skipped,
+        search: bae_identify::SearchProgress::Pending,
+        context: signals_context(9),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn manual_only() -> bae_identify::IdentifyState {
+    bae_identify::IdentifyState::ManualOnly {
+        ledger: None,
+        track_count: 9,
+        context: signals_context(9),
+    }
+}
+
+#[cfg(test)]
+/// `state` as its run's rows read it back, with no signals stored beside it.
+pub(crate) fn published(state: bae_identify::IdentifyState) -> bae_identify::PublishedRun {
+    bae_identify::PublishedRun {
+        outcome: bae_identify::RunOutcome::of(&state).expect("a test publishes a run's state"),
+        cards: Default::default(),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn extracted_signals() -> bae_identify::signals::Signals {
+    bae_identify::signals::Signals {
+        pane: bae_identify::signals::PaneSignals {
+            origin: bae_catalogs::AudioOrigin::default(),
+            disc_id: bae_identify::signals::DiscIdSignal::Absent,
+            barcode: bae_identify::signals::BarcodeSignal::Settled { codes: Vec::new() },
+            text: bae_identify::signals::TextSignal::Settled {
+                catalogs: Vec::new(),
+                free_text: Vec::new(),
+            },
+            isrcs: Vec::new(),
+            track_titles: Vec::new(),
+        },
+        text_pool: Vec::new(),
+    }
 }

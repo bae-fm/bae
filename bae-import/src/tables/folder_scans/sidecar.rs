@@ -437,7 +437,7 @@ pub(super) fn prune_sidecars(
                 .collect::<Vec<_>>()
         }
         Some(under) => {
-            let (below_first, below_past) = crate::tables::watched_path::paths_below(under);
+            let (below_first, below_past) = crate::watched_path::paths_below(under);
             bae_store::statement_rows(
                 sql,
                 &OtherGenerationSidecarsUnderParams {

@@ -91,6 +91,33 @@ pub enum CoverRefusal {
     NoTagArtwork { hash: String },
 }
 
+/// Why a picture could not be read.
+#[derive(Debug, thiserror::Error)]
+pub enum PictureError {
+    /// The file is no image of a candidate the import list holds: it left the
+    /// list or its folder after the screen asked, or was never one of them.
+    #[error("{0} is not an image of a candidate in the import list")]
+    NotInImport(String),
+    /// The file is not the version the scan read: the person changed it
+    /// since, and a copy of it would be kept under the old version.
+    #[error("{} changed after its import candidate was scanned", .0.display())]
+    ChangedSinceScan(std::path::PathBuf),
+    #[error("opening {} failed: {error}", path.display())]
+    Open { path: std::path::PathBuf, error: std::io::Error },
+    /// The opened file's modification time could not be read to compare it
+    /// with the scan's.
+    #[error(transparent)]
+    ModifiedTime(#[from] crate::folder_scanner::FolderScanError),
+    #[error(transparent)]
+    Pictures(#[from] bae_pictures::PicturesError),
+    #[error(transparent)]
+    Task(#[from] coven::task::TaskFailed),
+    #[error(transparent)]
+    Db(#[from] bae_store::DbError),
+    #[error(transparent)]
+    NoArt(#[from] CoverRefusal),
+}
+
 /// The cover a candidate's draft holds: a [`CoverSelection`] with whatever
 /// the import needs to store it without asking anyone again. A catalog's
 /// image carries the bytes fetched for it, so no draft holds a remote cover

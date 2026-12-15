@@ -47,10 +47,10 @@ impl ImportTables {
         // Spelled the way the add keyed them.
         let roots = roots
             .iter()
-            .map(|root| crate::tables::watched_path::canonical_absolute_root(root))
+            .map(|root| crate::watched_path::canonical_absolute_root(root))
             .collect::<Result<Vec<_>, _>>()?;
         let parent = parent
-            .map(|parent| crate::tables::watched_path::canonical_absolute_root(&parent))
+            .map(|parent| crate::watched_path::canonical_absolute_root(&parent))
             .transpose()?;
         if roots.is_empty() {
             return Err(WatchedFolderRefusal::NoneToRemove.into());

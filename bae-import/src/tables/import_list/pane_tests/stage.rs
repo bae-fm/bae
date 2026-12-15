@@ -11,10 +11,12 @@ async fn the_pane_reads_a_grouped_and_a_skipped_candidate() {
     lib.run(lib.scan("one") + lib.scan("two") + lib.scan("three")).await;
     lib.run(lib.combine(&["one", "two"], "pair")).await;
     lib.run(lib.skip("three")).await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let read = |key: crate::CandidateKey| {
-        let tables = tables.clone();
-        async move { tables.load_import_candidate(&key).await.unwrap().expect("the list lists the key") }
+        let import_list = import_list.clone();
+        async move {
+            import_list.load_import_candidate(&key).await.unwrap().expect("the list lists the key")
+        }
     };
 
     let grouping = read(crate::CandidateKey::grouping("pair")).await;

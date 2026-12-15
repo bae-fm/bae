@@ -5,7 +5,7 @@
 use super::*;
 use crate::folder_scanner::ScanItem;
 use crate::service::tests::{setup_import_service, TestService};
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;

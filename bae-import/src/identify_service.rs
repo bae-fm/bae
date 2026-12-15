@@ -4,7 +4,7 @@
 
 use crate::candidate_runtime::RunSubject;
 use crate::extraction::{ExtractionWatch, SignalsSnapshot};
-use crate::{CandidateRuntime, CandidateWork, ImportEvent, ImportEventBus};
+use crate::{CandidateRuntime, CandidateWork, IdentifyRunId, ImportEvent, ImportEventBus};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::InternalFailure;
@@ -71,34 +71,6 @@ struct IdentifyServiceInner {
     driver_tasks: tokio_util::task::TaskTracker,
 }
 
-/// One identify run of one candidate. A candidate is identified once at a
-/// time, but a run that ends and the run that replaces it report on the
-/// same bus under the same key, so a consumer waiting on one of them tells
-/// the two apart by this id rather than by the candidate. Ids are handed out
-/// in order, so a later run's is the greater.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct IdentifyRunId(u64);
-
-impl IdentifyRunId {
-    /// The run's number, as the standings table stores it.
-    pub(crate) fn number(self) -> u64 {
-        self.0
-    }
-
-    /// The run a stored number names.
-    pub(crate) fn of_number(number: u64) -> Self {
-        Self(number)
-    }
-
-    /// A run id for an event a test forges onto the bus, or an extraction a
-    /// test starts without the run it normally feeds; nothing a service
-    /// allocates collides with it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn for_test(run: u64) -> Self {
-        Self(run)
-    }
-}
-
 impl IdentifyService {
     /// `candidates` is the runtime `event_tx` records into, which ends a
     /// removed or rebound candidate's run in the send that says so.
@@ -132,7 +104,9 @@ impl IdentifyService {
     /// it so a consumer can subscribe to the bus knowing which run it is
     /// waiting for before that run's first state is sent.
     pub fn new_run(&self) -> IdentifyRunId {
-        IdentifyRunId(self.inner.next_run.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+        IdentifyRunId::of_number(
+            self.inner.next_run.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        )
     }
 
     /// Start identifying `key` as `run`. Fire-and-forget; states come back as

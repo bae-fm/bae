@@ -207,11 +207,11 @@ async fn linked_release(
 /// One read of the first `rows` items of `kind`'s tab, and the statements it
 /// ran.
 async fn read_window(lib: &Library, kind: Kind, rows: u64) -> (crate::ImportWindow, usize) {
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let list = in_path_order(kind.tab());
     let window = bae_store::ListWindow::top(rows);
     let counter = lib.db.track_work_for_test().await.unwrap();
-    let read = tables.read_import_window(list.clone(), window).await.unwrap();
+    let read = import_list.read_import_window(list.clone(), window).await.unwrap();
     (read, counter.take().app_read_statements)
 }
 

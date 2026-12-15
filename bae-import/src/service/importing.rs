@@ -177,8 +177,8 @@ impl ImportService {
             .ok_or_else(|| crate::ImportError::Internal {
                 detail: format!("{candidate_key} has no stored import preparation"),
             })?;
-        let crate::preparations::StoredPreparation { preparation, album_pick, .. } =
-            crate::preparations::stored_of(read)?;
+        let crate::tables::preparations::StoredPreparation { preparation, album_pick, .. } =
+            crate::tables::preparations::stored_of(read)?;
         if !preparation.file_edits.is_at_revision(expected_edit_revision)
             || preparation.metadata_revision != expectation.candidate.metadata_revision
         {

@@ -126,7 +126,7 @@ async fn metadata_source_changes_keep_each_row_on_its_audio() {
             .collect::<Vec<_>>()
     };
     let before = rows(
-        &crate::preparations::stored_preparation(&handle.services.tables, &hash)
+        &crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
             .await
             .unwrap()
             .unwrap()
@@ -135,14 +135,14 @@ async fn metadata_source_changes_keep_each_row_on_its_audio() {
     );
 
     handle.select_candidate_file_tags(key.clone()).await.unwrap();
-    let reapplied = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let reapplied = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the reapplied source remains prepared");
     assert_eq!(rows(&reapplied.metadata.draft), before);
 
     handle.clear_candidate_metadata(key).await.unwrap();
-    let cleared = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let cleared = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the cleared source remains prepared");

@@ -5,7 +5,10 @@
 //! Its tables are `file_decision_rows.sql`, which every device's library holds.
 
 use super::*;
-use crate::folder_scanner::{CandidateFileEdits, SheetPlace, UserSheetBinding};
+use crate::folder_scanner::CandidateFileEdits;
+use crate::tables::sheet_decision_columns::{
+    binding_of_stored_file, binding_stored_file, place_columns, place_of_columns,
+};
 use crate::tables::FinishRead;
 use bae_store::WriteStatements as _;
 
@@ -64,7 +67,7 @@ pub(super) fn insert_file_edits(
     edits: &CandidateFileEdits,
 ) -> Result<(), DbError> {
     for (sheet_id, place) in edits.sheet_places.iter() {
-        let (kind, medium, side) = place.columns();
+        let (kind, medium, side) = place_columns(*place);
         sql.run(&InsertCandidateSheetPlaceParams {
             content_hash,
             sheet_id,
@@ -79,7 +82,7 @@ pub(super) fn insert_file_edits(
                 content_hash,
                 sheet_id,
                 file_reference: reference,
-                file_id: decision.stored_file(),
+                file_id: binding_stored_file(decision),
             })?;
         }
     }
@@ -155,7 +158,7 @@ impl FileEdits {
             ..CandidateFileEdits::default()
         };
         for stored in self.places {
-            let place = SheetPlace::from_columns(
+            let place = place_of_columns(
                 &format!("the import_candidate_sheet_place row of {}", stored.sheet_id),
                 &stored.place,
                 stored.medium,
@@ -167,7 +170,7 @@ impl FileEdits {
             edits.sheet_bindings.set_reference(
                 stored.sheet_id,
                 stored.file_reference,
-                UserSheetBinding::from_stored_file(stored.file_id),
+                binding_of_stored_file(stored.file_id),
             );
         }
         Ok(edits)

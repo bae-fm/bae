@@ -18,7 +18,7 @@ use super::standing_rows::change_identification_on;
 use super::verdict_rows::{outcome_of, store_outcome};
 use super::verdict_rows::{Outcome, Owner};
 use super::*;
-use crate::candidate_runtime::{IdentificationChange, IdentificationMove, StoredRuntime};
+use crate::candidate_standing::{IdentificationChange, IdentificationMove, StoredRuntime};
 use crate::CandidateFiles;
 use crate::IdentifyRunId;
 use bae_catalogs::source_release::SourceRelease;
@@ -134,7 +134,7 @@ pub fn runtime_snapshot_of(
     cards: VerdictCards,
 ) -> Result<Option<crate::CandidateRuntimeSnapshot>, DbError> {
     let (key, stored) = runtime_of(runtime, cards)?;
-    Ok(crate::candidate_runtime::compose(&key, &stored))
+    Ok(crate::candidate_standing::compose(&key, &stored))
 }
 
 pub(crate) fn runtime_of(
@@ -385,7 +385,7 @@ impl ImportTables {
         let key = key.clone();
         self.store.subscribe(RuntimeOfParams { key: key.clone() }).process(move |rows| {
             let stored = runtime_in(rows)?;
-            Ok(crate::candidate_runtime::compose(&key, &stored))
+            Ok(crate::candidate_standing::compose(&key, &stored))
         })
     }
 
@@ -486,4 +486,4 @@ impl ImportTables {
 
 #[cfg(test)]
 #[path = "run_rows_tests.rs"]
-mod tests;
+pub(crate) mod tests;

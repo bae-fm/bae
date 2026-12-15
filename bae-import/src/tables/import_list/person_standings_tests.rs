@@ -3,11 +3,11 @@
 //! the field counts them.
 
 use super::*;
-use crate::identification::tests::fixed_now;
 use crate::tables::import_state::tests::*;
 use crate::{Credited, PersonAssignment, RawTrackEdit, TrackPersonAssignments};
 use bae_records::{DbPerson, ExistingPerson};
 use bae_store::test_fixtures::empty_db;
+use bae_store::test_fixtures::fixed_now;
 
 fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbPerson {
     DbPerson {
@@ -23,7 +23,7 @@ fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>
 /// The pane's album artists of the candidate `stored_pane_candidate` stores,
 /// and its first track's own artists, each with its standing.
 async fn fields_of(db: &bae_store::Store) -> (Option<ArtistField>, Option<ArtistField>) {
-    let (_, draft) = ImportTables::new(db.clone())
+    let (_, draft) = crate::tables::import_list::ImportList::new(db.clone())
         .load_pane_reads(&crate::tables::import_state::tests::pane_candidate_key())
         .await
         .unwrap();

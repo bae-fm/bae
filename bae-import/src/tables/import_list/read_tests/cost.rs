@@ -24,7 +24,7 @@ async fn measure_view(
     filter_text: String,
     pending_filter: crate::PendingFilter,
 ) {
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     use crate::{ImportListOrder, ImportListView};
     for order in [ImportListOrder::PathAscending, ImportListOrder::NewestFirst] {
         let list = ImportListRequest::of(ImportListView {
@@ -35,7 +35,7 @@ async fn measure_view(
         });
         let order_name = format!("{order:?}{variant}");
         for (at, offset) in offsets(n) {
-            let key = tables
+            let key = import_list
                 .import_key_at(list.clone(), offset)
                 .await
                 .unwrap()
@@ -47,7 +47,7 @@ async fn measure_view(
             let mut rows = 0;
             for _ in 0..RUNS {
                 let started = Instant::now();
-                rows = tables
+                rows = import_list
                     .read_import_window(list.clone(), range.clone())
                     .await
                     .unwrap()
@@ -56,13 +56,14 @@ async fn measure_view(
                 scroll.push(started.elapsed());
 
                 let started = Instant::now();
-                let reached = tables.import_key_at(list.clone(), offset).await.unwrap().unwrap();
+                let reached =
+                    import_list.import_key_at(list.clone(), offset).await.unwrap().unwrap();
                 let jumped = ListWindow { from: Some(reached), limit: LIMIT };
-                tables.read_import_window(list.clone(), jumped).await.unwrap();
+                import_list.read_import_window(list.clone(), jumped).await.unwrap();
                 jump.push(started.elapsed());
 
                 let started = Instant::now();
-                tables
+                import_list
                     .subscribe_import_position(list.clone(), key.clone())
                     .next_inline()
                     .await
@@ -149,9 +150,9 @@ async fn import_list_search_window_cost() {
 
 /// How many rows a list holding `view` shows, headers included.
 pub(super) async fn rows_shown(db: &Store, view: crate::ImportListView) -> u64 {
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let list = crate::ImportListRequest::of(view);
-    tables.read_import_list_for_test(list, Vec::new()).await.unwrap().count.rows
+    import_list.read_import_list_for_test(list, Vec::new()).await.unwrap().count.rows
 }
 
 pub(super) fn found_view(
@@ -201,7 +202,7 @@ async fn measure_import_list_narrowed(db: &Store) {
 /// search keeps.
 async fn measure_import_list_typed(db: &Store) {
     use crate::{ImportListOrder::PathAscending, PendingFilter};
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     for (variant, text) in [("+text", "Album 1"), ("+every", "album")] {
         let list =
             crate::ImportListRequest::of(found_view(text, PendingFilter::All, PathAscending));
@@ -209,10 +210,10 @@ async fn measure_import_list_typed(db: &Store) {
         let mut kept = 0;
         for _ in 0..RUNS {
             let started = Instant::now();
-            let mut window = tables.subscribe_import_window(list.clone(), first(LIMIT));
+            let mut window = import_list.subscribe_import_window(list.clone(), first(LIMIT));
             window.next_inline().await.unwrap().result.unwrap();
             runs.push(started.elapsed());
-            kept = tables
+            kept = import_list
                 .subscribe_import_count(list.clone())
                 .next_inline()
                 .await
@@ -241,12 +242,12 @@ async fn measure_import_list_typed(db: &Store) {
 /// row and `offset` the place the read opened the view at.
 async fn measure_import_list_first_selected(db: &Store) {
     use crate::{ImportListOrder::PathAscending, ImportListOrder::PathDescending, PendingFilter};
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let list = crate::ImportListRequest::of(found_view("", PendingFilter::All, PathAscending));
     let total = rows_shown(db, found_view("", PendingFilter::All, PathAscending)).await;
     let candidates = async |offset: u64| -> Vec<crate::CandidateKey> {
-        let key = tables.import_key_at(list.clone(), offset).await.unwrap().unwrap();
-        tables
+        let key = import_list.import_key_at(list.clone(), offset).await.unwrap().unwrap();
+        import_list
             .read_import_window(list.clone(), from(&key, 10))
             .await
             .unwrap()
@@ -269,7 +270,7 @@ async fn measure_import_list_first_selected(db: &Store) {
         let started = Instant::now();
         // Found shown in place of Done narrows the list anew, so the change
         // reads where it opens.
-        let change = tables
+        let change = import_list
             .import_list_view_change(
                 crate::ImportListRequest::of(crate::ImportListView {
                     tab: crate::TriageTab::Done,

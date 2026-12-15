@@ -254,7 +254,7 @@ fn album_artists_of_rows(
 }
 
 #[cfg(any(test, feature = "test-utils"))]
-impl ImportTables {
+impl ImportList {
     /// The head of the pane's candidate, followed by a test that waits for a
     /// write to reach it.
     pub(crate) fn follow_pane_head(
@@ -330,8 +330,7 @@ impl ImportTables {
     }
 
     /// One candidate as the pane reads it, once: its head and draft, with the
-    /// verdict's resumed state and the file evidence of the listed candidate
-    /// and the lookup choices, which tests check.
+    /// verdict's resumed state and the file evidence of the listed candidate.
     pub(crate) async fn load_import_candidate(
         &self,
         key: &crate::CandidateKey,
@@ -339,13 +338,11 @@ impl ImportTables {
         let (head, draft) = self.load_pane_reads(key).await?;
         let Some(head) = head else { return Ok(None) };
         let (resumed_identify_state, file_evidence) = self.load_resumed_candidate(key).await?;
-        let lookup_choices = self.load_candidate_lookup_choices(key).await?;
         Ok(Some(crate::ImportCandidateDetail {
             head,
             draft,
             resumed_identify_state,
             file_evidence,
-            lookup_choices,
         }))
     }
 }

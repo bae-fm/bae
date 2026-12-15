@@ -43,7 +43,7 @@ pub(super) async fn change_folder_reading(
             ),
         });
     }
-    let decided = crate::tables::watched_path::folder_below(root, &key.relative_folder);
+    let decided = crate::watched_path::folder_below(root, &key.relative_folder);
     let Some(std::path::Component::Normal(folder)) =
         decided.strip_prefix(root).ok().and_then(|below| below.components().next())
     else {
@@ -408,7 +408,9 @@ async fn read_folder_again(
             .await
         {
             Ok(write) => break (commit, write, (prepared_at, locked_at)),
-            Err(crate::ImportError::ScanEntryMoved(crate::tables::ScanEntryMoved(key))) => {
+            Err(crate::ImportError::ScanEntryMoved(crate::folder_scan_status::ScanEntryMoved(
+                key,
+            ))) => {
                 debug!("{key} changed after it was read as unchanged; seeding it again");
                 drop(commit);
                 moved.insert(key);

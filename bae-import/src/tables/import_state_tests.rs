@@ -3,8 +3,8 @@
 
 use crate::folder_scanner::CategorizedFiles;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
 use crate::tables::NewImportCandidateVerdict;
+use crate::watched_path::host_root;
 use crate::{
     AudioFile, PersonAssignment, RawPressingEdit, RawReleaseEdit, RawTrackEdit,
     TrackPersonAssignments,

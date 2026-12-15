@@ -6,6 +6,7 @@
 use super::fragments::Groupings;
 use super::{decision_of, *};
 use crate::folder_scanner::{FolderReleaseDecisionAuthor, FolderReleaseDecisions};
+use crate::grouping::FolderReadingRefusal;
 use crate::tables::watched_folders::relative_below;
 use bae_store::WriteStatements;
 
@@ -90,35 +91,6 @@ coven::write!(
 "#
 );
 
-/// Why storing a folder's reading was refused. Nothing of it was written.
-#[derive(Debug, thiserror::Error)]
-pub enum FolderReadingRefusal {
-    /// The folder is watched under another watched folder than the one the
-    /// reading was taken under: the watched folders changed meanwhile.
-    #[error(
-        "{} is watched under {}, not {}",
-        coven::path_text(folder),
-        coven::path_text(watched),
-        coven::path_text(named)
-    )]
-    WatchedElsewhere { folder: PathBuf, watched: PathBuf, named: PathBuf },
-    /// The folder is read as another grouping than the reading names: the
-    /// store changed after the reading was taken.
-    #[error(
-        "{folder} is read as grouping {stored}, not {grouping}: the store changed after the \
-         reading was taken"
-    )]
-    GroupedElsewhere { folder: String, stored: CandidateKey, grouping: CandidateKey },
-    /// A reading handed to store under one watched folder names a folder
-    /// of another.
-    #[error(
-        "folder release decision belongs to {} instead of {}",
-        coven::path_text(decision_root),
-        coven::path_text(root)
-    )]
-    OtherRoot { decision_root: PathBuf, root: PathBuf },
-}
-
 /// Store the grouping `grouping` anchored at the folder `key` names; a
 /// heuristic reading never replaces the person's. A folder's grouping keeps
 /// its key while stored, since its release is addressed by it, so a reading
@@ -143,8 +115,7 @@ pub(crate) fn store_folder_reading(
     };
     let combined =
         matches!(decision, crate::folder_scanner::FolderReleaseDecision::CombineAsOneRelease);
-    let anchor =
-        crate::tables::watched_path::folder_below(&key.watched_folder_path, &key.relative_folder);
+    let anchor = crate::watched_path::folder_below(&key.watched_folder_path, &key.relative_folder);
     let covering = crate::tables::watched_folders::require_watched(sql, &anchor)?;
     if covering.as_os_str() != key.watched_folder_path.as_os_str() {
         return Err(FolderReadingRefusal::WatchedElsewhere {
@@ -183,7 +154,7 @@ pub(crate) fn folder_release_decisions(
             ));
         };
         let folder = crate::tables::path_column::decode(anchor)?;
-        crate::tables::watched_path::validate_stored_folder(&folder)
+        crate::watched_path::validate_stored_folder(&folder)
             .map_err(|_refused| DbError::unreadable("release_grouping.anchor_folder", &folder))?;
         let path = relative_below(watched_folder_path, &folder)?;
         let author = match stored.author.as_str() {
@@ -241,36 +212,13 @@ impl ImportTables {
             .await
     }
 
-    /// Store `reading` for the folder `key` names, by its own author: how a
-    /// library holds a reading before a scan reads under it.
-    #[cfg(test)]
-    pub(crate) async fn store_folder_reading(
-        &self,
-        key: &FolderReleaseDecisionKey,
-        reading: &crate::folder_scanner::FolderReading,
-    ) -> Result<(), crate::ImportError> {
-        let key = key.clone();
-        let reading = reading.clone();
-        self.store
-            .write(move |sql| {
-                store_folder_reading(
-                    &sql,
-                    &key,
-                    reading.decision,
-                    reading.author,
-                    &reading.grouping,
-                )
-            })
-            .await
-    }
-
     /// The grouping the folder `folder` is read as, by the groupings' anchor
     /// index; `None` when no reading of it is stored.
     pub async fn folder_reading_grouping(
         &self,
         folder: &FolderReleaseDecisionKey,
     ) -> Result<Option<CandidateKey>, DbError> {
-        let anchor = coven::path_bytes(&crate::tables::watched_path::folder_below(
+        let anchor = coven::path_bytes(&crate::watched_path::folder_below(
             &folder.watched_folder_path,
             &folder.relative_folder,
         ));
@@ -292,11 +240,9 @@ impl ImportTables {
         key: &FolderReleaseDecisionKey,
         decision: crate::folder_scanner::FolderReleaseDecision,
     ) -> Result<bool, DbError> {
-        let folder = crate::tables::watched_path::folder_below(
-            &key.watched_folder_path,
-            &key.relative_folder,
-        );
-        let (below_first, below_past) = crate::tables::watched_path::paths_below(&folder);
+        let folder =
+            crate::watched_path::folder_below(&key.watched_folder_path, &key.relative_folder);
+        let (below_first, below_past) = crate::watched_path::paths_below(&folder);
         let folder = coven::path_bytes(&folder);
         let root = coven::path_bytes(&key.watched_folder_path);
         self.store
@@ -322,7 +268,7 @@ impl ImportTables {
         watched_folder_path: &Path,
         folder: &Path,
     ) -> Result<std::collections::BTreeSet<CandidateKey>, DbError> {
-        let (below_first, below_past) = crate::tables::watched_path::paths_below(folder);
+        let (below_first, below_past) = crate::watched_path::paths_below(folder);
         let (root, folder) = (coven::path_bytes(watched_folder_path), coven::path_bytes(folder));
         self.store
             .read(move |sql| {

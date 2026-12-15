@@ -2,7 +2,7 @@
 
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::empty_db;
 
 /// A candidate discovery stored with a blank draft: nobody wrote it.

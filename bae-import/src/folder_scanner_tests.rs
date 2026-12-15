@@ -24,30 +24,14 @@ pub(super) fn scan_projected_items_with_decisions(
         .block_on(stored_scan(root, decisions))
 }
 
-/// What the scan tables hold after one scan of `root` under `decisions`: the
-/// readings stored first, as a library holds them before its scan, then each
-/// item the walk reports written in turn as a scan writes it, and the scan
-/// finished.
+/// What a scan of `root` under `decisions` reports once the walk is done: each
+/// item the walk reports taking the place of the items it supersedes, as the
+/// scan's store keeps them. A settled item replaces every item whose files it
+/// reads; a tentative one stands down for a settled item that reads its files
+/// and replaces nothing. The items are in the order the import tab shows them
+/// in: valid releases first in natural path order, then the folders that
+/// failed validation.
 pub(super) async fn stored_scan(root: PathBuf, decisions: FolderReleaseDecisions) -> Vec<ScanItem> {
-    let store = TestFolder::new();
-    let db =
-        bae_store::Store::new_test(crate::TEST_SCHEMA, store.path(), Arc::new(coven::SystemClock))
-            .await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    tables.add_watched_import_folder(&root).await.unwrap();
-    for (folder, reading) in decisions.iter() {
-        tables
-            .store_folder_reading(
-                &FolderReleaseDecisionKey {
-                    watched_folder_path: root.clone(),
-                    relative_folder: folder.clone(),
-                },
-                reading,
-            )
-            .await
-            .unwrap();
-    }
-    let decisions = crate::tables::tests::known_of_root(&tables, &root).await.1;
     let mut walked = Vec::new();
     scan_for_candidates_with_decisions(
         root.clone(),
@@ -57,39 +41,31 @@ pub(super) async fn stored_scan(root: PathBuf, decisions: FolderReleaseDecisions
         |item| walked.push(item),
     )
     .unwrap();
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
+    let mut held: Vec<ScanItem> = Vec::new();
     for item in walked {
+        let WalkItem::Entry(FolderEntry::Release(item)) = item else { continue };
+        let reads = item.coverage();
+        let overlapping = |other: &ScanItem| {
+            coverages_overlap(&reads, &other.coverage()) && other.key() != item.key()
+        };
         match item {
-            WalkItem::Reading { key, decision, grouping } => tables
-                .record_scanned_folder_release_decision(&key, decision, &grouping)
-                .await
-                .unwrap(),
-            WalkItem::Entry(FolderEntry::Release(item)) => {
-                tables
-                    .save_folder_scan_item(&root, generation, &item)
-                    .await
-                    .unwrap()
-                    .expect("the scan generation is current");
+            ScanItem::Discovered(_) => {
+                if held
+                    .iter()
+                    .any(|other| overlapping(other) && !matches!(other, ScanItem::Discovered(_)))
+                {
+                    continue;
+                }
             }
-            WalkItem::Entry(FolderEntry::Sidecar(sidecar)) => {
-                tables
-                    .save_folder_sidecar(&root, generation, &sidecar)
-                    .await
-                    .unwrap()
-                    .expect("the scan generation is current");
-            }
+            ScanItem::Valid(_) | ScanItem::Invalid(_) => held.retain(|other| !overlapping(other)),
+        }
+        match held.iter_mut().find(|other| other.key() == item.key()) {
+            Some(stored) => *stored = item,
+            None => held.push(item),
         }
     }
-    tables
-        .finish_folder_scan(&root, generation, None)
-        .await
-        .unwrap()
-        .expect("the scan generation is current");
-    // The order the import tab shows them in: valid releases first in natural
-    // path order, then the folders that failed validation.
-    let mut valid = Vec::new();
-    let mut invalid = Vec::new();
-    for item in tables.load_folder_scan_items(&root).await.unwrap() {
+    let (mut valid, mut invalid) = (Vec::new(), Vec::new());
+    for item in held {
         match item {
             ScanItem::Invalid(_) => invalid.push(item),
             ScanItem::Discovered(_) | ScanItem::Valid(_) => valid.push(item),
@@ -99,6 +75,17 @@ pub(super) async fn stored_scan(root: PathBuf, decisions: FolderReleaseDecisions
     valid.sort_by(|left, right| bae_util::natural_order::compare(&shown(left), &shown(right)));
     invalid.sort_by(|left, right| bae_util::natural_order::compare(&shown(left), &shown(right)));
     valid.into_iter().chain(invalid).collect()
+}
+
+/// Whether two stored entries read some file in common: one reads the other's
+/// folder, or the folders above or below it when it reads the whole subtree.
+fn coverages_overlap(
+    left: &crate::folder_scanner::Coverage,
+    right: &crate::folder_scanner::Coverage,
+) -> bool {
+    left.folder == right.folder
+        || (left.whole_subtree && right.folder.starts_with(&left.folder))
+        || (right.whole_subtree && left.folder.starts_with(&right.folder))
 }
 
 /// How each folder named reads, under a grouping key of its own.

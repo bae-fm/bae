@@ -22,7 +22,7 @@ impl ImportServiceHandle {
         crate::ImportWindow,
         bae_store::DbError,
     > {
-        self.until_closed(self.services.tables.subscribe_import_window(request, initial))
+        self.until_closed(self.services.list.subscribe_import_window(request, initial))
     }
 
     /// How many items the list `request` shows holds and how many its
@@ -31,7 +31,7 @@ impl ImportServiceHandle {
         &self,
         request: crate::ImportListRequest,
     ) -> coven::LiveQuery<crate::ImportListCount, bae_store::DbError> {
-        self.services.tables.subscribe_import_count(request)
+        self.services.list.subscribe_import_count(request)
     }
 
     /// How many items of the list `request` shows sit before the one at a
@@ -46,7 +46,7 @@ impl ImportServiceHandle {
         u64,
         bae_store::DbError,
     > {
-        self.until_closed(self.services.tables.subscribe_import_position(request, initial))
+        self.until_closed(self.services.list.subscribe_import_position(request, initial))
     }
 
     /// Every entry of Found's filter with how many of Found's rows it holds,
@@ -54,7 +54,7 @@ impl ImportServiceHandle {
     pub fn subscribe_filter_entries(
         &self,
     ) -> bae_store::live_query::LiveValues<Vec<crate::PendingFilterEntry>> {
-        self.values_until_closed(self.services.tables.subscribe_import_filter_entries())
+        self.values_until_closed(self.services.list.subscribe_import_filter_entries())
     }
 
     /// What the rows at the caller's keys hold and the actions the person
@@ -67,7 +67,7 @@ impl ImportServiceHandle {
         crate::selection::SelectionSummary,
         bae_store::DbError,
     > {
-        self.until_closed(self.services.tables.subscribe_import_selection())
+        self.until_closed(self.services.list.subscribe_import_selection())
     }
 
     /// `query` as a subscription a surface pulls the values of, which the
@@ -109,7 +109,7 @@ impl ImportServiceHandle {
         request: crate::ImportListRequest,
         position: u64,
     ) -> Result<Option<bae_store::list_windows::OrderKey>, bae_store::DbError> {
-        self.services.tables.import_key_at(request, position).await
+        self.services.list.import_key_at(request, position).await
     }
 
     /// The keys of every release the list `request` shows, whether or not a
@@ -118,7 +118,7 @@ impl ImportServiceHandle {
         &self,
         request: crate::ImportListRequest,
     ) -> Result<Vec<crate::CandidateKey>, crate::ImportError> {
-        Ok(self.services.tables.import_list_keys(request).await?)
+        Ok(self.services.list.import_list_keys(request).await?)
     }
 
     /// The releases the list `request` shows from the release `from` to the
@@ -130,7 +130,7 @@ impl ImportServiceHandle {
         from: crate::CandidateKey,
         to: crate::CandidateKey,
     ) -> Result<Vec<crate::CandidateKey>, crate::ImportError> {
-        Ok(self.services.tables.import_list_keys_between(request, from, to).await?)
+        Ok(self.services.list.import_list_keys_between(request, from, to).await?)
     }
 
     /// The rows at `selected` the list `request` shows, in its order: what a
@@ -142,7 +142,7 @@ impl ImportServiceHandle {
         selected: Vec<crate::CandidateKey>,
         acting: Option<crate::CandidateAction>,
     ) -> Result<crate::selection::SelectedRows, crate::ImportError> {
-        Ok(self.services.tables.load_import_list_selected(request, selected, acting).await?)
+        Ok(self.services.list.load_import_list_selected(request, selected, acting).await?)
     }
 
     /// What showing the list `after` in place of the list `before` comes
@@ -158,7 +158,7 @@ impl ImportServiceHandle {
         after: crate::ImportListRequest,
         selected: Vec<crate::CandidateKey>,
     ) -> Result<crate::ImportListViewChange, crate::ImportError> {
-        Ok(self.services.tables.import_list_view_change(before, after, selected).await?)
+        Ok(self.services.list.import_list_view_change(before, after, selected).await?)
     }
 
     /// What revealing the candidate at `candidate_key` from the list
@@ -170,7 +170,7 @@ impl ImportServiceHandle {
         request: crate::ImportListRequest,
         candidate_key: &crate::CandidateKey,
     ) -> Result<Option<crate::ImportListReveal>, crate::ImportError> {
-        Ok(self.services.tables.reveal_import_candidate(request, candidate_key).await?)
+        Ok(self.services.list.reveal_import_candidate(request, candidate_key).await?)
     }
 
     /// Where the candidate at `candidate_key` sits in what the list `request`
@@ -180,7 +180,7 @@ impl ImportServiceHandle {
         request: crate::ImportListRequest,
         candidate_key: &crate::CandidateKey,
     ) -> Result<Option<u64>, crate::ImportError> {
-        Ok(self.services.tables.import_candidate_position(request, candidate_key).await?)
+        Ok(self.services.list.import_candidate_position(request, candidate_key).await?)
     }
 
     /// The first candidate in the order `order`, every tab's rows unfiltered,
@@ -189,7 +189,7 @@ impl ImportServiceHandle {
         &self,
         order: crate::ImportListOrder,
     ) -> Result<Option<crate::CandidateKey>, crate::ImportError> {
-        Ok(self.services.tables.first_identifying_import_candidate(order).await?)
+        Ok(self.services.list.first_identifying_import_candidate(order).await?)
     }
 
     /// Every item of the list `request` shows, once, for a caller with no
@@ -200,7 +200,7 @@ impl ImportServiceHandle {
         request: crate::ImportListRequest,
     ) -> Result<Vec<crate::ImportListItem>, crate::ImportError> {
         let window = bae_store::ListWindow::top(u64::MAX);
-        let read = self.services.tables.read_import_window(request, window).await?;
+        let read = self.services.list.read_import_window(request, window).await?;
         Ok(read.rows.into_iter().map(|(item, _key)| item).collect())
     }
 
@@ -213,7 +213,7 @@ impl ImportServiceHandle {
         &self,
     ) -> bae_store::live_query::LiveValues<crate::TriageTabCounts> {
         bae_store::live_query::LiveValues::new(
-            self.services.tables.subscribe_tab_counts(),
+            self.services.list.subscribe_tab_counts(),
             self.services.closing.child_token(),
             self.bugs(),
             self.services.store.undelivered_changes(),
@@ -227,7 +227,7 @@ impl ImportServiceHandle {
         &self,
         key: &crate::CandidateKey,
     ) -> Result<Option<crate::ImportCandidateDetail>, crate::ImportError> {
-        self.services.tables.load_import_candidate(key).await
+        self.services.list.load_import_candidate(key).await
     }
 
     /// The head of the pane's candidate, followed by a test that waits for a
@@ -241,7 +241,7 @@ impl ImportServiceHandle {
         Option<crate::ImportCandidateHead>,
         crate::ImportError,
     > {
-        self.services.tables.follow_pane_head(initial)
+        self.services.list.follow_pane_head(initial)
     }
 
     /// The summary of the draft of the pane's candidate, followed by a test
@@ -255,7 +255,7 @@ impl ImportServiceHandle {
         Option<crate::CandidateDraftSummary>,
         crate::ImportError,
     > {
-        self.services.tables.follow_pane_summary(initial)
+        self.services.list.follow_pane_summary(initial)
     }
 
     /// The album artists of the draft of the pane's candidate, followed by a
@@ -269,7 +269,7 @@ impl ImportServiceHandle {
         Option<crate::ArtistField>,
         crate::ImportError,
     > {
-        self.services.tables.follow_pane_album_artists(initial)
+        self.services.list.follow_pane_album_artists(initial)
     }
 
     /// The first tab counts `accept` admits, waiting through the query's
@@ -297,7 +297,7 @@ impl ImportServiceHandle {
         request: crate::ImportListRequest,
         selected: Vec<crate::CandidateKey>,
     ) -> Result<crate::list::ImportListRead, bae_store::DbError> {
-        self.services.tables.read_import_list_for_test(request, selected).await
+        self.services.list.read_import_list_for_test(request, selected).await
     }
 
     /// The list `request` shows followed through one window over every item,

@@ -3,7 +3,7 @@
 //! ends the candidate's identification.
 
 use super::*;
-use crate::preparations::StoredPreparation;
+use crate::tables::preparations::StoredPreparation;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_store::live_query::LiveValues;
 

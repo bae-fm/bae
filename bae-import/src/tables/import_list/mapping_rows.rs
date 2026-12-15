@@ -419,7 +419,7 @@ pub fn left_out_of(
     }))
 }
 
-impl crate::tables::ImportTables {
+impl ImportList {
     /// The mapping table the pane of the candidate at `key` shows, read once:
     /// the track table, the files no track plays, and the images.
     pub(crate) async fn load_mapping_table(
@@ -465,7 +465,7 @@ pub(super) fn mapping_table_of(
 }
 
 #[cfg(test)]
-impl crate::tables::ImportTables {
+impl ImportList {
     /// The audio the pane of the candidate at `key` says an import leaves out.
     pub(crate) async fn load_left_out_audio_for_test(
         &self,
@@ -477,3 +477,7 @@ impl crate::tables::ImportTables {
         left_out_of(rows.into_iter().map(|row| row.unread).collect())
     }
 }
+
+#[cfg(test)]
+#[path = "mapping_rows_tests.rs"]
+mod tests;

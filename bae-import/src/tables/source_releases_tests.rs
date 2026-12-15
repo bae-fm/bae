@@ -3,10 +3,10 @@
 //! stored only while a row names it: stored in the write that writes the first
 //! such row, and deleted in the write that drops the last.
 
-use crate::tables::import_list::tests::*;
 use crate::tables::import_state::tests::*;
+use crate::tables::test_library::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use crate::IdentifyRunId;
 use crate::MetadataProvenance;
 use bae_catalogs::catalog::Catalog;
@@ -710,9 +710,9 @@ async fn the_last_row_naming_a_release_takes_it_with_it(
     release: LookupRef,
 ) {
     let lib = Library::new().await;
-    lib.run(lib.scan("a") + naming(&lib)).await;
+    lib.write(lib.scan("a") + naming(&lib)).await;
     assert_eq!(stored(&lib.db, &release).await, (true, 1), "named, so kept");
-    lib.run(dropping(&lib)).await;
+    lib.write(dropping(&lib)).await;
     assert_eq!(stored(&lib.db, &release).await, (false, 0), "no row names it, so it goes");
 }
 
@@ -818,16 +818,16 @@ async fn every_row_of_a_candidate_whose_state_goes_takes_its_release_with_it() {
 async fn a_release_two_candidates_name_stays_until_both_drop_it() {
     let lib = Library::new().await;
     let rel_1 = musicbrainz("rel-1");
-    lib.run(
+    lib.write(
         lib.scan("a")
             + lib.scan("b")
             + lib.pressing("a", Some("rel-1"), &[])
             + lib.match_naming("b", "rel-1"),
     )
     .await;
-    lib.run(lib.pressing("a", None, &[])).await;
+    lib.write(lib.pressing("a", None, &[])).await;
     assert_eq!(stored(&lib.db, &rel_1).await, (true, 1), "b's match still names it");
-    lib.run(lib.file_decision("b")).await;
+    lib.write(lib.file_decision("b")).await;
     assert_eq!(stored(&lib.db, &rel_1).await, (false, 0), "nothing names it");
 }
 

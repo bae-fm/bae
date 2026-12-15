@@ -105,7 +105,7 @@ impl DecisionFixture {
             write_disc(&test.temp, &root.join("Artist").join("Album").join(disc), tracks);
         }
         write_disc(&test.temp, &root.join("Other").join("Record"), 1);
-        let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+        let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
         test.tables().add_watched_import_folder(&root).await.unwrap();
         let listing = Arc::new(RecordingListing::default());
         let (scan, _) =
@@ -144,13 +144,12 @@ impl DecisionFixture {
         decision: crate::FolderReleaseDecision,
         settled: &[&str],
     ) -> Vec<Vec<String>> {
-        let tables = self.test.tables().clone();
         let list = crate::ImportListRequest::of(crate::ImportListView {
             order: crate::ImportListOrder::PathAscending,
             ..crate::ImportListView::default()
         });
         let whole = bae_store::ListWindow::top(u64::MAX);
-        let mut live = tables.subscribe_import_window(list, whole);
+        let mut live = self.test.import_list().subscribe_import_window(list, whole);
         let (seen_tx, mut seen_rx) = tokio::sync::mpsc::unbounded_channel();
         let watcher = bae_util::test_spawn::task(async move {
             loop {

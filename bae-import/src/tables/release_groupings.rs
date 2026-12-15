@@ -18,7 +18,7 @@ use crate::folder_scanner::{
     AudioDamage, CandidateFile, FolderCandidate, FolderReleaseDecision, FolderReleaseDecisionKey,
     InvalidCandidate, ProposedRole, ScanItem, SidecarFiles, SkippedFile,
 };
-use crate::grouping::{CombineRefusal, GroupingBlock};
+use crate::grouping::{CombineRefusal, GroupingBlock, SeparationRefusal};
 use crate::CandidateKey;
 use bae_store::WriteStatements;
 pub(crate) use folder_readings::folder_release_decisions;
@@ -35,7 +35,6 @@ pub(crate) use entry::{
     CandidateEntry, ScannedEntry,
 };
 pub(crate) use facts::GroupingFacts;
-pub use folder_readings::FolderReadingRefusal;
 
 coven::write!(
     DeleteGrouping(key: &'p crate::CandidateKey),
@@ -106,16 +105,6 @@ coven::write!(
     DeletePickedGrouping(key: &'p crate::CandidateKey),
     r#"DELETE FROM release_grouping WHERE key = :key AND anchor_folder IS NULL"#
 );
-
-/// Why reading a release of folders picked together apart again was
-/// refused. Nothing of it was written.
-#[derive(Debug, thiserror::Error)]
-pub enum SeparationRefusal {
-    /// The key names no grouping of picked folders: it was read apart
-    /// already.
-    #[error("{0} is not a release read from folders picked together")]
-    NotPicked(CandidateKey),
-}
 
 /// What rebuilding groupings changed.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -670,7 +659,7 @@ fn set_grouping_skipped_on(
         super::import_state::change_identification_on(
             sql,
             key,
-            &crate::candidate_runtime::IdentificationChange::Ended,
+            &crate::candidate_standing::IdentificationChange::Ended,
         )?;
     }
     Ok(changed)
@@ -855,7 +844,7 @@ impl ImportTables {
                     super::import_state::change_identification_on(
                         sql,
                         &member.key(),
-                        &crate::candidate_runtime::IdentificationChange::Ended,
+                        &crate::candidate_standing::IdentificationChange::Ended,
                     )?;
                 }
                 let mut changes = rebuild_grouping(sql, &key)?;

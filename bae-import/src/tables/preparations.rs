@@ -11,12 +11,9 @@
 mod pane_edits;
 mod preparation;
 
-use crate::tables::CandidateStateRefusal;
-pub use pane_edits::TrackEditRefusal;
+use crate::candidate_standing::{CandidateStateRefusal, MetadataAuthor};
 pub(crate) use preparation::{stored_of, stored_preparation, StoredPreparation};
-pub use preparation::{
-    CandidateAsRead, CandidatePreparation, MetadataAuthor, ProvenanceContradiction,
-};
+pub use preparation::{CandidateAsRead, CandidatePreparation};
 
 use crate::folder_scanner::CandidateFileEdits;
 use crate::tables::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved};
@@ -54,7 +51,7 @@ impl ImportTables {
         verdict: &NewImportCandidateVerdict,
         candidate_key: &crate::CandidateKey,
         run: crate::IdentifyRunId,
-    ) -> Result<Option<crate::candidate_runtime::IdentificationMove>, ImportError> {
+    ) -> Result<Option<crate::candidate_standing::IdentificationMove>, ImportError> {
         let Some((prep, expected, extras)) = self.verdict_save(verdict).await? else {
             return Ok(None);
         };
@@ -206,7 +203,7 @@ impl ImportTables {
             .load_stored(content_hash)
             .await?
             .ok_or_else(|| CandidateStateRefusal::NoState(content_hash.to_string()))?;
-        let draft = super::pane::edit_over_audio(draft.clone(), &prep.metadata.draft)?;
+        let draft = crate::pane::edit_over_audio(draft.clone(), &prep.metadata.draft)?;
         let metadata =
             crate::CandidateMetadataDraft { draft, provenance: provenance.cloned(), cover: None };
         self.apply_metadata(prep, None, candidate_key, metadata, None, releases.to_vec()).await

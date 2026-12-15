@@ -76,18 +76,19 @@ async fn count_until(
 #[tokio::test]
 async fn import_list_moves_a_row_to_done_when_this_device_imports_its_files() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let candidate = scan_finished(&db, root, "release").await;
 
     let list = in_path_order(crate::TriageTab::Pending);
-    let mut window = tables.subscribe_import_window(list.clone(), first(50));
-    let mut count = tables.subscribe_import_count(list.clone());
+    let mut window = import_list.subscribe_import_window(list.clone(), first(50));
+    let mut count = import_list.subscribe_import_count(list.clone());
     let initial = window.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(candidate_names(&unkeyed(&initial.rows)), ["release"]);
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap().rows, 1);
-    let initial_counts = tables.load_tab_counts().await.unwrap();
+    let initial_counts = import_list.load_tab_counts().await.unwrap();
     assert_eq!((initial_counts.pending, initial_counts.done), (1, 0));
 
     imported_release(&db, &candidate).await;
@@ -95,7 +96,7 @@ async fn import_list_moves_a_row_to_done_when_this_device_imports_its_files() {
     let imported = next_until(&mut window, "an empty Pending", |read| read.rows.is_empty()).await;
     assert!(imported.rows.is_empty(), "Pending no longer holds the row");
     assert_eq!(count_until(&mut count, "no rows", |count| count.rows == 0).await.rows, 0);
-    assert_eq!(tables.load_tab_counts().await.unwrap().done, 1);
+    assert_eq!(import_list.load_tab_counts().await.unwrap().done, 1);
 }
 
 /// A release in the library that this device did not import — one another
@@ -105,15 +106,16 @@ async fn import_list_moves_a_row_to_done_when_this_device_imports_its_files() {
 async fn a_release_this_device_did_not_import_leaves_the_folder_in_found() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let candidate = scan_finished(&db, root, "release").await;
     assert!(records.find_release_by_id(RELEASE_ID).await.unwrap().is_some());
 
-    let counts = tables.load_tab_counts().await.unwrap();
+    let counts = import_list.load_tab_counts().await.unwrap();
     assert_eq!((counts.pending, counts.done), (1, 0));
-    let detail = tables.load_import_candidate(&candidate.key()).await.unwrap().unwrap();
+    let detail = import_list.load_import_candidate(&candidate.key()).await.unwrap().unwrap();
     assert!(detail.draft().is_some(), "the folder holds a draft, as one nobody imported does");
 }
 
@@ -122,8 +124,9 @@ async fn a_release_this_device_did_not_import_leaves_the_folder_in_found() {
 #[tokio::test]
 async fn a_moved_folder_stays_done() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let imported = scan_finished(&db, root, "release").await;
     imported_release(&db, &imported).await;
@@ -131,9 +134,9 @@ async fn a_moved_folder_stays_done() {
     let moved = scan_finished(&db, root, "renamed").await;
     assert_eq!(moved.files.content_hash(), imported.files.content_hash());
     let list = in_path_order(crate::TriageTab::Done);
-    let read = tables.read_import_window(list.clone(), first(50)).await.unwrap();
+    let read = import_list.read_import_window(list.clone(), first(50)).await.unwrap();
     assert_eq!(candidate_names(&unkeyed(&read.rows)), vec!["renamed".to_string()]);
-    assert_eq!(tables.load_tab_counts().await.unwrap().pending, 0);
+    assert_eq!(import_list.load_tab_counts().await.unwrap().pending, 0);
 }
 
 /// Deleting the release takes this device's record of the import with it, so
@@ -141,14 +144,15 @@ async fn a_moved_folder_stays_done() {
 #[tokio::test]
 async fn deleting_the_release_puts_its_folder_back_in_found() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let candidate = scan_finished(&db, root, "release").await;
     let release = imported_release(&db, &candidate).await;
 
     let list = in_path_order(crate::TriageTab::Done);
-    let mut count = tables.subscribe_import_count(list.clone());
+    let mut count = import_list.subscribe_import_count(list.clone());
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap().rows, 1);
 
     bae_records::test_fixtures::delete_release(
@@ -157,7 +161,7 @@ async fn deleting_the_release_puts_its_folder_back_in_found() {
     )
     .await;
     count_until(&mut count, "no rows in Done", |count| count.rows == 0).await;
-    assert_eq!(tables.load_tab_counts().await.unwrap().pending, 1);
+    assert_eq!(import_list.load_tab_counts().await.unwrap().pending, 1);
 }
 
 /// Folders scanned into a list of `names`, in path order, and the list.
@@ -193,11 +197,11 @@ async fn settled<T: Clone + PartialEq + Send + 'static, Request>(
 #[tokio::test]
 async fn a_scan_item_reruns_the_windows_and_the_count() {
     let (lib, list) = scanned_list(&["A", "B", "C", "D", "E", "F"]).await;
-    let tables = lib.tables();
-    let middle = tables.import_key_at(list.clone(), 3).await.unwrap().unwrap();
-    let mut above = tables.subscribe_import_window(list.clone(), first(3));
-    let mut below = tables.subscribe_import_window(list.clone(), from(&middle, 50));
-    let mut count = tables.subscribe_import_count(list.clone());
+    let import_list = lib.import_list();
+    let middle = import_list.import_key_at(list.clone(), 3).await.unwrap().unwrap();
+    let mut above = import_list.subscribe_import_window(list.clone(), first(3));
+    let mut below = import_list.subscribe_import_window(list.clone(), from(&middle, 50));
+    let mut count = import_list.subscribe_import_count(list.clone());
     settled(&mut above).await;
     settled(&mut below).await;
     count.next_inline().await.expect("the query stays open").unwrap();
@@ -235,11 +239,12 @@ async fn searching_list(names: &[&str]) -> (Library, ImportListRequest) {
 async fn a_search_window_delivers_without_its_count() {
     let (lib, list) =
         searching_list(&["A wanted", "B other", "C wanted", "D other", "E wanted"]).await;
-    let tables = lib.tables();
-    let mut window = tables.subscribe_import_window(list.clone(), first(50));
+    let import_list = lib.import_list();
+    let mut window = import_list.subscribe_import_window(list.clone(), first(50));
     let delivered = window.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(candidate_names(&unkeyed(&delivered.rows)), ["A wanted", "C wanted", "E wanted"]);
-    let count = tables.subscribe_import_count(list.clone()).next_inline().await.unwrap().unwrap();
+    let count =
+        import_list.subscribe_import_count(list.clone()).next_inline().await.unwrap().unwrap();
     assert_eq!(count.rows, 3);
 }
 
@@ -251,11 +256,11 @@ async fn a_scan_item_reruns_the_search_window_holding_it_and_the_count() {
     let (lib, list) =
         searching_list(&["A wanted", "B wanted", "C wanted", "D wanted", "E wanted", "F wanted"])
             .await;
-    let tables = lib.tables();
-    let middle = tables.import_key_at(list.clone(), 3).await.unwrap().unwrap();
-    let mut above = tables.subscribe_import_window(list.clone(), first(3));
-    let mut below = tables.subscribe_import_window(list.clone(), from(&middle, 50));
-    let mut count = tables.subscribe_import_count(list.clone());
+    let import_list = lib.import_list();
+    let middle = import_list.import_key_at(list.clone(), 3).await.unwrap().unwrap();
+    let mut above = import_list.subscribe_import_window(list.clone(), first(3));
+    let mut below = import_list.subscribe_import_window(list.clone(), from(&middle, 50));
+    let mut count = import_list.subscribe_import_count(list.clone());
     settled(&mut above).await;
     settled(&mut below).await;
     count.next_inline().await.expect("the query stays open").unwrap();
@@ -274,8 +279,9 @@ async fn a_scan_item_reruns_the_search_window_holding_it_and_the_count() {
 #[tokio::test]
 async fn import_list_withholds_a_commit_that_changes_nothing_it_reads() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     for name in ["first", "second"] {
@@ -284,8 +290,8 @@ async fn import_list_withholds_a_commit_that_changes_nothing_it_reads() {
     tables.finish_folder_scan(root, generation, None).await.unwrap();
 
     let list = in_path_order(crate::TriageTab::Pending);
-    let mut window = tables.subscribe_import_window(list.clone(), first(50));
-    let mut count = tables.subscribe_import_count(list.clone());
+    let mut window = import_list.subscribe_import_window(list.clone(), first(50));
+    let mut count = import_list.subscribe_import_count(list.clone());
     settled(&mut window).await;
     count.next_inline().await.expect("the query stays open").unwrap();
 
@@ -304,14 +310,15 @@ async fn import_list_withholds_a_commit_that_changes_nothing_it_reads() {
 #[tokio::test]
 async fn import_list_wakes_on_a_scan_item() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     tables.save_folder_scan_item(root, generation, &scan_candidate(root, "first")).await.unwrap();
 
     let list = in_path_order(crate::TriageTab::Pending);
-    let mut window = tables.subscribe_import_window(list.clone(), first(50));
+    let mut window = import_list.subscribe_import_window(list.clone(), first(50));
     let initial = window.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(candidate_names(&unkeyed(&initial.rows)), vec!["first".to_string()]);
 
@@ -331,8 +338,9 @@ async fn import_list_wakes_on_a_scan_item() {
 #[tokio::test]
 async fn import_list_sleeps_through_a_rescan_that_reconfirms_its_candidates() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     for name in ["first", "second"] {
@@ -349,8 +357,8 @@ async fn import_list_sleeps_through_a_rescan_that_reconfirms_its_candidates() {
         .unwrap();
 
     let list = in_path_order(crate::TriageTab::Pending);
-    let mut window = tables.subscribe_import_window(list.clone(), first(50));
-    let mut count = tables.subscribe_import_count(list.clone());
+    let mut window = import_list.subscribe_import_window(list.clone(), first(50));
+    let mut count = import_list.subscribe_import_count(list.clone());
     let mut scans = tables.subscribe_scanning_folders();
     settled(&mut window).await;
     count.next_inline().await.expect("the query stays open").unwrap();
@@ -374,7 +382,7 @@ async fn import_list_sleeps_through_a_rescan_that_reconfirms_its_candidates() {
 /// the key of the last one's last row, `page` items past it, to a window
 /// that holds fewer rows than its limit.
 async fn chain(
-    tables: &crate::tables::ImportTables,
+    import_list: &ImportList,
     list: &ImportListRequest,
     page: u64,
 ) -> Vec<crate::list::ImportListItem> {
@@ -384,7 +392,7 @@ async fn chain(
         // A window after the first starts at the row the last one ended at.
         let repeated = usize::from(window.from.is_some());
         let limit = window.limit;
-        let rows = tables.read_import_window(list.clone(), window).await.unwrap().rows;
+        let rows = import_list.read_import_window(list.clone(), window).await.unwrap().rows;
         let last = rows.last().map(|(_, key)| key.clone());
         let full = rows.len() as u64 == limit;
         items.extend(rows.into_iter().skip(repeated).map(|(item, _key)| item));
@@ -397,10 +405,10 @@ async fn chain(
 
 /// The whole list as one window reads it.
 async fn whole(
-    tables: &crate::tables::ImportTables,
+    import_list: &ImportList,
     list: &ImportListRequest,
 ) -> Vec<crate::list::ImportListItem> {
-    let rows = tables.read_import_window(list.clone(), first(u64::MAX)).await.unwrap().rows;
+    let rows = import_list.read_import_window(list.clone(), first(u64::MAX)).await.unwrap().rows;
     rows.into_iter().map(|(item, _key)| item).collect()
 }
 
@@ -426,7 +434,7 @@ async fn a_chain_of_windows_holds_every_item_once_across_a_scan() {
         ImportListOrder::PathDescending,
     ];
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let list_of = |order| {
         ImportListRequest::of(ImportListView {
             tab: crate::TriageTab::Pending,
@@ -438,13 +446,13 @@ async fn a_chain_of_windows_holds_every_item_once_across_a_scan() {
     grow_mixed_import_list(&db, &tmp, 0, 300).await;
     let mut before = Vec::new();
     for order in orders {
-        let everything = every_position(&tables, &list_of(order)).await;
+        let everything = every_position(&import_list, &list_of(order)).await;
         assert!(everything.len() > 300, "the groups' headers are items too");
         before.push(everything.len());
     }
     grow_mixed_import_list(&db, &tmp, 300, 360).await;
     for (order, before) in orders.into_iter().zip(before) {
-        let grown = every_position(&tables, &list_of(order)).await;
+        let grown = every_position(&import_list, &list_of(order)).await;
         assert!(grown.len() > before, "{order:?}, after the scan");
     }
 }
@@ -454,19 +462,20 @@ async fn a_chain_of_windows_holds_every_item_once_across_a_scan() {
 /// key at each of a spread of positions starts a window at that item and
 /// has that position.
 async fn every_position(
-    tables: &crate::tables::ImportTables,
+    import_list: &ImportList,
     list: &ImportListRequest,
 ) -> Vec<crate::list::ImportListItem> {
     let order = list.view.order;
-    let everything = whole(tables, list).await;
-    let count = tables.read_import_list_for_test(list.clone(), Vec::new()).await.unwrap().count;
+    let everything = whole(import_list, list).await;
+    let count =
+        import_list.read_import_list_for_test(list.clone(), Vec::new()).await.unwrap().count;
     assert_eq!(count.rows, everything.len() as u64, "{order:?}");
     for page in [7, 64] {
-        assert_eq!(chain(tables, list, page).await, everything, "{order:?}, pages of {page}");
+        assert_eq!(chain(import_list, list, page).await, everything, "{order:?}, pages of {page}");
     }
     let last = everything.len() as u64 - 1;
     let offsets = (0..last).step_by(11).chain([last]);
-    assert_jumps_read(tables, list, &everything, offsets).await;
+    assert_jumps_read(import_list, list, &everything, offsets).await;
     everything
 }
 
@@ -477,7 +486,7 @@ async fn every_position(
 async fn a_chain_over_a_filtered_list_holds_what_a_jump_reads() {
     use crate::{ImportListOrder, ImportListView, PendingFilter};
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     grow_import_list(&db, &tmp, 0, 500).await;
     let list = ImportListRequest::of(ImportListView {
         tab: crate::TriageTab::Pending,
@@ -485,30 +494,30 @@ async fn a_chain_over_a_filtered_list_holds_what_a_jump_reads() {
         pending_filter: PendingFilter::All,
         order: ImportListOrder::PathAscending,
     });
-    let everything = whole(&tables, &list).await;
+    let everything = whole(&import_list, &list).await;
     assert!(everything.len() > 40, "the filter keeps enough rows to scroll through");
-    assert_eq!(chain(&tables, &list, 10).await, everything);
+    assert_eq!(chain(&import_list, &list, 10).await, everything);
     let offsets = [0, 10, 25, 40, everything.len() as u64 - 1];
-    assert_jumps_read(&tables, &list, &everything, offsets).await;
+    assert_jumps_read(&import_list, &list, &everything, offsets).await;
 }
 
 /// Check that the key at each of `offsets` in `list`, which holds
 /// `everything`, starts a window at that position's item and has that
 /// position.
 async fn assert_jumps_read(
-    tables: &crate::tables::ImportTables,
+    import_list: &ImportList,
     list: &ImportListRequest,
     everything: &[crate::list::ImportListItem],
     offsets: impl IntoIterator<Item = u64>,
 ) {
     let order = list.view.order;
     for offset in offsets {
-        let key = tables.import_key_at(list.clone(), offset).await.unwrap().unwrap();
-        let window = tables.read_import_window(list.clone(), from(&key, 10)).await.unwrap();
+        let key = import_list.import_key_at(list.clone(), offset).await.unwrap().unwrap();
+        let window = import_list.read_import_window(list.clone(), from(&key, 10)).await.unwrap();
         let wanted: Vec<_> = everything.iter().skip(offset as usize).take(10).cloned().collect();
         let held: Vec<_> = window.rows.into_iter().map(|(item, _key)| item).collect();
         assert_eq!(held, wanted, "{order:?}, a window from the key at {offset}");
-        let position = tables
+        let position = import_list
             .subscribe_import_position(list.clone(), key)
             .next_inline()
             .await
@@ -527,7 +536,7 @@ async fn assert_jumps_read(
 async fn a_filtered_import_lists_counts_follow_the_scan_and_the_folds() {
     use crate::{ImportListOrder, ImportListView, PendingFilter};
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     grow_grouped_import_list(&db, &tmp, 0, 100).await;
     let list = ImportListRequest::of(ImportListView {
         tab: crate::TriageTab::Pending,
@@ -535,18 +544,20 @@ async fn a_filtered_import_lists_counts_follow_the_scan_and_the_folds() {
         pending_filter: PendingFilter::All,
         order: ImportListOrder::PathAscending,
     });
-    let mut query = tables.subscribe_import_count(list.clone());
+    let mut query = import_list.subscribe_import_count(list.clone());
     let before = query.next_inline().await.unwrap().unwrap();
-    assert_eq!(before.rows, whole(&tables, &list).await.len() as u64);
+    assert_eq!(before.rows, whole(&import_list, &list).await.len() as u64);
     let folded = list.clone().folding_all();
-    let hidden = tables.read_import_list_for_test(folded.clone(), Vec::new()).await.unwrap().count;
+    let hidden =
+        import_list.read_import_list_for_test(folded.clone(), Vec::new()).await.unwrap().count;
     assert!(
         hidden.rows < before.rows,
         "folded groups hide their members: {hidden:?} of {before:?}"
     );
-    assert_eq!(hidden.rows, whole(&tables, &folded).await.len() as u64);
+    assert_eq!(hidden.rows, whole(&import_list, &folded).await.len() as u64);
     grow_grouped_import_list(&db, &tmp, 100, 200).await;
-    let fresh = tables.read_import_list_for_test(list.clone(), Vec::new()).await.unwrap().count;
+    let fresh =
+        import_list.read_import_list_for_test(list.clone(), Vec::new()).await.unwrap().count;
     let grown = count_until(&mut query, "the scan's folders", |count| *count == fresh).await;
     assert!(grown.rows > before.rows, "the scan's folders count: {grown:?} of {before:?}");
 }
@@ -557,8 +568,8 @@ async fn a_filtered_import_lists_counts_follow_the_scan_and_the_folds() {
 #[tokio::test]
 async fn the_selection_summary_follows_its_keys_and_their_rows() {
     let (lib, _list) = scanned_list(&["A", "B", "C"]).await;
-    let tables = lib.tables();
-    let mut selection = tables.subscribe_import_selection();
+    let import_list = lib.import_list();
+    let mut selection = import_list.subscribe_import_selection();
     let requests = selection.requests();
     let first = selection.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(first.count, 0, "no key reads no row");

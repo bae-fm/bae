@@ -56,12 +56,6 @@ impl FolderReleaseDecisions {
         self.0.get(relative_folder)
     }
 
-    /// Every folder's reading, by the folder below the root.
-    #[cfg(test)]
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (&RelativeFolder, &FolderReading)> {
-        self.0.iter()
-    }
-
     /// Read `relative_folder` as `reading`, whatever was stored for it — the
     /// reading a decision about to be stored gives.
     pub(crate) fn insert(&mut self, relative_folder: RelativeFolder, reading: FolderReading) {

@@ -74,9 +74,8 @@ impl LibraryManager {
         let tables = bae_import::tables::ImportTables::new(self.store.clone());
         let mut file_count = 0;
         for folder in folders {
-            let root =
-                bae_import::tables::watched_path::canonical_absolute_root(Path::new(&folder.path))
-                    .map_err(|error| LibraryFixtureError::Invalid(error.to_string()))?;
+            let root = bae_import::watched_path::canonical_absolute_root(Path::new(&folder.path))
+                .map_err(|error| LibraryFixtureError::Invalid(error.to_string()))?;
             tables.add_watched_import_folder(&root).await.map_err(LibraryError::from)?;
             let generation = tables
                 .begin_folder_scan(&root, bae_import::VolumeKind::Local)

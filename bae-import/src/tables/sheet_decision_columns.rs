@@ -11,48 +11,44 @@ use super::*;
 use crate::folder_scanner::{SheetPlace, UserSheetBinding};
 use bae_types::mediums::MediumSide;
 
-impl SheetPlace {
-    /// The `place`, medium and side columns that store this place.
-    pub(super) fn columns(self) -> (&'static str, Option<u32>, Option<u32>) {
-        match self {
-            Self::On(side) => ("side", Some(side.medium), Some(side.side)),
-            Self::Ignored => ("ignored", None, None),
-        }
-    }
-
-    /// The place that `place`, `medium` and `side`, read as `what`, store.
-    pub(super) fn from_columns(
-        what: &str,
-        place: &str,
-        medium: Option<i64>,
-        side: Option<i64>,
-    ) -> Result<Self, DbError> {
-        match (place, medium, side) {
-            ("side", Some(medium), Some(side)) => Ok(Self::On(MediumSide {
-                medium: to_u32(medium, what)?,
-                side: to_u32(side, what)?,
-            })),
-            ("ignored", None, None) => Ok(Self::Ignored),
-            stored => Err(DbError::unreadable(what, stored)),
-        }
+/// The `place`, medium and side columns that store `place`.
+pub(super) fn place_columns(place: SheetPlace) -> (&'static str, Option<u32>, Option<u32>) {
+    match place {
+        SheetPlace::On(side) => ("side", Some(side.medium), Some(side.side)),
+        SheetPlace::Ignored => ("ignored", None, None),
     }
 }
 
-impl UserSheetBinding {
-    /// The file the column stores for this binding: the audio it describes,
-    /// or none when the person cleared it.
-    pub(super) fn stored_file(&self) -> Option<&str> {
-        match self {
-            Self::Describes { file_id } => Some(file_id),
-            Self::Cleared => None,
-        }
+/// The place that `place`, `medium` and `side`, read as `what`, store.
+pub(super) fn place_of_columns(
+    what: &str,
+    place: &str,
+    medium: Option<i64>,
+    side: Option<i64>,
+) -> Result<SheetPlace, DbError> {
+    match (place, medium, side) {
+        ("side", Some(medium), Some(side)) => Ok(SheetPlace::On(MediumSide {
+            medium: to_u32(medium, what)?,
+            side: to_u32(side, what)?,
+        })),
+        ("ignored", None, None) => Ok(SheetPlace::Ignored),
+        stored => Err(DbError::unreadable(what, stored)),
     }
+}
 
-    /// The binding whose column stores `file`.
-    pub(super) fn from_stored_file(file: Option<String>) -> Self {
-        match file {
-            Some(file_id) => Self::Describes { file_id },
-            None => Self::Cleared,
-        }
+/// The file the column stores for `binding`: the audio it describes, or none
+/// when the person cleared it.
+pub(super) fn binding_stored_file(binding: &UserSheetBinding) -> Option<&str> {
+    match binding {
+        UserSheetBinding::Describes { file_id } => Some(file_id),
+        UserSheetBinding::Cleared => None,
+    }
+}
+
+/// The binding whose column stores `file`.
+pub(super) fn binding_of_stored_file(file: Option<String>) -> UserSheetBinding {
+    match file {
+        Some(file_id) => UserSheetBinding::Describes { file_id },
+        None => UserSheetBinding::Cleared,
     }
 }

@@ -121,7 +121,7 @@ pub(crate) fn scan_status(
     unwatched_cause: Option<String>,
     volume: Option<String>,
 ) -> Result<BridgeFolderScanStatus, DbError> {
-    let stored = bae_import::WatchedFolderScanStatus::stored(
+    let stored = bae_import::tables::folder_scans::stored_scan_status(
         watched_folder_path,
         status,
         detail,

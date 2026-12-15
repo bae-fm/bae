@@ -401,6 +401,11 @@ impl Fixture {
     }
 
     /// Import's tables over the fixture's store.
+    /// The import list's tables over the fixture's store.
+    pub(crate) fn import_list(&self) -> crate::tables::import_list::ImportList {
+        crate::tables::import_list::ImportList::new(self.db.clone())
+    }
+
     pub(crate) fn tables(&self) -> crate::tables::ImportTables {
         self.context.tables.clone()
     }
@@ -506,8 +511,7 @@ impl Fixture {
     /// them from what the verdict's write stored.
     pub(crate) async fn judgement_for(&self, dir: &Path) -> (bool, Option<FolderCheck>) {
         let detail = self
-            .context
-            .tables
+            .import_list()
             .load_import_candidate(&crate::CandidateKey::folder(dir))
             .await
             .unwrap()

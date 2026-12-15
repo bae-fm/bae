@@ -5,55 +5,14 @@
 //! stores lies under one. Its table is `watched_folders.sql`.
 
 use super::*;
+use crate::watched_folder::WatchedFolderRefusal;
 use crate::RelativeFolder;
 use bae_store::{statement_optional, statement_row, statement_rows};
 use std::path::{Path, PathBuf};
 
 pub(crate) mod fragments;
 mod removal;
-pub mod watched_path;
 pub use removal::WatchedFoldersRemoved;
-
-/// Why a change to the watched folders, or a write about a folder under one,
-/// was refused. Nothing of it was written.
-#[derive(Debug, thiserror::Error)]
-pub enum WatchedFolderRefusal {
-    /// The folder lies under no watched folder: the one it was under
-    /// stopped being watched.
-    #[error("{} is under no watched folder", coven::path_text(.0))]
-    Unwatched(PathBuf),
-    /// The folder holds, or lies in, a watched folder.
-    #[error(
-        "watched folders cannot overlap: {} conflicts with {}",
-        coven::path_text(folder),
-        coven::path_text(watched)
-    )]
-    Overlap { folder: PathBuf, watched: PathBuf },
-    /// A removal named no folder.
-    #[error("removing watched folders requires at least one")]
-    NoneToRemove,
-    /// A folder to stop watching is not watched: it stopped being watched
-    /// meanwhile.
-    #[error("{} is not a watched folder", coven::path_text(.0))]
-    NotWatched(PathBuf),
-    /// The folder to watch in place of the ones inside it is watched, or
-    /// lies in a watched folder.
-    #[error(
-        "watching {} in place of the folders inside it: {} already watches it",
-        coven::path_text(parent),
-        coven::path_text(holder)
-    )]
-    ParentWatched { parent: PathBuf, holder: PathBuf },
-    /// The watched folders inside the one to watch in their place are not
-    /// the ones the removal names: they changed meanwhile.
-    #[error(
-        "watching {} in place of the folders inside it: they are {:?}, not {:?}",
-        coven::path_text(parent),
-        inside.iter().map(|folder| coven::path_text(folder)).collect::<Vec<_>>(),
-        named.iter().map(|folder| coven::path_text(folder)).collect::<Vec<_>>()
-    )]
-    InsideChanged { parent: PathBuf, inside: Vec<PathBuf>, named: Vec<PathBuf> },
-}
 
 /// The folders at or below one folder, as the stored bytes of the folder and
 /// the range of those below it: what each owner of rows kept by folder
@@ -69,7 +28,7 @@ pub(crate) struct FoldersAtOrBelow {
 
 impl FoldersAtOrBelow {
     pub(crate) fn of(folder: &Path) -> Self {
-        let (below_first, below_past) = crate::tables::watched_path::paths_below(folder);
+        let (below_first, below_past) = crate::watched_path::paths_below(folder);
         Self { folder: coven::path_bytes(folder), below_first, below_past }
     }
 }
@@ -77,7 +36,7 @@ impl FoldersAtOrBelow {
 /// `folder`, a stored folder under the watched folder `root`, as the folder
 /// below it.
 pub(super) fn relative_below(root: &Path, folder: &Path) -> Result<RelativeFolder, DbError> {
-    crate::tables::watched_path::candidate_relative_path(root, folder)
+    crate::watched_path::candidate_relative_path(root, folder)
         .map_err(|_refused| DbError::unreadable("a stored folder below its watched folder", folder))
 }
 
@@ -187,7 +146,7 @@ fn watched_folders_below_on(
     folder: &Path,
     most: i64,
 ) -> Result<Vec<PathBuf>, DbError> {
-    let (first, past) = crate::tables::watched_path::paths_below(folder);
+    let (first, past) = crate::watched_path::paths_below(folder);
     let request = WatchedBelowParams { first, past, folder: coven::path_bytes(folder), most };
     statement_rows(sql, &request)?.into_iter().map(|row| path_column::decode(row.path)).collect()
 }
@@ -252,7 +211,7 @@ impl ImportTables {
         &self,
         path: &Path,
     ) -> Result<Option<Vec<crate::WatchedFolder>>, crate::ImportError> {
-        let path = crate::tables::watched_path::canonical_absolute_root(path)?;
+        let path = crate::watched_path::canonical_absolute_root(path)?;
         self.store
             .write(move |sql| {
                 let sql = &sql;

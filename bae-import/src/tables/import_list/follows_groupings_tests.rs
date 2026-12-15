@@ -1,8 +1,11 @@
 //! Releases read from several folders picked together: what their grouping
 //! places, and the folders it takes in.
 
+use crate::folder_scanner::ScanItem;
 use crate::tables::import_list::placement::tests::*;
 use crate::tables::import_list::tests::*;
+use crate::tables::release_groupings::tests::{scanned, stored};
+use crate::watched_path::host_root;
 
 /// The folders a grouping takes in leave the list while the grouping stands,
 /// and the grouping's release, shown as its first folder by the draft the
@@ -69,4 +72,45 @@ async fn undoing_a_grouping_gives_its_folders_back() {
             (lib.grouped_release("Discs"), None),
         ])
     );
+}
+
+/// A release a grouping takes in that goes away leaves the grouping's release
+/// as it was last built, saying why it cannot be imported, until the release
+/// comes back or the grouping is undone.
+#[tokio::test]
+async fn a_grouping_missing_one_of_its_releases_says_so_and_can_be_undone() {
+    let (db, _temp, members) = scanned(&["Volume A", "Volume B"]).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let root = host_root("/music");
+    tables.combine_releases(crate::CandidateKey::grouping("test"), members.clone()).await.unwrap();
+
+    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
+    tables
+        .save_folder_scan_item(&root, generation, &ScanItem::Valid(members[0].clone()))
+        .await
+        .unwrap();
+    tables.finish_folder_scan(&root, generation, None).await.unwrap();
+
+    let error = tables
+        .load_release_candidate(&crate::CandidateKey::grouping("test"))
+        .await
+        .unwrap()
+        .expect_err("a grouping missing a release cannot be worked on");
+    assert!(error.to_string().contains("Volume B"), "{error}");
+    let detail = import_list
+        .load_import_candidate(&crate::CandidateKey::grouping("test"))
+        .await
+        .unwrap()
+        .expect("the release is still listed");
+    assert!(!detail.actionable);
+    assert!(
+        detail.live.row.actions.contains(&crate::CandidateAction::Separate),
+        "a grouping that cannot be worked on is still read apart again"
+    );
+
+    let (returned, _) =
+        tables.separate_picked_grouping(&crate::CandidateKey::grouping("test")).await.unwrap();
+    assert_eq!(returned, vec![ScanItem::Valid(members[0].clone())]);
+    assert!(stored(&db, &crate::CandidateKey::grouping("test")).await.is_none());
 }

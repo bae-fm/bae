@@ -26,7 +26,7 @@ async fn keys_running(
     action: CandidateAction,
 ) -> Vec<crate::CandidateKey> {
     let selected = lib
-        .tables()
+        .import_list()
         .load_import_list_selected(list.clone(), selected.to_vec(), Some(action))
         .await
         .unwrap();
@@ -35,7 +35,7 @@ async fn keys_running(
 
 /// The keys of every row `list` shows: what Select All selects.
 async fn all_keys(lib: &Library, list: &ImportListRequest) -> Vec<crate::CandidateKey> {
-    lib.tables().import_list_keys(list.clone()).await.unwrap()
+    lib.import_list().import_list_keys(list.clone()).await.unwrap()
 }
 
 /// The offer for `action` of the rows at `selected`.
@@ -88,7 +88,7 @@ async fn a_selected_release_whose_import_lands_stays_in_the_summary() {
         !sequence(&read).contains(&"candidate A".to_string()),
         "the list no longer shows the row"
     );
-    let pane = lib.tables().load_import_candidate(&lib.key("A")).await.unwrap().unwrap();
+    let pane = lib.import_list().load_import_candidate(&lib.key("A")).await.unwrap().unwrap();
     assert!(pane.draft().is_none(), "the pane holds the imported release");
 }
 
@@ -103,7 +103,7 @@ async fn a_bulk_action_runs_over_the_keys_the_list_shows() {
     lib.run(lib.linked("B")).await;
     let selected = [lib.key("A"), lib.key("B"), lib.key("C"), lib.key("D")];
     let rows = lib
-        .tables()
+        .import_list()
         .load_import_list_selected(list.clone(), selected.to_vec(), None)
         .await
         .unwrap();
@@ -123,9 +123,9 @@ async fn a_view_change_answers_the_selected_rows_that_leave() {
     imported_release(&lib.db, &lib.candidate("A")).await;
     let selected = vec![lib.key("A"), lib.key("B"), lib.key("D")];
     let left = |view| {
-        let (tables, selected) = (lib.tables(), selected.clone());
+        let (import_list, selected) = (lib.import_list(), selected.clone());
         async move {
-            let mut left = tables
+            let mut left = import_list
                 .import_list_view_change(
                     ImportListRequest::of(ImportListView::default()),
                     ImportListRequest::of(view),
@@ -161,15 +161,15 @@ async fn a_view_change_answers_the_selected_rows_that_leave() {
 #[tokio::test]
 async fn folding_a_group_answers_the_selected_rows_it_hid() {
     let lib = Library::new().await;
-    let tables = lib.tables();
+    let import_list = lib.import_list();
     lib.run(lib.scan("Box/1") + lib.scan("Box/2") + lib.scan("Loose")).await;
     let list = ImportListRequest::of(under(TriageTab::Pending, PendingFilter::NotLookedUp));
     lib.run(lib.linked("Box/2")).await;
     let selected = vec![lib.key("Box/1"), lib.key("Box/2"), lib.key("Loose")];
     let change = |before: &ImportListRequest, after: &ImportListRequest| {
-        let (tables, before, after, selected) =
-            (tables.clone(), before.clone(), after.clone(), selected.clone());
-        async move { tables.import_list_view_change(before, after, selected).await.unwrap() }
+        let (import_list, before, after, selected) =
+            (import_list.clone(), before.clone(), after.clone(), selected.clone());
+        async move { import_list.import_list_view_change(before, after, selected).await.unwrap() }
     };
     let folded = list.clone().folding(lib.group_key("Box"));
     let fold = change(&list, &folded).await;
@@ -191,9 +191,9 @@ async fn folding_a_group_answers_the_selected_rows_it_hid() {
 #[tokio::test]
 async fn the_selected_rows_come_in_the_list_s_order() {
     let lib = five_rows().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let list = ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathDescending));
-    let selected = tables
+    let selected = import_list
         .load_import_list_selected(
             list.clone(),
             vec![lib.key("B"), lib.key("D"), lib.key("A")],
@@ -217,7 +217,7 @@ async fn the_selected_rows_come_in_the_list_s_order() {
 #[tokio::test]
 async fn a_folder_that_failed_validation_is_selected_and_offers_nothing() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(lib.scan_as("Broken", "invalid")).await;
     let list = ImportListRequest::of(view(TriageTab::Skipped));
     let selected = all_keys(&lib, &list).await;
@@ -230,7 +230,7 @@ async fn a_folder_that_failed_validation_is_selected_and_offers_nothing() {
     assert!(read.selection.offers.is_empty());
     assert!(matches!(&read.windows[0].rows[0].0, ImportListItem::Invalid { .. }));
     assert_eq!(
-        tables.load_import_list_selected(list.clone(), selected, None).await.unwrap().invalid,
+        import_list.load_import_list_selected(list.clone(), selected, None).await.unwrap().invalid,
         [lib.key("Broken")]
     );
 }
@@ -454,19 +454,20 @@ async fn select_all_takes_every_release_the_list_shows() {
 #[tokio::test]
 async fn the_keys_between_two_rows_are_the_run_between_them() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(lib.scan("A") + lib.scan("Box/1") + lib.scan("Box/2") + lib.scan("C")).await;
     let list = ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathAscending));
     let between = |from: &str, to: &str| {
-        let (tables, list, from, to) = (tables.clone(), list.clone(), lib.key(from), lib.key(to));
-        async move { tables.import_list_keys_between(list, from, to).await.unwrap() }
+        let (import_list, list, from, to) =
+            (import_list.clone(), list.clone(), lib.key(from), lib.key(to));
+        async move { import_list.import_list_keys_between(list, from, to).await.unwrap() }
     };
     let run = [lib.key("Box/1"), lib.key("Box/2"), lib.key("C")];
     assert_eq!(between("C", "Box/1").await, run, "the run in the list's order");
     assert_eq!(between("Box/1", "C").await, run);
     assert_eq!(between("A", "Nowhere").await, [lib.key("A")]);
     assert!(between("Nowhere", "Nor here").await.is_empty());
-    let on_done = tables
+    let on_done = import_list
         .import_list_keys_between(
             ImportListRequest::of(ordered(TriageTab::Done, ImportListOrder::PathAscending)),
             lib.key("A"),
@@ -497,7 +498,7 @@ async fn combine_counts_the_selection_while_every_row_can_join() {
 async fn each_of_a_lists_actions_is_one_statement() {
     let lib = Library::new().await;
     lib.run(lib.scan("Box/1") + lib.scan("Box/2") + lib.scan("Loose")).await;
-    let tables = lib.tables();
+    let import_list = lib.import_list();
     let (first, last) = (lib.key("Box/1"), lib.key("Loose"));
     let keys = vec![first.clone(), last.clone()];
     for order in [
@@ -515,33 +516,37 @@ async fn each_of_a_lists_actions_is_one_statement() {
         let log = lib.db.record_statements_for_test().await.unwrap();
         let one = |what: &str| assert_eq!(log.take().len(), 1, "{order:?}: {what}");
 
-        let key = tables.import_key_at(list.clone(), 1).await.unwrap().expect("the list has items");
+        let key =
+            import_list.import_key_at(list.clone(), 1).await.unwrap().expect("the list has items");
         one("a jump");
-        assert_eq!(tables.import_rows_before_for_test(list.clone(), key).await.unwrap(), 1);
+        assert_eq!(import_list.import_rows_before_for_test(list.clone(), key).await.unwrap(), 1);
         one("a position");
-        assert_eq!(tables.import_list_keys(list.clone()).await.unwrap().len(), 3);
+        assert_eq!(import_list.import_list_keys(list.clone()).await.unwrap().len(), 3);
         one("Select All");
-        tables.import_list_keys_between(list.clone(), first.clone(), last.clone()).await.unwrap();
+        import_list
+            .import_list_keys_between(list.clone(), first.clone(), last.clone())
+            .await
+            .unwrap();
         one("a Shift-click");
-        tables.load_import_list_selected(list.clone(), keys.clone(), None).await.unwrap();
+        import_list.load_import_list_selected(list.clone(), keys.clone(), None).await.unwrap();
         one("the selected rows");
-        tables.import_list_view_change(list.clone(), folded, keys.clone()).await.unwrap();
+        import_list.import_list_view_change(list.clone(), folded, keys.clone()).await.unwrap();
         one("a fold");
-        tables.import_list_view_change(list.clone(), searching, keys.clone()).await.unwrap();
+        import_list.import_list_view_change(list.clone(), searching, keys.clone()).await.unwrap();
         one("a search");
-        tables.reveal_import_candidate(list.clone(), &first).await.unwrap().expect("listed");
+        import_list.reveal_import_candidate(list.clone(), &first).await.unwrap().expect("listed");
         one("a reveal");
-        tables.import_candidate_position(list.clone(), &first).await.unwrap().expect("listed");
+        import_list.import_candidate_position(list.clone(), &first).await.unwrap().expect("listed");
         one("a candidate's position");
-        tables.first_identifying_import_candidate(order).await.unwrap();
+        import_list.first_identifying_import_candidate(order).await.unwrap();
         one("the first identifying candidate");
-        tables.subscribe_import_count(list.clone()).next_inline().await.unwrap().unwrap();
+        import_list.subscribe_import_count(list.clone()).next_inline().await.unwrap().unwrap();
         one("the count");
-        tables.subscribe_import_summary().next_inline().await.unwrap().unwrap();
+        import_list.subscribe_import_summary().next_inline().await.unwrap().unwrap();
         one("the summary");
-        tables.subscribe_import_filter_entries().next_inline().await.unwrap().unwrap();
+        import_list.subscribe_import_filter_entries().next_inline().await.unwrap().unwrap();
         one("the filter entries");
-        let mut selection = tables.subscribe_import_selection();
+        let mut selection = import_list.subscribe_import_selection();
         selection.next_inline().await.expect("the query stays open").result.unwrap();
         one("the selection");
     }

@@ -22,7 +22,7 @@
 //! holds. Its tables are `standing_rows.sql`.
 
 use super::*;
-use crate::candidate_runtime::{
+use crate::candidate_standing::{
     IdentificationChange, IdentificationMove, IdentificationStage, StoredIdentification,
     StoredImport, StoredStanding,
 };

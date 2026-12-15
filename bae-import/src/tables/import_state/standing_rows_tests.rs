@@ -1,15 +1,15 @@
 //! Each candidate's standing as the standings table stores and reads it back.
 
-use crate::candidate_runtime::{
+use crate::candidate_standing::{
     IdentificationChange, IdentificationStage, StoredIdentification, StoredImport, StoredStanding,
 };
 use crate::folder_scanner::CandidateFileEdits;
 use crate::tables::import_state::standing_rows::StandingColumns;
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
 use crate::tables::{HashMap, ImportTables};
 use crate::triage::TriageRuntimeFacts;
+use crate::watched_path::host_root;
 use crate::CandidateKey;
 use crate::IdentifyRunId;
 use crate::{Admission, CandidateFiles, SaveFailure};
@@ -462,7 +462,7 @@ async fn admitted(db: &Store, key: &crate::CandidateKey, files: crate::Candidate
     tables
         .change_candidate_identifications(vec![(
             key.clone(),
-            crate::candidate_runtime::IdentificationChange::Admit {
+            crate::candidate_standing::IdentificationChange::Admit {
                 files,
                 admission: crate::Admission::Automatic,
             },
@@ -680,7 +680,7 @@ async fn separating_a_picked_grouping_ends_its_release_s_identification() {
     tables
         .change_candidate_identifications(vec![(
             key.clone(),
-            crate::candidate_runtime::IdentificationChange::StartFailed {
+            crate::candidate_standing::IdentificationChange::StartFailed {
                 files: crate::CandidateFiles::of(&release),
                 failure: crate::SaveFailure::NotWritten { error: "no run".to_string() },
             },

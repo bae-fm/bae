@@ -54,6 +54,7 @@ fn release_group_linked_out() -> serde_json::Value {
 #[tokio::test]
 async fn the_row_and_the_pane_name_the_same_records() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     save_verdict(&db, &candidate, "mb-verdict").await;
@@ -109,7 +110,8 @@ async fn the_row_and_the_pane_name_the_same_records() {
         .await
         .unwrap();
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     let row = rows(&projection).remove(0);
     let crate::triage::TriageReading::Identified { records, .. } = &row.reading else {
         panic!("a picked row reads as identified, got {:?}", row.reading);
@@ -124,7 +126,7 @@ async fn the_row_and_the_pane_name_the_same_records() {
         ]
     );
 
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .unwrap()
@@ -204,6 +206,7 @@ async fn scanned_with_a_ruled_out_verdict(
 #[tokio::test]
 async fn a_verdict_the_folder_rules_out_reads_back_as_its_failed_check() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let (candidate, stored) = scanned_with_a_ruled_out_verdict(&db, &root).await;
     let conflict = bae_identify::MediumConflict::NotCdAudio;
@@ -214,7 +217,7 @@ async fn a_verdict_the_folder_rules_out_reads_back_as_its_failed_check() {
         .unwrap()
         .expect("the candidate has a state row");
     assert_eq!(state.identify.expect("the verdict reads back").verdict, stored);
-    let pane = tables
+    let pane = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .unwrap()
@@ -225,7 +228,7 @@ async fn a_verdict_the_folder_rules_out_reads_back_as_its_failed_check() {
             folder_check: Some(bae_identify::FolderCheck::MediumDisagrees { folder: conflict }),
         }
     );
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .unwrap()
@@ -248,6 +251,7 @@ async fn a_verdict_the_folder_rules_out_reads_back_as_its_failed_check() {
 async fn the_detail_reads_only_the_evidence_that_names_a_file() {
     use bae_identify::signals::{BarcodeSignal, ComputedDiscId, DiscIdSignal, SourcedValue};
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     assert!(tables
@@ -296,7 +300,7 @@ async fn the_detail_reads_only_the_evidence_that_names_a_file() {
         .await
         .unwrap());
 
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .unwrap()
@@ -321,11 +325,11 @@ async fn the_detail_reads_only_the_evidence_that_names_a_file() {
 #[tokio::test]
 async fn the_detail_resumes_the_stored_verdict() {
     let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     save_verdict(&db, &candidate, "mb-verdict").await;
 
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .unwrap()
@@ -351,7 +355,7 @@ async fn the_detail_resumes_the_stored_verdict() {
 #[tokio::test]
 async fn the_detail_resumes_the_ledger_the_run_recorded() {
     let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     // The disc ID's lookup found the verdict's release, as the run last read
     // it.
@@ -375,7 +379,7 @@ async fn the_detail_resumes_the_ledger_the_run_recorded() {
     };
     save_verdict_with_ledger(&db, &candidate, "mb-verdict", Some(ledger.clone())).await;
 
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .unwrap()
@@ -403,7 +407,7 @@ async fn the_detail_resumes_the_ledger_the_run_recorded() {
 #[tokio::test]
 async fn a_verdict_from_another_revision_does_not_resume() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(
         lib.scan("Album")
             + lib.file_decision("Album")
@@ -413,7 +417,7 @@ async fn a_verdict_from_another_revision_does_not_resume() {
     .await;
     let key = lib.key("Album");
 
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&key)
         .await
         .unwrap()
@@ -428,9 +432,9 @@ async fn a_verdict_from_another_revision_does_not_resume() {
 async fn a_read_of_the_pane_runs_eight_statements() {
     let lib = Library::new().await;
     lib.run(lib.scan("release")).await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let counter = lib.db.track_work_for_test().await.unwrap();
-    tables.load_pane_reads(&lib.key("release")).await.unwrap();
+    import_list.load_pane_reads(&lib.key("release")).await.unwrap();
     assert_eq!(counter.take().app_read_statements, 8);
 }
 
@@ -447,8 +451,12 @@ async fn the_pane_of_an_imported_candidate_is_placed_done() {
     let candidate = lib.candidate("release");
     let key = candidate.key();
     let detail = |db: Store, key: crate::CandidateKey| async move {
-        let tables = crate::tables::ImportTables::new(db);
-        tables.load_import_candidate(&key).await.unwrap().expect("the scanned candidate has a pane")
+        let import_list = crate::tables::import_list::ImportList::new(db);
+        import_list
+            .load_import_candidate(&key)
+            .await
+            .unwrap()
+            .expect("the scanned candidate has a pane")
     };
 
     assert!(matches!(
@@ -460,8 +468,10 @@ async fn the_pane_of_an_imported_candidate_is_placed_done() {
     let (release_id, album_id) = (lib.release_id("release"), lib.album_id("release"));
     let done = detail(db.clone(), key.clone()).await;
     assert_eq!(done.placement, crate::CandidatePanePlacement::Done);
-    let (_, draft) =
-        crate::tables::ImportTables::new(db.clone()).load_pane_reads(&key).await.unwrap();
+    let (_, draft) = crate::tables::import_list::ImportList::new(db.clone())
+        .load_pane_reads(&key)
+        .await
+        .unwrap();
     assert!(draft.is_none(), "an imported candidate's draft reads return no draft");
     assert_eq!(
         done.import_status,
@@ -488,6 +498,7 @@ async fn the_pane_of_an_imported_candidate_is_placed_done() {
 #[tokio::test]
 async fn an_active_import_omits_its_previous_persisted_failure_from_the_detail() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let (_, hash) = stored_pane_candidate(&db).await;
     tables
@@ -509,7 +520,7 @@ async fn an_active_import_omits_its_previous_persisted_failure_from_the_detail()
         )
         .await
         .unwrap();
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&key)
         .await
         .unwrap()
@@ -528,6 +539,7 @@ async fn an_active_import_omits_its_previous_persisted_failure_from_the_detail()
 #[tokio::test]
 async fn the_pane_s_import_status_says_the_step_the_import_is_at() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     stored_pane_candidate(&db).await;
     let key = pane_candidate_key();
@@ -540,7 +552,7 @@ async fn the_pane_s_import_status_says_the_step_the_import_is_at() {
         crate::ImportStep::Running(crate::ImportPhase::Finalizing),
     ] {
         tables.move_candidate_import(&key, "import-1", Some(step)).await.unwrap();
-        let detail = tables
+        let detail = import_list
             .load_import_candidate(&key)
             .await
             .unwrap()
@@ -561,6 +573,7 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
     };
 
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     tables.add_watched_import_folder(&root).await.unwrap();
     let folder = PathBuf::from(&root).join("Half Copied");
@@ -614,7 +627,7 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
     let mut selecting = request(TriageTab::Skipped).await;
     selecting.selected.push(key.clone());
 
-    let list = tables.load_import_list_read(selecting).await.unwrap();
+    let list = import_list.load_import_list_read(selecting).await.unwrap();
     let listed: Vec<_> = list
         .windows
         .iter()
@@ -662,12 +675,12 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
 #[tokio::test]
 async fn a_draft_that_cannot_be_drawn_fails_the_pane_as_the_import() {
     let (db, tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     crate::tables::ImportTables::plant_draft_tracks_on_file_for_test(tmp.path(), "elsewhere.flac")
         .await;
 
-    let error = tables
+    let error = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .expect_err("a track over a file the folder does not hold is not drawn");
@@ -680,18 +693,18 @@ async fn a_draft_that_cannot_be_drawn_fails_the_pane_as_the_import() {
 #[tokio::test]
 async fn pane_folder_check_reads_the_stored_draft_validity() {
     let (db, tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let (candidate, _) = scanned_with_a_ruled_out_verdict(&db, &root).await;
     let hash = candidate.files.content_hash();
     PaneControls::of(&db, &candidate)
         .type_field(&hash, crate::CandidateEditField::AlbumYear, "not a year")
         .await
         .unwrap();
-    let folder_check = |tables: &crate::tables::ImportTables| {
-        let tables = tables.clone();
+    let folder_check = |import_list: &ImportList| {
+        let import_list = import_list.clone();
         let key = crate::CandidateKey::folder(&candidate.path);
         async move {
-            let detail = tables.load_import_candidate(&key).await.unwrap().expect("the pane");
+            let detail = import_list.load_import_candidate(&key).await.unwrap().expect("the pane");
             let crate::CandidatePanePlacement::Pending { folder_check } = &detail.placement else {
                 panic!("a typed draft is pending, got {:?}", detail.placement);
             };
@@ -699,14 +712,14 @@ async fn pane_folder_check_reads_the_stored_draft_validity() {
         }
     };
     assert!(
-        folder_check(&tables).await.is_some(),
+        folder_check(&import_list).await.is_some(),
         "a year that does not parse leaves the draft invalid, and the pane says so"
     );
 
     crate::tables::ImportTables::plant_draft_valid_for_test(tmp.path()).await;
 
     assert_eq!(
-        folder_check(&tables).await,
+        folder_check(&import_list).await,
         None,
         "the pane reads the validity the draft row stores"
     );
@@ -718,14 +731,14 @@ async fn pane_folder_check_reads_the_stored_draft_validity() {
 #[tokio::test]
 async fn pane_reads_no_draft_from_files() {
     let (db, tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let (candidate, _) = scanned_with_a_ruled_out_verdict(&db, &root).await;
     let key = crate::CandidateKey::folder(&candidate.path);
-    assert!(tables.load_import_candidate(&key).await.unwrap().is_some(), "the pane reads");
+    assert!(import_list.load_import_candidate(&key).await.unwrap().is_some(), "the pane reads");
 
     crate::tables::ImportTables::plant_missing_drafts_for_test(tmp.path()).await;
 
-    let refused = tables.load_import_candidate(&key).await.expect_err("the pane has no draft");
+    let refused = import_list.load_import_candidate(&key).await.expect_err("the pane has no draft");
     assert!(refused.to_string().contains("import_candidate_edit"), "{refused}");
 }
 
@@ -735,8 +748,9 @@ async fn pane_reads_no_draft_from_files() {
 #[tokio::test]
 async fn the_pane_s_read_holds_no_text_of_its_candidate_s_signals() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     let key = crate::CandidateKey::folder(&folder_below(root, "shown"));
@@ -760,7 +774,7 @@ async fn the_pane_s_read_holds_no_text_of_its_candidate_s_signals() {
         origin: bae_identify::signals::TextOrigin::Artwork,
     }];
     assert!(tables.store_verdict(&row).await.unwrap());
-    let mut live = tables.follow_pane_head(Some(key));
+    let mut live = import_list.follow_pane_head(Some(key));
     let detail =
         live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
     assert_eq!(detail.not_cd_rate, Some(96_000), "the stored signals' rate reads back");

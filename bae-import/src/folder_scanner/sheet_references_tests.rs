@@ -403,23 +403,6 @@ async fn multi_file_cue_resolves_each_reference_by_unique_stem() {
             },
         ],
     );
-
-    let table = crate::mapping::tests::blank_table(files).await;
-    let Some(crate::TrackTableRun::Sheet { sheet, rows }) =
-        table.track_sides.as_ref().expect("the table's sides")[0].runs.first()
-    else {
-        panic!("the resolved CUE should group its track rows");
-    };
-    assert_eq!(sheet.bound, crate::SheetBound::DescribesFiles { audio_file_count: 3 });
-    assert_eq!(
-        rows.iter()
-            .map(|row| match &row.track.file {
-                Some(crate::AudioFile::SheetSlice { file_id, .. }) => file_id.as_str(),
-                other => panic!("a CUE group should contain sheet slices, got {other:?}"),
-            })
-            .collect::<Vec<_>>(),
-        vec!["01 First.flac", "02 Second.flac", "03 Third.flac"],
-    );
 }
 
 /// Single-FILE CUE whose own stem differs from the audio file it names —

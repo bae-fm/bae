@@ -4,8 +4,10 @@
 
 use super::*;
 use crate::folder_scanner::ScanItem;
+use crate::identification::tests::{list_subscription, next_page, page_rows, page_window, Fixture};
 use crate::service::tests::*;
 use crate::tables::import_state::test_reads::draft_rows;
+use bae_util::test_channels::HANG_GUARD;
 
 fn local_import_command(
     import_id: &str,
@@ -347,7 +349,7 @@ async fn candidate_placements(test: &TestService) -> Vec<String> {
 /// candidate named "Box Set".
 async fn spent_rows_candidate(
     test: &TestService,
-) -> (PathBuf, crate::CandidateKey, crate::service::ImportExpectation) {
+) -> (PathBuf, crate::CandidateKey, crate::tables::ImportExpectation) {
     let folder = test.temp.path().join("box-set");
     test.temp.create_folder(&folder);
     let fixture =
@@ -512,8 +514,12 @@ async fn deleting_an_imported_release_seeds_the_folder_blank_draft_and_cover() {
     assert_eq!(drafts().await, 1, "the deletion seeds the blank draft");
     assert_eq!(covers().await, 1, "the deletion stores the folder's cover");
     assert_eq!(shown_row(&test).await, vec!["pending|Box Set Renamed|-".to_string()]);
-    let pane =
-        tables.load_import_candidate(&candidate_key).await.unwrap().expect("the folder is listed");
+    let pane = test
+        .import_list()
+        .load_import_candidate(&candidate_key)
+        .await
+        .unwrap()
+        .expect("the folder is listed");
     let draft = pane.draft().expect("a folder nobody imported holds a draft");
     assert!(draft.metadata_draft.is_blank(), "{:?}", draft.metadata_draft);
     assert_eq!(draft.metadata_draft.tracks.len(), 3);
@@ -657,7 +663,7 @@ async fn an_import_commits_after_a_pass_finds_its_folder_unchanged() {
             "import-1".to_string(),
             key,
             candidate.source(),
-            crate::service::ImportExpectation {
+            crate::tables::ImportExpectation {
                 candidate: crate::CandidateAsRead {
                     content_hash: hash,
                     file_edit_revision: candidate.file_edit_revision,
@@ -804,7 +810,7 @@ async fn an_import_leaves_out_the_audio_its_draft_has_no_track_for() {
     test.temp.write(folder.join("rip.log"), "a rip log");
     let (candidate_key, mut expectation) = store_scanned_candidate(&test, &folder, "Album").await;
     let content_hash = expectation.candidate.content_hash.clone();
-    let mut preparation = crate::preparations::stored_preparation(&tables, &content_hash)
+    let mut preparation = crate::tables::preparations::stored_preparation(&tables, &content_hash)
         .await
         .unwrap()
         .expect("the scanned candidate is prepared");
@@ -844,4 +850,86 @@ async fn an_import_leaves_out_the_audio_its_draft_has_no_track_for() {
         .collect();
     files.sort();
     assert_eq!(files, ["01 Track 1.flac", "03 Track 3.flac", "rip.log"]);
+}
+
+/// An import reads as importing from its start until the write of its
+/// release, which takes the row to Done: the import is held with every step
+/// but that write done, and the list reads it as importing from the start to
+/// the hold. No delivery after shows the row on Found with its import ended,
+/// gone from Found with no release, or on Done still importing.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_reads_as_importing_until_its_release_is_written() {
+    let fixture = Fixture::importing("standing-import-to-done").await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.identify_ready(&dir, "mb-standing-import", "rg-standing-import").await;
+
+    let list = list_subscription(&fixture, page_window(50)).await;
+    let initial = next_page(&fixture, &list).await;
+    assert!(page_rows(&initial)[&key].1.import_step().is_none());
+    let import_list = crate::tables::import_list::ImportList::new(fixture.db.clone());
+    assert_eq!(import_list.load_tab_counts().await.unwrap().done, 0);
+    // The pane reads where the candidate stands and whether this device
+    // imported it in one read; it is followed beside the list so no read of
+    // it is passed over.
+    let mut pane = fixture.import.follow_candidate_head_for_test(Some(key.clone()));
+    pane.next_inline().await.expect("the query stays open").result.unwrap();
+    let pane_saw_both = bae_util::test_spawn::task(async move {
+        loop {
+            let detail = pane
+                .next_inline()
+                .await
+                .expect("the query stays open")
+                .result
+                .unwrap()
+                .expect("the candidate stays stored");
+            if matches!(detail.stage, crate::CandidateStage::Imported { .. }) {
+                return detail.live.facts.importing();
+            }
+        }
+    });
+
+    let writes = fixture.import.hold_imports(crate::import_cancel::HoldPoint::Write);
+    fixture.import.start_import(&key).await.unwrap();
+    let started =
+        fixture.import.read_list_for_test(list.request().clone(), Vec::new()).await.unwrap();
+    assert!(
+        page_rows(&started)[&key].1.import_step().is_some(),
+        "the row reads as importing once the import starts"
+    );
+    tokio::time::timeout(HANG_GUARD, writes.reached())
+        .await
+        .expect("the import reaches the write of its release");
+    let held = next_page(&fixture, &list).await;
+    assert!(
+        page_rows(&held)[&key].1.import_step().is_some(),
+        "the list reads the row as importing while its release is not written"
+    );
+    assert_eq!(import_list.load_tab_counts().await.unwrap().done, 0);
+
+    writes.release();
+    loop {
+        let snapshot = next_page(&fixture, &list).await;
+        match page_rows(&snapshot).remove(&key) {
+            Some((_, live)) => assert!(
+                live.import_step().is_some(),
+                "a delivery shows the row on Found with its import ended: {live:?}"
+            ),
+            None => {
+                assert_eq!(
+                    import_list.load_tab_counts().await.unwrap().done,
+                    1,
+                    "the row left Found without its release"
+                );
+                break;
+            }
+        }
+    }
+    assert!(
+        !tokio::time::timeout(HANG_GUARD, pane_saw_both)
+            .await
+            .expect("the pane reads the release")
+            .expect("the pane is followed to the end"),
+        "a read shows the release beside the import still going"
+    );
 }

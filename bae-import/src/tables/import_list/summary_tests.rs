@@ -423,14 +423,14 @@ async fn the_text_filter_composes_with_the_pending_filter() {
 #[tokio::test]
 async fn the_first_identifying_candidate_follows_the_queue_order() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(
         lib.scan("Release 1") + lib.scan("Release 2") + lib.identifying("Release 2", "running"),
     )
     .await;
     let first = |view: ImportListView| {
-        let tables = tables.clone();
-        async move { tables.first_identifying_import_candidate(view.order).await.unwrap() }
+        let import_list = import_list.clone();
+        async move { import_list.first_identifying_import_candidate(view.order).await.unwrap() }
     };
     assert_eq!(first(view(TriageTab::Pending)).await, Some(lib.key("Release 2")));
     let filtered =
@@ -446,7 +446,7 @@ async fn the_first_identifying_candidate_follows_the_queue_order() {
 #[tokio::test]
 async fn the_first_identifying_candidate_of_a_group_is_its_first_member() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(
         lib.scan("Group/Release 1")
             + lib.scan("Group/Release 2")
@@ -455,7 +455,10 @@ async fn the_first_identifying_candidate_of_a_group_is_its_first_member() {
     )
     .await;
     assert_eq!(
-        tables.first_identifying_import_candidate(view(TriageTab::Pending).order).await.unwrap(),
+        import_list
+            .first_identifying_import_candidate(view(TriageTab::Pending).order)
+            .await
+            .unwrap(),
         Some(lib.key("Group/Release 1"))
     );
 }
@@ -467,7 +470,7 @@ async fn the_first_identifying_candidate_of_a_group_is_its_first_member() {
 #[tokio::test]
 async fn revealing_a_candidate_opens_only_its_group() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(
         lib.scan("Earlier/Release 1")
             + lib.scan("Earlier/Release 2")
@@ -489,7 +492,7 @@ async fn revealing_a_candidate_opens_only_its_group() {
             searching.clone().folding_all().unfolding(&lib.group_key("Target")).folds,
         ),
     ] {
-        let reveal = tables
+        let reveal = import_list
             .reveal_import_candidate(from.clone(), &target)
             .await
             .unwrap()
@@ -503,7 +506,7 @@ async fn revealing_a_candidate_opens_only_its_group() {
         );
         assert_eq!(reveal.position, 2, "the folded group's header, then the open one's");
         assert_eq!(
-            tables.import_candidate_position(reveal.request, &target).await.unwrap(),
+            import_list.import_candidate_position(reveal.request, &target).await.unwrap(),
             Some(reveal.position)
         );
     }
@@ -514,13 +517,13 @@ async fn revealing_a_candidate_opens_only_its_group() {
 #[tokio::test]
 async fn revealing_a_candidate_follows_an_import_from_pending_to_done() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(
         scanned_with_states(&lib, &["Release", "Other"])
             + lib.imported("Release", "2026-01-02T00:00:00Z"),
     )
     .await;
-    let reveal = tables
+    let reveal = import_list
         .reveal_import_candidate(
             ImportListRequest::of(ImportListView::default()),
             &lib.key("Release"),
@@ -531,7 +534,7 @@ async fn revealing_a_candidate_follows_an_import_from_pending_to_done() {
     assert_eq!(reveal.request.view.tab, TriageTab::Done);
     assert_eq!(reveal.position, 0);
     assert_eq!(
-        tables
+        import_list
             .reveal_import_candidate(
                 ImportListRequest::of(ImportListView::default()),
                 &lib.key("Nowhere")
@@ -547,18 +550,18 @@ async fn revealing_a_candidate_follows_an_import_from_pending_to_done() {
 #[tokio::test]
 async fn revealing_a_candidate_ignores_the_pending_filter() {
     let lib = every_kind().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let key = lib.key("Unidentified");
     let hiding = ImportListRequest::of(under(TriageTab::Pending, PendingFilter::Identified));
-    assert_eq!(tables.import_candidate_position(hiding.clone(), &key).await.unwrap(), None);
-    let reveal = tables
+    assert_eq!(import_list.import_candidate_position(hiding.clone(), &key).await.unwrap(), None);
+    let reveal = import_list
         .reveal_import_candidate(hiding, &key)
         .await
         .unwrap()
         .expect("the candidate is found");
     assert_eq!(reveal.request, ImportListRequest::of(view(TriageTab::Pending)));
     assert_eq!(
-        tables.import_candidate_position(reveal.request, &key).await.unwrap(),
+        import_list.import_candidate_position(reveal.request, &key).await.unwrap(),
         Some(reveal.position)
     );
 }
@@ -569,7 +572,7 @@ async fn revealing_a_candidate_ignores_the_pending_filter() {
 #[tokio::test]
 async fn a_candidate_position_counts_what_the_view_shows() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(
         lib.scan("Earlier/Release 1")
             + lib.scan("Earlier/Release 2")
@@ -578,9 +581,9 @@ async fn a_candidate_position_counts_what_the_view_shows() {
     .await;
     let list = ImportListRequest::of(view(TriageTab::Pending));
     let target = lib.key("Target/Release 1");
-    let open = tables.import_candidate_position(list.clone(), &target).await.unwrap();
+    let open = import_list.import_candidate_position(list.clone(), &target).await.unwrap();
     let list = list.folding(lib.group_key("Earlier"));
-    let folded = tables.import_candidate_position(list.clone(), &target).await.unwrap();
+    let folded = import_list.import_candidate_position(list.clone(), &target).await.unwrap();
     assert_eq!(
         (open, folded),
         (Some(4), Some(2)),
@@ -588,7 +591,7 @@ async fn a_candidate_position_counts_what_the_view_shows() {
     );
     let member = lib.key("Earlier/Release 1");
     assert_eq!(
-        tables.import_candidate_position(list.clone(), &member).await.unwrap(),
+        import_list.import_candidate_position(list.clone(), &member).await.unwrap(),
         None,
         "the view does not show a member of a folded group"
     );
@@ -601,9 +604,9 @@ async fn a_candidate_position_counts_what_the_view_shows() {
 #[tokio::test]
 async fn the_list_count_carries_the_tab_counts() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let list = ImportListRequest::of(view(TriageTab::Done));
-    let mut live = tables.subscribe_import_count(list.clone());
+    let mut live = import_list.subscribe_import_count(list.clone());
     let none = live.next_inline().await.expect("the query stays open").unwrap();
     assert_eq!(none.tabs, crate::TriageTabCounts::default());
 

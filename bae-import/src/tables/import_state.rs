@@ -5,41 +5,9 @@
 //! files beside the row files.
 
 use super::*;
-
-/// Why a write about a candidate's state, or the read a run starts from, was
-/// refused: the candidate left the scan, was imported, or changed under the
-/// request. Nothing of it was written.
-#[derive(Debug, thiserror::Error)]
-pub enum CandidateStateRefusal {
-    /// The files hashed so hold no state: the scan holds no copy of them.
-    #[error("candidate {0} has no state row")]
-    NoState(String),
-    /// The candidate's file decisions moved past the revision the request
-    /// was made against.
-    #[error("candidate {content_hash}'s file decisions changed from revision {revision}")]
-    FilesChanged { content_hash: String, revision: u64 },
-    /// The candidate's metadata moved past the revision the request was made
-    /// against.
-    #[error("candidate {content_hash}'s metadata changed from revision {revision}")]
-    MetadataChanged { content_hash: String, revision: u64 },
-    /// Another write of the candidate landed while this one was being stored.
-    #[error("candidate {0} changed while this write was being stored")]
-    Superseded(String),
-    /// The candidate holds no lookup for the answer to act on: its lookup
-    /// ended meanwhile.
-    #[error("candidate {0} holds no lookup")]
-    NoLookup(String),
-    /// The key names no release the scan holds.
-    #[error("{0} is no candidate a search can be of")]
-    NotScanned(CandidateKey),
-    /// The import does not hold the candidate: it ended, or another holds it.
-    #[error("import {import_id} does not own {candidate_key}")]
-    NotOwner { import_id: String, candidate_key: CandidateKey },
-    /// The candidate holds no draft to identify from: it left the scan or was
-    /// imported.
-    #[error("candidate {0} holds no draft")]
-    NoDraft(String),
-}
+use crate::candidate_standing::{
+    CandidateMoved, CandidateStateRefusal, ImportCommitRefusal, PreparationRefusal,
+};
 
 mod album_pick_rows;
 mod blank_draft_rows;
@@ -97,8 +65,10 @@ pub use failure_rows::failure_of;
 use failure_rows::load_failure_on;
 pub(super) use file_decision_rows::load_candidate_file_edits_on;
 use file_decision_rows::{delete_file_edits, insert_file_edits, settle_scanned_candidates};
-pub(crate) use import_commit::{CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum};
-pub use import_commit::{ImportCommitError, ImportCommitRefusal};
+pub use import_commit::ImportCommitError;
+pub(crate) use import_commit::{
+    ImportCommitGuard, ImportExpectation, ImportRows, NewAlbum, PreparedImportFile,
+};
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 use pane_failure_rows::load_pane_failure_on;
 pub(crate) use pane_failure_rows::pane_failure_of;
@@ -107,7 +77,6 @@ pub use pane_rows::draft_of;
 pub use pane_rows::DbCandidatePaneRows;
 pub(super) use pane_rows::StoredProvenance;
 pub use pane_rows::StoredTrack;
-pub use preparation_rows::PreparationRefusal;
 pub(crate) use preparation_rows::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
     RunVerdictSaved,

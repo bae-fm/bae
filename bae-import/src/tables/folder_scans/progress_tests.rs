@@ -10,7 +10,7 @@ async fn watching_music(
 ) -> (crate::tables::ImportTables, std::path::PathBuf, bae_util::test_files::TestFolder) {
     let (db, temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db);
-    let root = crate::tables::watched_path::host_root("/music");
+    let root = crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(&root).await.unwrap();
     (tables, root, temp)
 }
@@ -236,7 +236,7 @@ async fn a_scan_refuses_to_record_a_watch_failure_outside_its_root() {
     let (db, _temp, heard) =
         bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db);
-    let root = crate::tables::watched_path::host_root("/music");
+    let root = crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(&root).await.unwrap();
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let mut reason = watch_refusal(&root, "directory watch refused");
@@ -268,7 +268,7 @@ fn unwatched(root: &std::path::Path, message: &str) -> crate::UnwatchedReason {
 #[tokio::test]
 async fn opening_the_library_clears_what_the_coordinator_held() {
     let (tables, root, _temp) = watching_music().await;
-    let other = crate::tables::watched_path::host_root("/other");
+    let other = crate::watched_path::host_root("/other");
     tables.hold_root_scans(running(&root)).await.unwrap();
     tables.hold_root_scans(running(&other)).await.unwrap();
 
@@ -285,7 +285,7 @@ async fn opening_the_library_clears_what_the_coordinator_held() {
 async fn stored_scans_read_the_volume_their_scan_recorded() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Network).await.unwrap();
     tables.finish_folder_scan(root, generation, None).await.unwrap();
@@ -302,7 +302,7 @@ async fn stored_scans_read_the_volume_their_scan_recorded() {
 async fn found_counts_count_only_the_generation_in_flight() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let old_generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     for name in ["retained", "encountered"] {
@@ -332,10 +332,7 @@ async fn found_counts_count_only_the_generation_in_flight() {
 async fn stored_scans_list_the_folders_in_their_order() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
-    let roots = [
-        crate::tables::watched_path::host_root("/zeta"),
-        crate::tables::watched_path::host_root("/alpha"),
-    ];
+    let roots = [crate::watched_path::host_root("/zeta"), crate::watched_path::host_root("/alpha")];
     for root in &roots {
         tables.add_watched_import_folder(root).await.unwrap();
     }
@@ -362,10 +359,7 @@ async fn stored_scans_list_the_folders_in_their_order() {
 async fn statuses_list_the_folders_in_their_order_from_the_index() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
-    let roots = [
-        crate::tables::watched_path::host_root("/zeta"),
-        crate::tables::watched_path::host_root("/alpha"),
-    ];
+    let roots = [crate::watched_path::host_root("/zeta"), crate::watched_path::host_root("/alpha")];
     for root in &roots {
         tables.add_watched_import_folder(root).await.unwrap();
     }
@@ -398,8 +392,8 @@ async fn statuses_list_the_folders_in_their_order_from_the_index() {
 async fn stored_scans_list_a_folder_no_scan_has_begun() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
-    let scanned = crate::tables::watched_path::host_root("/scanned");
-    let never = crate::tables::watched_path::host_root("/never");
+    let scanned = crate::watched_path::host_root("/scanned");
+    let never = crate::watched_path::host_root("/never");
     tables.add_watched_import_folder(&never).await.unwrap();
     tables.add_watched_import_folder(&scanned).await.unwrap();
     let generation = tables.begin_folder_scan(&scanned, crate::VolumeKind::Local).await.unwrap();
@@ -427,7 +421,7 @@ async fn stored_scans_list_a_folder_no_scan_has_begun() {
 async fn reading_the_scanning_folders_counts_off_an_index() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     let counter = db.track_work_for_test().await.unwrap();

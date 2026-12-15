@@ -159,7 +159,9 @@ async fn a_folder_reading_refuses_a_root_that_moved_while_it_read() {
     assert!(
         matches!(
             &error,
-            crate::ImportError::FolderReread(crate::tables::FolderRereadRefusal::RootMoved(_))
+            crate::ImportError::FolderReread(
+                crate::folder_scan_status::FolderRereadRefusal::RootMoved(_)
+            )
         ),
         "{error:?}"
     );
@@ -244,12 +246,12 @@ async fn changed_folders_are_read_again_and_nothing_beside_them() {
 /// Each Pending group header with whether it can combine, and each row with
 /// whether it can separate.
 async fn offers(db: &Store) -> (Vec<(String, bool)>, Vec<(String, bool)>) {
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let list = crate::ImportListRequest::of(crate::ImportListView {
         order: crate::ImportListOrder::PathAscending,
         ..crate::ImportListView::default()
     });
-    let projection = tables.read_import_list_for_test(list, Vec::new()).await.unwrap();
+    let projection = import_list.read_import_list_for_test(list, Vec::new()).await.unwrap();
     let mut headers = Vec::new();
     let mut rows = Vec::new();
     for item in
@@ -280,7 +282,7 @@ async fn scanned_root(releases: &[&str]) -> (TestService, TestScan, PathBuf) {
     for release in releases {
         write_disc(&test.temp, &root.join(release), 1);
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let (scan, _events) = test.scan();
     scan.rescan(&root).await.unwrap();
@@ -398,7 +400,7 @@ async fn a_folder_read_as_one_release_takes_its_own_files_and_numbers_its_discs(
         write_disc(&test.temp, &root.join(disc), 2);
     }
     test.temp.write(root.join("Album/notes.txt"), "notes");
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let (scan, _events) = test.scan();
     scan.rescan(&root).await.unwrap();

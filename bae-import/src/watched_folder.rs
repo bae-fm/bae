@@ -27,6 +27,47 @@ impl WatchedFolder {
     }
 }
 
+/// Why a change to the watched folders, or a write about a folder under one,
+/// was refused. Nothing of it was written.
+#[derive(Debug, thiserror::Error)]
+pub enum WatchedFolderRefusal {
+    /// The folder lies under no watched folder: the one it was under
+    /// stopped being watched.
+    #[error("{} is under no watched folder", coven::path_text(.0))]
+    Unwatched(PathBuf),
+    /// The folder holds, or lies in, a watched folder.
+    #[error(
+        "watched folders cannot overlap: {} conflicts with {}",
+        coven::path_text(folder),
+        coven::path_text(watched)
+    )]
+    Overlap { folder: PathBuf, watched: PathBuf },
+    /// A removal named no folder.
+    #[error("removing watched folders requires at least one")]
+    NoneToRemove,
+    /// A folder to stop watching is not watched: it stopped being watched
+    /// meanwhile.
+    #[error("{} is not a watched folder", coven::path_text(.0))]
+    NotWatched(PathBuf),
+    /// The folder to watch in place of the ones inside it is watched, or
+    /// lies in a watched folder.
+    #[error(
+        "watching {} in place of the folders inside it: {} already watches it",
+        coven::path_text(parent),
+        coven::path_text(holder)
+    )]
+    ParentWatched { parent: PathBuf, holder: PathBuf },
+    /// The watched folders inside the one to watch in their place are not
+    /// the ones the removal names: they changed meanwhile.
+    #[error(
+        "watching {} in place of the folders inside it: they are {:?}, not {:?}",
+        coven::path_text(parent),
+        inside.iter().map(|folder| coven::path_text(folder)).collect::<Vec<_>>(),
+        named.iter().map(|folder| coven::path_text(folder)).collect::<Vec<_>>()
+    )]
+    InsideChanged { parent: PathBuf, inside: Vec<PathBuf>, named: Vec<PathBuf> },
+}
+
 impl From<WatchedPathError> for crate::ImportError {
     fn from(error: WatchedPathError) -> Self {
         Self::WatchedFolder(error)

@@ -2,8 +2,8 @@
 
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
 use crate::tables::ImportTables;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::fixed_now;
 use bae_util::test_files::TestFolder;
 use coven::FixedClock;

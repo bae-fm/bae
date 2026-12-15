@@ -3,7 +3,7 @@
 //! deciding over the stored tables.
 
 use super::*;
-use crate::candidate_runtime::IdentificationChange;
+use crate::candidate_standing::IdentificationChange;
 use crate::list::ImportListItem;
 use crate::tables::import_list::tests::*;
 use crate::tables::tests::*;
@@ -481,7 +481,7 @@ fn standings(
 #[tokio::test]
 async fn a_sole_release_with_an_unread_document_reads_back_as_a_lookup_error() {
     let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     let mut unread = verdict("mb-verdict", None);
     let TerminalVerdict::Found { findings, .. } = &mut unread else {
@@ -490,7 +490,8 @@ async fn a_sole_release_with_an_unread_document_reads_back_as_a_lookup_error() {
     findings.matches[0].document_failure = Some(bae_catalogs::LookupFailure::Network);
     store_verdict(&db, &candidate, unread).await;
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     assert_eq!(
         standings(&projection),
         vec![(candidate.key(), Some(crate::PendingStanding::LookupError))]
@@ -502,14 +503,15 @@ async fn a_sole_release_with_an_unread_document_reads_back_as_a_lookup_error() {
 #[tokio::test]
 async fn an_error_verdict_reads_back_as_an_error_with_its_text() {
     let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     let failure = bae_catalogs::InternalFailure {
         detail: "checking the library: the store is locked".to_string(),
     };
     store_verdict(&db, &candidate, TerminalVerdict::Error { failure: failure.clone() }).await;
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     assert_eq!(
         standings(&projection),
         vec![(candidate.key(), Some(crate::PendingStanding::Error { failure }))]
@@ -521,15 +523,16 @@ async fn an_error_verdict_reads_back_as_an_error_with_its_text() {
 async fn a_stored_failure_keeps_the_row_pending_saying_why() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = ImportList::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     save_verdict(&db, &candidate, "mb-verdict").await;
     let hash = candidate.files.content_hash();
 
-    async fn tab(tables: &ImportTables, tab: TriageTab) -> Vec<crate::TriageRow> {
-        rows(&tables.load_import_list_read(request(tab).await).await.unwrap())
+    async fn tab(import_list: &ImportList, tab: TriageTab) -> Vec<crate::TriageRow> {
+        rows(&import_list.load_import_list_read(request(tab).await).await.unwrap())
     }
 
-    let pending = tab(&tables, TriageTab::Pending).await;
+    let pending = tab(&import_list, TriageTab::Pending).await;
     assert_eq!(pending.len(), 1, "before any attempt the row is pending");
     assert!(pending[0].import_status.is_none());
 
@@ -543,11 +546,11 @@ async fn a_stored_failure_keeps_the_row_pending_saying_why() {
         .unwrap();
 
     assert_eq!(
-        tables.load_import_list_read(request(TriageTab::Done).await).await.unwrap().count.rows,
+        import_list.load_import_list_read(request(TriageTab::Done).await).await.unwrap().count.rows,
         0,
         "a failed attempt imported nothing, so nothing is done"
     );
-    let failed = tab(&tables, TriageTab::Pending).await;
+    let failed = tab(&import_list, TriageTab::Pending).await;
     assert_eq!(failed.len(), 1);
     assert_eq!(failed[0].placement, crate::TriagePlacement::Failed);
     assert_eq!(

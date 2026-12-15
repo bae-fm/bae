@@ -5,12 +5,12 @@
 //! library artist for a credit, so a name never does. A credit no draft holds
 //! has no answer.
 
-use crate::identification::tests::fixed_now;
 use crate::tables::import_state::tests::*;
 use crate::tables::ImportTables;
 use crate::{Credited, PersonAssignment, RawTrackEdit, TrackPersonAssignments};
 use bae_catalogs::credits::ArtistCredit;
 use bae_records::{DbPerson, ExistingPerson};
+use bae_store::test_fixtures::fixed_now;
 use bae_store::test_fixtures::{empty_db, temp_db_hearing_bugs};
 use bae_store::{DbError, Store};
 

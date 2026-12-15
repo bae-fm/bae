@@ -103,7 +103,7 @@ async fn pane_draft(
     db: &Store,
     candidate: &crate::folder_scanner::FolderCandidate,
 ) -> crate::CandidateDraftPane {
-    crate::tables::ImportTables::new(db.clone())
+    crate::tables::import_list::ImportList::new(db.clone())
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
@@ -120,6 +120,7 @@ async fn pane_draft(
 async fn the_pane_counts_and_summarizes_the_folder_s_files() {
     use crate::folder_scanner::{CandidateFile, CategorizedFiles, FileRole, ScannedFile};
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let folder = folder_below(&root, "Album");
     let file = |name: &str, role: FileRole| CandidateFile {
@@ -156,7 +157,7 @@ async fn the_pane_counts_and_summarizes_the_folder_s_files() {
         .unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
@@ -218,6 +219,7 @@ async fn the_pane_counts_and_summarizes_the_folder_s_files() {
 async fn the_pane_summarizes_audio_files_that_disagree() {
     use crate::folder_scanner::{CandidateFile, CategorizedFiles, FileRole, ScannedFile};
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let folder = folder_below(&root, "Album");
     let flac = CandidateFile {
@@ -255,7 +257,7 @@ async fn the_pane_summarizes_audio_files_that_disagree() {
         .unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
@@ -414,7 +416,7 @@ async fn the_pane_says_only_the_failures_its_ledger_does_not_show() {
     )
     .await;
 
-    let detail = crate::tables::ImportTables::new(db.clone())
+    let detail = crate::tables::import_list::ImportList::new(db.clone())
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
@@ -458,7 +460,7 @@ async fn a_verdict_whose_cells_show_every_failure_has_no_failure_lines() {
     )
     .await;
 
-    let detail = crate::tables::ImportTables::new(db.clone())
+    let detail = crate::tables::import_list::ImportList::new(db.clone())
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
@@ -506,7 +508,7 @@ async fn the_pane_says_every_failure_of_a_verdict_with_no_ledger() {
     )
     .await;
 
-    let detail = crate::tables::ImportTables::new(db.clone())
+    let detail = crate::tables::import_list::ImportList::new(db.clone())
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
@@ -567,7 +569,7 @@ async fn a_verdict_with_no_failed_fetch_of_its_pick_has_no_pick_failures() {
     )
     .await;
 
-    let detail = crate::tables::ImportTables::new(db.clone())
+    let detail = crate::tables::import_list::ImportList::new(db.clone())
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
@@ -628,6 +630,7 @@ async fn a_candidate_offers_the_covers_the_linked_release_states() {
 #[tokio::test]
 async fn another_folder_s_draft_link_failures_and_skip_leave_the_pane_s_read_unmarked() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let shown = linked(&db, &root).await;
     save_verdict(&db, &shown, "shown-release").await;
@@ -639,7 +642,7 @@ async fn another_folder_s_draft_link_failures_and_skip_leave_the_pane_s_read_unm
     );
     library_album(&db, "Elsewhere", "2026-01-01T00:00:00Z", elsewhere).await;
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    let mut live = tables.follow_pane_head(Some(shown.key()));
+    let mut live = import_list.follow_pane_head(Some(shown.key()));
     live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
 
     let other = crate::CandidateKey::folder(&folder_below(&root, "Other"));

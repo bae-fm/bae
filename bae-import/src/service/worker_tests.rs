@@ -18,14 +18,14 @@ async fn standings_a_crash_left(fixture: &Fixture) {
         .change_candidate_identifications(vec![
             (
                 running.clone(),
-                crate::candidate_runtime::IdentificationChange::Admit {
+                crate::candidate_standing::IdentificationChange::Admit {
                     files: files.clone(),
                     admission: crate::Admission::Requested,
                 },
             ),
             (
                 running,
-                crate::candidate_runtime::IdentificationChange::RunStarted {
+                crate::candidate_standing::IdentificationChange::RunStarted {
                     files,
                     run: IdentifyRunId::for_test(1),
                 },

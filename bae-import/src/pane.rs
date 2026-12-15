@@ -363,4 +363,4 @@ pub(crate) fn external_candidate_draft(
 
 #[cfg(test)]
 #[path = "pane_tests.rs"]
-mod tests;
+pub(crate) mod tests;

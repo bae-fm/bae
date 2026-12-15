@@ -203,7 +203,8 @@ pub(super) fn role_columns(role: &FileRole) -> RoleColumns<'_> {
                 SheetBinding::RefusedTiming { .. } => ("refused_timing", None),
                 SheetBinding::RefusedCodec { codec } => ("refused_codec", Some(codec.as_str())),
             };
-            let (sheet_place, sheet_medium, sheet_side) = place.columns();
+            let (sheet_place, sheet_medium, sheet_side) =
+                crate::tables::sheet_decision_columns::place_columns(*place);
             RoleColumns {
                 role: "track_sheet",
                 document_kind: None,

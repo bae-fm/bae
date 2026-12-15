@@ -6,7 +6,8 @@ use bae_catalogs::catalog::LookupCatalog;
 /// reading with MusicBrainz alone as though nothing were switched off.
 #[tokio::test]
 async fn a_release_read_fails_when_the_preferences_cannot_be_read() {
-    let (sessions, database, temp_dir) = crate::catalog_sessions::tests::test_sessions().await;
+    let (sessions, database, temp_dir) =
+        crate::catalog_sessions::tests::test_sessions_over(crate::TEST_SCHEMA).await;
     let directory = temp_dir.path().to_path_buf();
     bae_util::test_spawn::on_blocking_pool(move || {
         bae_preferences::plant_unknown_replay_gain_mode_for_test(&directory)

@@ -15,7 +15,49 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::{RelativeFolder, WatchedPathError};
+use crate::{CandidateKey, RelativeFolder, WatchedPathError};
+
+/// Why reading one folder of a watched folder again was refused. Nothing of
+/// it was written.
+#[derive(Debug, thiserror::Error)]
+pub enum FolderRereadRefusal {
+    /// The watched folder holds no reading to change: it was never read, or
+    /// it was removed.
+    #[error("{} has not been read, so none of its folders can be read again", coven::path_text(.0))]
+    NeverRead(PathBuf),
+    /// The watched folder's entries were written after the reading of the
+    /// folder began.
+    #[error(
+        "{} changed while it was being read again: the root's entries were written after \
+         the reading began",
+        coven::path_text(.0)
+    )]
+    RootMoved(PathBuf),
+    /// The reading names no one folder directly under its watched folder.
+    #[error(
+        "{} is not a folder directly under {}",
+        coven::path_text(folder),
+        coven::path_text(root)
+    )]
+    NotDirectlyUnder { folder: PathBuf, root: PathBuf },
+    /// A decision the reading carries is about a folder outside the one read.
+    #[error("folder release decision for {decision} is outside {}", coven::path_text(folder))]
+    DecisionOutside { decision: String, folder: PathBuf },
+    /// An entry the reading yields lies outside the folder read.
+    #[error(
+        "folder scan entry at {} is outside {}",
+        coven::path_text(entry),
+        coven::path_text(folder)
+    )]
+    EntryOutside { entry: PathBuf, folder: PathBuf },
+}
+
+/// Why a scan's write stored nothing: the entry stored at this key changed
+/// after the read that found it to be the item written over it, so the item
+/// was not seeded. Seeding it again and storing the write again stores it.
+#[derive(Debug, thiserror::Error)]
+#[error("the entry stored for {0} changed after it was read")]
+pub struct ScanEntryMoved(pub CandidateKey);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WatchedFolderScanStatus {
@@ -67,7 +109,7 @@ pub struct WatchRefusal {
 
 impl WatchRefusal {
     pub(crate) fn relative_to(&self, root: &Path) -> Result<RelativeFolder, WatchedPathError> {
-        crate::tables::watched_path::candidate_relative_path(root, &self.directory)
+        crate::watched_path::candidate_relative_path(root, &self.directory)
     }
 }
 
@@ -92,7 +134,7 @@ impl UnwatchedReason {
         let relative = refusal.relative_to(root)?;
         let shown_directory = match root.file_name() {
             Some(name) => crate::folder_scanner::relative_path_string(
-                &crate::tables::watched_path::folder_below(Path::new(name), &relative),
+                &crate::watched_path::folder_below(Path::new(name), &relative),
             ),
             None => coven::path_text(&refusal.directory),
         };

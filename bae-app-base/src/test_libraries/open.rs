@@ -28,6 +28,7 @@ pub async fn start_services_on(
         library.sync_status().clone(),
         library.catalogs().clone(),
         library.import_tables().clone(),
+        library.import_list().clone(),
         library.closing().clone(),
         library.clock().clone(),
         library.ids().clone(),

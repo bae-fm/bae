@@ -185,10 +185,11 @@ async fn changing_audio_preserves_the_metadata_of_surviving_tracks() {
         .await
         .unwrap();
 
-    let preparation = crate::preparations::stored_preparation(&handle.services.tables, &hash)
-        .await
-        .unwrap()
-        .expect("the reshaped candidate remains prepared");
+    let preparation =
+        crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
+            .await
+            .unwrap()
+            .expect("the reshaped candidate remains prepared");
     assert_eq!(
         preparation
             .metadata
@@ -244,10 +245,11 @@ async fn sheet_decisions_leave_the_draft_drawn_over_the_settled_audio() {
     ] {
         handle.set_sheet_place(key.clone(), "Disc.cue".to_string(), disc).await.unwrap();
         let settled = handle.get_release_candidate(&key).await.unwrap().unwrap();
-        let preparation = crate::preparations::stored_preparation(&handle.services.tables, &hash)
-            .await
-            .unwrap()
-            .expect("the candidate remains prepared");
+        let preparation =
+            crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
+                .await
+                .unwrap()
+                .expect("the candidate remains prepared");
         assert_eq!(
             preparation
                 .metadata
@@ -270,7 +272,7 @@ async fn ignoring_a_cue_replaces_its_song_rows_with_whole_audio() {
     let dir = fixture.seed_cue_album("Album");
     fixture.scan(1).await;
     let hash = fixture.content_hash(&dir);
-    let before = crate::preparations::stored_preparation(&fixture.tables(), &hash)
+    let before = crate::tables::preparations::stored_preparation(&fixture.tables(), &hash)
         .await
         .unwrap()
         .unwrap()
@@ -294,7 +296,7 @@ async fn ignoring_a_cue_replaces_its_song_rows_with_whole_audio() {
         .await
         .unwrap();
 
-    let after = crate::preparations::stored_preparation(&fixture.tables(), &hash)
+    let after = crate::tables::preparations::stored_preparation(&fixture.tables(), &hash)
         .await
         .unwrap()
         .unwrap()
@@ -330,7 +332,7 @@ async fn ignoring_a_cue_replaces_its_song_rows_with_whole_audio() {
         )
         .await
         .unwrap();
-    let restored = crate::preparations::stored_preparation(&fixture.tables(), &hash)
+    let restored = crate::tables::preparations::stored_preparation(&fixture.tables(), &hash)
         .await
         .unwrap()
         .unwrap()
@@ -466,11 +468,13 @@ async fn a_cleared_sheet_can_be_bound_again() {
     // The draft grew with the slots: three blank tracks for three loose files
     // became the sheet's three entries plus the two loose files, each with a
     // mapping of its own.
-    let preparation =
-        crate::preparations::stored_preparation(&fixture.tables(), &fixture.content_hash(&dir))
-            .await
-            .unwrap()
-            .expect("the rebound candidate is prepared");
+    let preparation = crate::tables::preparations::stored_preparation(
+        &fixture.tables(),
+        &fixture.content_hash(&dir),
+    )
+    .await
+    .unwrap()
+    .expect("the rebound candidate is prepared");
     assert_eq!(preparation.metadata.draft.tracks.len(), 5);
 }
 
@@ -481,7 +485,7 @@ async fn changing_a_cues_disc_preserves_titles_but_updates_its_group() {
     fixture.scan(1).await;
     let hash = fixture.content_hash(&dir);
     let key = crate::CandidateKey::folder(&dir);
-    let before = crate::preparations::stored_preparation(&fixture.tables(), &hash)
+    let before = crate::tables::preparations::stored_preparation(&fixture.tables(), &hash)
         .await
         .unwrap()
         .unwrap()
@@ -496,7 +500,7 @@ async fn changing_a_cues_disc_preserves_titles_but_updates_its_group() {
         )
         .await
         .unwrap();
-    let after = crate::preparations::stored_preparation(&fixture.tables(), &hash)
+    let after = crate::tables::preparations::stored_preparation(&fixture.tables(), &hash)
         .await
         .unwrap()
         .unwrap()

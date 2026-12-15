@@ -2,8 +2,8 @@
 
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
 use crate::tables::NewImportCandidateVerdict;
+use crate::watched_path::host_root;
 use bae_catalogs::InternalFailure;
 use bae_identify::signals::{
     BarcodeSignal, DiscIdSignal, PaneSignals, Signals, SourcedValue, TextSignal,

@@ -3,6 +3,7 @@
 //! folder with neither reading.
 
 use super::*;
+use crate::folder_scan_status::FolderRereadRefusal;
 use crate::folder_scanner::{FolderReading, FolderReleaseDecisionKey};
 use bae_util::timestamp::StoredTimestamp as _;
 use std::ffi::OsString;
@@ -28,41 +29,6 @@ coven::read!(
     ORDER BY candidate.path
 "#
 );
-
-/// Why reading one folder of a watched folder again was refused. Nothing of
-/// it was written.
-#[derive(Debug, thiserror::Error)]
-pub enum FolderRereadRefusal {
-    /// The watched folder holds no reading to change: it was never read, or
-    /// it was removed.
-    #[error("{} has not been read, so none of its folders can be read again", coven::path_text(.0))]
-    NeverRead(PathBuf),
-    /// The watched folder's entries were written after the reading of the
-    /// folder began.
-    #[error(
-        "{} changed while it was being read again: the root's entries were written after \
-         the reading began",
-        coven::path_text(.0)
-    )]
-    RootMoved(PathBuf),
-    /// The reading names no one folder directly under its watched folder.
-    #[error(
-        "{} is not a folder directly under {}",
-        coven::path_text(folder),
-        coven::path_text(root)
-    )]
-    NotDirectlyUnder { folder: PathBuf, root: PathBuf },
-    /// A decision the reading carries is about a folder outside the one read.
-    #[error("folder release decision for {decision} is outside {}", coven::path_text(folder))]
-    DecisionOutside { decision: String, folder: PathBuf },
-    /// An entry the reading yields lies outside the folder read.
-    #[error(
-        "folder scan entry at {} is outside {}",
-        coven::path_text(entry),
-        coven::path_text(folder)
-    )]
-    EntryOutside { entry: PathBuf, folder: PathBuf },
-}
 
 /// Where the root stood when one folder's reading was taken, and the
 /// generation that reading is stored under.
@@ -158,11 +124,8 @@ impl ImportTables {
         let folder_path = watched_folder_path.join(&folder);
         for (key, _) in decision.iter().chain(scanned_decisions.iter()) {
             validate_decision_key_ownership(&watched_folder_path, key)?;
-            if !crate::tables::watched_path::folder_below(
-                &key.watched_folder_path,
-                &key.relative_folder,
-            )
-            .starts_with(&folder_path)
+            if !crate::watched_path::folder_below(&key.watched_folder_path, &key.relative_folder)
+                .starts_with(&folder_path)
             {
                 return Err(FolderRereadRefusal::DecisionOutside {
                     decision: key.relative_folder.text().to_string(),
@@ -224,8 +187,7 @@ impl ImportTables {
                     writes.push((item.into_entry(), write));
                 }
                 let folder_bytes = coven::path_bytes(&folder_path);
-                let (below_first, below_past) =
-                    crate::tables::watched_path::paths_below(&folder_path);
+                let (below_first, below_past) = crate::watched_path::paths_below(&folder_path);
                 let pruned: Vec<CandidateKey> = bae_store::statement_rows(
                     sql,
                     &FolderOtherGenerationEntriesParams {

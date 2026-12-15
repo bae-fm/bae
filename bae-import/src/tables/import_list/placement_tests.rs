@@ -132,7 +132,7 @@ impl Library {
     /// its path.
     #[cfg(unix)]
     pub(crate) fn release_at(&self, relative: &std::path::Path) -> Item {
-        let folder = crate::tables::watched_path::folder_below(
+        let folder = crate::watched_path::folder_below(
             &self.root,
             &crate::RelativeFolder::of(relative).unwrap(),
         );

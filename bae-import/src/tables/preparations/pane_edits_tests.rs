@@ -3,7 +3,7 @@
 use crate::cover_art::PreparedCover;
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use crate::{AudioFile, CandidateEditField};
 use bae_catalogs::catalog::Catalog;
 use bae_store::test_fixtures::empty_db;
@@ -48,9 +48,9 @@ async fn a_pane_edit_without_a_candidate_row_is_refused() {
         assert!(
             matches!(
                 error,
-                crate::ImportError::CandidateState(crate::tables::CandidateStateRefusal::NoState(
-                    _
-                ))
+                crate::ImportError::CandidateState(
+                    crate::candidate_standing::CandidateStateRefusal::NoState(_)
+                )
             ),
             "{error} should say what is missing"
         );
@@ -87,7 +87,7 @@ async fn cover_write_refuses_a_candidate_key_that_now_names_other_files() {
     assert!(
         matches!(
             &error,
-            crate::ImportError::Preparation(crate::tables::PreparationRefusal::Changed(key))
+            crate::ImportError::Preparation(crate::candidate_standing::PreparationRefusal::Changed(key))
                 if *key == pane_candidate_key()
         ),
         "{error:?}"
@@ -129,7 +129,7 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
         .await
         .expect_err("revision zero is stale after the first selection");
 
-    let stored = crate::preparations::stored_preparation(&tables, &hash)
+    let stored = crate::tables::preparations::stored_preparation(&tables, &hash)
         .await
         .unwrap()
         .expect("the candidate is prepared");

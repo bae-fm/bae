@@ -3,7 +3,7 @@
 //! shape, stamped with the decision's revision.
 
 use super::*;
-use crate::tables::PreparationRefusal;
+use crate::candidate_standing::PreparationRefusal;
 use std::collections::HashMap;
 
 coven::write!(

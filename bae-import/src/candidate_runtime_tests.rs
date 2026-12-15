@@ -6,8 +6,11 @@
 use super::*;
 use crate::folder_scanner::{CategorizedFiles, InvalidCandidate};
 use crate::identification::tests::*;
-use crate::tables::watched_path::host_root;
+pub(crate) use crate::test_fixtures::{
+    manual_only, published, run, signals_context, triangulating,
+};
 use crate::types::{ImportPhase, ImportProgress, PrepareStep};
+use crate::watched_path::host_root;
 use crate::CandidateFiles;
 use crate::IdentifyRunId;
 use crate::ImportInFlight;
@@ -76,60 +79,6 @@ pub(super) async fn measuring(runtime: &CandidateRuntime, key: &crate::Candidate
     runtime.record_event(&progress(key, percent));
 }
 
-pub(crate) fn signals_context(track_count: u32) -> bae_identify::state::SignalsContext {
-    bae_identify::state::SignalsContext {
-        origin: bae_catalogs::AudioOrigin::default(),
-        providers: Vec::new(),
-        artwork: bae_identify::signals::ArtworkScan::Absent,
-        disc: bae_identify::state::DiscIdEvidence {
-            signal: bae_identify::signals::DiscIdSignal::Absent,
-            ..Default::default()
-        },
-        barcode: Default::default(),
-        catalog: Default::default(),
-        search: Default::default(),
-        text: Default::default(),
-        text_settled: true,
-        audio: bae_identify::signals::AudioFacts { track_count, ..Default::default() },
-        documents: bae_identify::documents::DocumentReading::Pending,
-        pressings: Vec::new(),
-        isrc: Default::default(),
-        track_titles: Vec::new(),
-    }
-}
-
-pub(crate) fn run(number: u64) -> crate::IdentifyRunId {
-    crate::IdentifyRunId::for_test(number)
-}
-
-/// A run's state partway through, which the runtime records as running.
-pub(crate) fn triangulating() -> bae_identify::IdentifyState {
-    bae_identify::IdentifyState::Triangulating {
-        discid: bae_identify::DiscidProgress::Computing,
-        barcode: bae_identify::BarcodeProgress::Scanning,
-        catalog: bae_identify::CatalogProgress::Skipped,
-        isrc: bae_identify::IsrcProgress::Skipped,
-        search: bae_identify::SearchProgress::Pending,
-        context: signals_context(9),
-    }
-}
-
-pub(crate) fn manual_only() -> bae_identify::IdentifyState {
-    bae_identify::IdentifyState::ManualOnly {
-        ledger: None,
-        track_count: 9,
-        context: signals_context(9),
-    }
-}
-
-/// `state` as its run's rows read it back, with no signals stored beside it.
-pub(crate) fn published(state: bae_identify::IdentifyState) -> bae_identify::PublishedRun {
-    bae_identify::PublishedRun {
-        outcome: bae_identify::RunOutcome::of(&state).expect("a test publishes a run's state"),
-        cards: Default::default(),
-    }
-}
-
 /// `key`'s release scanned under `/watch`, as the scan stores it: the files
 /// it is identified as.
 pub(super) async fn scanned_key(
@@ -160,23 +109,6 @@ pub(super) async fn identification(
     key: &crate::CandidateKey,
 ) -> Option<crate::IdentificationStatus> {
     runtime.standing_facts(key).await.unwrap().identification
-}
-
-pub(crate) fn extracted_signals() -> bae_identify::signals::Signals {
-    bae_identify::signals::Signals {
-        pane: bae_identify::signals::PaneSignals {
-            origin: bae_catalogs::AudioOrigin::default(),
-            disc_id: bae_identify::signals::DiscIdSignal::Absent,
-            barcode: bae_identify::signals::BarcodeSignal::Settled { codes: Vec::new() },
-            text: bae_identify::signals::TextSignal::Settled {
-                catalogs: Vec::new(),
-                free_text: Vec::new(),
-            },
-            isrcs: Vec::new(),
-            track_titles: Vec::new(),
-        },
-        text_pool: Vec::new(),
-    }
 }
 
 /// An import's step is the one its claim holds, per key, and how far through

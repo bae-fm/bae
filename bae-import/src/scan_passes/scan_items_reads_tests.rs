@@ -49,7 +49,7 @@ async fn a_batch_of_scan_items_reads_the_store_as_often_as_one_item() {
     for albums in 1..=8 {
         write_disc(&test.temp, &root.join(format!("Album {albums}")), albums);
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let (scan, _events) = test.scan();
     scan.rescan(&root).await.unwrap();
@@ -130,7 +130,7 @@ async fn scanned_pictured_root(test: &TestService, releases: usize) -> (PathBuf,
     for release in 0..releases {
         write_disc(&test.temp, &root.join(format!("Album {release:04}")), 2);
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let (scan, _events) = test.scan_with(
         Arc::new(PictureTagReader { bytes: PICTURE_BYTES }),
@@ -351,7 +351,7 @@ async fn an_entry_an_earlier_write_of_its_batch_replaces_is_seeded_and_stored() 
     // The candidates' one bound file each, which seeding reads.
     write_disc(&test.temp, &root.join("Album"), 1);
     write_disc(&test.temp, &root.join("Album").join("CD1"), 1);
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     let tables = test.tables().clone();
     tables.add_watched_import_folder(&root).await.unwrap();
     // The album read whole reads the disc's files, and the disc reads its
@@ -423,7 +423,7 @@ async fn a_folder_whose_tags_cannot_be_read_for_its_draft_fails_its_seed() {
     let test = setup_import_service().await;
     let root = test.temp.path().join("watched");
     write_disc(&test.temp, &root.join("Album"), 1);
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let mut found = Vec::new();
     crate::folder_scanner::scan_for_candidates_with_decisions(

@@ -39,7 +39,7 @@ coven::read!(
 "#
 );
 
-impl ImportTables {
+impl ImportList {
     /// What the stored verdict of the candidate at `key` resumes it as
     /// (`Idle` when it holds none) and the file evidence of its folder.
     pub(crate) async fn load_resumed_candidate(
@@ -68,3 +68,7 @@ impl ImportTables {
         Ok((resumed, evidence))
     }
 }
+
+#[cfg(test)]
+#[path = "resumed_tests.rs"]
+mod tests;

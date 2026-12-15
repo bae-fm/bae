@@ -303,7 +303,7 @@ impl DraftRow {
             Self::Added(added) => added,
             Self::EmptySide(side) => return Ok(crate::types::ReleaseEditTableRow::EmptySide(side)),
         };
-        let title = crate::service::added_track_title(&added.file);
+        let title = crate::types::added_track_title(&added.file);
         Ok(crate::types::ReleaseEditTableRow::Track(crate::types::ReleaseEditTrackRow {
             edit: RawTrackEdit {
                 id: added.file.file_id.clone(),

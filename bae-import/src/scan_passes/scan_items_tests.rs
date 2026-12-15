@@ -35,7 +35,7 @@ async fn regrouping_disc_folders_probes_each_audio_file_once() {
             tracks.push(path);
         }
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
 
     let (scan, _) = test.scan();
@@ -116,7 +116,7 @@ async fn readable_root(test: &TestService) -> ReadableFiles {
     write_test_jpeg(&test.temp, &set.join("booklet.jpg"));
     let sheet = album.join("album.cue");
     test.temp.write(&sheet, "FILE \"01.flac\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n");
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     ReadableFiles {
         album: root.join("Album"),
@@ -200,7 +200,7 @@ async fn a_rescan_of_an_unchanged_multi_disc_album_reads_none_of_its_files() {
             test.temp.write(folder.join(format!("0{n}.flac")), flac());
         }
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&watched).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&watched).unwrap();
     let root_key = root.to_path_buf();
     tables.add_watched_import_folder(std::path::Path::new(&root_key)).await.unwrap();
     let tracks: Vec<PathBuf> = ["Disc 1/01", "Disc 1/02", "Disc 2/01", "Disc 2/02"]
@@ -304,7 +304,7 @@ async fn a_rescan_reads_no_track_whose_tags_do_not_parse() {
     for name in ["01.flac", "02.flac"] {
         test.temp.write(album.join(name), flac());
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&watched).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&watched).unwrap();
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let tags = Arc::new(UnparseableTagReader {
         counted: CountingTagReader::default(),
@@ -331,6 +331,7 @@ async fn a_rescan_reads_no_track_whose_tags_do_not_parse() {
 async fn a_track_whose_tags_do_not_parse_leaves_the_others_to_seed_the_draft() {
     let test = setup_import_service().await;
     let tables = test.tables().clone();
+    let import_list = test.import_list();
     let watched = test.temp.path().join("watched");
     let album = watched.join("Candidate");
     test.temp.create_folder(&album);
@@ -338,7 +339,7 @@ async fn a_track_whose_tags_do_not_parse_leaves_the_others_to_seed_the_draft() {
         test.temp
             .copy_fixture(bae_audio::test_fixtures::cue_flac_dir().join(name), album.join(name));
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&watched).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&watched).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let tags = Arc::new(UnparseableTagReader {
         counted: CountingTagReader::default(),
@@ -351,7 +352,7 @@ async fn a_track_whose_tags_do_not_parse_leaves_the_others_to_seed_the_draft() {
 
     let key = crate::CandidateKey::folder(&root.join("Candidate"));
     let detail =
-        tables.load_import_candidate(&key).await.unwrap().expect("the candidate is stored");
+        import_list.load_import_candidate(&key).await.unwrap().expect("the candidate is stored");
     let draft = &detail.draft().unwrap().metadata_draft;
     assert_eq!(draft.album_title, "Test Album");
     assert_eq!(
@@ -409,7 +410,7 @@ async fn a_track_that_cannot_be_read_fails_the_pass_and_is_read_again() {
     for name in ["01.flac", "02.flac"] {
         test.temp.write(album.join(name), flac());
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&watched).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&watched).unwrap();
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let faulting = root.join("Album/02.flac");
     let tags = Arc::new(FaultingTagReader {
@@ -472,7 +473,7 @@ async fn a_release_whose_tracks_did_not_change_keeps_their_stored_tags() {
         reading.entry.candidate.files.content_hash(),
         "the release holds a new file"
     );
-    let preparation = crate::preparations::stored_preparation(
+    let preparation = crate::tables::preparations::stored_preparation(
         test.tables(),
         &stored.entry.candidate.files.content_hash(),
     )
@@ -502,7 +503,7 @@ async fn folders_whose_files_hash_alike_each_keep_their_tags() {
             .set_times(std::fs::FileTimes::new().set_modified(modified))
             .unwrap();
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&watched).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&watched).unwrap();
     let root_key = root.to_path_buf();
     tables.add_watched_import_folder(std::path::Path::new(&root_key)).await.unwrap();
     let tags = Arc::new(CountingTagReader::default());
@@ -571,7 +572,7 @@ async fn a_first_scan_reads_each_tracks_tags_once() {
     }
     let picture_path = test.temp.path().join("picture.jpg");
     write_test_jpeg(&test.temp, &picture_path);
-    let root = crate::tables::watched_path::canonical_absolute_root(&watched).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&watched).unwrap();
     let root_key = root.to_path_buf();
     tables.add_watched_import_folder(std::path::Path::new(&root_key)).await.unwrap();
     let tags = Arc::new(EmbeddingTagReader {
@@ -680,6 +681,7 @@ impl crate::file_tag_reader::FileTagReader for CountingTagReader {
 async fn pre_fill_seeds_the_discovered_candidate_from_its_file_tags() {
     let test = setup_import_service().await;
     let tables = test.tables().clone();
+    let import_list = test.import_list();
     let root = test.temp.path().join("watched");
     let album = root.join("Candidate");
     test.temp.create_folder(&album);
@@ -702,7 +704,7 @@ async fn pre_fill_seeds_the_discovered_candidate_from_its_file_tags() {
 
     let key = crate::CandidateKey::folder(&album);
     let detail =
-        tables.load_import_candidate(&key).await.unwrap().expect("the candidate is stored");
+        import_list.load_import_candidate(&key).await.unwrap().expect("the candidate is stored");
     assert_eq!(
         detail.draft().unwrap().metadata_provenance,
         Some(crate::MetadataProvenance::FileMetadata)

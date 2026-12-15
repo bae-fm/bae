@@ -2,7 +2,7 @@
 //! failure, what is running for it, and the verdict its lookup stored and why
 //! a found one picks none of its releases unattended.
 
-use crate::candidate_runtime::IdentificationChange;
+use crate::candidate_standing::IdentificationChange;
 use crate::tables::import_list::placement::tests::*;
 use crate::tables::import_list::tests::*;
 use crate::{CandidateEditField, Credited, PersonAssignment};

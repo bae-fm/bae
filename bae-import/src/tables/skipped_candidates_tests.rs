@@ -1,6 +1,6 @@
 //! The candidates set aside as the store keeps them.
 
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::empty_db;
 use bae_store::WriteStatements as _;
 

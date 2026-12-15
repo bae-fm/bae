@@ -81,7 +81,7 @@ coven::fragment!(
     JOIN @crate::tables::import_state::row_fragments::DraftTrackRows AS t
         ON t.candidate_key = keys.candidate_key
     JOIN place AS p ON p.track_id = t.track_id AND p.release_id = t.content_hash
-    LEFT JOIN @crate::tables::import_list::fragments::DraftUnits AS matched
+    LEFT JOIN @crate::tables::import_state::row_fragments::DraftUnits AS matched
         ON matched.candidate_key = t.candidate_key AND matched.draft_track_id = t.track_id
     LEFT JOIN @crate::tables::folder_scans::row_fragments::CandidateUnits AS u
         ON u.candidate_key = t.candidate_key AND u.position = matched.draft_unit_position

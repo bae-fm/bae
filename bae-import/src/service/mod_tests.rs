@@ -26,6 +26,11 @@ impl TestService {
         &self.service.tables
     }
 
+    /// The import list's tables in this service's library.
+    pub(crate) fn import_list(&self) -> crate::tables::import_list::ImportList {
+        crate::tables::import_list::ImportList::new(self.db.clone())
+    }
+
     /// Report the bugs this service finds to `bugs`.
     pub(crate) fn report_bugs_to(&mut self, bugs: Arc<bae_diagnostics::RecordingBugReporter>) {
         self.service.diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs);
@@ -60,6 +65,7 @@ impl TestService {
             records: bae_records::test_fixtures::test_records(&self.db),
             cover_lists: bae_records::test_fixtures::test_cover_lists(&self.db),
             tables: service.tables.clone(),
+            list: crate::tables::import_list::ImportList::new(self.db.clone()),
             catalogs: service.catalogs.clone(),
             remote_images: service.remote_images.clone(),
             profiles: service.profiles.clone(),
@@ -187,10 +193,11 @@ pub(crate) async fn prepare_named_candidate(
     candidate_path: &crate::CandidateKey,
     album_title: &str,
 ) -> u64 {
-    let preparation = crate::preparations::stored_preparation(&service.tables, content_hash)
-        .await
-        .unwrap()
-        .expect("the scanned candidate has its initial preparation");
+    let preparation =
+        crate::tables::preparations::stored_preparation(&service.tables, content_hash)
+            .await
+            .unwrap()
+            .expect("the scanned candidate has its initial preparation");
     let mut draft = preparation.metadata.draft;
     draft.album_title = album_title.to_string();
     draft.album_person_assignments =

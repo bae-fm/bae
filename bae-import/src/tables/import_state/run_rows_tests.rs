@@ -2,10 +2,10 @@
 //! standings while the run stands.
 
 use super::*;
-use crate::candidate_runtime::tests::{
+use crate::tables::import_state::tests::{pane_candidate_key, stored_pane_candidate};
+use crate::test_fixtures::{
     extracted_signals, manual_only, published, run, signals_context, triangulating,
 };
-use crate::tables::import_state::tests::{pane_candidate_key, stored_pane_candidate};
 use crate::Admission;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_store::test_fixtures::empty_db;
@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 
 /// Tables over a library whose scan holds one folder candidate, its key and
 /// the files it is identified as.
-async fn scanned() -> (ImportTables, CandidateKey, CandidateFiles, bae_util::test_files::TestFolder)
-{
+pub(crate) async fn scanned(
+) -> (ImportTables, CandidateKey, CandidateFiles, bae_util::test_files::TestFolder) {
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     let (_, content_hash) = stored_pane_candidate(&db).await;
     let files = CandidateFiles { content_hash, file_edit_revision: 0 };
@@ -22,13 +22,13 @@ async fn scanned() -> (ImportTables, CandidateKey, CandidateFiles, bae_util::tes
 }
 
 /// Tables over an empty library.
-async fn library() -> (ImportTables, bae_util::test_files::TestFolder) {
+pub(crate) async fn library() -> (ImportTables, bae_util::test_files::TestFolder) {
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     (ImportTables::new(db), tmp)
 }
 
 /// The run that `key`'s stored runtime holds, keyed by its run ID.
-async fn stored_runs(
+pub(crate) async fn stored_runs(
     tables: &ImportTables,
     key: &CandidateKey,
 ) -> BTreeMap<IdentifyRunId, PublishedRun> {
@@ -41,11 +41,15 @@ async fn stored_runs(
         .collect()
 }
 
-async fn change(tables: &ImportTables, key: &CandidateKey, change: IdentificationChange) {
+pub(crate) async fn change(
+    tables: &ImportTables,
+    key: &CandidateKey,
+    change: IdentificationChange,
+) {
     tables.change_candidate_identifications(vec![(key.clone(), change)]).await.unwrap();
 }
 
-async fn admit(
+pub(crate) async fn admit(
     tables: &ImportTables,
     key: &CandidateKey,
     files: &CandidateFiles,
@@ -56,7 +60,7 @@ async fn admit(
 
 /// Start `run` of `key` with `state`, and where `state` is its answer, move
 /// the standing to it being written, as the identify driver reports.
-async fn report(
+pub(crate) async fn report(
     tables: &ImportTables,
     key: &CandidateKey,
     files: &CandidateFiles,
@@ -68,50 +72,6 @@ async fn report(
         let reads_pick = state.picks_unattended();
         change(tables, key, IdentificationChange::RunAnswered { run, reads_pick }).await;
     }
-}
-
-/// A candidate that holds a stored verdict and a run in flight reads the
-/// cards of each apart: the statement returns one row for each pressing row
-/// of both, in owner order.
-#[tokio::test]
-async fn a_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart() {
-    let (tables, key, files, _tmp) = scanned().await;
-    let key = &key;
-    assert!(tables
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: files.content_hash.clone(),
-            file_edit_revision: files.file_edit_revision,
-            candidate_key: key.clone(),
-            verdict: crate::tables::import_list::tests::verdict("stored-release", None),
-            signals: extracted_signals(),
-            pick: None,
-            releases: Vec::new(),
-        })
-        .await
-        .unwrap());
-    admit(&tables, key, &files, Admission::Requested).await;
-    report(&tables, key, &files, run(1), barcode_half_answered()).await;
-
-    let (resumed_identify_state, _evidence) = tables.load_resumed_candidate(key).await.unwrap();
-    let runtime =
-        crate::candidate_runtime::compose(key, &tables.load_candidate_runtime(key).await.unwrap());
-
-    let leads = |groups: &[bae_identify::release_group::ReleaseGroup]| -> Vec<String> {
-        groups
-            .iter()
-            .flat_map(|group| group.pressings().map(|row| row.lead().release_id.clone()))
-            .collect()
-    };
-    let bae_identify::IdentifyStateView::Found { cards, .. } = &resumed_identify_state else {
-        panic!("the stored verdict is a found one");
-    };
-    assert_eq!(leads(&cards.groups), ["stored-release"]);
-    let Some(crate::IdentificationInFlight::Run(published)) =
-        runtime.as_ref().and_then(crate::CandidateRuntimeSnapshot::identification_in_flight)
-    else {
-        panic!("the run is in flight");
-    };
-    assert_eq!(leads(&published.cards.cards.groups), ["mb-release"]);
 }
 
 /// A folder candidate's run has its row only while the standing names it:
@@ -209,7 +169,7 @@ async fn a_release_run_that_ends_goes_alone() {
 /// A run partway through: its disc ID and ISRCs still being read, the
 /// artwork still being scanned, and its one barcode answered by one catalog
 /// with a release while the other is still looking.
-fn barcode_half_answered() -> bae_identify::IdentifyState {
+pub(crate) fn barcode_half_answered() -> bae_identify::IdentifyState {
     use bae_identify::{LookupState, ProviderLookup, ValueLookup};
 
     let mut context = signals_context(9);

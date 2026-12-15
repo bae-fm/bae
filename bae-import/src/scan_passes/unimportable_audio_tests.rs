@@ -23,6 +23,7 @@ fn too_deep() -> crate::InvalidReason {
 async fn audio_deeper_than_32_bits_lists_its_folder_as_one_bae_cannot_import() {
     let test = setup_import_service().await;
     let tables = test.tables().clone();
+    let import_list = test.import_list();
     let root = test.temp.path().join("music");
     write_disc(&test.temp, &root.join("Importable"), 1);
     for folder in ["Loose", "Split"] {
@@ -34,7 +35,7 @@ async fn audio_deeper_than_32_bits_lists_its_folder_as_one_bae_cannot_import() {
         "FILE \"album.wav\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n  \
          TRACK 02 AUDIO\n    INDEX 01 00:02:00\n",
     );
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let (scan, _events) = test.scan();
 
@@ -76,7 +77,7 @@ async fn audio_deeper_than_32_bits_lists_its_folder_as_one_bae_cannot_import() {
     );
 
     // The list's rows and the folder's pane give the same reason.
-    let mut rows: Vec<_> = tables
+    let mut rows: Vec<_> = import_list
         .load_import_list_read(request(crate::TriageTab::Skipped).await)
         .await
         .unwrap()

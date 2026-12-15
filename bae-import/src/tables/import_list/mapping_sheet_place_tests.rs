@@ -99,7 +99,7 @@ async fn the_audio_a_draft_leaves_out_keeps_the_file_a_pregap_is_in() {
         draft.tracks = vec![draft.tracks.swap_remove(kept)];
         folder.table(&draft).await.unwrap();
         assert_eq!(
-            folder.tables.load_left_out_audio_for_test(&folder.key).await.unwrap(),
+            folder.list.load_left_out_audio_for_test(&folder.key).await.unwrap(),
             left_out.map(|file: &str| crate::LeftOutAudio {
                 file_count: 1,
                 files: vec![file.to_string()],

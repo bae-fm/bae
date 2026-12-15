@@ -2,21 +2,7 @@
 //! track sheet, decoded from the encoding it was written in.
 
 use super::*;
-
-/// Why reading a candidate's document was refused.
-#[derive(Debug, thiserror::Error)]
-pub enum DocumentRefusal {
-    /// The candidate left the scan after the person opened it.
-    #[error("{0} is not a stored candidate")]
-    CandidateGone(crate::CandidateKey),
-    /// The file left the candidate after the person opened it.
-    #[error("{candidate} holds no file {file}")]
-    FileGone { candidate: crate::CandidateKey, file: String },
-    /// The candidate lists only documents and track sheets to read, so
-    /// another file is bae's own fault.
-    #[error("{0} is not a document")]
-    NotADocument(String),
-}
+use crate::candidate_documents::DocumentRefusal;
 
 impl ImportServiceHandle {
     /// The text of the candidate's file `file_id`, read from the folder now

@@ -5,14 +5,14 @@ static = "FOLDER_BELOW"
 name = "bae_folder_below"
 arguments = 2
 version = 2
-compute = "crate::tables::watched_path::folder_below_sql"
+compute = "crate::watched_path::folder_below_sql"
 
 [[function]]
 static = "FOLDER_RELATIVE"
 name = "bae_folder_relative"
 arguments = 2
 version = 2
-compute = "crate::tables::watched_path::folder_relative_sql"
+compute = "crate::watched_path::folder_relative_sql"
 
 [[function]]
 static = "TRIM"

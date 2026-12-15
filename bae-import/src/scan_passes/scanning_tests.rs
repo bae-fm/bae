@@ -593,7 +593,7 @@ async fn a_folder_that_could_not_be_watched_is_stored_as_read_and_reads_as_not_w
     let test = setup_import_service().await;
     let root = test.temp.path().join("watched");
     write_disc(&test.temp, &root.join("Album"), 2);
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let services = test_scan_services(
         &test,
@@ -629,7 +629,7 @@ async fn a_changed_folder_that_could_not_be_watched_reads_as_not_watched() {
     let test = setup_import_service().await;
     let root = test.temp.path().join("watched");
     write_disc(&test.temp, &root.join("Album"), 2);
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     test.tables().add_watched_import_folder(&root).await.unwrap();
     let (scan, _events) = test.scan();
     scan.rescan(&root).await.unwrap();

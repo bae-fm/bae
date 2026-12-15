@@ -5,8 +5,8 @@ use crate::cover_art::PreparedCover;
 use crate::folder_scanner::{CandidateFileEdits, SheetPlace};
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
 use crate::tables::NewImportCandidateVerdict;
+use crate::watched_path::host_root;
 use crate::CandidateEditField;
 use crate::CoverSelection;
 use bae_catalogs::catalog::Catalog;
@@ -376,7 +376,9 @@ async fn stale_file_revision_cannot_replace_prepared_metadata() {
     assert!(
         matches!(
             error,
-            ImportError::CandidateState(crate::tables::CandidateStateRefusal::FilesChanged { .. })
+            ImportError::CandidateState(
+                crate::candidate_standing::CandidateStateRefusal::FilesChanged { .. }
+            )
         ),
         "{error}"
     );
@@ -426,7 +428,7 @@ async fn metadata_replacement_refuses_a_candidate_key_that_now_names_other_files
     assert!(
         matches!(
             &error,
-            crate::ImportError::Preparation(crate::tables::PreparationRefusal::Changed(key))
+            crate::ImportError::Preparation(crate::candidate_standing::PreparationRefusal::Changed(key))
                 if *key == pane_candidate_key()
         ),
         "{error:?}"
@@ -539,7 +541,7 @@ async fn metadata_apply_and_clear_preserve_every_physical_decision() {
          so the one the person chose stands"
     );
     assert_eq!(
-        crate::preparations::stored_preparation(&tables, &hash)
+        crate::tables::preparations::stored_preparation(&tables, &hash)
             .await
             .unwrap()
             .expect("the candidate is prepared")

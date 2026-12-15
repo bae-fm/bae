@@ -13,7 +13,7 @@
 use super::signal_rows::StoredPaneSignals;
 use super::verdict_rows::{outcome_of, verdict_row_of_state};
 use super::*;
-use crate::candidate_runtime::{CandidateRuntimeView, ShownIdentifyState, ShownState};
+use crate::candidate_standing::{CandidateRuntimeView, ShownIdentifyState, ShownState};
 use bae_identify::{IdentifyStateView, NoCards};
 
 // Which owner each key of `keys` shows the identify state of: `queued` for

@@ -147,8 +147,6 @@ pub struct ImportCandidateDetail {
     /// The Disc IDs and barcodes that name a file of the candidate, which the
     /// listed candidate reads.
     pub file_evidence: Vec<crate::FileEvidence>,
-    /// What the person chose the candidate's lookups use.
-    pub lookup_choices: bae_identify::LookupChoices,
 }
 
 #[cfg(any(test, feature = "test-utils"))]

@@ -3,7 +3,6 @@
 //! reads as importing until that write.
 
 use super::*;
-use crate::identification::tests::*;
 use bae_records::test_fixtures::{
     ALBUM_A, PERSON_ALBUM, PERSON_COMPOSER, RELEASE_A, RELEASE_ROLE_A, TRACK_A, TRACK_ROLE_A,
     TRACK_WORK_A, WORK_A,
@@ -13,7 +12,6 @@ use bae_types::credit_role::{
     CreditRole, CreditRoleKind, CreditedAs, QualifierKind, RoleQualifier,
 };
 use bae_util::content_type::ContentType;
-use bae_util::test_channels::HANG_GUARD;
 
 fn scanned_flac() -> crate::folder_scanner::ScannedAudio {
     crate::folder_scanner::ScannedAudio {
@@ -98,7 +96,7 @@ struct Commit<'a> {
     album: Option<crate::tables::NewAlbum<'a>>,
     track_files: &'a [crate::TrackFile],
     rows: crate::tables::ImportRows<'a>,
-    files: Vec<crate::service::PreparedImportFile>,
+    files: Vec<crate::tables::PreparedImportFile>,
     cover: Option<&'a bae_records::NewCover>,
     previews: &'a [bae_records::NewReleasePreview],
     embedded_pictures: &'a [bae_records::NewEmbeddedPicture],
@@ -136,7 +134,7 @@ async fn claimed_candidate_guard(db: &Store) -> crate::tables::ImportCommitGuard
             scope: crate::folder_scanner::ReleaseFileScope::Direct,
             parts: Vec::new(),
         },
-        expectation: crate::service::ImportExpectation {
+        expectation: crate::tables::ImportExpectation {
             candidate: crate::CandidateAsRead {
                 content_hash,
                 file_edit_revision: state.file_edits.revision,
@@ -226,7 +224,7 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
                     scope: crate::folder_scanner::ReleaseFileScope::Direct,
                     parts: Vec::new(),
                 },
-                expectation: crate::service::ImportExpectation {
+                expectation: crate::tables::ImportExpectation {
                     candidate: crate::CandidateAsRead {
                         content_hash,
                         file_edit_revision: 0,
@@ -257,9 +255,11 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
     assert!(
         matches!(
             error,
-            bae_store::WriteError::Refused(crate::tables::ImportCommitRefusal::CandidateMoved(
-                crate::service::CandidateMoved::MetadataChanged(_)
-            ))
+            bae_store::WriteError::Refused(
+                crate::candidate_standing::ImportCommitRefusal::CandidateMoved(
+                    crate::candidate_standing::CandidateMoved::MetadataChanged(_)
+                )
+            )
         ),
         "{error:?}"
     );
@@ -446,88 +446,6 @@ async fn finalize_import_persists_composer_work_and_role_rows() {
     assert_eq!(release_roles, 1);
     assert_eq!(performing, [TRACK_A], "the track performs the work");
     assert_eq!(track_roles, 1);
-}
-
-/// An import reads as importing from its start until the write of its
-/// release, which takes the row to Done: the import is held with every step
-/// but that write done, and the list reads it as importing from the start to
-/// the hold. No delivery after shows the row on Found with its import ended,
-/// gone from Found with no release, or on Done still importing.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_import_reads_as_importing_until_its_release_is_written() {
-    let fixture = Fixture::importing("standing-import-to-done").await;
-    let dir = fixture.disc_id_candidate("Album");
-    let key = crate::CandidateKey::folder(&dir);
-    fixture.identify_ready(&dir, "mb-standing-import", "rg-standing-import").await;
-
-    let list = list_subscription(&fixture, page_window(50)).await;
-    let initial = next_page(&fixture, &list).await;
-    assert!(page_rows(&initial)[&key].1.import_step().is_none());
-    let tables = crate::tables::ImportTables::new(fixture.db.clone());
-    assert_eq!(tables.load_tab_counts().await.unwrap().done, 0);
-    // The pane reads where the candidate stands and whether this device
-    // imported it in one read; it is followed beside the list so no read of
-    // it is passed over.
-    let mut pane = fixture.import.follow_candidate_head_for_test(Some(key.clone()));
-    pane.next_inline().await.expect("the query stays open").result.unwrap();
-    let pane_saw_both = bae_util::test_spawn::task(async move {
-        loop {
-            let detail = pane
-                .next_inline()
-                .await
-                .expect("the query stays open")
-                .result
-                .unwrap()
-                .expect("the candidate stays stored");
-            if matches!(detail.stage, crate::CandidateStage::Imported { .. }) {
-                return detail.live.facts.importing();
-            }
-        }
-    });
-
-    let writes = fixture.import.hold_imports(crate::import_cancel::HoldPoint::Write);
-    fixture.import.start_import(&key).await.unwrap();
-    let started =
-        fixture.import.read_list_for_test(list.request().clone(), Vec::new()).await.unwrap();
-    assert!(
-        page_rows(&started)[&key].1.import_step().is_some(),
-        "the row reads as importing once the import starts"
-    );
-    tokio::time::timeout(HANG_GUARD, writes.reached())
-        .await
-        .expect("the import reaches the write of its release");
-    let held = next_page(&fixture, &list).await;
-    assert!(
-        page_rows(&held)[&key].1.import_step().is_some(),
-        "the list reads the row as importing while its release is not written"
-    );
-    assert_eq!(tables.load_tab_counts().await.unwrap().done, 0);
-
-    writes.release();
-    loop {
-        let snapshot = next_page(&fixture, &list).await;
-        match page_rows(&snapshot).remove(&key) {
-            Some((_, live)) => assert!(
-                live.import_step().is_some(),
-                "a delivery shows the row on Found with its import ended: {live:?}"
-            ),
-            None => {
-                assert_eq!(
-                    tables.load_tab_counts().await.unwrap().done,
-                    1,
-                    "the row left Found without its release"
-                );
-                break;
-            }
-        }
-    }
-    assert!(
-        !tokio::time::timeout(HANG_GUARD, pane_saw_both)
-            .await
-            .expect("the pane reads the release")
-            .expect("the pane is followed to the end"),
-        "a read shows the release beside the import still going"
-    );
 }
 
 /// An import whose credit's MusicBrainz and Discogs ids name two library

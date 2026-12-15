@@ -105,7 +105,7 @@ async fn a_remote_cover_round_trips_the_exact_prepared_bytes() {
         .unwrap();
 
     assert_eq!(
-        crate::preparations::stored_preparation(&tables, &hash)
+        crate::tables::preparations::stored_preparation(&tables, &hash)
             .await
             .unwrap()
             .expect("the candidate is prepared")

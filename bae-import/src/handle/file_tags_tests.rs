@@ -183,7 +183,7 @@ async fn file_tags_cannot_restore_mappings_read_before_a_file_decision() {
         stored_candidate_with_sheet(SECOND_FILE_IN_TWO).await;
     let hash = candidate.files.content_hash();
     handle.select_candidate_file_tags(key.clone()).await.unwrap();
-    let stale = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let stale = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .expect("the candidate starts prepared");
@@ -221,7 +221,7 @@ async fn file_tags_cannot_restore_mappings_read_before_a_file_decision() {
     assert!(
         matches!(
             error,
-            crate::ImportError::CandidateState(crate::tables::CandidateStateRefusal::FilesChanged {
+            crate::ImportError::CandidateState(crate::candidate_standing::CandidateStateRefusal::FilesChanged {
                 ref content_hash,
                 revision,
             }) if *content_hash == hash && revision == stale.file_edits.revision

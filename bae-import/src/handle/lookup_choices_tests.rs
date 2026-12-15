@@ -30,12 +30,17 @@ async fn edit(
     changes
 }
 
+/// What the person chose the candidate's lookups use, as the tables store it.
+async fn lookup_choices(handle: &ImportServiceHandle, key: &crate::CandidateKey) -> LookupChoices {
+    handle.services.tables.load_candidate_lookup_choices(key).await.unwrap()
+}
+
 /// The person's lookup choices read back on the candidate's pane.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_candidate_s_lookup_choices_read_back_on_its_pane() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     assert_eq!(
-        pane(&handle, &key).await.lookup_choices,
+        lookup_choices(&handle, &key).await,
         LookupChoices::default(),
         "a candidate nobody has chosen for excludes nothing and chooses nothing"
     );
@@ -53,7 +58,7 @@ async fn the_candidate_s_lookup_choices_read_back_on_its_pane() {
     .await;
 
     assert_eq!(
-        pane(&handle, &key).await.lookup_choices,
+        lookup_choices(&handle, &key).await,
         LookupChoices {
             disc_id_excluded: false,
             excluded_barcodes: vec!["0123456789012".to_string(), "9999999999999".to_string()],
@@ -71,11 +76,11 @@ async fn the_candidate_s_lookup_choices_read_back_on_its_pane() {
 async fn applying_the_tags_again_keeps_the_lookup_choices() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     edit(&handle, &key, [barcode("0123456789012"), catalog("WPCR-80001")]).await;
-    let chosen = pane(&handle, &key).await.lookup_choices.clone();
+    let chosen = lookup_choices(&handle, &key).await;
 
     handle.select_candidate_file_tags(key.clone()).await.unwrap();
 
-    assert_eq!(pane(&handle, &key).await.lookup_choices, chosen);
+    assert_eq!(lookup_choices(&handle, &key).await, chosen);
     shut_down(handle).await;
 }
 
@@ -91,7 +96,7 @@ async fn two_quick_changes_both_land() {
     first.unwrap();
     second.unwrap();
 
-    let stored = pane(&handle, &key).await.lookup_choices.clone();
+    let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert!(stored.disc_id_excluded);
     assert_eq!(stored.chosen_catalogs, vec!["WPCR-80001".to_string()]);
@@ -144,7 +149,7 @@ async fn only_a_change_to_what_a_run_looks_up_asks_for_another_run() {
 async fn a_struck_out_number_is_written_as_still_chosen() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     edit(&handle, &key, [catalog("WPCR-80001"), catalog("NJ 8255"), discounted("NJ-8255")]).await;
-    let stored = pane(&handle, &key).await.lookup_choices.clone();
+    let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(stored.chosen_catalogs, vec!["WPCR-80001".to_string(), "NJ 8255".to_string()]);
     assert_eq!(stored.discounted_catalogs, vec!["NJ-8255".to_string()]);
@@ -156,14 +161,14 @@ async fn a_struck_out_number_is_written_as_still_chosen() {
 async fn striking_a_chosen_number_out_and_back_asks_for_a_run_each_way() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     edit(&handle, &key, [catalog("NJ-8255")]).await;
-    let chosen = pane(&handle, &key).await.lookup_choices.clone();
+    let chosen = lookup_choices(&handle, &key).await;
     assert_eq!(edit(&handle, &key, [discounted("NJ-8255")]).await, vec![ChoiceChange::Lookups]);
     assert_eq!(
-        pane(&handle, &key).await.lookup_choices,
+        lookup_choices(&handle, &key).await,
         LookupChoices { discounted_catalogs: vec!["NJ-8255".to_string()], ..chosen.clone() }
     );
     assert_eq!(edit(&handle, &key, [discounted("NJ-8255")]).await, vec![ChoiceChange::Lookups]);
-    let stored = pane(&handle, &key).await.lookup_choices.clone();
+    let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(stored, chosen);
 }
@@ -180,7 +185,7 @@ async fn picking_a_record_the_folder_prints_the_number_of_chooses_nothing() {
 
     pick(&handle, &key, "chosen-mb-rel-1").await;
 
-    let stored = pane(&handle, &key).await.lookup_choices.clone();
+    let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(stored, LookupChoices::default());
 }
@@ -194,12 +199,12 @@ async fn a_pick_leaves_the_person_s_choices_as_they_were() {
     store_settled_text(&handle, &hash, "NJ-8255").await;
     edit(&handle, &key, [barcode("0123456789012"), catalog("WPCR-80001"), discounted("NJ-8255")])
         .await;
-    let choices = pane(&handle, &key).await.lookup_choices.clone();
+    let choices = lookup_choices(&handle, &key).await;
     seed_mb_release_with_catalog(&fakes, "chosen-mb-rel-2", "NJ 8255");
 
     pick(&handle, &key, "chosen-mb-rel-2").await;
 
-    let stored = pane(&handle, &key).await.lookup_choices.clone();
+    let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(stored, choices);
 }
@@ -207,7 +212,7 @@ async fn a_pick_leaves_the_person_s_choices_as_they_were() {
 /// Store settled signals for the fixture's candidate whose folder name,
 /// `printed`, is also its one catalog number.
 async fn store_settled_text(handle: &ImportServiceHandle, hash: &str, printed: &str) {
-    let prep = crate::preparations::stored_preparation(&handle.services.tables, hash)
+    let prep = crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
         .await
         .unwrap()
         .expect("the fixture candidate is prepared");

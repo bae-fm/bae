@@ -4,8 +4,8 @@
 use super::read::RowSources;
 use super::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
 use crate::tables::ImportTables;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::{empty_db, temp_db_hearing_bugs};
 use bae_store::Store;
 use bae_store::WriteStatements as _;

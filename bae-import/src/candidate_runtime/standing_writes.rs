@@ -7,7 +7,8 @@
 //! rather than over a newer one. The identification count moves in the same
 //! write as the change that moves it.
 
-use super::{CandidateRuntime, IdentificationChange, IdentificationMove, IdentificationStage};
+use super::CandidateRuntime;
+use crate::candidate_standing::{IdentificationChange, IdentificationMove, IdentificationStage};
 #[cfg(any(test, feature = "test-utils"))]
 use crate::tables::ImportClaim;
 #[cfg(test)]

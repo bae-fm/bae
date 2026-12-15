@@ -8,7 +8,7 @@ use crate::folder_scanner::{
 };
 use crate::grouping::GroupingBlock;
 use crate::tables::tests::{candidate, candidate_with, folder_below};
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::{empty_db, temp_db};
 
 /// `names` under one watched root, scanned to completion.
@@ -45,7 +45,7 @@ async fn scanned_folders(
     (db, temp, candidates)
 }
 
-async fn stored(db: &Store, key: &crate::CandidateKey) -> Option<ScanItem> {
+pub(crate) async fn stored(db: &Store, key: &crate::CandidateKey) -> Option<ScanItem> {
     let tables = crate::tables::ImportTables::new(db.clone());
     tables.load_folder_scan_item(key).await.unwrap()
 }
@@ -85,46 +85,6 @@ async fn a_changed_release_rebuilds_the_grouping_in_the_same_write() {
         .any(|file| file.version.size == changed.files.files[0].file.version.size));
 }
 
-/// A release a grouping takes in that goes away leaves the grouping's release
-/// as it was last built, saying why it cannot be imported, until the release
-/// comes back or the grouping is undone.
-#[tokio::test]
-async fn a_grouping_missing_one_of_its_releases_says_so_and_can_be_undone() {
-    let (db, _temp, members) = scanned(&["Volume A", "Volume B"]).await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    let root = host_root("/music");
-    tables.combine_releases(crate::CandidateKey::grouping("test"), members.clone()).await.unwrap();
-
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    tables
-        .save_folder_scan_item(&root, generation, &ScanItem::Valid(members[0].clone()))
-        .await
-        .unwrap();
-    tables.finish_folder_scan(&root, generation, None).await.unwrap();
-
-    let error = tables
-        .load_release_candidate(&crate::CandidateKey::grouping("test"))
-        .await
-        .unwrap()
-        .expect_err("a grouping missing a release cannot be worked on");
-    assert!(error.to_string().contains("Volume B"), "{error}");
-    let detail = tables
-        .load_import_candidate(&crate::CandidateKey::grouping("test"))
-        .await
-        .unwrap()
-        .expect("the release is still listed");
-    assert!(!detail.actionable);
-    assert!(
-        detail.live.row.actions.contains(&crate::CandidateAction::Separate),
-        "a grouping that cannot be worked on is still read apart again"
-    );
-
-    let (returned, _) =
-        tables.separate_picked_grouping(&crate::CandidateKey::grouping("test")).await.unwrap();
-    assert_eq!(returned, vec![ScanItem::Valid(members[0].clone())]);
-    assert!(stored(&db, &crate::CandidateKey::grouping("test")).await.is_none());
-}
-
 /// A release read apart again already is no grouping to read apart: the
 /// second separation is refused and writes nothing.
 #[tokio::test]
@@ -140,7 +100,7 @@ async fn a_release_read_apart_already_is_refused_a_second_separation() {
     assert!(
         matches!(
             &refused,
-            Err(crate::ImportError::Separation(crate::tables::SeparationRefusal::NotPicked(
+            Err(crate::ImportError::Separation(crate::grouping::SeparationRefusal::NotPicked(
                 named
             ))) if *named == key
         ),

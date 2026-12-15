@@ -13,9 +13,11 @@ pub mod apply_steps;
 pub mod assemble;
 pub mod audio_layout;
 pub mod candidate_detail;
+mod candidate_documents;
 pub mod candidate_key;
 pub(crate) mod candidate_runtime;
 pub mod candidate_search;
+pub(crate) mod candidate_standing;
 mod catalog_sessions;
 pub mod cover_art;
 mod cover_copies;
@@ -56,8 +58,6 @@ pub use track_table::{
 pub mod pane;
 mod pictures;
 pub use bae_pictures::AskedTurn;
-pub use pictures::PictureError;
-pub mod preparations;
 pub mod probe;
 pub mod reading_draft;
 pub mod release_candidate;
@@ -83,11 +83,12 @@ pub mod triage;
 mod types;
 pub(crate) mod volume;
 pub mod watched_folder;
+pub mod watched_path;
 mod watching;
 
-pub use tables::watched_path::{RelativeFolder, WatchedPathError};
 pub use volume::check_period_minutes;
 pub use volume::VolumeKind;
+pub use watched_path::{RelativeFolder, WatchedPathError};
 
 /// The import service's shared dependencies: the store it reads and writes,
 /// import's tables over it, coven's clock and id sources, the lock that
@@ -111,6 +112,9 @@ pub(crate) struct ImportServices {
     /// Import's own tables in that store, and the one writer of candidates'
     /// stored state.
     tables: tables::ImportTables,
+    /// The import list's own tables in that store, which the list's reads and
+    /// the pane's read.
+    list: tables::import_list::ImportList,
     /// The catalogs as this library may ask them.
     catalogs: CatalogSessions,
     /// The provider images candidates' covers and new artists' pictures are
@@ -154,6 +158,7 @@ impl ImportServices {
         remote_images: bae_local_cache::images::RemoteImageCache,
         profiles: bae_members::Profiles,
         tables: tables::ImportTables,
+        list: tables::import_list::ImportList,
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
@@ -164,6 +169,7 @@ impl ImportServices {
         Self {
             event_tx,
             tables,
+            list,
             store,
             records,
             cover_lists,
@@ -193,23 +199,24 @@ pub use candidate_detail::{
     CandidateDraftSummary, CandidateImportStatus, CandidatePanePlacement, CandidateStage,
     ImportCandidateHead, LeftOutAudio,
 };
+pub use candidate_documents::DocumentRefusal;
 pub use candidate_key::CandidateKey;
 pub use candidate_runtime::CandidateRuntime;
 pub(crate) use candidate_runtime::CandidateWork;
 pub use candidate_runtime::ImportPercentsWatch;
-pub use candidate_runtime::{
-    Admission, CandidateFiles, CandidateRuntimeSnapshot, CandidateRuntimeView,
-    IdentificationInFlight, IdentificationRuntime, ImportInFlight, SaveFailure, SavingAnswer,
-    ShownIdentifyState, ShownState,
-};
 #[cfg(any(test, feature = "test-utils"))]
 pub use candidate_runtime::{
     CandidateRuntimeChange, CandidateRuntimeChanges, IdentificationCounts,
 };
 pub use candidate_search::{SearchHead, SearchStatus, SourceSearch, TypedSearchHead};
+pub use candidate_standing::{
+    Admission, CandidateFiles, CandidateRuntimeSnapshot, CandidateRuntimeView,
+    IdentificationInFlight, IdentificationRuntime, IdentifyRunId, ImportInFlight, MetadataAuthor,
+    ProvenanceContradiction, SaveFailure, SavingAnswer, ShownIdentifyState, ShownState,
+};
 pub use catalog_sessions::{CatalogSessionError, CatalogSessions, DiscogsKeyError};
 pub use cover_art::CoverSelection;
-pub use cover_art::{CoverChoice, CoverImageSource, CoverRefusal, ImportPicture};
+pub use cover_art::{CoverChoice, CoverImageSource, CoverRefusal, ImportPicture, PictureError};
 pub use cover_copies::{content_type_of, cover_copies_of, make_cover_copies};
 pub use error::ImportError;
 pub use event_bus::{ImportEvent, ImportEventBus, ImportEvents, ScanEvent};
@@ -229,11 +236,9 @@ pub use grouping::GroupingBlock;
 #[cfg(any(test, feature = "test-utils"))]
 pub use handle::ImportCandidateSnapshot;
 pub(crate) use handle::{external_metadata_with_cover, VerdictWrite};
-pub use handle::{
-    CandidateStanding, DocumentRefusal, GroupedSearchResults, ImportServiceHandle, ImportStart,
-};
+pub use handle::{GroupedSearchResults, ImportServiceHandle, ImportStart};
 pub use identification::IdentificationHandle;
-pub use identify_service::{IdentifyRunId, IdentifyService};
+pub use identify_service::IdentifyService;
 pub use import_failure::{ImportFailure, ImportFailureReason};
 #[cfg(any(test, feature = "test-utils"))]
 pub use list::{FollowedImportList, ImportListRead, ImportQueueSummary};
@@ -248,9 +253,6 @@ pub use mapping::mapping_tracks;
 pub use mapping::{
     file_name, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole, MappingTable,
 };
-pub use preparations::{
-    CandidateAsRead, CandidatePreparation, MetadataAuthor, ProvenanceContradiction,
-};
 #[cfg(any(test, feature = "test-utils"))]
 pub use release_editor::ReleaseEditParts;
 pub use release_editor::{
@@ -261,21 +263,12 @@ pub use release_reads::ReleaseReads;
 pub use scan_passes::store_scan_item;
 pub use service::ImportService;
 pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
+pub use tables::preparations::{CandidateAsRead, CandidatePreparation};
+pub use tables::CandidateStanding;
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
-/// The schema this crate's tests open their stores on: the local cache's
-/// part, records' and release storage's parts, people's and membership's,
-/// preferences', playback's and import's.
 #[cfg(any(test, feature = "test-utils"))]
-pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
-    bae_store::SCHEMA_PARTS,
-    bae_local_cache::SCHEMA_PARTS,
-    bae_records::SCHEMA_PARTS,
-    bae_members::SCHEMA_PARTS,
-    bae_preferences::SCHEMA_PARTS,
-    bae_playback::SCHEMA_PARTS,
-    SCHEMA_PARTS,
-]);
+pub use tables::TEST_SCHEMA;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use triage::PendingState;

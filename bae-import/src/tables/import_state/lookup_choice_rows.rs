@@ -212,7 +212,7 @@ pub(super) fn replace_lookup_choices_on(
     )
 }
 
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(test)]
 coven::read!(
     LookupChoicesOfCandidate(key: crate::CandidateKey),
     r#"
@@ -227,7 +227,7 @@ coven::read!(
 impl ImportTables {
     /// What the person chose the lookups of the candidate at `key` use: the
     /// default for a candidate that has chosen nothing.
-    #[cfg(any(test, feature = "test-utils"))]
+    #[cfg(test)]
     pub(crate) async fn load_candidate_lookup_choices(
         &self,
         key: &crate::CandidateKey,

@@ -318,7 +318,7 @@ async fn only_the_claiming_import_moves_its_claim() {
         matches!(
             moved,
             Err(crate::ImportError::CandidateState(
-                crate::tables::CandidateStateRefusal::NotOwner { .. }
+                crate::candidate_standing::CandidateStateRefusal::NotOwner { .. }
             ))
         )
     };

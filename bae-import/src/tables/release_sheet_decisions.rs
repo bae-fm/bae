@@ -20,8 +20,11 @@ pub(crate) fn no_namespaces() -> Vec<coven::Namespace> {
     Vec::new()
 }
 
+use super::sheet_decision_columns::{
+    binding_of_stored_file, binding_stored_file, place_columns, place_of_columns,
+};
 use super::*;
-use crate::folder_scanner::{CandidateFileEdits, SheetPlace, UserSheetBinding};
+use crate::folder_scanner::{CandidateFileEdits, SheetPlace};
 use bae_store::WriteStatements;
 
 coven::write!(
@@ -147,11 +150,11 @@ impl ReleaseSheetDecisions {
             edits.sheet_bindings.set_reference(
                 binding.sheet,
                 binding.reference,
-                UserSheetBinding::from_stored_file(binding.audio),
+                binding_of_stored_file(binding.audio),
             );
         }
         for stored in rows::<PlaceJson>(&self.sheet_places)? {
-            let place = SheetPlace::from_columns(
+            let place = place_of_columns(
                 &format!("the release_sheet_places row of {}", stored.sheet),
                 &stored.place,
                 stored.medium,
@@ -184,16 +187,18 @@ pub(super) fn store_on(
     };
     for (sheet, place) in decided.sheet_places.iter() {
         let sheet_file_id = file_id(sheet)?;
-        let (kind, medium, side) = place.columns();
+        let (kind, medium, side) = place_columns(*place);
         sql.run(&InsertSheetPlaceParams { sheet_file_id, place: kind, medium, side })?;
     }
     for (sheet, references) in decided.sheet_bindings.iter() {
         let sheet_file_id = file_id(sheet)?;
         for (reference, decision) in references.iter() {
-            if decision.stored_file().is_some_and(|path| left_out.iter().any(|out| out == path)) {
+            if binding_stored_file(decision)
+                .is_some_and(|path| left_out.iter().any(|out| out == path))
+            {
                 continue;
             }
-            let audio_file_id = decision.stored_file().map(file_id).transpose()?;
+            let audio_file_id = binding_stored_file(decision).map(file_id).transpose()?;
             sql.run(&InsertSheetBindingParams {
                 sheet_file_id,
                 file_reference: reference,
@@ -212,7 +217,7 @@ pub(super) fn store_sheet_place_decisions_on<'a>(
     places: impl IntoIterator<Item = (&'a str, SheetPlace)>,
 ) -> Result<(), DbError> {
     for (sheet_file_id, place) in places {
-        let (kind, medium, side) = place.columns();
+        let (kind, medium, side) = place_columns(place);
         sql.run(&ReplaceSheetPlaceParams { sheet_file_id, place: kind, medium, side })?;
     }
     Ok(())

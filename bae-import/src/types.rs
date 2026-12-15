@@ -30,6 +30,7 @@ pub use release_edit_display::{ReleaseEditLoadError, ReleaseEditTrackContext};
 mod release_link;
 pub use release_link::ReleaseLink;
 mod release_edit;
+pub(crate) use release_edit::{added_track_title, title_of_file_name};
 pub use release_edit::{
     AlbumLine, AlbumPick, DraftAlbum, ReleaseMetadataEdit, ReleaseUserEdit, TrackUserEdit,
 };

@@ -3,7 +3,7 @@
 use crate::tables::folder_scans::tests::*;
 use crate::tables::release_groupings::tests::{scanned, sidecar_in, sidecar_of};
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::empty_db;
 use bae_store::Store;
 
@@ -203,7 +203,9 @@ async fn a_folder_reading_taken_before_the_root_moved_stores_nothing() {
     assert!(
         matches!(
             &error,
-            crate::ImportError::FolderReread(crate::tables::FolderRereadRefusal::RootMoved(_))
+            crate::ImportError::FolderReread(
+                crate::folder_scan_status::FolderRereadRefusal::RootMoved(_)
+            )
         ),
         "{error:?}"
     );

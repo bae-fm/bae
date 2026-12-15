@@ -25,43 +25,62 @@ use bae_records::records::write::{
 use bae_records::GonePicked;
 use bae_util::timestamp::StoredTimestamp as _;
 
-/// Why an import's commit was refused. Nothing of it was written; the person
-/// may ask for the import again.
-#[derive(Debug, thiserror::Error)]
-pub enum ImportCommitRefusal {
-    /// Writing the release's rows was refused as any write that decides which
-    /// library artists and labels it names is.
-    #[error(transparent)]
-    Write(#[from] IdentityRefusal),
-    /// The library's people changed between preparing the commit and
-    /// writing it in a way that makes what was prepared for them wrong: the
-    /// import fetched the data of people who are no longer new, or not of
-    /// ones who now are. Importing again fetches against the library as it
-    /// now stands.
-    #[error("the library's artists changed while this import was being written; import it again")]
-    LibraryChanged,
-    /// Another import of the same files landed first: this device already
-    /// holds `release_id` for the folder hash, and one hash is one release
-    /// here.
-    #[error("this device already imported these files, as release {release_id}")]
-    FilesAlreadyImported { release_id: String },
-    /// The candidate is not the one the import was prepared from.
-    #[error(transparent)]
-    CandidateMoved(#[from] crate::service::CandidateMoved),
-    /// The existing album the release files under was deleted after the
-    /// import was prepared, since a later write took its last release. The
-    /// person picks another album, or New album.
-    #[error(
-        "the album {album_id} this import files under was deleted; pick another album or New album"
-    )]
-    AlbumGone { album_id: String },
+/// A release-file row and its original, read whole once, with where its
+/// destination stages it: on this device only, or for the cloud. coven records
+/// the original on this device either way, with the hashes its read found.
+pub(crate) struct PreparedImportFile {
+    pub(crate) row: NewReleaseFile,
+    pub(crate) original: coven::PreparedUserFile,
+    pub(crate) place: coven::Place,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct ImportExpectation {
+    pub(crate) candidate: crate::tables::preparations::CandidateAsRead,
+    pub(crate) file_tag_snapshot: crate::file_tag_snapshot::FileTagSnapshot,
+}
+
+impl ImportExpectation {
+    /// Whether `current` is still the candidate this import was prepared from.
+    /// Asked inside the library write's transaction, so the answer holds
+    /// through the commit.
+    pub(crate) fn verify(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        source: &crate::release_candidate::CandidateSource,
+        current: Option<&CommittingCandidate>,
+    ) -> Result<(), CandidateMoved> {
+        let Some(current) = current else {
+            return Err(CandidateMoved::Gone(candidate_key.clone()));
+        };
+        if !current.actionable
+            || current.source != *source
+            || current.content_hash != self.candidate.content_hash
+            || current.file_edit_revision != self.candidate.file_edit_revision
+        {
+            return Err(CandidateMoved::Changed(candidate_key.clone()));
+        }
+        if current.prepared_revisions
+            != Some((self.candidate.file_edit_revision, self.candidate.metadata_revision))
+        {
+            return Err(CandidateMoved::MetadataChanged(candidate_key.clone()));
+        }
+        if !current
+            .file_tag_snapshot
+            .as_ref()
+            .is_some_and(|current| current.same_reading(&self.file_tag_snapshot))
+        {
+            return Err(CandidateMoved::FileTagsChanged(candidate_key.clone()));
+        }
+        Ok(())
+    }
 }
 
 /// Why an import's commit did not land.
 pub type ImportCommitError = WriteError<ImportCommitRefusal>;
 
-impl From<crate::service::CandidateMoved> for ImportCommitError {
-    fn from(moved: crate::service::CandidateMoved) -> Self {
+impl From<crate::candidate_standing::CandidateMoved> for ImportCommitError {
+    fn from(moved: crate::candidate_standing::CandidateMoved) -> Self {
         Self::Refused(moved.into())
     }
 }
@@ -74,7 +93,7 @@ fn commit_error(error: IdentityWriteError) -> ImportCommitError {
 
 /// Refuse the import unless the candidate is still exactly what the import
 /// was prepared from. The rows are read here; what must match is
-/// [`ImportExpectation::verify`](crate::service::ImportExpectation::verify)'s
+/// [`ImportExpectation::verify`](crate::tables::ImportExpectation::verify)'s
 /// to say.
 fn require_import_commit_guard(
     sql: &WriteContext<'_>,
@@ -251,7 +270,7 @@ coven::read!(
 fn load_committing_candidate(
     sql: &WriteContext<'_>,
     candidate_key: &crate::CandidateKey,
-    expectation: &crate::service::ImportExpectation,
+    expectation: &crate::tables::ImportExpectation,
 ) -> Result<Option<CommittingCandidate>, DbError> {
     let Some(stored) = super::folder_scans::load_candidate_file_tag_snapshot(sql, candidate_key)?
     else {
@@ -290,7 +309,7 @@ pub(crate) enum ImportCommitGuard {
     Candidate {
         candidate_key: crate::CandidateKey,
         source: crate::release_candidate::CandidateSource,
-        expectation: crate::service::ImportExpectation,
+        expectation: crate::tables::ImportExpectation,
         /// The import committing, whose claim on the candidate the commit
         /// ends with the release.
         import_id: String,
@@ -401,7 +420,7 @@ impl ImportTables {
         release: &DbRelease,
         tracks_to_files: &[crate::TrackFile],
         rows: ImportRows<'_>,
-        files: Vec<crate::service::PreparedImportFile>,
+        files: Vec<crate::tables::PreparedImportFile>,
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
         embedded_pictures: &[bae_records::NewEmbeddedPicture],

@@ -356,7 +356,7 @@ async fn adding_a_folder_inside_a_watched_one_is_refused_naming_both() {
         matches!(
             &error,
             bae_import::ImportError::WatchedFolders(
-                bae_import::tables::WatchedFolderRefusal::Overlap { folder, watched }
+                bae_import::watched_folder::WatchedFolderRefusal::Overlap { folder, watched }
             ) if *folder == album && *watched == root
         ),
         "{error}"

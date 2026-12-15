@@ -14,7 +14,7 @@ use super::*;
 use crate::cue_sheet::{CueIndex, CueSheet, CueTrack, CueTrackMode};
 use crate::folder_scanner::{
     CandidateFile, CategorizedFiles, Coverage, FileRole, FileVersion, FolderCandidate,
-    InvalidCandidate, ReleasePart, ScanItem, ScannedAudio, ScannedFile, SheetAudioFile, SheetPlace,
+    InvalidCandidate, ReleasePart, ScanItem, ScannedAudio, ScannedFile, SheetAudioFile,
     SkippedFile,
 };
 use crate::tables::FinishRead;
@@ -233,7 +233,7 @@ impl CoveredFolders {
             ),
             below: coverage
                 .whole_subtree
-                .then(|| crate::tables::watched_path::paths_below(&coverage.folder)),
+                .then(|| crate::watched_path::paths_below(&coverage.folder)),
         }
     }
 }
@@ -467,7 +467,7 @@ fn files_of(candidate_path: &CandidateKey, json: &str) -> Result<Vec<CandidateFi
                             row.sheet_audio.into_iter().map(StoredSheetAudio::audio_file).collect(),
                             row.sheet_binding_codec,
                         )?,
-                        place: SheetPlace::from_columns(
+                        place: crate::tables::sheet_decision_columns::place_of_columns(
                             &format!(
                                 "the place of track sheet {} under {candidate_path}",
                                 row.relative_path

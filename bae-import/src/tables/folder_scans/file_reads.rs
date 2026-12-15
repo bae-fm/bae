@@ -70,7 +70,7 @@ impl ImportTables {
         files: coven::FileBudget,
     ) -> Result<(StoredCandidateEdits, FolderReleaseDecisions, FileReads), crate::ImportError> {
         let root = watched_folder_path.to_path_buf();
-        let (below_first, below_past) = crate::tables::watched_path::paths_below(&root);
+        let (below_first, below_past) = crate::watched_path::paths_below(&root);
         let request =
             KnownOfRootRowsParams { root: coven::path_bytes(&root), below_first, below_past };
         self.store

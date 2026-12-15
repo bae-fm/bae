@@ -2,7 +2,7 @@
 
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use crate::ImportFailure;
 use bae_store::test_fixtures::empty_db;
 use bae_store::test_fixtures::fixed_now;
@@ -81,7 +81,7 @@ async fn a_late_import_failure_cannot_recreate_state_after_root_removal() {
     assert!(
         matches!(
             &refused,
-            crate::ImportError::CandidateState(crate::tables::CandidateStateRefusal::NoState(
+            crate::ImportError::CandidateState(crate::candidate_standing::CandidateStateRefusal::NoState(
                 hash
             )) if *hash == content_hash
         ),
@@ -110,7 +110,7 @@ async fn a_failure_against_moved_file_decisions_is_refused() {
         matches!(
             &refused,
             Err(crate::ImportError::CandidateState(
-                crate::tables::CandidateStateRefusal::FilesChanged { revision: 1, .. }
+                crate::candidate_standing::CandidateStateRefusal::FilesChanged { revision: 1, .. }
             ))
         ),
         "{refused:?}"

@@ -3,7 +3,7 @@
 
 use crate::tables::import_state::tests::*;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::MetadataResult;
 use bae_identify::signals::{TextLine, TextOrigin};

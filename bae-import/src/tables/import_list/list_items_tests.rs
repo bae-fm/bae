@@ -22,7 +22,7 @@ impl Library {
 #[tokio::test]
 async fn rows_order_by_watched_root_then_natural_path() {
     let lib = Library::new().await;
-    let second = crate::tables::watched_path::host_root("/second");
+    let second = crate::watched_path::host_root("/second");
     lib.run(
         lib.scan("Release 10")
             + lib.scan("Release 2")
@@ -348,7 +348,7 @@ async fn done_orders_by_newest_import_first() {
 #[tokio::test]
 async fn default_is_newest_first_and_groups_use_their_newest_member() {
     let lib = Library::new().await;
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     lib.run(
         lib.dated(&[("A/Old", 10), ("B/Recent", 30), ("A/New", 50), ("Single", 40)])
             + lib.scan("Seen"),
@@ -381,7 +381,7 @@ async fn default_is_newest_first_and_groups_use_their_newest_member() {
     );
     let list = ImportListRequest::of(view(TriageTab::Pending));
     assert_eq!(
-        tables.import_candidate_position(list.clone(), &lib.key("Single")).await.unwrap(),
+        import_list.import_candidate_position(list.clone(), &lib.key("Single")).await.unwrap(),
         Some(4)
     );
 }
@@ -389,7 +389,7 @@ async fn default_is_newest_first_and_groups_use_their_newest_member() {
 #[tokio::test]
 async fn dates_cross_watched_roots_and_ties_have_a_stable_natural_path_order() {
     let lib = Library::new().await;
-    let second = crate::tables::watched_path::host_root("/second");
+    let second = crate::watched_path::host_root("/second");
     lib.run(
         lib.dated(&[("Release 10", 10), ("Release 2", 10)])
             + lib.scan_other_root(&second, "Newest", Some(20)),
@@ -446,12 +446,13 @@ async fn positions_in_done_are_read_in_one_statement() {
             + lib.imported("C", "2026-01-03T00:00:00Z"),
     )
     .await;
-    let tables = lib.tables();
+    let import_list = lib.import_list();
     let list = ImportListRequest::of(view(TriageTab::Done));
     let log = lib.db.record_statements_for_test().await.unwrap();
-    let key = tables.import_key_at(list.clone(), 2).await.unwrap().expect("the list has items");
+    let key =
+        import_list.import_key_at(list.clone(), 2).await.unwrap().expect("the list has items");
     assert_eq!(log.take().len(), 1, "the key at the position");
-    let rows_before = tables.import_rows_before_for_test(list.clone(), key).await.unwrap();
+    let rows_before = import_list.import_rows_before_for_test(list.clone(), key).await.unwrap();
     assert_eq!(rows_before, 2);
     assert_eq!(log.take().len(), 1, "the count before the key");
 }
@@ -463,11 +464,12 @@ async fn positions_in_done_are_read_in_one_statement() {
 async fn a_window_is_read_in_one_statement() {
     let lib = Library::new().await;
     lib.run(lib.scan("Group/One") + lib.scan("Group/Two") + lib.scan("Solo")).await;
-    let tables = lib.tables();
+    let import_list = lib.import_list();
     let list = ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathAscending));
-    let inside = tables.import_key_at(list.clone(), 1).await.unwrap().expect("the list has items");
+    let inside =
+        import_list.import_key_at(list.clone(), 1).await.unwrap().expect("the list has items");
     let log = lib.db.record_statements_for_test().await.unwrap();
-    let window = tables
+    let window = import_list
         .read_import_window(list.clone(), bae_store::ListWindow { from: Some(inside), limit: 1 })
         .await
         .unwrap();
@@ -488,7 +490,7 @@ async fn a_jump_past_the_end_starts_at_the_last_item() {
     assert_eq!(lib.read(&list).await.count.rows, 3);
     let empty = Library::new().await;
     let none = ImportListRequest::of(view(TriageTab::Pending));
-    assert!(empty.tables().import_key_at(none, 0).await.unwrap().is_none());
+    assert!(empty.import_list().import_key_at(none, 0).await.unwrap().is_none());
 }
 
 impl Library {

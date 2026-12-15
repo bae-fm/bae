@@ -3,7 +3,7 @@
 //! Where each folder candidate stands — its identification queued, running,
 //! having its answer written or failed to write it, its import queued,
 //! running or writing — is held in one place, the standings table (see
-//! [`StoredStanding`]). Every change to it is a write its owner awaits, made
+//! [`StoredStanding`](crate::candidate_standing::StoredStanding)). Every change to it is a write its owner awaits, made
 //! here or inside the owner's own write: the queue admits and withdraws, the
 //! identify driver records its run starting, answering and ending, the
 //! verdict write ends the answer, the import worker moves its import, and a
@@ -11,7 +11,7 @@
 //! operation that asked for it.
 //!
 //! What each run last published is stored beside the standings
-//! (`import_identify_run`, see [`StoredRuntime`]): a folder candidate's run
+//! (`import_identify_run`, see [`StoredRuntime`](crate::candidate_standing::StoredRuntime)): a folder candidate's run
 //! while the table names it, deleted in the write that moves the standing off
 //! it, and a library release's re-identify run, which has no standing, until
 //! it ends. The count of identifications in flight is the table's too, moved
@@ -34,6 +34,9 @@
 use super::candidate_key::CandidateKey;
 use super::folder_scanner::{FolderCandidate, ReleaseFileScope};
 use super::types::ImportProgress;
+use crate::candidate_standing::CandidateRuntimeSnapshot;
+#[cfg(test)]
+use crate::candidate_standing::StoredStanding;
 use crate::{ImportEvent, ScanEvent};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -43,19 +46,9 @@ use tracing::debug;
 
 mod snapshots;
 mod standing_writes;
-mod stored_standing;
 mod work;
-pub(crate) use snapshots::compose;
-pub use snapshots::{
-    CandidateRuntimeSnapshot, CandidateRuntimeView, IdentificationInFlight, IdentificationRuntime,
-    ImportInFlight, ImportPercentsWatch, SavingAnswer, ShownIdentifyState, ShownState,
-};
+pub use snapshots::ImportPercentsWatch;
 pub(crate) use standing_writes::RunSubject;
-pub use stored_standing::{Admission, CandidateFiles, SaveFailure};
-pub(crate) use stored_standing::{
-    IdentificationChange, IdentificationMove, IdentificationStage, StoredIdentification,
-    StoredImport, StoredRuntime, StoredStanding,
-};
 pub(crate) use work::CandidateWork;
 
 /// Every move of the identification count, identifying and identified, from

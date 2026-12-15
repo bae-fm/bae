@@ -119,3 +119,7 @@ impl Drop for RunningStep<'_> {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "apply_step_writes_tests.rs"]
+mod tests;

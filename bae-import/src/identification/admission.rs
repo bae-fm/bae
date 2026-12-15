@@ -95,7 +95,7 @@ pub(super) async fn candidate_run_start(
     let Some(crate::tables::CandidatePreparationRead::Stored(stored)) =
         context.tables.load_candidate_preparation(&content_hash).await?
     else {
-        return Err(crate::tables::CandidateStateRefusal::NoDraft(content_hash).into());
+        return Err(crate::candidate_standing::CandidateStateRefusal::NoDraft(content_hash).into());
     };
     let draft = &stored.preparation.metadata.draft;
     let artist = crate::credited_line(&draft.album_person_assignments).plain_text();

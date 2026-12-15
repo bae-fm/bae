@@ -76,7 +76,8 @@ fn a_refused_credit_shows_its_own_line() {
 /// its draft doesn't hold is bae's own fault: none of them is an import.
 #[test]
 fn a_refused_request_is_not_shown_as_an_import() {
-    use crate::tables::{CandidateStateRefusal, PreparationRefusal, WatchedFolderRefusal};
+    use crate::candidate_standing::{CandidateStateRefusal, PreparationRefusal};
+    use crate::watched_folder::WatchedFolderRefusal;
     use bae_diagnostics::UiErrorCategory as C;
     use std::path::PathBuf;
     let cases: [(ImportError, C); 6] = [
@@ -96,7 +97,7 @@ fn a_refused_request_is_not_shown_as_an_import() {
             .into(),
             C::WatchedFolderOverlap,
         ),
-        (crate::preparations::TrackEditRefusal::NoTrackNamed.into(), C::Internal),
+        (crate::candidate_standing::TrackEditRefusal::NoTrackNamed.into(), C::Internal),
     ];
     for (error, expected) in cases {
         assert_eq!(error.category(), expected, "{error}");
@@ -257,7 +258,8 @@ fn two_records() -> bae_catalogs::source_release::SourceRelease {
 #[tokio::test]
 async fn a_reading_refusal_is_the_import_refusal_it_names() {
     use bae_catalogs::reading::ReadingRefusal;
-    let (db, _temp) = bae_store::test_fixtures::empty_db(crate::TEST_SCHEMA).await;
+    let (db, _temp) =
+        bae_store::test_fixtures::empty_db(crate::test_fixtures::BASE_TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
     let release = two_records();
     let tied = ImportError::of_reading_refusal(

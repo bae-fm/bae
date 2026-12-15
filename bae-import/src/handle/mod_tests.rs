@@ -191,7 +191,7 @@ pub(super) async fn stored_draft(
     handle: &ImportServiceHandle,
     hash: &str,
 ) -> crate::CandidateDraft {
-    crate::preparations::stored_preparation(&handle.services.tables, hash)
+    crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
         .await
         .unwrap()
         .expect("the candidate is prepared")
@@ -750,7 +750,7 @@ pub(super) fn track_rows(table: &crate::MappingTable) -> Vec<crate::RawTrackEdit
 
 /// Store a verdict that found nothing for the fixture's candidate.
 pub(super) async fn store_not_found(handle: &ImportServiceHandle, hash: &str) {
-    let prep = crate::preparations::stored_preparation(&handle.services.tables, hash)
+    let prep = crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
         .await
         .unwrap()
         .expect("the fixture candidate is prepared");
@@ -846,7 +846,7 @@ pub(super) async fn store_two_pressings(
 ) {
     seed_mb_release_with_catalog(fakes, "mb-pressing-1", "CAT-100");
     seed_mb_release_with_catalog(fakes, "mb-pressing-2", "CAT-200");
-    let prep = crate::preparations::stored_preparation(&handle.services.tables, hash)
+    let prep = crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
         .await
         .unwrap()
         .expect("the fixture candidate is prepared");

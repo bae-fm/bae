@@ -137,7 +137,7 @@ async fn removing_a_root_queued_behind_a_decision_does_not_deadlock() {
         bae_util::test_files::crate_folder().join("tests/fixtures/flac/01 Test Track 1.flac"),
         folder.join("01.flac"),
     );
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let handle = parts.start().await.unwrap();
     let mut found = Vec::new();

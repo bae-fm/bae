@@ -17,6 +17,7 @@ pub mod import_origin;
 pub mod import_state;
 mod layout_bindings;
 mod picture_copies;
+pub mod preparations;
 mod release_edit;
 pub mod release_groupings;
 pub(crate) mod release_sheet_decisions;
@@ -28,10 +29,10 @@ pub(crate) mod trim;
 mod watched_folders;
 
 pub(crate) use folder_scans::DbCandidateFileTagSnapshot;
-pub use folder_scans::{FinishedScan, FolderRereadRefusal, ScanEntryMoved, ScanItemWrite};
+pub use folder_scans::{FinishedScan, ScanItemWrite};
 pub(crate) use folder_scans::{
     FolderEntryToWrite, FolderReadingCommit, FolderReadingWrite, ScanItemReadings, ScanItemSeed,
-    ScanItemToWrite, ScanWriteError,
+    ScanItemToWrite,
 };
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use import_state::DbCandidatePaneRows;
@@ -39,23 +40,23 @@ pub use import_state::DbCandidatePaneRows;
 pub(crate) use import_state::ImportClaim;
 pub(crate) use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, RunVerdictSaved,
+    ImportCommitGuard, ImportExpectation, ImportRows, NewAlbum, PreparedImportFile,
+    RunVerdictSaved,
 };
 pub use import_state::{
-    CandidateStateRefusal, DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,
-    ImportCommitRefusal, NewImportCandidateVerdict, PreparationRefusal, VerdictPick,
+    DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,
+    NewImportCandidateVerdict, VerdictPick,
 };
 pub use release_edit::{
     release_edit_form_on, release_edit_layout_on, release_save_inputs_unchanged_on,
     store_release_edit_sheet_decisions_on, EditorPartRead, ReleaseEditContext,
     ReleaseEditSeedRefusal, ReleaseSaveInputs,
 };
+pub use release_groupings::{entry::CandidateStanding, GroupingChanges};
 pub(crate) use release_groupings::{
     require_combination_idle, CandidateEntry, GroupingFacts, ScannedEntry,
 };
-pub use release_groupings::{FolderReadingRefusal, GroupingChanges, SeparationRefusal};
-pub use watched_folders::watched_path;
-pub use watched_folders::{WatchedFolderRefusal, WatchedFoldersRemoved};
+pub use watched_folders::WatchedFoldersRemoved;
 
 use bae_catalogs::catalog::Catalog;
 use bae_records::*;
@@ -89,6 +90,20 @@ fn key_hex_list<'a>(keys: impl Iterator<Item = &'a crate::CandidateKey>) -> Stri
         .expect("hex text serializes as JSON")
 }
 
+/// The schema this crate's tests open their stores on: the local cache's
+/// part, records' and release storage's parts, people's and membership's,
+/// preferences', playback's and import's.
+#[cfg(any(test, feature = "test-utils"))]
+pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
+    bae_local_cache::SCHEMA_PARTS,
+    bae_records::SCHEMA_PARTS,
+    bae_members::SCHEMA_PARTS,
+    bae_preferences::SCHEMA_PARTS,
+    bae_playback::SCHEMA_PARTS,
+    crate::SCHEMA_PARTS,
+]);
+
 /// The library's store, as import reads and writes its own tables in it.
 #[derive(Clone, Debug)]
 pub struct ImportTables {
@@ -101,6 +116,8 @@ impl ImportTables {
     }
 }
 
+#[cfg(test)]
+pub(crate) mod test_library;
 #[cfg(test)]
 #[path = "tables_tests.rs"]
 pub(crate) mod tests;

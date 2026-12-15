@@ -2,7 +2,7 @@
 //! by each write that changes what it comes from.
 
 use super::*;
-use crate::tables::import_list::tests::*;
+use crate::tables::test_library::*;
 use crate::tables::tests::*;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::payloads::ReleasePayloads;

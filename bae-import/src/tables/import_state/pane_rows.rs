@@ -271,7 +271,7 @@ fn mapping_file_columns(file: &AudioFile) -> (&str, &str, Option<&str>, Option<i
 fn stored_for_test_on(
     sql: &impl bae_store::ReadStatements,
     content_hash: &str,
-) -> Result<crate::preparations::CandidatePreparation, DbError> {
+) -> Result<crate::tables::preparations::CandidatePreparation, DbError> {
     match super::preparation_rows::load_preparation_on(sql, content_hash)? {
         Some(super::preparation_rows::CandidatePreparationRead::Stored(stored)) => {
             Ok(stored.preparation)

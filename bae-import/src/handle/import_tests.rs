@@ -472,7 +472,7 @@ async fn numeric_vinyl_import_preserves_unknown_sides_and_track_order() {
         )
         .await
         .unwrap();
-    let draft = crate::preparations::stored_preparation(&handle.services.tables, &hash)
+    let draft = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
         .await
         .unwrap()
         .unwrap()

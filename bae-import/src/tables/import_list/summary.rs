@@ -464,7 +464,7 @@ pub(super) fn first_identifying(
     Ok(key)
 }
 
-impl ImportTables {
+impl ImportList {
     /// How many entries each tab holds now.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn load_tab_counts(&self) -> Result<TriageTabCounts, DbError> {

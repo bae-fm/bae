@@ -13,7 +13,6 @@ mod commit;
 mod covers;
 mod discogs_key;
 mod documents;
-pub use documents::DocumentRefusal;
 mod draft_source;
 mod edits;
 mod events;
@@ -36,7 +35,6 @@ mod skip;
 mod verdict_write;
 mod watch;
 
-pub use commit::CandidateStanding;
 pub use import::ImportStart;
 pub(crate) use picks::{external_metadata_with_cover, CoverFetchFailure};
 #[cfg(any(test, feature = "test-utils"))]

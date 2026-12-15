@@ -86,7 +86,7 @@ async fn combining_every_release_under_a_folder_reads_that_folder_as_one() {
         tmp.create_folder(&folder);
         tmp.copy_fixture(&fixture, folder.join("01.flac"));
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let handle = parts.start().await.unwrap();
     handle.refresh_watched_folder(root.clone()).await.unwrap();
@@ -142,7 +142,7 @@ async fn separating_picked_releases_answers_with_their_keys_in_path_order() {
         tmp.create_folder(&folder);
         tmp.copy_fixture(&fixture, folder.join("01.flac"));
     }
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let handle = parts.start().await.unwrap();
     handle.refresh_watched_folder(root.clone()).await.unwrap();
@@ -184,7 +184,7 @@ async fn album_of_discs(
         tmp.copy_fixture(&fixture, album.join("00.flac"));
     }
     tmp.write(album.join("cover.jpg"), [0xFF, 0xD8, 0xFF, 0xE0]);
-    let root = crate::tables::watched_path::canonical_absolute_root(&root).unwrap();
+    let root = crate::watched_path::canonical_absolute_root(&root).unwrap();
     tables.add_watched_import_folder(&root).await.unwrap();
     let handle = parts.start().await.unwrap();
     handle.refresh_watched_folder(root.clone()).await.unwrap();

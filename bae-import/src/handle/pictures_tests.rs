@@ -136,7 +136,7 @@ async fn a_file_the_import_list_does_not_hold_is_refused() {
     shut_down(fixture.handle).await;
 
     assert!(
-        matches!(&refused, Err(crate::ImportError::Picture(error)) if matches!(**error, crate::PictureError::NotInImport(_))),
+        matches!(&refused, Err(crate::ImportError::Picture(error)) if matches!(**error, crate::cover_art::PictureError::NotInImport(_))),
         "{refused:?}"
     );
 }
@@ -187,7 +187,7 @@ async fn a_file_replaced_after_its_scan_makes_no_copy() {
     shut_down(fixture.handle).await;
 
     assert!(
-        matches!(&refused, Err(crate::ImportError::Picture(error)) if matches!(**error, crate::PictureError::ChangedSinceScan(_))),
+        matches!(&refused, Err(crate::ImportError::Picture(error)) if matches!(**error, crate::cover_art::PictureError::ChangedSinceScan(_))),
         "{refused:?}"
     );
     assert_eq!(kept, 0, "a copy of the new file would be kept under the old file's version");
@@ -210,7 +210,7 @@ async fn a_file_touched_after_its_scan_makes_no_copy() {
     shut_down(fixture.handle).await;
 
     assert!(
-        matches!(&refused, Err(crate::ImportError::Picture(error)) if matches!(**error, crate::PictureError::ChangedSinceScan(_))),
+        matches!(&refused, Err(crate::ImportError::Picture(error)) if matches!(**error, crate::cover_art::PictureError::ChangedSinceScan(_))),
         "{refused:?}"
     );
 }

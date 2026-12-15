@@ -3,7 +3,7 @@
 
 use crate::tables::release_groupings::folder_readings::tests::store_user_folder_decision;
 use crate::tables::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::empty_db;
 use bae_store::Store;
 

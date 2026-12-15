@@ -777,6 +777,8 @@ fn open_library(
     );
     #[cfg(desktop)]
     let import_tables = bae_import::tables::ImportTables::new(store.clone());
+    #[cfg(desktop)]
+    let import_list = bae_import::tables::import_list::ImportList::new(store.clone());
     // Closing the library ends what runs while it is open: the manager's
     // tasks and the import service's.
     let closing = crate::CancellationToken::new();
@@ -893,6 +895,8 @@ fn open_library(
                     catalogs,
                     #[cfg(desktop)]
                     import_tables,
+                    #[cfg(desktop)]
+                    import_list,
                     #[cfg(desktop)]
                     closing,
                     #[cfg(desktop)]

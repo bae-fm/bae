@@ -100,7 +100,7 @@ fn folder_scan_statuses_of(
     rows.into_iter()
         .map(|row| {
             let shown = row.shown;
-            WatchedFolderScanStatus::stored(
+            stored_scan_status(
                 shown.watched_folder_path,
                 shown.status,
                 shown.detail,
@@ -112,29 +112,27 @@ fn folder_scan_statuses_of(
         .collect()
 }
 
-impl WatchedFolderScanStatus {
-    /// A watched folder's status from the columns of its
-    /// [`WatchedScanStatus`] row.
-    pub fn stored(
-        watched_folder_path: Vec<u8>,
-        status: String,
-        detail: Option<String>,
-        unwatched_directory: Option<Vec<u8>>,
-        unwatched_cause: Option<String>,
-        volume: Option<String>,
-    ) -> Result<Self, DbError> {
-        let watched_folder_path = path_column::decode(watched_folder_path)?;
-        let directory = unwatched_directory.map(path_column::decode).transpose()?;
-        let status = folder_scan_status(
-            &watched_folder_path,
-            status,
-            detail,
-            directory.zip(unwatched_cause),
-            volume,
-        )?;
-        let folder = crate::WatchedFolder::from_path(watched_folder_path);
-        Ok(Self { status, folder })
-    }
+/// A watched folder's status from the columns of its [`WatchedScanStatus`]
+/// row.
+pub fn stored_scan_status(
+    watched_folder_path: Vec<u8>,
+    status: String,
+    detail: Option<String>,
+    unwatched_directory: Option<Vec<u8>>,
+    unwatched_cause: Option<String>,
+    volume: Option<String>,
+) -> Result<WatchedFolderScanStatus, DbError> {
+    let watched_folder_path = path_column::decode(watched_folder_path)?;
+    let directory = unwatched_directory.map(path_column::decode).transpose()?;
+    let status = folder_scan_status(
+        &watched_folder_path,
+        status,
+        detail,
+        directory.zip(unwatched_cause),
+        volume,
+    )?;
+    let folder = crate::WatchedFolder::from_path(watched_folder_path);
+    Ok(WatchedFolderScanStatus { status, folder })
 }
 
 coven::write!(

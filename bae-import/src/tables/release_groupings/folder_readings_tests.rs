@@ -3,7 +3,7 @@
 //! a corrupt key failing the read.
 
 use crate::tables::folder_scans::tests::*;
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::empty_db;
 use bae_store::Store;
 
@@ -171,7 +171,7 @@ async fn a_reading_under_another_grouping_is_refused() {
         matches!(
             &refused,
             Err(crate::ImportError::FolderReading(
-                crate::tables::FolderReadingRefusal::GroupedElsewhere { stored: held, grouping, .. }
+                crate::grouping::FolderReadingRefusal::GroupedElsewhere { stored: held, grouping, .. }
             )) if *held == stored && *grouping == taken
         ),
         "{refused:?}"

@@ -8,8 +8,9 @@ use super::*;
 #[tokio::test]
 async fn a_scan_of_another_folder_leaves_the_pane_s_read_unmarked() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     let folder = |name: &str| {
@@ -18,7 +19,7 @@ async fn a_scan_of_another_folder_leaves_the_pane_s_read_unmarked() {
     };
     let (shown, key) = folder("shown");
     tables.save_folder_scan_item(root, generation, &shown).await.unwrap();
-    let mut live = tables.follow_pane_head(Some(key.clone()));
+    let mut live = import_list.follow_pane_head(Some(key.clone()));
     live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
 
     let (other, _) = folder("other");
@@ -41,8 +42,9 @@ async fn a_verdict_stored_for_another_folder_leaves_the_pane_s_read_unmarked() {
     };
 
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
-    let root = &crate::tables::watched_path::host_root("/music");
+    let root = &crate::watched_path::host_root("/music");
     tables.add_watched_import_folder(root).await.unwrap();
     let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
     let mut candidates = Vec::new();
@@ -61,7 +63,7 @@ async fn a_verdict_stored_for_another_folder_leaves_the_pane_s_read_unmarked() {
     assert_ne!(candidates[0].files.content_hash(), candidates[1].files.content_hash());
     let [shown, other] = &candidates[..] else { unreachable!("two candidates") };
     save_verdict_with_ledger(&db, shown, "shown-release", Some(sample_ledger())).await;
-    let mut live = tables.follow_pane_head(Some(shown.key()));
+    let mut live = import_list.follow_pane_head(Some(shown.key()));
     live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
 
     let found = LookupView::answered(&vec![sample_match()]);

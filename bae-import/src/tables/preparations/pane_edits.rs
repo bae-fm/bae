@@ -2,8 +2,8 @@
 //! Each loads the candidate, changes the one thing the control changed, and
 //! saves it whole under the next metadata revision.
 
-use crate::preparations::{CandidateAsRead, CandidatePreparation};
-use crate::tables::CandidateStateRefusal;
+use crate::candidate_standing::{CandidateStateRefusal, TrackEditRefusal};
+use crate::tables::preparations::{CandidateAsRead, CandidatePreparation};
 use crate::tables::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, ImportTables};
 use crate::{CandidateDraft, TrackPersonAssignments};
 
@@ -170,22 +170,6 @@ impl ImportTables {
             CandidateSaved::CoverRefused(refusal) => Err(refusal.into()),
         }
     }
-}
-
-/// Why a pane's edit of a draft's tracks was refused. The pane edits the rows
-/// of the draft at the revision it read, and the revisions are checked first,
-/// so each of these is bae's own fault.
-#[derive(Debug, thiserror::Error)]
-pub enum TrackEditRefusal {
-    /// A fill of the tracks' artists named no track.
-    #[error("a track artist fill must name at least one track")]
-    NoTrackNamed,
-    /// The edit names no row of the draft.
-    #[error("{0} is not a row of this draft")]
-    NotARow(String),
-    /// The edit would change the audio under a row, which is the folder's.
-    #[error("the edit of row {0} changes its audio")]
-    AudioChanged(String),
 }
 
 /// Replace one row's title and artists. Its audio is the folder's, so a row

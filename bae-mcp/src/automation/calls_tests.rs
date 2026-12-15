@@ -76,7 +76,7 @@ impl Fixture {
     /// The watched root under the temporary directory, created if missing.
     pub(super) fn root(&self) -> PathBuf {
         let root = self.tmp.create_folder("watched");
-        bae_import::tables::watched_path::canonical_absolute_root(&root)
+        bae_import::watched_path::canonical_absolute_root(&root)
             .expect("the watched root has a canonical path")
     }
 }

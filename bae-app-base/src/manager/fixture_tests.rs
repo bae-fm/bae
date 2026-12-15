@@ -482,7 +482,7 @@ fn fixture_candidate(folder: &str, state: crate::FixtureCandidateState) -> crate
 
 /// Found's rows the import list reads, by display path, newest first.
 async fn found_rows(manager: &LibraryManager) -> bae_import::ImportListRead {
-    let tables = bae_import::tables::ImportTables::new(manager.store.clone());
+    let tables = bae_import::tables::import_list::ImportList::new(manager.store.clone());
     let list = bae_import::ImportListRequest::of(bae_import::ImportListView::default());
     tables.read_import_list_for_test(list, Vec::new()).await.unwrap()
 }
@@ -560,7 +560,14 @@ async fn fixture_candidates_land_on_found_in_their_states() {
             ("Import Error".to_string(), Some(PendingStanding::ImportError)),
         ])
     );
-    assert_eq!(tables.load_tab_counts().await.unwrap().pending, states.len() as u32);
+    assert_eq!(
+        bae_import::tables::import_list::ImportList::new(manager.store.clone())
+            .load_tab_counts()
+            .await
+            .unwrap()
+            .pending,
+        states.len() as u32
+    );
     assert!(projection.summary.has_watched_folders);
     let scans = tables.load_stored_folder_scans().await.unwrap();
     assert_eq!(

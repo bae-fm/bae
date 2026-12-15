@@ -96,7 +96,7 @@ async fn persist_scan_items(
         let writes = match tables.save_folder_scan_items(root, generation, items).await {
             Ok(Some(writes)) => writes,
             Ok(None) => return Ok(None),
-            Err(bae_store::WriteError::Refused(crate::tables::ScanEntryMoved(key))) => {
+            Err(bae_store::WriteError::Refused(crate::folder_scan_status::ScanEntryMoved(key))) => {
                 debug!("{key} changed after it was read as unchanged; seeding it again");
                 drop(commit);
                 moved.insert(key);

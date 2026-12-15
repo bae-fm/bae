@@ -35,7 +35,7 @@ impl ImportServiceHandle {
         &self,
         path: std::path::PathBuf,
     ) -> Result<(), crate::ImportError> {
-        let path = crate::tables::watched_path::canonical_absolute_root(&path)?;
+        let path = crate::watched_path::canonical_absolute_root(&path)?;
         let shown = coven::path_text(&path);
         let inner: Vec<std::path::PathBuf> =
             self.services.tables.watched_import_folders_below(&path).await?;
@@ -69,7 +69,7 @@ impl ImportServiceHandle {
         &self,
         path: std::path::PathBuf,
     ) -> Result<(), crate::ImportError> {
-        let path = crate::tables::watched_path::canonical_absolute_root(&path)?;
+        let path = crate::watched_path::canonical_absolute_root(&path)?;
         self.remove_watched_roots(vec![path], None).await
     }
 
@@ -140,7 +140,7 @@ impl ImportServiceHandle {
         &self,
         path: std::path::PathBuf,
     ) -> Result<(), crate::ImportError> {
-        let path = crate::tables::watched_path::canonical_absolute_root(&path)?;
+        let path = crate::watched_path::canonical_absolute_root(&path)?;
         if !self.is_watched(&path).await? {
             return Err(crate::ImportError::Watch {
                 detail: format!("{} is not a watched folder", coven::path_text(&path)),

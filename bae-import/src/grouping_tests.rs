@@ -1,6 +1,6 @@
 use super::*;
 use crate::folder_scanner::{CandidateFile, CandidateFileEdits, ScannedFile, SheetPlace};
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 
 /// A folder of two FLAC tracks at `relative` under the watched root `root`.
 fn folder_at(root: &str, relative: &str) -> FolderCandidate {

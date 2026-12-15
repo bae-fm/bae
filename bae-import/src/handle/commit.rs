@@ -62,43 +62,6 @@ impl ImportServiceHandle {
     }
 }
 
-/// Where a stored candidate stands in the queue: whether it is set aside,
-/// whether this device imported its files and whether an import claims it,
-/// read with the candidate's entry as one statement. Every gate that decides
-/// what may be done to a candidate reads this.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CandidateStanding {
-    /// The person set it aside.
-    pub skipped: bool,
-    /// The release this device imported from its files, if it did.
-    pub imported: Option<String>,
-    /// An import has claimed it and is running.
-    pub claimed: bool,
-}
-
-impl CandidateStanding {
-    /// Whether identification may still answer for it: not set aside, not
-    /// imported here, not being imported.
-    pub fn answerable(&self) -> bool {
-        !self.skipped && self.imported.is_none() && !self.claimed
-    }
-
-    /// Whether its preparation may still be changed. A skipped candidate may
-    /// be: skipping sets it aside, it does not freeze it. An imported one
-    /// holds no preparation: its files are the release they became.
-    pub fn editable(&self) -> Result<(), crate::ImportError> {
-        if let Some(release_id) = &self.imported {
-            return Err(crate::ImportError::FilesAlreadyImported {
-                release_id: release_id.clone(),
-            });
-        }
-        if self.claimed {
-            return Err(crate::ImportError::CandidateImportInProgress);
-        }
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 #[path = "commit_tests.rs"]
 mod tests;

@@ -36,8 +36,11 @@ impl ImportServiceHandle {
             })
             .await?;
         let content_hash = candidate.files.content_hash();
-        let crate::preparations::StoredPreparation { preparation: current, lookup_choices, .. } =
-            stored;
+        let crate::tables::preparations::StoredPreparation {
+            preparation: current,
+            lookup_choices,
+            ..
+        } = stored;
         if !current.file_edits.is_at_revision(candidate.file_edit_revision) {
             return Err(crate::ImportError::Internal {
                 detail: format!("{candidate_key} has no state for its files as they stand"),

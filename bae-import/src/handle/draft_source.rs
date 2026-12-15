@@ -11,7 +11,7 @@ impl ImportServiceHandle {
         &self,
         candidate_key: &crate::CandidateKey,
     ) -> Result<
-        (crate::folder_scanner::FolderCandidate, crate::preparations::StoredPreparation),
+        (crate::folder_scanner::FolderCandidate, crate::tables::preparations::StoredPreparation),
         crate::ImportError,
     > {
         let tables = self.services.tables.clone();
@@ -31,7 +31,11 @@ impl ImportServiceHandle {
         candidate_key: &crate::CandidateKey,
         read: impl FnOnce(String) -> Read,
     ) -> Result<
-        (crate::folder_scanner::FolderCandidate, crate::preparations::StoredPreparation, Beside),
+        (
+            crate::folder_scanner::FolderCandidate,
+            crate::tables::preparations::StoredPreparation,
+            Beside,
+        ),
         crate::ImportError,
     >
     where
@@ -48,7 +52,7 @@ impl ImportServiceHandle {
                 detail: format!("{candidate_key} has no stored import preparation"),
             }
         })?;
-        Ok((candidate, crate::preparations::stored_of(read)?, beside))
+        Ok((candidate, crate::tables::preparations::stored_of(read)?, beside))
     }
 
     /// Clear the candidate's draft, keeping its file decisions and its release
@@ -77,7 +81,7 @@ impl ImportServiceHandle {
         let content_hash = candidate.files.content_hash();
         let mut draft =
             self.services.tables.load_blank_draft(&content_hash).await?.ok_or_else(|| {
-                crate::tables::CandidateStateRefusal::NoState(content_hash.clone())
+                crate::candidate_standing::CandidateStateRefusal::NoState(content_hash.clone())
             })?;
         crate::pane::keep_row_identities(&mut draft.tracks, &current.metadata.draft.tracks);
         let _commit = self.services.folder_state_commit.lock("clear metadata").await;

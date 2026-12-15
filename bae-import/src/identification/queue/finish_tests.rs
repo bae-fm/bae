@@ -471,3 +471,69 @@ async fn release_records(db: &bae_store::Store) -> Vec<String> {
     .await
     .unwrap()
 }
+
+/// The row of a run reading its pick is Identified, counted under Identified
+/// and not In Progress, shows no lookup at work, and offers importing beside
+/// cancelling the run and skipping; its pane shows the pick being read until
+/// it is stored.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_row_whose_pick_is_being_read_is_identified() {
+    let fixture = Fixture::new("reading-the-pick-row").await;
+    fixture.set_identify_automatically(false).await;
+    let dir = fixture.disc_id_candidate("Album");
+    let key = crate::CandidateKey::folder(&dir);
+    fixture.route_disc_id_match(&dir, "mb-row", "rg-row", 2);
+    // The settle drafts the pick from the run's own read; its fetch of the
+    // cover is the read the row waits on.
+    fixture.provider.hold("/release-group/rg-row/front");
+    fixture.scan(1).await;
+    let list = list_subscription(&fixture, page_window(50)).await;
+    let initial = next_page(&fixture, &list).await;
+    assert_eq!(counted(&initial, crate::PendingFilter::Identified), 0);
+
+    fixture.start_explicit_lookup(&dir);
+    let reading = tokio::time::timeout(HANG_GUARD, async {
+        loop {
+            let snapshot = next_page(&fixture, &list).await;
+            if page_live(&snapshot)[&key].identification
+                == Some(crate::IdentificationStatus::ReadingPick { import_asked: false })
+            {
+                return snapshot;
+            }
+        }
+    })
+    .await
+    .expect("the row reads as its pick being read");
+
+    let live = &page_live(&reading)[&key];
+    assert_eq!(live.row.standing, Some(crate::PendingStanding::Identified));
+    assert_eq!(live.identifying(), None, "an Identified row shows no lookup at work");
+    assert_eq!(
+        live.row.actions,
+        vec![
+            crate::CandidateAction::Import,
+            crate::CandidateAction::CancelIdentification,
+            crate::CandidateAction::Skip,
+            crate::CandidateAction::RevealFolder
+        ]
+    );
+    assert_eq!(counted(&reading, crate::PendingFilter::Identified), 1);
+    assert_eq!(counted(&reading, crate::PendingFilter::InProgress), 0);
+    let pane_reads_pick = || async {
+        fixture
+            .import
+            .load_candidate(&key)
+            .await
+            .unwrap()
+            .expect("the pane reads the candidate")
+            .live
+            .facts
+            .identification
+            .as_ref()
+            .is_some_and(|status| matches!(status, crate::IdentificationStatus::ReadingPick { .. }))
+    };
+    assert!(pane_reads_pick().await, "the pane shows the pick being read");
+
+    fixture.finish_reading().await;
+    assert!(!pane_reads_pick().await, "once the pick is stored, the pane shows none being read");
+}

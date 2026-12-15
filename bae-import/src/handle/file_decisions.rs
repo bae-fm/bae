@@ -181,7 +181,7 @@ impl ImportServiceHandle {
         sheet_id: &str,
         side: bae_types::mediums::MediumSide,
     ) -> Result<bool, crate::ImportError> {
-        let table = self.services.tables.load_mapping_table(candidate_key).await?;
+        let table = self.services.list.load_mapping_table(candidate_key).await?;
         let sheet = table.sheet(sheet_id).ok_or_else(|| crate::ImportError::Internal {
             detail: format!("the pane of {candidate_key} shows no sheet {sheet_id}"),
         })?;
@@ -214,7 +214,7 @@ impl ImportServiceHandle {
             return Err(crate::CandidateAsRead::files_moved(&content_hash, offered_revision));
         }
         let preparation =
-            crate::preparations::stored_preparation(&self.services.tables, &content_hash)
+            crate::tables::preparations::stored_preparation(&self.services.tables, &content_hash)
                 .await?
                 .filter(|preparation| preparation.file_edits.is_at_revision(expected_revision))
                 .ok_or_else(|| crate::ImportError::Internal {

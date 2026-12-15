@@ -13,7 +13,7 @@ use super::*;
 use crate::cover_art::PreparedCover;
 use crate::folder_scanner::CategorizedFiles;
 use crate::folder_scanner::FolderCandidate;
-use crate::preparations::{CandidatePreparation, StoredPreparation};
+use crate::tables::preparations::{CandidatePreparation, StoredPreparation};
 use crate::tables::release_groupings::{load_candidate_entry_on, require_editable_files_on};
 use bae_store::statement_optional;
 use bae_store::WriteStatements as _;
@@ -59,7 +59,7 @@ pub(crate) struct CandidateSaveExtras {
 pub(crate) enum RunVerdictSaved {
     /// The verdict landed, and this is what it did to the run's
     /// identification of the candidate.
-    Landed(crate::candidate_runtime::IdentificationMove),
+    Landed(crate::candidate_standing::IdentificationMove),
     /// The stored revisions had moved past the expectation, or the candidate
     /// is no longer one identification may answer with these files; nothing
     /// was written.
@@ -143,7 +143,7 @@ coven::read!(
     LeftOutAudioOf(key: crate::CandidateKey),
     r#"
     SELECT unread.*
-    FROM @crate::tables::import_list::fragments::LeftOutAudio AS unread
+    FROM @crate::tables::import_state::row_fragments::LeftOutAudio AS unread
     WHERE unread.candidate_key = :key
 "#
 );
@@ -153,7 +153,7 @@ coven::read!(
     DraftTrackWithoutUnit(key: crate::CandidateKey),
     r#"
     SELECT played.*
-    FROM @crate::tables::import_list::fragments::DraftUnits AS played
+    FROM @crate::tables::import_state::row_fragments::DraftUnits AS played
     WHERE played.candidate_key = :key AND played.draft_unit_position IS NULL
     ORDER BY played.draft_track_id
     LIMIT 1
@@ -205,35 +205,6 @@ fn preparation_of(row: Preparation) -> Result<CandidatePreparationRead, DbError>
         lookup_choices: state.lookup_choices,
         album_pick: super::album_pick_rows::album_pick_of(pick),
     })))
-}
-
-/// Why a save of a candidate's whole state was refused. Nothing of it was
-/// written.
-#[derive(Debug, thiserror::Error)]
-pub enum PreparationRefusal {
-    /// The candidate holds no state to save over: it left the scan.
-    #[error("candidate {0} has no state row to save into")]
-    NoState(String),
-    /// The candidate's files were imported, and it holds no draft.
-    #[error("candidate {0} was imported, and holds no draft to save over")]
-    Imported(String),
-    /// The settled candidates a file decision hands the save name one scan
-    /// entry twice.
-    #[error("candidate file decision received duplicate scan entry keys")]
-    DuplicateScanKeys,
-    /// A reshape's draft is not drawn over the audio the reshape produced.
-    #[error("the draft stored for candidate {0} is not drawn over its audio")]
-    DraftNotOverAudio(crate::CandidateKey),
-    /// A file-tag snapshot came with a save of a candidate no scan keys.
-    #[error("a file-tag snapshot is stored under a scanned candidate key")]
-    SnapshotOfUnscanned,
-    /// The candidate changed after its file tags were read.
-    #[error("candidate {0} changed before its file tags were stored")]
-    TagsChanged(crate::CandidateKey),
-    /// A release the scan holds reading the candidate's files changed, left
-    /// or came, after the save was prepared against them.
-    #[error("candidate {0} changed before its save was stored")]
-    Changed(crate::CandidateKey),
 }
 
 /// Whether identification may still answer the candidate at `key` with the
@@ -438,7 +409,7 @@ pub(super) fn save_preparation_on(
         super::change_identification_on(
             sql,
             &prep.candidate_key,
-            &crate::candidate_runtime::IdentificationChange::Ended,
+            &crate::candidate_standing::IdentificationChange::Ended,
         )?;
     }
     Ok(CandidateSaved::Landed(reshaped))
@@ -554,7 +525,7 @@ impl ImportTables {
                         Ok(RunVerdictSaved::Landed(super::change_identification_on(
                             &sql,
                             &candidate_key,
-                            &crate::candidate_runtime::IdentificationChange::AnswerEnded { run },
+                            &crate::candidate_standing::IdentificationChange::AnswerEnded { run },
                         )?))
                     }
                     CandidateSaved::Superseded => Ok(RunVerdictSaved::Superseded),

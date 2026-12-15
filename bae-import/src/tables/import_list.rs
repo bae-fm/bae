@@ -57,6 +57,19 @@ use crate::list::{ImportListFolds, ImportListRequest};
 use crate::{PendingFilter, TriageTab};
 use bae_store::{statement_optional, statement_row, statement_rows};
 
+/// The library's store, as the import list reads and writes its own tables in
+/// it.
+#[derive(Clone, Debug)]
+pub struct ImportList {
+    store: Store,
+}
+
+impl ImportList {
+    pub fn new(store: Store) -> Self {
+        Self { store }
+    }
+}
+
 /// The row of the folder at `key`, under the watched folder whose stored path
 /// is `watched_folder_path`, that failed validation, from the `ListedRow`
 /// document `document` that [`row_fragments::ListedRow`] states of its
@@ -113,3 +126,7 @@ fn tab_of(column: &str) -> Result<TriageTab, DbError> {
 #[cfg(test)]
 #[path = "import_list_tests.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "import_list/found_dates_tests.rs"]
+mod found_dates_tests;

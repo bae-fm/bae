@@ -4,6 +4,7 @@
 
 use crate::candidate_runtime::CandidateRuntime;
 use crate::handle::ImportServiceHandle;
+use crate::tables::{ImportExpectation, PreparedImportFile};
 use crate::types::{ImportCommand, ImportDestination, ImportProgress};
 use bae_diagnostics::TelemetryEvent;
 
@@ -38,7 +39,6 @@ mod track_files;
 mod worker;
 
 use content_type::{release_file_role, resolve_file_content_type};
-pub(crate) use track_files::added_track_title;
 use track_files::resolve_track_files;
 
 /// Which import run a progress event is about: the run the pane is watching and
@@ -94,15 +94,6 @@ struct PreparedMetadata {
     album_title: String,
 }
 
-/// A release-file row and its original, read whole once, with where its
-/// destination stages it: on this device only, or for the cloud. coven records
-/// the original on this device either way, with the hashes its read found.
-pub(crate) struct PreparedImportFile {
-    pub(crate) row: NewReleaseFile,
-    pub(crate) original: coven::PreparedUserFile,
-    pub(crate) place: coven::Place,
-}
-
 fn destination_label(destination: ImportDestination) -> &'static str {
     match destination {
         ImportDestination::Cloud => "remote",
@@ -129,67 +120,6 @@ pub(crate) enum ImportWorkerMessage {
 pub(super) struct CommittedCandidate {
     pub(super) source: crate::release_candidate::CandidateSource,
     pub(super) expectation: ImportExpectation,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct ImportExpectation {
-    pub(crate) candidate: crate::CandidateAsRead,
-    pub(crate) file_tag_snapshot: crate::file_tag_snapshot::FileTagSnapshot,
-}
-
-impl ImportExpectation {
-    /// Whether `current` is still the candidate this import was prepared from.
-    /// Asked inside the library write's transaction, so the answer holds
-    /// through the commit.
-    pub(crate) fn verify(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        source: &crate::release_candidate::CandidateSource,
-        current: Option<&crate::tables::CommittingCandidate>,
-    ) -> Result<(), CandidateMoved> {
-        let Some(current) = current else {
-            return Err(CandidateMoved::Gone(candidate_key.clone()));
-        };
-        if !current.actionable
-            || current.source != *source
-            || current.content_hash != self.candidate.content_hash
-            || current.file_edit_revision != self.candidate.file_edit_revision
-        {
-            return Err(CandidateMoved::Changed(candidate_key.clone()));
-        }
-        if current.prepared_revisions
-            != Some((self.candidate.file_edit_revision, self.candidate.metadata_revision))
-        {
-            return Err(CandidateMoved::MetadataChanged(candidate_key.clone()));
-        }
-        if !current
-            .file_tag_snapshot
-            .as_ref()
-            .is_some_and(|current| current.same_reading(&self.file_tag_snapshot))
-        {
-            return Err(CandidateMoved::FileTagsChanged(candidate_key.clone()));
-        }
-        Ok(())
-    }
-}
-
-/// How the candidate an import was prepared from is no longer the one its
-/// commit finds. Nothing was written; importing again prepares from the
-/// candidate as it now stands.
-#[derive(Debug, thiserror::Error)]
-pub enum CandidateMoved {
-    /// No candidate the import can take stands at the key any more.
-    #[error("{0} is no longer a valid import candidate")]
-    Gone(crate::CandidateKey),
-    /// The candidate at the key is another one, or its files changed.
-    #[error("{0} changed before its import committed")]
-    Changed(crate::CandidateKey),
-    /// Its draft changed after the import was prepared from it.
-    #[error("{0}'s prepared metadata changed before its import committed")]
-    MetadataChanged(crate::CandidateKey),
-    /// Its files' tags read otherwise than when the import was prepared.
-    #[error("{0}'s file-tag reading changed before its import committed")]
-    FileTagsChanged(crate::CandidateKey),
 }
 
 pub struct ImportService {

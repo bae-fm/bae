@@ -1,7 +1,7 @@
 use super::*;
 use crate::folder_scanner::{CandidateFile, FileRole, ScannedFile};
 
-fn place(medium: u16, side: u8, number: u32) -> bae_types::mediums::TrackPlace {
+pub(crate) fn place(medium: u16, side: u8, number: u32) -> bae_types::mediums::TrackPlace {
     bae_types::mediums::TrackPlace {
         medium: std::num::NonZeroU16::new(medium).expect("mediums count from one"),
         side: std::num::NonZeroU8::new(side).expect("sides count from one"),
@@ -10,7 +10,7 @@ fn place(medium: u16, side: u8, number: u32) -> bae_types::mediums::TrackPlace {
 }
 
 /// A draft of `tracks` loose files, all on its first disc.
-fn draft(tracks: usize) -> CandidateDraft {
+pub(crate) fn draft(tracks: usize) -> CandidateDraft {
     let files = CategorizedFiles {
         files: (0..tracks)
             .map(|index| {
@@ -178,43 +178,5 @@ fn a_file_decision_leaves_out_audio_that_lands_on_no_disc_of_the_draft() {
     assert_eq!(
         redrawn.draft.tracks.iter().map(|track| track.edit.file.file_id()).collect::<Vec<_>>(),
         ["0.flac", "2.flac", "3.flac"],
-    );
-}
-
-/// A sheet put on a side the draft holds moves there by the library's layout
-/// statement: after the tracks on that side, numbered on from the highest,
-/// and the disc it left stays with no track.
-#[tokio::test]
-async fn a_sheet_moves_onto_a_side_the_draft_holds_by_the_library_rule() {
-    let (db, _folder) = bae_store::test_fixtures::empty_db(crate::TEST_SCHEMA).await;
-    let tables = crate::tables::ImportTables::new(db);
-    let record = bae_types::mediums::ReleaseMedium {
-        carrier: Some(bae_types::pressing::Medium::Vinyl),
-        sides: std::num::NonZeroU8::new(2).expect("two sides"),
-    };
-    let mut current = draft(4);
-    current.mediums = vec![record, bae_types::mediums::ReleaseMedium::one_sided(None)];
-    for (index, at) in
-        [place(1, 1, 1), place(1, 2, 1), place(2, 1, 1), place(2, 1, 2)].into_iter().enumerate()
-    {
-        current.tracks[index].place = at;
-    }
-    for (index, track) in current.tracks.iter_mut().enumerate().skip(2) {
-        track.edit.file = crate::AudioFile::SheetSlice {
-            file_id: "image.flac".into(),
-            sheet_id: "b.cue".into(),
-            index: u32::try_from(index).unwrap(),
-        };
-    }
-    let redrawn = RedrawnDraft {
-        draft: current,
-        sheet_moves: vec![("b.cue".into(), bae_types::mediums::MediumSide { medium: 1, side: 2 })],
-    };
-    let layout = tables.lay_out_sheet_moves(&redrawn).await.unwrap();
-    let laid = redrawn.laid_out(layout).unwrap();
-    assert_eq!(laid.mediums, [record, bae_types::mediums::ReleaseMedium::one_sided(None)]);
-    assert_eq!(
-        laid.tracks.iter().map(|track| track.place).collect::<Vec<_>>(),
-        [place(1, 1, 1), place(1, 2, 1), place(1, 2, 2), place(1, 2, 3)]
     );
 }

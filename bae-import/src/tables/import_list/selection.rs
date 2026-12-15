@@ -437,7 +437,7 @@ fn hidden_by(
     Ok(statement_rows(sql, &params)?.into_iter().map(|row| row.key.into()).collect())
 }
 
-impl ImportTables {
+impl ImportList {
     /// The rows at `keys` the list `request` shows, in its order: what a bulk
     /// action runs over. When the caller names a command in `acting`, the
     /// method returns only the rows that offer it.

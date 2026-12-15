@@ -16,7 +16,7 @@ use bae_util::test_channels::HANG_GUARD;
 async fn a_done_row_reads_its_library_release() {
     let lib = Library::new().await;
     let records = lib.records();
-    let tables = crate::tables::ImportTables::new(lib.db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let artist_mbid = "artist-mbid";
     meet_musicbrainz_artist(&records, artist_mbid, "Artist Name", None).await;
     let pressing = bae_catalogs::records::ReleaseRecord::stored(
@@ -60,7 +60,7 @@ async fn a_done_row_reads_its_library_release() {
     let version = write_cover(&records, &release_id, "the library cover").await;
     let list = in_path_order(crate::TriageTab::Done);
     let whole = bae_store::ListWindow::top(50);
-    let mut live = tables.subscribe_import_window(list.clone(), whole);
+    let mut live = import_list.subscribe_import_window(list.clone(), whole);
     let first = live.next_inline().await.expect("the query stays open").result.unwrap();
     let done = window_rows(&first);
     assert_eq!(done.len(), 1);
@@ -150,7 +150,7 @@ async fn a_done_row_reads_as_its_library_release_s_records_describe_it() {
     .await;
 
     let list = in_path_order(crate::TriageTab::Done);
-    let read = crate::tables::ImportTables::new(lib.db.clone())
+    let read = crate::tables::import_list::ImportList::new(lib.db.clone())
         .read_import_window(list.clone(), bae_store::ListWindow::top(50))
         .await
         .unwrap();

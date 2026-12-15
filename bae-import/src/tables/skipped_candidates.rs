@@ -77,8 +77,7 @@ impl ImportTables {
         use std::collections::HashSet;
         use std::path::PathBuf;
 
-        let (below_first, below_past) =
-            crate::tables::watched_path::paths_below(watched_folder_path);
+        let (below_first, below_past) = crate::watched_path::paths_below(watched_folder_path);
         let paths: Vec<PathBuf> = self
             .store
             .read(move |sql| {
@@ -90,7 +89,7 @@ impl ImportTables {
             .await?;
         let mut below = HashSet::new();
         for path in &paths {
-            crate::tables::watched_path::validate_stored_folder(path).map_err(|_refused| {
+            crate::watched_path::validate_stored_folder(path).map_err(|_refused| {
                 DbError::unreadable("skipped_import_candidates.candidate_path", path)
             })?;
             below.insert(relative_below(watched_folder_path, path)?);
@@ -119,7 +118,7 @@ pub(super) fn set_folder_skipped_on(
     candidate_path: &Path,
     skipped: bool,
 ) -> Result<bool, crate::ImportError> {
-    crate::tables::watched_path::validate_stored_folder(candidate_path)?;
+    crate::watched_path::validate_stored_folder(candidate_path)?;
     if !skipped {
         let changed =
             sql.run(&UnskipFolderParams { candidate_path: coven::path_bytes(candidate_path) })?;
@@ -131,7 +130,7 @@ pub(super) fn set_folder_skipped_on(
     change_identification_on(
         sql,
         &CandidateKey::folder(candidate_path),
-        &crate::candidate_runtime::IdentificationChange::Ended,
+        &crate::candidate_standing::IdentificationChange::Ended,
     )?;
     // Set aside, the candidate is out of the import list, and its pictures'
     // copies go.

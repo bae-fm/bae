@@ -1131,6 +1131,7 @@ task_types = [
     "ScanServices::new",
 ]
 "bae-import/src/tables.rs" = ["ImportTables::new"]
+"bae-import/src/tables/import_list.rs" = ["ImportList::new"]
 "bae-import/src/watching/active_roots.rs" = ["ActiveRoots::new"]
 "bae-import/src/watching/coordinator.rs" = [
     "Coordinator::new",
@@ -1879,7 +1880,7 @@ tables = ["release_sheet_bindings", "release_sheet_places"]
 
 [[database.domains]]
 name = "import list"
-owner = "bae_import::tables::ImportTables"
+owner = "bae_import::tables::import_list::ImportList"
 homes = ["bae-import/src/tables/import_list.rs", "bae-import/src/tables/import_list/"]
 tables = [
     "import_list_placement",

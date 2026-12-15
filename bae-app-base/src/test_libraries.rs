@@ -64,6 +64,7 @@ pub struct TestLibrary {
     sync_status: SyncStatus,
     catalogs: CatalogSessions,
     import_tables: bae_import::tables::ImportTables,
+    import_list: bae_import::tables::import_list::ImportList,
     closing: CancellationToken,
     clock: ClockRef,
     ids: IdSourceRef,
@@ -119,6 +120,7 @@ impl TestLibrary {
             tokio::runtime::Handle::current(),
         );
         let import_tables = bae_import::tables::ImportTables::new(store.clone());
+        let import_list = bae_import::tables::import_list::ImportList::new(store.clone());
         let closing = CancellationToken::new();
         let tiles = bae_local_cache::tiles::PictureTiles::for_test(
             store.clone(),
@@ -155,6 +157,7 @@ impl TestLibrary {
             sync_status,
             catalogs,
             import_tables,
+            import_list,
             closing,
             clock,
             ids,
@@ -315,6 +318,12 @@ impl TestLibrary {
         &self.import_tables
     }
 
+    /// The import list's tables over the library's store, which the import
+    /// service started on it holds.
+    pub fn import_list(&self) -> &bae_import::tables::import_list::ImportList {
+        &self.import_list
+    }
+
     /// The token whose cancel ends what runs while the library is open.
     pub fn closing(&self) -> &CancellationToken {
         &self.closing
@@ -368,6 +377,7 @@ impl TestLibrary {
             self.profiles.clone(),
             self.diagnostics.clone(),
             self.import_tables.clone(),
+            self.import_list.clone(),
             self.clock.clone(),
             self.ids.clone(),
             self.files().clone(),

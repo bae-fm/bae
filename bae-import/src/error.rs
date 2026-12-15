@@ -140,34 +140,34 @@ pub enum ImportError {
 
     /// A save of a candidate's whole state was refused.
     #[error(transparent)]
-    Preparation(#[from] crate::tables::PreparationRefusal),
+    Preparation(#[from] crate::candidate_standing::PreparationRefusal),
 
     /// A change to the watched folders, or a write about a folder under one,
     /// was refused.
     #[error(transparent)]
-    WatchedFolders(#[from] crate::tables::WatchedFolderRefusal),
+    WatchedFolders(#[from] crate::watched_folder::WatchedFolderRefusal),
 
     /// Storing a folder's reading was refused.
     #[error(transparent)]
-    FolderReading(#[from] crate::tables::FolderReadingRefusal),
+    FolderReading(#[from] crate::grouping::FolderReadingRefusal),
 
     /// Reading one folder of a watched folder again was refused.
     #[error(transparent)]
-    FolderReread(#[from] crate::tables::FolderRereadRefusal),
+    FolderReread(#[from] crate::folder_scan_status::FolderRereadRefusal),
 
     /// A scan's write was refused: an entry it was to keep as it stood
     /// changed after it was read.
     #[error(transparent)]
-    ScanEntryMoved(#[from] crate::tables::ScanEntryMoved),
+    ScanEntryMoved(#[from] crate::folder_scan_status::ScanEntryMoved),
 
     /// A release of folders picked together could not be read apart again.
     #[error(transparent)]
-    Separation(#[from] crate::tables::SeparationRefusal),
+    Separation(#[from] crate::grouping::SeparationRefusal),
 
     /// A write about a candidate's state, or the read its run starts from,
     /// was refused.
     #[error(transparent)]
-    CandidateState(#[from] crate::tables::CandidateStateRefusal),
+    CandidateState(#[from] crate::candidate_standing::CandidateStateRefusal),
 
     /// Releases picked to be read as one could not be combined.
     #[error(transparent)]
@@ -185,15 +185,15 @@ pub enum ImportError {
 
     /// A candidate's document could not be opened to read.
     #[error(transparent)]
-    Document(#[from] crate::DocumentRefusal),
+    Document(#[from] crate::candidate_documents::DocumentRefusal),
 
     /// A picture of the import list could not be read.
     #[error(transparent)]
-    Picture(std::sync::Arc<crate::PictureError>),
+    Picture(std::sync::Arc<crate::cover_art::PictureError>),
 
     /// A pane's edit of a draft's tracks named what the draft doesn't hold.
     #[error(transparent)]
-    TrackEdit(#[from] crate::preparations::TrackEditRefusal),
+    TrackEdit(#[from] crate::candidate_standing::TrackEditRefusal),
 
     /// The release's credits cannot be written as the library stands.
     #[error(transparent)]
@@ -210,7 +210,7 @@ pub enum ImportError {
     /// committing it. Nothing was written; importing again prepares from the
     /// candidate as it now stands.
     #[error(transparent)]
-    CandidateMoved(crate::service::CandidateMoved),
+    CandidateMoved(crate::candidate_standing::CandidateMoved),
 
     /// A candidate's preparation contradicts itself: its draft's author
     /// could not have read it from where it says. No writer here builds one,
@@ -421,9 +421,9 @@ impl From<bae_records::IdentityWriteError> for ImportError {
 
 /// An import's commit failed: its write failed, the library's artists changed
 /// under it, or another import of the same files landed first.
-impl From<crate::tables::ImportCommitError> for ImportError {
-    fn from(error: crate::tables::ImportCommitError) -> Self {
-        use crate::tables::ImportCommitRefusal as R;
+impl From<bae_store::WriteError<crate::candidate_standing::ImportCommitRefusal>> for ImportError {
+    fn from(error: bae_store::WriteError<crate::candidate_standing::ImportCommitRefusal>) -> Self {
+        use crate::candidate_standing::ImportCommitRefusal as R;
         use bae_store::WriteError as E;
         match error {
             E::Refused(R::Write(refusal)) => Self::Identity(refusal),
@@ -446,8 +446,8 @@ impl From<crate::tables::ImportCommitError> for ImportError {
 
 /// A scan's write failed: an entry it was to keep changed after it was read,
 /// or the store failed.
-impl From<crate::tables::ScanWriteError> for ImportError {
-    fn from(error: crate::tables::ScanWriteError) -> Self {
+impl From<bae_store::WriteError<crate::folder_scan_status::ScanEntryMoved>> for ImportError {
+    fn from(error: bae_store::WriteError<crate::folder_scan_status::ScanEntryMoved>) -> Self {
         use bae_store::WriteError as E;
         match error {
             E::Refused(moved) => Self::ScanEntryMoved(moved),
@@ -569,20 +569,24 @@ impl ImportError {
             // What the person opened left, or the pane offered what it holds
             // no such thing of, which is bae's own fault.
             Self::Document(refusal) => match refusal {
-                crate::DocumentRefusal::CandidateGone(_)
-                | crate::DocumentRefusal::FileGone { .. } => C::ChangedMeanwhile,
-                crate::DocumentRefusal::NotADocument(_) => C::Internal,
+                crate::candidate_documents::DocumentRefusal::CandidateGone(_)
+                | crate::candidate_documents::DocumentRefusal::FileGone { .. } => {
+                    C::ChangedMeanwhile
+                }
+                crate::candidate_documents::DocumentRefusal::NotADocument(_) => C::Internal,
             },
             // The picture's file or candidate left after the screen asked; a
             // failed read or decode is the file's own.
             Self::Picture(error) => match **error {
-                crate::PictureError::NotInImport(_)
-                | crate::PictureError::ChangedSinceScan(_)
-                | crate::PictureError::NoArt(_) => C::ChangedMeanwhile,
-                crate::PictureError::Open { .. }
-                | crate::PictureError::ModifiedTime(_)
-                | crate::PictureError::Pictures(_) => C::Import,
-                crate::PictureError::Task(_) | crate::PictureError::Db(_) => C::Internal,
+                crate::cover_art::PictureError::NotInImport(_)
+                | crate::cover_art::PictureError::ChangedSinceScan(_)
+                | crate::cover_art::PictureError::NoArt(_) => C::ChangedMeanwhile,
+                crate::cover_art::PictureError::Open { .. }
+                | crate::cover_art::PictureError::ModifiedTime(_)
+                | crate::cover_art::PictureError::Pictures(_) => C::Import,
+                crate::cover_art::PictureError::Task(_) | crate::cover_art::PictureError::Db(_) => {
+                    C::Internal
+                }
             },
             Self::TrackEdit(_) => C::Internal,
             Self::Edit(reason) => C::InvalidEdit(*reason),
@@ -624,46 +628,52 @@ impl ImportError {
             // save is the person's to work on as it now stands; a save
             // handed what no caller builds is bae's own fault.
             Self::Preparation(refusal) => match refusal {
-                crate::tables::PreparationRefusal::NoState(_)
-                | crate::tables::PreparationRefusal::Imported(_)
-                | crate::tables::PreparationRefusal::TagsChanged(_)
-                | crate::tables::PreparationRefusal::Changed(_) => C::ChangedMeanwhile,
-                crate::tables::PreparationRefusal::DuplicateScanKeys
-                | crate::tables::PreparationRefusal::DraftNotOverAudio(_)
-                | crate::tables::PreparationRefusal::SnapshotOfUnscanned => C::Internal,
+                crate::candidate_standing::PreparationRefusal::NoState(_)
+                | crate::candidate_standing::PreparationRefusal::Imported(_)
+                | crate::candidate_standing::PreparationRefusal::TagsChanged(_)
+                | crate::candidate_standing::PreparationRefusal::Changed(_) => C::ChangedMeanwhile,
+                crate::candidate_standing::PreparationRefusal::DuplicateScanKeys
+                | crate::candidate_standing::PreparationRefusal::DraftNotOverAudio(_)
+                | crate::candidate_standing::PreparationRefusal::SnapshotOfUnscanned => C::Internal,
             },
             // The watched folders changed under the request; a folder that
             // overlaps one has its own line; a removal naming no folder is
             // bae's own fault.
             Self::WatchedFolders(refusal) => match refusal {
-                crate::tables::WatchedFolderRefusal::NoneToRemove => C::Internal,
-                crate::tables::WatchedFolderRefusal::Overlap { .. }
-                | crate::tables::WatchedFolderRefusal::ParentWatched { .. } => {
+                crate::watched_folder::WatchedFolderRefusal::NoneToRemove => C::Internal,
+                crate::watched_folder::WatchedFolderRefusal::Overlap { .. }
+                | crate::watched_folder::WatchedFolderRefusal::ParentWatched { .. } => {
                     C::WatchedFolderOverlap
                 }
-                crate::tables::WatchedFolderRefusal::Unwatched(_)
-                | crate::tables::WatchedFolderRefusal::NotWatched(_)
-                | crate::tables::WatchedFolderRefusal::InsideChanged { .. } => C::ChangedMeanwhile,
+                crate::watched_folder::WatchedFolderRefusal::Unwatched(_)
+                | crate::watched_folder::WatchedFolderRefusal::NotWatched(_)
+                | crate::watched_folder::WatchedFolderRefusal::InsideChanged { .. } => {
+                    C::ChangedMeanwhile
+                }
             },
             // The watched folders or the folder's grouping changed after the
             // reading was taken; a reading of another watched folder's
             // folder is bae's own fault.
             Self::FolderReading(refusal) => match refusal {
-                crate::tables::FolderReadingRefusal::WatchedElsewhere { .. }
-                | crate::tables::FolderReadingRefusal::GroupedElsewhere { .. } => {
+                crate::grouping::FolderReadingRefusal::WatchedElsewhere { .. }
+                | crate::grouping::FolderReadingRefusal::GroupedElsewhere { .. } => {
                     C::ChangedMeanwhile
                 }
-                crate::tables::FolderReadingRefusal::OtherRoot { .. } => C::Internal,
+                crate::grouping::FolderReadingRefusal::OtherRoot { .. } => C::Internal,
             },
             // The watched folder was removed, or read again, under the
             // reading; a reading the walk could not have handed over is
             // bae's own fault.
             Self::FolderReread(refusal) => match refusal {
-                crate::tables::FolderRereadRefusal::NeverRead(_)
-                | crate::tables::FolderRereadRefusal::RootMoved(_) => C::ChangedMeanwhile,
-                crate::tables::FolderRereadRefusal::NotDirectlyUnder { .. }
-                | crate::tables::FolderRereadRefusal::DecisionOutside { .. }
-                | crate::tables::FolderRereadRefusal::EntryOutside { .. } => C::Internal,
+                crate::folder_scan_status::FolderRereadRefusal::NeverRead(_)
+                | crate::folder_scan_status::FolderRereadRefusal::RootMoved(_) => {
+                    C::ChangedMeanwhile
+                }
+                crate::folder_scan_status::FolderRereadRefusal::NotDirectlyUnder { .. }
+                | crate::folder_scan_status::FolderRereadRefusal::DecisionOutside { .. }
+                | crate::folder_scan_status::FolderRereadRefusal::EntryOutside { .. } => {
+                    C::Internal
+                }
             },
             // A pass's write that found an entry changed under it is read
             // again by the pass; one that reaches the person changed
@@ -681,18 +691,20 @@ impl ImportError {
                 | crate::grouping::CombineRefusal::MemberTaken(_) => C::ChangedMeanwhile,
             },
             // The release was read apart meanwhile.
-            Self::Separation(crate::tables::SeparationRefusal::NotPicked(_)) => C::ChangedMeanwhile,
+            Self::Separation(crate::grouping::SeparationRefusal::NotPicked(_)) => {
+                C::ChangedMeanwhile
+            }
             // The candidate left, was imported or changed under the request,
             // or the import asking ended meanwhile.
             Self::CandidateState(
-                crate::tables::CandidateStateRefusal::NoState(_)
-                | crate::tables::CandidateStateRefusal::FilesChanged { .. }
-                | crate::tables::CandidateStateRefusal::MetadataChanged { .. }
-                | crate::tables::CandidateStateRefusal::Superseded(_)
-                | crate::tables::CandidateStateRefusal::NoLookup(_)
-                | crate::tables::CandidateStateRefusal::NotScanned(_)
-                | crate::tables::CandidateStateRefusal::NotOwner { .. }
-                | crate::tables::CandidateStateRefusal::NoDraft(_),
+                crate::candidate_standing::CandidateStateRefusal::NoState(_)
+                | crate::candidate_standing::CandidateStateRefusal::FilesChanged { .. }
+                | crate::candidate_standing::CandidateStateRefusal::MetadataChanged { .. }
+                | crate::candidate_standing::CandidateStateRefusal::Superseded(_)
+                | crate::candidate_standing::CandidateStateRefusal::NoLookup(_)
+                | crate::candidate_standing::CandidateStateRefusal::NotScanned(_)
+                | crate::candidate_standing::CandidateStateRefusal::NotOwner { .. }
+                | crate::candidate_standing::CandidateStateRefusal::NoDraft(_),
             ) => C::ChangedMeanwhile,
             Self::DiscogsKey(error) => match **error {
                 crate::DiscogsKeyError::Keyring(_) | crate::DiscogsKeyError::Preferences(_) => {

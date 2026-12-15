@@ -19,6 +19,45 @@ use super::{CandidateKey, ImportError};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+/// Why storing a folder's reading was refused. Nothing of it was written.
+#[derive(Debug, thiserror::Error)]
+pub enum FolderReadingRefusal {
+    /// The folder is watched under another watched folder than the one the
+    /// reading was taken under: the watched folders changed meanwhile.
+    #[error(
+        "{} is watched under {}, not {}",
+        coven::path_text(folder),
+        coven::path_text(watched),
+        coven::path_text(named)
+    )]
+    WatchedElsewhere { folder: PathBuf, watched: PathBuf, named: PathBuf },
+    /// The folder is read as another grouping than the reading names: the
+    /// store changed after the reading was taken.
+    #[error(
+        "{folder} is read as grouping {stored}, not {grouping}: the store changed after the \
+         reading was taken"
+    )]
+    GroupedElsewhere { folder: String, stored: CandidateKey, grouping: CandidateKey },
+    /// A reading handed to store under one watched folder names a folder
+    /// of another.
+    #[error(
+        "folder release decision belongs to {} instead of {}",
+        coven::path_text(decision_root),
+        coven::path_text(root)
+    )]
+    OtherRoot { decision_root: PathBuf, root: PathBuf },
+}
+
+/// Why reading a release of folders picked together apart again was
+/// refused. Nothing of it was written.
+#[derive(Debug, thiserror::Error)]
+pub enum SeparationRefusal {
+    /// The key names no grouping of picked folders: it was read apart
+    /// already.
+    #[error("{0} is not a release read from folders picked together")]
+    NotPicked(CandidateKey),
+}
+
 /// Why a combination of releases picked together was refused. Nothing of
 /// it was written.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

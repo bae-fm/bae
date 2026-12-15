@@ -9,7 +9,7 @@ impl Library {
     pub(crate) fn identification(
         &self,
         display_path: &str,
-        changes: Vec<crate::candidate_runtime::IdentificationChange>,
+        changes: Vec<crate::candidate_standing::IdentificationChange>,
     ) -> Write {
         let tables = self.tables();
         let key = self.key(display_path);
@@ -30,7 +30,7 @@ impl Library {
     /// `reading_pick`) for the release at `display_path`, the queue having
     /// admitted it unasked.
     pub(crate) fn identifying(&self, display_path: &str, stage: &str) -> Write {
-        use crate::candidate_runtime::IdentificationChange;
+        use crate::candidate_standing::IdentificationChange;
         let run = crate::IdentifyRunId::of_number(1);
         let files = self.files(display_path);
         let mut changes = vec![IdentificationChange::Admit {
@@ -56,7 +56,7 @@ impl Library {
     /// A run of the release at `display_path` whose answer bae could not
     /// write, saying `error`.
     pub(crate) fn not_written(&self, display_path: &str, error: &str) -> Write {
-        use crate::candidate_runtime::IdentificationChange;
+        use crate::candidate_standing::IdentificationChange;
         let run = crate::IdentifyRunId::of_number(1);
         let files = self.files(display_path);
         self.identification(
@@ -88,7 +88,7 @@ impl Library {
         &self,
         display_path: &str,
         step: &str,
-        identification: Option<crate::candidate_runtime::IdentificationChange>,
+        identification: Option<crate::candidate_standing::IdentificationChange>,
     ) -> Write {
         let tables = self.tables();
         let key = self.key(display_path);
@@ -218,7 +218,7 @@ impl Library {
         Write::step(async move {
             let originals = bae_util::test_files::TestFolder::new();
             let original = originals.write("notes.bin", b"liner notes");
-            let file = crate::service::PreparedImportFile {
+            let file = crate::tables::PreparedImportFile {
                 row: bae_records::NewReleaseFile::new(
                     &release.id,
                     "notes.bin",
@@ -311,7 +311,7 @@ pub(crate) async fn commit_import(
     release: &bae_records::DbRelease,
     tracks: &[crate::TrackFile],
     records: &[bae_catalogs::records::ReleaseRecord],
-    files: Vec<crate::service::PreparedImportFile>,
+    files: Vec<crate::tables::PreparedImportFile>,
 ) {
     let tables = ImportTables::new(db.clone());
     let key = candidate.key();
@@ -331,7 +331,7 @@ pub(crate) async fn commit_import(
                     scope: candidate.scope,
                     parts: Vec::new(),
                 },
-                expectation: crate::service::ImportExpectation {
+                expectation: crate::tables::ImportExpectation {
                     candidate: read,
                     file_tag_snapshot: reading,
                 },

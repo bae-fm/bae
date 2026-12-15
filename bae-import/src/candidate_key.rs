@@ -103,7 +103,7 @@ impl CandidateKey {
     /// `host_root` roots a watched folder: a scan of `host_root("/watch")`
     /// reads the key `test_rooted("/watch/a")` below it.
     pub(crate) fn test_rooted(posix: &str) -> Self {
-        Self::folder(&crate::tables::watched_path::host_root(posix))
+        Self::folder(&crate::watched_path::host_root(posix))
     }
 }
 

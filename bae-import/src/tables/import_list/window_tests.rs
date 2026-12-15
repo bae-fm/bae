@@ -115,6 +115,7 @@ async fn a_header_offers_to_combine_as_its_readings_and_rows_change() {
 #[tokio::test]
 async fn a_picked_row_reads_in_the_stored_releases_records() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     save_verdict(&db, &candidate, "mb-verdict").await;
@@ -167,7 +168,8 @@ async fn a_picked_row_reads_in_the_stored_releases_records() {
         .await
         .unwrap();
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     let reading = &rows(&projection)[0].reading;
     let crate::triage::TriageReading::Identified { records, .. } = reading else {
         panic!("a linked row reads as identified, got {reading:?}");
@@ -186,6 +188,7 @@ async fn a_picked_row_reads_in_the_stored_releases_records() {
 #[tokio::test]
 async fn the_list_projects_the_applied_draft_and_cover() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     tables.add_watched_import_folder(&root).await.unwrap();
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
@@ -223,7 +226,8 @@ async fn the_list_projects_the_applied_draft_and_cover() {
     pane.type_field(&hash, crate::CandidateEditField::AlbumTitle, "Edited Album").await.unwrap();
     pane.type_field(&hash, crate::CandidateEditField::PressingYear, "1991").await.unwrap();
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     let row = rows(&projection).remove(0);
     let summary = row.reading.album().cloned().expect("the row carries its applied draft");
     assert_eq!(summary, crate::AlbumLine::TitleAlone { title: "Edited Album".to_string() });
@@ -239,7 +243,8 @@ async fn the_list_projects_the_applied_draft_and_cover() {
     );
 
     pane.type_field(&hash, crate::CandidateEditField::AlbumTitle, "").await.unwrap();
-    let untitled = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let untitled =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     assert!(matches!(
         rows(&untitled).remove(0).reading.album(),
         Some(crate::AlbumLine::Untitled { .. })
@@ -259,7 +264,8 @@ async fn the_list_projects_the_applied_draft_and_cover() {
         .unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     assert_eq!(
         rows(&projection).remove(0).cover,
         Some(crate::CoverImageSource::Import(crate::ImportPicture::Folder {
@@ -286,7 +292,8 @@ async fn the_list_projects_the_applied_draft_and_cover() {
     tables.save_folder_scan_item(&root, generation, &ScanItem::Valid(candidate)).await.unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     assert_eq!(
         rows(&projection).remove(0).cover,
         Some(crate::CoverImageSource::Import(crate::ImportPicture::Folder {
@@ -305,6 +312,7 @@ async fn the_list_projects_the_applied_draft_and_cover() {
 #[tokio::test]
 async fn the_scan_stores_the_folders_own_cover() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     tables.add_watched_import_folder(&root).await.unwrap();
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
@@ -332,7 +340,7 @@ async fn the_scan_stores_the_folders_own_cover() {
             .cover,
         Some(crate::CoverSelection::Local("cover.jpg".to_string()))
     );
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&crate::CandidateKey::folder(&candidate.path))
         .await
         .unwrap()
@@ -341,7 +349,8 @@ async fn the_scan_stores_the_folders_own_cover() {
         detail.draft().unwrap().cover.clone().map(|cover| cover.selection()),
         Some(crate::CoverSelection::Local("cover.jpg".to_string()))
     );
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     let row = rows(&projection).remove(0);
     assert!(row.reading.album().is_none());
     assert_eq!(
@@ -368,7 +377,8 @@ async fn the_scan_stores_the_folders_own_cover() {
         standing: bae_catalogs::remote_image::CoverStanding::Stated,
     });
     store_verdict(&db, &candidate, with_cover).await;
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     assert_eq!(
         rows(&projection).remove(0).cover,
         Some(crate::CoverImageSource::Import(crate::ImportPicture::Folder {
@@ -386,6 +396,7 @@ async fn the_scan_stores_the_folders_own_cover() {
 #[tokio::test]
 async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     let hash = candidate.files.content_hash();
@@ -426,7 +437,8 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
         .await
         .unwrap();
 
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     rows(&projection)
         .remove(0)
         .reading
@@ -436,7 +448,7 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
     // The row names the picture by its hash and holds no bytes; the bytes are
     // read apart, by the same name.
     assert_pane_and_row_draw(
-        &tables,
+        &import_list,
         &candidate,
         crate::CoverChoice::Embedded { candidate: candidate.key(), hash: picture.hash.clone() },
     )
@@ -456,17 +468,18 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
 /// The pane reads the candidate's cover as `expected`, and its list row draws
 /// the same image under the same identity.
 async fn assert_pane_and_row_draw(
-    tables: &crate::tables::ImportTables,
+    import_list: &ImportList,
     candidate: &FolderCandidate,
     expected: crate::CoverChoice,
 ) {
-    let detail = tables
+    let detail = import_list
         .load_import_candidate(&candidate.key())
         .await
         .unwrap()
         .expect("the candidate reads back");
     assert_eq!(detail.draft().unwrap().cover, Some(expected.clone()), "the pane's cover");
-    let projection = tables.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
+    let projection =
+        import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
     assert_eq!(rows(&projection).remove(0).cover, Some(expected.into_image()), "the row's cover");
 }
 
@@ -476,6 +489,7 @@ async fn assert_pane_and_row_draw(
 async fn a_stored_folder_image_cover_reads_back_as_its_choice() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     tables.add_watched_import_folder(&root).await.unwrap();
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let mut candidate = candidate(&root, "Album");
@@ -500,7 +514,7 @@ async fn a_stored_folder_image_cover_reads_back_as_its_choice() {
         .unwrap();
 
     assert_pane_and_row_draw(
-        &tables,
+        &import_list,
         &candidate,
         crate::CoverChoice::Local {
             file_id: "back.jpg".to_string(),
@@ -520,7 +534,7 @@ async fn a_stored_folder_image_cover_reads_back_as_its_choice() {
 async fn a_stored_catalog_cover_reads_back_as_its_choice() {
     use bae_catalogs::remote_image::{DownscaledCopy, RemoteImage, RemoteImageSet};
     let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     let image = RemoteImageSet::with_copies(
         "https://example.invalid/front".to_string(),
@@ -546,7 +560,7 @@ async fn a_stored_catalog_cover_reads_back_as_its_choice() {
         .unwrap();
 
     assert_pane_and_row_draw(
-        &tables,
+        &import_list,
         &candidate,
         crate::CoverChoice::Remote { image, source: Catalog::Discogs },
     )
@@ -560,6 +574,7 @@ async fn a_stored_catalog_cover_reads_back_as_its_choice() {
 #[tokio::test]
 async fn a_stored_cover_naming_a_file_the_scan_did_not_store_fails_both_reads() {
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     let hash = candidate.files.content_hash();
@@ -570,12 +585,12 @@ async fn a_stored_cover_naming_a_file_the_scan_did_not_store_fails_both_reads() 
         .unwrap();
     tables.damage_cover_file_for_test(&hash, "gone.jpg").await.unwrap();
 
-    let pane = tables
+    let pane = import_list
         .load_import_candidate(&candidate.key())
         .await
         .map(|_| ())
         .map_err(|error| error.to_string());
-    let row = tables
+    let row = import_list
         .load_import_list_read(request(TriageTab::Pending).await)
         .await
         .map(|_| ())
@@ -596,6 +611,7 @@ async fn a_linked_row_is_read_without_opening_its_folders_files() {
     use std::os::unix::fs::OpenOptionsExt;
 
     let (db, tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     let folder = folder_below(&root, "Album");
     tmp.create_folder(&folder);
@@ -656,7 +672,7 @@ async fn a_linked_row_is_read_without_opening_its_folders_files() {
 
     let read = tokio::time::timeout(
         HANG_GUARD,
-        tables.load_import_list_read(request(TriageTab::Pending).await),
+        import_list.load_import_list_read(request(TriageTab::Pending).await),
     )
     .await;
     if read.is_err() {
@@ -690,6 +706,7 @@ async fn a_skipped_folder_whose_files_show_one_name_is_listed_with_that_name() {
     use std::path::PathBuf;
 
     let (db, _tmp, root) = watched_root().await;
+    let import_list = crate::tables::import_list::ImportList::new(db.clone());
     let tables = crate::tables::ImportTables::new(db.clone());
     tables.add_watched_import_folder(&root).await.unwrap();
     let folder = PathBuf::from(&root).join("Album");
@@ -715,7 +732,7 @@ async fn a_skipped_folder_whose_files_show_one_name_is_listed_with_that_name() {
     tables.save_folder_scan_item(&root, generation, &ScanItem::Invalid(invalid)).await.unwrap();
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
-    let list = tables.load_import_list_read(request(TriageTab::Skipped).await).await.unwrap();
+    let list = import_list.load_import_list_read(request(TriageTab::Skipped).await).await.unwrap();
     let reasons: Vec<&InvalidReason> = list
         .windows
         .iter()
@@ -763,6 +780,7 @@ fn with_cover(root: &std::path::Path, name: &str) -> FolderCandidate {
 #[tokio::test]
 async fn a_folder_whose_release_is_deleted_lists_its_blank_draft_and_folder_cover() {
     let lib = Library::new().await;
+    let import_list = crate::tables::import_list::ImportList::new(lib.db.clone());
     let tables = crate::tables::ImportTables::new(lib.db.clone());
     let candidate = with_cover(&lib.root, "Album");
     let key = candidate.key();
@@ -786,7 +804,7 @@ async fn a_folder_whose_release_is_deleted_lists_its_blank_draft_and_folder_cove
     .await;
 
     let list = in_path_order(crate::TriageTab::Pending);
-    let listed = tables.read_import_list_for_test(list.clone(), Vec::new()).await.unwrap();
+    let listed = import_list.read_import_list_for_test(list.clone(), Vec::new()).await.unwrap();
     let row = listed
         .windows
         .iter()
@@ -804,7 +822,8 @@ async fn a_folder_whose_release_is_deleted_lists_its_blank_draft_and_folder_cove
         }))
     );
 
-    let pane = tables.load_import_candidate(&key).await.unwrap().expect("the folder has a pane");
+    let pane =
+        import_list.load_import_candidate(&key).await.unwrap().expect("the folder has a pane");
     let draft = pane.draft().expect("a folder nobody imported holds a draft");
     assert_eq!(
         draft.metadata_draft,

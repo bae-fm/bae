@@ -120,7 +120,3 @@ impl ImportTables {
         self.store.subscribe_optional(statement).process(move |row| step_of(&apply, row))
     }
 }
-
-#[cfg(test)]
-#[path = "catalog_apply_steps_tests.rs"]
-mod tests;

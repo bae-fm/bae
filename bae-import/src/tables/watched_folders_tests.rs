@@ -1,7 +1,7 @@
 //! The watched folders as the store keeps them: each by its own key, in the
 //! order they were added, never overlapping.
 
-use crate::tables::watched_path::host_root;
+use crate::watched_path::host_root;
 use bae_store::test_fixtures::empty_db;
 use bae_store::test_fixtures::temp_db;
 use std::path::PathBuf;
@@ -180,7 +180,7 @@ async fn the_add_refuses_a_folder_that_overlaps_a_watched_one() {
             matches!(
                 &error,
                 crate::ImportError::WatchedFolders(
-                    crate::tables::WatchedFolderRefusal::Overlap { folder: refused, watched: named }
+                    crate::watched_folder::WatchedFolderRefusal::Overlap { folder: refused, watched: named }
                 ) if refused == folder && named == watched
             ),
             "{}: {error}",

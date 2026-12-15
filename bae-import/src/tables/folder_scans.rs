@@ -16,6 +16,8 @@
 //! scan coordinator keeps for each folder. Their tables are `folder_scans.sql` and `folder_scans/progress.sql`,
 //! which every device's library holds.
 
+use crate::folder_scan_status::ScanEntryMoved;
+
 pub(super) mod columns;
 mod cover_choice;
 mod dates;
@@ -25,6 +27,7 @@ pub mod fragments;
 pub mod invalid;
 pub(crate) mod listed_fragments;
 mod progress;
+pub use progress::stored_scan_status;
 pub(super) mod read;
 mod reading;
 mod roots;
@@ -54,7 +57,6 @@ pub(super) use self::read::{load_item_by_key, RowSources};
 /// Named only by a test that commits a reading under a stamp it took.
 #[cfg(test)]
 pub(crate) use self::reading::FolderReadingStamp;
-pub use self::reading::FolderRereadRefusal;
 pub(crate) use self::reading::{FolderReadingCommit, FolderReadingWrite};
 pub(super) use self::tag_snapshot::load_candidate_file_tag_snapshot;
 pub(crate) use self::tag_snapshot::DbCandidateFileTagSnapshot;
@@ -578,13 +580,6 @@ pub(crate) enum ScanItemSeed {
     /// the entry says something else by then: a seed is taken for it again.
     Unchanged,
 }
-
-/// Why a scan's write stored nothing: the entry stored at this key changed
-/// after the read that found it to be the item written over it, so the item
-/// was not seeded. Seeding it again and storing the write again stores it.
-#[derive(Debug, thiserror::Error)]
-#[error("the entry stored for {0} changed after it was read")]
-pub struct ScanEntryMoved(pub CandidateKey);
 
 /// How a scan's write ended when it did not store.
 pub(crate) type ScanWriteError = bae_store::WriteError<ScanEntryMoved>;

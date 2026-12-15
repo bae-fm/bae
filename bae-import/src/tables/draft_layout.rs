@@ -44,3 +44,7 @@ impl ImportTables {
         self.store.read(move |sql| draft_laid_out_on(&sql, &layout)).await
     }
 }
+
+#[cfg(test)]
+#[path = "draft_layout_tests.rs"]
+mod tests;

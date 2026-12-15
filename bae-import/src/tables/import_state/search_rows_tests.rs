@@ -618,7 +618,7 @@ async fn a_search_of_a_folder_the_scan_does_not_hold_is_refused() {
         matches!(
             &refused,
             Err(crate::ImportError::CandidateState(
-                crate::tables::CandidateStateRefusal::NotScanned(named)
+                crate::candidate_standing::CandidateStateRefusal::NotScanned(named)
             )) if *named == key
         ),
         "{refused:?}"
