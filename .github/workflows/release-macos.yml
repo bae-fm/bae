@@ -11,6 +11,11 @@ on:
         description: 'Version, e.g. 0.2 (blank = auto-increment from macos-v* tags)'
         required: false
         default: ''
+      publish:
+        description: 'Publish the release (off: build, test, sign and notarize it, and publish nothing)'
+        required: true
+        type: boolean
+        default: true
 
 concurrency:
   group: release-macos
@@ -37,15 +42,14 @@ jobs:
 
   build:
     name: Build macOS (${{ matrix.edition }})
-    runs-on: macos-26
+    runs-on: xcode-27
     needs: [calculate-version, test]
     permissions:
       contents: read
     env:
+      # The stamps of the app's Info.plist, which bazel/macos/workspace_status.sh
+      # reads from the environment.
       BAE_ENVIRONMENT: production
-      # This build is the release build: it has no dev-reset and updates
-      # itself. Every other build is a dev build (bae-bridge/build-macos.sh).
-      BAE_RELEASE_BUILD: "1"
       BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
       BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
       BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
@@ -63,123 +67,109 @@ jobs:
       with:
         ref: ${{ inputs.commit || github.sha }}
 
-    - name: Resolve edition (features, identity, signing, feeds)
+    - name: Resolve edition (target, signing, feeds)
       run: |
         # The full edition keeps every value it ships today; the baeium edition
-        # (baeium) gets a sibling identity (.baeium bundle id), the S3-only feature
-        # set, the baeium entitlements (no iCloud container), and its own DMG name
-        # + Sparkle feed so the two update streams never cross.
+        # (baeium) gets a sibling identity (.baeium bundle id, which its target
+        # sets), the baeium entitlements (no iCloud container), and its own DMG
+        # name + Sparkle feed so the two update streams never cross.
         if [ "${{ matrix.edition }}" = "baeium" ]; then
           {
-            echo "BAE_BRIDGE_FEATURES=cast"
-            echo "BUNDLE_ID=fm.bae.desktop.baeium"
+            echo "TARGET=//apps/bae-macos/bae:baeium_release"
+            echo "CHECKS=//apps/bae-macos/bae:baeium_release_bundle_test //apps/bae-macos/bae:baeium_localizable_strings"
             echo "PRODUCT_NAME=baeium"
             echo "ENTITLEMENTS=apps/bae-macos/bae/bae/bae-baeium.entitlements"
             echo "DMG_NAME=baeium-macos.dmg"
             echo "APPCAST_FILE=appcast-baeium.xml"
             echo "APPCAST_TITLE=baeium Updates"
             echo "ARTIFACT_NAME=baeium-macOS-native-signed"
-            echo "SUFEED_URL=https://raw.githubusercontent.com/${{ github.repository }}/appcast/appcast-baeium.xml"
           } >> "$GITHUB_ENV"
         else
           {
-            echo "BAE_BRIDGE_FEATURES=oauth-providers,cloudkit,cast"
-            echo "BUNDLE_ID=fm.bae.desktop"
+            echo "TARGET=//apps/bae-macos/bae:bae_release"
+            echo "CHECKS=//apps/bae-macos/bae:bae_release_bundle_test"
             echo "PRODUCT_NAME=bae"
             echo "ENTITLEMENTS=apps/bae-macos/bae/bae/bae.entitlements"
             echo "DMG_NAME=bae-macos.dmg"
             echo "APPCAST_FILE=appcast.xml"
             echo "APPCAST_TITLE=bae Updates"
             echo "ARTIFACT_NAME=bae-macOS-native-signed"
-            echo "SUFEED_URL=https://raw.githubusercontent.com/${{ github.repository }}/appcast/appcast.xml"
           } >> "$GITHUB_ENV"
         fi
 
-    - name: Setup macOS environment
-      uses: ./.github/actions/setup-macos
-
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
-
-    - name: Install xcodegen
-      run: brew install xcodegen
+    - uses: ./.github/actions/setup-bazel
 
     - name: Set release version
       run: |
         VERSION="${{ needs.calculate-version.outputs.version }}"
-        COVEN_REV=$(scripts/coven-rev.sh)
         {
           echo "BAE_VERSION=$VERSION"
           echo "BAE_GIT_COMMIT=$(git rev-parse --short HEAD)"
-          echo "BAE_COVEN_REV=$COVEN_REV"
+          echo "BAE_COVEN_REV=$(scripts/coven-rev.sh)"
+          # CFBundleShortVersionString is the user-facing 0.N; CFBundleVersion
+          # is the monotonic build number Sparkle orders builds by.
+          echo "BAZEL_FLAGS=--stamp --embed_label=${VERSION}_${{ github.run_number }} --workspace_status_command=bazel/macos/workspace_status.sh"
         } >> "$GITHUB_ENV"
-        sed -i '' "s/MARKETING_VERSION: .*/MARKETING_VERSION: \"$VERSION\"/" apps/bae-macos/bae/project.yml
-        MACOS_MIN=$(grep 'macOS:' apps/bae-macos/bae/project.yml | head -1 | sed 's/.*"\(.*\)"/\1/')
-        # Empty here would stamp an empty sparkle:minimumSystemVersion into the appcast.
-        if [[ -z "$MACOS_MIN" ]]; then echo "could not read macOS deployment target from project.yml" >&2; exit 1; fi
-        echo "MACOS_MIN=$MACOS_MIN" >> "$GITHUB_ENV"
-        echo "Building version $VERSION (macOS $MACOS_MIN+)"
+        echo "Building version $VERSION"
 
-    - name: Build Rust bridge
+    - name: Build and test the app
       run: |
-        ./bae-bridge/build-macos.sh --release
-        # The app compiles as a dev build when its conditions name BAE_DEV_RESET.
-        if grep -q BAE_DEV_RESET apps/bae-macos/bae/Features.xcconfig; then
-          echo "the release build was configured as a dev build" >&2
+        # The target is the release build by construction: no dev-reset, the
+        # release's compiler settings and the edition's identity and feed.
+        # shellcheck disable=SC2086
+        bae-bazel build $BAZEL_FLAGS --output_groups=+dsyms "$TARGET"
+        # The checks of the built app: the libraries it loads are bundled or the
+        # system's, and for baeium its compiled strings are translated.
+        # shellcheck disable=SC2086
+        bae-bazel test $BAZEL_FLAGS --test_summary=detailed --test_output=errors $CHECKS
+
+    - name: Unpack the app
+      run: |
+        # cquery prints each output's path in Bazel's execution root.
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        ARCHIVE="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET" | grep '\.zip$')"
+        # shellcheck disable=SC2086
+        DSYM_FILE="$(bae-bazel cquery $BAZEL_FLAGS --output_groups=dsyms --output=files "$TARGET" | head -1)"
+        mkdir -p target/app
+        ditto -x -k "$ARCHIVE" target/app
+        APP_PATH="$PWD/target/app/${PRODUCT_NAME}.app"
+        if [[ ! -d "$APP_PATH" ]]; then
+          echo "the archive $ARCHIVE holds no ${PRODUCT_NAME}.app" >&2
+          ls target/app >&2
           exit 1
         fi
+        echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+        # The dSYM bundle is the folder named <app>.dSYM that holds the output.
+        DSYM_SOURCE="$EXECROOT/${DSYM_FILE%%.dSYM*}.dSYM"
+        if [[ -z "$DSYM_FILE" || ! -d "$DSYM_SOURCE" ]]; then
+          echo "no dSYM bundle among the outputs: '$DSYM_FILE'" >&2
+          exit 1
+        fi
+        cp -R "$DSYM_SOURCE" target/
+        echo "DSYM_PATH=$PWD/target/$(basename "$DSYM_SOURCE")" >> "$GITHUB_ENV"
 
-    - name: Generate Xcode project
-      working-directory: ./apps/bae-macos/bae
-      run: xcodegen
-
-    - name: Set version in Info.plist
+    - name: Read the built app's version
       run: |
-        # CFBundleShortVersionString is the user-facing 0.N; CFBundleVersion is the
-        # monotonic build number Sparkle and the App Store use to order builds.
+        # The build job reads what the app says, so that no step repeats a
+        # value: the appcast takes the version, the build number and the
+        # lowest macOS version from the app's Info.plist.
+        PLIST="$APP_PATH/Contents/Info.plist"
+        plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST"; }
         BUILD_NUMBER="${{ github.run_number }}"
-        /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $BAE_VERSION" apps/bae-macos/bae/bae/Info.plist
-        /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" apps/bae-macos/bae/bae/Info.plist
-        /usr/libexec/PlistBuddy -c "Set :BaeGitCommit $BAE_GIT_COMMIT" apps/bae-macos/bae/bae/Info.plist
-        /usr/libexec/PlistBuddy -c "Set :BaeCovenRev $BAE_COVEN_REV" apps/bae-macos/bae/bae/Info.plist
-        # Per-edition: display name (bae / baeium) and the Sparkle feed this build
-        # checks for updates (each edition has its own feed so they never cross).
-        /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $PRODUCT_NAME" apps/bae-macos/bae/bae/Info.plist
-        /usr/libexec/PlistBuddy -c "Set :SUFeedURL $SUFEED_URL" apps/bae-macos/bae/bae/Info.plist
-
-    - name: Build app
-      run: |
-        # The app target maps BAE_APP_BUNDLE_IDENTIFIER + BAE_APP_PRODUCT_NAME
-        # to its own PRODUCT_BUNDLE_IDENTIFIER and PRODUCT_NAME, giving the
-        # baeium build its sibling identity (fm.bae.desktop.baeium) and app name
-        # (baeium.app). Passing the standard names here would rename every Swift
-        # package target too, so BaeKit's resource bundle would no longer be
-        # BaeKit_BaeKit.bundle. Signing is CODE_SIGNING_ALLOWED=NO here; the
-        # bundle is codesigned by hand below with the edition's entitlements.
-        source scripts/xcode-trees.sh
-        xcodebuild -project apps/bae-macos/bae/bae.xcodeproj \
-          -scheme bae \
-          -configuration Release \
-          "${XCODE_MACOS_UNSIGNED_ARGS[@]}" \
-          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-          BAE_SKIP_RUST_BRIDGE=YES \
-          BAE_APP_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-          BAE_APP_PRODUCT_NAME="$PRODUCT_NAME" \
-          DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
-          build
-        echo "APP_PATH=$XCODE_MACOS_UNSIGNED_TREE/Build/Products/Release/${PRODUCT_NAME}.app" >> "$GITHUB_ENV"
+        if [[ "$(plist CFBundleShortVersionString)" != "$BAE_VERSION" || "$(plist CFBundleVersion)" != "$BUILD_NUMBER" ]]; then
+          echo "the app says version $(plist CFBundleShortVersionString) build $(plist CFBundleVersion), not $BAE_VERSION build $BUILD_NUMBER" >&2
+          exit 1
+        fi
+        MACOS_MIN="$(plist LSMinimumSystemVersion)"
+        # Empty here would stamp an empty sparkle:minimumSystemVersion into the appcast.
+        if [[ -z "$MACOS_MIN" ]]; then echo "the app's Info.plist has no LSMinimumSystemVersion" >&2; exit 1; fi
+        echo "MACOS_MIN=$MACOS_MIN" >> "$GITHUB_ENV"
+        echo "Built version $BAE_VERSION (macOS $MACOS_MIN+)"
 
     - name: Package dSYM
       if: matrix.edition == 'full'
       run: |
-        mkdir -p target
-        source scripts/xcode-trees.sh
-        DSYM_PATH="$XCODE_MACOS_UNSIGNED_TREE/Build/Products/Release/${PRODUCT_NAME}.app.dSYM"
-        if [[ ! -d "$DSYM_PATH" ]]; then
-          echo "dSYM bundle not found at $DSYM_PATH" >&2
-          find "$XCODE_MACOS_UNSIGNED_TREE/Build/Products/Release" -maxdepth 1 -name "*.dSYM" -print || true
-          exit 1
-        fi
         ditto -c -k --sequesterRsrc --keepParent "$DSYM_PATH" target/bae.dSYM.zip
         echo "BAE_DSYM_PATH=$DSYM_PATH" >> "$GITHUB_ENV"
 
@@ -217,11 +207,6 @@ jobs:
             exit 1
           fi
         fi
-
-    - name: Check the app loads only bundled or system libraries
-      # The build's Embed native libraries phase copied the dists' dylibs into
-      # Contents/Frameworks; anything else outside the bundle or macOS fails.
-      run: python3 scripts/check-bundled-libraries.py "$APP_PATH"
 
     - name: Embed provisioning profile
       # Only the full edition needs it: the provisioning profile authorizes the
@@ -416,6 +401,9 @@ jobs:
 
   publish:
     name: Publish release
+    # A run with publish off ends after the build jobs: it publishes no release,
+    # no appcast and no website.
+    if: ${{ success() && inputs.publish }}
     needs: [calculate-version, build]
     runs-on: ubuntu-latest
     permissions:
@@ -514,6 +502,7 @@ jobs:
     # immutable release, can't be reused, and an immutable release's assets can't
     # be replaced — so the site resolves the newest versioned release instead.
     name: Refresh website downloads
+    if: ${{ success() && inputs.publish }}
     needs: [publish]
     runs-on: ubuntu-latest
     permissions:

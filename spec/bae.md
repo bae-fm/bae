@@ -8588,6 +8588,8 @@ GitHub, which builds it there from source. bae publishes a release only once
 every test of its platform passes, the shots among them. A shot fails when it
 differs from its board. Each release has its build log attached, which shows
 what GitHub built and which tests ran and passed.
+A release run that starts with publishing off builds, tests, signs and notarizes
+the Mac app and publishes nothing.
 
 ---
 ## Appendix A. Schema
