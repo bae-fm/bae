@@ -28,7 +28,9 @@ internal object LifecycleScreenBudgets {
             WorkBudgets.Exception("PersonMenu", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception("PersonMenu", Interaction.RETRY_OPEN, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception("PersonMenu", Interaction.RETRY_REMAINING_FILES, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
+            WorkBudgets.Exception("IdleBetweenSteps", Interaction.RETRY_RESET, Work.COMPOSITIONS, 2, SPINNER_GIVES_WAY_TO_STEPS),
             WorkBudgets.Exception("PersonMenu", Interaction.RETRY_RESET, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
+            WorkBudgets.Exception("SpinnerUnlessCounting", Interaction.RETRY_RESET, Work.COMPOSITIONS, 2, SPINNER_GIVES_WAY_TO_STEPS),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
