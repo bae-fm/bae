@@ -3,6 +3,7 @@ import BaeKit
 import SwiftUI
 import Testing
 
+@testable import MacComponents
 @testable import MacServices
 @testable import PlaybackPanes
 @testable import ShotsHarness
@@ -19,14 +20,38 @@ struct QueueTableTests {
         let removals = CallLog<String>()
         let reorders = CallLog<String>()
         let inserts = CallLog<String>()
+        /// Holds each removal's write until `releaseRemovals()`.
+        private var held: [CheckedContinuation<Void, Never>] = []
+        private var released = false
+
+        func holdRemoval() async {
+            guard !released else { return }
+            await withCheckedContinuation { held.append($0) }
+        }
+
+        func releaseRemovals() {
+            released = true
+            held.forEach { $0.resume() }
+            held = []
+        }
+    }
+
+    /// The views of the table's rows whose bodies the budget counts.
+    private static let counted = ["QueueEntryRowView", "QueueLaneHeader"]
+
+    /// How many times each counted view has run its body.
+    @MainActor
+    private static func bodies(_ recorder: MotionRecorder) throws -> [Int] {
+        try counted.map { try recorder.viewWork.bodies(of: $0) }
     }
 
     @MainActor
     private static func table(
         _ items: [BridgeQueueEntry],
         context: QueueLane? = nil,
-        calls: Calls
-    ) -> QueueTable {
+        calls: Calls,
+        recorder: MotionRecorder
+    ) -> some View {
         QueueTable(
             content: QueueTableContent(
                 manual: QueueLane(
@@ -45,12 +70,14 @@ struct QueueTableTests {
             ),
             actions: QueueTableActions(
                 onSkipTo: { _ in },
-                onRemove: { calls.removals.record($0) },
+                onRemove: {
+                    calls.removals.record($0)
+                    await calls.holdRemoval()
+                },
                 onReorder: { id, lane, position in
                     calls.reorders.record("\(id) \(lane) \(position)")
-                    return true
                 },
-                onReorderFailed: { _ in },
+                onWriteFailed: { _ in },
                 onInsertTracks: { tracks, gap in
                     calls.inserts.record("\(tracks) \(gap)")
                 },
@@ -59,17 +86,20 @@ struct QueueTableTests {
             rowHover: QueueRowHover(),
             fit: { _ in }
         )
+        .motionRecorder(recorder)
     }
 
     /// A removed row leaves the table at once, with the table's own removal,
-    /// and core is asked to remove it.
+    /// and core is asked to remove it. When the write returns and the lane
+    /// still has the entry, the row is back.
     @MainActor
     @Test("a removed row leaves the table and is sent to core")
     func removeLeavesAtOnce() async throws {
         let calls = Calls()
+        let recorder = try HostedResize.counter()
         let items = Array(PreviewData.queueEntries.prefix(3))
         try await AppHostedWindow.with(
-            Self.table(items, calls: calls),
+            Self.table(items, calls: calls, recorder: recorder),
             in: .stores,
             size: Self.size
         ) { _, host in
@@ -86,6 +116,7 @@ struct QueueTableTests {
                 NSPoint(x: rect.midX, y: rect.midY),
                 to: nil
             )
+            let before = try Self.bodies(recorder)
             try openContextMenu(at: point, in: host)
             let element = try #require(
                 menuItem(titled: String(localized: "Remove from queue")),
@@ -97,6 +128,12 @@ struct QueueTableTests {
             #expect(calls.removals.all == [items[2].id])
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 3)
+            // The table removes the row on its own layer: no row's body runs
+            // again, and no heading's.
+            #expect(try Self.bodies(recorder) == before)
+            calls.releaseRemovals()
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 4)
         }
     }
 
@@ -109,6 +146,7 @@ struct QueueTableTests {
     func holdsOnlyNearTheViewport() async throws {
         let holds = HoldRecorder()
         let calls = Calls()
+        let recorder = try HostedResize.counter()
         let context = QueueLane(
             id: .context,
             title: nil,
@@ -121,7 +159,7 @@ struct QueueTableTests {
             onSetShuffle: nil
         )
         try await AppHostedWindow.with(
-            Self.table([], context: context, calls: calls),
+            Self.table([], context: context, calls: calls, recorder: recorder),
             in: .stores,
             size: NSSize(width: 420, height: 565)
         ) { _, host in
@@ -140,9 +178,10 @@ struct QueueTableTests {
     @Test("a row dropped in its lane moves and is sent to core")
     func dropReorders() async throws {
         let calls = Calls()
+        let recorder = try HostedResize.counter()
         let items = Array(PreviewData.queueEntries.prefix(4))
         try await AppHostedWindow.with(
-            Self.table(items, calls: calls),
+            Self.table(items, calls: calls, recorder: recorder),
             in: .stores,
             size: Self.size
         ) { _, host in
@@ -159,6 +198,7 @@ struct QueueTableTests {
                 trackId: items[0].track.trackId,
                 from: 0
             )
+            let before = try Self.bodies(recorder)
             // Over the gap before the third row: table row 3.
             let operation = delegate.tableView(
                 table,
@@ -175,22 +215,44 @@ struct QueueTableTests {
                     dropOperation: .above
                 )
             )
-            // The table shows the move before core's write returns.
+            // The table shows the move before core's write returns: the
+            // second entry is under the heading, the first one below it.
             #expect(
-                delegate.rows.prefix(4)
-                    == [
-                        .header(.manual),
-                        .entry(.manual, source: 1, id: items[1].id),
-                        .entry(.manual, source: 0, id: items[0].id),
-                        .entry(.manual, source: 2, id: items[2].id),
-                    ]
+                try Self.shownEntries(of: table, rows: 1...4) == [
+                    items[1].id, items[0].id, items[2].id, items[3].id,
+                ]
             )
             try await Wait.until { !calls.reorders.all.isEmpty }
             #expect(calls.reorders.all == ["\(items[0].id) manual 1"])
+            try await SnapshotTestSupport.settle(host)
+            // The table moves the row on its own layer: no row's body runs
+            // again.
+            #expect(try Self.bodies(recorder) == before)
         }
     }
 
     // MARK: - Helpers
+
+    /// The ids of the entries that the table's cells in `rows` show, in order.
+    @MainActor
+    private static func shownEntries(
+        of table: NSTableView,
+        rows: ClosedRange<Int>
+    ) throws -> [String] {
+        try rows.map { row in
+            let cell = try #require(
+                table.view(atColumn: 0, row: row, makeIfNecessary: false)
+                    as? QueueRowCell,
+                "the table has a cell at row \(row)"
+            )
+            guard case .entry(_, _, let item?, _)? = cell.shown?.content
+            else {
+                Issue.record("row \(row) shows no entry")
+                return ""
+            }
+            return item.id
+        }
+    }
 
     /// A drag of a queue row that the table's drop destination reads.
     private final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable

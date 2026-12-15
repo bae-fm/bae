@@ -87,16 +87,15 @@ struct QueueTabContent: View {
     let onClearUpNext: () -> Void
     let onClearPlayingFrom: () -> Void
     let onSkipTo: (String) -> Void
-    let onRemove: (String) -> Void
-    /// Move the entry `entryId` to `position` among its lane's rows. Answers
-    /// whether it moved: `false` when the queue changed first and nothing
-    /// moved.
+    /// Removes the entry `entryId` from the queue.
+    let onRemove: @MainActor (String) async throws -> Void
+    /// Move the entry `entryId` to `position` among its lane's rows.
     let onReorder:
         @MainActor (
             _ entryId: String, _ lane: BridgeQueueLane, _ position: UInt64
-        ) async throws -> Bool
-    /// Shows why a reorder failed.
-    let onReorderFailed: @MainActor (any Error) -> Void
+        ) async throws -> Void
+    /// Shows why a removal or a reorder failed.
+    let onWriteFailed: @MainActor (any Error) -> Void
     let onInsertTracks: ([String], Int) -> Void
     /// Shows that a drop's items failed to load.
     let onDropFailed: @MainActor (DisplayError) -> Void
@@ -177,7 +176,7 @@ struct QueueTabContent: View {
                         onSkipTo: onSkipTo,
                         onRemove: onRemove,
                         onReorder: onReorder,
-                        onReorderFailed: onReorderFailed,
+                        onWriteFailed: onWriteFailed,
                         onInsertTracks: onInsertTracks,
                         onDropFailed: onDropFailed
                     ),

@@ -46,8 +46,8 @@ final class QueueTableController: NSObject {
     /// Reorders whose writes have not returned, which the rows show as made.
     private var held: [BridgeQueueLane: HeldReorder] = [:]
     private var commits = 0
-    /// Entries the person removed, which the rows leave out at once, before
-    /// core's answer reaches them. An entry id never names a later row.
+    /// Entries the person removed whose writes have not returned, which the
+    /// rows leave out. An entry id never names a later row.
     private var removing: Set<String> = []
     private let line = QueueRowHostingView(rootView: AnyView(EmptyView()))
     private let measurer = NSHostingController(rootView: AnyView(EmptyView()))
@@ -73,7 +73,6 @@ final class QueueTableController: NSObject {
             .queueEntry, .string,
             NSPasteboard.PasteboardType("public.plain-text"),
         ])
-        table.setDraggingSourceOperationMask([.move, .copy], forLocal: true)
         table.dataSource = self
         table.delegate = self
         table.onDragEnd = { [weak self] in self?.hideLine() }
@@ -241,10 +240,10 @@ final class QueueTableController: NSObject {
         guard let content, let actions else { return AnyView(EmptyView()) }
         switch row {
         case .header(let id):
-            guard let lane = lane(id) else { return AnyView(EmptyView()) }
+            guard let lane = lane(id) else { return missingLane(id, of: row) }
             return install(AnyView(QueueLaneHeader(lane: lane)))
         case .entry(let id, let source, _):
-            guard let lane = lane(id) else { return AnyView(EmptyView()) }
+            guard let lane = lane(id) else { return missingLane(id, of: row) }
             return install(
                 AnyView(
                     QueueEntryRowView(
@@ -275,30 +274,45 @@ final class QueueTableController: NSObject {
         }
     }
 
+    /// The rows come from `content`'s lanes, so a row whose lane is missing is
+    /// a bug: it is reported, and the row draws nothing.
+    private func missingLane(
+        _ id: BridgeQueueLane,
+        of row: QueueTableRow
+    ) -> AnyView {
+        logger.reportBug(
+            operation: "show the queue",
+            detail: "the row \(row) has no \(id) lane",
+            to: bugReporter
+        )
+        return AnyView(EmptyView())
+    }
+
     /// What `row` is made from now.
     private func shown(_ row: QueueTableRow) -> QueueRowShown {
-        var item: BridgeQueueEntry?
-        var lane: QueueLane?
+        let content: QueueRowShown.Content
         switch row {
         case .header(let id):
-            lane = self.lane(id)
+            let lane = self.lane(id)
+            content = .header(
+                lane: id,
+                title: lane?.title,
+                hasClear: (lane?.count ?? 0) > 0,
+                shuffled: lane?.shuffled ?? false,
+                hasShuffle: lane?.onSetShuffle != nil
+            )
         case .entry(let id, let source, _):
-            lane = self.lane(id)
-            item = lane?.itemAt(source)
+            let lane = self.lane(id)
+            content = .entry(
+                lane: id,
+                source: source,
+                item: lane?.itemAt(source),
+                loadEpoch: lane?.loadEpoch
+            )
         case .failure:
-            break
+            content = .failure(line: self.content?.failure?.error.line)
         }
-        return QueueRowShown(
-            row: row,
-            item: item,
-            title: lane?.title,
-            hasClear: (lane?.count ?? 0) > 0,
-            shuffled: lane?.shuffled ?? false,
-            hasShuffle: lane?.onSetShuffle != nil,
-            loadEpoch: lane?.loadEpoch,
-            failure: content?.failure?.error.line,
-            hostGeneration: hostGeneration
-        )
+        return QueueRowShown(content: content, hostGeneration: hostGeneration)
     }
 
     /// Gives `cell` the content of `row`, unless it already shows what the row
@@ -321,9 +335,25 @@ final class QueueTableController: NSObject {
     /// Removes the entry from the rows at once, with the table's removal
     /// animation, and asks core to remove it.
     private func remove(_ id: String) {
+        guard let actions else { return }
         removing.insert(id)
         reconcile()
-        actions?.onRemove(id)
+        Task { @MainActor [weak self] in
+            do {
+                try await actions.onRemove(id)
+            }
+            catch {
+                actions.onWriteFailed(error)
+            }
+            self?.removeReturned(id)
+        }
+    }
+
+    /// The write for the removal of `id` returned: the rows show what is
+    /// stored, so an entry whose removal failed comes back.
+    private func removeReturned(_ id: String) {
+        removing.remove(id)
+        reconcile()
     }
 
     // MARK: - Dragging
@@ -368,11 +398,21 @@ final class QueueTableController: NSObject {
         if let text = pasteboard.string(forType: .queueEntry) {
             let parts = text.components(separatedBy: "\n")
             guard parts.count == 4, let from = Int(parts[3]) else {
-                reportBug("a queue row's drag carries \(parts.count) fields")
+                reportDropBug(
+                    "a queue row's drag carries \(parts.count) fields"
+                )
+                return nil
+            }
+            let lane: BridgeQueueLane
+            switch parts[0] {
+            case "manual": lane = .manual
+            case "context": lane = .context
+            default:
+                reportDropBug("a queue row's drag names the lane \(parts[0])")
                 return nil
             }
             return .entry(
-                lane: parts[0] == "manual" ? .manual : .context,
+                lane: lane,
                 entryId: parts[1],
                 trackId: parts[2],
                 from: from
@@ -383,9 +423,12 @@ final class QueueTableController: NSObject {
         return .tracks
     }
 
-    private func reportBug(_ detail: String) {
-        logger.error("\(detail)")
-        bugReporter?.report(operation: "take a drop", detail: detail)
+    private func reportDropBug(_ detail: String) {
+        logger.reportBug(
+            operation: "take a drop",
+            detail: detail,
+            to: bugReporter
+        )
     }
 
     private func showLine(before row: Int) {
@@ -413,17 +456,21 @@ final class QueueTableController: NSObject {
         line.isHidden = true
     }
 
-    /// Keeps `move` on screen and asks core to make it.
+    /// Keeps `move` on screen and asks core to make it; false when the drop
+    /// names a lane the table lacks, which is a bug.
     private func commitReorder(
         _ entryId: String,
         _ move: QueueRowMove,
         _ id: BridgeQueueLane
-    ) {
+    ) -> Bool {
         guard
             let start = id == .manual
                 ? layout.manualStart : layout.context?.start,
             let actions
-        else { return }
+        else {
+            reportDropBug("a reorder of the \(id) lane has no rows to move")
+            return false
+        }
         commits += 1
         let commit = commits
         held[id] = HeldReorder(move: move, commit: commit)
@@ -435,13 +482,14 @@ final class QueueTableController: NSObject {
         refreshVisibleRows()
         Task { @MainActor [weak self] in
             do {
-                _ = try await actions.onReorder(entryId, id, UInt64(move.to))
+                try await actions.onReorder(entryId, id, UInt64(move.to))
             }
             catch {
-                actions.onReorderFailed(error)
+                actions.onWriteFailed(error)
             }
             self?.reorderReturned(id, commit: commit)
         }
+        return true
     }
 
     /// The write for `commit` returned: the lane shows what is stored, so a
@@ -458,7 +506,7 @@ final class QueueTableController: NSObject {
         let strings = items.compactMap { $0.string(forType: .string) }
         guard strings.count == items.count else {
             let detail = "a dropped item did not load as text"
-            reportBug(detail)
+            reportDropBug(detail)
             actions?
                 .onDropFailed(
                     DisplayError(
@@ -572,8 +620,7 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
         case (.stay, _):
             return false
         case (.reorder(let id, let entryId, let move), _):
-            commitReorder(entryId, move, id)
-            return true
+            return commitReorder(entryId, move, id)
         case (.insert(let gap), .entry(_, _, let trackId, _)):
             actions?.onInsertTracks([trackId], gap)
             return true

@@ -17,15 +17,15 @@ struct QueueTableContent {
 /// What the person does in the table.
 struct QueueTableActions {
     let onSkipTo: (String) -> Void
-    let onRemove: (String) -> Void
-    /// Move `entryId` to `position` among `lane`'s rows, answering whether it
-    /// moved: `false` when the queue changed first and nothing moved.
+    /// Removes the entry `entryId` from the queue.
+    let onRemove: @MainActor (String) async throws -> Void
+    /// Move `entryId` to `position` among `lane`'s rows.
     let onReorder:
         @MainActor (
             _ entryId: String, _ lane: BridgeQueueLane, _ position: UInt64
-        ) async throws -> Bool
-    /// Shows why a reorder failed.
-    let onReorderFailed: @MainActor (any Error) -> Void
+        ) async throws -> Void
+    /// Shows why a removal or a reorder failed.
+    let onWriteFailed: @MainActor (any Error) -> Void
     let onInsertTracks: ([String], Int) -> Void
     /// Shows that a drop's items failed to load.
     let onDropFailed: @MainActor (DisplayError) -> Void
@@ -137,8 +137,8 @@ final class QueueRowHostingView: NSHostingView<AnyView> {
     var beginsDrag: ((NSEvent) -> Void)?
     private var pressedAt: NSPoint?
 
-    /// How far the pointer moves before a press is a drag, as the lane's
-    /// reorder gesture always asked.
+    /// How far the pointer moves before a press is a drag: a click that
+    /// wavers by a point or two stays a click.
     private static let slop: CGFloat = 4
 
     override func mouseDown(with event: NSEvent) {
@@ -191,16 +191,30 @@ final class QueueRowCell: NSTableCellView {
     }
 }
 
-/// What a row's content is made from.
+/// What a row's content is made from: what its kind of row shows, and the
+/// host's installed values.
 struct QueueRowShown: Hashable {
-    let row: QueueTableRow
-    let item: BridgeQueueEntry?
-    let title: String?
-    let hasClear: Bool
-    let shuffled: Bool
-    let hasShuffle: Bool
-    let loadEpoch: LoadEpoch?
-    let failure: String?
+    enum Content: Hashable {
+        /// A lane's heading.
+        case header(
+            lane: BridgeQueueLane,
+            title: String?,
+            hasClear: Bool,
+            shuffled: Bool,
+            hasShuffle: Bool
+        )
+        /// A lane's entry, once its list has read it.
+        case entry(
+            lane: BridgeQueueLane,
+            source: Int,
+            item: BridgeQueueEntry?,
+            loadEpoch: LoadEpoch?
+        )
+        /// The notice that the context lane's read stopped.
+        case failure(line: String?)
+    }
+
+    let content: Content
     /// Counts the changes of the host's values, which the content installs.
     let hostGeneration: Int
 }

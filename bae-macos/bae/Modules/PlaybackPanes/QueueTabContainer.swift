@@ -91,15 +91,12 @@ struct QueueTabContainer: View {
                 }
             },
             onRemove: { entryId in
-                Task {
-                    do { try await queue.removeEntry(entryId) }
-                    catch { uiStore.showError(error) }
-                }
+                try await queue.removeEntry(entryId)
             },
             onReorder: { entryId, lane, position in
-                try await queue.reorderEntry(entryId, lane, position)
+                _ = try await queue.reorderEntry(entryId, lane, position)
             },
-            onReorderFailed: { uiStore.showError($0) },
+            onWriteFailed: { uiStore.showError($0) },
             onInsertTracks: onInsertTracks,
             onDropFailed: { uiStore.showError($0) },
             onSetShuffle: { queue.setShuffle($0) },

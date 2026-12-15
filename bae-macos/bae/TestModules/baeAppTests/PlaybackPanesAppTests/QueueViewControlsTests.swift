@@ -102,8 +102,8 @@ struct QueueViewControlsTests {
                         onClearPlayingFrom: {},
                         onSkipTo: { _ in },
                         onRemove: { _ in },
-                        onReorder: { _, _, _ in true },
-                        onReorderFailed: { _ in },
+                        onReorder: { _, _, _ in },
+                        onWriteFailed: { _ in },
                         onInsertTracks: { _, _ in },
                         onDropFailed: { _ in },
                         onSetShuffle: { _ in }
