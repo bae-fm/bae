@@ -74,6 +74,16 @@ data class PreparedReset(
     val warningKey: String,
 )
 
+/**
+ * A device reset of [libraryId] to run: [reset] is what core prepared. [notice], when there is one, shows over the
+ * library once it opens again.
+ */
+data class DeviceResetRun(
+    val libraryId: String,
+    val reset: BridgeDeviceReset,
+    val notice: DisplayError? = null,
+)
+
 /** The scope a call's steps are pulled in: this one, with the waits a debug build counts. */
 private fun CoroutineScope.counting(app: BaeApp): CoroutineScope = this + app.coreWaits.readsContext
 
@@ -449,15 +459,6 @@ object AppSessionHolder {
         )
     }
 
-    /** [resetDevice] from the screen that offered it: a failed reset shows that screen again with why. */
-    suspend fun resetOffered(
-        context: Context,
-        coreWaits: CoreWaits?,
-        libraryId: String,
-        reset: BridgeDeviceReset,
-        onScreen: (AppScreen) -> Unit,
-    ) = resetDevice(context, coreWaits, libraryId, reset, onScreen, notice = null)
-
     /**
      * Core decided [reset]: another installation uses this device's id and this copy is the one behind. Reset
      * [libraryId] at once, without the warning, closing its open session first. Once the library opens again, the
@@ -480,25 +481,24 @@ object AppSessionHolder {
                 DisplayError(text, detail = null, offersRetry = false)
             }
         val prepared = prepareDeviceReset(context, libraryId).reset
-        resetDevice(context, coreWaits, libraryId, prepared, onScreen, notice)
+        resetDevice(context, coreWaits, DeviceResetRun(libraryId, prepared, notice), onScreen)
     }
 
     /**
-     * Reset from cloud after the person accepted [reset]'s warning, or
+     * Reset from cloud after the person accepted [run]'s warning, or
      * without one when core decided it: the open session of that library
      * closes first, then coven loads the library from storage again under a
-     * new device id, and [notice], when there is one, shows over it. A
+     * new device id, and the run's notice, when there is one, shows over it. A
      * failed reset shows the screen that offers it, with why; a cancelled
      * one shows that screen with nothing.
      */
-    private suspend fun resetDevice(
+    suspend fun resetDevice(
         context: Context,
         coreWaits: CoreWaits?,
-        libraryId: String,
-        reset: BridgeDeviceReset,
+        run: DeviceResetRun,
         onScreen: (AppScreen) -> Unit,
-        notice: DisplayError?,
     ) {
+        val (libraryId, reset, notice) = run
         current?.takeIf { it.libraryId == libraryId }?.let { open ->
             current = null
             closeShowing(open, context, onScreen)
@@ -775,7 +775,9 @@ object AppSessionHolder {
             )
         current = session
         session.wireUp(sessionScope, started)
-        waitForCopyReset(sessionScope, libraryId, handle, appContext, appContext.coreWaits, onScreen)
+        waitForCopyReset(sessionScope, libraryId, handle) { reset ->
+            resetCopyBehind(appContext, appContext.coreWaits, libraryId, reset, onScreen)
+        }
         diagnostics.event(BridgeTelemetryEvent.ScreenOpened(BridgeScreen.LIBRARY))
         return session
     }
@@ -807,9 +809,7 @@ object AppSessionHolder {
         sessionScope: CoroutineScope,
         libraryId: String,
         handle: AppHandle,
-        context: Context,
-        coreWaits: CoreWaits?,
-        onScreen: (AppScreen) -> Unit,
+        onCopyBehind: suspend (BridgeCopyReset) -> Unit,
     ) {
         sessionScope.launch {
             val reset =
@@ -822,7 +822,7 @@ object AppSessionHolder {
                     logger.debug("the wait for a copy reset of $libraryId ended because bae is shutting down", e)
                     return@launch
                 }
-            appScope.launch { resetCopyBehind(context, coreWaits, libraryId, reset, onScreen) }
+            appScope.launch { onCopyBehind(reset) }
         }
     }
 }

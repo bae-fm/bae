@@ -1,5 +1,6 @@
 package fm.bae.app.activity
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
+import fm.bae.app.session.DeviceResetRun
 import fm.bae.app.session.PreparedReset
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -40,6 +42,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.onboarding.RestoreOver
 import fm.bae.app.ui.settings.DeviceResetDialog
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
@@ -159,7 +162,11 @@ internal fun ResetOfferedRecovery(
         lines = lines,
         prepare = { AppSessionHolder.prepareDeviceReset(context, libraryId) },
         errors = remember(context) { LocaleErrorDisplays(context) },
-        onReset = { scope.launch { AppSessionHolder.resetOffered(context, coreWaits, libraryId, it, onScreen) } },
+        onReset = { reset ->
+            scope.launch {
+                AppSessionHolder.resetDevice(context, coreWaits, DeviceResetRun(libraryId, reset), onScreen)
+            }
+        },
         onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
         modifier = modifier.countsLayout("ResetOfferedRecovery"),
     )
@@ -275,3 +282,17 @@ private fun LifecycleMessage(
         content()
     }
 }
+
+/** The restore a device offers over its library's copy: going back opens the library again as it was. */
+internal fun offeredRestore(
+    context: Context,
+    libraryId: String,
+    scope: CoroutineScope,
+    onScreen: (AppScreen) -> Unit,
+) = RestoreOver(
+    libraryId = libraryId,
+    title = context.getString(R.string.restore_device_title),
+    message = context.coreString("core.sync.restore_device.warning"),
+    onBack = { scope.launch { AppSessionHolder.openLibrary(context, libraryId, onScreen) } },
+    start = RestoreOver.Start.CODE,
+)

@@ -73,7 +73,9 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
     fun releaseAnswer(): Boolean {
         val answer =
             synchronized(this) {
-                held?.let { answers -> answers.entries.minByOrNull { it.value.opening }?.let { answers.remove(it.key) } }
+                held?.let { answers ->
+                    answers.entries.minByOrNull { it.value.opening }?.let { answers.remove(it.key) }
+                }
             } ?: return false
         // Outside the lock: completing may run the answer's reader at once.
         answer.turn.complete(Unit)

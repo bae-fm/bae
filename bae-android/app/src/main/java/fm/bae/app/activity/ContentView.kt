@@ -33,6 +33,7 @@ import fm.bae.app.coreString
 import fm.bae.app.data.SessionMessage
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
+import fm.bae.app.session.DeviceResetRun
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.AppProblem
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.bridgeRecoveryLines
@@ -171,9 +173,7 @@ private fun AppScreenRouter(
             OnboardingScreen(
                 modifier = root,
                 oauthProvidersError = oauthProvidersError,
-                onBootstrapped = { result ->
-                    scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, notice = null, onScreen) }
-                },
+                onBootstrapped = { result -> routing.openBootstrapped(result) },
                 restoreOver = null,
                 libraryActions =
                     WelcomeLibraryActions(
@@ -244,14 +244,7 @@ private fun RecoveryScreen(
 
         is AppScreen.RestoreOffered -> {
             RestoreOverScreen(
-                RestoreOver(
-                    libraryId = libraryId,
-                    title = stringResource(R.string.restore_device_title),
-                    message = context.coreString("core.sync.restore_device.warning"),
-                    // Going back opens the library again as it was.
-                    onBack = { scope.launch { AppSessionHolder.openLibrary(context, libraryId, onScreen) } },
-                    start = RestoreOver.Start.CODE,
-                ),
+                offeredRestore(context, libraryId, scope, onScreen),
                 oauthProvidersError,
                 scope,
                 modifier = root,
@@ -356,7 +349,12 @@ private class Routing(
     val scope: CoroutineScope,
     val onScreen: (AppScreen) -> Unit,
     val removalAsks: SendChannel<BridgeLibrary>,
-)
+) {
+    /** Open the library that setup or a restore produced, in the routing's scope. */
+    fun openBootstrapped(result: BridgeBootstrapResult) {
+        scope.launch { AppSessionHolder.openBootstrapped(context, coreWaits, result, notice = null, onScreen) }
+    }
+}
 
 /** Run the step a failure screen shows again: list this device's libraries, or open the library. */
 private fun Routing.retry(step: FailedStep) {
@@ -386,7 +384,7 @@ private fun Routing.sessionActions(
     switchLibrary = { library -> openListed(library) },
     resetDevice = { reset ->
         scope.launch {
-            AppSessionHolder.resetOffered(context, coreWaits, session.libraryId, reset, onScreen)
+            AppSessionHolder.resetDevice(context, coreWaits, DeviceResetRun(session.libraryId, reset), onScreen)
         }
     },
     restoreFromCode = { scope.launch { AppSessionHolder.presentDeviceRestore(context, onScreen) } },

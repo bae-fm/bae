@@ -15,8 +15,8 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_shared.BridgeImageRef
 
 /**
- * A person's round picture, or an empty round tile for a person with none. A picture [onWell], on a well such as a merge
- * card, fills its empty tile with the elevated surface.
+ * A person's round picture, or an empty round tile for a person with none. A picture [onWell], on a well such as a
+ * merge card, fills its empty tile with the elevated surface.
  */
 @Composable
 fun PersonPicture(
