@@ -6,6 +6,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
@@ -151,9 +154,8 @@ private fun ViewSortItems(
                     state.sortCriterion = BridgeSortCriterion(field, state.sortCriterion.direction)
                     close()
                 },
-                onReverse = {
-                    val sorted = state.sortCriterion
-                    state.sortCriterion = BridgeSortCriterion(sorted.field, sorted.direction.reversed())
+                onReverse = { shown ->
+                    state.sortCriterion = BridgeSortCriterion(state.sortCriterion.field, shown.reversed())
                     close()
                 },
             )
@@ -177,9 +179,8 @@ private fun ViewSortItems(
                     state.artistSortCriterion = BridgeArtistSortCriterion(field, state.artistSortCriterion.direction)
                     close()
                 },
-                onReverse = {
-                    val sorted = state.artistSortCriterion
-                    state.artistSortCriterion = BridgeArtistSortCriterion(sorted.field, sorted.direction.reversed())
+                onReverse = { shown ->
+                    state.artistSortCriterion = BridgeArtistSortCriterion(state.artistSortCriterion.field, shown.reversed())
                     close()
                 },
             )
@@ -196,9 +197,8 @@ private fun ViewSortItems(
                     state.composerSortCriterion = BridgeComposerSortCriterion(field, state.composerSortCriterion.direction)
                     close()
                 },
-                onReverse = {
-                    val sorted = state.composerSortCriterion
-                    state.composerSortCriterion = BridgeComposerSortCriterion(sorted.field, sorted.direction.reversed())
+                onReverse = { shown ->
+                    state.composerSortCriterion = BridgeComposerSortCriterion(state.composerSortCriterion.field, shown.reversed())
                     close()
                 },
             )
@@ -207,8 +207,8 @@ private fun ViewSortItems(
 }
 
 /**
- * A view's sort fields, the current one chosen, then the item that reverses the direction it names. [onChoose] and
- * [onReverse] read the view's sort when an item is tapped, so a change of the sort runs again only the items whose
+ * A view's sort fields, the current one chosen, then the item that reverses the direction it names. [onChoose] reads
+ * the view's sort when an item is tapped, and [onReverse] gets the direction the item shows, so a change of the sort runs again only the items whose
  * words or mark it changes.
  */
 @Composable
@@ -218,7 +218,7 @@ private fun <F> SortItems(
     field: F,
     direction: BridgeSortDirection,
     onChoose: (F) -> Unit,
-    onReverse: () -> Unit,
+    onReverse: (BridgeSortDirection) -> Unit,
 ) {
     fields.forEach { choice ->
         AndroidMenuItem(
@@ -227,6 +227,9 @@ private fun <F> SortItems(
             onClick = { onChoose(choice) },
         )
     }
+    val shown by rememberUpdatedState(direction)
+    val reverse by rememberUpdatedState(onReverse)
+    val onReverseShown = remember { { reverse(shown) } }
     val directionLabel =
         when (direction) {
             BridgeSortDirection.ASCENDING -> R.string.sort_ascending
@@ -234,7 +237,7 @@ private fun <F> SortItems(
         }
     AndroidMenuEntry(
         text = { Text(stringResource(directionLabel)) },
-        onClick = onReverse,
+        onClick = onReverseShown,
     )
 }
 
