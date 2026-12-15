@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person opens an album's detail, opens the album beside it in its
 /// place, and closes the detail again, in a window of the running app, with

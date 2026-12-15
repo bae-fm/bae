@@ -4,6 +4,7 @@ import SwiftUI
 import Testing
 
 @testable import AlbumGrid
+@testable import baeGridTestSupport
 @testable import Fixtures
 @testable import MacServices
 @testable import ShotsHarness

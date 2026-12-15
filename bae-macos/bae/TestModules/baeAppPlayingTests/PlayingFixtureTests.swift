@@ -1,6 +1,7 @@
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The running app opens on the album its library is playing: a CUE image's
 /// track with a pregap, paused where the library says, which the seek bar

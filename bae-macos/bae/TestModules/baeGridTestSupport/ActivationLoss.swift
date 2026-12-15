@@ -1,5 +1,7 @@
 import AppKit
 
+@testable import baeWorkBudgets
+
 /// Whether the app lost activation while an interaction test counted: another
 /// app that takes focus makes the window lay out once more, work that no user
 /// action caused, so such a count is no measurement.

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person opens an album whose detail is taller than the grid's visible
 /// area, and closes it, in a window of the running app, with events sent to

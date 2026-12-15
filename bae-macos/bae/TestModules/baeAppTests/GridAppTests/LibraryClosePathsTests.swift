@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person closes an open detail in each way the app offers, in a window
 /// of the running app, read from the app's own recording of its grid

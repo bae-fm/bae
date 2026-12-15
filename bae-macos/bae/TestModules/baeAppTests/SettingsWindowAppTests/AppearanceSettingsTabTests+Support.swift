@@ -8,6 +8,7 @@ import SwiftUI
 import Testing
 
 @testable import BaeKitViews
+@testable import baeWorkBudgets
 @testable import MacComponents
 @testable import MacServices
 @testable import SettingsWindow

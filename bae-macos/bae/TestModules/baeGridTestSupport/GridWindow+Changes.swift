@@ -2,6 +2,7 @@ import AppKit
 import QuartzCore
 import Testing
 
+@testable import baeAppTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import bae

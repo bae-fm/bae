@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 
+@testable import baeGridTestSupport
 @testable import MacServices
 @testable import bae
 @testable import baeAppTestSupport

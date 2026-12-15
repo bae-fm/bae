@@ -3,6 +3,8 @@ import Testing
 
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person opens an album's detail with a click on its card in the grid,
 /// in a window of the running app: the album of twelve discs and 147 tracks,

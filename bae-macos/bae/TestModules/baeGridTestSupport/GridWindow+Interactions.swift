@@ -3,7 +3,9 @@ import BaeKit
 import BaeKitStore
 import Testing
 
+@testable import baeAppTestSupport
 @testable import BaeKitViews
+@testable import baeWorkBudgets
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
@@ -18,7 +20,7 @@ extension GridWindow {
     /// the accessibility tree: reading the tree starts SwiftUI transactions of
     /// its own.
     func overBudget(
-        _ interaction: Interaction,
+        _ interaction: baeWorkBudgets.Interaction,
         settling what: String,
         until shows: @MainActor () throws -> Bool,
         _ perform: @MainActor () async throws -> Void
@@ -138,7 +140,7 @@ extension GridWindow {
     static func openPage(
         searching query: String,
         result title: String,
-        as interaction: Interaction
+        as interaction: baeWorkBudgets.Interaction
     ) async throws {
         try await open(.landscape) { run in
             let uiStore = run.target.uiStore

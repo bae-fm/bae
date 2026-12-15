@@ -3,6 +3,7 @@ import Testing
 
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The open album leaves the library with the album's own write, in a window
 /// of the running app, read from the app's own recording of its grid

@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// Edit ▸ Cut, Copy and Paste in the running app act on the focused text, and
 /// are enabled only when it can do what they say.

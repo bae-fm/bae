@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitStore
 import Testing
 
+@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import bae
 @testable import baeAppTestSupport

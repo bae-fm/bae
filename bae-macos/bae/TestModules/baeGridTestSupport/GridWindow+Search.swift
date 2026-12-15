@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import bae
+@testable import baeAppTestSupport
 
 /// The title bar's search field, driven with keys.
 extension GridWindow {

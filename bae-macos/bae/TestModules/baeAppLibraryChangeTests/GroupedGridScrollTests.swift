@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person scrolls the grid grouped by artist from its top to its end and
 /// back, with the wheel, in a window of the running app, read from the app's

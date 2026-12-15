@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import Testing
 
+@testable import baeAppTestSupport
 @testable import ShotsHarness
 @testable import baeTestSupport
 

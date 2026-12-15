@@ -2,6 +2,7 @@ import BaeKit
 import CoreGraphics
 import Testing
 
+@testable import baeGridTestSupport
 @testable import MacServices
 @testable import bae
 @testable import baeAppTestSupport

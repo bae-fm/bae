@@ -52,6 +52,7 @@ def bae_mac_test(
         opens_windows = False,
         groups = [],
         ci = False,
+        by_name = False,
         shots = None):
     """A Mac test bundle hosted in `test_host`, and its `bazel test` target.
 
@@ -83,6 +84,8 @@ def bae_mac_test(
         groups: lists of the bundle's test classes, one list for each target
             but the last.
         ci: whether a whole run of the bundle is for CI alone.
+        by_name: whether the bundle runs only when a run names it, as a bundle
+            of one module does that a whole bundle also runs.
         shots: the Swift Testing type, as <Module>.<Type>, whose test takes the
             bundle's Mac shots (bazel/shots.bzl), if it has one. The target `name` then runs that
             type alone, which Bazel's `timeout` alone limits, and the target
@@ -169,7 +172,7 @@ def bae_mac_test(
         infoplists = infoplists,
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(opens_windows, by_name = bool(groups), ci = ci),
+        tags = _tags(opens_windows, by_name = by_name or bool(groups), ci = ci),
         test_host = test_host,
         timeout = timeout,
         deps = deps + [name + "_resources"],

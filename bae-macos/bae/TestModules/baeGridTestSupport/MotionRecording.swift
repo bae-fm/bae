@@ -3,6 +3,7 @@ import ImageIO
 import QuartzCore
 import Testing
 
+@testable import baeAppTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 

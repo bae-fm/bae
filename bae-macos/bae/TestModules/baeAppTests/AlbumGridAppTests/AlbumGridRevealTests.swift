@@ -8,6 +8,7 @@ import Synchronization
 import Testing
 
 @testable import AlbumGrid
+@testable import baeGridTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae

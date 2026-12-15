@@ -1,5 +1,6 @@
 import Foundation
 
+@testable import baeAppTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 

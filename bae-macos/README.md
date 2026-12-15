@@ -66,6 +66,14 @@ the Swift test type whose tests run:
 
     builds bazel test //bae-macos/bae:baeTests --test_filter=<Class>     # tests that open no window
     builds bazel test //bae-macos/bae:baeAppTests --test_filter=<Class>  # tests of the windows, in a started bae
+    builds bazel test //bae-macos/bae:GridAppTests --test_filter=<Class> # one folder's tests of the windows
+
+`baeAppTests` builds all fifteen test modules of the windows, so an agent that
+runs one class names the target of the class's module: the folder of
+`TestModules/baeAppTests/` that holds it (`//bae-macos/bae:<folder>`), or
+`//bae-macos/bae:baeAppTestsRoot` for a class in the folder itself. Only a run
+of the whole bundle, and the groups that spread it over the Macs
+(`baeAppTests_1` to `baeAppTests_4`), name `baeAppTests`.
 
 A UI test (baeUITests) launches the app, then clicks and types in its windows
 with the OS's input. Only the few launch smoke tests are UI tests. The tests of

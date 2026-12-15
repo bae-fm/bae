@@ -1,6 +1,8 @@
 import AppKit
 import Testing
 
+@testable import baeAppTestSupport
+@testable import baeWorkBudgets
 @testable import ShotsHarness
 @testable import baeTestSupport
 

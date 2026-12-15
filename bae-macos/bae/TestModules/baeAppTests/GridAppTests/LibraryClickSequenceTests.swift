@@ -3,6 +3,7 @@ import QuartzCore
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person clicks one card again and again, as fast as a hand does, in a
 /// window of the running app, with events sent to the window, read from the

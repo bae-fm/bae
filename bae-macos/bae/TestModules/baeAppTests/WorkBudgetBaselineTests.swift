@@ -4,6 +4,7 @@ import Observation
 import SwiftUI
 import Testing
 
+@testable import baeWorkBudgets
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport

@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import Testing
 
+@testable import baeGridTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae

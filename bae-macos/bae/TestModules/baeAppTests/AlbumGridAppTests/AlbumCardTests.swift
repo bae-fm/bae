@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import AlbumGrid
+@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeTestSupport

@@ -5,6 +5,7 @@ import BaeKitStore
 import SwiftUI
 import Testing
 
+@testable import baeAppTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeTestSupport

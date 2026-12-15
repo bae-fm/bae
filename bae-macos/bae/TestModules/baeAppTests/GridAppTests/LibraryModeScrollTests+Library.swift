@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import SwiftUI
 
+@testable import baeGridTestSupport
 @testable import LibraryScreen
 @testable import baeAppTestSupport
 

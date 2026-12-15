@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person turns Group by artist on and off and sorts the list up and
 /// down, in a window of the running app, with events sent to the window, read

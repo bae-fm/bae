@@ -4,6 +4,7 @@ import Testing
 
 @testable import AlbumGrid
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person scrolls the grid with the wheel, in a window of the running
 /// app, read from the app's own recording of its grid (`MotionRecording`).

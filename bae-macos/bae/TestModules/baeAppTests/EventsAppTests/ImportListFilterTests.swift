@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The import list in the running app opens on the candidates the run's

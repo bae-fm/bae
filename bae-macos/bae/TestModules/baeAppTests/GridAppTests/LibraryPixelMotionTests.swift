@@ -2,6 +2,7 @@ import Foundation
 import QuartzCore
 import Testing
 
+@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppTestSupport

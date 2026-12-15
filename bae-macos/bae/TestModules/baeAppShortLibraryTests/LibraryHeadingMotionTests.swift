@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import baeGridTestSupport
 @testable import MacServices
 @testable import baeAppTestSupport
 

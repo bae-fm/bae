@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// File ▸ Close Library closes the library the window shows. It runs in a
 /// bae of its own: the other tests share the one library this closes.

@@ -189,24 +189,26 @@ NEWEST_FIRST = [
 
 # The test modules of baeAppTests: each folder of baeAppTests/, and the
 # folder itself, which holds the tests of the app's own module.
+APP_TESTS_FOLDERS = [
+    "AlbumGridAppTests",
+    "AlbumPageAppTests",
+    "BaeKitAppTests",
+    "EventsAppTests",
+    "GridAppTests",
+    "ImportWindowAppTests",
+    "LibraryBrowseAppTests",
+    "LibraryKitAppTests",
+    "MacComponentsAppTests",
+    "MacServicesAppTests",
+    "PlaybackPanesAppTests",
+    "ReleaseEditingAppTests",
+    "SettingsWindowAppTests",
+    "WelcomeScreenAppTests",
+]
+
 APP_TESTS = ["//bae-macos/bae/TestModules/baeAppTests"] + [
     "//bae-macos/bae/TestModules/baeAppTests/" + folder
-    for folder in [
-        "AlbumGridAppTests",
-        "AlbumPageAppTests",
-        "BaeKitAppTests",
-        "EventsAppTests",
-        "GridAppTests",
-        "ImportWindowAppTests",
-        "LibraryBrowseAppTests",
-        "LibraryKitAppTests",
-        "MacComponentsAppTests",
-        "MacServicesAppTests",
-        "PlaybackPanesAppTests",
-        "ReleaseEditingAppTests",
-        "SettingsWindowAppTests",
-        "WelcomeScreenAppTests",
-    ]
+    for folder in APP_TESTS_FOLDERS
 ]
 
 # Before each bundle's run, the library its bae opens.
@@ -266,6 +268,28 @@ bae_mac_test(
     timeout = "moderate",
     deps = APP_TESTS,
 )
+
+# Each test module of baeAppTests in a bundle of its own, so that a run of one
+# class builds that class's module alone: `//bae-macos/bae:<folder>` for the
+# module of a folder of baeAppTests/, and `baeAppTestsRoot` for the module of
+# the folder itself. They run only when a run names them, with the host,
+# library and arguments of baeAppTests.
+[bae_mac_test(
+    name = module,
+    by_name = True,
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppTests_library",
+    principal_class = "AppOpensItsLibrary",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [label],
+) for module, label in [("baeAppTestsRoot", APP_TESTS[0])] + [
+    (folder, "//bae-macos/bae/TestModules/baeAppTests/" + folder)
+    for folder in APP_TESTS_FOLDERS
+]]
 
 # The tests whose bae opens on the album its library is playing, which the
 # grid tests' library must not.

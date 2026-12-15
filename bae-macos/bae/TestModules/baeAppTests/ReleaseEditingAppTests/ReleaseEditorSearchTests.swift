@@ -6,6 +6,7 @@ import BaeKitViews
 import SwiftUI
 import Testing
 
+@testable import baeWorkBudgets
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness

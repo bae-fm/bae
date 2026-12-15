@@ -1,6 +1,7 @@
 import Testing
 
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// View ▸ Go to Now Playing shows the playing track's row in its album's
 /// open detail: here the grid is scrolled to its end, away from the playing

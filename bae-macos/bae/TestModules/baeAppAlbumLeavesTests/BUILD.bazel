@@ -7,5 +7,6 @@ bae_swift_test_library(
     deps = [
         "//bae-macos/bae/Modules/bae",
         "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeGridTestSupport",
     ],
 )

@@ -8,5 +8,8 @@ bae_swift_test_library(
         "PlayingFixtureTests.swift",
     ],
     module_name = "baeAppPlayingTests",
-    deps = ["//bae-macos/bae/TestModules/baeAppTestSupport"],
+    deps = [
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+        "//bae-macos/bae/TestModules/baeGridTestSupport",
+    ],
 )

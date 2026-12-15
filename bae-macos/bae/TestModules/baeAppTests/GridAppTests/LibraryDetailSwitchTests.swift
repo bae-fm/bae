@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import baeAppTestSupport
 
