@@ -2,8 +2,9 @@ package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
 import fm.bae.app.DisplayError
+import fm.bae.app.ui.settings.RenameTarget
 import fm.bae.app.ui.settings.listeningHistoryParts
-import fm.bae.app.ui.settings.renameProfileParts
+import fm.bae.app.ui.settings.renameParts
 import org.junit.Test
 import uniffi.bae_bridge_settings.BridgeHistorySharing
 
@@ -53,5 +54,5 @@ private fun YourName(
     draft: String,
     error: DisplayError?,
 ) = InPlaceDialogScene(behind = { PeoplePageScene(anaAndBen()) }, keyboardUp = true) {
-    renameProfileParts(draft = { draft }, error = error, saving = { false }, onDraftChange = {}, onSave = {}, onDismiss = {})
+    renameParts(RenameTarget.PROFILE, draft = { draft }, error = error, saving = { false }, onDraftChange = {}, onSave = {}, onDismiss = {})
 }

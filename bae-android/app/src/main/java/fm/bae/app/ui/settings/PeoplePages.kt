@@ -264,7 +264,13 @@ private fun YouDialogs(
     onClose: () -> Unit,
 ) {
     if (renaming) {
-        RenameProfileDialog(you = you, current = profile.name, onDismiss = onClose)
+        RenameDialog(
+            target = RenameTarget.PROFILE,
+            current = profile.name,
+            errors = you.errors,
+            rename = you.rename,
+            onDismiss = onClose,
+        )
     }
     if (choosingHistory) {
         ListeningHistoryDialog(

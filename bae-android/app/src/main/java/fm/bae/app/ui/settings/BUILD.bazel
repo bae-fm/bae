@@ -28,6 +28,7 @@ kt_jvm_library(
         "PictureRows.kt",
         "ProfileDialogs.kt",
         "RatingSystemsCard.kt",
+        "RenameDialog.kt",
         "RestoreCodePrinting.kt",
         "SettingsLibrarySection.kt",
         "SettingsMenu.kt",

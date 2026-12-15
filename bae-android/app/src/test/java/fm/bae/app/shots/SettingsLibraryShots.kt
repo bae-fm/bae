@@ -3,8 +3,9 @@ package fm.bae.app.shots
 import androidx.compose.runtime.Composable
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.settings.AndroidSettingsLibrary
+import fm.bae.app.ui.settings.RenameTarget
 import fm.bae.app.ui.settings.SyncRowSummary
-import fm.bae.app.ui.settings.renameLibraryParts
+import fm.bae.app.ui.settings.renameParts
 import org.junit.Test
 import uniffi.bae_bridge_settings.BridgeRatingSystem
 import uniffi.bae_bridge_settings.BridgeRatingSystems
@@ -24,7 +25,8 @@ class SettingsLibraryShots : BaeBoardShot() {
     fun androidSettingsLibraryRename() =
         shot("android.settings.library.rename") {
             InPlaceDialogScene(behind = { Library() }, keyboardUp = true) {
-                renameLibraryParts(
+                renameParts(
+                    target = RenameTarget.LIBRARY,
                     draft = { "Our music" },
                     error = null,
                     saving = { false },

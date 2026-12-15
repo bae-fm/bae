@@ -100,7 +100,13 @@ fun LibrarySettingsScreen(
         LibraryReadFailures(libraryName, ratingSystems, members)
     }
     if (renaming && name != null) {
-        RenameLibraryDialog(session = session, current = name, onDismiss = { renaming = false })
+        RenameDialog(
+            target = RenameTarget.LIBRARY,
+            current = name,
+            errors = session.errors,
+            rename = { session.appHandle.settingsArea.renameLibrary(it) },
+            onDismiss = { renaming = false },
+        )
     }
 }
 

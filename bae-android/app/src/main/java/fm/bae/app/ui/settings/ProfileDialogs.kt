@@ -5,32 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.BaeLogger
-import fm.bae.app.DisplayError
 import fm.bae.app.R
-import fm.bae.app.performBridgeAction
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDialog
-import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRadio
-import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
-import fm.bae.app.ui.components.NoticeLook
-import fm.bae.app.ui.components.focusOnShow
-import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
-import kotlinx.coroutines.launch
 import uniffi.bae_bridge_settings.BridgeHistorySharing
-
-private val logger = BaeLogger("bae.PeoplePages")
 
 /** Who sees what this person plays, as a choice of radio rows. */
 @Composable
@@ -70,103 +55,5 @@ fun listeningHistoryParts(
                 )
             }
         },
-        dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
-    )
-
-/** Renames this person's profile, which everyone in the library sees; a failure stays in the dialog. */
-@Composable
-internal fun RenameProfileDialog(
-    you: YouActions,
-    current: String,
-    onDismiss: () -> Unit,
-) {
-    val scope = rememberScreenScope()
-    var draft by remember { mutableStateOf(current) }
-    var error by remember { mutableStateOf<DisplayError?>(null) }
-    var saving by remember { mutableStateOf(false) }
-    RenameProfileDialogContent(
-        draft = { draft },
-        error = error,
-        saving = { saving },
-        onDraftChange = { draft = it },
-        onSave = {
-            saving = true
-            error = null
-            scope.launch {
-                var renamed = false
-                performBridgeAction(
-                    logger = logger,
-                    operation = "rename the profile",
-                    errors = you.errors,
-                    showError = { error = it },
-                ) {
-                    you.rename(draft.trim())
-                    renamed = true
-                }
-                saving = false
-                if (renamed) onDismiss()
-            }
-        },
-        onDismiss = onDismiss,
-        modifier = Modifier.countsLayout("RenameProfileDialog"),
-    )
-}
-
-@Composable
-internal fun RenameProfileDialogContent(
-    draft: () -> String,
-    error: DisplayError?,
-    saving: () -> Boolean,
-    onDraftChange: (String) -> Unit,
-    onSave: () -> Unit,
-    modifier: Modifier = Modifier,
-    onDismiss: () -> Unit,
-) {
-    AndroidDialog(
-        onDismissRequest = onDismiss,
-        parts =
-            renameProfileParts(
-                draft = draft,
-                error = error,
-                saving = saving,
-                onDraftChange = onDraftChange,
-                onSave = onSave,
-                onDismiss = onDismiss,
-            ),
-        modifier = modifier.countsLayout("RenameProfileDialogContent"),
-    )
-}
-
-@Composable
-fun renameProfileParts(
-    draft: () -> String,
-    error: DisplayError?,
-    saving: () -> Boolean,
-    onDraftChange: (String) -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-): DialogParts =
-    DialogParts(
-        title = stringResource(R.string.onboarding_person_name),
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge)) {
-                AndroidTextField(
-                    value = draft(),
-                    onValueChange = onDraftChange,
-                    label = stringResource(R.string.invite_name),
-                    helper = stringResource(R.string.name_shown_to_everyone),
-                    modifier = Modifier.focusOnShow(),
-                )
-                error?.let {
-                    AndroidNotice(
-                        title = stringResource(R.string.name_save_failed),
-                        advice = null,
-                        error = it,
-                        look = NoticeLook.QUIET,
-                    )
-                }
-            }
-        },
-        action = DialogAction(stringResource(R.string.save), onSave, enabled = { draft().isNotBlank() && !saving() }),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     )
