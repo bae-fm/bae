@@ -422,6 +422,6 @@ private fun ReorderableCollectionItemScope.QueueEntryRow(
         onClick = skip,
         dragging = isDragging,
         reorderable = true,
-        modifier = handle,
+        modifier = handle.countsLayout("QueueEntryRow"),
     )
 }

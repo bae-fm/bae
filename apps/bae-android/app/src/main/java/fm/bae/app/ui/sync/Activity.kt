@@ -74,12 +74,12 @@ private fun ActivityButton(
             onClick = onClick,
             tone = IconTone.WARNING,
             glyph = ThemeIcon.large,
-            modifier = Modifier.countsLayout("AndroidActivityButton"),
+            modifier = Modifier.countsLayout("ActivityButton"),
         )
     } else {
         AndroidIconButton(
             onClick = onClick,
-            modifier = Modifier.semantics { contentDescription = label }.countsLayout("AndroidActivityButton"),
+            modifier = Modifier.semantics { contentDescription = label }.countsLayout("ActivityButton"),
         ) {
             ActivityGlyph(moving = moving, held = held, needsAttention = needsAttention)
         }
