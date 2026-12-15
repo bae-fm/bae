@@ -7,7 +7,6 @@ extension WorkBudgets {
         reason:
             "the reveal scrolls the grid and opens the detail on a spring, and the window lays out on each frame of it"
     )
-
     static let openSearchTrackExceptions = exceptions(
         of: .openSearchTrack,
         [
@@ -44,13 +43,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "SwiftUI's vertical stacks place their children and ask for alignment guides while they work out their own sizes, and do so again as they place the children in the window",
-                [
-                    "LibraryView": [.placement: 377, .alignment: 754],
-                    "MacAlbumGrid": [.placement: 377, .alignment: 754],
-                ]
-            ),
-            (
                 "the page draws as it opens, again as each of its reads answers, and again as it takes the window's width for its columns",
                 [
                     "MacButton": [.body: 7],
@@ -63,21 +55,6 @@ extension WorkBudgets {
                     "MacCheckbox": [.body: 2],
                     "MacSortCriteria": [.body: 2],
                     "MacSortPill": [.body: 2],
-                ]
-            ),
-            (
-                "SwiftUI's hosting transactions and AppKit's display cycle each measure and place the window's root views and ask for their alignment guides",
-                [
-                    "MacMainWindow": [
-                        .size: 1508, .placement: 754, .alignment: 2262,
-                    ],
-                    "MacMainWindowContainer": [
-                        .size: 754, .placement: 754, .alignment: 1508,
-                    ],
-                    "MainWindowChrome": [
-                        .size: 754, .placement: 754, .alignment: 1508,
-                    ],
-                    "MainWindowRoot": [.size: 754, .placement: 754],
                 ]
             ),
             (

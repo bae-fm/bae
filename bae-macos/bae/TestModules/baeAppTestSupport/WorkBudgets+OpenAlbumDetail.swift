@@ -18,31 +18,7 @@ extension WorkBudgets {
                 [
                     "Artwork": [.body: 2]
                 ]
-            ),
-            (
-                "SwiftUI's vertical stacks place their children and ask for alignment guides while they work out their own sizes. The library and grid answer again when the stacks place their children in the window.",
-                [
-                    "LibraryView": [.placement: 7, .alignment: 14],
-                    "MacAlbumGrid": [
-                        .placement: 7, .alignment: 14,
-                    ],
-                ]
-            ),
-            (
-                "SwiftUI's hosting transactions compute root geometry, and AppKit lays out the same hosts during its display cycle. Both paths measure and place the window roots and ask for their alignment guides. The first opening after launch can take two passes more than a later one.",
-                [
-                    "MacMainWindow": [
-                        .size: 22, .placement: 11, .alignment: 33,
-                    ],
-                    "MacMainWindowContainer": [
-                        .size: 11, .placement: 11, .alignment: 22,
-                    ],
-                    "MainWindowChrome": [
-                        .size: 11, .placement: 11, .alignment: 22,
-                    ],
-                    "MainWindowRoot": [.size: 11, .placement: 11],
-                ]
-            ),
+            )
         ]
     )
 }

@@ -9,7 +9,6 @@ extension WorkBudgets {
         reason:
             "SwiftUI lays the Find online pane out as the running search shows, as its release lists and as that release's cover fails to load"
     )
-
     static let searchCatalogExceptions = exceptions(
         of: .searchCatalog,
         [
@@ -57,47 +56,6 @@ extension WorkBudgets {
                 "the release's cover draws again as its load starts and as the catalog answers that it has no picture",
                 [
                     "Artwork": [.body: 3]
-                ]
-            ),
-            (
-                "SwiftUI measures and places the form, the Find online pane and its results again in each turn in which they change, and asks for their alignment guides each time a stack places its children",
-                [
-                    "AutocompleteTextField": [.size: 135, .alignment: 268],
-                    "CandidateRuntimeReader": [
-                        .size: 22, .placement: 11, .alignment: 33,
-                    ],
-                    "FieldColumn": [.size: 15, .alignment: 91],
-                    "FindOnlineDiscogsBar": [.size: 15, .alignment: 44],
-                    "FindOnlineHeader": [.alignment: 44],
-                    "FindOnlineSearchResults": [
-                        .size: 16, .placement: 8, .alignment: 58,
-                    ],
-                    "FindOnlineSectionGlyphView": [.size: 40, .alignment: 182],
-                    "FindOnlineSectionHeader": [.size: 30, .alignment: 88],
-                    "ImportSearchFormView": [.alignment: 66],
-                    "MacButton": [.alignment: 108],
-                    "MacEyebrow": [.alignment: 56],
-                    "MacFindOnline": [
-                        .size: 22, .placement: 11, .alignment: 44,
-                    ],
-                    "MacFindOnlineContainer": [
-                        .size: 22, .placement: 11, .alignment: 44,
-                    ],
-                    "MacItem": [.alignment: 15],
-                    "MacNotice": [.alignment: 15],
-                    "MacPressingTable": [.alignment: 18],
-                    "MacProgress": [.alignment: 15],
-                    "MacReleaseEditor": [.placement: 11, .alignment: 22],
-                    "MacSegmentedControl": [.alignment: 91],
-                    "ReleaseEditorCatalogSearch": [
-                        .size: 22, .placement: 11, .alignment: 33,
-                    ],
-                    "ReleaseEditorView": [.placement: 11, .alignment: 22],
-                    "ReleaseGroupListContent": [.placement: 8],
-                    "ReleaseGroupListView": [
-                        .size: 16, .placement: 8, .alignment: 77,
-                    ],
-                    "SecondaryButtonStyle.Face": [.alignment: 111],
                 ]
             ),
         ]

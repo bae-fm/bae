@@ -7,7 +7,6 @@ extension WorkBudgets {
         reason:
             "the window lays out as the card closes, as the page takes the grid's place and as each of the page's reads and pictures answers"
     )
-
     static let openSearchComposerExceptions = exceptions(
         of: .openSearchComposer,
         [
@@ -32,26 +31,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "SwiftUI's hosting transactions and AppKit's display cycle each measure and place the window's root views and ask for their alignment guides",
-                [
-                    "MacMainWindow": [
-                        .size: 118, .placement: 59, .alignment: 177,
-                    ],
-                    "MacMainWindowContainer": [
-                        .placement: 59, .alignment: 118,
-                    ],
-                    "MainWindowChrome": [.placement: 59, .alignment: 118],
-                    "MainWindowRoot": [.placement: 59],
-                ]
-            ),
-            (
-                "the page's stacks and grid measure their children to work out their own sizes before they place them",
-                [
-                    "MacMoreMenu": [.alignment: 72],
-                    "MacSiteLinks": [.alignment: 85],
-                ]
-            ),
-            (
                 "picking a result empties the search field, closes the card and gives up the keyboard, and the title bar draws for each",
                 [
                     "MacSearchField": [.body: 4],
@@ -63,12 +42,6 @@ extension WorkBudgets {
                 "the window's content draws again as the card closes and the keyboard leaves the search field",
                 [
                     "ModalHosted": [.body: 8]
-                ]
-            ),
-            (
-                "each pass that lays the window out measures the title bar and the now playing bar again, and their stacks ask each control for its size and alignment guides",
-                [
-                    "VolumeSliderTrack": [.alignment: 78]
                 ]
             ),
         ]

@@ -1,3 +1,4 @@
+import BaeKitViews
 import WorkBudgetTable
 
 /// An interaction the person has with the app, which one interaction test
@@ -183,7 +184,11 @@ enum Interaction {
     case browseImages
 }
 
-/// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`).
+/// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a
+/// budget for its body runs and its placements. It has none for size and
+/// alignment questions: SwiftUI asks a view as many as the stacks around it are
+/// deep, whatever the view holds, so each interaction limits them in one total
+/// (`layoutQuestions`).
 enum WorkBudgets: WorkBudgetTable {
     typealias BudgetedInteraction = Interaction
 
@@ -274,7 +279,6 @@ enum WorkBudgets: WorkBudgetTable {
         closeAlbumDetailByButtonExceptions,
         closeAlbumDetailByCardExceptions,
         deleteAlbumExceptions,
-        focusSearchByClickExceptions,
         focusSearchFromViewMenuExceptions,
         groupAlbumsByArtistExceptions,
         openArtistFromGridHeadingExceptions,
@@ -285,16 +289,9 @@ enum WorkBudgets: WorkBudgetTable {
         openSearchComposerExceptions,
         openSearchTrackExceptions,
         openSearchWorkExceptions,
-        pickAlbumCardExceptions,
-        pickAlbumCardRangeExceptions,
         removeAlbumSortCriterionExceptions,
         reverseAlbumSortExceptions,
-        reverseArtistSortExceptions,
-        reverseComposerSortExceptions,
-        scrollAlbumGridExceptions,
-        scrollGroupedAlbumGridExceptions,
         searchCatalogExceptions,
-        showAlbumsExceptions,
         showArtistsExceptions,
         showComposersExceptions,
         switchAlbumDetailInRowExceptions,
@@ -347,4 +344,20 @@ enum WorkBudgets: WorkBudgetTable {
         unheartTrackExceptions,
     ]
     .flatMap { $0 }
+
+    /// One body run for each instance that ran its body, and in each turn
+    /// three placements for each view of the type's bodies that SwiftUI laid
+    /// out: SwiftUI places a view of the window's root up to three times in a
+    /// turn, whatever the view holds.
+    static func defaultBudget(
+        of work: ViewWork,
+        for counts: ViewCounts,
+        turns: Int
+    ) -> Int? {
+        switch work {
+        case .body: counts.instances
+        case .placement: 3 * counts.laidOut * turns
+        case .size, .alignment: nil
+        }
+    }
 }
