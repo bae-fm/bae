@@ -49,21 +49,3 @@ struct MacQueuePanel<Lead: View, Content: View>: View {
         .countsLayout(countsBody)
     }
 }
-
-extension MacQueuePanel where Lead == EmptyView {
-    /// A panel whose tab puts nothing at the start of its top.
-    init(
-        tab: SidePaneTab,
-        onSelectTab: @escaping (SidePaneTab) -> Void,
-        onClose: @escaping () -> Void,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.init(
-            tab: tab,
-            onSelectTab: onSelectTab,
-            lead: { EmptyView() },
-            onClose: onClose,
-            content: content
-        )
-    }
-}

@@ -8,6 +8,15 @@ final class QueueRowMeasurer {
     private struct Key: Hashable {
         let shown: QueueRowShown
         let width: Int
+
+        static func == (left: Self, right: Self) -> Bool {
+            left.shown == right.shown && left.width == right.width
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(shown)
+            hasher.combine(width)
+        }
     }
 
     private var heights: [Key: CGFloat] = [:]

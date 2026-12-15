@@ -57,7 +57,7 @@ where Row.ID: Sendable {
             }
             .collapsesLibraryHeading(keeping: kept)
         }
-        .scrollPosition($position)
+        .scrollPosition(Binding(get: { position }, set: { position = $0 }))
         // The list sizes its window from the rows the screen fits.
         .measuresScreen(into: fit, of: list)
         .countsLayout(countsBody)

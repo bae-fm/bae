@@ -156,7 +156,12 @@ extension ShotScene {
             height: 616,
             images: coverStore()
         ) {
-            MacQueuePanel(tab: .queue, onSelectTab: { _ in }, onClose: {}) {
+            MacQueuePanel(
+                tab: .queue,
+                onSelectTab: { _ in },
+                lead: { EmptyView() },
+                onClose: {}
+            ) {
                 QueueTabContent(
                     rowHover: QueueRowHover(),
                     manual: manual,

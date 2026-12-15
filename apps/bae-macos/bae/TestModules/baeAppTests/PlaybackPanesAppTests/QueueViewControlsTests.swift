@@ -75,6 +75,7 @@ struct QueueViewControlsTests {
                 MacQueuePanel(
                     tab: .queue,
                     onSelectTab: { _ in },
+                    lead: { EmptyView() },
                     onClose: { recorder.closeCount += 1 }
                 ) {
                     QueueTabContent(

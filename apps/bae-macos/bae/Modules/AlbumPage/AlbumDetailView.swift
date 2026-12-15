@@ -28,8 +28,6 @@ public struct AlbumDetailView: View, Equatable {
     var queue
     @Environment(ReleaseEditor.self)
     var releaseEditor
-    @Environment(Sync.self)
-    var sync
     @Environment(Downloads.self)
     var downloads
     @Environment(Outputs.self)

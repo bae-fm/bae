@@ -55,7 +55,7 @@ extension ShotScene {
             MacReleaseFileTable(
                 files: files,
                 order: .constant(order),
-                presentationError: .constant(nil)
+                presentError: { _ in }
             )
             // The sheet pads the table in from its margin, as the board
             // draws it.

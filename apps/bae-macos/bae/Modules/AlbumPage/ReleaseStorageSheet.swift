@@ -195,7 +195,7 @@ struct ReleaseStorageSheet: View {
                 MacReleaseFileTable(
                     files: files,
                     order: $fileOrder,
-                    presentationError: $tableError
+                    presentError: { tableError = $0 }
                 )
                 // The rows and their stripes sit inside the sheet's margin,
                 // as the board draws them.

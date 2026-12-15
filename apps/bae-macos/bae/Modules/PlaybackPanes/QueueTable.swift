@@ -2,7 +2,6 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitViews
-import MacComponents
 import SwiftUI
 
 /// What the queue's table shows: the manual lane, the context lane under it
@@ -276,4 +275,14 @@ struct QueueRowShown: Hashable {
     let content: Content
     /// Counts the changes of the host's values, which the content installs.
     let hostGeneration: Int
+
+    static func == (left: Self, right: Self) -> Bool {
+        left.content == right.content
+            && left.hostGeneration == right.hostGeneration
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(content)
+        hasher.combine(hostGeneration)
+    }
 }

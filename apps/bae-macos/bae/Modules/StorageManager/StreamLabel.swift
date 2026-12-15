@@ -1,7 +1,6 @@
 import AppKit
 import BaeKit
 import BaeKitStore
-import MacComponents
 import SwiftUI
 
 /// Which stream a `StreamLabel` follows, whatever its source.

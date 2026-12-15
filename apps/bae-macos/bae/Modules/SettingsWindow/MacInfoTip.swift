@@ -1,6 +1,5 @@
 import BaeKit
 import BaeKitViews
-import MacServices
 import SwiftUI
 
 /// An ⓘ after a row's title that opens a popover explaining the row when it

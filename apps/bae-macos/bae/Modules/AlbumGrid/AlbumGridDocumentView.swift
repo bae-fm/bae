@@ -67,6 +67,10 @@ struct AlbumGridSlotContent {
         let cell: AlbumGridCell
         /// What only the detail's view is built from; nil for any other cell.
         var detail: Detail?
+
+        static func == (left: Shows, right: Shows) -> Bool {
+            left.cell == right.cell && left.detail == right.detail
+        }
     }
 
     /// The values of the detail's view beside its cell.
@@ -75,6 +79,10 @@ struct AlbumGridSlotContent {
         /// detail's view is named by.
         let openCount: Int
         let reader: ObjectIdentifier
+
+        static func == (left: Detail, right: Detail) -> Bool {
+            left.openCount == right.openCount && left.reader == right.reader
+        }
     }
 
     let shows: Shows

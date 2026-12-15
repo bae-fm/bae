@@ -20,8 +20,6 @@ public struct MacImportWindow: View {
 
     @Environment(Importer.self)
     var importer
-    @Environment(Library.self)
-    var library
     @Environment(PreviewAudio.self)
     var previewAudio
     @Environment(Playback.self)

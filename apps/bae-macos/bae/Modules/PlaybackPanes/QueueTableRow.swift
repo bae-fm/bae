@@ -1,7 +1,6 @@
 import AlbumTracks
 import BaeKit
 import Foundation
-import MacComponents
 
 /// The sizes of a queue lane's rows.
 @MainActor

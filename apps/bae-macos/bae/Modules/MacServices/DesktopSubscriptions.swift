@@ -2,9 +2,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import Foundation
-import OSLog
-
-private let logger = Logger.bae("DesktopSubscriptions")
 
 /// How the reads behind the selected import candidate are opened: the head,
 /// and one read for each part of the draft. Each opens a query whose key

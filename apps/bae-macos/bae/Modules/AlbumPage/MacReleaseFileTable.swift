@@ -13,8 +13,8 @@ struct MacReleaseFileTable: NSViewRepresentable {
     let files: [BridgeFile]
     @Binding
     var order: BridgeReleaseFileOrder
-    @Binding
-    var presentationError: DisplayError?
+    /// Shows an error that the table raises.
+    let presentError: (DisplayError) -> Void
 
     @Environment(\.surfaceTone)
     private var tone
@@ -30,7 +30,7 @@ struct MacReleaseFileTable: NSViewRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator(
             order: $order,
-            presentationError: $presentationError,
+            presentError: presentError,
             appearance: appearance,
             bugReporter: bugReports
         )
@@ -61,7 +61,7 @@ struct MacReleaseFileTable: NSViewRepresentable {
         context.coordinator.update(
             files: files,
             order: $order,
-            presentationError: $presentationError,
+            presentError: presentError,
             appearance: appearance
         )
     }
@@ -157,31 +157,31 @@ struct MacReleaseFileTable: NSViewRepresentable {
     {
         let table = HeaderFirstTableView()
         private var order: Binding<BridgeReleaseFileOrder>
-        private var presentationError: Binding<DisplayError?>
+        private var presentError: (DisplayError) -> Void
         private var appearance: HostedAppearance
         private var files: [BridgeFile] = []
         private let bugReporter: any BridgeBugReporter
 
         init(
             order: Binding<BridgeReleaseFileOrder>,
-            presentationError: Binding<DisplayError?>,
+            presentError: @escaping (DisplayError) -> Void,
             appearance: HostedAppearance,
             bugReporter: any BridgeBugReporter
         ) {
             self.bugReporter = bugReporter
             self.order = order
-            self.presentationError = presentationError
+            self.presentError = presentError
             self.appearance = appearance
         }
 
         func update(
             files: [BridgeFile],
             order: Binding<BridgeReleaseFileOrder>,
-            presentationError: Binding<DisplayError?>,
+            presentError: @escaping (DisplayError) -> Void,
             appearance: HostedAppearance
         ) {
             self.order = order
-            self.presentationError = presentationError
+            self.presentError = presentError
             let shown = order.wrappedValue
             table.showSortIndicator(
                 key: Column.sortable(shown.column).key,
@@ -270,8 +270,8 @@ struct MacReleaseFileTable: NSViewRepresentable {
                 )
             )
             // AppKit can call this during the representable's update.
-            Task { @MainActor [presentationError] in
-                presentationError.wrappedValue = error
+            Task { @MainActor [presentError] in
+                if let error { presentError(error) }
             }
         }
     }

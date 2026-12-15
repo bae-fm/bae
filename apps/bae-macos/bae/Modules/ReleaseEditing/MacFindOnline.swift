@@ -139,8 +139,14 @@ struct MacFindOnline: View {
                     onCancelIdentification: onCancelIdentification,
                     onKeepOwnDraft: onKeepOwnDraft,
                     onLinkSharedAlbum: onLinkSharedAlbum,
-                    narrowedOutExpanded: $narrowedOutExpanded,
-                    catalogCandidatesListed: $catalogCandidatesListed,
+                    narrowedOutExpanded: Binding(
+                        get: { narrowedOutExpanded },
+                        set: { narrowedOutExpanded = $0 }
+                    ),
+                    catalogCandidatesListed: Binding(
+                        get: { catalogCandidatesListed },
+                        set: { catalogCandidatesListed = $0 }
+                    ),
                 )
                 .frame(
                     maxWidth: .infinity,

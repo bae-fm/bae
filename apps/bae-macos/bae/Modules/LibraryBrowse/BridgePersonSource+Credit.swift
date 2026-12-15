@@ -1,6 +1,5 @@
 import BaeKit
 import Foundation
-import MacServices
 
 extension BridgePersonSource {
     /// The line under a bio that says where it came from.

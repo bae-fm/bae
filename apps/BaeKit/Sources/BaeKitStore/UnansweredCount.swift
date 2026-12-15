@@ -20,6 +20,8 @@ import BaeKit
 
         /// The things every count of the process was asked for and has not
         /// yet handed back.
+        // periphery:ignore - the iPhone app's `Settled` reads it, which the
+        // Mac scan does not see.
         public static var unanswered: Int { total.value }
 
         public func change(by delta: Int) {
