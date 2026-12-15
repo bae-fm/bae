@@ -8392,9 +8392,7 @@ bundles and the shots import ShotsHarness, the shots harness; Fixtures and
 baeTestSupport, the fixtures and the tests' waits and readers; and, in the
 bundles of the started bae, baeAppTestSupport, the windows the tests open;
 baeGridTestSupport, the library window's helpers and the checks of its motion;
-and baeWorkBudgets, the views' work budgets. Each test module of `baeAppTests`
-also has a bundle of its own, named for its folder, so that a run of one class
-builds one module. The shots' scenes of components, in
+and baeWorkBudgets, the views' work budgets. The shots' scenes of components, in
 `baeShots/Components`, and of screens, in `baeShots`, both import
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
 scenes show.
