@@ -1,0 +1,37 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosPeople",
+    srcs = [
+        "CancelInviteAlert.swift",
+        "DeviceRemoval.swift",
+        "DeviceRemovalAlerts.swift",
+        "DevicesScreen.swift",
+        "FormerDevices.swift",
+        "InvitationSheet.swift",
+        "InvitePersonSheet.swift",
+        "InviteRow.swift",
+        "JoinRequestAlert.swift",
+        "JoinRequestAlertContainer.swift",
+        "ListeningHistoryScreen.swift",
+        "MembershipFailure.swift",
+        "PeopleReads.swift",
+        "PeopleScreen.swift",
+        "PersonScreen.swift",
+        "PictureRows.swift",
+        "RefusedInviteRow.swift",
+        "RemovePersonAlert.swift",
+        "YourNameSheet.swift",
+    ],
+    module_name = "IosPeople",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-ios/bae/Modules/IosComponents",
+        "//apps/bae-ios/bae/Modules/IosServices",
+        "//apps/bae-ios/bae/Modules/IosSettings",
+        "//apps/bae-ios/bae/Modules/IosSettings/IosAddDevice",
+    ],
+)

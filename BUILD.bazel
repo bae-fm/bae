@@ -9,7 +9,7 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_binary")
 
 # The Maven lock that Gazelle resolves the Android app's imports against
-# (bae-android/BUILD.bazel). Gazelle reads it from the root's directives only,
+# (apps/bae-android/BUILD.bazel). Gazelle reads it from the root's directives only,
 # so the check that Gazelle's BUILD files are current reads this file.
 # gazelle:java_maven_install_file bazel/android/maven_install.json
 
@@ -45,7 +45,7 @@ java_library(
     testonly = True,
     resource_strip_prefix = "design/system/assets/Artwork",
     resources = glob(["design/system/assets/Artwork/**"]),
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # The lists of the screen fields that apps read (scripts/check-screen-fields.py).
@@ -107,14 +107,14 @@ filegroup(
     name = "artwork",
     srcs = glob(["design/system/assets/Artwork/**"]),
     visibility = [
-        "//bae-ios/bae:__pkg__",
-        "//bae-macos/bae:__pkg__",
+        "//apps/bae-ios/bae:__pkg__",
+        "//apps/bae-macos/bae:__pkg__",
     ],
 )
 
 # Gazelle with the Swift plugin alone, which writes the BUILD file of each
 # folder of BaeKit's Swift files and of the apps' and their tests'
-# (BaeKit/swift.bzl, bazel/ios/swift.bzl, bazel/macos/swift.bzl).
+# (apps/BaeKit/swift.bzl, bazel/ios/swift.bzl, bazel/macos/swift.bzl).
 gazelle_binary(
     name = "swift_gazelle_binary",
     languages = ["@swift_gazelle_plugin//gazelle"],
@@ -126,13 +126,13 @@ gazelle_binary(
 
 # The folders whose BUILD files the Swift Gazelle writes: the folders of
 # BaeKit's modules and of each app's modules and its tests' modules, and no
-# other folder of BaeKit, bae-ios/bae or bae-macos/bae.
+# other folder of BaeKit, apps/bae-ios/bae or apps/bae-macos/bae.
 SWIFT_GAZELLE_FOLDERS = [
-    "BaeKit/Sources",
-    "bae-ios/bae/Modules",
-    "bae-ios/bae/TestModules",
-    "bae-macos/bae/Modules",
-    "bae-macos/bae/TestModules",
+    "apps/BaeKit/Sources",
+    "apps/bae-ios/bae/Modules",
+    "apps/bae-ios/bae/TestModules",
+    "apps/bae-macos/bae/Modules",
+    "apps/bae-macos/bae/TestModules",
 ]
 
 # `builds bazel run //:swift_gazelle` rewrites those BUILD files from their
@@ -156,9 +156,9 @@ gazelle(
 SWIFT_GAZELLE_INPUTS = [
     ":BUILD.bazel",
     ":MODULE.bazel",
-    "//BaeKit:check_srcs_bazel",
-    "//bae-ios/bae:check_srcs_bazel",
-    "//bae-macos/bae:check_srcs_bazel",
+    "//apps/BaeKit:check_srcs_bazel",
+    "//apps/bae-ios/bae:check_srcs_bazel",
+    "//apps/bae-macos/bae:check_srcs_bazel",
     "//bazel:crates.MODULE.bazel",
     "//bazel:swift.MODULE.bazel",
 ] + [

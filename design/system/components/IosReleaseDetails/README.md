@@ -8,4 +8,4 @@ The block spans the screen, and every row is 16 points in from the screen's edge
 
 Props are as `MacReleaseDetails` takes them: `release`, `catalogs`, `musicians`, `works`, `production` and `other`. A work opens its work page and a link its site; a name opens the artist's page or composer page when bae has one for them.
 
-**In the code:** iOS: `IosReleaseDetails` (`bae-ios/bae/bae/Components/IosReleaseDetails.swift`).
+**In the code:** iOS: `IosReleaseDetails` (`apps/bae-ios/bae/bae/Components/IosReleaseDetails.swift`).

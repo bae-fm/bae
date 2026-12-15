@@ -1,6 +1,6 @@
 // swift-tools-version: 6.0
 // The Swift packages that the Bazel build of the Mac app resolves, at the
-// versions bae-macos/bae/project.yml and BaeKit/Package.swift name.
+// versions apps/bae-macos/bae/project.yml and apps/BaeKit/Package.swift name.
 import PackageDescription
 
 let package = Package(

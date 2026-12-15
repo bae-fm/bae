@@ -1,0 +1,32 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "Playlists",
+    srcs = [
+        "DeletePlaylistConfirmation.swift",
+        "EditPlaylistSheet.swift",
+        "MacPlaylistHeader.swift",
+        "MacPlaylistPage.swift",
+        "NewPlaylistSheet.swift",
+        "NewPlaylistSheetPresenter.swift",
+        "PlaylistEntryList.swift",
+        "PlaylistFields.swift",
+        "PlaylistOptionsMenu.swift",
+        "PlaylistReorderDrag.swift",
+        "PlaylistsContent.swift",
+        "PlaylistsPaneLead.swift",
+    ],
+    module_name = "Playlists",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitConcurrency",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae/Modules/LibraryKit",
+        "//apps/bae-macos/bae/Modules/LibraryKit/AlbumTracks",
+        "//apps/bae-macos/bae/Modules/MacComponents",
+        "//apps/bae-macos/bae/Modules/MacComponents/FormFields",
+        "//apps/bae-macos/bae/Modules/MacServices",
+    ],
+)

@@ -1,5 +1,5 @@
-"""The Android NDK that bae-android/gradle.properties pins, as rules_android_ndk's
-C toolchain for Android at the app's minSdk (bae-android/toolchain.sh): the
+"""The Android NDK that apps/bae-android/gradle.properties pins, as rules_android_ndk's
+C toolchain for Android at the app's minSdk (apps/bae-android/toolchain.sh): the
 Mac's, from its SDK, and the x86-64 box's, downloaded. Each also gives the
 NDK's libclang and its headers to bindgen (MODULE.bazel), and its make to the
 builds of FFmpeg and libvips."""
@@ -17,12 +17,12 @@ def _property(text, name):
     for line in text.splitlines():
         if line.startswith("bae.%s=" % name):
             return line.split("=", 1)[1].strip()
-    fail("bae.%s is not set in bae-android/gradle.properties" % name)
+    fail("bae.%s is not set in apps/bae-android/gradle.properties" % name)
 
 def _android_ndk_impl(mctx):
     # bae-android is the Android lane's folder, not a package of this build.
     root = mctx.path(Label("//:MODULE.bazel")).dirname
-    properties = mctx.read(root.get_child("bae-android").get_child("gradle.properties"))
+    properties = mctx.read(root.get_child("apps").get_child("bae-android").get_child("gradle.properties"))
     version = _property(properties, "ndkVersion")
     api_level = int(_property(properties, "minSdk"))
     sdk = mctx.getenv("ANDROID_HOME") or mctx.getenv("ANDROID_SDK_ROOT") or (mctx.getenv("HOME") + "/Library/Android/sdk")

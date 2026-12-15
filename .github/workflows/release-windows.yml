@@ -108,11 +108,11 @@ jobs:
         shell: pwsh
         run: |
           $gitCommit = (git rev-parse --short HEAD).Trim()
-          dotnet publish bae-avalonia\bae-avalonia.csproj `
+          dotnet publish apps\bae-avalonia\bae-avalonia.csproj `
             -c Release `
             -r ${{ matrix.arch.rid }} `
             --self-contained true `
-            -o bae-avalonia\publish `
+            -o apps\bae-avalonia\publish `
             -p:AssemblyName=bae `
             -p:Version=${{ needs.calculate-version.outputs.pack_version }} `
             -p:BridgeBindingsDir="..\bae-bridge\csharp-bindings-full" `
@@ -147,7 +147,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
           # The published app (exe + .NET runtime + managed deps).
-          $pub = "bae-avalonia\publish"
+          $pub = "apps\bae-avalonia\publish"
           if (-not (Test-Path $pub)) { Write-Host "FAIL: publish dir not found at $pub"; exit 1 }
           Copy-Item "$pub\*" $stage -Recurse -Force
 

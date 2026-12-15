@@ -1,0 +1,25 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosSession",
+    srcs = [
+        "LibraryOpenScreen.swift",
+        "PlayFailureAlertContainer.swift",
+        "SessionAlertContainer.swift",
+    ],
+    module_name = "IosSession",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-ios/bae/Modules/IosComponents",
+        "//apps/bae-ios/bae/Modules/IosLibrary",
+        "//apps/bae-ios/bae/Modules/IosPlayback",
+        "//apps/bae-ios/bae/Modules/IosServices",
+        "//apps/bae-ios/bae/Modules/IosSettings",
+        "//apps/bae-ios/bae/Modules/IosSettings/IosPeople",
+        "//apps/bae-ios/bae/Modules/IosSettings/IosSync",
+        "//apps/bae-ios/bae/Modules/IosStorage",
+    ],
+)

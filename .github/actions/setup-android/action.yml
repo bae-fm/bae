@@ -1,5 +1,5 @@
 name: 'Setup Android Toolchain'
-description: 'Install the JDK and the Android SDK parts bae-android/gradle.properties pins'
+description: 'Install the JDK and the Android SDK parts apps/bae-android/gradle.properties pins'
 
 runs:
   using: 'composite'
@@ -8,7 +8,7 @@ runs:
       id: toolchain
       shell: bash
       run: |
-        source bae-android/toolchain.sh
+        source apps/bae-android/toolchain.sh
         echo "java=$ANDROID_JAVA_VERSION" >> "$GITHUB_OUTPUT"
 
     - name: Setup JDK
@@ -20,7 +20,7 @@ runs:
     - name: Install the Android NDK, SDK platform and build-tools
       shell: bash
       run: |
-        source bae-android/toolchain.sh
+        source apps/bae-android/toolchain.sh
         SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
         # Not `yes |`: under the action's pipefail, `yes` dying of the closed
         # pipe once the licenses are accepted fails the step.

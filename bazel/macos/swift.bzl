@@ -3,7 +3,7 @@ Swift files, as Gazelle writes them (`builds bazel run //:swift_gazelle`).
 
 Gazelle's Swift plugin writes a swift_library for each folder of the app and
 a swift_test for each folder of tests, from each file's imports; the
-`map_kind` directives of bae-macos/bae/BUILD.bazel make them these macros,
+`map_kind` directives of apps/bae-macos/bae/BUILD.bazel make them these macros,
 which give each module bae's compiler flags and declare the folder's files
 for bae's checks (check_srcs()), which every BUILD file declares and Gazelle
 doesn't write.
@@ -80,7 +80,7 @@ def bae_swift_test_library(name, srcs, module_name, deps = [], visibility = None
     # visibility; every test module is for the bundles and shots of the Mac
     # app's folder.
     if visibility == None:
-        visibility = ["//bae-macos/bae:__subpackages__"]
+        visibility = ["//apps/bae-macos/bae:__subpackages__"]
     parallel_swift_library(
         name = name,
         testonly = True,

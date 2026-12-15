@@ -2,8 +2,8 @@
 """Refuse a View struct of the Mac app, the iOS app or BaeKit that does not
 count its SwiftUI work.
 
-Every struct in the Mac app's sources (bae-macos/bae/Modules), the iOS app's
-(bae-ios/bae/bae) and BaeKit's (BaeKit/Sources) that conforms to
+Every struct in the Mac app's sources (apps/bae-macos/bae/Modules), the iOS app's
+(apps/bae-ios/bae/bae) and BaeKit's (apps/BaeKit/Sources) that conforms to
 `View` declares `@CountsBody(<its name>.self) private var countsBody`, which
 in debug builds counts each run of the view's body when the body reads it, and
 its body ends with `.countsLayout(countsBody)`, which counts each size,
@@ -34,9 +34,9 @@ from source_tokens import (
     tokenize,
 )
 
-APP = "bae-macos/bae/Modules/"
-IOS = "bae-ios/bae/Modules/"
-BAEKIT = "BaeKit/Sources/"
+APP = "apps/bae-macos/bae/Modules/"
+IOS = "apps/bae-ios/bae/Modules/"
+BAEKIT = "apps/BaeKit/Sources/"
 SOURCES = (APP, IOS, BAEKIT)
 
 SECTION = "its body is a section, whose header the form or list draws"

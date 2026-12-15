@@ -75,5 +75,5 @@
 /bazel/bridge-crates/cargo-bazel-lock.json linguist-generated
 /bazel/dev-crates/cargo-bazel-lock.json linguist-generated
 # The Gradle wrapper task writes these.
-/bae-android/gradlew linguist-generated
-/bae-android/gradlew.bat linguist-generated
+/apps/bae-android/gradlew linguist-generated
+/apps/bae-android/gradlew.bat linguist-generated

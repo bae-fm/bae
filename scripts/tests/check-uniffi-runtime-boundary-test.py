@@ -15,9 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).absolute().parents[2]
 CHECKER = ROOT / "scripts" / "check-uniffi-runtime-boundary.py"
 BRIDGE = "bae-bridge/src/handle/fixture.rs"
-LOGGER = "bae-avalonia/BaeLogger.cs"
-SWIFT = "bae-macos/bae/Modules/Views/FixtureScreen.swift"
-KOTLIN = "bae-android/app/src/main/java/fm/bae/app/Fixture.kt"
+LOGGER = "apps/bae-avalonia/BaeLogger.cs"
+SWIFT = "apps/bae-macos/bae/Modules/Views/FixtureScreen.swift"
+KOTLIN = "apps/bae-android/app/src/main/java/fm/bae/app/Fixture.kt"
 
 OWNED = """
 #[uniffi::export(async_runtime = "tokio")]

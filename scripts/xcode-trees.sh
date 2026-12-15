@@ -6,20 +6,20 @@
 #
 # The macOS app has three trees because its kinds of build differ in what they
 # produce, not only in where:
-#   macos-run       bae-macos/run.sh: signed with the person's identity and
+#   macos-run       apps/bae-macos/run.sh: signed with the person's identity and
 #                   provisioning, bundle id fm.bae.desktop, a plist that makes
 #                   the app a Dock app. Holds the app the person launches, and
-#                   what bae-avalonia/run.sh and `builds build-app` read from
+#                   what apps/bae-avalonia/run.sh and `builds build-app` read from
 #                   it.
 #   macos-unsigned  every other build of the app except the shot scenes':
-#                   bae-macos/test.sh's baeTests and baeUITests, and CI and the
+#                   apps/bae-macos/test.sh's baeTests and baeUITests, and CI and the
 #                   release workflow's builds. CODE_SIGNING_ALLOWED=NO, bundle
 #                   id fm.bae.desktop.xcode (project.yml's Debug default), a
 #                   plist generated as an agent app. A test or a check build
 #                   would otherwise replace run.sh's bundle with an unsigned
 #                   one.
 #   macos-shots     the baeShots scheme, built the same way as macos-unsigned:
-#                   bae-macos/test.sh's baeShots build and run.
+#                   apps/bae-macos/test.sh's baeShots build and run.
 #                   Xcode puts a hosted test bundle in its host app's PlugIns,
 #                   and a Swift Testing exit test in baeTests relaunches the
 #                   app, which loads the newest bundle there. With baeShots in
@@ -50,12 +50,12 @@ _xcode_trees_real() {
     fi
 }
 
-# BAE_MACOS_RUN_TREE is overridden by bae-macos/tests/run-isolation.sh, which
+# BAE_MACOS_RUN_TREE is overridden by apps/bae-macos/tests/run-isolation.sh, which
 # runs run.sh against a stub xcodebuild and must not touch the real tree.
-XCODE_MACOS_RUN_TREE="${BAE_MACOS_RUN_TREE:-$(_xcode_trees_real "$_xcode_trees_repo/bae-macos/bae/.build" runApp)}"
-XCODE_MACOS_UNSIGNED_TREE="$(_xcode_trees_real "$_xcode_trees_repo/bae-macos/bae/.build" unsigned)"
-XCODE_MACOS_SHOTS_TREE="$(_xcode_trees_real "$_xcode_trees_repo/bae-macos/bae/.build" shots)"
-XCODE_IOS_TREE="$(_xcode_trees_real "$_xcode_trees_repo/bae-ios/bae/.build" derivedData)"
+XCODE_MACOS_RUN_TREE="${BAE_MACOS_RUN_TREE:-$(_xcode_trees_real "$_xcode_trees_repo/apps/bae-macos/bae/.build" runApp)}"
+XCODE_MACOS_UNSIGNED_TREE="$(_xcode_trees_real "$_xcode_trees_repo/apps/bae-macos/bae/.build" unsigned)"
+XCODE_MACOS_SHOTS_TREE="$(_xcode_trees_real "$_xcode_trees_repo/apps/bae-macos/bae/.build" shots)"
+XCODE_IOS_TREE="$(_xcode_trees_real "$_xcode_trees_repo/apps/bae-ios/bae/.build" derivedData)"
 
 XCODE_MACOS_RUN_ARGS=(-derivedDataPath "$XCODE_MACOS_RUN_TREE")
 XCODE_MACOS_UNSIGNED_ARGS=(-derivedDataPath "$XCODE_MACOS_UNSIGNED_TREE")
@@ -84,8 +84,8 @@ _xcode_packages() {
         _xcode_trees_real "$_xcode_trees_repo/$app/bae/.build" SourcePackages
     fi
 }
-XCODE_MACOS_PACKAGES="$(_xcode_packages bae-macos)"
-XCODE_IOS_PACKAGES="$(_xcode_packages bae-ios)"
+XCODE_MACOS_PACKAGES="$(_xcode_packages apps/bae-macos)"
+XCODE_IOS_PACKAGES="$(_xcode_packages apps/bae-ios)"
 XCODE_PACKAGE_FLAGS=(-scmProvider system -disablePackageRepositoryCache -skipPackageUpdates -disableAutomaticPackageResolution)
 XCODE_MACOS_PACKAGES_ARGS=(-clonedSourcePackagesDirPath "$XCODE_MACOS_PACKAGES" "${XCODE_PACKAGE_FLAGS[@]}")
 XCODE_IOS_PACKAGES_ARGS=(-clonedSourcePackagesDirPath "$XCODE_IOS_PACKAGES" "${XCODE_PACKAGE_FLAGS[@]}")
@@ -120,7 +120,7 @@ xcode_ios_test_plan() {
     sdk="$(xcrun --sdk "$platform" --show-sdk-version)" || return 1
     plan="$XCODE_IOS_PRODUCTS/$1_$platform$sdk-arm64.xctestrun"
     if [[ ! -f "$plan" ]]; then
-        echo "$plan is missing: build the tests first with bae-ios/test.sh --build-only" >&2
+        echo "$plan is missing: build the tests first with apps/bae-ios/test.sh --build-only" >&2
         return 1
     fi
     printf '%s\n' "$plan"

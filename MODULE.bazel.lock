@@ -867,12 +867,12 @@
     "@@rules_swift_package_manager+//:extensions.bzl%swift_deps": {
       "general": {
         "bzlTransitiveDigest": "huPflLSRYPVgR28MX4fGHlmRjBA+4D7SYjdX1fFSzrk=",
-        "usagesDigest": "c0Lf6Kc9sphlbek5VNun+t6QjZrXYtGzbKF4xGtLUCU=",
+        "usagesDigest": "aNfv8yiTP55Zbuex44Rbu18shabCEFNLohTRL/k/WMg=",
         "recordedInputs": [
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//bae-macos/bae/Package.resolved 2940cf7da55aca794d2b40c54ce4ab5bf9c160e1df78da6ddf51303f59eac689"
+          "FILE:@@//apps/bae-macos/bae/Package.resolved 2940cf7da55aca794d2b40c54ce4ab5bf9c160e1df78da6ddf51303f59eac689"
         ],
         "generatedRepoSpecs": {
           "swift_deps_package_repos": {

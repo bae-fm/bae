@@ -1,0 +1,17 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "ImportPreview",
+    srcs = [
+        "PreviewOverlay.swift",
+        "PreviewProgressView.swift",
+    ],
+    module_name = "ImportPreview",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae/Modules/MacComponents",
+    ],
+)

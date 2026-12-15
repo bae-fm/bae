@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BaeKit's one bridge xcframework, which holds a slice per platform built.
 
-BaeKit/Package.swift declares one binary target, always: a manifest that
+apps/BaeKit/Package.swift declares one binary target, always: a manifest that
 looked on disk for which xcframeworks exist is cached by its text, not by
 what it found, so a framework deleted after an evaluation still read as
 present. Each platform's build script writes only its own slices with

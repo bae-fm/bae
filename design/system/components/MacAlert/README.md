@@ -12,4 +12,4 @@ macOS draws the alert's face, its words, its corners, its buttons' grey and red 
 
 `overSheet`: the alert is raised over a sheet and hangs from it. macOS then dims only that sheet: the window keeps the dimming of the sheet under, so a board gives that sheet `dimmed`, as it does under a nested sheet. `undimmed`: macOS greys nothing behind an alert on the Storage Manager window, so a board over that window sets it. VoiceOver reads the alert and its icon as "alert", then the words, then the buttons in the order they show.
 
-**In the code:** macOS: BaeKit's `.macAlert(item:)`, `.macAlert(isPresented:)` and `AlertAsker` (`BaeKit/Sources/BaeKitViews/SystemAlert.swift`), which present an `NSAlert` with `beginSheetModal(for:)`; `details` is the `MacAlertWords` details, and `suppress` its suppression.
+**In the code:** macOS: BaeKit's `.macAlert(item:)`, `.macAlert(isPresented:)` and `AlertAsker` (`apps/BaeKit/Sources/BaeKitViews/SystemAlert.swift`), which present an `NSAlert` with `beginSheetModal(for:)`; `details` is the `MacAlertWords` details, and `suppress` its suppression.

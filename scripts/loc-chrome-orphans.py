@@ -21,8 +21,8 @@ import argparse, json, re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).absolute().parent.parent
 ALLOWLIST = ROOT / "scripts/loc-orphans-allowlist.txt"
-MAC_CATALOG = "bae-macos/bae/bae/Localizable.xcstrings"
-MAC_SOURCES = ["bae-macos/bae/Modules", "BaeKit/Sources"]
+MAC_CATALOG = "apps/bae-macos/bae/bae/Localizable.xcstrings"
+MAC_SOURCES = ["apps/bae-macos/bae/Modules", "apps/BaeKit/Sources"]
 
 def allow():
     if ALLOWLIST.exists():
@@ -79,7 +79,7 @@ def android_refs(root, keys):
     # Scan all of src/main so strings referenced from the manifest
     # (android:label) and res/xml (a widget provider's android:description), not
     # just Kotlin and layouts, count as used.
-    src = grep_refs(root, ["bae-android/app/src/main"], {".kt", ".xml"})
+    src = grep_refs(root, ["apps/bae-android/app/src/main"], {".kt", ".xml"})
     return {
         k for k in keys
         if (f"R.string.{k}" in src) or (f"@string/{k}" in src)
@@ -104,7 +104,7 @@ def main():
         used = {k for refs in args.mac_refs for k in json.loads(refs.read_text())}
     elif args.platform == "android":
         label = "Android"
-        keys = android_keys(args.root, "bae-android/app/src/main/res/values/strings.xml")
+        keys = android_keys(args.root, "apps/bae-android/app/src/main/res/values/strings.xml")
         used = android_refs(args.root, keys)
     else:
         parser.error("name a --platform, or --write-mac-refs")

@@ -56,7 +56,7 @@ if [[ "$CARGO_PROFILE" == "debug" ]]; then
         *) BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}test-keyring" ;;
     esac
 fi
-# BAE_IOS_MULTICAST (bae-ios/bae/Config.xcconfig) YES finds receivers with bae's
+# BAE_IOS_MULTICAST (apps/bae-ios/bae/Config.xcconfig) YES finds receivers with bae's
 # own multicast discovery and UPnP, and signs with the multicast entitlement;
 # NO uses the system's Bonjour service.
 BAE_IOS_MULTICAST="${BAE_IOS_MULTICAST:-NO}"
@@ -146,7 +146,7 @@ BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$SIM_SDK -target arm64-apple-ios16.0-simulat
 
 # The Swift compilation conditions for the feature set, which project.yml
 # includes.
-FEATURES_XCCONFIG="bae-ios/bae/Features.xcconfig"
+FEATURES_XCCONFIG="apps/bae-ios/bae/Features.xcconfig"
 echo "Writing Swift compilation conditions: ${SWIFT_CONDITIONS:-(none)}"
 FEATURES_XCCONFIG_TMP="${FEATURES_XCCONFIG}.tmp.$$"
 trap 'rm -f "$FEATURES_XCCONFIG_TMP"' EXIT
@@ -202,10 +202,10 @@ cp bae-bridge/bae_bridgeFFI.modulemap "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulem
     >"$SWIFT_BINDINGS_DIR/screen-fields.json"
 
 echo "Generating localization String Catalog (Apple)..."
-./bae-bridge/ios-host-cargo.sh run -q --target-dir "$IOS_TARGET_DIR" -p bae-loc --bin loc-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Resources
+./bae-bridge/ios-host-cargo.sh run -q --target-dir "$IOS_TARGET_DIR" -p bae-loc --bin loc-gen -- emit --target apple --out-dir apps/BaeKit/Sources/BaeKit/Resources
 
 echo "Generating the theme (Apple)..."
-./bae-bridge/ios-host-cargo.sh run -q --target-dir "$IOS_TARGET_DIR" -p bae-theme --bin theme-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Generated
+./bae-bridge/ios-host-cargo.sh run -q --target-dir "$IOS_TARGET_DIR" -p bae-theme --bin theme-gen -- emit --target apple --out-dir apps/BaeKit/Sources/BaeKit/Generated
 
 # The iOS app compiles against bindings matching the iOS xcframework, installed
 # as their own os(iOS)-gated file.
@@ -267,7 +267,7 @@ cmp -s "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" "$SWIFT_BINDINGS_DIR/header
 # newer than the last write: it is about 3.3 GB. A write replaces only the
 # files whose bytes differ, so the last write's time is the time of
 # "$XCFRAMEWORK_STAMP", not of the xcframework's files.
-XCFRAMEWORK="BaeKit/Frameworks/BaeBridgeFFI.xcframework"
+XCFRAMEWORK="apps/BaeKit/Frameworks/BaeBridgeFFI.xcframework"
 XCFRAMEWORK_STAMP="$SWIFT_BINDINGS_DIR/.xcframework-written"
 XCFRAMEWORK_SLICES=(--simulator)
 [[ "$SIMULATOR_ONLY" == NO ]] && XCFRAMEWORK_SLICES=(--device --simulator)
@@ -289,5 +289,5 @@ touch "$COMPLETION_STAMP"
 
 echo ""
 echo "Done ($CARGO_PROFILE). Outputs:"
-echo "  BaeKit/Frameworks/BaeBridgeFFI.xcframework/ (its iOS slices)"
-echo "  BaeKit/Sources/BaeBridge/bae_bridge_ios.swift"
+echo "  apps/BaeKit/Frameworks/BaeBridgeFFI.xcframework/ (its iOS slices)"
+echo "  apps/BaeKit/Sources/BaeBridge/bae_bridge_ios.swift"

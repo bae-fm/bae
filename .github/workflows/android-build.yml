@@ -97,18 +97,18 @@ jobs:
 
     - name: Check Kotlin formatting
       # ktlint on hand-written sources only. Generated bindings live under
-      # bae-bridge/kotlin-bindings-*, not bae-android/, so they're not touched.
+      # bae-bridge/kotlin-bindings-*, not apps/bae-android/, so they're not touched.
       # Pinned to the version Homebrew shipped when this ran on macOS, so the
       # ruleset doesn't drift now that it's a downloaded binary.
       run: |
         curl -sSL https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint -o /usr/local/bin/ktlint
         chmod +x /usr/local/bin/ktlint
-        ktlint "bae-android/app/src/**/*.kt" "bae-android/fastvalues/src/**/*.kt" "bae-android/screensubscription/src/**/*.kt"
+        ktlint "apps/bae-android/app/src/**/*.kt" "apps/bae-android/fastvalues/src/**/*.kt" "apps/bae-android/screensubscription/src/**/*.kt"
 
     - name: Kotlin dead code check (detekt)
       # detekt static analysis: unused code, unused imports, unused private
       # members. --build-upon-default-config applies the standard Kotlin ruleset;
-      # bae-android/detekt.yml relaxes the opinionated rules the codebase doesn't
+      # apps/bae-android/detekt.yml relaxes the opinionated rules the codebase doesn't
       # adopt (and allows Compose's PascalCase @Composable function names).
       # Same scope as ktlint: hand-written sources only. Pinned version; runs on
       # the JDK set up above.
@@ -116,20 +116,20 @@ jobs:
         DETEKT_VERSION=1.23.8
         curl -sSL "https://github.com/detekt/detekt/releases/download/v${DETEKT_VERSION}/detekt-cli-${DETEKT_VERSION}.zip" -o detekt-cli.zip
         unzip -q detekt-cli.zip
-        "detekt-cli-${DETEKT_VERSION}/bin/detekt-cli" --input bae-android/app/src/main/java,bae-android/fastvalues/src/main/java,bae-android/screensubscription/src/main/java \
-          --config bae-android/detekt.yml --build-upon-default-config
+        "detekt-cli-${DETEKT_VERSION}/bin/detekt-cli" --input apps/bae-android/app/src/main/java,apps/bae-android/fastvalues/src/main/java,apps/bae-android/screensubscription/src/main/java \
+          --config apps/bae-android/detekt.yml --build-upon-default-config
         # The rules that need type resolution, against the platform jar of the
         # app's compileSdk (installed above).
-        source bae-android/toolchain.sh
-        "detekt-cli-${DETEKT_VERSION}/bin/detekt-cli" --input bae-android/app/src/main/java,bae-android/fastvalues/src/main/java,bae-android/screensubscription/src/main/java \
-          --config bae-android/detekt-type-resolved.yml \
+        source apps/bae-android/toolchain.sh
+        "detekt-cli-${DETEKT_VERSION}/bin/detekt-cli" --input apps/bae-android/app/src/main/java,apps/bae-android/fastvalues/src/main/java,apps/bae-android/screensubscription/src/main/java \
+          --config apps/bae-android/detekt-type-resolved.yml \
           --classpath "$ANDROID_PLATFORM_JAR" --jvm-target "$ANDROID_JAVA_VERSION"
 
     - name: Android Lint
       id: lint
       # lint { abortOnError = true } is set in app/build.gradle.kts; only errors
       # block the build, warnings are visible in the HTML report.
-      run: cd bae-android && ./gradlew "lint${GRADLE_FLAVOR}Debug" --no-daemon
+      run: cd apps/bae-android && ./gradlew "lint${GRADLE_FLAVOR}Debug" --no-daemon
 
     # Gradle prints only the first error lint finds; the text report holds
     # every one.
@@ -137,7 +137,7 @@ jobs:
       if: ${{ failure() && steps.lint.conclusion == 'failure' }}
       run: |
         grep -h -A4 ': Error: ' \
-          bae-android/app/build/intermediates/lint_intermediate_text_report/*/*/lint-results-*.txt
+          apps/bae-android/app/build/intermediates/lint_intermediate_text_report/*/*/lint-results-*.txt
 
     - name: Decode signing keystore
       env:
@@ -147,7 +147,7 @@ jobs:
         echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/bae-release.jks" >> "$GITHUB_ENV"
 
     - name: Assemble signed release APK
-      working-directory: bae-android
+      working-directory: apps/bae-android
       env:
         ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -159,13 +159,13 @@ jobs:
         # app-<flavor>-release.apk is the signed output; an -unsigned suffix means
         # the signing config did not apply, so target the signed name explicitly
         # and confirm the signature rather than shipping an uninstallable APK.
-        APK="bae-android/app/build/outputs/apk/${APK_FLAVOR}/release/app-${APK_FLAVOR}-release.apk"
+        APK="apps/bae-android/app/build/outputs/apk/${APK_FLAVOR}/release/app-${APK_FLAVOR}-release.apk"
         if [[ ! -f "$APK" ]]; then
           echo "no signed release APK at $APK — signing config did not apply" >&2
-          ls -la "bae-android/app/build/outputs/apk/${APK_FLAVOR}/release" || true
+          ls -la "apps/bae-android/app/build/outputs/apk/${APK_FLAVOR}/release" || true
           exit 1
         fi
-        source bae-android/toolchain.sh
+        source apps/bae-android/toolchain.sh
         "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION/apksigner" verify --verbose "$APK"
         cp "$APK" "$EDITION_APK"
         echo "Verified signed APK: $APK -> $EDITION_APK"
@@ -188,7 +188,7 @@ jobs:
           exit 0
         fi
         curl -sL https://sentry.io/get-cli/ | bash
-        sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" bae-android/debug-symbols
+        sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" apps/bae-android/debug-symbols
 
     - name: Upload signed APK artifact
       uses: actions/upload-artifact@v7
@@ -203,5 +203,5 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: bae-android-mapping-${{ inputs.edition }}
-        path: bae-android/app/build/outputs/mapping/${{ env.APK_FLAVOR }}Release/mapping.txt
+        path: apps/bae-android/app/build/outputs/mapping/${{ env.APK_FLAVOR }}Release/mapping.txt
         retention-days: 90

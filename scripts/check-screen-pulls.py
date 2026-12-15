@@ -163,33 +163,33 @@ APPS = (
     AppSources(
         "swift",
         ".swift",
-        ("BaeKit/Sources", "bae-macos/bae/Modules", "bae-ios/bae/bae"),
-        "BaeKit/Sources/BaeKitStore/ScreenSubscription.swift",
+        ("apps/BaeKit/Sources", "apps/bae-macos/bae/Modules", "apps/bae-ios/bae/bae"),
+        "apps/BaeKit/Sources/BaeKitStore/ScreenSubscription.swift",
     ),
     AppSources(
         "kotlin",
         ".kt",
         (
-            "bae-android/app/src/main",
-            "bae-android/fastvalues/src/main",
-            "bae-android/screensubscription/src/main",
+            "apps/bae-android/app/src/main",
+            "apps/bae-android/fastvalues/src/main",
+            "apps/bae-android/screensubscription/src/main",
         ),
-        "bae-android/screensubscription/src/main/java/fm/bae/screensubscription/ScreenSubscription.kt",
+        "apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription/ScreenSubscription.kt",
     ),
     # The Avalonia skeleton shows no screen yet: it pulls nothing.
     AppSources(
         "csharp",
         ".cs",
-        ("bae-avalonia",),
+        ("apps/bae-avalonia",),
         None,
-        ("bae-avalonia/bae-avalonia.Tests", "bae-avalonia/obj", "bae-avalonia/bin"),
+        ("apps/bae-avalonia/bae-avalonia.Tests", "apps/bae-avalonia/obj", "apps/bae-avalonia/bin"),
     ),
 )
 
 # `.next(` calls in app code whose receiver is not a subscription, by file
 # and receiver, with what the receiver is.
 OTHER_NEXT_CALLS: dict[tuple[str, str], str] = {
-    ("BaeKit/Sources/BaeKitServices/MediaControlService.swift", "actions"): (
+    ("apps/BaeKit/Sources/BaeKitServices/MediaControlService.swift", "actions"): (
         "the media keys' next-track command"
     ),
 }
@@ -197,22 +197,22 @@ OTHER_NEXT_CALLS: dict[tuple[str, str], str] = {
 # `for await` loops in Swift app code whose sequence is not a subscription, by
 # file and the sequence's first name, with what the sequence is.
 OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
-    ("BaeKit/Sources/BaeKitServices/CastStart.swift", "asks"): (
+    ("apps/BaeKit/Sources/BaeKitServices/CastStart.swift", "asks"): (
         "the requests for a receiver's code that a cast's prompt sends its start"
     ),
-    ("BaeKit/Sources/BaeKitServices/DeviceStorageStore.swift", "cancelled"): (
+    ("apps/BaeKit/Sources/BaeKitServices/DeviceStorageStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
-    ("BaeKit/Sources/BaeKitServices/MembershipStore.swift", "cancelled"): (
+    ("apps/BaeKit/Sources/BaeKitServices/MembershipStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
-    ("bae-macos/bae/Modules/MacServices/LibraryNameStore.swift", "cancelled"): (
+    ("apps/bae-macos/bae/Modules/MacServices/LibraryNameStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
-    ("bae-ios/bae/Modules/IosLibrary/LiveReadContainer.swift", "asks"): (
+    ("apps/bae-ios/bae/Modules/IosLibrary/LiveReadContainer.swift", "asks"): (
         "Retry's asks to open a read again, which a read container's task reads"
     ),
-    ("BaeKit/Sources/BaeKitServices/StorageReconnection.swift", "NotificationCenter"): (
+    ("apps/BaeKit/Sources/BaeKitServices/StorageReconnection.swift", "NotificationCenter"): (
         "the system's notifications, awaited for one"
     ),
 }

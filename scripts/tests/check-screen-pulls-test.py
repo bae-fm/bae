@@ -25,8 +25,8 @@ SPEC.loader.exec_module(CHECK)
 
 SWIFT_HELPER = CHECK.APPS[0].helper
 KOTLIN_HELPER = CHECK.APPS[1].helper
-SWIFT_VIEW = "bae-macos/bae/Modules/Views/FixtureScreen.swift"
-KOTLIN_VIEW = "bae-android/app/src/main/java/fm/bae/app/ui/FixtureScreen.kt"
+SWIFT_VIEW = "apps/bae-macos/bae/Modules/Views/FixtureScreen.swift"
+KOTLIN_VIEW = "apps/bae-android/app/src/main/java/fm/bae/app/ui/FixtureScreen.kt"
 BRIDGE_HANDLE = f"{CHECK.BRIDGE_ROOT}/handle/fixture_screen.rs"
 
 
@@ -63,16 +63,16 @@ class ScreenPullTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             # bae-ios's own files, without those of the package inside it,
-            # so none of the files the lists name under bae-ios/bae.
+            # so none of the files the lists name under apps/bae-ios/bae.
             self.assertEqual(
                 CHECK.check_apps(
-                    root, CHECK.Package("bae-ios", ("bae-ios/bae",))
+                    root, CHECK.Package("apps/bae-ios", ("apps/bae-ios/bae",))
                 ),
                 [],
             )
             self.assertIn(
                 f"{SWIFT_HELPER}: the helper is missing",
-                CHECK.check_apps(root, CHECK.Package("BaeKit")),
+                CHECK.check_apps(root, CHECK.Package("apps/BaeKit")),
             )
 
     def test_a_callback_interface_for_screen_data_fails(self) -> None:

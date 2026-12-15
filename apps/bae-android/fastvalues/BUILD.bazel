@@ -1,0 +1,23 @@
+# The one place the app reads the bridge's FastValueStream: its own module, so
+# what it keeps `internal` the compiler keeps from the app.
+
+load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/android:unit_test.bzl", "android_unit_tests")
+
+android_unit_tests(
+    name = "unit_tests",
+    srcs = glob(["src/test/java/**/*.kt"]),
+    custom_package = "fm.bae.fastvalues",
+    test_classes = ANDROID_TEST_CLASSES["fastvalues"],
+    module = "//apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues",
+    deps = [
+        "//apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
+        "@maven//:junit_junit",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
+        "@maven//:org_robolectric_robolectric",
+    ],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

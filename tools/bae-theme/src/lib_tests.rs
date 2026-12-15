@@ -527,7 +527,7 @@ fn a_text_role_carries_its_dynamic_type_styles_line_height_into_swift() {
 #[test]
 fn the_mac_apps_accent_color_asset_is_the_standard_accents_selection() {
     const ASSET: &str = include_str!(
-        "../../../bae-macos/bae/bae/Assets.xcassets/AccentColor.colorset/Contents.json"
+        "../../../apps/bae-macos/bae/bae/Assets.xcassets/AccentColor.colorset/Contents.json"
     );
     let theme = from_toml(THEME).unwrap();
     let Argb(selection) = theme.accents[theme.standard.accent].selection;

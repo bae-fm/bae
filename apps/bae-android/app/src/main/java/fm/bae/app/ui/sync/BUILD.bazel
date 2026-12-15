@@ -1,0 +1,30 @@
+load("//bazel/android:kotlin.bzl", "kt_jvm_library")
+
+kt_jvm_library(
+    name = "sync",
+    srcs = [
+        "Activity.kt",
+        "ActivityProblems.kt",
+        "ActivityTransfers.kt",
+        "ActivityWords.kt",
+        "ShareBar.kt",
+    ],
+    deps = [
+        "//apps/bae-android/app:res",
+        "//apps/bae-android/app:work",
+        "//apps/bae-android/app/src/main/java/fm/bae/app",
+        "//apps/bae-android/app/src/main/java/fm/bae/app/data",
+        "//apps/bae-android/app/src/main/java/fm/bae/app/ui",
+        "//apps/bae-android/app/src/main/java/fm/bae/app/ui/appearance",
+        "//apps/bae-android/app/src/main/java/fm/bae/app/ui/components",
+        "//apps/bae-android/bridge",
+        "//apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues",
+        "@android_sdk//:android_jar",
+        "@maven//:androidx_compose_foundation_foundation_android",
+        "@maven//:androidx_compose_foundation_foundation_layout_android",
+        "@maven//:androidx_compose_material3_material3_android",
+        "@maven//:androidx_compose_runtime_runtime_android",
+        "@maven//:androidx_compose_runtime_runtime_saveable_android",
+        "@maven//:androidx_compose_ui_ui_android",
+    ],
+)

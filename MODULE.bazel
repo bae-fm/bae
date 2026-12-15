@@ -408,7 +408,7 @@ crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev
 # coven's Android library, the class that takes the platform's network
 # callbacks (fm.coven:coven-network), as an AAR in the Maven folder of the
 # coven-foundation crate's sources, which the Android app packages
-# (bae-android/BUILD.bazel).
+# (apps/bae-android/BUILD.bazel).
 crate.annotation(
     additive_build_file_content = """filegroup(name = "coven_network_aar", srcs = glob(["android/maven/fm/coven/coven-network/*/*.aar"]), visibility = ["//visibility:public"])""",
     crate = "coven-foundation",
@@ -419,7 +419,7 @@ use_repo(crate, "crates_bridge__coven-foundation-0.1.0")
 
 # bindgen (libsqlite3-sys's session bindings, ffmpeg-sys-next) loads Xcode's
 # libclang and parses against each platform's SDK or sysroot, with the clang
-# arguments bae-bridge/build-ios.sh and bae-android/toolchain.sh pass. Xcode's
+# arguments bae-bridge/build-ios.sh and apps/bae-android/toolchain.sh pass. Xcode's
 # paths are not hermetic: they are those of the Xcode at the default
 # location, the same on every Mac.
 LIBCLANG_PATH = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
@@ -661,7 +661,7 @@ swift_deps = use_extension(
 )
 swift_deps.from_package(
     declare_swift_package = False,
-    resolved = "//bae-macos/bae:Package.resolved",
+    resolved = "//apps/bae-macos/bae:Package.resolved",
     swift = "//bazel/swift-deps:Package.swift",
 )
 use_repo(
@@ -811,7 +811,7 @@ exports_files(["dotnet"], visibility = ["//visibility:public"])""",
     url = "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.301/dotnet-sdk-10.0.301-osx-arm64.tar.gz",
 )
 
-# The Android platform of bae.compileSdk (bae-android/gradle.properties), whose
+# The Android platform of bae.compileSdk (apps/bae-android/gradle.properties), whose
 # android.jar detekt's type-resolved rules read.
 http_archive(
     name = "android_platform",
@@ -852,10 +852,10 @@ single_version_override(
 bazel_dep(name = "rules_jvm_external", version = "7.2")
 
 # Gazelle with Aspect's Kotlin extension, which writes the Android app's
-# Kotlin targets from each file's imports (bae-android/BUILD.bazel).
+# Kotlin targets from each file's imports (apps/bae-android/BUILD.bazel).
 bazel_dep(name = "aspect_gazelle_prebuilt", version = "0.0.30")
 
-# The Android SDK packages of bae-android/gradle.properties (bae.compileSdk,
+# The Android SDK packages of apps/bae-android/gradle.properties (bae.compileSdk,
 # bae.buildToolsVersion), from Google's SDK repository, laid out as an SDK
 # folder with rules_android's SDK targets (bazel/android/sdk.bzl).
 android_sdk = use_repo_rule("//bazel/android:sdk.bzl", "android_sdk")

@@ -1,0 +1,14 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosAddDevice",
+    srcs = ["AddDeviceSheet.swift"],
+    module_name = "IosAddDevice",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-ios/bae/Modules/IosComponents",
+    ],
+)

@@ -119,8 +119,8 @@ android_libvips = rule(
         "_android_env": attr.label(default = "//bazel/deps:android_env.sh", allow_single_file = True),
         "_build_files": attr.label_list(
             default = [
-                "//bae-android:gradle.properties",
-                "//bae-android:toolchain.sh",
+                "//apps/bae-android:gradle.properties",
+                "//apps/bae-android:toolchain.sh",
                 "//scripts:libvips_build",
             ],
             allow_files = True,

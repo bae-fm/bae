@@ -1,0 +1,16 @@
+load("//bazel/macos:swift.bzl", "bae_swift_library")
+
+bae_swift_library(
+    name = "SortPills",
+    srcs = [
+        "MacSortCriteria.swift",
+        "MacSortPill.swift",
+    ],
+    module_name = "SortPills",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae/Modules/MacServices",
+    ],
+)

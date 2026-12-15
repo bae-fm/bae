@@ -1,0 +1,678 @@
+load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
+load("@rules_apple//apple:macos.bzl", "macos_application")
+load("@rules_apple//apple:resources.bzl", "apple_resource_group")
+load("@rules_python//python:defs.bzl", "py_binary")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:mac.bzl", "mac_sh_test")
+load("//bazel/macos:python_step.bzl", "python_step")
+load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
+load("//bazel/macos:swift.bzl", "MACOS_ONLY", "SWIFT_COPTS")
+load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
+load("//bazel/macos:swift_outputs.bzl", "swift_index_stores", "swift_localized_strings")
+load("//bazel/macos:swift_sources.bzl", "swift_sources")
+load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test")
+load("//scripts:checks.bzl", "files_under")
+
+# Gazelle writes the BUILD file of each folder of Swift files below this one
+# (`builds bazel run //:swift_gazelle`): one module for each folder, named for
+# it, with the modules its files import. The folders of the app build with
+# bae's compiler flags, and the folders of tests and shots as test-only code
+# (bazel/macos/swift.bzl).
+#
+# gazelle:map_kind swift_library bae_swift_library //bazel/macos:swift.bzl
+# gazelle:map_kind swift_test bae_swift_test_library //bazel/macos:swift.bzl
+# gazelle:resolve swift bae //apps/bae-macos/bae/Modules/bae
+# gazelle:resolve swift BoardScan //apps/BaeKit:BoardScan
+# gazelle:resolve swift WorkBudgetTable //apps/BaeKit:WorkBudgetTable
+# gazelle:resolve swift OrderedCollections @swiftpkg_swift_collections//:OrderedCollections
+# gazelle:resolve swift ShotsHarness //apps/bae-macos/bae:ShotsHarness
+# gazelle:resolve swift Sparkle @swiftpkg_sparkle//:Sparkle
+
+exports_files([
+    "Package.resolved",
+    # bae-theme's tests include the accent color to check it against the theme.
+    "bae/Assets.xcassets/AccentColor.colorset/Contents.json",
+])
+
+apple_resource_group(
+    name = "app_resources",
+    resources = [
+        "bae/InfoPlist.xcstrings",
+        "bae/Localizable.xcstrings",
+    ] + glob(["bae/Assets.xcassets/**"]),
+)
+
+# The Debug app of the unsigned tree: bundle id fm.bae.desktop.xcode, an agent
+# app, signed ad hoc, with no entitlements. Its Frameworks folder carries the
+# dylibs the bridge links.
+macos_application(
+    name = "bae",
+    additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
+    app_icons = glob(["bae/AppIcon.icon/**"]),
+    bundle_id = "fm.bae.desktop.xcode",
+    bundle_name = "bae",
+    infoplists = ["//bazel/macos:Info.plist"],
+    minimum_os_version = "15.0",
+    resources = [":app_resources"],
+    deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
+)
+
+# The person's app, as apps/bae-macos/run.sh builds it: bundle id fm.bae.desktop, a
+# Dock app with the full Info.plist, signed with the person's developer team
+# and the full edition's entitlements (iCloud's container and the keychain).
+# Only the person's Mac has the team's signing identity, so the app asks for
+# the NativeLink worker that offers `signing`, and `bazel build //...` leaves
+# it out. The team is the one of Xcode's provisioning profile for the bundle
+# id, which Xcode's automatic signing writes, so no file names it.
+# The finder reads the profiles installed on the Mac it runs on, so it and its
+# tool build for a Mac, whichever platform comes first.
+local_provisioning_profile(
+    name = "signing_profile",
+    exec_compatible_with = ["@platforms//os:macos"],
+    profile_extension = ".provisionprofile",
+    profile_name = "Mac Team Provisioning Profile: fm.bae.desktop",
+    tags = ["manual"],
+)
+
+macos_application(
+    name = "bae_signed",
+    additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
+    app_icons = glob(["bae/AppIcon.icon/**"]),
+    bundle_id = "fm.bae.desktop",
+    bundle_name = "bae",
+    entitlements = "bae/bae.entitlements",
+    # Only a Mac's worker offers `signing`, so each of the app's own steps runs
+    # on a Mac, whichever platform comes first: those of the default group, and
+    # the bundling, which rules_apple runs with the tools of any platform.
+    exec_compatible_with = ["@platforms//os:macos"],
+    exec_group_compatible_with = {"_xplat_tool_group": ["@platforms//os:macos"]},
+    exec_properties = {"signing": "1"},
+    infoplists = ["//bazel/macos:signed_info_plist"],
+    minimum_os_version = "15.0",
+    provisioning_profile = ":signing_profile",
+    resources = [":app_resources"],
+    tags = ["manual"],
+    visibility = ["//apps/bae-macos:__pkg__"],
+    deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
+)
+
+# What the test bundles read from their bundle: the board artwork, the app's
+# Swift files and the app's string catalog as JSON.
+apple_resource_group(
+    name = "artwork",
+    structured_resources = ["//:artwork"],
+    strip_structured_resources_prefixes = ["design/system/assets"],
+)
+
+swift_sources(
+    name = "app_swift_files",
+    folder = "apps/bae-macos/bae/Modules",
+    deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
+)
+
+# What the dev app's compiles write for the checks that read them: the index
+# store of every module, and the strings each compile found. They read the app
+# target, so that they take the modules in the configuration the app builds
+# them in, which the app's rule sets.
+swift_index_stores(
+    name = "index_stores",
+    deps = [":bae"],
+)
+
+# The index store of the test modules that the Xcode scheme `bae` built, which
+# count as readers of the app's code (project.yml).
+swift_index_stores(
+    name = "test_index_stores",
+    testonly = True,
+    deps = [
+        ":baeTests",
+        ":baeUITests",
+    ],
+)
+
+swift_localized_strings(
+    name = "localized_strings",
+    deps = [":bae"],
+)
+
+apple_resource_group(
+    name = "app_sources",
+    resources = [":app_swift_files"],
+)
+
+apple_verbatim_resources(
+    name = "string_catalog",
+    srcs = ["bae/Localizable.xcstrings"],
+)
+
+TEST_RESOURCES = [
+    ":artwork",
+    ":string_catalog",
+    ":app_sources",
+]
+
+# The shots harness, which builds carries (@shots_harness): the tests' waits,
+# their reader of the accessibility tree, the virtual display and the shots'
+# renderer.
+parallel_swift_library(
+    name = "ShotsHarness",
+    testonly = True,
+    srcs = ["@shots_harness//:mac"],
+    copts = SWIFT_COPTS,
+    module_name = "ShotsHarness",
+    source_count = SEVERAL_FILES,
+    target_compatible_with = MACOS_ONLY,
+    visibility = ["//visibility:public"],
+)
+
+# The test modules of baeTests: each folder of baeTests/, and the folder
+# itself, which holds the tests of the app's own module.
+UNIT_TESTS = ["//apps/bae-macos/bae/TestModules/baeTests"] + [
+    "//apps/bae-macos/bae/TestModules/baeTests/" + folder
+    for folder in [
+        "AlbumGridTests",
+        "AlbumPageTests",
+        "BaeKitTests",
+        "ImportWindowTests",
+        "LibraryKitTests",
+        "MacComponentsTests",
+        "MacServicesTests",
+        "PlaybackPanesTests",
+        "ReleaseEditingTests",
+        "SettingsWindowTests",
+        "StorageManagerTests",
+    ]
+]
+
+# The unit tests, which open no window.
+bae_mac_test(
+    name = "baeTests",
+    data = TEST_RESOURCES,
+    # A whole run is CI's: a change's check runs the types it touches.
+    ci = True,
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = UNIT_TESTS,
+)
+
+# The host of the tests that open or use a window: a bae started as a UI
+# test's launch starts it, with real services, the library that the bundle's
+# pre-action writes under /tmp/bae-app-tests, and no window of its own
+# (project.yml's baeApp schemes).
+APP_TESTS_ENV = {
+    "BAE_UI_TESTING": "1",
+    "BAE_UI_TESTING_CREATE_LIBRARY": "1",
+    "BAE_UI_TESTING_LIBRARY_FIXTURE": "/tmp/bae-app-tests/library.json",
+    "BAE_UI_TESTING_LOG": "/tmp/bae-app-tests/app.log",
+    "BAE_UI_TESTING_NO_MAIN_WINDOW": "1",
+    "HOME": "/tmp/bae-app-tests/home",
+}
+
+# The album list's sort as the app starts with it: newest added first. The
+# value is the default's plist data, which the app reads in place of the
+# person's.
+NEWEST_FIRST = [
+    "-librarySortCriteria",
+    "<5b7b226669656c64223a7b22646174654164646564223a7b7d7d2c22646972656374696f6e223a7b2264657363656e64696e67223a7b7d7d7d5d>",
+]
+
+# The test modules of baeAppTests: each folder of baeAppTests/, and the
+# folder itself, which holds the tests of the app's own module.
+APP_TESTS_FOLDERS = [
+    "AlbumGridAppTests",
+    "AlbumPageAppTests",
+    "BaeKitAppTests",
+    "EventsAppTests",
+    "GridAppTests",
+    "ImportWindowAppTests",
+    "LibraryBrowseAppTests",
+    "LibraryKitAppTests",
+    "MacComponentsAppTests",
+    "MacServicesAppTests",
+    "PlaybackPanesAppTests",
+    "ReleaseEditingAppTests",
+    "SettingsWindowAppTests",
+    "WelcomeScreenAppTests",
+]
+
+# The module that registers the started bae with the tests' support
+# (`RunningApp`): the only one of a bundle's modules that every app edit
+# recompiles, since it imports the app's own module.
+APP_HOST = "//apps/bae-macos/bae/TestModules/baeAppHost"
+
+APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
+    "//apps/bae-macos/bae/TestModules/baeAppTests/" + folder
+    for folder in APP_TESTS_FOLDERS
+]
+
+# Before each bundle's run, the library its bae opens.
+[python_step(
+    name = bundle + "_library",
+    arguments = [
+        "/tmp/bae-app-tests",
+        bundle,
+    ],
+    script = "//apps/bae-macos:app-tests-library.py",
+) for bundle in [
+    "baeAppTests",
+    "baeAppPlayingTests",
+    "baeAppClosingTests",
+    "baeAppShortLibraryTests",
+    "baeAppLibraryChangeTests",
+    "baeAppAlbumLeavesTests",
+    "baeAppStorageTests",
+]]
+
+# The classes of baeAppTests that take seconds, in three groups of about 43 s
+# of tests each. The fourth group is every other class, about 43 s as well.
+APP_TESTS_GROUPS = [
+    [
+        "LibraryDetailMotionTests",
+        "LibraryPanelMotionTests",
+        "LibraryClosePathsTests",
+        "InlineFieldHeightTests",
+    ],
+    [
+        "LibraryClickSequenceTests",
+        "AlbumGridResizeTests",
+        "LibrarySectionSwitchTests",
+        "ModalFocusTests",
+    ],
+    [
+        "LibrarySidePaneTests",
+        "LibraryDetailSwitchTests",
+        "StorageManagerLayoutTests",
+        "LibraryHeadingTests",
+    ],
+]
+
+# The tests that open or use a window, each in a window of its own on a
+# virtual display. The display worker of a Mac runs one test target at a time,
+# so the groups' targets (baeAppTests_1 to _4) spread the run over the Macs.
+bae_mac_test(
+    name = "baeAppTests",
+    groups = APP_TESTS_GROUPS,
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppTests_library",
+    principal_class = "AppOpensItsLibrary",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = APP_TESTS + [APP_HOST],
+)
+
+# Each test module of baeAppTests in a bundle of its own, so that a run of one
+# class builds that class's module alone: `//apps/bae-macos/bae:<folder>` for the
+# module of a folder of baeAppTests/, and `baeAppTestsRoot` for the module of
+# the folder itself. They run only when a run names them, with the host,
+# library and arguments of baeAppTests.
+[bae_mac_test(
+    name = module,
+    by_name = True,
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppTests_library",
+    principal_class = "AppOpensItsLibrary",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [label, APP_HOST],
+) for module, label in [("baeAppTestsRoot", APP_TESTS[0])] + [
+    (folder, "//apps/bae-macos/bae/TestModules/baeAppTests/" + folder)
+    for folder in APP_TESTS_FOLDERS
+]]
+
+# The tests whose bae opens on the album its library is playing, which the
+# grid tests' library must not.
+bae_mac_test(
+    name = "baeAppPlayingTests",
+    # The "Restore on launch" preference, which a library that is playing an
+    # album needs to open on it.
+    command_line_args = [
+        "-persistPlayback",
+        "YES",
+    ],
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppPlayingTests_library",
+    principal_class = "AppHostRegistered",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppPlayingTests",
+        APP_HOST,
+    ],
+)
+
+# The test that closes the library, which no other test can share.
+bae_mac_test(
+    name = "baeAppClosingTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppClosingTests_library",
+    principal_class = "AppHostRegistered",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppClosingTests",
+        APP_HOST,
+    ],
+)
+
+# The tests of an album list shorter than two screens, whose library holds six
+# albums.
+bae_mac_test(
+    name = "baeAppShortLibraryTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppShortLibraryTests_library",
+    principal_class = "AppHostRegistered",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppShortLibraryTests",
+        APP_HOST,
+    ],
+)
+
+# The tests that need a library no other test can share: they change it, or
+# read an album that several artists share or the album of twelve discs.
+bae_mac_test(
+    name = "baeAppLibraryChangeTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppLibraryChangeTests_library",
+    principal_class = "AppHostRegistered",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppLibraryChangeTests",
+        APP_HOST,
+    ],
+)
+
+# The test that deletes albums no view asked it to delete, whose library no
+# other test reads.
+bae_mac_test(
+    name = "baeAppAlbumLeavesTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppAlbumLeavesTests_library",
+    principal_class = "AppHostRegistered",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppAlbumLeavesTests",
+        APP_HOST,
+    ],
+)
+
+# The tests of a library with storage, which the app keeps in memory.
+bae_mac_test(
+    name = "baeAppStorageTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppStorageTests_library",
+    principal_class = "AppOpensItsLibrary",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppStorageTests",
+        APP_HOST,
+    ],
+)
+
+# The UI tests, which launch the app and drive its windows.
+bae_mac_ui_test(
+    name = "baeUITests",
+    ci = True,
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = ["//apps/bae-macos/bae/TestModules/baeUITests"],
+)
+
+# The shot scenes, which the shots harness draws in windows of the shot
+# display and writes as shots into the test's outputs, in the app like baeTests
+# so they reach its views. `builds shots take` runs it, passing the
+# BUILDS_SHOTS_* variables with --test_env.
+bae_mac_test(
+    name = "baeShots",
+    # The multicolour accent (-2), in which the controls AppKit colours take
+    # bae's own AccentColor, whatever accent the drawing Mac is set to. AppKit
+    # reads the accent only as the process starts. The value is a property list
+    # integer because a bare -2 reads as another option.
+    command_line_args = [
+        "-AppleAccentColor",
+        "<integer>-2</integer>",
+    ],
+    data = [":artwork"],
+    opens_windows = True,
+    shots = "baeShots.CaptureSceneTests",
+    test_host = ":bae",
+    # The capture takes every scene in one test.
+    timeout = "long",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeShots",
+        "//apps/bae-macos/bae/TestModules/baeShots/Components:ComponentShots",
+    ],
+)
+
+# ---- The checks of the Mac app's build, which `bazel test --config=check` runs.
+# Each reads the compile of the dev app and runs on a Mac, since a check's tool
+# is a Mac program or reads the Swift compiler's index store. ----
+
+# The Swift of the app's own modules and of the BaeKit modules it links, which
+# the checks read beside the compile's outputs.
+APP_SWIFT_FOLDERS = [
+    "apps/bae-macos/bae/Modules",
+    "apps/BaeKit/Sources/BaeKit",
+    "apps/BaeKit/Sources/BaeKitConcurrency",
+    "apps/BaeKit/Sources/BaeKitStore",
+    "apps/BaeKit/Sources/BaeKitServices",
+    "apps/BaeKit/Sources/BaeKitViews",
+]
+
+APP_SWIFT = [
+    file
+    for folder in APP_SWIFT_FOLDERS
+    for file in files_under(folder, "swift")
+]
+
+# The program of a check, which a test runs from the top of its runfiles.
+py_binary(
+    name = "screen_fields_checker",
+    srcs = ["//scripts:check-screen-fields.py"],
+    main = "//scripts:check-screen-fields.py",
+    deps = ["//scripts:checker_modules"],
+)
+
+# The screen fields that the app's modules read, against the bridge's fields
+# (scripts/check-screen-fields.py).
+mac_sh_test(
+    name = "screen_fields",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :screen_fields_checker)",
+        "mac",
+        "--fields",
+        "$(rootpath //bazel/bridge:screen_fields)",
+        "--index-stores",
+        "$(rootpaths :index_stores)",
+        "--bindings-module",
+        "BaeBridge",
+        "--sources",
+    ] + APP_SWIFT_FOLDERS,
+    data = APP_SWIFT + [
+        ":index_stores",
+        ":screen_fields_checker",
+        "//:screen-fields.toml",
+        "//bazel/bridge:screen_fields",
+    ],
+    tags = ["check"],
+)
+
+py_binary(
+    name = "localizable_strings_checker",
+    srcs = ["//scripts:check_localizable_strings.py"],
+    main = "//scripts:check_localizable_strings.py",
+)
+
+# The strings that the compile of the full edition's modules found, against the
+# catalog and the locales bae ships (scripts/check_localizable_strings.py).
+mac_sh_test(
+    name = "localizable_strings",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :localizable_strings_checker)",
+        "--stringsdata",
+        "$(rootpaths :localized_strings)",
+        "--loc-gen",
+        "$(rootpath //bae-loc:loc-gen)",
+    ],
+    data = [
+        "bae/Localizable.xcstrings",
+        ":localizable_strings_checker",
+        ":localized_strings",
+        "//bae-loc:loc-gen",
+    ],
+    tags = ["check"],
+)
+
+py_binary(
+    name = "bundled_libraries_checker",
+    srcs = ["//scripts:check-bundled-libraries.py"],
+    main = "//scripts:check-bundled-libraries.py",
+)
+
+# The dev app loads only libraries that it bundles or the system provides
+# (scripts/check-bundled-libraries.py).
+mac_sh_test(
+    name = "bundled_libraries",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :bundled_libraries_checker)",
+        # The Swift runtime libraries' folder in the toolchain, which the link
+        # adds as a runpath and the app loads nothing through.
+        "--allow-rpath",
+        "*/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-*/macosx",
+        # The archive that the app's rule writes beside the app's launcher.
+        "apps/bae-macos/bae/bae.zip",
+    ],
+    data = [
+        ":bae",
+        ":bundled_libraries_checker",
+    ],
+    tags = ["check"],
+)
+
+# The tests that count as readers of the app's code, as the Xcode scheme `bae`
+# built them (project.yml).
+PERIPHERY_TEST_FOLDERS = [
+    "apps/bae-macos/bae/TestModules/Fixtures",
+    "apps/bae-macos/bae/TestModules/baeTestSupport",
+    "apps/bae-macos/bae/TestModules/baeTests",
+    "apps/bae-macos/bae/TestModules/baeUITests",
+]
+
+py_binary(
+    name = "periphery_runner",
+    srcs = ["//scripts:run-periphery.py"],
+    main = "//scripts:run-periphery.py",
+)
+
+# Periphery's two scans of the app (scripts/run-periphery.py), over the index
+# store of the app's modules and of the tests that read them. The first
+# reports the dead code of the app's own modules. The second reports a
+# property of BaeKit's store wrappers that nothing reads, which the screen
+# fields check would count as a read of a field.
+[
+    mac_sh_test(
+        name = name,
+        srcs = ["//scripts:run-check.sh"],
+        args = [
+            "$(rootpath :periphery_runner)",
+            "$(rootpath @periphery//:periphery)",
+            "--config",
+            "$(rootpath %s)" % config,
+            "--index-stores",
+            "$(rootpaths :index_stores)",
+            "$(rootpaths :test_index_stores)",
+        ] + [
+            "--target=" + target
+            for target in targets
+        ],
+        data = [
+            config,
+            ":index_stores",
+            ":periphery_runner",
+            ":test_index_stores",
+            "@periphery//:periphery",
+        ] + sources,
+        tags = ["check"],
+    )
+    for name, config, targets, sources in [
+        (
+            "periphery",
+            ".periphery.yml",
+            [
+                "bae=apps/bae-macos/bae/Modules",
+                "baeTests=" + ",".join(PERIPHERY_TEST_FOLDERS),
+            ],
+            APP_SWIFT + [
+                file
+                for folder in PERIPHERY_TEST_FOLDERS
+                for file in files_under(folder, "swift")
+            ],
+        ),
+        (
+            "periphery_wrappers",
+            ".periphery-wrappers.yml",
+            [
+                "bae=apps/bae-macos/bae/Modules",
+                "BaeKit=" + ",".join(APP_SWIFT_FOLDERS[1:]),
+                "baeTests=" + ",".join(PERIPHERY_TEST_FOLDERS),
+            ],
+            APP_SWIFT + [
+                file
+                for folder in PERIPHERY_TEST_FOLDERS
+                for file in files_under(folder, "swift")
+            ],
+        ),
+    ]
+]
+
+# A SwiftUI view that reads an environment value that no ancestor view sets,
+# which crashes when the view appears (scripts/run-environment-audit.sh).
+mac_sh_test(
+    name = "environment_audit",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath //scripts:run-environment-audit.sh)",
+        "$(rootpath @swiftui_environment_audit//:swiftui-environment-audit)",
+        "apps/bae-macos/bae/Modules",
+        "$(rootpaths :index_stores)",
+    ],
+    data = APP_SWIFT + [
+        ":index_stores",
+        "//scripts:run-environment-audit.sh",
+        "@swiftui_environment_audit//:swiftui-environment-audit",
+    ],
+    tags = ["check"],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

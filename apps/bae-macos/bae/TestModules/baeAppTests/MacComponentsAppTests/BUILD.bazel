@@ -1,0 +1,31 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "MacComponentsAppTests",
+    srcs = [
+        "AlertOverSheetTests.swift",
+        "ArtworkHitTestingTests.swift",
+        "ImageTileLoadingTests.swift",
+        "LayerFaultTests.swift",
+        "MacTextFieldErrorTests.swift",
+        "MacThumbnailStripTests.swift",
+        "OpensWithoutFieldFocusTests.swift",
+        "SheetStackResizeTests.swift",
+        "StepProgressLineTests.swift",
+        "SystemAlertTests.swift",
+        "WindowNoticeWatchTests.swift",
+    ],
+    module_name = "MacComponentsAppTests",
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/Modules/MacComponents",
+        "//apps/bae-macos/bae/Modules/MacComponents/FormFields",
+        "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

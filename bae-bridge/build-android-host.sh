@@ -7,7 +7,7 @@ usage() {
     echo "  Builds bae-bridge for this machine as the phones' build (the bae_phone"
     echo "  cfg, bae-desktop-cfg), with the Android build's features"
     echo "  (BAE_BRIDGE_FEATURES, as build-android.sh reads it), into the folder"
-    echo "  bae.hostBridgeTargetDir names (bae-android/gradle.properties). The"
+    echo "  bae.hostBridgeTargetDir names (apps/bae-android/gradle.properties). The"
     echo "  Android app's unit tests load it to drive the app over the real core."
     echo ""
     echo "  Then generates its Kotlin bindings and fails when they differ from the"
@@ -26,7 +26,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-source bae-android/toolchain.sh
+source apps/bae-android/toolchain.sh
 BAE_BRIDGE_FEATURES=$(android_bridge_features)
 BINDINGS_DIR=$(android_bindings_dir "$BAE_BRIDGE_FEATURES")
 if [[ ! -d "$BINDINGS_DIR" ]]; then

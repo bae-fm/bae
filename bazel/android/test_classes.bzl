@@ -42,7 +42,7 @@ def _declared_test_classes(text):
     return found
 
 def _android_test_classes_impl(rctx):
-    android = rctx.path(Label("//bae-android:BUILD.bazel")).dirname
+    android = rctx.path(Label("//apps/bae-android:BUILD.bazel")).dirname
     classes = {}
     modules = {}
     for module in _MODULES:

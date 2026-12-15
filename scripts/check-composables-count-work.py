@@ -2,7 +2,7 @@
 """Refuse Android app code that does not count its Compose and View work.
 
 In debug builds a test counts the work of every composable and View class of
-the Android app (bae-android/app/src/main). Compose's composition tracer
+the Android app (apps/bae-android/app/src/main). Compose's composition tracer
 counts each composable's runs with no code in the composable, and this check
 refuses what the tracer cannot count:
 
@@ -44,7 +44,7 @@ from source_tokens import (
     tokenize,
 )
 
-SOURCES = "bae-android/app/src/main/java/fm/bae/app/"
+SOURCES = "apps/bae-android/app/src/main/java/fm/bae/app/"
 
 NO_NODE = "it runs effects and emits no node"
 CONTENT = "it emits the content its caller passes it, with no node of its own"

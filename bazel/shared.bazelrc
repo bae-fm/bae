@@ -5,7 +5,7 @@
 # their keys are the same in every folder and on every machine.
 build --incompatible_strict_action_env
 build --macos_cpus=arm64
-# The app's deployment target (bae-macos/bae/project.yml); cc-built
+# The app's deployment target (apps/bae-macos/bae/project.yml); cc-built
 # dependencies (aws-lc-sys, libsqlite3-sys, ring) compile for it.
 build --macos_minimum_os=15.0
 build --host_macos_minimum_os=15.0
@@ -109,7 +109,7 @@ build:check --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
 build:check --output_groups=+rustfmt_checks
 test:check --test_tag_filters=check
 
-# Java 17, the Android app's bae.javaVersion (bae-android/gradle.properties),
+# Java 17, the Android app's bae.javaVersion (apps/bae-android/gradle.properties),
 # for the app's Java and Kotlin and for the tools of rules_android and
 # rules_kotlin, which need it.
 common --java_language_version=17
@@ -117,7 +117,7 @@ common --java_runtime_version=remotejdk_17
 common --tool_java_language_version=17
 common --tool_java_runtime_version=remotejdk_17
 
-# The APK is for arm64 phones (bae-android/app/BUILD.bazel), under every config.
+# The APK is for arm64 phones (apps/bae-android/app/BUILD.bazel), under every config.
 # Without this option, rules_android builds the APK's native code for the build's
 # target platform, which `box` makes the x86-64 box. Bazel hands the option to
 # rules_android's own flag, which reads a label from its own repository, so the

@@ -55,9 +55,9 @@ jobs:
       run: |
         brew install xcodegen
         ./bae-bridge/build-macos.sh
-        builds shots harness mac --into bae-macos/bae/shots-harness
+        builds shots harness mac --into apps/bae-macos/bae/shots-harness
         source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd bae-macos/bae && xcodegen
+        cd apps/bae-macos/bae && xcodegen
         xcodebuild -project bae.xcodeproj -scheme bae -configuration Debug \
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
           SWIFT_EMIT_LOC_STRINGS=YES BAE_SKIP_RUST_BRIDGE=YES \
@@ -90,7 +90,7 @@ jobs:
 
     - name: Check local run isolation
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      run: bae-macos/tests/run-isolation.sh
+      run: apps/bae-macos/tests/run-isolation.sh
 
     - name: Run macOS tests (baeTests and baeUITests)
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
@@ -98,7 +98,7 @@ jobs:
       timeout-minutes: 30
       run: |
         source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd bae-macos/bae && xcodebuild -project bae.xcodeproj -scheme bae \
+        cd apps/bae-macos/bae && xcodebuild -project bae.xcodeproj -scheme bae \
           -configuration Debug CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
           BAE_SKIP_RUST_BRIDGE=YES "${XCODE_MACOS_UNSIGNED_ARGS[@]}" \
           -resultBundlePath "$RUNNER_TEMP/baeTests.xcresult" test
@@ -115,7 +115,7 @@ jobs:
         status=0
         for bundle in baeAppTests baeAppPlayingTests baeAppClosingTests \
           baeAppShortLibraryTests baeAppLibraryChangeTests; do
-          BAE_TEST_RESULTS="$RUNNER_TEMP/baeAppTests" bae-macos/test.sh --bundle "$bundle" || status=1
+          BAE_TEST_RESULTS="$RUNNER_TEMP/baeAppTests" apps/bae-macos/test.sh --bundle "$bundle" || status=1
         done
         exit "$status"
 
@@ -143,7 +143,7 @@ jobs:
     - name: Check Swift formatting
       if: ${{ !cancelled() }}
       run: |
-        find bae-macos/bae/Modules BaeKit/Sources -path BaeKit/Sources/BaeBridge -prune -o -name "*.swift" \
+        find apps/bae-macos/bae/Modules apps/BaeKit/Sources -path apps/BaeKit/Sources/BaeBridge -prune -o -name "*.swift" \
           -not -name 'bae_bridge_*.swift' -print0 \
           | xargs -0 xcrun swift-format lint -s
 
@@ -152,14 +152,14 @@ jobs:
       run: |
         brew install swiftlint
         swiftlint lint --strict --config .swiftlint.yml \
-          bae-macos/bae/Modules \
-          BaeKit/Sources/BaeKit BaeKit/Sources/BaeKitConcurrency BaeKit/Sources/BaeKitStore BaeKit/Sources/BaeKitServices BaeKit/Sources/BaeKitViews
+          apps/bae-macos/bae/Modules \
+          apps/BaeKit/Sources/BaeKit apps/BaeKit/Sources/BaeKitConcurrency apps/BaeKit/Sources/BaeKitStore apps/BaeKit/Sources/BaeKitServices apps/BaeKit/Sources/BaeKitViews
 
     - name: Dead code check (periphery)
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       run: |
         source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd bae-macos/bae
+        cd apps/bae-macos/bae
         periphery scan --strict --skip-build \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
 
@@ -167,7 +167,7 @@ jobs:
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       run: |
         source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd bae-macos/bae
+        cd apps/bae-macos/bae
         periphery scan --strict --skip-build --config .periphery-wrappers.yml \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
 
@@ -190,7 +190,7 @@ jobs:
         source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
         /tmp/swiftui-environment-audit \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX" \
-          bae-macos/bae/Modules
+          apps/bae-macos/bae/Modules
 
   shots:
     # The shots harness draws every scene in the app, and `builds shots run`
@@ -219,7 +219,7 @@ jobs:
         TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app mac --windows)"
         export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES
         export TEST_RUNNER_BUILDS_SHOTS_WINDOWS=1
-        bae-macos/test.sh --bundle baeShots
+        apps/bae-macos/test.sh --bundle baeShots
         ls "$RUNNER_TEMP/shots-taken"
 
     - name: Compare the shots with their boards
@@ -268,7 +268,7 @@ jobs:
         brew install xcodegen
         ./bae-bridge/build-macos.sh
         source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd bae-macos/bae && xcodegen
+        cd apps/bae-macos/bae && xcodegen
         xcodebuild -project bae.xcodeproj -scheme bae -configuration Debug \
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
           SWIFT_EMIT_LOC_STRINGS=YES BAE_SKIP_RUST_BRIDGE=YES \

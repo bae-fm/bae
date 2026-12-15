@@ -2,8 +2,8 @@
 """Refuse a SwiftUI animation of the Mac app, the iOS app or BaeKit that no
 debug count sees.
 
-Every SwiftUI animation in the Mac app's sources (bae-macos/bae/Modules), the
-iOS app's (bae-ios/bae/bae) and BaeKit's (BaeKit/Sources) starts through
+Every SwiftUI animation in the Mac app's sources (apps/bae-macos/bae/Modules), the
+iOS app's (apps/bae-ios/bae/bae) and BaeKit's (apps/BaeKit/Sources) starts through
 `withCountedAnimation` or `.countedAnimation(_:value:)`, which in debug builds
 count it until SwiftUI removes it (an animation that repeats until its view
 goes starts through `withRepeatingAnimation`, which no count sees), so a test that waits for the app to settle knows when the views
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from source_tokens import Token, bracket_pairs, listed_files, tokenize
 
-SOURCES = ("bae-macos/bae/Modules/", "bae-ios/bae/Modules/", "BaeKit/Sources/")
+SOURCES = ("apps/bae-macos/bae/Modules/", "apps/bae-ios/bae/Modules/", "apps/BaeKit/Sources/")
 
 
 def is_call(tokens: list[Token], index: int) -> bool:

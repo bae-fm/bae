@@ -8351,7 +8351,7 @@ UIKit's animations off, so each of them ends at once.
 The Mac app, its tests and its shots are one Swift module for each folder of
 Swift files. A module takes its folder's name.
 
-The app's folders in `bae-macos/bae/Modules` import each other in no loop;
+The app's folders in `apps/bae-macos/bae/Modules` import each other in no loop;
 each imports only folders above it in this list, and a folder's subfolders
 are modules of their own:
 
@@ -8375,7 +8375,7 @@ are modules of their own:
 Another folder uses a declaration only when the declaration is `public`.
 
 BaeKit, the Swift that the Mac and iPhone apps share, is split the same way:
-one module for each folder of `BaeKit/Sources` but `BaeBridge`, the bridge's
+one module for each folder of `apps/BaeKit/Sources` but `BaeBridge`, the bridge's
 generated bindings. Each
 folder imports only folders above it in this list:
 
@@ -8388,7 +8388,7 @@ folder imports only folders above it in this list:
 | BaeKitViews | the design system's components and the views that both apps draw |
 
 The tests and the shots are split the same way, into the folders in
-`bae-macos/bae/TestModules`, all of which are test-only code. A folder of
+`apps/bae-macos/bae/TestModules`, all of which are test-only code. A folder of
 `baeTests` and `baeAppTests` contains the tests of one folder of the app or of
 BaeKit, such as `baeTests/AlbumGridTests`, or, in `baeAppTests`, the tests
 that use the whole library window: `GridAppTests`, of its motion, and
@@ -8411,7 +8411,7 @@ controls macOS colours draw bae's own accent colour, whatever accent the Mac
 that draws the shots is set to.
 
 The iPhone app is split the same way, into the folders in
-`bae-ios/bae/Modules`. Each folder imports only folders above it in this list:
+`apps/bae-ios/bae/Modules`. Each folder imports only folders above it in this list:
 
 | Folder | Contains |
 |---|---|
@@ -8427,7 +8427,7 @@ The iPhone app is split the same way, into the folders in
 | bae | the app: its entry and its delegate |
 
 The iPhone app's tests and shots are split into the folders in
-`bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
+`apps/bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
 `baeKitTests` and `baeUITests`, one for each test bundle, and the shots. The
 shots host's folder, `baeShotsHost`, contains the host's entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens

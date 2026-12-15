@@ -116,14 +116,14 @@ jobs:
         ./bae-bridge/build-ios.sh --release
 
     - name: Generate Xcode project
-      working-directory: ./bae-ios/bae
+      working-directory: ./apps/bae-ios/bae
       run: xcodegen
 
     - name: Set version + display name in Info.plist
       run: |
         SHORT_SHA=$(git rev-parse --short HEAD)
         BUILD_NUMBER="${{ github.run_number }}"
-        PLIST=bae-ios/bae/bae/Info.plist
+        PLIST=apps/bae-ios/bae/bae/Info.plist
         /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $BAE_VERSION" "$PLIST"
         /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST"
         # CFBundleDisplayName may not exist in the iOS Info.plist; Add if missing.
@@ -139,7 +139,7 @@ jobs:
         # sibling identity (fm.bae.bae.baeium / baeium.app) without renaming
         # BaeKit's resource bundle. The signing identity is supplied by whoever
         # sideloads (AltStore/Sideloadly/Xcode re-sign with a free Apple ID).
-        xcodebuild -project bae-ios/bae/bae.xcodeproj \
+        xcodebuild -project apps/bae-ios/bae/bae.xcodeproj \
           -scheme bae \
           -configuration Release \
           -sdk iphoneos \

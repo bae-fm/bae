@@ -1,6 +1,6 @@
 # bae's Android build with Bazel's Android and Kotlin rules: the Kotlin
 # toolchain, the Compose compiler plugin, and the generated inputs of the app
-# (bae-android/BUILD.bazel).
+# (apps/bae-android/BUILD.bazel).
 
 load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("@rules_android//toolchains/android:toolchain.bzl", "android_toolchain")
@@ -13,7 +13,7 @@ load(":robolectric.bzl", "robolectric_runtimes")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 # The app's Maven lock, which Gazelle resolves imports against
-# (bae-android/BUILD.bazel).
+# (apps/bae-android/BUILD.bazel).
 exports_files(["maven_install.json"])
 
 # The platform that runs Android's build: `linux` on the Linux workers
@@ -246,7 +246,7 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
-# Kotlin for bae.javaVersion's JVM (bae-android/gradle.properties). A library's
+# Kotlin for bae.javaVersion's JVM (apps/bae-android/gradle.properties). A library's
 # dependents compile against its ABI jar, which an edit to a function's body
 # leaves unchanged, so only the edited library compiles again. The standard
 # library is the one the app's Maven dependencies resolve, so the APK carries
@@ -274,7 +274,7 @@ kt_compiler_plugin(
     id = "androidx.compose.compiler.plugins.kotlin",
     options = {"stabilityConfigurationPath": ["$(execpath :compose_stability)"]},
     target_embedded_compiler = True,
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
     deps = ["@bae_android_build_maven//:org_jetbrains_kotlin_kotlin_compose_compiler_plugin"],
 )
 
@@ -294,7 +294,7 @@ filegroup(
             "@bae_libvips//:dylibs",
         ],
     }),
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # The key that signs the APK. By default it is the debug key of the Mac that
@@ -306,7 +306,7 @@ label_flag(
     build_setting_default = "@android_debug_keystore//:debug.keystore",
     # Universal, since android_binary reads its key in the exec configuration.
     scope = "universal",
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # The arm64 phones' jniLibs, which the APK packages.
@@ -318,7 +318,7 @@ android_jni_libs(
         "//bazel/deps:ffmpeg_android_aarch64",
         "//bazel/deps:libvips_android_aarch64",
     ],
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # The arm64 jniLibs as an AAR of native libraries only, which the APK packages
@@ -340,7 +340,7 @@ done
 $(execpath @bazel_tools//tools/zip:zipper) c $@ "$${entries[@]}"
 """,
     tools = ["@bazel_tools//tools/zip:zipper"],
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # The app's theme, from the design's theme and tokens (theme-gen, as
@@ -366,7 +366,7 @@ generated_outputs(
     files = {"ThemePalette.kt": "kotlin/fm/bae/app/ui/appearance/ThemePalette.kt"},
     folders = {"theme_res": "res"},
     tool = "//tools/bae-theme:theme-gen",
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # The core strings of each locale, values*/core_strings.xml, from the
@@ -385,7 +385,7 @@ generated_outputs(
     ],
     folders = {"core_strings_res": "."},
     tool = "//tools/bae-loc:loc-gen",
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # Android's SVG-to-vector converter, which draws the logo's pieces as vector
@@ -411,7 +411,7 @@ generated_outputs(
     ],
     folders = {"logo_res": "."},
     tool = ":logo_drawables_tool",
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # Robolectric's Android runtimes (MODULE.bazel), which every unit test reads
@@ -423,7 +423,7 @@ robolectric_runtimes(
         "@robolectric_android_all_34//file": "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7",
         "@robolectric_android_all_35//file": "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7",
     },
-    visibility = ["//bae-android:__subpackages__"],
+    visibility = ["//apps/bae-android:__subpackages__"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

@@ -10,7 +10,7 @@ ANDROID_TARGET_DIR="target-android"
 usage() {
     echo "Usage: $0 [--release] [--abi <abi>]..."
     echo "  Builds bae-bridge for Android. Debug by default."
-    echo "  Without --abi, builds every ABI in bae.abis (bae-android/gradle.properties),"
+    echo "  Without --abi, builds every ABI in bae.abis (apps/bae-android/gradle.properties),"
     echo "  as CI does. Local scripts pass this machine's emulator's: --abi host names"
     echo "  it (android_host_abi in toolchain.sh)."
     echo ""
@@ -34,7 +34,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-source bae-android/toolchain.sh
+source apps/bae-android/toolchain.sh
 android_rust_env
 OBJCOPY="$ANDROID_NDK_TOOLCHAIN/bin/llvm-objcopy"
 STRIP="$ANDROID_NDK_TOOLCHAIN/bin/llvm-strip"
@@ -121,7 +121,7 @@ target/debug/screen-fields "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/lib
 # deleted, so a dropped locale can't linger, and each file replaces its
 # installed copy only when its bytes differ.
 echo "Generating localization string resources (Android)..."
-RES_DIR=bae-android/app/src/main/res
+RES_DIR=apps/bae-android/app/src/main/res
 ./scripts/cargo.sh run -q -p bae-loc --bin loc-gen -- emit --target android --out-dir "$LOC_STAGING"
 while IFS= read -r -d '' installed; do
     [[ -e "$LOC_STAGING/${installed#"$RES_DIR"/}" ]] || rm "$installed"
@@ -131,13 +131,13 @@ while IFS= read -r -d '' generated; do
 done < <(find "$LOC_STAGING" -name core_strings.xml -print0)
 
 echo "Generating the theme (Android)..."
-./scripts/cargo.sh run -q -p bae-theme --bin theme-gen -- emit --target android --out-dir bae-android/app/generated/theme
+./scripts/cargo.sh run -q -p bae-theme --bin theme-gen -- emit --target android --out-dir apps/bae-android/app/generated/theme
 
 # A shipped ABI that is not selected is removed, so only the selected ABIs
 # ship. Each selected ABI's folder is built in a staging folder, and each of its
 # files replaces the installed one only when its bytes differ.
 echo "Installing .so files (stripped; debug symbols split out)..."
-JNILIBS=bae-android/app/src/main/jniLibs
+JNILIBS=apps/bae-android/app/src/main/jniLibs
 INSTALL_STAGING="$(mktemp -d)"
 trap 'rm -rf "$GENERATED_BINDINGS" "$LOC_STAGING" "$INSTALL_STAGING"' EXIT
 for ABI in ${ANDROID_ABIS//,/ }; do
@@ -151,7 +151,7 @@ for ABI in "${ABIS[@]}"; do
     mkdir -p "$DEST" "$SYMDIR"
     SRC="$ANDROID_TARGET_DIR/$TARGET/$CARGO_PROFILE/libbae_bridge.so"
     # Ship a stripped .so and keep the debug info beside it for symbolicating
-    # native crashes: ndk-stack --sym bae-android/debug-symbols/<abi> --dump <logcat>
+    # native crashes: ndk-stack --sym apps/bae-android/debug-symbols/<abi> --dump <logcat>
     "$OBJCOPY" --only-keep-debug "$SRC" "$SYMDIR/libbae_bridge.so.debug"
     "$STRIP" --strip-all -o "$DEST/libbae_bridge.so" "$SRC"
     "$OBJCOPY" --add-gnu-debuglink="$SYMDIR/libbae_bridge.so.debug" "$DEST/libbae_bridge.so"
@@ -161,7 +161,7 @@ for ABI in "${ABIS[@]}"; do
     done
     # So do libvips and every library of its dist, which it loads.
     cp "$ANDROID_LIBVIPS_DIR/$FA/lib/"*.so "$DEST/"
-    for pair in "$DEST:$JNILIBS/$ABI" "$SYMDIR:bae-android/debug-symbols/$ABI"; do
+    for pair in "$DEST:$JNILIBS/$ABI" "$SYMDIR:apps/bae-android/debug-symbols/$ABI"; do
         staged="${pair%%:*}"
         installed="${pair#*:}"
         mkdir -p "$installed"
@@ -179,6 +179,6 @@ echo "Done ($CARGO_PROFILE) for: ${ABIS[*]}"
 echo "Outputs:"
 for ABI in "${ABIS[@]}"; do
     echo "  $JNILIBS/$ABI/libbae_bridge.so (stripped)"
-    echo "  bae-android/debug-symbols/$ABI/libbae_bridge.so.debug (symbols)"
+    echo "  apps/bae-android/debug-symbols/$ABI/libbae_bridge.so.debug (symbols)"
 done
 echo "  $BINDINGS_DIR/"

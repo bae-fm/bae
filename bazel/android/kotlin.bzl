@@ -1,7 +1,7 @@
 """The Kotlin library of one source folder of the Android app.
 
 Gazelle writes one of these for each folder of Kotlin sources under
-bae-android, with the folder's imports as its deps (bae-android/BUILD.bazel).
+bae-android, with the folder's imports as its deps (apps/bae-android/BUILD.bazel).
 Aspect's Kotlin extension resolves deps only for rules named
 `kt_jvm_library`, so the folders' BUILD files load this macro under that
 name. It compiles the folder as rules_kotlin's kt_android_library, which
@@ -33,7 +33,7 @@ def kt_jvm_library(name, srcs, deps = [], **kwargs):
         srcs = srcs,
         deps = deps,
         plugins = plugins,
-        visibility = ["//bae-android:__subpackages__"],
+        visibility = ["//apps/bae-android:__subpackages__"],
         **kwargs
     )
     check_srcs()

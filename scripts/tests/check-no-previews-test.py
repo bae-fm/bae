@@ -22,8 +22,8 @@ CHECK = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
 
-GRID_SWIFT = "bae-macos/bae/Modules/AlbumGrid/MacAlbumGrid.swift"
-GRID_KOTLIN = "bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGrid.kt"
+GRID_SWIFT = "apps/bae-macos/bae/Modules/AlbumGrid/MacAlbumGrid.swift"
+GRID_KOTLIN = "apps/bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGrid.kt"
 
 
 class NoPreviewTests(unittest.TestCase):
@@ -95,7 +95,7 @@ class NoPreviewTests(unittest.TestCase):
 
     def test_a_file_beside_the_grid_fails(self) -> None:
         found = self.violations(
-            {"bae-macos/bae/Modules/AlbumGrid/Other.swift": '#Preview("x") {\n}\n'}
+            {"apps/bae-macos/bae/Modules/AlbumGrid/Other.swift": '#Preview("x") {\n}\n'}
         )
         self.assertEqual(len(found), 1)
 

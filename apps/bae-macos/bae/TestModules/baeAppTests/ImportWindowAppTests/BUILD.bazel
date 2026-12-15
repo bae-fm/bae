@@ -1,0 +1,36 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "ImportWindowAppTests",
+    srcs = [
+        "ImportCandidateSelectionTests.swift",
+        "ImportListEntryCellTests.swift",
+        "ImportListSplitResizeTests.swift",
+        "ImportMetadataSourceTests.swift",
+        "ImportStandingRowTests.swift",
+        "MacImportBulkResizeTests.swift",
+        "MacImportBulkTests.swift",
+        "ModalFocusTests.swift",
+        "ModalFocusTests+Stack.swift",
+    ],
+    module_name = "ImportWindowAppTests",
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/Modules/ImportWindow",
+        "//apps/bae-macos/bae/Modules/ImportWindow/DocumentViewer",
+        "//apps/bae-macos/bae/Modules/MacComponents",
+        "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/Modules/ReleaseEditing",
+        "//apps/bae-macos/bae/Modules/ReleaseEditing/ImportConfirmation",
+        "//apps/bae-macos/bae/Modules/bae",
+        "//apps/bae-macos/bae/TestModules/Fixtures",
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditingAppTests",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
+    ],
+)

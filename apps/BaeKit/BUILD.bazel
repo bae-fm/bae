@@ -1,0 +1,134 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:swift_library.bzl", "parallel_swift_library")
+load("//apps/BaeKit:swift.bzl", "APPLE_ONLY")
+load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
+
+# BaeKit's modules, one for each folder of Sources but BaeBridge's, whose
+# BUILD files Gazelle writes (apps/BaeKit/swift.bzl):
+# gazelle:map_kind swift_library baekit_swift_library //apps/BaeKit:swift.bzl
+# gazelle:exclude Sources/BaeBridge
+# gazelle:resolve swift BaeBridge //apps/BaeKit:BaeBridge
+# gazelle:resolve swift Sentry @swiftpkg_sentry_cocoa//:Sentry
+# The theme's palette that the bridge scripts write for Xcode, which the build
+# generates instead (Sources/BaeKit/BUILD.bazel):
+# gazelle:exclude Sources/BaeKit/Generated
+
+# The system libraries and frameworks that the bridge's static library calls on
+# iOS (apps/bae-ios/bae/project.yml's OTHER_LDFLAGS). No -lsqlite3: the bridge
+# bundles the SQLite coven checks it was built with.
+cc_library(
+    name = "BaeBridgeSystemLibrariesIOS",
+    linkopts = [
+        "-lz",
+        "-framework Security",
+        "-framework SystemConfiguration",
+        "-framework CoreAudio",
+        "-framework AudioToolbox",
+        "-framework AVFoundation",
+        "-framework AVFAudio",
+    ],
+)
+
+# The generated uniffi bindings, which call into the bridge's library: each
+# platform's own bindings and library, as the configuration of the app that
+# depends on BaeKit selects.
+parallel_swift_library(
+    name = "BaeBridge",
+    target_compatible_with = APPLE_ONLY,
+    srcs = ["Sources/BaeBridge/BaeBridgeBootstrap.swift"] + select({
+        "@platforms//os:ios": ["//bazel/ios:bindings"],
+        "//conditions:default": ["//bazel/macos:bindings"],
+    }),
+    copts = [
+        "-swift-version",
+        "6",
+        "-DSWIFT_PACKAGE",
+    ],
+    module_name = "BaeBridge",
+    # The bootstrap file and the platform's bindings, one file for each of the
+    # bridge's components.
+    source_count = 3,
+    visibility = ["//apps/BaeKit:__subpackages__"],
+    deps = select({
+        "@platforms//os:ios": [
+            ":BaeBridgeSystemLibrariesIOS",
+            "//bazel/ios:BaeBridgeFFI",
+        ],
+        "//conditions:default": ["//bazel/macos:BaeBridgeFFI"],
+    }),
+)
+
+# The theme's Swift palette, from design/theme.toml and the design system's
+# tokens, which BaeKit's root module compiles. It is built here, outside the
+# module's folder, because Gazelle reads a generated Swift file of the
+# module's own package as one of the folder's files.
+genrule(
+    name = "theme_palette",
+    srcs = [
+        "//:design/theme.toml",
+        "//:design/system/tokens.json",
+    ],
+    outs = ["ThemePalette.swift"],
+    cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target apple --out-dir $(RULEDIR)" +
+          " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
+    tools = ["//tools/bae-theme:theme-gen"],
+    visibility = ["//apps/BaeKit/Sources/BaeKit:__pkg__"],
+)
+
+# The mapping from a scan's name to its picture, as a module of the Mac tests'
+# fixtures and the iPhone's shots and UI tests, which import it.
+parallel_swift_library(
+    name = "BoardScan",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = ["UITestSupport/BoardScan.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "BoardScan",
+    visibility = [
+        "//apps/bae-ios/bae:__subpackages__",
+        "//apps/bae-macos/bae:__subpackages__",
+    ],
+)
+
+# The silent audio that the iPhone's UI tests play.
+parallel_swift_library(
+    name = "SilentCDAudio",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = ["UITestSupport/SilentCDAudio.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "SilentCDAudio",
+    visibility = ["//apps/bae-ios/bae:__subpackages__"],
+)
+
+# The budgets of SwiftUI work, which each app's interaction tests fill with
+# their exceptions. It reads the counter, which only a debug build has.
+parallel_swift_library(
+    name = "WorkBudgetTable",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = [
+        "UITestSupport/WorkBudgetBaseline.swift",
+        "UITestSupport/WorkBudgetTable.swift",
+    ],
+    copts = [
+        "-swift-version",
+        "6",
+    ] + SWIFT_DEBUG_COPTS,
+    module_name = "WorkBudgetTable",
+    visibility = [
+        "//apps/bae-ios/bae:__subpackages__",
+        "//apps/bae-macos/bae:__subpackages__",
+    ],
+    deps = ["//apps/BaeKit/Sources/BaeKitViews"],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

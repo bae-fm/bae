@@ -1,0 +1,18 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "StorageManagerTests",
+    srcs = [
+        "FastValueGlideTests.swift",
+        "StorageToolbarTests.swift",
+        "UnpinAskTests.swift",
+    ],
+    module_name = "StorageManagerTests",
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/bae-macos/bae/Modules/MacComponents",
+        "//apps/bae-macos/bae/Modules/StorageManager",
+    ],
+)

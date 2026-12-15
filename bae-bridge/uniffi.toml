@@ -9,7 +9,7 @@ ffi_module_filename = "bae_bridgeFFI"
 # `errorDescription` of `String(reflecting: self)`, a dump of the Rust value, so
 # a bridge error's `localizedDescription` would read as the enum, untranslated.
 # Leaving it out lets BaeKit declare the conformance itself, with core's keyed
-# line in the current locale (`BaeKit/Sources/BaeKit/BridgeError+Localized.swift`).
+# line in the current locale (`apps/BaeKit/Sources/BaeKit/BridgeError+Localized.swift`).
 omit_localized_error_conformance = true
 
 # Every generated record, enum and error without an object inside conforms to

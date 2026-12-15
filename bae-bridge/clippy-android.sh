@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-source bae-android/toolchain.sh
+source apps/bae-android/toolchain.sh
 android_rust_env
 TARGET=$(android_rust_target "${ANDROID_ABIS%%,*}")
 rustup target add "$TARGET"

@@ -20,13 +20,13 @@ from pathlib import Path
 from source_tokens import Token, listed_files, tokenize
 
 ALLOWED = {
-    "bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGrid.kt",
-    "bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGridScenes.kt",
-    "bae-macos/bae/Modules/AlbumGrid/AlbumCardMenuItems.swift",
-    "bae-macos/bae/Modules/AlbumGrid/AlbumExpansionSlot.swift",
-    "bae-macos/bae/Modules/AlbumGrid/MacAlbumGrid.swift",
-    "bae-macos/bae/Modules/AlbumGrid/CardMenuButton.swift",
-    "bae-macos/bae/Modules/AlbumGrid/MacAlbumTile.swift",
+    "apps/bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGrid.kt",
+    "apps/bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGridScenes.kt",
+    "apps/bae-macos/bae/Modules/AlbumGrid/AlbumCardMenuItems.swift",
+    "apps/bae-macos/bae/Modules/AlbumGrid/AlbumExpansionSlot.swift",
+    "apps/bae-macos/bae/Modules/AlbumGrid/MacAlbumGrid.swift",
+    "apps/bae-macos/bae/Modules/AlbumGrid/CardMenuButton.swift",
+    "apps/bae-macos/bae/Modules/AlbumGrid/MacAlbumTile.swift",
 }
 LANGUAGES = {".swift": "swift", ".kt": "kotlin"}
 

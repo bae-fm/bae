@@ -24,11 +24,11 @@ load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 
 # The folders of the apps and of the Swift package they share.
 _APP_FOLDERS = [
-    "BaeKit",
-    "bae-android",
-    "bae-avalonia",
-    "bae-ios",
-    "bae-macos",
+    "apps/BaeKit",
+    "apps/bae-android",
+    "apps/bae-avalonia",
+    "apps/bae-ios",
+    "apps/bae-macos",
 ]
 
 def app_packages():

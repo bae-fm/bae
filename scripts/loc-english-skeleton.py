@@ -85,10 +85,10 @@ def android_values_dir(locale):
 
 TARGET_LOCALES = shipping_locales()
 
-MAC_XCSTRINGS = "bae-macos/bae/bae/Localizable.xcstrings"
-ANDROID_EN_STRINGS = "bae-android/app/src/main/res/values/strings.xml"
+MAC_XCSTRINGS = "apps/bae-macos/bae/bae/Localizable.xcstrings"
+ANDROID_EN_STRINGS = "apps/bae-android/app/src/main/res/values/strings.xml"
 ANDROID_STRINGS = {
-    loc: f"bae-android/app/src/main/res/{android_values_dir(loc)}/strings.xml"
+    loc: f"apps/bae-android/app/src/main/res/{android_values_dir(loc)}/strings.xml"
     for loc in TARGET_LOCALES
 }
 

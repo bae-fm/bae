@@ -33,7 +33,7 @@ if [ $# -eq 1 ]; then
         bae_bridge_playlists bae_bridge_search bae_bridge_albums bae_bridge_settings bae_bridge_transfers bae_bridge_sync; do
         "bae-bridge/install-swift-bindings.sh" "$FLAVOR" \
             "bae-bridge/swift-bindings-$FLAVOR/$component.swift" \
-            "BaeKit/Sources/BaeBridge/${component}_$FLAVOR.swift"
+            "apps/BaeKit/Sources/BaeBridge/${component}_$FLAVOR.swift"
     done
     exit 0
 elif [ $# -eq 3 ]; then

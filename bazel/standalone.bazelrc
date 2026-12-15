@@ -2,7 +2,7 @@
 # folder: Bazel runs every action on the machine it runs on and keeps its files
 # where it does by default. This file replaces the workspace's .bazelrc:
 #
-#   bazel --noworkspace_rc --bazelrc=bazel/standalone.bazelrc build //bae-android/app:app
+#   bazel --noworkspace_rc --bazelrc=bazel/standalone.bazelrc build //apps/bae-android/app:app
 import %workspace%/bazel/shared.bazelrc
 
 # rules_android's debug key, which comes with the rules.

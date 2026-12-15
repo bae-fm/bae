@@ -49,19 +49,19 @@ APPS = (
     AppSources(
         "swift",
         ".swift",
-        ("BaeKit/Sources", "bae-macos/bae/Modules", "bae-ios/bae/bae"),
+        ("apps/BaeKit/Sources", "apps/bae-macos/bae/Modules", "apps/bae-ios/bae/bae"),
         (
-            "BaeKit/Sources/BaeKitStore/LatestValues.swift",
-            "BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift",
+            "apps/BaeKit/Sources/BaeKitStore/LatestValues.swift",
+            "apps/BaeKit/Sources/BaeKitStore/DownloadStore+LatestFeed.swift",
         ),
     ),
     AppSources(
         "kotlin",
         ".kt",
-        ("bae-android/app/src/main", "bae-android/fastvalues/src/main"),
+        ("apps/bae-android/app/src/main", "apps/bae-android/fastvalues/src/main"),
         (
-            "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt",
-            "bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt",
+            "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt",
+            "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt",
         ),
     ),
     # The Avalonia skeleton draws no fast value yet: nothing of it may touch
@@ -69,8 +69,8 @@ APPS = (
     AppSources(
         "csharp",
         ".cs",
-        ("bae-avalonia",),
-        skipped=("bae-avalonia/bae-avalonia.Tests", "bae-avalonia/obj", "bae-avalonia/bin"),
+        ("apps/bae-avalonia",),
+        skipped=("apps/bae-avalonia/bae-avalonia.Tests", "apps/bae-avalonia/obj", "apps/bae-avalonia/bin"),
     ),
 )
 

@@ -1,0 +1,30 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
+
+bae_ios_swift_library(
+    name = "IosSettings",
+    srcs = [
+        "AboutScreen.swift",
+        "AdminChangesList.swift",
+        "AppearanceSettingsScreen.swift",
+        "IosNameSheet.swift",
+        "IosNameSheetDismissal.swift",
+        "LibrarySettingsScreen.swift",
+        "PlaybackSettingsScreen.swift",
+        "SettingsChoiceScreen.swift",
+        "SettingsPageScreen.swift",
+        "SettingsScreen.swift",
+        "StorageScreen.swift",
+        "TransfersScreen.swift",
+    ],
+    module_name = "IosSettings",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-ios/bae/Modules/IosComponents",
+        "//apps/bae-ios/bae/Modules/IosServices",
+        "//apps/bae-ios/bae/Modules/IosStorage",
+    ],
+)

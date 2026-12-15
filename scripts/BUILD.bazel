@@ -57,13 +57,13 @@ py_library(
     ],
     imports = ["."],
     visibility = [
-        "//bae-android:__pkg__",
-        "//bae-macos/bae:__pkg__",
+        "//apps/bae-android:__pkg__",
+        "//apps/bae-macos/bae:__pkg__",
     ],
 )
 
-# The checks of the screen fields an app reads, which //bae-android:screen_fields
-# and //bae-macos/bae:screen_fields run, and the other checks of the Mac app
+# The checks of the screen fields an app reads, which //apps/bae-android:screen_fields
+# and //apps/bae-macos/bae:screen_fields run, and the other checks of the Mac app
 # that its package runs.
 exports_files([
     "check-bundled-libraries.py",
@@ -84,8 +84,8 @@ MAC_LOC_PACKAGES = [
     package
     for package, kinds in PACKAGES.items()
     if (
-        package == "BaeKit" or package.startswith("BaeKit/") or
-        package == "bae-macos/bae" or package.startswith("bae-macos/bae/")
+        package == "apps/BaeKit" or package.startswith("apps/BaeKit/") or
+        package == "apps/bae-macos/bae" or package.startswith("apps/bae-macos/bae/")
     ) and "swift" in kinds
 ]
 
@@ -533,7 +533,7 @@ package_check(
         name = "loc_refs_of_" + package.replace("/", "_"),
         srcs = [
             "//%s:check_srcs_swift" % package,
-            "//bae-macos/bae:check_srcs_xcstrings",
+            "//apps/bae-macos/bae:check_srcs_xcstrings",
         ],
         outs = ["loc_refs/%s.json" % package],
         cmd = "$(execpath :loc_orphans_checker) --root=. --write-mac-refs=$@",
@@ -560,7 +560,7 @@ sh_test(
     data = [
         "loc-orphans-allowlist.txt",
         ":loc_orphans_checker",
-        "//bae-macos/bae:check_srcs_xcstrings",
+        "//apps/bae-macos/bae:check_srcs_xcstrings",
     ] + [
         ":loc_refs_of_" + package.replace("/", "_")
         for package in MAC_LOC_PACKAGES
@@ -578,8 +578,8 @@ sh_test(
     data = [
         "loc-orphans-allowlist.txt",
         ":loc_orphans_checker",
-        "//bae-android/app:check_srcs_xml",
-    ] + files_under("bae-android/app", "kt"),
+        "//apps/bae-android/app:check_srcs_xml",
+    ] + files_under("apps/bae-android/app", "kt"),
     tags = ["check"],
 )
 
@@ -605,8 +605,8 @@ checker_program(
         tags = ["check"],
     )
     for catalog, strings in [
-        ("android", "//bae-android/app:check_srcs_xml"),
-        ("macos", "//bae-macos/bae:check_srcs_xcstrings"),
+        ("android", "//apps/bae-android/app:check_srcs_xml"),
+        ("macos", "//apps/bae-macos/bae:check_srcs_xcstrings"),
     ]
 ]
 
@@ -618,10 +618,10 @@ sh_test(
     args = ["$(rootpath :loc_words_checker)"],
     data = [
         ":loc_words_checker",
-        "//bae-android/app:check_srcs_xml",
+        "//apps/bae-android/app:check_srcs_xml",
         "//bae-bridge:check_srcs_toml",
-        "//bae-macos/bae:check_srcs_xcstrings",
-        "//bae-macos/bae/Modules/bae:check_srcs_swift",
+        "//apps/bae-macos/bae:check_srcs_xcstrings",
+        "//apps/bae-macos/bae/Modules/bae:check_srcs_swift",
     ],
     tags = ["check"],
 )
@@ -689,13 +689,13 @@ mac_sh_test(
         "$(rootpath @dotnet_sdk//:dotnet)",
         "format",
         "whitespace",
-        "bae-avalonia/bae-avalonia.csproj",
+        "apps/bae-avalonia/bae-avalonia.csproj",
         "--verify-no-changes",
     ],
     data = [
-        "//bae-avalonia:check_srcs_cs",
-        "//bae-avalonia:check_srcs_csproj",
-        "//bae-avalonia:check_srcs_editorconfig",
+        "//apps/bae-avalonia:check_srcs_cs",
+        "//apps/bae-avalonia:check_srcs_csproj",
+        "//apps/bae-avalonia:check_srcs_editorconfig",
         "@dotnet_sdk//:all",
         "@dotnet_sdk//:dotnet",
     ],

@@ -36,7 +36,7 @@ chmod -R u+w "$root"
 
 # The runner: Xcode's XCTRunner, renamed for the bundle, with the bundle in its
 # PlugIns. Xcode makes it the same way at build-for-testing. Signed ad hoc, as
-# bae-macos/test.sh signs Xcode's: a copy of an Apple-signed app whose contents
+# apps/bae-macos/test.sh signs Xcode's: a copy of an Apple-signed app whose contents
 # changed fails Gatekeeper's check and never launches.
 developer="${DEVELOPER_DIR:-$(xcode-select -p)}"
 runner="$root/$bundle_name-Runner.app"

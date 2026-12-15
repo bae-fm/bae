@@ -182,7 +182,7 @@ rust_test(
     compile_data = [
         "//:design/system/tokens.json",
         "//:design/theme.toml",
-        "//bae-macos/bae:bae/Assets.xcassets/AccentColor.colorset/Contents.json",
+        "//apps/bae-macos/bae:bae/Assets.xcassets/AccentColor.colorset/Contents.json",
     ],
     crate_features = select({
         "//bazel/config:dev": [],

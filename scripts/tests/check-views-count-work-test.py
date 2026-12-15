@@ -22,8 +22,8 @@ CHECK = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
 
-VIEWS = "bae-macos/bae/Modules/Views/Row.swift"
-GRID = "bae-macos/bae/Modules/MacComponents/MacFactsGrid.swift"
+VIEWS = "apps/bae-macos/bae/Modules/Views/Row.swift"
+GRID = "apps/bae-macos/bae/Modules/MacComponents/MacFactsGrid.swift"
 
 COUNTED = """/// A row.
 struct Row: View {
@@ -52,7 +52,7 @@ class ViewsCountWorkTests(unittest.TestCase):
         self.assertEqual(self.violations({VIEWS: COUNTED}), [])
 
     def test_a_baekit_view_without_the_property_fails(self) -> None:
-        kit = "BaeKit/Sources/BaeKitViews/Row.swift"
+        kit = "apps/BaeKit/Sources/BaeKitViews/Row.swift"
         found = self.violations(
             {kit: COUNTED.replace("    @CountsBody(Row.self) private var countsBody\n", "")}
         )
@@ -60,7 +60,7 @@ class ViewsCountWorkTests(unittest.TestCase):
         self.assertIn(f"{kit}:2: Row lacks", found[0])
 
     def test_an_ios_view_without_the_property_fails(self) -> None:
-        ios = "bae-ios/bae/Modules/IosComponents/Row.swift"
+        ios = "apps/bae-ios/bae/Modules/IosComponents/Row.swift"
         found = self.violations(
             {ios: COUNTED.replace("    @CountsBody(Row.self) private var countsBody\n", "")}
         )
@@ -169,7 +169,7 @@ class ViewsCountWorkTests(unittest.TestCase):
     def test_a_view_outside_the_app_passes(self) -> None:
         self.assertEqual(
             self.violations(
-                {"bae-macos/bae/TestModules/baeAppTests/Host.swift": "struct Host: View {\n}\n"}
+                {"apps/bae-macos/bae/TestModules/baeAppTests/Host.swift": "struct Host: View {\n}\n"}
             ),
             [],
         )

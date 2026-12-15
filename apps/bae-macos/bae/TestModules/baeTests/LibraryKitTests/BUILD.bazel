@@ -1,0 +1,28 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "LibraryKitTests",
+    srcs = [
+        "AddToPlaylistMenuTests.swift",
+        "LibraryPageScrollsTests.swift",
+        "LibrarySubscriptionOwnershipTests.swift",
+        "MacSortPillLayoutTests.swift",
+        "PersonPageBackTests.swift",
+        "RateMenuTests.swift",
+    ],
+    module_name = "LibraryKitTests",
+    deps = [
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/Modules/LibraryKit",
+        "//apps/bae-macos/bae/Modules/LibraryKit/AlbumTracks",
+        "//apps/bae-macos/bae/Modules/LibraryKit/PageHeading",
+        "//apps/bae-macos/bae/Modules/LibraryKit/SortPills",
+        "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeTests/BaeKitTests",
+    ],
+)

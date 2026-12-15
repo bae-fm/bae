@@ -22,7 +22,7 @@ CHECK = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
 
-VIEW = "bae-macos/bae/Modules/Views/Row.swift"
+VIEW = "apps/bae-macos/bae/Modules/Views/Row.swift"
 
 
 class CountedAnimationsTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class CountedAnimationsTests(unittest.TestCase):
     def test_refuses_with_animation_in_the_ios_app(self) -> None:
         found = self.violations(
             "func open() {\n    withAnimation(.easeIn) { shown = true }\n}\n",
-            "bae-ios/bae/Modules/IosComponents/Row.swift",
+            "apps/bae-ios/bae/Modules/IosComponents/Row.swift",
         )
         self.assertEqual(len(found), 1)
         self.assertIn("withCountedAnimation", found[0])

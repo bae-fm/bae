@@ -52,57 +52,57 @@ CAPABILITY_TYPES = {
 
 ALLOWED_OUTPUTS = {
     (
-        "BaeKit/Sources/BaeKit/BaeDiagnostics.swift",
+        "apps/BaeKit/Sources/BaeKit/BaeDiagnostics.swift",
         "public static func configure",
     ),
     (
-        "BaeKit/Sources/BaeKit/BaeDiagnostics.swift",
+        "apps/BaeKit/Sources/BaeKit/BaeDiagnostics.swift",
         "public static func disabled",
     ),
-    ("BaeKit/Sources/BaeKitServices/Cast.swift", "public static func stub"),
+    ("apps/BaeKit/Sources/BaeKitServices/Cast.swift", "public static func stub"),
     (
-        "BaeKit/Sources/BaeKitServices/Downloads.swift",
+        "apps/BaeKit/Sources/BaeKitServices/Downloads.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKitServices/ImageStore.swift",
+        "apps/BaeKit/Sources/BaeKitServices/ImageStore.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKitServices/Library.swift",
+        "apps/BaeKit/Sources/BaeKitServices/Library.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKitServices/Playback.swift",
+        "apps/BaeKit/Sources/BaeKitServices/Playback.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKitServices/PreviewAudio.swift",
+        "apps/BaeKit/Sources/BaeKitServices/PreviewAudio.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKitServices/LibrarySetup.swift",
+        "apps/BaeKit/Sources/BaeKitServices/LibrarySetup.swift",
         "public static func live",
     ),
     (
-        "BaeKit/Sources/BaeKitServices/LibrarySetup.swift",
+        "apps/BaeKit/Sources/BaeKitServices/LibrarySetup.swift",
         "public static func stub",
     ),
     (
-        "BaeKit/Sources/BaeKitServices/MembershipStore.swift",
+        "apps/BaeKit/Sources/BaeKitServices/MembershipStore.swift",
         "public static func stub",
     ),
-    ("BaeKit/Sources/BaeKitServices/Queue.swift", "public static func stub"),
-    ("BaeKit/Sources/BaeKitServices/Sync.swift", "public static func stub"),
+    ("apps/BaeKit/Sources/BaeKitServices/Queue.swift", "public static func stub"),
+    ("apps/BaeKit/Sources/BaeKitServices/Sync.swift", "public static func stub"),
     # The import screen, in another module, draws the list on screen.
     (
-        "bae-macos/bae/Modules/MacServices/ImportListSlot.swift",
+        "apps/bae-macos/bae/Modules/MacServices/ImportListSlot.swift",
         "public var list",
     ),
     # The iPhone app's launch hands the screens, in other modules, the
     # library setup they show and start.
     (
-        "bae-ios/bae/Modules/IosServices/AppLaunch.swift",
+        "apps/bae-ios/bae/Modules/IosServices/AppLaunch.swift",
         "public let setup: LibrarySetup",
     ),
 }
@@ -240,9 +240,9 @@ final class Owner {
 
 def swift_files(root: Path) -> list[Path]:
     source_roots = (
-        root / "BaeKit" / "Sources",
-        root / "bae-ios" / "bae" / "Modules",
-        root / "bae-macos" / "bae" / "Modules",
+        root / "apps" / "BaeKit" / "Sources",
+        root / "apps" / "bae-ios" / "bae" / "Modules",
+        root / "apps" / "bae-macos" / "bae" / "Modules",
     )
     return sorted(
         path

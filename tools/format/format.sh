@@ -63,7 +63,7 @@ selected=()
 for file in ${files[@]+"${files[@]}"}; do
     [ -f "$file" ] || continue
     case "$file" in
-    *.rs | *.swift | bae-android/*.kt | bae-avalonia/*.cs) selected+=("$file") ;;
+    *.rs | *.swift | apps/bae-android/*.kt | apps/bae-avalonia/*.cs) selected+=("$file") ;;
     esac
 done
 if [ "${#selected[@]}" -gt 0 ]; then

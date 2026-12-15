@@ -70,7 +70,7 @@ jobs:
           BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app android)"
           export BUILDS_SHOTS_BOARD_SIZES
         fi
-        cd bae-android
+        cd apps/bae-android
         ./gradlew "test${GRADLE_FLAVOR}DebugUnitTest" :fastvalues:testDebugUnitTest \
           :screensubscription:testDebugUnitTest --continue --no-daemon
 

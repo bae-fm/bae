@@ -30,7 +30,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-CATALOG = Path("bae-macos/bae/bae/Localizable.xcstrings")
+CATALOG = Path("apps/bae-macos/bae/bae/Localizable.xcstrings")
 
 
 def extracted_keys(folders: list[Path]) -> set[str]:

@@ -111,8 +111,8 @@ esac
 # so without it the two kinds of build rebuilt them and everything above them
 # each time they alternated.
 if [ -z "${MACOSX_DEPLOYMENT_TARGET:-}" ]; then
-    MACOSX_DEPLOYMENT_TARGET="$(sed -n 's/^ *macOS: "\(.*\)"$/\1/p' bae-macos/bae/project.yml)"
-    [ -n "$MACOSX_DEPLOYMENT_TARGET" ] || { echo "no macOS deploymentTarget in bae-macos/bae/project.yml" >&2; exit 1; }
+    MACOSX_DEPLOYMENT_TARGET="$(sed -n 's/^ *macOS: "\(.*\)"$/\1/p' apps/bae-macos/bae/project.yml)"
+    [ -n "$MACOSX_DEPLOYMENT_TARGET" ] || { echo "no macOS deploymentTarget in apps/bae-macos/bae/project.yml" >&2; exit 1; }
 fi
 export MACOSX_DEPLOYMENT_TARGET
 
@@ -137,7 +137,7 @@ fi
 
 # The Swift compilation conditions for the feature set, which Signing.xcconfig
 # includes.
-FEATURES_XCCONFIG="bae-macos/bae/Features.xcconfig"
+FEATURES_XCCONFIG="apps/bae-macos/bae/Features.xcconfig"
 echo "Writing Swift compilation conditions: ${SWIFT_CONDITIONS:-(none)}"
 FEATURES_XCCONFIG_TMP="${FEATURES_XCCONFIG}.tmp.$$"
 {
@@ -157,21 +157,21 @@ SWIFT_BINDINGS_DIR="bae-bridge/swift-bindings-macos"
 # The staticlib links into the app, and the generator reads its uniffi metadata.
 STATIC_LIB="$CARGO_ARTIFACT_DIR/libbae_bridge.a"
 BINDGEN="$MACOS_TARGET_DIR/$CARGO_PROFILE/uniffi-bindgen"
-INSTALLED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_macos.swift"
-INSTALLED_SHARED_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_shared_macos.swift"
-INSTALLED_EDITING_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_editing_macos.swift"
-INSTALLED_IMPORT_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_import_macos.swift"
-INSTALLED_PEOPLE_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_people_macos.swift"
-INSTALLED_PLAYBACK_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playback_macos.swift"
-INSTALLED_PLAYLISTS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_playlists_macos.swift"
-INSTALLED_ALBUMS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_albums_macos.swift"
-INSTALLED_TRANSFERS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_transfers_macos.swift"
-INSTALLED_SEARCH_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_search_macos.swift"
-INSTALLED_SETTINGS_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_settings_macos.swift"
-INSTALLED_SYNC_BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_sync_macos.swift"
+INSTALLED_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_macos.swift"
+INSTALLED_SHARED_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_shared_macos.swift"
+INSTALLED_EDITING_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_editing_macos.swift"
+INSTALLED_IMPORT_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_import_macos.swift"
+INSTALLED_PEOPLE_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_people_macos.swift"
+INSTALLED_PLAYBACK_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_playback_macos.swift"
+INSTALLED_PLAYLISTS_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_playlists_macos.swift"
+INSTALLED_ALBUMS_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_albums_macos.swift"
+INSTALLED_TRANSFERS_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_transfers_macos.swift"
+INSTALLED_SEARCH_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_search_macos.swift"
+INSTALLED_SETTINGS_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_settings_macos.swift"
+INSTALLED_SYNC_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_sync_macos.swift"
 # The module map that lists every component's header.
 MODULE_MAP="bae-bridge/bae_bridgeFFI.modulemap"
-XCFRAMEWORK="BaeKit/Frameworks/BaeBridgeFFI.xcframework"
+XCFRAMEWORK="apps/BaeKit/Frameworks/BaeBridgeFFI.xcframework"
 COMPLETION_STAMP="$SWIFT_BINDINGS_DIR/.generation-complete"
 # The generator's settings, and the install step that rewrites what it
 # generates: a change to either changes the bindings without changing the
@@ -332,11 +332,11 @@ fi
 
 echo "Generating localization String Catalog (Apple)..."
 ./scripts/cargo.sh run -q $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-loc --bin loc-gen -- \
-    emit --target apple --out-dir BaeKit/Sources/BaeKit/Resources
+    emit --target apple --out-dir apps/BaeKit/Sources/BaeKit/Resources
 
 echo "Generating the theme (Apple)..."
 ./scripts/cargo.sh run -q $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-theme --bin theme-gen -- \
-    emit --target apple --out-dir BaeKit/Sources/BaeKit/Generated
+    emit --target apple --out-dir apps/BaeKit/Sources/BaeKit/Generated
 
 echo ""
 echo "Done ($CARGO_PROFILE). Outputs:"

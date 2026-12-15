@@ -25,7 +25,7 @@ genrule(
         "//bazel:optimized": SIGNED_INFO_PLIST % ("Info", "Default"),
         "//conditions:default": SIGNED_INFO_PLIST % ("Debug", "Debug"),
     }),
-    visibility = ["//bae-macos/bae:__pkg__"],
+    visibility = ["//apps/bae-macos/bae:__pkg__"],
 )
 
 # --- The Mac bridge, which BaeKit's BaeBridge compiles against ---------------
@@ -72,7 +72,7 @@ filegroup(
         ":bae_bridge_settings_bindings",
         ":bae_bridge_sync_bindings",
     ],
-    visibility = ["//BaeKit:__pkg__"],
+    visibility = ["//apps/BaeKit:__pkg__"],
 )
 
 swift_interop_hint(
@@ -101,7 +101,7 @@ cc_library(
         "//bazel/bridge:bae_bridge_syncFFI.h",
     ],
     aspect_hints = [":ffi_module"],
-    visibility = ["//BaeKit:__pkg__"],
+    visibility = ["//apps/BaeKit:__pkg__"],
     deps = [
         ":bridge_native_libraries",
         "//bazel/bridge:macos_staticlib",
@@ -113,7 +113,7 @@ cc_library(
 native_libraries(
     name = "bridge_native_libraries",
     library = "//bazel/bridge:macos_staticlib",
-    visibility = ["//bae-macos:__subpackages__"],
+    visibility = ["//apps/bae-macos:__subpackages__"],
 )
 
 py_binary(

@@ -64,7 +64,7 @@ jobs:
       - name: Smoke-test the Avalonia app
         # Loads uniffi_bae_bridge.dll (on PATH, above) through the generated
         # bindings and calls the bridge the way the app's window does.
-        run: dotnet test bae-avalonia\bae-avalonia.Tests -c Debug --logger "console;verbosity=normal"
+        run: dotnet test apps\bae-avalonia\bae-avalonia.Tests -c Debug --logger "console;verbosity=normal"
 
       # The Rust tests below run once the bridge built, whatever failed since,
       # and all run: a run that stopped at its first failure hid every failure

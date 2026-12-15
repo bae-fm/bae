@@ -13,7 +13,7 @@ exec 3> "$hosted_display_dir/input"
 BAE_HOSTED_TESTS_DISPLAY=""
 read -r BAE_HOSTED_TESTS_DISPLAY < "$hosted_display_dir/id" || true
 if [[ -z "$BAE_HOSTED_TESTS_DISPLAY" ]]; then
-    echo "bae-ios/hosted-tests-display.swift added no display for the run." >&2
+    echo "apps/bae-ios/hosted-tests-display.swift added no display for the run." >&2
     exit 1
 fi
 # xcodebuild passes each TEST_RUNNER_ variable to the tests without the prefix.

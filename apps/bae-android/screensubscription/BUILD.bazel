@@ -1,0 +1,21 @@
+# The one place the app pulls a value from a bridge subscription: its own
+# module, so every pull loop is here and nowhere in the app.
+
+load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/android:unit_test.bzl", "android_unit_tests")
+
+android_unit_tests(
+    name = "unit_tests",
+    srcs = glob(["src/test/java/**/*.kt"]),
+    custom_package = "fm.bae.screensubscription",
+    test_classes = ANDROID_TEST_CLASSES["screensubscription"],
+    module = "//apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
+    deps = [
+        "@maven//:junit_junit",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
+    ],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

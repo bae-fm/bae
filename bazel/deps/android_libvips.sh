@@ -9,8 +9,8 @@ abi="$5"
 out="$execroot/$6"
 
 # The script finds the NDK in an Android SDK folder, under the version that
-# bae-android/gradle.properties pins.
-ndk_version="$(sed -n 's/^bae\.ndkVersion=//p' "$execroot/bae-android/gradle.properties")"
+# apps/bae-android/gradle.properties pins.
+ndk_version="$(sed -n 's/^bae\.ndkVersion=//p' "$execroot/apps/bae-android/gradle.properties")"
 mkdir -p "$work/sdk/ndk"
 ln -s "$ndk" "$work/sdk/ndk/$ndk_version"
 export ANDROID_HOME="$work/sdk"

@@ -13,4 +13,4 @@ f=; set -e
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 # rlocation, not an env attribute: rules_lint runs this tool from //:format,
 # where no env attribute of this binary applies.
-exec "$(rlocation dotnet_sdk/dotnet)" format whitespace bae-avalonia/bae-avalonia.csproj "$@"
+exec "$(rlocation dotnet_sdk/dotnet)" format whitespace apps/bae-avalonia/bae-avalonia.csproj "$@"

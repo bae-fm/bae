@@ -12,7 +12,7 @@ def reject_flush_on_worker_thread(root: Path, violations: list[str]) -> None:
     """The Avalonia diagnostics flush is an async bridge export, which runs on
     the bridge's runtime: a `Task.Run(...)` around it puts it on a second
     worker thread for nothing."""
-    for path in sorted((root / "bae-avalonia").rglob("*.cs")):
+    for path in sorted((root / "apps" / "bae-avalonia").rglob("*.cs")):
         masked = mask_non_code(path.read_text())
         for found in re.finditer(r"\bTask\s*\.\s*Run\s*\(", masked):
             opening = found.end() - 1
@@ -26,7 +26,7 @@ def reject_flush_on_worker_thread(root: Path, violations: list[str]) -> None:
 
 def reject_detached_async_bridge_calls(root: Path, violations: list[str]) -> None:
     pattern = re.compile(r"Task\.detached(?:\([^)]*\))?\s*\{")
-    swift_roots = ("BaeKit", "bae-macos", "bae-ios")
+    swift_roots = ("apps/BaeKit", "apps/bae-macos", "apps/bae-ios")
     for path in sorted(
         swift_path
         for base in swift_roots
@@ -70,7 +70,7 @@ def reject_android_async_worker_wrappers(
     method_pattern = re.compile(
         r"\b(" + "|".join(map(re.escape, sorted(async_exports))) + r")\s*\("
     )
-    android_root = root / "bae-android" / "app" / "src" / "main"
+    android_root = root / "apps" / "bae-android" / "app" / "src" / "main"
     for path in sorted(android_root.rglob("*.kt")):
         source = path.read_text()
         masked = mask_non_code(source)

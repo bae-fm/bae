@@ -8,4 +8,4 @@
 
 `forms.json` holds how the logo's pair (the sheep over the word) and its inline form (the sheep before the word) lay the word out: the word's width and the gap between the sheep and the word, each a fraction of the sheep's width. The design system's `Logo` and the website's logo both read it, and each takes the word's and the sheep's proportions from their drawings' `viewBox`.
 
-The Mac app's asset catalog (`bae-macos/bae/bae/Assets.xcassets`) symlinks `icon-source.svg` and `bae-word.svg`, so each has one copy to edit. The Android build converts both to vector drawables at build time.
+The Mac app's asset catalog (`apps/bae-macos/bae/bae/Assets.xcassets`) symlinks `icon-source.svg` and `bae-word.svg`, so each has one copy to edit. The Android build converts both to vector drawables at build time.

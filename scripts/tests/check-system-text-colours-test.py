@@ -21,7 +21,7 @@ CHECK = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
 
-VIEW = "bae-macos/bae/Modules/Views/Example.swift"
+VIEW = "apps/bae-macos/bae/Modules/Views/Example.swift"
 
 
 class SystemTextColourTests(unittest.TestCase):
@@ -67,8 +67,8 @@ class SystemTextColourTests(unittest.TestCase):
 
     def test_ignores_theme_and_other_trees(self) -> None:
         planted = "let c = Color(nsColor: .secondaryLabelColor)\n"
-        self.assertEqual(self.violations({"BaeKit/Sources/BaeKit/Theme.swift": planted}), [])
-        self.assertEqual(self.violations({"bae-macos/bae/TestModules/baeShots/Shot.swift": planted}), [])
+        self.assertEqual(self.violations({"apps/BaeKit/Sources/BaeKit/Theme.swift": planted}), [])
+        self.assertEqual(self.violations({"apps/bae-macos/bae/TestModules/baeShots/Shot.swift": planted}), [])
 
 
 if __name__ == "__main__":

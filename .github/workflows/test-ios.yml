@@ -71,7 +71,7 @@ jobs:
     - name: Build the app and its tests
       run: |
         brew install xcodegen
-        ./bae-ios/test.sh --hosted-in-simulator --build-only
+        ./apps/bae-ios/test.sh --hosted-in-simulator --build-only
 
     - uses: ./.github/actions/prepare-simulator
 
@@ -79,7 +79,7 @@ jobs:
       run: |
         TESTS_START="$(date '+%Y-%m-%d %H:%M:%S')"
         status=0
-        ./bae-ios/test.sh --hosted-in-simulator --run-only || status=$?
+        ./apps/bae-ios/test.sh --hosted-in-simulator --run-only || status=$?
         # The app logs only its own side of a failed step; the simulator's
         # log also holds what the system did, such as a drag session's
         # start and end. A later step keeps it.
@@ -98,12 +98,12 @@ jobs:
     - name: Take the shots
       if: ${{ !cancelled() && matrix.edition == 'full' }}
       run: |
-        ./bae-ios/test.sh --build-only --bundle baeShots
+        ./apps/bae-ios/test.sh --build-only --bundle baeShots
         export TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
         mkdir -p "$TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR"
         TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app ios)"
         export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES
-        ./bae-ios/test.sh --run-only --bundle baeShots
+        ./apps/bae-ios/test.sh --run-only --bundle baeShots
         ls "$RUNNER_TEMP/shots-taken"
 
     - name: Compare the shots with their boards

@@ -6,4 +6,4 @@ A page about one thing, opened from the library: the bar with the back button, n
 
 `dimmed` dims the whole screen, the bars, the mini player, the keyboard and the home indicator included, while a track row's long-press menu is open: `IosTrackRow` draws the pressed row and its menu over the dim, as an iOS context menu does.
 
-**In the code:** iOS: `IosDetailScreen` (`bae-ios/bae/bae/Components/IosDetailScreen.swift`).
+**In the code:** iOS: `IosDetailScreen` (`apps/bae-ios/bae/bae/Components/IosDetailScreen.swift`).

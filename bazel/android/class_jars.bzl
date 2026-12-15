@@ -2,7 +2,7 @@
 
 The rule follows deps and exports down from `libraries` and takes the class
 jars of each library that Gazelle writes for a source folder of bae-android
-(bae-android/BUILD.bazel), so a check that reads the app's classes sees every
+(apps/bae-android/BUILD.bazel), so a check that reads the app's classes sees every
 folder without a list of them.
 """
 
@@ -17,7 +17,7 @@ def _class_jars_aspect_impl(target, ctx):
     label = target.label
     own = []
     if (JavaInfo in target and not label.repo_name and
-        label.package.startswith("bae-android/") and "/src/" in label.package):
+        label.package.startswith("apps/bae-android/") and "/src/" in label.package):
         own = [output.class_jar for output in target[JavaInfo].java_outputs]
     below = [
         dep[_ClassJarsInfo].jars

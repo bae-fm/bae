@@ -1,5 +1,5 @@
 # The Android platforms the bridge builds for, one per ABI of bae.abis
-# (bae-android/gradle.properties). The iOS ones are apple_support's
+# (apps/bae-android/gradle.properties). The iOS ones are apple_support's
 # (@apple_support//platforms:ios_arm64 and :ios_sim_arm64).
 
 load("//bazel:check_srcs.bzl", "check_srcs")

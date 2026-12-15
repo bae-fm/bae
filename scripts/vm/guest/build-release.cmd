@@ -28,12 +28,12 @@ for /f %%c in ('"%ProgramFiles%\Git\cmd\git.exe" rev-list --count HEAD') do set 
 
 rem AssemblyName=bae names the exe the way the public lane does, so the packed
 rem mainExe and the installed identity match what release-windows.yml ships.
-dotnet publish bae-avalonia\bae-avalonia.csproj -c Release -r win-arm64 --self-contained true -o bae-avalonia\publish -p:AssemblyName=bae -p:Version=0.0.%BUILD_NUM% -p:BridgeBindingsDir=..\bae-bridge\csharp-bindings-full || exit /b 1
+dotnet publish apps\bae-avalonia\bae-avalonia.csproj -c Release -r win-arm64 --self-contained true -o apps\bae-avalonia\publish -p:AssemblyName=bae -p:Version=0.0.%BUILD_NUM% -p:BridgeBindingsDir=..\bae-bridge\csharp-bindings-full || exit /b 1
 
 set STAGE=C:\bae\stage-local
 if exist %STAGE% rmdir /s /q %STAGE%
 mkdir %STAGE%
-xcopy /e /y /q C:\bae\bae-avalonia\publish %STAGE%\ >nul || exit /b 1
+xcopy /e /y /q C:\bae\apps\bae-avalonia\publish %STAGE%\ >nul || exit /b 1
 copy /y C:\bae\target-windows\aarch64-pc-windows-msvc\release\uniffi_bae_bridge.dll %STAGE%\ >nul || exit /b 1
 copy /y C:\bae\bae-ffmpeg\dist\bin\*.dll %STAGE%\ >nul || exit /b 1
 copy /y C:\bae\bae-libvips\dist\bin\*.dll %STAGE%\ >nul || exit /b 1

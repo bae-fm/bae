@@ -10,4 +10,4 @@ How the library syncs, in Settings: the status in its tone, then what caused it,
 | `fix` | The primary button that fixes it. |
 | `lastSynced` | When this Mac last synced, in a row of its own. |
 
-**In the code:** macOS: `MacSyncStatus` (`bae-macos/bae/Modules/SettingsWindow/MacSyncStatus.swift`).
+**In the code:** macOS: `MacSyncStatus` (`apps/bae-macos/bae/Modules/SettingsWindow/MacSyncStatus.swift`).

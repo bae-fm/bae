@@ -62,7 +62,7 @@ filegroup(
         ":bae_bridge_settings_bindings",
         ":bae_bridge_sync_bindings",
     ],
-    visibility = ["//BaeKit:__pkg__"],
+    visibility = ["//apps/BaeKit:__pkg__"],
 )
 
 swift_interop_hint(
@@ -107,7 +107,7 @@ cc_library(
         "//bazel/bridge:ios/bae_bridge_syncFFI.h",
     ],
     aspect_hints = [":ffi_module"],
-    visibility = ["//BaeKit:__pkg__"],
+    visibility = ["//apps/BaeKit:__pkg__"],
     deps = select({
         ":simulator": [
             ":ffmpeg_simulator",
@@ -140,7 +140,7 @@ ios_xctestrun_runner(
     create_simulator_action = ":builds_simulator",
     device_type = "iPhone 17",
     os_version = "27.2",
-    visibility = ["//bae-ios/bae:__pkg__"],
+    visibility = ["//apps/bae-ios/bae:__pkg__"],
 )
 
 # The runner of the hosted tests, which run the iPhone app on this Mac: on a
@@ -154,10 +154,10 @@ ios_xctestrun_runner(
 # runner and its tools build for a Mac, whichever platform comes first.
 mac_runner(
     name = "hosted_tests_runner",
-    display = "//bae-ios:hosted_tests_display",
+    display = "//apps/bae-ios:hosted_tests_display",
     exec_compatible_with = ["@platforms//os:macos"],
     runner = ":device_runner",
-    visibility = ["//bae-ios/bae:__pkg__"],
+    visibility = ["//apps/bae-ios/bae:__pkg__"],
 )
 
 # The team's wildcard provisioning profile, from this Mac's Xcode, which signs
@@ -169,7 +169,7 @@ local_provisioning_profile(
     exec_compatible_with = ["@platforms//os:macos"],
     profile_name = "iOS Team Provisioning Profile: *",
     tags = ["manual"],
-    visibility = ["//bae-ios/bae:__pkg__"],
+    visibility = ["//apps/bae-ios/bae:__pkg__"],
 )
 
 # A build of the iPhone targets for a device, which the hosted tests need.

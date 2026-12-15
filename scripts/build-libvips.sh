@@ -259,8 +259,8 @@ case "$target" in
         native_vips=("${native[@]}")
         ;;
     android-aarch64 | android-x86_64)
-        # shellcheck source=../bae-android/toolchain.sh
-        source "$repo_root/bae-android/toolchain.sh"
+        # shellcheck source=../apps/bae-android/toolchain.sh
+        source "$repo_root/apps/bae-android/toolchain.sh"
         android_rust_env
         arch="${target#android-}"
         triple="$arch-linux-android"

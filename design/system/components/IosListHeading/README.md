@@ -4,4 +4,4 @@ A heading over a run of rows in a plain list, such as Albums on an artist's page
 
 `count`: how many rows the section lists, after the title in tertiary text; a person's page carries its sections' counts, and no list row or page header shows one. `seeAll`: a long section shows five rows, and See all at the heading's end opens the whole list.
 
-**In the code:** iOS: `IosListHeading` (`bae-ios/bae/bae/Components/IosListHeading.swift`).
+**In the code:** iOS: `IosListHeading` (`apps/bae-ios/bae/bae/Components/IosListHeading.swift`).

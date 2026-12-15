@@ -35,8 +35,8 @@ STYLE_CALLS = {
     "overlay",
 }
 STYLE_LABELS = {"tint", "color", "foregroundColor", "textColor"}
-SCOPES = ("BaeKit/Sources/", "bae-macos/bae/Modules/")
-EXEMPT = {"BaeKit/Sources/BaeKit/Theme.swift"}
+SCOPES = ("apps/BaeKit/Sources/", "apps/bae-macos/bae/Modules/")
+EXEMPT = {"apps/BaeKit/Sources/BaeKit/Theme.swift"}
 
 
 def system_colours(tokens: list[Token]) -> list[tuple[int, str]]:
