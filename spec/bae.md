@@ -8410,6 +8410,15 @@ and baeWorkBudgets, the views' work budgets. The shots' scenes of components, in
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
 scenes show.
 
+The Mac's `baeAppSmokeTests` bundle runs four tests of the started bae on the
+real core and a fixture library of six albums: the grid shows the albums that
+core reads, a rating chosen on an album's page shows there from core's live
+read, Play on an album's page starts playback and the now playing bar shows its
+track, and the welcome creates a library and the app opens it. Each test waits
+for its result on the screen and counts no work. The Mac's test bundles are
+`baeAppTests`, `baeAppSmokeTests` and `baeUITests`, and the per-library bundles
+that the screen tests still use.
+
 The Mac shots launch the app with the multicolour accent of macOS, so that the
 controls macOS colours draw bae's own accent colour, whatever accent the Mac
 that draws the shots is set to.

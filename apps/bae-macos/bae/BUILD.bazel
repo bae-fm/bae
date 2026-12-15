@@ -327,6 +327,7 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
     "baeAppLibraryChangeTests",
     "baeAppAlbumLeavesTests",
     "baeAppStorageTests",
+    "baeAppSmokeTests",
 ]]
 
 # The classes of baeAppTests that take seconds, in three groups of about 43 s
@@ -498,6 +499,24 @@ bae_mac_test(
     timeout = "moderate",
     deps = [
         "//apps/bae-macos/bae/TestModules/baeAppStorageTests",
+        APP_HOST,
+    ],
+)
+
+# The four smoke tests of the app on the real core and a small fixture
+# library (spec §11.9). They count no work and wait for what they show.
+bae_mac_test(
+    name = "baeAppSmokeTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    env = APP_TESTS_ENV,
+    opens_windows = True,
+    pre_action = ":baeAppSmokeTests_library",
+    principal_class = "AppHostRegistered",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppSmokeTests",
         APP_HOST,
     ],
 )

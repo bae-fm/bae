@@ -14,9 +14,12 @@ each window size of the grid tests. The library-change bundle credits one album
 to three artists and four albums to a fourth, and adds an album of twelve
 discs, 147 tracks in all, older than the 40, and the albums and playlists of
 the album page's tests. The window tests' bundle gives one album a second
-release and a work. Every bundle but the playing one
+release and a work. Every bundle but the playing and smoke ones
 adds a watched folder of 200 import candidates, each stored state in turn.
-The storage bundle's library has storage.
+The storage bundle's library has storage. The smoke bundle's library is the
+short library's six albums, with tracks of half a minute and no watched
+folder, since the app scans a watched folder again when it opens a library a
+second time.
 
 baeAppTests looks catalogs up, so for it the script also writes the address its
 tests answer the lookups on (TestCatalogs) to the run's bae folder, and the app
@@ -109,6 +112,9 @@ candidates = [
     }
     for index in range(200)
 ]
+if bundle == "baeAppSmokeTests":
+    # Six albums, enough for the grid to show, one to rate and one to play.
+    albums = albums[:6]
 if bundle == "baeAppShortLibraryTests":
     # Two rows of cards: five and one in the landscape window, three and three
     # in the portrait one.
@@ -188,6 +194,10 @@ if bundle == "baeAppLibraryChangeTests":
     ]
     fixture["track_seconds"] = 30
 
+if bundle == "baeAppSmokeTests":
+    # Tracks that outlast the test that plays one.
+    fixture["track_seconds"] = 30
+
 if bundle == "baeAppPlayingTests":
     # (title, seconds, pregap seconds) of each track of the playing album.
     tracks = [
@@ -223,7 +233,7 @@ if bundle == "baeAppPlayingTests":
         "track": 38,
         "position_ms": 7000,
     }
-else:
+elif bundle != "baeAppSmokeTests":
     fixture["watched_folders"] = [
         {"path": f"{root}/music", "candidates": candidates}
     ]

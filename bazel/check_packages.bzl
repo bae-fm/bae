@@ -102,6 +102,7 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeAppLibraryChangeTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppPlayingTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppShortLibraryTests": ["any", "bazel", "swift"],
+    "apps/bae-macos/bae/TestModules/baeAppSmokeTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppStorageTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTestSupport": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests": ["any", "bazel", "swift"],
