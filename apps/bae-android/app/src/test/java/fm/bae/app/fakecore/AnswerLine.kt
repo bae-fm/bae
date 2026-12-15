@@ -25,10 +25,14 @@ internal class AnswerLine {
             val number: Long,
         ) : Place
 
-        /** The answer of the call [name] made with [arguments]. */
+        /**
+         * The answer of the call [name] made with [arguments]. [whileAnswering] says whether the app made the call
+         * inside a one-shot call that its waits count.
+         */
         data class Call(
             val name: String,
             val arguments: String,
+            val whileAnswering: Boolean,
         ) : Place
 
         override fun compareTo(other: Place): Int =
@@ -45,7 +49,6 @@ internal class AnswerLine {
         val place: Place,
         val arrival: Long,
         val takenWhenResumed: Boolean,
-        val whileAnswering: Boolean,
         val resume: () -> Unit,
     ) {
         override fun toString(): String =
@@ -89,7 +92,7 @@ internal class AnswerLine {
      * ([fm.bae.app.CoreWaits]) until the answer is handed on, which the test's wait does not take for work of the
      * app's own. A call the app makes outside one is counted nowhere in those waits, so it is not counted here.
      */
-    val owedWhileAnswering: Int get() = synchronized(lock) { owed.count { it.place is Place.Call && it.whileAnswering } }
+    val owedWhileAnswering: Int get() = synchronized(lock) { owed.count { (it.place as? Place.Call)?.whileAnswering == true } }
 
     /** Whether the fake handed on an answer that the app has not taken. */
     val hasAnswerOnItsWay: Boolean get() = synchronized(lock) { onItsWay.isNotEmpty() }
@@ -114,7 +117,7 @@ internal class AnswerLine {
         var waiting: Owed? = null
         try {
             suspendCancellableCoroutine { answer ->
-                waiting = owe(Place.Read(number), takenWhenResumed = false, whileAnswering = false) { answer.resume(Unit) }
+                waiting = owe(Place.Read(number), takenWhenResumed = false) { answer.resume(Unit) }
             }
         } finally {
             // The app took the answer once this coroutine resumed, or gave the read up.
@@ -133,19 +136,18 @@ internal class AnswerLine {
         whileAnswering: Boolean,
         resume: () -> Unit,
     ) {
-        owe(Place.Call(name, arguments.joinToString(", ")), takenWhenResumed = true, whileAnswering, resume)
+        owe(Place.Call(name, arguments.joinToString(", "), whileAnswering), takenWhenResumed = true, resume)
     }
 
     private fun owe(
         place: Place,
         takenWhenResumed: Boolean,
-        whileAnswering: Boolean,
         resume: () -> Unit,
     ): Owed {
         val now: Owed
         val releasedNow: Boolean
         synchronized(lock) {
-            now = Owed(place, ++arrivals, takenWhenResumed, whileAnswering, resume)
+            now = Owed(place, ++arrivals, takenWhenResumed, resume)
             releasedNow = released
             if (!releasedNow) owed += now
         }

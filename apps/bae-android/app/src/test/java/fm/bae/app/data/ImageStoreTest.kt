@@ -3,6 +3,7 @@ package fm.bae.app.data
 import android.graphics.Bitmap
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.isAnswering
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -10,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -86,6 +88,24 @@ class ImageStoreTest {
             load.await().orFail("the load")
 
             assertEquals(0, reads.count)
+        }
+
+    @Test
+    fun aLoadFetchesInsideTheOneShotCallThatWaitsForIt() =
+        runBlocking {
+            var fetchedInside: Boolean? = null
+            val store =
+                ImageStore(
+                    fetchLibraryImageBytes = { _, _ ->
+                        fetchedInside = currentCoroutineContext().isAnswering
+                        TestImages.png(128)
+                    },
+                    reads = UnansweredReads(),
+                )
+
+            store.image(ImageContent.LibraryImage(coverRef("rel-1")), fitTo64).orFail("the load")
+
+            assertEquals("the fetch runs inside the call that waits for it", true, fetchedInside)
         }
 
     @Test

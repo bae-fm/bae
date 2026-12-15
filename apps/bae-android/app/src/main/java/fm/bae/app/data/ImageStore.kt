@@ -9,6 +9,7 @@ import androidx.exifinterface.media.ExifInterface
 import fm.bae.app.BaeLogger
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.insideAnswering
 import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -218,7 +219,7 @@ class ImageStore(
         decoded.get(key)?.let { return it }
         return reads.whileAnswering {
             loads.join(key, turn) { control ->
-                decoded.get(key) ?: loadImage(content, size, key, control)
+                decoded.get(key) ?: reads.insideAnswering { loadImage(content, size, key, control) }
             }
         }
     }

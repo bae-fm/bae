@@ -154,12 +154,25 @@ suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
     val wait = ReadAnswerWait(this, isCall = true)
     wait.ask()
     try {
-        val answer = if (this == null) call() else withContext(Answering) { call() }
+        val answer = insideAnswering(call)
         return answer.also { wait.turn(opening) }
     } finally {
         wait.answer()
     }
 }
+
+/**
+ * Runs [call] marked as inside a [whileAnswering] call, for work that such a call waits on but that runs in a coroutine
+ * of its own, such as a load that several calls share ([isAnswering]).
+ */
+suspend fun <T> UnansweredReads?.insideAnswering(call: suspend () -> T): T =
+    if (this ==
+        null
+    ) {
+        call()
+    } else {
+        withContext(Answering) { call() }
+    }
 
 /** Marks the coroutines of a [whileAnswering] call that these reads count. */
 private object Answering : AbstractCoroutineContextElement(Key) {
