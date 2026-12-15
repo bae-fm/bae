@@ -26,6 +26,12 @@ import org.junit.Assert.assertEquals
 /** The compose rule of a test that opens the app's own activity. */
 internal typealias InAppRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
 
+/** The person's back gesture, once the app has settled. */
+internal fun InAppRule.goBack() {
+    runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+    waitForIdle()
+}
+
 /** Waits until the app has opened its library and shows the run's album, as the settings screens' tests start. */
 internal fun InAppRule.startOnTheLibrary() {
     launched(activity.application as BaeTestApp)

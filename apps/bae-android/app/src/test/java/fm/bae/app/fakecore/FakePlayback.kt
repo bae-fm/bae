@@ -53,7 +53,7 @@ internal open class FakePlayback(
     val queueCalls: List<QueueCall> get() = synchronized(recordedQueueCalls) { recordedQueueCalls.toList() }
 
     /** How many tracks the release [releaseId] has, which the queue writes of a whole release answer with. */
-    var tracksInRelease: (releaseId: String) -> UInt = { 0u }
+    var tracksInRelease: (releaseId: String) -> UInt = { unfaked("tracksInRelease") }
 
     private fun queued(call: QueueCall) {
         synchronized(recordedQueueCalls) { recordedQueueCalls += call }

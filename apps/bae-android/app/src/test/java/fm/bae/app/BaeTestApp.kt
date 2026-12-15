@@ -121,43 +121,13 @@ class NewPhoneTestApp : BaeTestApp() {
     override val startingLibraries: StartingLibraries get() = StartingLibraries.NoLibrary
 }
 
-/**
- * [BaeTestApp] on the run's library with a second release of [TWELVE_DISC_ALBUM]: [SECOND_RELEASE_TRACKS], whose
- * gallery shows the pictures [FIRST_PICTURE] and [SECOND_PICTURE].
- */
-class TwoReleasesTestApp : BaeTestApp() {
-    override val startingLibraries: StartingLibraries get() = StartingLibraries.BuiltAtLaunch(fixture = ::fixture)
-
-    private fun fixture(): JSONObject =
-        runFixture().put(
-            "releases",
-            JSONArray(
-                listOf(
-                    JSONObject()
-                        .put("album", TWELVE_DISC_ALBUM)
-                        .put("tracks", JSONArray(SECOND_RELEASE_TRACKS))
-                        .put("pictures", JSONArray(listOf(picture(FIRST_PICTURE), picture(SECOND_PICTURE)))),
-                ),
-            ),
-        )
-
-    /** The path of a picture file named [name], a copy of one of the design system's artworks. */
-    private fun picture(name: String): String {
-        val artwork = if (name == FIRST_PICTURE) "Copper Sky.jpg" else "Driftwood.jpg"
-        val file = File(cacheDir, name)
-        checkNotNull(javaClass.classLoader?.getResourceAsStream(artwork)) { "the test has no artwork $artwork" }
-            .use { bytes -> file.outputStream().use(bytes::copyTo) }
-        return file.absolutePath
-    }
-}
-
-/** The titles of the tracks of the second release [TwoReleasesTestApp] gives [TWELVE_DISC_ALBUM]. */
+/** The titles of the tracks of the second release that the two-releases fake app gives [TWELVE_DISC_ALBUM]. */
 val SECOND_RELEASE_TRACKS = (1..3).map { "$TWELVE_DISC_ALBUM Other Track $it" }
 
-/** The file name of the first picture of [TwoReleasesTestApp]'s second release by name, which its gallery opens on. */
+/** The file name of the first picture of the two-releases fake app's second release by name, which its gallery opens on. */
 const val FIRST_PICTURE = "front.jpg"
 
-/** The file name of the second picture of [TwoReleasesTestApp]'s second release. */
+/** The file name of the second picture of the two-releases fake app's second release. */
 const val SECOND_PICTURE = "spine.jpg"
 
 /** The names of the cast receivers the interaction tests' app lists, in the order the list shows them. */

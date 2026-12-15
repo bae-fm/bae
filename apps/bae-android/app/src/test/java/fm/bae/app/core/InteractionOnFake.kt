@@ -44,10 +44,7 @@ abstract class InteractionOnFake {
     }
 
     /** The person's back gesture, once the app has settled. */
-    protected fun goBack() {
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
-    }
+    protected fun goBack() = compose.goBack()
 
     /** The fake core's line of answers, for a test that holds one back to look at the screen while a call runs. */
     internal val answers: AnswerLine get() = app.answerLine
@@ -56,12 +53,6 @@ abstract class InteractionOnFake {
     protected fun chooseFromPersonMenu(item: String) {
         compose.onNodeWithContentDescription("Your menu").performClick()
         compose.clickText(item)
-    }
-
-    /** The person's back gesture, once the app has settled. */
-    protected fun goBack() {
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
     }
 
     /**

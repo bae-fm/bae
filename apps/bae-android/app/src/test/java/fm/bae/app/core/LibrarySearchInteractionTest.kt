@@ -107,7 +107,7 @@ class LibrarySearchInteractionTest : InteractionOnFake() {
 
         perform(
             Interaction.BACK_FROM_SEARCH,
-            action = { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() } },
+            action = { compose.goBack() },
             shows = {
                 compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
                 compose.onNode(hasSetTextAction()).assertDoesNotExist()

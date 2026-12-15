@@ -26,10 +26,7 @@ abstract class InteractionOnCore {
     }
 
     /** The person's back gesture, once the app has settled. */
-    protected fun goBack() {
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
-    }
+    protected fun goBack() = compose.goBack()
 
     /**
      * Does [interaction] by running [action], waits until the app has settled, runs [shows] to check what the screen
