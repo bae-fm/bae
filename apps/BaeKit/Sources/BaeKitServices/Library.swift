@@ -215,26 +215,38 @@ extension Library {
     // not here; this `handle`-wiring convenience initializer covers the reads
     // every app's library makes. The desktop's reads of a release's files are
     // `StorageReads`.
-    public convenience init(handle: any AppHandleProtocol) {
+    public convenience init(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    ) {
         self.init(
-            albumList: Self.albumList(handle),
-            albumPlaceReads: Self.albumPlaceReads(handle),
+            albumList: Self.albumList(handle, holding: holding),
+            albumPlaceReads: Self.albumPlaceReads(handle, holding: holding),
             albumIdsBetween: Self.albumIdsBetween(handle),
             releaseIdsInBrowseOrder: Self.releaseIdsInBrowseOrder(handle),
-            composerList: Self.composerList(handle),
-            artistList: Self.artistList(handle),
+            composerList: Self.composerList(handle, holding: holding),
+            artistList: Self.artistList(handle, holding: holding),
             librarySearch: {
-                LibrarySearch(handle.search().subscribeLibrarySearch())
+                LibrarySearch(
+                    handle.search().subscribeLibrarySearch(),
+                    holding: holding
+                )
             },
             releaseGallery: {
-                KeyedDetailQuery(handle.albums().subscribeReleaseGallery())
+                KeyedDetailQuery(
+                    handle.albums().subscribeReleaseGallery(),
+                    holding: holding
+                )
             },
-            workPageReads: WorkPageReads(handle: handle),
+            workPageReads: WorkPageReads(handle: handle, holding: holding),
             albumSelection: {
-                AlbumSelectionQuery(handle.albums().subscribeAlbumSelection())
+                AlbumSelectionQuery(
+                    handle.albums().subscribeAlbumSelection(),
+                    holding: holding
+                )
             },
-            artistSearch: Self.artistSearch(handle),
-            historyList: Self.historyList(handle),
+            artistSearch: Self.artistSearch(handle, holding: holding),
+            historyList: Self.historyList(handle, holding: holding),
             trackIdsOfChoices: Self.trackIdsOfChoices(handle),
             setLibraryFullWidth: {
                 try await handle.settings().setLibraryFullWidth(enabled: $0)
@@ -243,10 +255,13 @@ extension Library {
                 try await handle.settings().setAlbumHeadDetail(detail: $0)
             },
             playlistWrites: .live(handle),
-            playlistReads: PlaylistReads(handle: handle),
-            albumPageReads: AlbumPageReads(handle: handle),
-            storageManagerReads: StorageManagerReads(handle: handle),
-            personReads: PersonReads(handle: handle),
+            playlistReads: PlaylistReads(handle: handle, holding: holding),
+            albumPageReads: AlbumPageReads(handle: handle, holding: holding),
+            storageManagerReads: StorageManagerReads(
+                handle: handle,
+                holding: holding
+            ),
+            personReads: PersonReads(handle: handle, holding: holding),
             trackListReads: TrackListReads(handle: handle),
             albumWrites: .live(handle)
         )
@@ -271,7 +286,8 @@ extension Library {
     /// Where an album's card is in the album list, read live through
     /// `handle`.
     private static func albumPlaceReads(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     )
         -> @Sendable ([BridgeSortCriterion], String, Bool, String?)
         -> PulledValues<BridgeAlbumPlace?>
@@ -284,7 +300,8 @@ extension Library {
                         albumId: $1,
                         groupByArtist: $2,
                         sectionId: $3
-                    )
+                    ),
+                holding: holding
             )
         }
     }
@@ -332,7 +349,8 @@ extension Library {
     /// The album list read through `handle`, under each sort and grouping
     /// asked for.
     private static func albumList(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     )
         -> @Sendable ([BridgeSortCriterion], Bool) -> BridgeListQueries<
             BridgeAlbumAppearance
@@ -357,12 +375,14 @@ extension Library {
                                 sortCriteria: sort
                             )
                         return PulledValues<[BridgeLibraryBrowseSection]>(
-                            read
+                            read,
+                            holding: holding
                         )
                     }
                 }
                 return BridgeListQueries<BridgeAlbumAppearance>(
                     albums: handle.albums(),
+                    holding: holding,
                     list: .albumGrid(
                         sort: sort,
                         groupByArtist: groupByArtist
@@ -388,7 +408,8 @@ extension Library {
 
     /// The composer list under each sort asked for, read through `handle`.
     private static func composerList(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     )
         -> @Sendable ([BridgeComposerSortCriterion]) -> BridgeListQueries<
             BridgeComposerSummary
@@ -397,6 +418,7 @@ extension Library {
         { sort in
             BridgeListQueries(
                 albums: handle.albums(),
+                holding: holding,
                 list: .composers(sort: sort),
                 rows: Self.composerRows
             )
@@ -405,7 +427,8 @@ extension Library {
 
     /// The artist list under each sort asked for, read through `handle`.
     private static func artistList(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     )
         -> @Sendable ([BridgeArtistSortCriterion]) -> BridgeListQueries<
             BridgeArtistSummary
@@ -414,6 +437,7 @@ extension Library {
         { sort in
             BridgeListQueries(
                 albums: handle.albums(),
+                holding: holding,
                 list: .artists(sort: sort),
                 rows: Self.artistRows
             )
@@ -423,11 +447,13 @@ extension Library {
     /// Opens, through `handle`, the list of artists that match each text
     /// the person types into an artist picker.
     private static func artistSearch(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     ) -> ArtistSearchOpener {
         { text in
             BridgeListQueries(
                 people: handle.people(),
+                holding: holding,
                 list: .artistSearch(text: text),
                 rows: Self.artistSearchRows
             )
@@ -437,11 +463,13 @@ extension Library {
     /// History's plays, everyone's or one person's, read through
     /// `handle`.
     private static func historyList(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     ) -> @Sendable (String?) -> BridgeListQueries<BridgeHistoryPlay> {
         { person in
             BridgeListQueries(
                 handle: handle,
+                holding: holding,
                 list: .history(member: person),
                 rows: Self.historyRows
             )
@@ -493,10 +521,13 @@ extension Library {
 
 extension KeyedDetailQuery
 where Id == String, Value == BridgeReleaseStorageBand {
-    init(_ subscription: ReleaseStorageBandSubscription) {
+    init(
+        _ subscription: ReleaseStorageBandSubscription,
+        holding: HeldAnswers?
+    ) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
+            values: PulledValues(subscription, holding: holding) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -508,10 +539,13 @@ where Id == String, Value == BridgeReleaseStorageBand {
 
     extension KeyedDetailQuery
     where Id == String, Value == BridgeStorageInspector {
-        init(_ subscription: StorageInspectorSubscription) {
+        init(
+            _ subscription: StorageInspectorSubscription,
+            holding: HeldAnswers?
+        ) {
             self.init(
                 setId: { try subscription.setId(id: $0) },
-                values: PulledValues(subscription) {
+                values: PulledValues(subscription, holding: holding) {
                     DetailDelivery(id: $0.id, value: $0.value)
                 }
             )
@@ -519,10 +553,13 @@ where Id == String, Value == BridgeReleaseStorageBand {
     }
 
     extension KeyedDetailQuery where Id == String, Value == BridgeFile {
-        init(_ subscription: StorageFileSubscription) {
+        init(
+            _ subscription: StorageFileSubscription,
+            holding: HeldAnswers?
+        ) {
             self.init(
                 setId: { try subscription.setId(id: $0) },
-                values: PulledValues(subscription) {
+                values: PulledValues(subscription, holding: holding) {
                     DetailDelivery(id: $0.id, value: $0.value)
                 }
             )
@@ -545,10 +582,13 @@ public struct AlbumSelectionQuery: Sendable {
         self.values = values
     }
 
-    init(_ subscription: AlbumSelectionSubscription) {
+    init(
+        _ subscription: AlbumSelectionSubscription,
+        holding: HeldAnswers?
+    ) {
         self.init(
             setAlbums: { try subscription.setAlbums(albumIds: $0) },
-            values: PulledValues(subscription)
+            values: PulledValues(subscription, holding: holding)
         )
     }
 }
@@ -568,10 +608,13 @@ public struct LibrarySearch: Sendable {
         self.values = values
     }
 
-    init(_ subscription: LibrarySearchSubscription) {
+    init(
+        _ subscription: LibrarySearchSubscription,
+        holding: HeldAnswers?
+    ) {
         self.init(
             setQuery: { _ = try subscription.setQuery(query: $0) },
-            values: PulledValues(subscription)
+            values: PulledValues(subscription, holding: holding)
         )
     }
 }

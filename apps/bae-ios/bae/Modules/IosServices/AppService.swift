@@ -41,6 +41,8 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         host: BridgeHost
     ) {
         appHandle.tellDeviceTimeZone()
+        // No test of the iOS app holds core's answers yet.
+        let holding: HeldAnswers? = nil
         let messages = SessionMessages()
         let playbackStore = PlaybackStore()
         let cast = Cast(handle: appHandle)
@@ -54,19 +56,21 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             syncStatusStore: SyncStatusStore(),
             membershipStore: MembershipStore(
                 handle: appHandle,
+                holding: holding,
                 bugReporter: bugReports
             ),
             syncActivityStore: SyncActivityStore(),
             downloadStore: DownloadStore(),
             castStore: CastStore(),
             outboxStore: OutboxStore(uploadsPaused: seed.uploadsPaused),
-            library: Library(handle: appHandle),
+            library: Library(handle: appHandle, holding: holding),
             playback: Playback(
                 handle: appHandle,
                 show: { messages.show($0) }
             ),
             queue: Queue(
                 handle: appHandle,
+                holding: holding,
                 show: { messages.show($0) },
                 confirmAdded: { messages.showAdded($0) }
             ),
@@ -82,19 +86,24 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         #else
         signInAgain = nil
         #endif
-        settingsCalls = SettingsCalls(handle: appHandle)
-        deviceStorage = DeviceStorageStore(handle: appHandle, showError: { messages.show($0) })
-        albumDetailsReads = AlbumDetailsReads(handle: appHandle)
-        storageReads = StorageReads(handle: appHandle)
-        personEditorReads = PersonEditorReads(handle: appHandle)
+        settingsCalls = SettingsCalls(handle: appHandle, holding: holding)
+        deviceStorage = DeviceStorageStore(
+            handle: appHandle,
+            holding: holding,
+            showError: { messages.show($0) }
+        )
+        albumDetailsReads = AlbumDetailsReads(handle: appHandle, holding: holding)
+        storageReads = StorageReads(handle: appHandle, holding: holding)
+        personEditorReads = PersonEditorReads(handle: appHandle, holding: holding)
         personWrites = PersonWrites(handle: appHandle)
-        personSources = PersonSources(handle: appHandle)
+        personSources = PersonSources(handle: appHandle, holding: holding)
         super
             .init(
                 appHandle: appHandle,
                 mediaControlService: mediaControlService,
                 diagnostics: diagnostics,
                 bugReports: bugReports,
+                holding: holding,
                 components: components
             )
     }

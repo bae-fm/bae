@@ -23,10 +23,11 @@ import Foundation
             self.values = values
         }
 
-        init(_ subscription: ImportSelectionSubscription) {
+        init(_ subscription: ImportSelectionSubscription, holding: HeldAnswers?)
+        {
             self.init(
                 setSelected: { try subscription.setSelected(selected: $0) },
-                values: PulledValues(subscription)
+                values: PulledValues(subscription, holding: holding)
             )
         }
     }

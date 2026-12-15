@@ -120,6 +120,7 @@ public final class ReleaseEditor: Observable {
 
     public convenience init(
         handle: any AppHandleProtocol,
+        holding: HeldAnswers?,
         bugReporter: any BridgeBugReporter
     ) {
         self.init(
@@ -146,6 +147,7 @@ public final class ReleaseEditor: Observable {
             openReleaseEdit: {
                 try await Self.openEdit(
                     handle,
+                    holding: holding,
                     releaseId: $0,
                     bugReporter: bugReporter
                 )
@@ -162,15 +164,21 @@ public final class ReleaseEditor: Observable {
                 try await handle.import().refreshReleaseCovers(releaseId: $0)
             },
             releaseGallery: {
-                KeyedDetailQuery(handle.albums().subscribeReleaseGallery())
+                KeyedDetailQuery(
+                    handle.albums().subscribeReleaseGallery(),
+                    holding: holding
+                )
             },
             catalogApply: {
                 let editing = handle.editing()
-                return BridgedCatalogApply(editing.catalogApply()) {
+                return BridgedCatalogApply(
+                    editing.catalogApply(),
+                    holding: holding
+                ) {
                     editing.subscribeCatalogApplyStep(apply: $0)
                 }
             },
-            albumSearch: Self.albumSearch(handle)
+            albumSearch: Self.albumSearch(handle, holding: holding)
         )
     }
 
@@ -178,7 +186,8 @@ public final class ReleaseEditor: Observable {
     /// person types into an album picker finds: every album library search
     /// lists for it, as many as core's result limit allows.
     private static func albumSearch(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     ) -> AlbumSearchOpener {
         { text in
             PulledValues(
@@ -186,7 +195,8 @@ public final class ReleaseEditor: Observable {
                     list: .searchAlbums(query: text),
                     offset: 0,
                     limit: .max
-                )
+                ),
+                holding: holding
             ) { rows in
                 guard case .searchAlbums(let rows) = rows else {
                     preconditionFailure(
@@ -203,13 +213,14 @@ public final class ReleaseEditor: Observable {
     /// takes.
     private static func openEdit(
         _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?,
         releaseId: String,
         bugReporter: any BridgeBugReporter
     ) async throws -> OpenedReleaseEdit {
         let editing = handle.editing()
         let form = HeldReleaseEditForm(
             form: try await editing.openReleaseEdit(releaseId: releaseId),
-            parts: HeldReleaseEditParts(editing),
+            parts: HeldReleaseEditParts(editing, holding: holding),
             editing: editing,
             bugReporter: bugReporter
         )
@@ -319,8 +330,10 @@ final class HeldReleaseEditParts {
     private let images: ReleaseEditImagesSubscription
     private let filedAlbum: ReleaseEditFiledAlbumSubscription
     private let filesToRead: ReleaseEditFilesToReadSubscription
+    private let holding: HeldAnswers?
 
-    init(_ editing: any BridgeEditingProtocol) {
+    init(_ editing: any BridgeEditingProtocol, holding: HeldAnswers?) {
+        self.holding = holding
         head = editing.subscribeReleaseEditHead()
         albumArtists = editing.subscribeReleaseEditAlbumArtists()
         tracks = editing.subscribeReleaseEditTracks()
@@ -333,13 +346,13 @@ final class HeldReleaseEditParts {
     /// The reads of the parts, for the editor to pull.
     var reads: ReleaseEditPartReads {
         ReleaseEditPartReads(
-            head: PulledValues(head),
-            albumArtists: PulledValues(albumArtists),
-            tracks: PulledValues(tracks),
-            files: PulledValues(files),
-            images: PulledValues(images),
-            filedAlbum: PulledValues(filedAlbum),
-            filesToRead: PulledValues(filesToRead)
+            head: PulledValues(head, holding: holding),
+            albumArtists: PulledValues(albumArtists, holding: holding),
+            tracks: PulledValues(tracks, holding: holding),
+            files: PulledValues(files, holding: holding),
+            images: PulledValues(images, holding: holding),
+            filedAlbum: PulledValues(filedAlbum, holding: holding),
+            filesToRead: PulledValues(filesToRead, holding: holding)
         )
     }
 

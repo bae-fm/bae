@@ -93,7 +93,8 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         uiStore: UiStore,
         config: BridgeConfig,
         seed: LibrarySessionSeed,
-        host: BridgeHost
+        host: BridgeHost,
+        holding: HeldAnswers?
     ) {
         appHandle.tellDeviceTimeZone()
         let playbackStore = PlaybackStore()
@@ -105,19 +106,24 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let syncStatusStore = SyncStatusStore()
         let membershipStore = MembershipStore(
             handle: appHandle,
+            holding: holding,
             bugReporter: bugReports
         )
         let syncActivityStore = SyncActivityStore()
         let downloadStore = DownloadStore()
         let castStore = CastStore()
         let outboxStore = OutboxStore(uploadsPaused: seed.uploadsPaused)
-        let library = Library(handle: appHandle)
+        let library = Library(
+            handle: appHandle,
+            holding: holding
+        )
         let playback = Playback(
             handle: appHandle,
             show: { uiStore.showError($0) }
         )
         let queue = Queue(
             handle: appHandle,
+            holding: holding,
             show: { uiStore.showError($0) },
             confirmAdded: { playbackStore.publishQueueItemsAdded($0) }
         )
@@ -133,34 +139,54 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             report: { uiStore.showError($0) }
         )
         let importStore = ImportStore()
-        let importer = Importer(handle: appHandle)
+        let importer = Importer(handle: appHandle, holding: holding)
         importStore.onFailure = { uiStore.showError($0) }
         self.uiStore = uiStore
         self.importStore = importStore
         libraryNameStore = LibraryNameStore(
             handle: appHandle,
+            holding: holding,
             showError: { uiStore.showError($0) }
         )
         ratingSystemsStore = RatingSystemsStore(
             handle: appHandle,
+            holding: holding,
             showError: { uiStore.showError($0) }
         )
         deviceStorageStore = DeviceStorageStore(
             handle: appHandle,
+            holding: holding,
             showError: { uiStore.showError($0) }
         )
         previewAudio = PreviewAudio(handle: appHandle)
-        storageReads = StorageReads(handle: appHandle)
-        albumDetailsReads = AlbumDetailsReads(handle: appHandle)
-        personEditorReads = PersonEditorReads(handle: appHandle)
+        storageReads = StorageReads(
+            handle: appHandle,
+            holding: holding
+        )
+        albumDetailsReads = AlbumDetailsReads(
+            handle: appHandle,
+            holding: holding
+        )
+        personEditorReads = PersonEditorReads(
+            handle: appHandle,
+            holding: holding
+        )
         personWrites = PersonWrites(handle: appHandle)
-        personSources = PersonSources(handle: appHandle)
+        personSources = PersonSources(
+            handle: appHandle,
+            holding: holding
+        )
         releaseEditor = ReleaseEditor(
             handle: appHandle,
+            holding: holding,
             bugReporter: bugReports
         )
         self.importer = importer
-        outputs = Outputs(handle: appHandle, host: host)
+        outputs = Outputs(
+            handle: appHandle,
+            holding: holding,
+            host: host
+        )
         discogs = Discogs(handle: appHandle)
         automation = Automation(handle: appHandle)
         subsonic = SubsonicServer(handle: appHandle)
@@ -189,6 +215,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         )
         desktopSubscriptions = DesktopSubscriptions(
             appHandle: appHandle,
+            holding: holding,
             importStore: importStore,
             outputStore: outputStore,
             outboxStore: outboxStore,
@@ -231,6 +258,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
                 mediaControlService: mediaControlService,
                 diagnostics: diagnostics,
                 bugReports: bugReports,
+                holding: holding,
                 components: components
             )
     }

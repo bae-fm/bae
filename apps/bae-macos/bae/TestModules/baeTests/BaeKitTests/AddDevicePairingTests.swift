@@ -37,6 +37,7 @@ struct AddDevicePairingTests {
         let pairing = AddDevicePairing()
         let store = MembershipStore(
             handle: PairingHandle(),
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         pairing.open(sync: Self.sync(), store: store)
@@ -53,6 +54,7 @@ struct AddDevicePairingTests {
         let handle = PairingHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         pairing.open(sync: Self.sync(), store: store)
@@ -82,6 +84,7 @@ struct AddDevicePairingTests {
         let handle = PairingHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         // The pairings it ended.
@@ -108,6 +111,7 @@ struct AddDevicePairingTests {
         let pairing = AddDevicePairing()
         let store = MembershipStore(
             handle: PairingHandle(),
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         let ended = CallLog<String>()

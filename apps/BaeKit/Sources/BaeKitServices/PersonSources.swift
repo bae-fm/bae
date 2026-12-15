@@ -63,7 +63,10 @@ public final class PersonSources: Sendable, Observable {
     }
 
     /// The reads through `handle`.
-    public convenience init(handle: any AppHandleProtocol) {
+    public convenience init(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    ) {
         self.init(
             menus: { personId, language in
                 PulledValues(
@@ -71,7 +74,8 @@ public final class PersonSources: Sendable, Observable {
                         .subscribePersonSourceMenus(
                             personId: personId,
                             language: language
-                        )
+                        ),
+                    holding: holding
                 )
             },
             pictures: { personId in
@@ -79,7 +83,8 @@ public final class PersonSources: Sendable, Observable {
                     try await handle.people()
                         .subscribePersonSourcePictures(
                             personId: personId
-                        )
+                        ),
+                    holding: holding
                 )
             },
             searchCatalog: {
@@ -88,12 +93,14 @@ public final class PersonSources: Sendable, Observable {
                         .subscribeCatalogArtistSearch(
                             catalog: $0,
                             name: $1
-                        )
+                        ),
+                    holding: holding
                 )
             },
             catalogPeople: {
                 PulledValues(
-                    try await handle.people().subscribeCatalogPeople(name: $0)
+                    try await handle.people().subscribeCatalogPeople(name: $0),
+                    holding: holding
                 )
             },
             pictureBytes: {

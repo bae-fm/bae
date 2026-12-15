@@ -7,10 +7,10 @@ extension PersonSectionsSubscription: PulledSubscription {}
 extension PersonShownTextSubscription: PulledSubscription {}
 
 extension KeyedDetailQuery where Id == String, Value == BridgePersonHead {
-    init(_ subscription: PersonHeadSubscription) {
+    init(_ subscription: PersonHeadSubscription, holding: HeldAnswers?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
+            values: PulledValues(subscription, holding: holding) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -94,16 +94,22 @@ public struct PersonReads: Sendable {
     }
 
     /// The reads of a person's page through `handle`.
-    public init(handle: any AppHandleProtocol) {
+    public init(handle: any AppHandleProtocol, holding: HeldAnswers?) {
         self.init(
-            head: { DetailQuery(handle.people().subscribePersonHead()) },
+            head: {
+                DetailQuery(
+                    handle.people().subscribePersonHead(),
+                    holding: holding
+                )
+            },
             sections: {
                 PulledValues(
                     handle.people()
                         .subscribePersonSections(
                             personId: $0,
                             tilesPerRow: $1
-                        )
+                        ),
+                    holding: holding
                 )
             },
             shownText: {
@@ -112,12 +118,14 @@ public struct PersonReads: Sendable {
                         .subscribePersonShownText(
                             personId: $0,
                             deviceLanguage: $1
-                        )
+                        ),
+                    holding: holding
                 )
             },
             albums: { personId, kind in
                 BridgeListQueries(
                     people: handle.people(),
+                    holding: holding,
                     list: .personSection(personId: personId, section: kind)
                 ) { rows in
                     guard case .albums(let albums) = rows else {
@@ -131,6 +139,7 @@ public struct PersonReads: Sendable {
             members: { personId, kind in
                 BridgeListQueries(
                     people: handle.people(),
+                    holding: holding,
                     list: .personSection(personId: personId, section: kind)
                 ) { rows in
                     guard case .personMembers(let members) = rows else {
@@ -144,6 +153,7 @@ public struct PersonReads: Sendable {
             works: { personId in
                 BridgeListQueries(
                     people: handle.people(),
+                    holding: holding,
                     list: .personSection(personId: personId, section: .works)
                 ) { rows in
                     guard case .personWorks(let works) = rows else {

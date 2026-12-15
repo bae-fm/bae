@@ -1,0 +1,41 @@
+import AppKit
+import BaeKitServices
+import BaeKitStore
+
+@testable import BaeKitViews
+@testable import ShotsHarness
+
+/// The one way an interaction test counts the work of the views: core's
+/// answers reach the app one at a time, so the interaction counts the same
+/// work on every run, and the test fails when its app loses activation during
+/// the count (spec 11.5).
+enum CountedInteraction {
+    /// Starts `counter`'s count, holds the answers of `core`'s reads, runs
+    /// `body`, which performs the interaction and waits for the app to
+    /// settle, and returns what it returns. `core` is the open library's
+    /// service, nil where the window reads fixtures, which have no answers to
+    /// hold. Throws when the app lost activation while `body` ran.
+    @MainActor
+    static func run<Result>(
+        _ interaction: String,
+        counter: ViewWorkCounter,
+        core: BaeKitServices.AppService?,
+        _ body: @MainActor () async throws -> Result
+    ) async throws -> Result {
+        // The person's input lands in the active app, so the app is active
+        // before the count starts.
+        if !NSApp.isActive {
+            NSApp.activate(ignoringOtherApps: true)
+            try await Wait.until("the app to be active") { NSApp.isActive }
+        }
+        let held = core?.heldAnswers
+        held?.hold()
+        defer { held?.stopHolding() }
+        let activation = ActivationLoss()
+        defer { activation.stop() }
+        counter.startInteraction()
+        let result = try await body()
+        try activation.requireKept(during: interaction)
+        return result
+    }
+}

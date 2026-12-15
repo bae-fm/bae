@@ -20,7 +20,10 @@ where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
     /// query whose release and focus change in place. Core adds a group for
     /// each catalog on a desktop, which downloads their pictures, and none on
     /// a phone.
-    public init(_ subscription: ReleaseGallerySubscription) {
+    public init(
+        _ subscription: ReleaseGallerySubscription,
+        holding: HeldAnswers?
+    ) {
         self.init(
             setId: {
                 try subscription.setRelease(
@@ -28,7 +31,7 @@ where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
                     focus: $0.focus
                 )
             },
-            values: PulledValues(subscription) { snapshot in
+            values: PulledValues(subscription, holding: holding) { snapshot in
                 KeyedDetailDelivery(
                     id: GalleryRequest(
                         snapshot.request.releaseId,

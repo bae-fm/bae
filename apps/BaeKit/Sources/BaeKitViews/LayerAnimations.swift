@@ -68,7 +68,9 @@
             // layer keeps for as long as its view stands, repeats until its
             // view goes.
             guard !BarFill.runsWithPlayback(animation) else { return false }
-            guard animation.repeatCount != .infinity,
+            // A repeat count of the largest float is how AppKit's indeterminate
+            // progress asks to repeat for as long as its view stands.
+            guard animation.repeatCount < .greatestFiniteMagnitude,
                 animation.repeatDuration != .infinity,
                 animation.duration.isFinite
             else { return false }

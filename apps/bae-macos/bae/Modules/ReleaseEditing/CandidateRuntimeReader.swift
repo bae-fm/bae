@@ -89,22 +89,23 @@ struct CandidateIdentifyOpening {
         CandidateIdentifyOpening(
             runtime: { key in
                 importer?.subscribeCandidateRuntime(key)
-                    .map { PulledValues($0) }
+                    .map { PulledValues($0, holding: importer?.holding) }
             },
             cards: { key in
-                importer?.subscribeCandidateCards(key).map { PulledValues($0) }
+                importer?.subscribeCandidateCards(key)
+                    .map { PulledValues($0, holding: importer?.holding) }
             },
             searchHead: { key in
                 importer?.subscribeCandidateSearchHead(key)
-                    .map { PulledValues($0) }
+                    .map { PulledValues($0, holding: importer?.holding) }
             },
             searchSources: { key in
                 importer?.subscribeCandidateSearchSources(key)
-                    .map { PulledValues($0) }
+                    .map { PulledValues($0, holding: importer?.holding) }
             },
             searchCards: { key in
                 importer?.subscribeCandidateSearchCards(key)
-                    .map { PulledValues($0) }
+                    .map { PulledValues($0, holding: importer?.holding) }
             }
         )
     }

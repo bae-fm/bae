@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -16,6 +17,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// from here.
     @ObservationIgnored
     let bugReports: BugReports
+    /// What a test holds the answers of core's reads with (`HeldAnswers`),
+    /// which each library's service hands its reads: made in a debug build,
+    /// where the tests run, and nil in a release.
+    @ObservationIgnored
+    let heldAnswers: HeldAnswers? = {
+        #if DEBUG
+            HeldAnswers()
+        #else
+            nil
+        #endif
+    }()
     private(set) var applicationServices: ApplicationServices?
     var appService: AppService?
     var requiredApplicationServices: ApplicationServices {
@@ -601,7 +613,8 @@ extension AppDelegate {
             uiStore: uiStore,
             config: config,
             seed: seed,
-            host: requiredApplicationServices.host
+            host: requiredApplicationServices.host,
+            holding: heldAnswers
         )
         service.wireUp()
         return service

@@ -67,6 +67,7 @@ struct QueueAdditionTests {
         defer { subscription.cancel() }
         let queue = Queue(
             handle: handle,
+            holding: nil,
             show: { _ in },
             confirmAdded: { store.publishQueueItemsAdded($0) }
         )
@@ -165,6 +166,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -185,6 +187,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -214,6 +217,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
 
@@ -264,6 +268,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -295,6 +300,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -329,6 +335,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
+            holding: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -369,7 +376,11 @@ struct LibraryNameStoreTests {
     @Test("the name is read while a screen follows it, and goes with it")
     func nameIsReadWhileFollowed() async throws {
         let handle = FakeAppHandle()
-        let store = LibraryNameStore(handle: handle, showError: { _ in })
+        let store = LibraryNameStore(
+            handle: handle,
+            holding: nil,
+            showError: { _ in }
+        )
         #expect(
             handle.fakeSettings.subscribed.isEmpty,
             "nothing reads the name unasked"
@@ -563,7 +574,8 @@ private func makeAppService(
         uiStore: uiStore,
         config: testBridgeConfig(),
         seed: emptySeed,
-        host: TestHost.make()
+        host: TestHost.make(),
+        holding: nil
     )
 }
 

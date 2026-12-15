@@ -20,6 +20,9 @@ public protocol PulledSubscription: Sendable {
 /// to `onError` and the pulls go on: the next value answers the next read that
 /// succeeds. Once stopped, nothing more is handed on, even a value whose pull
 /// was already under way.
+///
+/// `holding` is the test's holder of answers, nil in an app that no test
+/// drives (`HeldAnswers`).
 public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     private let source: Source
     private let pulls: Task<Void, Never>
@@ -31,11 +34,13 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     /// pull at once.
     public convenience init(
         _ source: Source,
+        holding: HeldAnswers?,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         self.init(
             source,
+            holding: holding,
             owesFirstValue: true,
             onValue: onValue,
             onError: onError
@@ -48,11 +53,13 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     /// setup reports a step.
     public convenience init(
         changesOf source: Source,
+        holding: HeldAnswers?,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         self.init(
             source,
+            holding: holding,
             owesFirstValue: false,
             onValue: onValue,
             onError: onError
@@ -61,6 +68,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 
     private init(
         _ source: Source,
+        holding: HeldAnswers?,
         owesFirstValue: Bool,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
@@ -68,7 +76,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
         self.source = source
         #if DEBUG
             let firstValue = owesFirstValue ? ScreenReads.FirstValue() : nil
-            let opening = HeldAnswers.opening()
+            let opening = holding?.opening() ?? 0
             let ending = self.ending
         #endif
         pulls = Task { @MainActor in
@@ -81,10 +89,16 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                     #if DEBUG
                         // A test that counts an interaction takes each value
                         // in its own turn (`HeldAnswers`).
-                        HeldAnswers.offer(opening: opening) {
+                        let take: @MainActor @Sendable () -> Void = {
                             firstValue?.answered()
                             if ending.isEnded { return }
                             onValue(value)
+                        }
+                        if let holding {
+                            holding.offer(opening: opening, take)
+                        }
+                        else {
+                            take()
                         }
                     #else
                         if Task.isCancelled { return }
@@ -109,6 +123,21 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                 }
             }
         }
+    }
+
+    /// Read `source`, which owes its first value, with the holder that
+    /// `source` carries.
+    public convenience init<Value: Sendable>(
+        _ source: PulledValues<Value>,
+        onValue: @escaping @MainActor @Sendable (Value) -> Void,
+        onError: @escaping @MainActor @Sendable (any Error) -> Void
+    ) where Source == PulledValues<Value> {
+        self.init(
+            source,
+            holding: source.holding,
+            onValue: onValue,
+            onError: onError
+        )
     }
 
     deinit {
@@ -189,34 +218,53 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 
 /// A subscription's values as a screen takes them: each value a bridge
 /// object answers with, turned into the shape the screen reads. Ending it
-/// ends the bridge object.
+/// ends the bridge object. It carries the test's holder of answers
+/// (`HeldAnswers`), which the reader that opens it passes on to its
+/// `ScreenSubscription`; it is nil in an app that no test drives.
 public struct PulledValues<Value: Sendable>: PulledSubscription {
     private let pull: @Sendable () async throws -> Value
     private let end: @Sendable () async throws -> Void
+    public let holding: HeldAnswers?
 
     private init(
+        holding: HeldAnswers?,
         pull: @escaping @Sendable () async throws -> Value,
         end: @escaping @Sendable () async throws -> Void
     ) {
+        self.holding = holding
         self.pull = pull
         self.end = end
     }
 
-    /// Each value of `source`, turned by `transform`.
+    /// Each value of `source`, a bridge object, turned by `transform`.
     public init<Source: PulledSubscription>(
         _ source: Source,
+        holding: HeldAnswers?,
         _ transform: @escaping @Sendable (Source.Value) -> Value
     ) {
         self.init(
+            holding: holding,
             pull: { transform(try await source.next()) },
             end: { try await source.cancel() }
         )
     }
 
-    /// Each value of `source`, as it answers.
-    public init<Source: PulledSubscription>(_ source: Source)
+    /// Each value of `source`, a bridge object, as it answers.
+    public init<Source: PulledSubscription>(
+        _ source: Source,
+        holding: HeldAnswers?
+    )
     where Source.Value == Value {
-        self.init(source) { $0 }
+        self.init(source, holding: holding) { $0 }
+    }
+
+    /// Each value of `source`, turned by `transform`, with the holder of
+    /// `source`.
+    public init<Other>(
+        _ source: PulledValues<Other>,
+        _ transform: @escaping @Sendable (Other) -> Value
+    ) {
+        self.init(source, holding: source.holding, transform)
     }
 
     public func next() async throws -> Value {
@@ -228,13 +276,13 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
     }
 
     #if DEBUG
-        /// Values `read` answers with, for shots and tests; `cancel` is
-        /// what ending them does.
+        /// Values `read` answers with, for shots and tests of a view that
+        /// reads no library; `cancel` is what ending them does.
         public init(
             read: @escaping @Sendable () async throws -> Value,
             cancel: @escaping @Sendable () async throws -> Void = {}
         ) {
-            self.init(pull: read, end: cancel)
+            self.init(holding: nil, pull: read, end: cancel)
         }
     #endif
 }

@@ -77,40 +77,53 @@ public final class PersonEditorReads: Sendable, Observable {
     }
 
     /// The reads of `handle`.
-    public convenience init(handle: any AppHandleProtocol) {
+    public convenience init(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    ) {
         self.init(
             editText: {
-                KeyedDetailQuery(handle.people().subscribePersonEditText())
+                KeyedDetailQuery(
+                    handle.people().subscribePersonEditText(),
+                    holding: holding
+                )
             },
             pictures: {
                 PulledValues(
-                    handle.people().subscribePersonPictures(personId: $0)
+                    handle.people().subscribePersonPictures(personId: $0),
+                    holding: holding
                 )
             },
             picture: {
                 PulledValues(
                     handle.people()
-                        .subscribePersonPicture(personId: $0, pictureId: $1)
+                        .subscribePersonPicture(personId: $0, pictureId: $1),
+                    holding: holding
                 )
             },
             sourcePictureKept: {
                 PulledValues(
                     handle.people()
-                        .subscribeSourcePictureKept(personId: $0, url: $1)
+                        .subscribeSourcePictureKept(personId: $0, url: $1),
+                    holding: holding
                 )
             },
-            mergeFinder: Self.mergeFinder(handle),
-            mergePreview: Self.mergePreview(handle)
+            mergeFinder: Self.mergeFinder(handle, holding: holding),
+            mergePreview: Self.mergePreview(handle, holding: holding)
         )
     }
 
     /// The merge finder's reads through `handle`.
-    private static func mergeFinder(_ handle: any AppHandleProtocol)
+    private static func mergeFinder(
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    )
         -> @Sendable (String, String) -> BridgeListQueries<BridgeMergeCandidate>
     {
         { personId, text in
             BridgeListQueries<BridgeMergeCandidate>(
                 people: handle.people(),
+                holding: holding,
                 list: .personMerge(personId: personId, text: text)
             ) { rows in
                 guard case .personMerge(let rows) = rows else {
@@ -124,13 +137,17 @@ public final class PersonEditorReads: Sendable, Observable {
     }
 
     /// The merge preview's read through `handle`.
-    private static func mergePreview(_ handle: any AppHandleProtocol)
+    private static func mergePreview(
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    )
         -> @Sendable (String, String) -> PulledValues<BridgeMergePreview?>
     {
         { first, second in
             PulledValues(
                 handle.people()
-                    .subscribeMergePreview(firstId: first, secondId: second)
+                    .subscribeMergePreview(firstId: first, secondId: second),
+                holding: holding
             )
         }
     }
@@ -138,10 +155,10 @@ public final class PersonEditorReads: Sendable, Observable {
 
 extension KeyedDetailQuery
 where Id == BridgePersonEditTextRequest, Value == BridgePersonEditText {
-    init(_ subscription: PersonEditTextSubscription) {
+    init(_ subscription: PersonEditTextSubscription, holding: HeldAnswers?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
+            values: PulledValues(subscription, holding: holding) {
                 KeyedDetailDelivery(id: $0.id, value: $0.value)
             }
         )

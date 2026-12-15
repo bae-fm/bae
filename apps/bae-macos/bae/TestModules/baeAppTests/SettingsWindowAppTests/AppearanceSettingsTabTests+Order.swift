@@ -133,12 +133,19 @@ extension AppearanceSettingsTabTests {
     ) async throws {
         let (window, host) = (settings.window, settings.host)
         let point = try detailClickPoint(detail, host: host, window: window)
-        settings.counter.startInteraction()
-        try HostedInput.click(at: point, in: window)
-        try await Wait.untilLaidOut(host) {
-            once()
-                && detailRadio(detail, in: host)?.isAccessibilitySelected()
-                    == true
+        try await CountedInteraction.run(
+            "a click on the Detail setting",
+            counter: settings.counter,
+            core: nil
+        ) {
+            try HostedInput.click(at: point, in: window)
+            // The stubbed library answers none of the window's reads, so only
+            // its layout is waited for.
+            try await Wait.untilLaidOut(host) {
+                once()
+                    && detailRadio(detail, in: host)?.isAccessibilitySelected()
+                        == true
+            }
         }
         expectWorkWithinBudget(settings.counter)
         try clickPane("About", in: window)

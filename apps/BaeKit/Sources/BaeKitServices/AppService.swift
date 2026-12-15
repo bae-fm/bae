@@ -123,6 +123,10 @@ open class AppService: @unchecked Sendable, Observable {
     private let commonSubscriptions: CommonSubscriptions
     private let libraryProjectionStore: LibraryProjectionStore
 
+    /// The holder of core's answers that a test hands this library's reads
+    /// (`HeldAnswers`); nil in an app that no test drives.
+    public nonisolated let heldAnswers: HeldAnswers?
+
     // MARK: - Domain services
     //
     // Narrow, per-domain projections of `AppHandle` that views read via
@@ -155,9 +159,11 @@ open class AppService: @unchecked Sendable, Observable {
         mediaControlService: MediaControlService,
         diagnostics: BridgeDiagnostics,
         bugReports: BugReports,
+        holding: HeldAnswers?,
         components: AppServiceComponents
     ) {
         self.appHandle = appHandle
+        heldAnswers = holding
         self.bugReports = bugReports
         membershipStore = components.membershipStore
         self.mediaControlService = mediaControlService
@@ -178,7 +184,8 @@ open class AppService: @unchecked Sendable, Observable {
             downloadStore: components.downloadStore,
             playbackStore: components.playbackStore,
             castStore: components.castStore,
-            bugReporter: bugReports
+            bugReporter: bugReports,
+            holding: holding
         )
         libraryProjectionStore = LibraryProjectionStore(
             library: components.library

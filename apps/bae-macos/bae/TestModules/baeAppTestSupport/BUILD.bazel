@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AppHostedWindow.swift",
         "AppStores.swift",
+        "CountedInteraction.swift",
         "DisableSheetAnimation.swift",
         "GridHost.swift",
         "HostedInApp.swift",

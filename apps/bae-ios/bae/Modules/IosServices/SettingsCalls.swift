@@ -51,17 +51,26 @@ public final class SettingsCalls: Sendable, Observable {
         self.phoneReleaseList = phoneReleaseList
     }
 
-    convenience init(handle: AppHandle) {
+    convenience init(handle: AppHandle, holding: HeldAnswers?) {
         self.init(
-            libraryName: { PulledValues(handle.settings().subscribeLibraryName()) },
-            ratingSystems: { PulledValues(handle.settings().subscribeRatingSystems()) },
+            libraryName: {
+                PulledValues(handle.settings().subscribeLibraryName(), holding: holding)
+            },
+            ratingSystems: {
+                PulledValues(handle.settings().subscribeRatingSystems(), holding: holding)
+            },
             setRatingSystem: { try await handle.settings().setRatingSystem(items: $0, system: $1) },
-            unmeteredOnly: { PulledValues(handle.sync().subscribeUnmeteredOnly()) },
+            unmeteredOnly: {
+                PulledValues(handle.sync().subscribeUnmeteredOnly(), holding: holding)
+            },
             setUnmeteredOnly: { try await handle.sync().setUnmeteredOnly(unmeteredOnly: $0) },
-            downloadCounts: { PulledValues(handle.transfers().subscribeDownloadCounts()) },
+            downloadCounts: {
+                PulledValues(handle.transfers().subscribeDownloadCounts(), holding: holding)
+            },
             downloadList: {
                 BridgeListQueries(
                     transfers: handle.transfers(),
+                    holding: holding,
                     list: .downloads,
                     rows: { rows in
                         guard case .downloads(let ops) = rows else {
@@ -75,6 +84,7 @@ public final class SettingsCalls: Sendable, Observable {
             phoneReleaseList: { filter in
                 BridgeListQueries(
                     transfers: handle.transfers(),
+                    holding: holding,
                     list: .phoneReleases(filter: filter),
                     rows: { rows in
                         guard case .phoneReleases(let releases) = rows else {

@@ -17,7 +17,8 @@ struct AlbumGridCellsTests {
     @Test("each grouped card reads its title, other artists and year together")
     func groupedCardCredits() async throws {
         let library = Library(
-            handle: AlbumCreditsHandle(rows: groupedCreditRows)
+            handle: AlbumCreditsHandle(rows: groupedCreditRows),
+            holding: nil
         )
         let read = try library.albumList([], true).view(0, 1).values
         let delivery = try await read.next()

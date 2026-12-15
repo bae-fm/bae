@@ -21,10 +21,10 @@ public struct ReleaseFilesQuery: Sendable {
     }
 
     #if os(macOS)
-        init(_ subscription: ReleaseFilesSubscription) {
+        init(_ subscription: ReleaseFilesSubscription, holding: HeldAnswers?) {
             self.init(
                 setRequest: { try subscription.setRequest(request: $0) },
-                values: PulledValues(subscription)
+                values: PulledValues(subscription, holding: holding)
             )
         }
     #endif

@@ -25,7 +25,9 @@ struct RatingSystemsStoreTests {
     ) -> RatingSystemsStore {
         let systems = heartForTracks
         return RatingSystemsStore(
-            subscribe: { PulledValues(FixedSubscription(value: systems)) },
+            subscribe: {
+                PulledValues(FixedSubscription(value: systems), holding: nil)
+            },
             setSystem: setSystem,
             showError: { shownErrors.errors.append($0) }
         )

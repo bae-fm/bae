@@ -22,44 +22,52 @@ struct ImportCandidateQueries {
 
 extension ImportCandidateQueries {
     /// The queries over `appHandle`'s subscriptions.
-    init(appHandle: AppHandle) {
+    init(appHandle: AppHandle, holding: HeldAnswers?) {
         head = Self.query(
             appHandle.import().subscribeImportCandidateHead,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         summary = Self.query(
             appHandle.import().subscribeImportCandidateSummary,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         albumArtists = Self.query(
             appHandle.import().subscribeImportCandidateAlbumArtists,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         tracks = Self.query(
             appHandle.import().subscribeImportCandidateTracks,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         files = Self.query(
             appHandle.import().subscribeImportCandidateFiles,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         images = Self.query(
             appHandle.import().subscribeImportCandidateImages,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         filedAlbum = Self.query(
             appHandle.import().subscribeImportCandidateFiledAlbum,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         leftOut = Self.query(
             appHandle.import().subscribeImportCandidateLeftOut,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
@@ -69,6 +77,7 @@ extension ImportCandidateQueries {
     /// through `setId` and turns each value into a delivery.
     fileprivate static func query<Source: PulledSubscription, Part: Sendable>(
         _ open: @escaping () -> Source,
+        holding: HeldAnswers?,
         setId: @escaping @Sendable (Source, Data) throws -> Void,
         delivery:
             @escaping @Sendable (Source.Value) -> KeyedDetailDelivery<
@@ -79,7 +88,7 @@ extension ImportCandidateQueries {
             let subscription = open()
             return KeyedDetailQuery(
                 setId: { try setId(subscription, $0) },
-                values: PulledValues(subscription, delivery)
+                values: PulledValues(subscription, holding: holding, delivery)
             )
         }
     }
@@ -181,11 +190,15 @@ final class ImportSelectionObservation {
 
     convenience init(
         appHandle: AppHandle,
+        holding: HeldAnswers?,
         importStore: ImportStore,
         uiStore: UiStore
     ) {
         self.init(
-            queries: ImportCandidateQueries(appHandle: appHandle),
+            queries: ImportCandidateQueries(
+                appHandle: appHandle,
+                holding: holding
+            ),
             importStore: importStore,
             uiStore: uiStore
         )
@@ -323,19 +336,22 @@ struct InvalidCandidateQueries {
 
 extension InvalidCandidateQueries {
     /// The queries over `appHandle`'s subscriptions.
-    init(appHandle: AppHandle) {
+    init(appHandle: AppHandle, holding: HeldAnswers?) {
         head = ImportCandidateQueries.query(
             appHandle.import().subscribeInvalidCandidateHead,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         images = ImportCandidateQueries.query(
             appHandle.import().subscribeInvalidCandidateImages,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
         files = ImportCandidateQueries.query(
             appHandle.import().subscribeInvalidCandidateFiles,
+            holding: holding,
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
@@ -411,11 +427,15 @@ final class InvalidCandidateSelectionObservation {
 
     convenience init(
         appHandle: AppHandle,
+        holding: HeldAnswers?,
         importStore: ImportStore,
         uiStore: UiStore
     ) {
         self.init(
-            queries: InvalidCandidateQueries(appHandle: appHandle),
+            queries: InvalidCandidateQueries(
+                appHandle: appHandle,
+                holding: holding
+            ),
             importStore: importStore,
             uiStore: uiStore
         )
@@ -498,6 +518,7 @@ public final class DesktopSubscriptions {
     public let importList: ImportListSlot
 
     private let appHandle: AppHandle
+    private let holding: HeldAnswers?
     private let importStore: ImportStore
     private let outputStore: OutputStore
     private let outboxStore: OutboxStore
@@ -518,6 +539,7 @@ public final class DesktopSubscriptions {
 
     public init(
         appHandle: AppHandle,
+        holding: HeldAnswers?,
         importStore: ImportStore,
         outputStore: OutputStore,
         outboxStore: OutboxStore,
@@ -527,6 +549,7 @@ public final class DesktopSubscriptions {
         bugReporter: any BridgeBugReporter
     ) {
         self.appHandle = appHandle
+        self.holding = holding
         self.importStore = importStore
         self.outputStore = outputStore
         self.outboxStore = outboxStore
@@ -538,11 +561,13 @@ public final class DesktopSubscriptions {
         // as long as the list slot that calls it.
         let selectionObservation = ImportSelectionObservation(
             appHandle: appHandle,
+            holding: holding,
             importStore: importStore,
             uiStore: uiStore
         )
         let invalidSelectionObservation = InvalidCandidateSelectionObservation(
             appHandle: appHandle,
+            holding: holding,
             importStore: importStore,
             uiStore: uiStore
         )
@@ -567,7 +592,7 @@ public final class DesktopSubscriptions {
             uiStore: uiStore,
             selection: importSelection,
             onSelection: applySelection,
-            makeHandle: { ImportListHandle(list: list) }
+            makeHandle: { ImportListHandle(list: list, holding: holding) }
         )
     }
 
@@ -657,6 +682,7 @@ public final class DesktopSubscriptions {
         }
         folderScans = ScreenSubscription(
             scans,
+            holding: holding,
             onValue: { [importStore] scans in
                 importStore.applyFolderScans(scans)
             },
@@ -664,6 +690,7 @@ public final class DesktopSubscriptions {
         )
         scanningFolders = ScreenSubscription(
             appHandle.import().subscribeScanningFolders(),
+            holding: holding,
             onValue: { [importStore] folders in
                 importStore.applyScanningFolders(folders)
             },
@@ -671,6 +698,7 @@ public final class DesktopSubscriptions {
         )
         subsonic = ScreenSubscription(
             appHandle.settings().subscribeSubsonic(),
+            holding: holding,
             onValue: { [subsonicStore] view in
                 subsonicStore.apply(view)
             },
@@ -678,6 +706,7 @@ public final class DesktopSubscriptions {
         )
         importCounts = ScreenSubscription(
             appHandle.import().subscribeImportCounts(),
+            holding: holding,
             onValue: { [importStore] counts in
                 importStore.applyImportCounts(counts)
             },

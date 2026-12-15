@@ -59,16 +59,21 @@ struct AppearanceSettingsTabTests {
             let point = try detailClickPoint(next, host: host, window: window)
 
             do {
-                counter.startInteraction()
-                try HostedInput.click(at: point, in: window)
-                try await Wait.untilSettled(
-                    "Appearance to show the saved Detail setting",
-                    window: window,
+                try await CountedInteraction.run(
+                    "a click on the Detail setting",
+                    counter: counter,
                     core: service
                 ) {
-                    let selected = detailRadio(next, in: host)
-                    return target.configStore.config.albumHeadDetail == next
-                        && selected?.isAccessibilitySelected() == true
+                    try HostedInput.click(at: point, in: window)
+                    try await Wait.untilSettled(
+                        "Appearance to show the saved Detail setting",
+                        window: window,
+                        core: service
+                    ) {
+                        let selected = detailRadio(next, in: host)
+                        return target.configStore.config.albumHeadDetail == next
+                            && selected?.isAccessibilitySelected() == true
+                    }
                 }
                 expectWorkWithinBudget(counter)
             }
@@ -105,7 +110,7 @@ struct AppearanceSettingsTabTests {
             switch try await handle.removeLibrary(closing: nil) {
             case .removed:
                 try await checkRefusedDetail(
-                    library: Library(handle: handle),
+                    library: Library(handle: handle, holding: nil),
                     configStore: configStore
                 )
             case .unfinished(let removal):
@@ -159,12 +164,19 @@ struct AppearanceSettingsTabTests {
                     host: host,
                     window: window
                 )
-                counter.startInteraction()
                 do {
-                    try HostedInput.click(at: point, in: window)
-                    try await Wait.untilLaidOut(host) {
-                        detailRadio(next, in: host)?.isAccessibilitySelected()
-                            == true
+                    try await CountedInteraction.run(
+                        "a click on the Detail setting a refused write waits on",
+                        counter: counter,
+                        core: nil
+                    ) {
+                        try HostedInput.click(at: point, in: window)
+                        // The library's reads never answer, so only the window's
+                        // own layout is waited for.
+                        try await Wait.untilLaidOut(host) {
+                            detailRadio(next, in: host)?
+                                .isAccessibilitySelected() == true
+                        }
                     }
                     #expect(configStore.config.albumHeadDetail == original)
                 }

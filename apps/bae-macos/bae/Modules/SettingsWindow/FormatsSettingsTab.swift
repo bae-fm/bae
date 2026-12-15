@@ -259,11 +259,12 @@ private enum SavePresetReadState: Equatable {
 private final class SavePresetRead {
     private(set) var state = SavePresetReadState.waiting
     @ObservationIgnored
-    private var subscription: ScreenSubscription<SavePresetSubscription>?
+    private var subscription:
+        ScreenSubscription<PulledValues<BridgeSavePreset?>>?
 
     /// Follow `source`, handing a failed read to `fail`.
     func open(
-        _ source: SavePresetSubscription,
+        _ source: PulledValues<BridgeSavePreset?>,
         fail: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         subscription = ScreenSubscription(

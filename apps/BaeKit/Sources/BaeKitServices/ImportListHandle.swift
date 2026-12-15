@@ -88,16 +88,30 @@ import Foundation
         }
 
         /// The handle of the import list `list`.
-        public init(list: ImportList) {
+        public init(list: ImportList, holding: HeldAnswers?) {
             self.init(
                 queries: { request in
-                    BridgeListQueries(importList: list, request: request)
+                    BridgeListQueries(
+                        importList: list,
+                        holding: holding,
+                        request: request
+                    )
                 },
-                summary: { PulledValues(list.subscribeSummary()) },
+                summary: {
+                    PulledValues(list.subscribeSummary(), holding: holding)
+                },
                 filterEntries: {
-                    PulledValues(list.subscribeFilterEntries())
+                    PulledValues(
+                        list.subscribeFilterEntries(),
+                        holding: holding
+                    )
                 },
-                selection: { ImportSelectionQuery(list.subscribeSelection()) },
+                selection: {
+                    ImportSelectionQuery(
+                        list.subscribeSelection(),
+                        holding: holding
+                    )
+                },
                 viewChange: {
                     try await list.viewChange(
                         before: $0,

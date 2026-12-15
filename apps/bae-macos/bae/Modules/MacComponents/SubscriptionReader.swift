@@ -20,33 +20,33 @@ import SwiftUI
 /// nothing before the first value would not start it.
 public struct SubscriptionReader<
     ID: Hashable,
-    Source: PulledSubscription,
+    Value: Sendable,
     Content: View
 >: View {
     @CountsBody(SubscriptionReader.self)
     private var countsBody
 
     let id: ID
-    let subscribe: () -> Source?
+    let subscribe: () -> PulledValues<Value>?
     /// Whether the last value stays until the new subscription delivers.
     let keepsLast: Bool
     @ViewBuilder
-    let content: ((id: ID, value: Source.Value)?) -> Content
+    let content: ((id: ID, value: Value)?) -> Content
 
     @Environment(UiStore.self)
     private var uiStore: UiStore?
 
     @State
-    private var latest: (id: ID, value: Source.Value)?
+    private var latest: (id: ID, value: Value)?
     @State
-    private var subscription: ScreenSubscription<Source>?
+    private var subscription: ScreenSubscription<PulledValues<Value>>?
 
     public init(
         id: ID,
-        subscribe: @escaping () -> Source?,
+        subscribe: @escaping () -> PulledValues<Value>?,
         keepsLast: Bool,
         @ViewBuilder content:
-            @escaping ((id: ID, value: Source.Value)?) -> Content
+            @escaping ((id: ID, value: Value)?) -> Content
     ) {
         self.id = id
         self.subscribe = subscribe
@@ -57,8 +57,8 @@ public struct SubscriptionReader<
     /// A reader whose `content` needs only the value.
     public init(
         id: ID,
-        subscribe: @escaping () -> Source?,
-        @ViewBuilder content: @escaping (Source.Value?) -> Content
+        subscribe: @escaping () -> PulledValues<Value>?,
+        @ViewBuilder content: @escaping (Value?) -> Content
     ) {
         self.init(id: id, subscribe: subscribe, keepsLast: false) {
             content($0?.value)

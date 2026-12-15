@@ -17,10 +17,10 @@ public struct StorageSelectionQuery: Sendable {
         self.values = values
     }
 
-    init(_ subscription: StorageSelectionSubscription) {
+    init(_ subscription: StorageSelectionSubscription, holding: HeldAnswers?) {
         self.init(
             setSelected: { try subscription.setSelected(selected: $0) },
-            values: PulledValues(subscription)
+            values: PulledValues(subscription, holding: holding)
         )
     }
 }

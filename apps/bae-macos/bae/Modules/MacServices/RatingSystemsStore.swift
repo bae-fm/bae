@@ -32,11 +32,15 @@ public final class RatingSystemsStore {
 
     public convenience init(
         handle: AppHandle,
+        holding: HeldAnswers?,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
             subscribe: {
-                PulledValues(handle.settings().subscribeRatingSystems())
+                PulledValues(
+                    handle.settings().subscribeRatingSystems(),
+                    holding: holding
+                )
             },
             setSystem: {
                 try await handle.settings()

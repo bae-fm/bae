@@ -199,9 +199,14 @@ extension GridWindow {
         window.layoutIfNeeded()
         try await settled()
         let counter = recorder.viewWork
-        counter.startInteraction()
-        try await perform()
-        try await settled()
+        try await CountedInteraction.run(
+            "\(interaction)",
+            counter: counter,
+            core: try await GridHost.service()
+        ) {
+            try await perform()
+            try await settled()
+        }
         return WorkBudgets.overBudget(interaction, counter: counter)
     }
 }

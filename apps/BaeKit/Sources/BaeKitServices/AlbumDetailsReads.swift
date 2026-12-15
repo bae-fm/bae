@@ -25,13 +25,22 @@ public final class AlbumDetailsReads: Sendable, Observable {
     }
 
     /// The reads of `handle`.
-    public convenience init(handle: any AppHandleProtocol) {
+    public convenience init(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    ) {
         self.init(
             releaseDetails: {
-                DetailQuery(handle.albums().subscribeReleaseDetails())
+                DetailQuery(
+                    handle.albums().subscribeReleaseDetails(),
+                    holding: holding
+                )
             },
             trackCredits: {
-                DetailQuery(handle.albums().subscribeTrackCredits())
+                DetailQuery(
+                    handle.albums().subscribeTrackCredits(),
+                    holding: holding
+                )
             }
         )
     }
@@ -39,10 +48,10 @@ public final class AlbumDetailsReads: Sendable, Observable {
 
 extension KeyedDetailQuery
 where Id == String, Value == BridgeReleaseDetails {
-    init(_ subscription: ReleaseDetailsSubscription) {
+    init(_ subscription: ReleaseDetailsSubscription, holding: HeldAnswers?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
+            values: PulledValues(subscription, holding: holding) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -50,10 +59,10 @@ where Id == String, Value == BridgeReleaseDetails {
 }
 
 extension KeyedDetailQuery where Id == String, Value == BridgeTrackCredits {
-    init(_ subscription: TrackCreditsSubscription) {
+    init(_ subscription: TrackCreditsSubscription, holding: HeldAnswers?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
+            values: PulledValues(subscription, holding: holding) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )

@@ -28,15 +28,15 @@ final class ActivationLoss {
     }
 
     /// Throws that the app lost activation during the count of
-    /// `interaction`.
-    func requireKept(during interaction: Interaction) throws {
+    /// `interaction`, named in words.
+    func requireKept(during interaction: String) throws {
         if lost || !NSApp.isActive {
             throw Lost(interaction: interaction)
         }
     }
 
     struct Lost: Error, CustomStringConvertible {
-        let interaction: Interaction
+        let interaction: String
 
         var description: String {
             "the app lost activation during the count of \(interaction)"

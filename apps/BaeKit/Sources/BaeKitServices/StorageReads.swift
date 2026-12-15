@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 #if os(macOS)
     import Observation
@@ -50,19 +51,34 @@ import BaeKit
         }
 
         /// The reads, through `handle`.
-        public convenience init(handle: any AppHandleProtocol) {
+        public convenience init(
+            handle: any AppHandleProtocol,
+            holding: HeldAnswers?
+        ) {
             self.init(
                 storageInspector: {
-                    DetailQuery(handle.transfers().subscribeStorageInspector())
+                    DetailQuery(
+                        handle.transfers().subscribeStorageInspector(),
+                        holding: holding
+                    )
                 },
                 storageFile: {
-                    DetailQuery(handle.transfers().subscribeStorageFile())
+                    DetailQuery(
+                        handle.transfers().subscribeStorageFile(),
+                        holding: holding
+                    )
                 },
                 releaseStorageBand: {
-                    DetailQuery(handle.albums().subscribeReleaseStorageBand())
+                    DetailQuery(
+                        handle.albums().subscribeReleaseStorageBand(),
+                        holding: holding
+                    )
                 },
                 releaseFiles: {
-                    ReleaseFilesQuery(handle.albums().subscribeReleaseFiles())
+                    ReleaseFilesQuery(
+                        handle.albums().subscribeReleaseFiles(),
+                        holding: holding
+                    )
                 }
             )
         }
@@ -89,9 +105,15 @@ import BaeKit
         }
 
         /// The read, through `handle`.
-        public convenience init(handle: any AppHandleProtocol) {
+        public convenience init(
+            handle: any AppHandleProtocol,
+            holding: HeldAnswers?
+        ) {
             self.init(releaseStorageBand: {
-                DetailQuery(handle.albums().subscribeReleaseStorageBand())
+                DetailQuery(
+                    handle.albums().subscribeReleaseStorageBand(),
+                    holding: holding
+                )
             })
         }
     }

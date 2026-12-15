@@ -18,10 +18,10 @@ public struct FolderImagesQuery: Sendable {
         self.values = values
     }
 
-    init(_ subscription: FolderImagesSubscription) {
+    init(_ subscription: FolderImagesSubscription, holding: HeldAnswers?) {
         self.init(
             setRequest: { try subscription.setRequest(request: $0) },
-            values: PulledValues(subscription)
+            values: PulledValues(subscription, holding: holding)
         )
     }
 }

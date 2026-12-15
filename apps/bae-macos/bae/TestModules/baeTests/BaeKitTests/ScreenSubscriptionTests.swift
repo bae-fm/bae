@@ -91,7 +91,7 @@ struct ScreenSubscriptionTests {
     @Test("pulled values turn each value of their source, and end it")
     func pulledValuesTurnEachValueAndEndTheSource() async throws {
         let source = QueuedReads()
-        let values = PulledValues(source) { "value \($0)" }
+        let values = PulledValues(source, holding: nil) { "value \($0)" }
         source.answer(1)
         source.answer(2)
 
@@ -108,6 +108,7 @@ struct ScreenSubscriptionTests {
         let handed = Handed()
         let subscription = ScreenSubscription(
             source,
+            holding: nil,
             onValue: { handed.values.append($0) },
             onError: { _ in handed.errors += 1 }
         )
@@ -131,6 +132,7 @@ struct ScreenSubscriptionTests {
         let readerReleased = Wait.release(of: try #require(held))
         let subscription = ScreenSubscription(
             source,
+            holding: nil,
             onValue: { [held] in
                 _ = held
                 handed.values.append($0)
@@ -152,5 +154,52 @@ struct ScreenSubscriptionTests {
 
         subscription.stop()
         try await Wait.until { source.cancels >= 1 }
+    }
+
+    @MainActor
+    @Test("a holder hands each value on in its own turn, and only its reads'")
+    func aHolderHandsValuesOnOneAtATime() async throws {
+        let holder = HeldAnswers()
+        let held = QueuedReads()
+        let other = QueuedReads()
+        let (heldValues, otherValues) = (Handed(), Handed())
+        let heldRead = ScreenSubscription(
+            held,
+            holding: holder,
+            onValue: { heldValues.values.append($0) },
+            onError: { _ in heldValues.errors += 1 }
+        )
+        // A read with no holder takes its values at once, while the holder
+        // holds the answers of the reads it was handed.
+        let otherRead = ScreenSubscription(
+            other,
+            holding: nil,
+            onValue: { otherValues.values.append($0) },
+            onError: { _ in otherValues.errors += 1 }
+        )
+        holder.hold()
+        held.answer(1)
+        held.answer(2)
+        other.answer(10)
+
+        try await Wait.until {
+            holder.waiting == 2 && otherValues.values == [10]
+        }
+        #expect(heldValues.values.isEmpty)
+
+        #expect(holder.release())
+        #expect(heldValues.values == [1])
+        #expect(holder.release())
+        #expect(heldValues.values == [1, 2])
+        #expect(!holder.release())
+
+        held.answer(3)
+        try await Wait.until { holder.waiting == 1 }
+        holder.stopHolding()
+        #expect(heldValues.values == [1, 2, 3])
+
+        heldRead.stop()
+        otherRead.stop()
+        try await Wait.until { held.cancels >= 1 && other.cancels >= 1 }
     }
 }

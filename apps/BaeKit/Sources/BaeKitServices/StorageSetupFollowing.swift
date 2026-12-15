@@ -53,6 +53,8 @@ public final class StorageSetupFollowing {
         steps = stream.only
         finishingPulls = ScreenSubscription(
             changesOf: setup.subscribeStorageFinishing(),
+            // The setup runs before a library opens, so no test counts it.
+            holding: nil,
             onValue: { [weak self] finishing in self?.finishing = finishing },
             onError: { error in
                 // The pulls end only when the setup does; any other failure

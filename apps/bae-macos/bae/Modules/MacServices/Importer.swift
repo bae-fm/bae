@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Foundation
 
 private struct ImportOperations: Sendable {
@@ -93,7 +94,10 @@ private struct ImportOperations: Sendable {
 extension ImportOperations {
     // Flat forwarding from AppHandleProtocol into immutable operation values.
     // swiftlint:disable:next function_body_length
-    static func live(handle: any AppHandleProtocol)
+    static func live(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    )
         -> ImportOperations
     {
         ImportOperations(
@@ -134,7 +138,10 @@ extension ImportOperations {
             },
             catalogApply: {
                 let calls = handle.import()
-                return BridgedCatalogApply(calls.catalogApply()) {
+                return BridgedCatalogApply(
+                    calls.catalogApply(),
+                    holding: holding
+                ) {
                     calls.subscribeCatalogApplyStep(apply: $0)
                 }
             },
@@ -206,10 +213,16 @@ extension ImportOperations {
                 handle.import().subscribeCandidateSearchCards(candidateKey: $0)
             },
             folderImages: {
-                FolderImagesQuery(handle.import().subscribeFolderImages())
+                FolderImagesQuery(
+                    handle.import().subscribeFolderImages(),
+                    holding: holding
+                )
             },
             coverGallery: {
-                KeyedDetailQuery(handle.import().subscribeCoverGallery())
+                KeyedDetailQuery(
+                    handle.import().subscribeCoverGallery(),
+                    holding: holding
+                )
             },
             editCandidateLookupChoices: {
                 try await handle.import()
@@ -325,6 +338,9 @@ extension ImportOperations {
 /// candidate search, signal dismissal, file-tag shot, and commit.
 public final class Importer: Sendable, Observable {
     private let operations: ImportOperations
+    /// The holder of core's answers that the reads this importer opens hand
+    /// their subscriptions (`HeldAnswers`); nil in an app that no test drives.
+    public let holding: HeldAnswers?
 
     public init(
         candidateSourceFolders:
@@ -480,6 +496,7 @@ public final class Importer: Sendable, Observable {
             @escaping @MainActor @Sendable (BridgeImportDestination)
             async throws -> Void = { _ in }
     ) {
+        holding = nil
         operations = ImportOperations(
             candidateSourceFolders: candidateSourceFolders,
             combineFolder: combineFolder,
@@ -531,8 +548,9 @@ public final class Importer: Sendable, Observable {
         )
     }
 
-    private init(operations: ImportOperations) {
+    private init(operations: ImportOperations, holding: HeldAnswers?) {
         self.operations = operations
+        self.holding = holding
     }
 }
 
@@ -853,8 +871,14 @@ extension Importer {
         try await operations.setImportDestination(destination)
     }
 
-    public convenience init(handle: any AppHandleProtocol) {
-        self.init(operations: .live(handle: handle))
+    public convenience init(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?
+    ) {
+        self.init(
+            operations: .live(handle: handle, holding: holding),
+            holding: holding
+        )
     }
 
     /// What one candidate has in flight, for a screen to pull; `nil` where

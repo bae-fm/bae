@@ -35,7 +35,7 @@ public final class Outputs: Sendable, Observable {
     /// Subscribe to the live query of one save preset, by id, for the
     /// preset's edit sheet.
     public let subscribeSavePreset:
-        @Sendable (_ id: String) throws -> SavePresetSubscription
+        @Sendable (_ id: String) throws -> PulledValues<BridgeSavePreset?>
     /// The save formats in the order a save panel's menu lists them, read
     /// live, with the one its pop-up shows chosen for the format the person
     /// selected: that format while a row holds it, else the last used one.
@@ -97,7 +97,9 @@ public final class Outputs: Sendable, Observable {
         // A stub has no core, so subscribeSavePreset throws
         // CancellationError and the caller's read ends at once.
         subscribeSavePreset:
-            @escaping @Sendable (String) throws -> SavePresetSubscription = {
+            @escaping @Sendable (String) throws -> PulledValues<
+                BridgeSavePreset?
+            > = {
                 _ in throw CancellationError()
             },
         subscribeSaveChoice:
@@ -166,7 +168,11 @@ public final class Outputs: Sendable, Observable {
         (0 as Int).formatted()
     }
 
-    public convenience init(handle: any AppHandleProtocol, host: BridgeHost) {
+    public convenience init(
+        handle: any AppHandleProtocol,
+        holding: HeldAnswers?,
+        host: BridgeHost
+    ) {
         let settings = { @Sendable in handle.settings() }
         self.init(
             newSavePreset: {
@@ -196,12 +202,17 @@ public final class Outputs: Sendable, Observable {
             cancelOutput: {
                 try await handle.transfers().cancelOutput(releaseId: $0)
             },
-            subscribeSavePreset: { settings().subscribeSavePreset(id: $0) },
+            subscribeSavePreset: {
+                PulledValues(
+                    settings().subscribeSavePreset(id: $0),
+                    holding: holding
+                )
+            },
             subscribeSaveChoice: { selected in
                 let read = settings()
                     .subscribeSaveChoice(selected: selected)
                 return SaveChoiceRead(
-                    values: PulledValues(read),
+                    values: PulledValues(read, holding: holding),
                     select: { try read.select(presetId: $0) }
                 )
             },

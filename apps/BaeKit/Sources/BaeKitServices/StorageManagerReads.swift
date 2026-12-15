@@ -87,11 +87,12 @@ public struct StorageManagerReads: Sendable {
     }
 
     /// The reads of the Storage Manager through `handle`.
-    public init(handle: any AppHandleProtocol) {
+    public init(handle: any AppHandleProtocol, holding: HeldAnswers?) {
         self.init(
             storageList: { sort, filter, search in
                 BridgeListQueries(
                     transfers: handle.transfers(),
+                    holding: holding,
                     list: .storage(sort: sort, filter: filter, search: search),
                     rows: Self.storageRows
                 )
@@ -102,7 +103,8 @@ public struct StorageManagerReads: Sendable {
                         .subscribeStorageSelection(
                             filter: $0,
                             search: $1
-                        )
+                        ),
+                    holding: holding
                 )
             },
             storageIdsBetween: {
@@ -119,13 +121,22 @@ public struct StorageManagerReads: Sendable {
                 try await handle.transfers().storageIds(filter: $0, search: $1)
             },
             storageUploadQueue: {
-                PulledValues(handle.transfers().subscribeStorageUploadQueue())
+                PulledValues(
+                    handle.transfers().subscribeStorageUploadQueue(),
+                    holding: holding
+                )
             },
             storageDownloadQueue: {
-                PulledValues(handle.transfers().subscribeStorageDownloadQueue())
+                PulledValues(
+                    handle.transfers().subscribeStorageDownloadQueue(),
+                    holding: holding
+                )
             },
             storageOutputQueue: {
-                PulledValues(handle.transfers().subscribeStorageOutputQueue())
+                PulledValues(
+                    handle.transfers().subscribeStorageOutputQueue(),
+                    holding: holding
+                )
             }
         )
     }

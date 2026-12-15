@@ -109,19 +109,24 @@ struct ReleaseEditorSearchTests {
         ) {
             field.stringValue == artist
         }
-        counter.startInteraction()
-        try HostedInput.keyDown(.return, in: window)
-        try await Wait.untilSettled(
-            "the search to list \(Self.found)",
-            window: window,
+        try await CountedInteraction.run(
+            "the editor's typed search",
+            counter: counter,
             core: core
         ) {
-            try AccessibilityTree.read(of: window, subject: "the search")
-                .nodes
-                .contains { node in
-                    [node.title, node.description, node.textWords]
-                        .contains { $0?.contains(Self.found) == true }
-                }
+            try HostedInput.keyDown(.return, in: window)
+            try await Wait.untilSettled(
+                "the search to list \(Self.found)",
+                window: window,
+                core: core
+            ) {
+                try AccessibilityTree.read(of: window, subject: "the search")
+                    .nodes
+                    .contains { node in
+                        [node.title, node.description, node.textWords]
+                            .contains { $0?.contains(Self.found) == true }
+                    }
+            }
         }
         let over = WorkBudgets.overBudget(.searchCatalog, counter: counter)
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

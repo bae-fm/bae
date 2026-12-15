@@ -23,6 +23,7 @@ final class CommonSubscriptions {
     private let playbackStore: PlaybackStore
     private let castStore: CastStore
     private let bugReporter: any BridgeBugReporter
+    private let holding: HeldAnswers?
     private var playbackValues: ScreenSubscription<PlaybackValuesSubscription>?
     private var playbackTimeline:
         ScreenSubscription<PlaybackTimelineSubscription>?
@@ -58,8 +59,10 @@ final class CommonSubscriptions {
         downloadStore: DownloadStore,
         playbackStore: PlaybackStore,
         castStore: CastStore,
-        bugReporter: any BridgeBugReporter
+        bugReporter: any BridgeBugReporter,
+        holding: HeldAnswers?
     ) {
+        self.holding = holding
         self.appHandle = appHandle
         self.configStore = configStore
         self.syncStatusStore = syncStatusStore
@@ -78,6 +81,7 @@ final class CommonSubscriptions {
         precondition(playbackValues == nil, "the subscriptions start once")
         playbackValues = ScreenSubscription(
             appHandle.playback().subscribePlaybackValues(),
+            holding: holding,
             onValue: applying.values,
             onError: { [playbackStore] error in
                 playbackStore.failValuesRead(error)
@@ -86,11 +90,13 @@ final class CommonSubscriptions {
         )
         playbackTimeline = ScreenSubscription(
             appHandle.playback().subscribePlaybackTimeline(),
+            holding: holding,
             onValue: applying.timeline,
             onError: onError
         )
         castReceivers = ScreenSubscription(
             appHandle.playback().subscribeCastReceivers(),
+            holding: holding,
             onValue: { [castStore] receivers in
                 castStore.receivers = receivers
             },
@@ -98,6 +104,7 @@ final class CommonSubscriptions {
         )
         castPickerListsNothing = ScreenSubscription(
             appHandle.playback().subscribeCastPickerListsNothing(),
+            holding: holding,
             onValue: { [castStore] listsNothing in
                 castStore.listsNothing = listsNothing
             },
@@ -105,6 +112,7 @@ final class CommonSubscriptions {
         )
         config = ScreenSubscription(
             appHandle.settings().subscribeConfig(),
+            holding: holding,
             onValue: { [configStore] config in
                 configStore.applyConfigSnapshot(config)
             },
@@ -114,6 +122,7 @@ final class CommonSubscriptions {
         startSettings(onError: onError)
         uploadsPaused = ScreenSubscription(
             appHandle.sync().subscribeUploadsPaused(),
+            holding: holding,
             onValue: { [outboxStore] paused in
                 outboxStore.applyUploadsPaused(paused)
             },
@@ -121,6 +130,7 @@ final class CommonSubscriptions {
         )
         downloadCounts = ScreenSubscription(
             appHandle.transfers().subscribeDownloadCounts(),
+            holding: holding,
             onValue: { [downloadStore] counts in
                 downloadStore.applyDownloadsPaused(counts.wait == .paused)
             },
@@ -138,6 +148,7 @@ final class CommonSubscriptions {
     ) {
         queueStatus = ScreenSubscription(
             appHandle.playback().subscribeQueueStatus(),
+            holding: holding,
             onValue: applying.queueStatus,
             onError: { [playbackStore] error in
                 playbackStore.failQueueStatusRead(error)
@@ -146,11 +157,13 @@ final class CommonSubscriptions {
         )
         mediaControl = ScreenSubscription(
             appHandle.playback().subscribeMediaControl(),
+            holding: holding,
             onValue: applying.mediaControl,
             onError: onError
         )
         upNext = ScreenSubscription(
             appHandle.playback().subscribeUpNext(),
+            holding: holding,
             onValue: applying.upNext,
             onError: onError
         )
@@ -159,6 +172,7 @@ final class CommonSubscriptions {
             // the preview player holds.
             preview = ScreenSubscription(
                 appHandle.playback().subscribePreview(),
+                holding: holding,
                 onValue: applying.preview,
                 onError: onError
             )
@@ -172,6 +186,7 @@ final class CommonSubscriptions {
     ) {
         saving = ScreenSubscription(
             appHandle.settings().subscribeSaving(),
+            holding: holding,
             onValue: { [configStore] saving in
                 configStore.applySavingSnapshot(saving)
             },
@@ -179,6 +194,7 @@ final class CommonSubscriptions {
         )
         recordedStorage = ScreenSubscription(
             appHandle.settings().subscribeRecordedStorage(),
+            holding: holding,
             onValue: { [configStore] recorded in
                 configStore.applyRecordedStorageSnapshot(recorded)
             },
@@ -210,6 +226,7 @@ final class CommonSubscriptions {
     private func startSync() {
         syncStatus = ScreenSubscription(
             appHandle.sync().subscribeSyncStatus(),
+            holding: holding,
             onValue: { [syncStatusStore] value in
                 syncStatusStore.apply(value)
             },
@@ -217,6 +234,7 @@ final class CommonSubscriptions {
         )
         syncIndicator = ScreenSubscription(
             appHandle.sync().subscribeSyncIndicator(),
+            holding: holding,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(indicator: value)
             },
@@ -226,6 +244,7 @@ final class CommonSubscriptions {
         )
         syncing = ScreenSubscription(
             appHandle.sync().subscribeSyncing(),
+            holding: holding,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(syncing: value.syncing)
             },
@@ -235,6 +254,7 @@ final class CommonSubscriptions {
         )
         uploadingLine = ScreenSubscription(
             appHandle.sync().subscribeUploadingLine(),
+            holding: holding,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(uploads: value)
             },
@@ -244,6 +264,7 @@ final class CommonSubscriptions {
         )
         pinningLine = ScreenSubscription(
             appHandle.sync().subscribePinningLine(),
+            holding: holding,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(pins: value)
             },
@@ -253,6 +274,7 @@ final class CommonSubscriptions {
         )
         movingToThisDeviceLine = ScreenSubscription(
             appHandle.sync().subscribeMovingToThisDeviceLine(),
+            holding: holding,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(movingToThisDevice: value)
             },

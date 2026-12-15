@@ -3,10 +3,10 @@ import BaeKitStore
 import Foundation
 
 extension KeyedDetailQuery where Id == String, Value == BridgePlaylistHead {
-    init(_ subscription: PlaylistHeadSubscription) {
+    init(_ subscription: PlaylistHeadSubscription, holding: HeldAnswers?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
+            values: PulledValues(subscription, holding: holding) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -15,10 +15,10 @@ extension KeyedDetailQuery where Id == String, Value == BridgePlaylistHead {
 
 extension KeyedDetailQuery
 where Id == String, Value == [BridgePlaylistEntryRow] {
-    init(_ subscription: PlaylistEntriesSubscription) {
+    init(_ subscription: PlaylistEntriesSubscription, holding: HeldAnswers?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
+            values: PulledValues(subscription, holding: holding) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -83,27 +83,45 @@ public struct PlaylistReads: Sendable {
     }
 
     /// The reads of the playlist screens through `handle`.
-    public init(handle: any AppHandleProtocol) {
+    public init(handle: any AppHandleProtocol, holding: HeldAnswers?) {
         self.init(
             playlists: {
-                PulledValues(handle.playlists().subscribePlaylists())
+                PulledValues(
+                    handle.playlists().subscribePlaylists(),
+                    holding: holding
+                )
             },
             playlistAddTargets: {
-                PulledValues(handle.playlists().subscribePlaylistAddTargets())
+                PulledValues(
+                    handle.playlists().subscribePlaylistAddTargets(),
+                    holding: holding
+                )
             },
             playlistCount: {
-                PulledValues(handle.playlists().subscribePlaylistCount(own: $0))
+                PulledValues(
+                    handle.playlists().subscribePlaylistCount(own: $0),
+                    holding: holding
+                )
             },
             canCreatePlaylist: {
-                PulledValues(handle.playlists().subscribeCanCreatePlaylist()) {
+                PulledValues(
+                    handle.playlists().subscribeCanCreatePlaylist(),
+                    holding: holding
+                ) {
                     $0.canCreate
                 }
             },
             playlistHead: {
-                DetailQuery(handle.playlists().subscribePlaylistHead())
+                DetailQuery(
+                    handle.playlists().subscribePlaylistHead(),
+                    holding: holding
+                )
             },
             playlistEntries: {
-                DetailQuery(handle.playlists().subscribePlaylistEntries())
+                DetailQuery(
+                    handle.playlists().subscribePlaylistEntries(),
+                    holding: holding
+                )
             }
         )
     }

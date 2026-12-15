@@ -40,11 +40,15 @@ public final class DeviceStorageStore {
 
     public convenience init(
         handle: AppHandle,
+        holding: HeldAnswers?,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
             subscribe: {
-                PulledValues(handle.settings().subscribeDeviceStorage())
+                PulledValues(
+                    handle.settings().subscribeDeviceStorage(),
+                    holding: holding
+                )
             },
             clearCache: { try await handle.settings().clearCache() },
             setCacheLimit: {
@@ -129,7 +133,9 @@ public final class DeviceStorageStore {
             -> DeviceStorageStore
         {
             DeviceStorageStore(
-                subscribe: { PulledValues(FixedDeviceStorage(storage)) },
+                subscribe: {
+                    PulledValues(FixedDeviceStorage(storage), holding: nil)
+                },
                 clearCache: {},
                 setCacheLimit: { _ in },
                 deleteDataFromBeforeReset: {},

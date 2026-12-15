@@ -10,7 +10,9 @@ extension LibraryNameStore {
     /// shots.
     static func stub(name: String) -> LibraryNameStore {
         LibraryNameStore(
-            subscribe: { PulledValues(FixedSubscription(value: name)) },
+            subscribe: {
+                PulledValues(FixedSubscription(value: name), holding: nil)
+            },
             current: { name },
             showError: { _ in }
         )

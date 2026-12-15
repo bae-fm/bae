@@ -29,11 +29,15 @@ public final class LibraryNameStore {
 
     public convenience init(
         handle: AppHandle,
+        holding: HeldAnswers?,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
             subscribe: {
-                PulledValues(handle.settings().subscribeLibraryName())
+                PulledValues(
+                    handle.settings().subscribeLibraryName(),
+                    holding: holding
+                )
             },
             current: { try await handle.settings().libraryName() },
             showError: showError

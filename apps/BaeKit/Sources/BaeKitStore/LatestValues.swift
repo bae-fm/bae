@@ -197,6 +197,9 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         return LatestFeed(
             pulls: ScreenSubscription(
                 changesOf: stream,
+                // A fast value moves a compositor layer and counts no view
+                // work, so a test has nothing of it to hold.
+                holding: nil,
                 onValue: { [self] changes in
                     take(
                         Stream.keyed(changes)

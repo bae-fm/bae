@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 
 /// Queue mutations — appending, inserting, reordering, removing,
@@ -87,6 +88,7 @@ public final class Queue: Sendable, Observable {
     /// queue button's badge shows.
     public convenience init(
         handle: any AppHandleProtocol,
+        holding: HeldAnswers?,
         show: @escaping @MainActor @Sendable (DisplayError) -> Void,
         confirmAdded: @escaping @MainActor @Sendable (Int) -> Void
     ) {
@@ -147,7 +149,7 @@ public final class Queue: Sendable, Observable {
                     try await handle.playback().setShuffle(on: on)
                 }
             },
-            upcomingQueries: Self.upcomingQueries(handle)
+            upcomingQueries: Self.upcomingQueries(handle, holding: holding)
         )
     }
 
@@ -171,10 +173,15 @@ public final class Queue: Sendable, Observable {
 
     /// The upcoming tracks' list under each order, read through `handle`.
     private static func upcomingQueries(
-        _ handle: any AppHandleProtocol
+        _ handle: any AppHandleProtocol,
+        holding: HeldAnswers?
     ) -> @Sendable (Bool) -> BridgeListQueries<BridgeQueueEntry> {
         { shuffled in
-            BridgeListQueries(playback: handle.playback(), shuffled: shuffled)
+            BridgeListQueries(
+                playback: handle.playback(),
+                holding: holding,
+                shuffled: shuffled
+            )
         }
     }
 

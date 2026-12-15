@@ -88,17 +88,21 @@ public final class MembershipStore {
 
     public convenience init(
         handle: AppHandle,
+        holding: HeldAnswers?,
         bugReporter: any BridgeBugReporter
     ) {
         self.init(
             bugReporter: bugReporter,
             subscribeMembers: { store in
-                Self.followMembers(handle, store: store)
+                Self.followMembers(handle, holding: holding, store: store)
             },
-            subscribeShown: { store in Self.followShown(handle, store: store) },
+            subscribeShown: { store in
+                Self.followShown(handle, holding: holding, store: store)
+            },
             subscribeMember: { store, memberId, apply in
                 Self.follow(
                     try handle.settings().subscribeMember(member: memberId),
+                    holding: holding,
                     store: store,
                     apply: apply
                 )
@@ -109,6 +113,7 @@ public final class MembershipStore {
                         .subscribeWaitingJoinRequest(
                             closed: Array(closed)
                         ),
+                    holding: holding,
                     store: store,
                     apply: apply
                 )
@@ -116,6 +121,7 @@ public final class MembershipStore {
             subscribeAdminChanges: { store, place, apply in
                 Self.follow(
                     try handle.settings().subscribeAdminChanges(place: place),
+                    holding: holding,
                     store: store,
                     apply: apply
                 )
@@ -123,6 +129,7 @@ public final class MembershipStore {
             subscribeInvite: { store, inviteId, apply in
                 Self.follow(
                     try handle.settings().subscribeInvite(invite: inviteId),
+                    holding: holding,
                     store: store,
                     apply: apply
                 )
@@ -130,6 +137,7 @@ public final class MembershipStore {
             followAddDeviceStatus: { pairing, apply, fail in
                 let subscription = ScreenSubscription(
                     try handle.settings().followAddDevice(pairing: pairing),
+                    holding: holding,
                     onValue: apply,
                     onError: fail
                 )
@@ -314,11 +322,13 @@ extension MembershipStore {
     /// hand each value to `store`.
     private static func followMembers(
         _ handle: AppHandle,
+        holding: HeldAnswers?,
         store: MembershipStore
     ) -> [AnyObject] {
         [
             ScreenSubscription(
                 handle.settings().subscribeMembers(),
+                holding: holding,
                 onValue: { [weak store] membership in
                     store?.membersChanged(membership)
                 },
@@ -326,6 +336,7 @@ extension MembershipStore {
             ),
             ScreenSubscription(
                 handle.settings().subscribeMembersView(),
+                holding: holding,
                 onValue: { [weak store] people in store?.people = people },
                 onError: { [weak store] error in store?.fail(error) }
             ),
@@ -334,11 +345,13 @@ extension MembershipStore {
 
     private static func followShown(
         _ handle: AppHandle,
+        holding: HeldAnswers?,
         store: MembershipStore
     ) -> [AnyObject] {
         [
             ScreenSubscription(
                 handle.settings().subscribeInvites(),
+                holding: holding,
                 onValue: { [weak store] entries in
                     store?.inviteEntries = entries
                 },
@@ -351,11 +364,13 @@ extension MembershipStore {
     /// `apply` and each failed read to `store`.
     private static func follow<Subscription: PulledSubscription>(
         _ subscription: Subscription,
+        holding: HeldAnswers?,
         store: MembershipStore,
         apply: @escaping @MainActor @Sendable (Subscription.Value) -> Void
     ) -> AnyObject {
         ScreenSubscription(
             subscription,
+            holding: holding,
             onValue: apply,
             onError: { [weak store] error in store?.fail(error) }
         )
