@@ -13,9 +13,13 @@ aar_import(
     tags = ["incomplete-deps-this-may-cause-runtime-errors"],
 )
 
+# The bindings come from the host tests' library, which the Android shots and
+# tests compile anyway, so that no build of them compiles bae's crates for
+# Android. The Android library exports exactly the same bindings
+# (//bazel/bridge:phone_host_exports_test).
 kt_android_library(
     name = "bridge",
-    srcs = ["//bazel/bridge:kotlin_bindings"],
+    srcs = ["//bazel/bridge:phone_host_kotlin_bindings"],
     custom_package = "fm.bae.bridge",
     visibility = ["//bae-android:__subpackages__"],
     exports = [

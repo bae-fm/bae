@@ -63,6 +63,11 @@ def _bridge_transition_impl(settings, attr):
         # transition sets gives both one configuration, so Bazel compiles the
         # bridge once.
         cpu = {"ios": "ios_", "macos": "darwin_"}[attr.apple_platform_type] + attr.apple_arch
+
+        # An Android unit test reaches the host bridge with the hybrid mode
+        # set, and the Mac app and the bindings' genrules without it. The
+        # default makes all of them one configuration.
+        out[_HYBRID_MODE] = False
         out.update({
             "//command_line_option:apple_platform_type": attr.apple_platform_type,
             "//command_line_option:apple_split_cpu": attr.apple_arch,
