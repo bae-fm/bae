@@ -53,7 +53,7 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.size.width
                     } action: { _ in
-                        scrollProxy.scrollTo(current, anchor: .center)
+                        putBack(scrollProxy)
                     }
                     edgeRoom
                 }
@@ -65,17 +65,17 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
             // The scroll view is as tall as the sources side by side.
             .fixedSize(horizontal: false, vertical: true)
             .onAppear {
-                scrollProxy.scrollTo(current, anchor: .center)
+                putBack(scrollProxy)
             }
             // A source before the shown thumbnail that grows, or a change of
             // the strip's width, moves the thumbnail along the strip, so it is
             // put back at once, with no motion.
             .onChange(of: groups) {
-                scrollProxy.scrollTo(current, anchor: .center)
+                putBack(scrollProxy)
             }
             .background(
                 BoundsReader {
-                    scrollProxy.scrollTo(current, anchor: .center)
+                    putBack(scrollProxy)
                 }
             )
             // The shown thumbnail comes to the middle on a glide that the
@@ -86,6 +86,12 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// Puts the shown thumbnail back at the middle at once, with no glide.
+    private func putBack(_ scrollProxy: ScrollViewProxy) {
+        glide.cancel()
+        scrollProxy.scrollTo(current, anchor: .center)
     }
 
     /// Half the strip's width, empty.

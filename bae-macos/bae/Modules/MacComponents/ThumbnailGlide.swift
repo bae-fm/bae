@@ -8,44 +8,58 @@ import SwiftUI
 final class ThumbnailGlide {
     private static let glideKey = "glide"
     private static let duration: CFTimeInterval = 0.2
-    /// How long a requested glide waits for its scroll to land.
-    private static let patience: CFTimeInterval = 0.5
 
     private var clip: NSClipView?
     private var origin = CGPoint.zero
-    private var requestedAt: CFTimeInterval?
-    private var observer: NSObjectProtocol?
+    private var requested = false
+    private var observers: [NSObjectProtocol] = []
 
-    /// Glides the next scroll that lands in the scroll view.
+    /// Glides the next scroll that lands in the scroll view, until the person
+    /// scrolls it or `cancel()` says the next scroll is another one.
     func request() {
-        requestedAt = CACurrentMediaTime()
+        requested = true
+    }
+
+    /// The next scroll is a put-back or the person's, so it glides no more.
+    func cancel() {
+        requested = false
     }
 
     fileprivate func attach(to clip: NSClipView?) {
         guard clip !== self.clip else { return }
-        observer.map(NotificationCenter.default.removeObserver)
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
         self.clip = clip
         guard let clip else { return }
         origin = clip.bounds.origin
         clip.postsBoundsChangedNotifications = true
-        observer = NotificationCenter.default.addObserver(
-            forName: NSView.boundsDidChangeNotification,
-            object: clip,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scrolled() }
-        }
+        observers.append(
+            NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification,
+                object: clip,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scrolled() }
+            }
+        )
+        // The person's own scroll is no glide.
+        observers.append(
+            NotificationCenter.default.addObserver(
+                forName: NSScrollView.willStartLiveScrollNotification,
+                object: clip.enclosingScrollView,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.cancel() }
+            }
+        )
     }
 
     private func scrolled() {
         guard let clip else { return }
         let before = origin
         origin = clip.bounds.origin
-        guard let requestedAt,
-            CACurrentMediaTime() - requestedAt < Self.patience,
-            before != origin
-        else { return }
-        self.requestedAt = nil
+        guard requested, before != origin else { return }
+        requested = false
         let glide = CABasicAnimation(keyPath: "bounds.origin")
         glide.fromValue = NSValue(
             point: CGPoint(x: before.x - origin.x, y: before.y - origin.y)
