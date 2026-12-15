@@ -35,21 +35,30 @@ main_checkout="$(dirname "$(git rev-parse --path-format=absolute --git-common-di
 # the team, so a worktree without them generates an unsigned project that fails
 # the CloudKit entitlement check. Symlink the main checkout's copies; the paths
 # are gitignored, so the links stay out of `git status`.
-for cfg in Signing.local.xcconfig Features.xcconfig; do
-    if [ -f "$main_checkout/bae-macos/bae/$cfg" ] && [ ! -e "apps/bae-macos/bae/$cfg" ]; then
-        ln -s "$main_checkout/bae-macos/bae/$cfg" "apps/bae-macos/bae/$cfg"
-        echo "Linked apps/bae-macos/bae/$cfg -> $main_checkout"
+# link_local SOURCE TARGET: link TARGET to the main checkout's SOURCE. A link
+# that points nowhere is replaced; a real file or a working link stays.
+link_local() {
+    local source="$1" target="$2"
+    if [ ! -f "$source" ]; then
+        return
     fi
+    if [ -L "$target" ] && [ ! -e "$target" ]; then
+        rm "$target"
+    fi
+    if [ ! -e "$target" ]; then
+        ln -s "$source" "$target"
+        echo "Linked $target -> $main_checkout"
+    fi
+}
+
+for cfg in Signing.local.xcconfig Features.xcconfig; do
+    link_local "$main_checkout/apps/bae-macos/bae/$cfg" "apps/bae-macos/bae/$cfg"
 done
 
 # Gradle finds the Android SDK through apps/bae-android/local.properties (gitignored,
 # only `sdk.dir`), so a worktree without it fails every Gradle build until
 # someone copies it over. Symlink the main checkout's copy.
-if [ -f "$main_checkout/apps/bae-android/local.properties" ] \
-    && [ ! -e apps/bae-android/local.properties ]; then
-    ln -s "$main_checkout/apps/bae-android/local.properties" apps/bae-android/local.properties
-    echo "Linked apps/bae-android/local.properties -> $main_checkout"
-fi
+link_local "$main_checkout/apps/bae-android/local.properties" apps/bae-android/local.properties
 
 echo
 echo "Worktree ready: $worktree_root"
