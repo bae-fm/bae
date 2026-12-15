@@ -8218,9 +8218,7 @@ spinner, a looping drawing or a playing seek bar, never keeps the test waiting.
 An optimized build counts nothing.
 
 Every app's interaction test hands the app core's answers one at a time, as
-the paragraphs above say for Android. On the Mac, the app's top makes one
-holder of answers in a debug build and passes it down to every screen read; an
-app that no test drives passes none. Each screen read goes on pulling its
+the paragraphs above say for Android. Each screen read goes on pulling its
 values from core while a test counts, and each value waits in the holder until
 the test's wait for the app to settle finds nothing to lay out or animate and
 core with nothing to work on or hand its reads. The wait then hands on the
@@ -8228,10 +8226,7 @@ first value of the read the app opened first. An interaction therefore counts
 the same work on every run, as far as core's answers decide it. A test fails
 when its app loses activation during a count, since the window then lays out
 once more for no action of the person's, and a count that depends on which app
-has focus is not a measurement. A Mac interaction whose count still differs
-between runs with the answers held, such as one that opens a system panel or
-starts playback, has a budget that is the highest count seen, marked as a
-ceiling in the budget.
+has focus is not a measurement.
 
 ### 11.6 Counted SwiftUI work
 
