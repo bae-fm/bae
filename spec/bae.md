@@ -8242,13 +8242,13 @@ body and how many views of its bodies SwiftUI laid out, and the turns of the
 main run loop in which the window laid out. An interaction test fails when a
 view type or the window does more than its budget in the interaction. By
 default, a budget allows one body run for each instance that ran its body, and
-the window may lay out in at most two turns. On the Mac app, a budget limits
+the window may lay out in at most two turns. On the Mac app and the iOS app, a budget limits
 size, placement and alignment questions only in one total for each interaction,
 over all view types: SwiftUI asks a view as many of them as the stacks around
 it are deep, and places the window's root views as often as sheets, menus and
-the display cycle lay them out, whatever the view holds. On the iOS app, a budget allows for each
-laid-out view in each such turn two size questions, one placement and two
-alignment questions. The tests' budget table names each exception to a default:
+the display cycle lay them out, whatever the view holds. A test of each app
+checks that a counted view with no work of its own, in each container the app's
+views stand in, stays within these defaults. The tests' budget table names each exception to a default:
 the view type or the window, the interaction, the number and what the app does
 that needs it. On the iOS app, opening
 the twelve-disc album's detail from the grid checks that the detail lists the

@@ -3,9 +3,9 @@
 
     /// An app's budgets of SwiftUI work: the work each view type may do in one
     /// interaction, as `defaultBudget` says, and the turns in which the window
-    /// may lay out, at most `layoutTurns`. An app whose `layoutQuestions`
-    /// gives a number limits the size and alignment questions of all views
-    /// together to it.
+    /// may lay out, at most `layoutTurns`. The size, placement and alignment
+    /// questions of all views together are limited for each interaction, to
+    /// `layoutQuestions`.
     ///
     /// A view type or an interaction that needs more has an entry in
     /// `exceptions` or `turnExceptions`, with the number it needs and why.
@@ -27,12 +27,11 @@
             for counts: ViewCounts,
             turns: Int
         ) -> Int?
-        /// The size and alignment questions SwiftUI may ask all views together
-        /// in `interaction`; `nil` where the app limits them for each view
-        /// type.
+        /// The size, placement and alignment questions SwiftUI may ask all
+        /// views together in `interaction`.
         static func layoutQuestions(
             in interaction: BudgetedInteraction
-        ) -> Int?
+        ) -> Int
     }
 
     /// `view` may do `number` of `work` in `interaction`, for `reason`.
@@ -71,9 +70,13 @@
         /// one interaction.
         public static var layoutTurns: Int { 2 }
 
-        /// One body run for each instance that ran its body, and in each turn
-        /// two size questions, one placement and two alignment questions for
-        /// each view of the type's bodies that SwiftUI laid out.
+        /// One body run for each instance that ran its body. SwiftUI's size,
+        /// placement and alignment questions have no limit for each view
+        /// type: SwiftUI asks a view as many as the stacks around it are
+        /// deep, and the window's root views are placed as often as sheets,
+        /// menus and the display cycle make the platform and SwiftUI lay them
+        /// out, whatever the view holds, so `layoutQuestions` limits them
+        /// together for each interaction.
         public static func defaultBudget(
             of work: ViewWork,
             for counts: ViewCounts,
@@ -81,16 +84,8 @@
         ) -> Int? {
             switch work {
             case .body: counts.instances
-            case .size: 2 * counts.laidOut * turns
-            case .placement: counts.laidOut * turns
-            case .alignment: 2 * counts.laidOut * turns
+            case .size, .placement, .alignment: nil
             }
-        }
-
-        public static func layoutQuestions(
-            in _: BudgetedInteraction
-        ) -> Int? {
-            nil
         }
 
         /// An exception for each number of `numbers`, which give each view
@@ -137,8 +132,8 @@
                 $0 + $1.sizes + $1.count(of: .placement)
                     + $1.count(of: .alignment)
             }
-            if let budget = layoutQuestions(in: interaction), questions > budget
-            {
+            let budget = layoutQuestions(in: interaction)
+            if questions > budget {
                 over.append(
                     "SwiftUI asked the views \(questions) size, placement and alignment questions, over the budget of \(budget)"
                 )

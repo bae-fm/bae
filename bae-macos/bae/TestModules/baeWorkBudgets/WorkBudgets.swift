@@ -336,20 +336,4 @@ enum WorkBudgets: WorkBudgetTable {
         unheartTrackExceptions,
     ]
     .flatMap { $0 }
-
-    /// One body run for each instance that ran its body. SwiftUI's size,
-    /// placement and alignment questions have no limit for each view type:
-    /// the window's root views are placed as often as sheets, menus and the
-    /// display cycle make AppKit and SwiftUI lay them out, whatever a turn
-    /// counts, so `layoutQuestions` limits them together for each interaction.
-    static func defaultBudget(
-        of work: ViewWork,
-        for counts: ViewCounts,
-        turns: Int
-    ) -> Int? {
-        switch work {
-        case .body: counts.instances
-        case .size, .placement, .alignment: nil
-        }
-    }
 }

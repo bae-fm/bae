@@ -1,6 +1,10 @@
 import BaeKitViews
 
-/// The exceptions to the default budgets as an album's detail opens.
+/// The exceptions to the default budgets as an album's detail opens, each the
+/// highest count of twenty runs. SwiftUI runs a view's body once for the
+/// answers of core that reach it in one turn of the main run loop, and the
+/// reads answer in no fixed order, so a count differs between runs by the
+/// answers that share a turn.
 extension WorkBudgets {
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
@@ -14,97 +18,58 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the page's screen runs its body as it is made, when its environment gives it the dismiss action, when the page's reads answer, when its storage read answers and when the track menu's playlist read changes what its rows' menus open; the screen, its bar, its swipe back and the playing bar it builds run again with it",
+                "the page's screen runs its body as it is made, when its environment gives it the dismiss action, when the page's reads answer and when its storage read answers; the screen, its bar and its swipe back run again with it",
                 [
-                    "AlbumScreen": [.body: 6],
-                    "IosDetailScreen": [.body: 6],
-                    "IosNavBar": [.body: 6],
-                    "IosNowPlayingBarContainer": [.body: 9],
-                    "IosScreen": [.body: 6],
-                    "IosSwipeBack": [.body: 6],
+                    "AlbumScreen": [.body: 5],
+                    "IosDetailScreen": [.body: 5],
+                    "IosNavBar": [.body: 5],
+                    "IosScreen": [.body: 5],
+                    "IosSwipeBack": [.body: 5],
                 ]
             ),
             (
                 "the view runs as the page is made and again as the page's reads and its storage read answer, which change what the page, its bar and its More menu show",
                 [
-                    "AlbumOptionsMenu": [.body: 3],
-                    "AlbumPage": [.body: 3],
-                    "AlbumPageContainer": [.body: 2],
-                    "AlbumReleaseDetailsContainer": [.body: 3],
-                    "IosAlbumHeader": [.body: 3],
-                    "IosBarSubjectTitleContent": [.body: 2],
-                    "IosButton": [.body: 3],
+                    "AlbumOptionsMenu": [.body: 2],
+                    "AlbumPage": [.body: 2],
+                    "AlbumReleaseDetailsContainer": [.body: 2],
+                    "IosAlbumHeader": [.body: 2],
+                    "IosButton": [.body: 2],
                     "IosButtonLabel": [.body: 2],
-                    "IosListHeading": [.body: 2],
-                    "IosMoreMenu": [.body: 6],
-                    "IosPageHead": [.body: 3],
+                    "IosMoreMenu": [.body: 4],
+                    "IosPageHead": [.body: 2],
                 ]
             ),
             (
                 "the view reads on its own, or is built by a view that does, and runs as it is made and again as the read answers",
                 [
                     "DetailReadContainer": [.body: 2],
-                    "IosTrackMenuLayer": [.body: 2],
-                    "LiveReadContainer": [.body: 3],
-                    "TrackMenuHost": [.body: 2],
-                ]
-            ),
-            (
-                "in some runs the page's rows run their body a second time when the storage read answers, though each row shows what it showed",
-                [
-                    "AlbumTrackRow": [.body: 28],
-                    "IosTrackRow": [.body: 28],
-                    "TrackRow": [.body: 28],
+                    "LiveReadContainer": [.body: 2],
                 ]
             ),
             (
                 "each cover shows its placeholder until its picture decodes, and the playing bar runs again for its cover and the playing track's values",
                 [
                     "Artwork": [.body: 6],
-                    "IosNowPlayingBar": [.body: 3],
+                    "IosNowPlayingBarContainer": [.body: 7],
                 ]
             ),
             (
-                "the library's screen under the page runs again as the push changes the search values in its environment, and in some runs its grid, its bar's buttons and its playing bar run again too, as the library's people, its sync activity and what plays reach them after the app has read as settled",
+                "the library's screen under the page runs again as the push changes the search values in its environment",
                 [
-                    "AlbumGridContainer": [.body: 4],
-                    "Avatar": [.body: 2],
-                    "IosActivityButton": [.body: 4],
-                    "IosActivityButtonContainer": [.body: 4],
-                    "IosLibraryScreen": [.body: 4],
-                    "IosLibraryScreenContainer": [.body: 2],
-                    "IosPersonMenuButton": [.body: 2],
-                    "LibraryListState": [.body: 3],
-                    "PaginatedListContainer": [.body: 5],
-                    "PersonPictureContainer": [.body: 4],
+                    "IosLibraryScreen": [.body: 2]
                 ]
             ),
             (
-                "SwiftUI's stacks ask each child several times in each turn, and its alignment at every level of the layout above it",
+                "in one run of twenty the page's rows run their body a second time when the storage read answers, and the library's sync activity and people reach the screens under the page after the app has read as settled, though each view shows what it showed",
                 [
-                    "AlbumOptionsMenu": [.alignment: 25],
-                    "AlbumPageContainer": [.alignment: 21],
-                    "AlbumScreen": [.alignment: 32],
-                    "IosDetailScreen": [.alignment: 32],
-                    "IosMoreMenu": [.alignment: 27],
-                    "IosNavBar": [.size: 26, .alignment: 29],
-                    "IosNowPlayingBar": [.alignment: 64],
-                    "IosNowPlayingBarContainer": [.alignment: 44],
-                    "IosScreen": [.alignment: 32],
-                    "LiveReadContainer": [.alignment: 32],
-                    "TrackMenuHost": [.alignment: 32],
-                ]
-            ),
-            (
-                "in some runs SwiftUI places the view once more than the window has turns in which it lays out",
-                [
-                    "AlbumPageContainer": [.placement: 10],
-                    "AlbumScreen": [.placement: 10],
-                    "IosDetailScreen": [.placement: 10],
-                    "IosNavBar": [.placement: 8],
-                    "IosScreen": [.placement: 10],
-                    "LiveReadContainer": [.placement: 10],
-                    "TrackMenuHost": [.placement: 10],
+                    "AlbumTrackRow": [.body: 28],
+                    "IosActivityButton": [.body: 2],
+                    "IosActivityButtonContainer": [.body: 2],
+                    "IosBarSubjectTitleContent": [.body: 2],
+                    "IosTrackRow": [.body: 28],
+                    "PersonPictureContainer": [.body: 2],
+                    "TrackRow": [.body: 28],
                 ]
             ),
         ]
