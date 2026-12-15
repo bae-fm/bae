@@ -3,12 +3,12 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "ReleaseEditingAppTests",
     srcs = [
+        "AppHostedWindow+FirstRelease.swift",
         "AutocompleteTextFieldTests.swift",
         "CandidateIdentifyFollowerTests.swift",
         "CoverLightboxTests.swift",
         "CoverLightboxTests+Keyboard.swift",
         "CoverPickerTests.swift",
-        "AppHostedWindow+FirstRelease.swift",
         "FindOnlinePaneTests.swift",
         "FindOnlineSearchingTests.swift",
         "ImportMappingPaneTests.swift",
