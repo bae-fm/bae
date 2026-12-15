@@ -26,7 +26,7 @@ import BaeKitViews
             -> String?
         {
             if let work = windowWork(window) { return work }
-            if let waiting = core?.heldAnswers?.waiting, waiting > 0 {
+            if let waiting = core?.requiredHeldAnswers.waiting, waiting > 0 {
                 return "\(waiting) answers wait for their turn"
             }
             if UnansweredCount.unanswered > 0 {

@@ -41,7 +41,7 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         host: BridgeHost
     ) {
         appHandle.tellDeviceTimeZone()
-        // No test of the iOS app holds core's answers yet.
+        // The iOS app passes no holder of core's answers.
         let holding: HeldAnswers? = nil
         let messages = SessionMessages()
         let playbackStore = PlaybackStore()

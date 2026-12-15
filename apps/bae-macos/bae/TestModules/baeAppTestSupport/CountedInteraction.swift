@@ -28,7 +28,7 @@ enum CountedInteraction {
             NSApp.activate(ignoringOtherApps: true)
             try await Wait.until("the app to be active") { NSApp.isActive }
         }
-        let held = core?.heldAnswers
+        let held = core?.requiredHeldAnswers
         held?.hold()
         defer { held?.stopHolding() }
         let activation = ActivationLoss()
@@ -37,5 +37,18 @@ enum CountedInteraction {
         let result = try await body()
         try activation.requireKept(during: interaction)
         return result
+    }
+}
+
+extension BaeKitServices.AppService {
+    /// The holder of this service's answers. A service a test counts with
+    /// always carries one, so its absence stops the test.
+    var requiredHeldAnswers: HeldAnswers {
+        guard let held = heldAnswers else {
+            preconditionFailure(
+                "the service a test counts with has no holder of answers"
+            )
+        }
+        return held
     }
 }

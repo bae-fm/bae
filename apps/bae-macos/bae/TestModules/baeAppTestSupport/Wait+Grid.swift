@@ -114,7 +114,7 @@ extension Wait {
                         core?.coreWorks ?? 0 == 0,
                         core?.undeliveredChanges ?? 0 == 0
                     {
-                        core?.heldAnswers?.release()
+                        core?.requiredHeldAnswers.release()
                     }
                     continue
                 }
