@@ -2,11 +2,12 @@ import BaeKit
 import CoreGraphics
 import Testing
 
-@testable import baeGridTestSupport
 @testable import LibraryKit
 @testable import MacServices
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person sorts the albums and artists views of this bundle's library,
 /// where several artists have albums, in a window of the running app.

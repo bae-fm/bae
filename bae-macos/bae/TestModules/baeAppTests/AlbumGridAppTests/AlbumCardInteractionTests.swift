@@ -3,13 +3,14 @@ import BaeKit
 import Testing
 
 @testable import AlbumGrid
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The person picks albums and uses a card's menu, in a window of the running
 /// app.

@@ -8390,7 +8390,10 @@ that use the whole library window: `GridAppTests`, of its motion, and
 The bundle's own folder contains the tests of the app's own folder. The test
 bundles and the shots import ShotsHarness, the shots harness; Fixtures and
 baeTestSupport, the fixtures and the tests' waits and readers; and, in the
-bundles of the started bae, baeAppTestSupport, the windows the tests open;
+bundles of the started bae, baeAppTestSupport, the windows the tests open,
+which imports no app folder but the ones its windows draw with;
+baeAppHost, which gives baeAppTestSupport the started bae and is the one
+module of a bundle that imports the app's own folder for it;
 baeGridTestSupport, the library window's helpers and the checks of its motion;
 and baeWorkBudgets, the views' work budgets. The shots' scenes of components, in
 `baeShots/Components`, and of screens, in `baeShots`, both import

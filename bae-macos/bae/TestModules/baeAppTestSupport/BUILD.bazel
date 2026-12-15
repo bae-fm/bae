@@ -4,7 +4,6 @@ bae_swift_test_library(
     name = "baeAppTestSupport",
     srcs = [
         "AppHostedWindow.swift",
-        "AppOpensItsLibrary.swift",
         "AppStores.swift",
         "DisableSheetAnimation.swift",
         "GridHost.swift",
@@ -19,6 +18,8 @@ bae_swift_test_library(
         "MenuLookup.swift",
         "NSView+FirstDescendant.swift",
         "OpenMenu.swift",
+        "RunningApp.swift",
+        "Settled.swift",
         "SnapshotTestSupport+HostedWindow.swift",
         "SystemPanel.swift",
         "TestCatalogs.swift",
@@ -37,7 +38,6 @@ bae_swift_test_library(
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/MacComponents",
         "//bae-macos/bae/Modules/MacServices",
-        "//bae-macos/bae/Modules/bae",
         "//bae-macos/bae/TestModules/baeTestSupport",
     ],
 )

@@ -43,7 +43,6 @@ bae_swift_library(
         "SearchDismissMonitor.swift",
         "SearchFieldPlace.swift",
         "SettingsWindowRoot.swift",
-        "Settled.swift",
         "StorageManagerWindowRoot.swift",
         "ThemedWindowTitleBar.swift",
         "TrafficLightOffset.swift",

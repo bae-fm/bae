@@ -1,9 +1,10 @@
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person opens an artist the search found, in a window of the running app
 /// over this bundle's library, where a guest's name finds one album and one

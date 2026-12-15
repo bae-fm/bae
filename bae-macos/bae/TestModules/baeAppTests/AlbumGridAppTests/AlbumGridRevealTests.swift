@@ -8,11 +8,12 @@ import Synchronization
 import Testing
 
 @testable import AlbumGrid
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The grid revealing an album, and a track in the album's detail, as Go to
 /// Now Playing and a track picked in search ask it to.

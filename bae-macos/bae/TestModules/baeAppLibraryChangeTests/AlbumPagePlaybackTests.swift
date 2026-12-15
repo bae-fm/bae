@@ -1,12 +1,13 @@
 import AppKit
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The person plays and queues from an open album's page, in a window of the
 /// running app: with Play, the album's menu, and a track's row and menu. Each

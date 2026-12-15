@@ -125,6 +125,7 @@ PACKAGES = {
     "bae-macos/bae/TestModules/Fixtures": ["any", "bazel", "swift"],
     "bae-macos/bae/TestModules/baeAppAlbumLeavesTests": ["any", "bazel", "swift"],
     "bae-macos/bae/TestModules/baeAppClosingTests": ["any", "bazel", "swift"],
+    "bae-macos/bae/TestModules/baeAppHost": ["any", "bazel", "swift"],
     "bae-macos/bae/TestModules/baeAppLibraryChangeTests": ["any", "bazel", "swift"],
     "bae-macos/bae/TestModules/baeAppPlayingTests": ["any", "bazel", "swift"],
     "bae-macos/bae/TestModules/baeAppShortLibraryTests": ["any", "bazel", "swift"],

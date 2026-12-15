@@ -4,6 +4,7 @@ import Testing
 @testable import bae
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person closes an album's detail and opens another album while a detail
 /// is open, in a window of the running app.

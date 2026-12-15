@@ -2,7 +2,6 @@ import AppKit
 import SwiftUI
 
 @testable import MacServices
-@testable import bae
 @testable import baeTestSupport
 
 /// A view hosted over the stores and the core of the running app, the ones
@@ -19,13 +18,10 @@ enum HostedInApp {
         size: NSSize,
         _ body: (NSWindow, NSView) async throws -> Value
     ) async throws -> Value {
-        _ = try await GridHost.library()
-        guard let service = GridHost.delegate.appService else {
-            preconditionFailure("the library closed while a test began")
-        }
+        _ = try await GridHost.core()
         return try await GridHost.alone {
             try await SnapshotTestSupport.withHostedWindow(
-                service.installEnvironment(view),
+                AppHostedWindow.installed(view, in: .stores),
                 size: size
             ) { window, host in
                 try await body(window, host)
@@ -38,10 +34,10 @@ enum HostedInApp {
     static func withUiStore<Value>(
         _ body: (UiStore) async throws -> Value
     ) async throws -> Value {
-        let target = try await GridHost.library()
-        return try await GridHost.alone {
-            defer { target.uiStore.clearError() }
-            return try await body(target.uiStore)
+        try await GridHost.alone {
+            let uiStore = try await AppHostedWindow.storeInTurn(UiStore.self)
+            defer { uiStore.clearError() }
+            return try await body(uiStore)
         }
     }
 }

@@ -1,12 +1,13 @@
 import AppKit
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The person asks for a copy of a release, or for its storage, from an open
 /// album's menu, in a window of the running app. Each test checks that the

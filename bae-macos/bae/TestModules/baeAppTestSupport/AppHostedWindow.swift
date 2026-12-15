@@ -6,9 +6,7 @@ import Observation
 import SwiftUI
 import Testing
 
-@testable import MacServices
 @testable import ShotsHarness
-@testable import bae
 @testable import baeTestSupport
 
 /// A view hosted in a window past the displays, in the started bae: it
@@ -39,9 +37,9 @@ enum AppHostedWindow {
         _ body: (NSWindow, NSHostingView<AnyView>) async throws -> Value
     ) async throws -> Value {
         try await GridHost.alone {
-            let service = try await GridHost.service()
+            _ = try await GridHost.core()
             return try await SnapshotTestSupport.withHostedWindow(
-                installed(view, in: surroundings, over: service),
+                installed(view, in: surroundings),
                 size: size,
                 file: file,
                 line: line,
@@ -50,31 +48,13 @@ enum AppHostedWindow {
         }
     }
 
-    /// `view` inside `surroundings` over the stores of `service`.
+    /// `view` inside `surroundings` over the stores of the open library's
+    /// service.
     static func installed(
         _ view: some View,
-        in surroundings: Surroundings,
-        over service: bae.AppService
+        in surroundings: Surroundings
     ) -> AnyView {
-        // A view the window hosts apart from its own tree draws with what
-        // the layer environment installs, as in the app's window.
-        switch surroundings {
-        case .stores:
-            AnyView(
-                service.installEnvironment(view)
-                    .layerEnvironment { service.installEnvironment($0) }
-            )
-        case .mainWindow:
-            AnyView(
-                service.installEnvironment(view)
-                    .mainWindowPreviewEnvironment()
-                    .windowBackground()
-                    .layerEnvironment {
-                        service.installEnvironment($0)
-                            .mainWindowPreviewEnvironment()
-                    }
-            )
-        }
+        RunningApp.installer.install(view, in: surroundings)
     }
 
     /// Moves `window` onto the virtual display, whose frames a wait for the
@@ -85,44 +65,36 @@ enum AppHostedWindow {
         window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
     }
 
-    /// The id of the library's first album's primary release, once the
-    /// album list has its first row.
-    static func firstReleaseId() async throws -> String {
-        let target = try await GridHost.library()
-        let albums = target.libraryBrowseSession.albums
-        try await Wait.until("the album list to load its first row") {
-            albums.list?.row(at: 0) != nil
-        }
-        guard let row = albums.list?.row(at: 0) else {
-            preconditionFailure("the first row arrived")
-        }
-        return row.album.primaryReleaseId
-    }
-
     /// The app's own `Store`, as its windows read it.
     static func store<Store: AnyObject & Observable>(
         _ type: Store.Type
     ) async throws -> Store {
-        try await GridHost.alone {
-            try await read(
-                in: GridHost.service(),
-                what: "the \(type) to be read"
-            ) { found in AppStoreProbe<Store>(found: found) }
-        }
+        try await GridHost.alone { try await storeInTurn(type) }
     }
 
-    /// What `probe` reads from the environment `service` installs, once its
+    /// The app's own `Store`, in a turn the caller already has
+    /// (`GridHost.alone`).
+    static func storeInTurn<Store: AnyObject & Observable>(
+        _ type: Store.Type
+    ) async throws -> Store {
+        try await read(
+            what: "the \(type) to be read"
+        ) { found in AppStoreProbe<Store>(found: found) }
+    }
+
+    /// What `probe` reads from the environment the app installs, once its
     /// window has drawn it. Throws `Wait.Overdue` naming `what` when the
     /// probe reads nothing.
     static func read<Value>(
-        in service: bae.AppService,
         what: String,
         probe: (@escaping (Value) -> Void) -> some View
     ) async throws -> Value {
+        _ = try await GridHost.core()
         let read = Recorded<Value?>(nil)
         try await SnapshotTestSupport.withHostedWindow(
-            service.installEnvironment(
-                probe { value in read.change { $0 = value } }
+            installed(
+                probe { value in read.change { $0 = value } },
+                in: .stores
             ),
             size: NSSize(width: 10, height: 10)
         ) { _, _ in

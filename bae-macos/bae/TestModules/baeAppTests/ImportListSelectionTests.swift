@@ -8,6 +8,7 @@ import Testing
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -321,7 +322,7 @@ enum ImportListHosting {
     ) async throws -> Value {
         try await GridHost.alone {
             let service = try await GridHost.service()
-            let stores = try await AppStores.read(from: service)
+            let stores = try await AppStores.read()
             let slot = stores.importList
             slot.setTab(.pending)
             slot.setFilterText("")

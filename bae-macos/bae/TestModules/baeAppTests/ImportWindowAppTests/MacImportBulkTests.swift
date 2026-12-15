@@ -8,6 +8,7 @@ import Testing
 @testable import ImportWindow
 @testable import MacServices
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 

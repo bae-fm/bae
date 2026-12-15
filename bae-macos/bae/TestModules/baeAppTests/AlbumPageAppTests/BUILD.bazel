@@ -26,5 +26,6 @@ bae_swift_test_library(
         "//bae-macos/bae/TestModules/baeAppTestSupport",
         "//bae-macos/bae/TestModules/baeGridTestSupport",
         "//bae-macos/bae/TestModules/baeTestSupport",
+        "//bae-macos/bae/TestModules/baeWorkBudgets",
     ],
 )

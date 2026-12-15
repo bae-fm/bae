@@ -13,6 +13,7 @@ import Testing
 @testable import SettingsWindow
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 

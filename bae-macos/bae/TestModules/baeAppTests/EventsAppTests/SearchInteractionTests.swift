@@ -2,11 +2,12 @@ import AppKit
 import BaeKit
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person searches the library from the title bar's field and opens each
 /// kind of result, in a window of the running app.

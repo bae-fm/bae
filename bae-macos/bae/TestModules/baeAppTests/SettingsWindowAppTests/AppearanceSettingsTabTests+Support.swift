@@ -8,14 +8,15 @@ import SwiftUI
 import Testing
 
 @testable import BaeKitViews
-@testable import baeWorkBudgets
 @testable import MacComponents
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The window, input and budget helpers the Appearance tests share.
 extension AppearanceSettingsTabTests {

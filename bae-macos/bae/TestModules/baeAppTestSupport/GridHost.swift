@@ -1,20 +1,13 @@
 import AppKit
+import BaeKitServices
 
 @testable import ShotsHarness
-@testable import bae
 
 /// The one bae the whole bundle runs in: the host app, which started with its
 /// services and opened the library the run's fixture wrote, and the virtual
 /// display its windows open on.
 @MainActor
 enum GridHost {
-    static var delegate: AppDelegate {
-        guard let delegate = NSApp.delegate as? AppDelegate else {
-            preconditionFailure("the test host is not bae")
-        }
-        return delegate
-    }
-
     private static var shotDisplay: ShotDisplay?
 
     /// The virtual display, added when the first test needs it.
@@ -26,22 +19,14 @@ enum GridHost {
     }
 
     /// Whether the app has opened its library and started its services.
-    static var libraryIsOpen: Bool {
-        guard case .home = delegate.screen else { return false }
-        return delegate.appService?.mainAppMenuTarget != nil
-    }
+    static var libraryIsOpen: Bool { RunningApp.libraryIsOpen() }
 
     private static var libraryFailure: String?
-
-    /// The open library's menu target, once the app has opened it.
-    static func library() async throws -> MainAppMenuTarget {
-        try await service().mainAppMenuTarget
-    }
 
     /// The app's service over the open library, once the app has opened it.
     /// When it does not open, the failure says where the app stands and ends
     /// with its log, and every later test fails with it at once.
-    static func service() async throws -> AppService {
+    static func core() async throws -> BaeKitServices.AppService {
         if let libraryFailure { throw LibraryNotOpen(reason: libraryFailure) }
         do {
             try await Wait.until("the app to open its library", within: 30) {
@@ -50,14 +35,14 @@ enum GridHost {
         }
         catch {
             let reason =
-                "\(error); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(appLogEnd(4_000))"
+                "\(error); \(RunningApp.state()); the app's log ends:\n\(appLogEnd(4_000))"
             libraryFailure = reason
             throw LibraryNotOpen(reason: reason)
         }
-        guard let service = delegate.appService else {
+        guard let core = RunningApp.core() else {
             preconditionFailure("the library closed while a test began")
         }
-        return service
+        return core
     }
 
     struct LibraryNotOpen: Error, CustomStringConvertible {

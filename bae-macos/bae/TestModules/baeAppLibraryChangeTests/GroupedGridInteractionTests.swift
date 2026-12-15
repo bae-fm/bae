@@ -2,10 +2,11 @@ import BaeKit
 import CoreGraphics
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person groups the album grid by artist, scrolls it and opens an artist
 /// from a heading, in a window of the running app over this bundle's library,

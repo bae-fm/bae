@@ -2,10 +2,11 @@ import AppKit
 import BaeKit
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person types in the name field of a sheet in a window of the running
 /// app, cancels the sheet, and then gives the keys to the search field, which

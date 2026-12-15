@@ -206,6 +206,11 @@ APP_TESTS_FOLDERS = [
     "WelcomeScreenAppTests",
 ]
 
+# The module that registers the started bae with the tests' support
+# (`RunningApp`): the only one of a bundle's modules that every app edit
+# recompiles, since it imports the app's own module.
+APP_HOST = "//bae-macos/bae/TestModules/baeAppHost"
+
 APP_TESTS = ["//bae-macos/bae/TestModules/baeAppTests"] + [
     "//bae-macos/bae/TestModules/baeAppTests/" + folder
     for folder in APP_TESTS_FOLDERS
@@ -266,7 +271,7 @@ bae_mac_test(
     principal_class = "AppOpensItsLibrary",
     test_host = ":bae",
     timeout = "moderate",
-    deps = APP_TESTS,
+    deps = APP_TESTS + [APP_HOST],
 )
 
 # Each test module of baeAppTests in a bundle of its own, so that a run of one
@@ -285,7 +290,7 @@ bae_mac_test(
     principal_class = "AppOpensItsLibrary",
     test_host = ":bae",
     timeout = "moderate",
-    deps = [label],
+    deps = [label, APP_HOST],
 ) for module, label in [("baeAppTestsRoot", APP_TESTS[0])] + [
     (folder, "//bae-macos/bae/TestModules/baeAppTests/" + folder)
     for folder in APP_TESTS_FOLDERS
@@ -305,10 +310,13 @@ bae_mac_test(
     env = APP_TESTS_ENV,
     opens_windows = True,
     pre_action = ":baeAppPlayingTests_library",
-    principal_class = "IgnoresThePersonsInput",
+    principal_class = "AppHostRegistered",
     test_host = ":bae",
     timeout = "moderate",
-    deps = ["//bae-macos/bae/TestModules/baeAppPlayingTests"],
+    deps = [
+        "//bae-macos/bae/TestModules/baeAppPlayingTests",
+        APP_HOST,
+    ],
 )
 
 # The test that closes the library, which no other test can share.
@@ -319,10 +327,13 @@ bae_mac_test(
     env = APP_TESTS_ENV,
     opens_windows = True,
     pre_action = ":baeAppClosingTests_library",
-    principal_class = "IgnoresThePersonsInput",
+    principal_class = "AppHostRegistered",
     test_host = ":bae",
     timeout = "moderate",
-    deps = ["//bae-macos/bae/TestModules/baeAppClosingTests"],
+    deps = [
+        "//bae-macos/bae/TestModules/baeAppClosingTests",
+        APP_HOST,
+    ],
 )
 
 # The tests of an album list shorter than two screens, whose library holds six
@@ -334,10 +345,13 @@ bae_mac_test(
     env = APP_TESTS_ENV,
     opens_windows = True,
     pre_action = ":baeAppShortLibraryTests_library",
-    principal_class = "IgnoresThePersonsInput",
+    principal_class = "AppHostRegistered",
     test_host = ":bae",
     timeout = "moderate",
-    deps = ["//bae-macos/bae/TestModules/baeAppShortLibraryTests"],
+    deps = [
+        "//bae-macos/bae/TestModules/baeAppShortLibraryTests",
+        APP_HOST,
+    ],
 )
 
 # The tests that need a library no other test can share: they change it, or
@@ -349,10 +363,13 @@ bae_mac_test(
     env = APP_TESTS_ENV,
     opens_windows = True,
     pre_action = ":baeAppLibraryChangeTests_library",
-    principal_class = "IgnoresThePersonsInput",
+    principal_class = "AppHostRegistered",
     test_host = ":bae",
     timeout = "moderate",
-    deps = ["//bae-macos/bae/TestModules/baeAppLibraryChangeTests"],
+    deps = [
+        "//bae-macos/bae/TestModules/baeAppLibraryChangeTests",
+        APP_HOST,
+    ],
 )
 
 # The test that deletes albums no view asked it to delete, whose library no
@@ -364,10 +381,13 @@ bae_mac_test(
     env = APP_TESTS_ENV,
     opens_windows = True,
     pre_action = ":baeAppAlbumLeavesTests_library",
-    principal_class = "IgnoresThePersonsInput",
+    principal_class = "AppHostRegistered",
     test_host = ":bae",
     timeout = "moderate",
-    deps = ["//bae-macos/bae/TestModules/baeAppAlbumLeavesTests"],
+    deps = [
+        "//bae-macos/bae/TestModules/baeAppAlbumLeavesTests",
+        APP_HOST,
+    ],
 )
 
 # The tests of a library with storage, which the app keeps in memory.
@@ -381,7 +401,10 @@ bae_mac_test(
     principal_class = "AppOpensItsLibrary",
     test_host = ":bae",
     timeout = "moderate",
-    deps = ["//bae-macos/bae/TestModules/baeAppStorageTests"],
+    deps = [
+        "//bae-macos/bae/TestModules/baeAppStorageTests",
+        APP_HOST,
+    ],
 )
 
 # The UI tests, which launch the app and drive its windows.

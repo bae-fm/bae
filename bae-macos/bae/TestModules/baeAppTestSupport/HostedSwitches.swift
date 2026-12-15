@@ -3,7 +3,6 @@ import ApplicationServices
 import Testing
 
 @testable import ShotsHarness
-@testable import bae
 
 /// bae's switches in a hosted window. `MacSwitch` draws its own track and
 /// knob, so no AppKit control stands behind it; the one thing that holds it

@@ -2,11 +2,12 @@ import AppKit
 import Testing
 
 @testable import AlbumGrid
-@testable import baeAppTestSupport
 @testable import LibraryKit
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
 
 /// The sizes the grid's tests open their window at, in points: a landscape
 /// window and a portrait one. The portrait window is as narrow as the app's

@@ -1,9 +1,10 @@
 import AppKit
 import Testing
 
-@testable import baeAppTestSupport
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// What a test reads of its window in the running app, and the keys and menu

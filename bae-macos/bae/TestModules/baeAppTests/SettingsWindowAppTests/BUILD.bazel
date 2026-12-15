@@ -31,6 +31,7 @@ bae_swift_test_library(
         "//bae-macos/bae/Modules/SettingsWindow",
         "//bae-macos/bae/Modules/StorageManager",
         "//bae-macos/bae/Modules/bae",
+        "//bae-macos/bae/TestModules/baeAppHost",
         "//bae-macos/bae/TestModules/baeAppTestSupport",
         "//bae-macos/bae/TestModules/baeTestSupport",
         "//bae-macos/bae/TestModules/baeWorkBudgets",

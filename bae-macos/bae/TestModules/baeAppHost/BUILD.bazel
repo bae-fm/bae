@@ -1,0 +1,18 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeAppHost",
+    srcs = [
+        "AppHost.swift",
+        "AppOpensItsLibrary.swift",
+    ],
+    module_name = "baeAppHost",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitViews",
+        "//bae-macos/bae:ShotsHarness",
+        "//bae-macos/bae/Modules/bae",
+        "//bae-macos/bae/TestModules/baeAppTestSupport",
+    ],
+)

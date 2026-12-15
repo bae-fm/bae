@@ -1,12 +1,13 @@
 import AppKit
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The person picks tracks of an open album's page, in a window of the running
 /// app. Each test checks which rows then read as selected, and each view's

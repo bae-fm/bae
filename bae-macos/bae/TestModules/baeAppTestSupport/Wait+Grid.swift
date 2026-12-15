@@ -5,7 +5,6 @@ import BaeKitStore
 import Foundation
 
 @testable import ShotsHarness
-@testable import bae
 
 extension Wait {
     /// What a grid test waited for did not happen within its limit.

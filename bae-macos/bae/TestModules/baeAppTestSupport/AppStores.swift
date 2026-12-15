@@ -3,7 +3,6 @@ import BaeKitStore
 import SwiftUI
 
 @testable import MacServices
-@testable import bae
 
 /// The stores the app installs in its views' environment, read the way a
 /// view reads them.
@@ -14,10 +13,9 @@ struct AppStores {
     let importer: Importer
     let importList: ImportListSlot
 
-    /// What `service` installs, read in one window inside `GridHost.alone`.
-    static func read(from service: AppService) async throws -> AppStores {
+    /// What the app installs, read in one window inside `GridHost.alone`.
+    static func read() async throws -> AppStores {
         try await AppHostedWindow.read(
-            in: service,
             what: "the probe to read the app's stores"
         ) { found in
             Probe(found: found)

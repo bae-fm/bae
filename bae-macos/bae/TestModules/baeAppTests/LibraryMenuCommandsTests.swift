@@ -5,6 +5,7 @@ import Testing
 
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 
 /// The main menu's commands for the open library, which the primary

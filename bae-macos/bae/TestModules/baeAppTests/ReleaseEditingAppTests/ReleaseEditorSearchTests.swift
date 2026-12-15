@@ -74,7 +74,7 @@ struct ReleaseEditorSearchTests {
         host: NSView,
         counting counter: ViewWorkCounter
     ) async throws {
-        let core = try await GridHost.service()
+        let core = try await GridHost.core()
         // The editor draws once the release's parts have arrived.
         try await Wait.untilSettled(
             "the editor to offer Search",
