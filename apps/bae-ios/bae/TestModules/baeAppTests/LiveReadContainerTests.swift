@@ -5,6 +5,7 @@ import SwiftUI
 import Synchronization
 import XCTest
 
+@testable import baeAppTestSupport
 @testable import IosLibrary
 
 /// A view's live read, which the read container opens again for each key.

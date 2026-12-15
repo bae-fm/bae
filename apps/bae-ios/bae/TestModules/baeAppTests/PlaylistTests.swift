@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 /// The person's playlists: the fixture's Night Drive and Playlist To Edit,
 /// each of which one test changes, and a playlist a test makes.
 final class PlaylistTests: XCTestCase {

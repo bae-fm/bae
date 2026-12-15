@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 final class SearchTests: XCTestCase {
     /// Opens Search from the library screen's field.
     @MainActor

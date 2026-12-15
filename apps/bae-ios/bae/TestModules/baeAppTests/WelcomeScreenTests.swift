@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 /// The welcome's code sheet and scanner, shown over the iPhone's library,
 /// which the welcome lists: Add library opens Scan code and Enter code.
 final class WelcomeScreenTests: XCTestCase {

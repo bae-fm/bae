@@ -4,6 +4,7 @@ import SwiftUI
 import WorkBudgetTable
 import XCTest
 
+@testable import baeAppTestSupport
 @testable import IosComponents
 
 /// A counted view with no work of its own does, in each container the app's

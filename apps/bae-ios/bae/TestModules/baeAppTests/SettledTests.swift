@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 /// The app tells a hosted test when it has settled after an interaction, and
 /// the test reads what the interaction did only then.
 final class SettledTests: XCTestCase {

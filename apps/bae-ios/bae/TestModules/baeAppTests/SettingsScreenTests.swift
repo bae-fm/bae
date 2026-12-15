@@ -4,6 +4,7 @@ import SwiftUI
 import Synchronization
 import XCTest
 
+@testable import baeAppTestSupport
 @testable import IosComponents
 @testable import IosServices
 @testable import IosSession

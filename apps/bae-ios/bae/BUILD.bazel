@@ -159,8 +159,9 @@ ios_ui_test(
     target_compatible_with = ON_SIMULATOR,
 )
 
-# The library that the hosted tests' bundle carries in Library/, which the
-# app opens (the baeAppTests scheme's BAE_UI_TESTING_LIBRARY_FIXTURE).
+# The library that the hosted tests' and the smoke tests' bundles carry in
+# Library/, which the app opens (the baeAppTests and baeAppSmokeTests
+# schemes' BAE_UI_TESTING_LIBRARY_FIXTURE).
 genrule(
     name = "hosted_tests_library",
     outs = [
@@ -245,6 +246,42 @@ ios_unit_test(
     deps = [
         ":hosted_tests_resources_lib",
         "//apps/bae-ios/bae/TestModules/baeAppTests",
+    ],
+)
+
+# The smoke tests, in the same app on this Mac and the same launch as the
+# hosted tests above, on the library their own bundle carries: each of the four
+# runs the real core and waits for its result on the screen. The test is
+# `manual`, so that only a command that names it runs it.
+ios_unit_test(
+    name = "baeAppSmokeTests",
+    env = {
+        "BAE_UI_TESTING": "1",
+        "BAE_UI_TESTING_CREATE_LIBRARY": "1",
+        "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppSmokeTests.xctest/Library/library.json",
+        "BAE_UI_TESTING_LOG": "hosted-tests.log",
+    },
+    bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
+    bundle_exec_properties = SIGNING,
+    exec_properties = {
+        "display": "1",
+        "pool": "display",
+        "signing": "1",
+    },
+    infoplists = [":app_tests_info_plist"],
+    ios_device_build = True,
+    minimum_os_version = MINIMUM_OS,
+    provisioning_profile = "//bazel/ios:team_provisioning_profile",
+    runner = "//bazel/ios:hosted_tests_runner",
+    tags = [
+        "display",
+        "manual",
+    ],
+    test_host = ":bae_on_mac",
+    timeout = "moderate",
+    deps = [
+        ":hosted_tests_resources_lib",
+        "//apps/bae-ios/bae/TestModules/baeAppSmokeTests",
     ],
 )
 

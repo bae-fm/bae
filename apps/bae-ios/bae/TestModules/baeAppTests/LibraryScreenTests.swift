@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 /// The library screen over the run's fixture: its grid, its view menu, its
 /// More menu and the screens they open.
 final class LibraryScreenTests: XCTestCase {

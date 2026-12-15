@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import baeAppTestSupport
 @testable import IosComponents
 
 /// The scrolls and drags that move a screen's parts on every frame. UIKit

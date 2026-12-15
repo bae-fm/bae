@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 /// A part of a work listed away from its work's page opens the page of the
 /// work it is part of. The fixture's Tidewater Suite has the parts Ebb and
 /// Flow: only the suite's own page has its title as its header and lists Flow.

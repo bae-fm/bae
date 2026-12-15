@@ -2,6 +2,8 @@ import IosComponents
 import SwiftUI
 import XCTest
 
+@testable import baeAppTestSupport
+
 final class IosPinFieldTests: XCTestCase {
     @MainActor
     func testThePinFieldShowsOnlyAsciiDigits() async throws {

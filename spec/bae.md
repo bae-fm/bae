@@ -8390,6 +8390,15 @@ A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.
 
+Four smoke tests run the real core in the same app, in their own bundle,
+`baeAppSmokeTests`, on the same fixture library, which the bundle carries too,
+and count no work. Each waits for its result on the screen: the grid shows the
+fixture's albums; a rating chosen on an album's page shows on the page once
+core's live read answers; Play on the page of the fixture's playing album, the
+only album with audio, puts its first track in the now playing bar; and a
+library that the host creates opens and shows that it has no albums. The last test opens the library the host created in
+place of the fixture's and opens the fixture's again when it ends.
+
 ### 11.9 The Swift modules of the Mac and iPhone apps
 
 The Mac app, its tests and its shots are one Swift module for each folder of
@@ -8496,7 +8505,9 @@ The iPhone app is split the same way, into the folders in
 
 The iPhone app's tests and shots are split into the folders in
 `apps/bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
-`baeKitTests` and `baeUITests`, one for each test bundle, and the shots. The
+`baeAppSmokeTests`, `baeKitTests` and `baeUITests`, one for each test bundle,
+`baeAppTestSupport`, which both hosted bundles link and which contains the
+window, the element reads and the input that a hosted test uses, and the shots. The
 shots host's folder, `baeShotsHost`, contains the host's entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and

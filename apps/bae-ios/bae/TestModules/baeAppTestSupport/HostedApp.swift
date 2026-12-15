@@ -33,6 +33,14 @@ enum HostedApp {
         return false
     }
 
+    /// Whether the library `libraryId` is the one the app shows open.
+    private static func isOpen(_ libraryId: String) -> Bool {
+        if case .libraryOpen(let service) = holder.screen {
+            return service.libraryId == libraryId
+        }
+        return false
+    }
+
     /// The open library, once the launch has opened it.
     static func library() async throws -> IosServices.AppService {
         try await Wait.until { isLibraryOpen }
@@ -40,6 +48,35 @@ enum HostedApp {
             preconditionFailure("the library closed while a test began")
         }
         return service
+    }
+
+    /// Creates a library through the host's setup, as the welcome's form does
+    /// (`LibrarySetup.createLibrary`), and opens it in place of the open one,
+    /// as the app does with a library that setup produced. When `test` ends
+    /// the library that was open opens again.
+    static func openNewLibrary(for test: XCTestCase) async throws -> IosServices.AppService {
+        let before = try await library()
+        guard let ready = holder.ready else {
+            preconditionFailure("a launch that opened its library brought the host up")
+        }
+        guard
+            let original = try await ready.setup.listLibraries()
+                .first(where: { $0.id == before.libraryId })
+        else {
+            preconditionFailure("the open library is one the host lists")
+        }
+        test.addTeardownBlock { @MainActor in
+            holder.switchLibrary(original)
+            try await Wait.until { isOpen(original.id) }
+        }
+        let created = try await ready.setup.createLibrary(
+            "Smoke",
+            ready.setup.setupSteps().setup
+        )
+        holder.openBootstrapped(created, warning: nil, notice: nil)
+        let id = created.libraryId()
+        try await Wait.until { isOpen(id) }
+        return try await library()
     }
 
     /// `view` with what the app's root view installs over every screen.

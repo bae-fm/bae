@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 final class HistoryScreenTests: XCTestCase {
     /// The person's menu opens History, which has no plays yet, and its
     /// menu of whose plays to show names the library's one person.

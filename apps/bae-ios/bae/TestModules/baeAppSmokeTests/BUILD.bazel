@@ -1,0 +1,14 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "baeAppSmokeTests",
+    srcs = [
+        "NewLibrarySmokeTests.swift",
+        "OpenLibrarySmokeTests.swift",
+    ],
+    module_name = "baeAppSmokeTests",
+    deps = [
+        "//apps/bae-ios/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-ios/bae/Modules/IosSession",
+    ],
+)

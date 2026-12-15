@@ -1,6 +1,8 @@
 import BaeKit
 import XCTest
 
+@testable import baeAppTestSupport
+
 /// An album's page, opened from the grid of the run's fixture.
 final class AlbumPageTests: XCTestCase {
     /// Opens the album `title` by `artist` from the grid.

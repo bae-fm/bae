@@ -6,6 +6,7 @@ import SwiftUI
 import UIKit
 import XCTest
 
+@testable import baeAppTestSupport
 @testable import ShotsHarness
 
 /// The full player and the queue sheet over the fixture's playing album,

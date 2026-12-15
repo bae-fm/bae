@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import baeAppTestSupport
+
 /// The person opens an album's detail with a tap on its tile in the grid,
 /// in a window of the running app: the album of twelve discs and 147 tracks
 /// (apps/bae-ios/hosted-tests-library.py). The detail lists the album's tracks,
