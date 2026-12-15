@@ -8,31 +8,34 @@ internal object AlbumDetailBudgets {
     private const val CHOICE_THEN_SAVED_RATING =
         "the heart shows the person's choice at once and runs again as the saved rating answers with who hearts " +
             "the album, and once between them when the write returns before that answer"
-    private const val UNPIN_THEN_STORAGE =
-        "the menu drops Unpin as the unpin starts, and offers Pin as the storage answers"
     private const val RING_MOVES = "the thumbnail that gains the ring and the one that loses it each run"
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception("ArtistYearAndRating", Interaction.HEART_ALBUM, Work.COMPOSITIONS, 3, CHOICE_THEN_SAVED_RATING),
-            WorkBudgets.Exception("GalleryThumbnail", Interaction.OPEN_GALLERY, Work.COMPOSITIONS, 4, MEASURED),
-            WorkBudgets.Exception("AndroidSheet", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, CREDITS_SHEET_TWO_FORMS),
+            WorkBudgets.Exception("GalleryThumbnail", Interaction.OPEN_GALLERY, Work.COMPOSITIONS, 4, THUMBNAIL_RUNS_AS_PICTURE_DECODES),
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
-            WorkBudgets.Exception("TrackCreditsSheet", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("GalleryThumbnail", Interaction.PICK_GALLERY_THUMBNAIL, Work.COMPOSITIONS, 2, RING_MOVES),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.PICK_RELEASE, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AlbumDetailScreen", Interaction.PICK_RELEASE, Work.COMPOSITIONS, 2, PICK_THEN_PAGE_ANSWERS),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.PICK_RELEASE, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
-            WorkBudgets.Exception("AlbumBarActions", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AlbumDetailPage", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AlbumLoaded", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AndroidAlbumDetailContent", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("Byline", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
+            WorkBudgets.Exception("AlbumDetailPage", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, PRIMARY_ANSWERS_ONE_AT_A_TIME),
+            WorkBudgets.Exception(
+                "AlbumDetailScreen",
+                Interaction.SET_PRIMARY_RELEASE,
+                Work.COMPOSITIONS,
+                3,
+                PRIMARY_ANSWERS_ONE_AT_A_TIME,
+            ),
+            WorkBudgets.Exception("AlbumLoaded", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, PRIMARY_ANSWERS_ONE_AT_A_TIME),
+            WorkBudgets.Exception(
+                "AndroidAlbumDetailContent",
+                Interaction.SET_PRIMARY_RELEASE,
+                Work.COMPOSITIONS,
+                3,
+                PRIMARY_ANSWERS_ONE_AT_A_TIME,
+            ),
+            WorkBudgets.Exception("Byline", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 2, CHOICES_AND_NAME_ANSWER_ONE_AT_A_TIME),
             WorkBudgets.Exception("ArtistYearAndRating", Interaction.UNHEART_ALBUM, Work.COMPOSITIONS, 3, CHOICE_THEN_SAVED_RATING),
-            WorkBudgets.Exception("AlbumBarActions", Interaction.UNPIN_ALBUM, Work.COMPOSITIONS, 2, UNPIN_THEN_STORAGE),
-            WorkBudgets.Exception("AlbumBarActions", Interaction.UNPIN_ALBUM_WITHOUT_ASKING, Work.COMPOSITIONS, 3, UNPIN_THEN_STORAGE),
-            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.UNPIN_ALBUM_WITHOUT_ASKING, Work.COMPOSITIONS, 3, UNPIN_THEN_STORAGE),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

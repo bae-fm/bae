@@ -12,15 +12,11 @@ internal object HistoryBudgets {
                 3,
                 PERSON_MENU_WHOSE_MENU_AND_ROW_MENU,
             ),
-            WorkBudgets.Exception("AlbumBarActions", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 6, MEASURED),
-            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 6, MEASURED),
-            WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumBarActions", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, TITLE_SHOWS_ONCE_HEADER_LEAVES),
+            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception(
                 "AndroidMenu",
                 Interaction.OPEN_PLAY_ALBUM_FROM_MENU,
@@ -28,7 +24,13 @@ internal object HistoryBudgets {
                 12,
                 CLOSED_PAGE_MENUS_RUN_WITH_PAGE,
             ),
-            WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception(
+                "BarSubjectTitle",
+                Interaction.OPEN_PLAY_ALBUM_FROM_MENU,
+                Work.COMPOSITIONS,
+                2,
+                TITLE_SHOWS_ONCE_HEADER_LEAVES,
+            ),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

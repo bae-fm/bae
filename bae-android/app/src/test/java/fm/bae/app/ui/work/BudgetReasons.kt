@@ -35,9 +35,6 @@ internal const val RETRY_STARTS_AND_ENDS = "the retry's spinner and status line 
 internal const val TAKES_SHORTCUT_THEN_RETURNS =
     "runs as the shortcut's request arrives and again as the screen returns to the library"
 
-/** Why what shows a release's storage may run again. */
-internal const val RUNS_AS_STORAGE_ANSWERS = "shows what the release's storage read answers, which arrives after the page"
-
 /** Why what shows a release's details may run again. */
 internal const val RUNS_AS_DETAILS_ANSWER = "shows what the release's details read answers, which arrives after the page"
 
@@ -60,18 +57,26 @@ internal const val CAN_CREATE_ANSWERS =
 /** Why the album page may run again after it opens. */
 internal const val RUNS_AS_PAGE_ANSWERS = "runs as the page opens and again as its four reads have answered"
 
-/** Why the album page's menu may run again. */
-internal const val RUNS_AS_STORAGE_ANSWERS_AFTER_PAGE =
-    "shows the page's menu as the page answers, and runs again as the release's storage answers"
-
-/** Why the Credits sheet's outer form may run again. */
-internal const val CREDITS_SHEET_TWO_FORMS =
-    "the sheet has two forms under one name, and the outer one runs again as the credits answer with the " +
-        "track's number"
-
 /** Why what the Credits sheet holds may run again. */
 internal const val RUNS_AS_CREDITS_ANSWER =
     "the sheet opens with a spinner and runs again as the credits answer with the track's number"
+
+/** Why the album page runs again as the person picks a release. */
+internal const val PICK_THEN_PAGE_ANSWERS =
+    "runs as the person picks the release and again as the page's reads answer for it"
+
+/** Why the album page's parts run again after a release is made the primary one. */
+internal const val PRIMARY_ANSWERS_ONE_AT_A_TIME =
+    "the write changes the album's head, its release choices and the shown release, which answer one at a time " +
+        "and each make a new page"
+
+/** Why the album header's byline runs again after a release is made the primary one. */
+internal const val CHOICES_AND_NAME_ANSWER_ONE_AT_A_TIME =
+    "shows the album's release choices and the shown release's name, which answer one at a time after the write"
+
+/** Why a gallery thumbnail runs again as the gallery opens. */
+internal const val THUMBNAIL_RUNS_AS_PICTURE_DECODES =
+    "each thumbnail runs as the gallery opens and again as its picture decodes, which gives it its shape"
 
 /** Why the bar's title may run again as a page opens at a track. */
 internal const val TITLE_SHOWS_ONCE_HEADER_LEAVES =
