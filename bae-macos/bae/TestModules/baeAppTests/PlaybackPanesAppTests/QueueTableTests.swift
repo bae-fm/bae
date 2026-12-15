@@ -344,8 +344,18 @@ struct QueueTableTests {
             #expect(element.accessibilityPerformPress())
             try await Wait.until { !calls.removals.all.isEmpty }
             try await SnapshotTestSupport.settle(host)
+            let shownBefore = try Self.shownEntries(of: table, rows: 1...2)
+            #expect(shownBefore == [items[1].id, items[2].id])
+            let before = try Self.bodies(recorder)
             try drag(row: 1)
             #expect(dragPasteboard.string(forType: .queueEntry) == nil)
+            try await SnapshotTestSupport.settle(host)
+            // The refused drag changes nothing on screen: the rows still
+            // show the remaining entries in place, and no body ran again.
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...2) == shownBefore
+            )
+            #expect(try Self.bodies(recorder) == before)
             calls.releaseRemovals()
         }
     }
