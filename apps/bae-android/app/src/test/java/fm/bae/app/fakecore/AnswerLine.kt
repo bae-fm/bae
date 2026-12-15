@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import android.os.Looper
+import fm.bae.screensubscription.AnsweringCall
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -26,13 +27,13 @@ internal class AnswerLine {
         ) : Place
 
         /**
-         * The answer of the call [name] made with [arguments]. [whileAnswering] says whether the app made the call
-         * inside a one-shot call that its waits count.
+         * The answer of the call [name] made with [arguments]. [answeringCall] identifies the one-shot work whose
+         * answer depends on this call, when the app counts it.
          */
         data class Call(
             val name: String,
             val arguments: String,
-            val whileAnswering: Boolean,
+            val answeringCall: AnsweringCall?,
         ) : Place
 
         override fun compareTo(other: Place): Int =
@@ -86,13 +87,9 @@ internal class AnswerLine {
             owedNow.filter { it.place is Place.Call && it.place.name == name }.minByOrNull { it.arrival }
         }
 
-    /**
-     * How many calls the fake owes an answer to that the app made inside a one-shot call it counts
-     * ([fm.bae.screensubscription.whileAnswering]). Such a one-shot call stays counted in the app's waits
-     * ([fm.bae.app.CoreWaits]) until the answer is handed on, which the test's wait does not take for work of the
-     * app's own. A call the app makes outside one is counted nowhere in those waits, so it is not counted here.
-     */
-    val owedWhileAnswering: Int get() = synchronized(lock) { owed.count { (it.place as? Place.Call)?.whileAnswering == true } }
+    /** The one-shot calls whose callers wait for an answer the fake owes, including calls the test holds. */
+    val owedAnsweringCalls: Set<AnsweringCall>
+        get() = synchronized(lock) { owed.mapNotNullTo(mutableSetOf()) { (it.place as? Place.Call)?.answeringCall } }
 
     /** Whether the fake handed on an answer that the app has not taken. */
     val hasAnswerOnItsWay: Boolean get() = synchronized(lock) { onItsWay.isNotEmpty() }
@@ -127,16 +124,16 @@ internal class AnswerLine {
 
     /**
      * Owe the answer of the call [name] made with [arguments]: [resume] gives it to the app once the test hands it
-     * on, and the app has taken it once [resume] returns. [whileAnswering] says whether the app made the call inside
-     * a one-shot call that its waits count.
+     * on, and the app has taken it once [resume] returns. [answeringCall] identifies the one-shot work that waits
+     * for this answer, when the app counts it.
      */
     fun owedByCall(
         name: String,
         arguments: List<Any?>,
-        whileAnswering: Boolean,
+        answeringCall: AnsweringCall? = null,
         resume: () -> Unit,
     ) {
-        owe(Place.Call(name, arguments.joinToString(", "), whileAnswering), takenWhenResumed = true, resume)
+        owe(Place.Call(name, arguments.joinToString(", "), answeringCall), takenWhenResumed = true, resume)
     }
 
     private fun owe(

@@ -2,8 +2,13 @@ package fm.bae.app.data
 
 import android.graphics.Bitmap
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.CoreWaits
+import fm.bae.app.FakeAnswered
+import fm.bae.app.fakecore.AnswerLine
+import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.OwingHandle
 import fm.bae.screensubscription.UnansweredReads
-import fm.bae.screensubscription.isAnswering
+import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -11,12 +16,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
@@ -91,21 +96,44 @@ class ImageStoreTest {
         }
 
     @Test
-    fun aLoadFetchesInsideTheOneShotCallThatWaitsForIt() =
+    fun theFakeHandsOnOneFetchForTwoWaitingImageRequests() =
         runBlocking {
-            var fetchedInside: Boolean? = null
+            val waits = CoreWaits()
+            val line = AnswerLine()
+            val idle = FakeAnswered(line, waits)
+            val handle =
+                object : FakeAppHandle() {
+                    override suspend fun fetchLibraryImageBytes(
+                        image: BridgeImageRef,
+                        pixels: UInt?,
+                    ): ByteArray = TestImages.png(128)
+                }
             val store =
                 ImageStore(
-                    fetchLibraryImageBytes = { _, _ ->
-                        fetchedInside = currentCoroutineContext().isAnswering
-                        TestImages.png(128)
-                    },
-                    reads = UnansweredReads(),
+                    fetchLibraryImageBytes = OwingHandle(handle, line)::fetchLibraryImageBytes,
+                    dispatcher = Dispatchers.Unconfined,
+                    reads = waits.reads,
                 )
+            val content = ImageContent.LibraryImage(coverRef("rel-1"))
+            val saved = CompletableDeferred<Unit>()
+            try {
+                val first = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
+                val second = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
+                val save = async(start = CoroutineStart.UNDISPATCHED) { waits.reads.whileAnswering { saved.await() } }
 
-            store.image(ImageContent.LibraryImage(coverRef("rel-1")), fitTo64).orFail("the load")
+                assertFalse(idle.isIdleNow)
+                assertTrue("the fake waits for the app's save", line.isOwing)
+                saved.complete(Unit)
+                save.await()
 
-            assertEquals("the fetch runs inside the call that waits for it", true, fetchedInside)
+                assertEquals("two requests wait for the image", 2, waits.reads.unansweredCalls)
+                assertFalse(idle.isIdleNow)
+                assertFalse("the fake handed on the shared fetch", line.isOwing)
+                assertSame(first.await().orFail("the first request"), second.await())
+                assertTrue(idle.isIdleNow)
+            } finally {
+                line.release()
+            }
         }
 
     @Test

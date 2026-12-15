@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.screensubscription.UnansweredReads
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -47,7 +48,7 @@ class AnswerLineTest {
             line.owedByRead(second)
             taken += "second read"
         }
-        line.owedByCall("fetch", listOf("a"), whileAnswering = false) { taken += "call" }
+        line.owedByCall("fetch", listOf("a")) { taken += "call" }
         scope.launch {
             line.owedByRead(first)
             taken += "first read"
@@ -60,10 +61,10 @@ class AnswerLineTest {
 
     @Test
     fun callsAreHandedOnByNameAndArgumentsThenByArrival() {
-        line.owedByCall("read", listOf("b"), whileAnswering = false) { taken += "read b, first" }
-        line.owedByCall("fetch", listOf("z"), whileAnswering = false) { taken += "fetch z" }
-        line.owedByCall("read", listOf("a"), whileAnswering = false) { taken += "read a" }
-        line.owedByCall("read", listOf("b"), whileAnswering = false) { taken += "read b, second" }
+        line.owedByCall("read", listOf("b")) { taken += "read b, first" }
+        line.owedByCall("fetch", listOf("z")) { taken += "fetch z" }
+        line.owedByCall("read", listOf("a")) { taken += "read a" }
+        line.owedByCall("read", listOf("b")) { taken += "read b, second" }
 
         while (line.handOn()) Unit
 
@@ -72,15 +73,17 @@ class AnswerLineTest {
 
     @Test
     fun aHeldCallIsHandedOnOnlyWhenTheTestSaysSo() {
+        val reads = UnansweredReads()
+        val retry = reads.newCall()
         line.hold("retry")
-        line.owedByCall("retry", emptyList(), whileAnswering = true) { taken += "retry" }
-        line.owedByCall("fetch", listOf("a"), whileAnswering = true) { taken += "fetch a" }
+        line.owedByCall("retry", emptyList(), retry) { taken += "retry" }
+        line.owedByCall("fetch", listOf("a"), reads.newCall()) { taken += "fetch a" }
 
         while (line.handOn()) Unit
 
         assertEquals(listOf("fetch a"), taken)
         assertFalse(line.isOwing)
-        assertEquals(1, line.owedWhileAnswering)
+        assertEquals(setOf(retry), line.owedAnsweringCalls)
 
         assertTrue(line.handOnHeld("retry"))
 
@@ -112,7 +115,7 @@ class AnswerLineTest {
 
     @Test
     fun aCallHasItsAnswerTakenOnceItResumesTheCaller() {
-        line.owedByCall("fetch", emptyList(), whileAnswering = false) { assertTrue(line.hasAnswerOnItsWay) }
+        line.owedByCall("fetch", emptyList()) { assertTrue(line.hasAnswerOnItsWay) }
 
         line.handOn()
 
@@ -144,23 +147,22 @@ class AnswerLineTest {
 
     @Test
     fun releasingTheLineAnswersWhatIsOwedAndWhatIsOwedAfter() {
-        line.owedByCall("first", emptyList(), whileAnswering = false) { taken += "first" }
+        line.owedByCall("first", emptyList()) { taken += "first" }
 
         line.release()
-        line.owedByCall("second", emptyList(), whileAnswering = false) { taken += "second" }
+        line.owedByCall("second", emptyList()) { taken += "second" }
 
         assertEquals(listOf("first", "second"), taken)
         assertFalse(line.isOwing)
     }
 
     @Test
-    fun onlyTheCallsMadeInsideAOneShotCallAreCountedAsOwedWhileAnswering() {
-        line.owedByCall("playRelease", emptyList(), whileAnswering = false) {}
-        assertEquals(0, line.owedWhileAnswering)
+    fun owedAnswersIdentifyTheOneShotCallsThatWaitForThem() {
+        line.owedByCall("playRelease", emptyList()) {}
+        val fetch = UnansweredReads().newCall()
+        line.owedByCall("fetch", listOf("a"), fetch) {}
 
-        line.owedByCall("fetch", listOf("a"), whileAnswering = true) {}
-
-        assertEquals(1, line.owedWhileAnswering)
+        assertEquals(setOf(fetch), line.owedAnsweringCalls)
         assertTrue(line.isOwing)
     }
 

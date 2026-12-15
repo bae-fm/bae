@@ -45,7 +45,21 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
 
     /** How many calls ([whileAnswering]) have yet to answer: their answer has neither arrived nor been handed on. */
     val unansweredCalls: Int
-        @Synchronized get() = waiting.count { it.isCall && held?.containsKey(it) != true }
+        @Synchronized get() = waiting.count { it.unansweredCall() != null }
+
+    /** Whether a caller still waits for work other than the calls the fake core owes answers to. */
+    @Synchronized
+    fun hasUnansweredCallsExcept(owed: Set<AnsweringCall>): Boolean =
+        waiting.any { wait -> wait.unansweredCall()?.let { it !in owed } == true }
+
+    private fun ReadAnswerWait.unansweredCall(): AnsweringCall? =
+        answeringCall?.takeUnless {
+            held?.containsKey(this) ==
+                true
+        }
+
+    /** One call, which can answer several callers when they share its work. */
+    fun newCall(): AnsweringCall = AnsweringCall(this)
 
     /** Whether an interaction test has the answers held. */
     val holdsAnswers: Boolean @Synchronized get() = held != null
@@ -116,13 +130,15 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
  * One read's wait for its answer, which [reads] counts from [ask] until [answer]: asking again while it waits, or
  * answering when it waits for nothing, changes nothing. Any thread may call either. With no [reads], it counts nothing.
  */
-class ReadAnswerWait internal constructor(
+class ReadAnswerWait private constructor(
     private val reads: UnansweredReads?,
-    /** Whether this is a one-shot call's wait ([whileAnswering]) rather than a read's. */
-    internal val isCall: Boolean,
+    /** The one-shot call that answers this wait, or null for a read's wait. */
+    internal val answeringCall: AnsweringCall?,
 ) {
     /** A read's wait. */
-    constructor(reads: UnansweredReads?) : this(reads, isCall = false)
+    constructor(reads: UnansweredReads?) : this(reads, answeringCall = null)
+
+    internal constructor(call: AnsweringCall) : this(call.reads, call)
 
     /** Whether the read was asked and waits for its answer, which [reads] counts. */
     internal val isAsked: Boolean get() = reads?.isWaiting(this) == true
@@ -150,37 +166,32 @@ class ReadAnswerWait internal constructor(
  * count as one until it returns and has had its turn, as a read's answer has.
  */
 suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
-    val opening = this?.open() ?: 0
-    val wait = ReadAnswerWait(this, isCall = true)
+    val answering = this?.newCall()
+    return answering.awaitAnswer { answering.insideAnswering(call) }
+}
+
+/** Counts this caller's wait and gives its answer a turn of its own, even when other callers share the call. */
+suspend fun <T> AnsweringCall?.awaitAnswer(await: suspend () -> T): T {
+    if (this == null) return await()
+    val opening = reads.open()
+    val wait = ReadAnswerWait(this)
     wait.ask()
     try {
-        val answer = insideAnswering(call)
-        return answer.also { wait.turn(opening) }
+        return await().also { wait.turn(opening) }
     } finally {
         wait.answer()
     }
 }
 
 /**
- * Runs [call] marked as inside a [whileAnswering] call, for work that such a call waits on but that runs in a coroutine
- * of its own, such as a load that several calls share ([isAnswering]).
+ * Marks [call]'s coroutine with the call that its work answers, even when it runs outside the callers' coroutines.
  */
-suspend fun <T> UnansweredReads?.insideAnswering(call: suspend () -> T): T =
-    if (this ==
-        null
-    ) {
-        call()
-    } else {
-        withContext(Answering) { call() }
-    }
+suspend fun <T> AnsweringCall?.insideAnswering(call: suspend () -> T): T =
+    if (this == null) call() else withContext(this) { call() }
 
-/** Marks the coroutines of a [whileAnswering] call that these reads count. */
-private object Answering : AbstractCoroutineContextElement(Key) {
-    object Key : CoroutineContext.Key<Answering>
+/** Identifies the work that answers one or more callers' waits. The fake core records it with the answers it owes. */
+class AnsweringCall internal constructor(
+    internal val reads: UnansweredReads,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<AnsweringCall>
 }
-
-/**
- * Whether a call made in this context runs inside a [whileAnswering] that these reads count, such as an interaction
- * test's fake core asks of a call it owes the answer to.
- */
-val CoroutineContext.isAnswering: Boolean get() = this[Answering.Key] != null

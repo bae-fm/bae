@@ -1,7 +1,7 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.OpenLibraryHandle
-import fm.bae.screensubscription.isAnswering
+import fm.bae.screensubscription.AnsweringCall
 import uniffi.bae_bridge_albums.BridgeAlbumsInterface
 import uniffi.bae_bridge_people.BridgePeopleInterface
 import uniffi.bae_bridge_playback.BridgePlaybackInterface
@@ -98,7 +98,7 @@ private class OwingCalls(
         override val context: CoroutineContext get() = caller.context
 
         override fun resumeWith(result: Result<Any?>) {
-            line.owedByCall(name, arguments, caller.context.isAnswering) { caller.intercepted().resumeWith(result) }
+            line.owedByCall(name, arguments, caller.context[AnsweringCall]) { caller.intercepted().resumeWith(result) }
         }
     }
 }

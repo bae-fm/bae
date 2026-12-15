@@ -8,9 +8,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.exifinterface.media.ExifInterface
 import fm.bae.app.BaeLogger
 import fm.bae.app.OpenLibraryHandle
+import fm.bae.screensubscription.AnsweringCall
 import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.awaitAnswer
 import fm.bae.screensubscription.insideAnswering
-import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -166,7 +167,7 @@ class ImageStore(
      *  test can see where decodes run. */
     private val decode: (ByteArray, DecodeSize) -> Bitmap? = ::decodeBytes,
     /** Counts each load a caller waits on until its picture is handed to the caller. */
-    private val reads: UnansweredReads? = null,
+    reads: UnansweredReads? = null,
 ) {
     constructor(handle: OpenLibraryHandle, reads: UnansweredReads?) : this(
         fetchLibraryImageBytes = { image, pixels -> handle.fetchLibraryImageBytes(image, pixels) },
@@ -179,7 +180,7 @@ class ImageStore(
     )
 
     private val decoded = bitmapCache(decodedBudget)
-    private val loads = SharedLoads<Bitmap?>(CoroutineScope(SupervisorJob() + dispatcher))
+    private val loads = SharedLoads<Bitmap?>(CoroutineScope(SupervisorJob() + dispatcher), reads)
     private val decodes = DecodeQueue(DECODE_WIDTH)
 
     /**
@@ -217,10 +218,8 @@ class ImageStore(
     ): Bitmap? {
         val key = cacheKey(content, size)
         decoded.get(key)?.let { return it }
-        return reads.whileAnswering {
-            loads.join(key, turn) { control ->
-                decoded.get(key) ?: reads.insideAnswering { loadImage(content, size, key, control) }
-            }
+        return loads.join(key, turn) { control ->
+            decoded.get(key) ?: loadImage(content, size, key, control)
         }
     }
 
@@ -422,9 +421,11 @@ private class LoadControl {
  */
 private class SharedLoads<T>(
     private val scope: CoroutineScope,
+    private val reads: UnansweredReads?,
 ) {
     private class Load<T>(
         val control: LoadControl,
+        val answeringCall: AnsweringCall?,
     ) {
         lateinit var result: Deferred<T>
         var waiters = 0
@@ -441,7 +442,7 @@ private class SharedLoads<T>(
     ): T {
         val load = enter(key, turn, operation)
         try {
-            return load.result.await()
+            return load.answeringCall.awaitAnswer { load.result.await() }
         } finally {
             leave(key, load, turn)
         }
@@ -455,11 +456,11 @@ private class SharedLoads<T>(
         synchronized(lock) {
             val load =
                 loads.getOrPut(key) {
-                    Load<T>(LoadControl()).also { created ->
+                    Load<T>(LoadControl(), reads?.newCall()).also { created ->
                         created.result =
                             scope.async(start = CoroutineStart.LAZY) {
                                 try {
-                                    operation(created.control)
+                                    created.answeringCall.insideAnswering { operation(created.control) }
                                 } finally {
                                     ended(key, created)
                                 }
