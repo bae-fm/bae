@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resource shrinking removes a string that no code names. Localized.kt looks
+     each core string up by name at runtime (Context.coreString), so every
+     string stays. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/*" />

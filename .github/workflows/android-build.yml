@@ -197,3 +197,11 @@ jobs:
         name: bae-android-release-${{ inputs.edition }}
         path: ${{ env.EDITION_APK }}
         retention-days: 30
+
+    - name: Upload R8 mapping artifact
+      # R8 renames the release's classes; this file reads a release's crash traces.
+      uses: actions/upload-artifact@v7
+      with:
+        name: bae-android-mapping-${{ inputs.edition }}
+        path: bae-android/app/build/outputs/mapping/${{ env.APK_FLAVOR }}Release/mapping.txt
+        retention-days: 90
