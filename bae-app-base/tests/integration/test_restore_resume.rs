@@ -32,6 +32,21 @@ async fn dropbox_library(
     (storage, setup.restore_code.as_str().to_string())
 }
 
+/// Whether the call has reported that it registers the device. Coven records
+/// a restore or a reset only after that report, so the tests list what is
+/// under way only from then on, not at each of the call's earlier steps.
+#[derive(Default)]
+struct RegisteringSeen(std::sync::atomic::AtomicBool);
+
+impl RegisteringSeen {
+    /// The call's `on_status`.
+    fn watch(&self, status: coven::BootstrapStatus) {
+        if matches!(status, coven::BootstrapStatus::Registering) {
+            self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+}
+
 /// Poll `replacing` one step at a time and drop it at the first step after
 /// which `recorded` says the device lists it as under way, as when bae quits
 /// there.
@@ -72,8 +87,14 @@ fn a_stopped_restore_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes()
         };
         let (_sender, cancel) = tokio::sync::watch::channel(false);
         let laptop = &builder;
+        let registering = RegisteringSeen::default();
+        let registering = &registering;
         let recorded = move || async move {
-            !bae_app_base::unfinished_restores(&laptop(), &bae_diagnostics::Diagnostics::noop())
+            registering.0.load(std::sync::atomic::Ordering::Relaxed)
+                && !bae_app_base::unfinished_restores(
+                    &laptop(),
+                    &bae_diagnostics::Diagnostics::noop(),
+                )
                 .await
                 .unwrap()
                 .is_empty()
@@ -85,7 +106,7 @@ fn a_stopped_restore_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes()
                 &code,
                 None,
                 "Laptop",
-                |_| {},
+                |status| registering.watch(status),
                 &cancel,
                 &bae_diagnostics::Diagnostics::noop(),
             ),
@@ -147,21 +168,32 @@ fn a_stopped_reset_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes() {
         };
         let store = library.id;
         let listed = &installation;
+        let registering = RegisteringSeen::default();
+        let registering = &registering;
         let replacing = move || async move {
-            listed.stores().await.unwrap().iter().any(|listed| {
-                matches!(
-                    listed,
-                    coven::ListedStore::Readable(coven::StoreInfo {
-                        unfinished: Some(coven::Unfinished::Replacement(coven::ReplacedBy::Reset)),
-                        ..
-                    })
-                )
-            })
+            registering.0.load(std::sync::atomic::Ordering::Relaxed)
+                && listed.stores().await.unwrap().iter().any(|listed| {
+                    matches!(
+                        listed,
+                        coven::ListedStore::Readable(coven::StoreInfo {
+                            unfinished: Some(coven::Unfinished::Replacement(
+                                coven::ReplacedBy::Reset
+                            )),
+                            ..
+                        })
+                    )
+                })
         };
         let noop = bae_diagnostics::Diagnostics::noop();
         stop_once_recorded(
             replacing,
-            bae_app_base::reset_device(builder(), store, "Laptop", |_| {}, &noop),
+            bae_app_base::reset_device(
+                builder(),
+                store,
+                "Laptop",
+                |status| registering.watch(status),
+                &noop,
+            ),
         )
         .await;
         // The owner's sign-in was the first, and the reset kept it.
