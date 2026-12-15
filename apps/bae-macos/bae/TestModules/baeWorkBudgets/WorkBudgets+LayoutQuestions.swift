@@ -18,7 +18,7 @@ extension WorkBudgets {
         .closeAlbumDetailByCard: 112,
         .switchAlbumDetailInRow: 440,
         .switchAlbumDetailToAnotherRow: 524,
-        .showArtists: 1736,  // a ceiling: the highest of the runs, whose counts differ
+        .showArtists: 1736,
         .showComposers: 1630,
         .showAlbums: 1573,
         .reverseAlbumSort: 200,
