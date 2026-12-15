@@ -12,10 +12,10 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 # cores they ask for. Each test opens its own library, so the time of a run grows
 # with the number of tests.
 SHARDS = {
-    "bae-app-base:test_integration": 16,
-    "bae-app-base:unit_tests": 8,
-    "bae-import-base:unit_tests": 2,
-    "bae-import:unit_tests": 2,
+    "core/bae-app-base:test_integration": 16,
+    "core/bae-app-base:unit_tests": 8,
+    "core/bae-import/base:unit_tests": 2,
+    "core/bae-import:unit_tests": 2,
 }
 
 def rust_test(name, **kwargs):

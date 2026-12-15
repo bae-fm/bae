@@ -70,9 +70,9 @@ genrule(
         "//:design/system/tokens.json",
     ],
     outs = ["ThemePalette.swift"],
-    cmd = "$(execpath //bae-theme:theme-gen) emit --target apple --out-dir $(RULEDIR)" +
+    cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target apple --out-dir $(RULEDIR)" +
           " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
-    tools = ["//bae-theme:theme-gen"],
+    tools = ["//tools/bae-theme:theme-gen"],
     visibility = ["//BaeKit/Sources/BaeKit:__pkg__"],
 )
 

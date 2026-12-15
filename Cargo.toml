@@ -1,9 +1,9 @@
 [workspace]
 members = [
-    "bae-app-base",
-    "bae-app-dir",
-    "bae-audio",
-    "bae-audio-http",
+    "core/bae-app-base",
+    "core/bae-app-dir",
+    "core/bae-audio",
+    "core/bae-audio-http",
     "bae-bridge",
     "bae-bridge/editing",
     "bae-bridge/import",
@@ -16,38 +16,38 @@ members = [
     "bae-bridge/sync",
     "bae-bridge/shared",
     "bae-bridge/transfers",
-    "bae-catalogs",
-    "bae-cast",
-    "bae-local-cache",
-    "bae-members",
-    "bae-pictures",
-    "bae-sync-status",
-    "bae-records",
-    "bae-store",
-    "bae-app-desktop",
-    "bae-desktop-cfg",
-    "bae-fragments-build",
-    "bae-gen",
-    "bae-schema-manifest",
-    "bae-diagnostics",
-    "bae-identify",
-    "bae-import-base",
-    "bae-import-tables",
-    "bae-import-list",
-    "bae-import",
-    "bae-loc",
-    "bae-mcp",
-    "bae-mirror",
-    "bae-playback",
-    "bae-preferences",
-    "bae-subsonic",
-    "bae-theme",
-    "bae-track-audio",
-    "bae-transfers",
-    "bae-types",
-    "bae-uniffi-bindgen",
-    "bae-util",
-    "bae-views",
+    "core/bae-catalogs",
+    "core/bae-cast",
+    "core/bae-local-cache",
+    "core/bae-members",
+    "core/bae-pictures",
+    "core/bae-sync-status",
+    "core/bae-records",
+    "core/bae-store",
+    "core/bae-app-desktop",
+    "tools/bae-desktop-cfg",
+    "tools/bae-fragments-build",
+    "tools/bae-gen",
+    "tools/bae-schema-manifest",
+    "core/bae-diagnostics",
+    "core/bae-identify",
+    "core/bae-import/base",
+    "core/bae-import/tables",
+    "core/bae-import/list",
+    "core/bae-import",
+    "tools/bae-loc",
+    "core/bae-mcp",
+    "core/bae-mirror",
+    "core/bae-playback",
+    "core/bae-preferences",
+    "core/bae-subsonic",
+    "tools/bae-theme",
+    "core/bae-track-audio",
+    "core/bae-transfers",
+    "core/bae-types",
+    "tools/bae-uniffi-bindgen",
+    "core/bae-util",
+    "core/bae-views",
 ]
 resolver = "2"
 
@@ -113,18 +113,18 @@ tracing = "0.1.41"
 thiserror = "2"
 
 # The workspace's own crates.
-bae-app-base = { path = "bae-app-base" }
-bae-app-dir = { path = "bae-app-dir" }
-bae-audio = { path = "bae-audio" }
-bae-cast = { path = "bae-cast" }
-bae-catalogs = { path = "bae-catalogs" }
-bae-local-cache = { path = "bae-local-cache" }
-bae-members = { path = "bae-members" }
-bae-pictures = { path = "bae-pictures" }
-bae-sync-status = { path = "bae-sync-status" }
-bae-records = { path = "bae-records" }
-bae-store = { path = "bae-store" }
-bae-app-desktop = { path = "bae-app-desktop" }
+bae-app-base = { path = "core/bae-app-base" }
+bae-app-dir = { path = "core/bae-app-dir" }
+bae-audio = { path = "core/bae-audio" }
+bae-cast = { path = "core/bae-cast" }
+bae-catalogs = { path = "core/bae-catalogs" }
+bae-local-cache = { path = "core/bae-local-cache" }
+bae-members = { path = "core/bae-members" }
+bae-pictures = { path = "core/bae-pictures" }
+bae-sync-status = { path = "core/bae-sync-status" }
+bae-records = { path = "core/bae-records" }
+bae-store = { path = "core/bae-store" }
+bae-app-desktop = { path = "core/bae-app-desktop" }
 bae-bridge-editing = { path = "bae-bridge/editing" }
 bae-bridge-import = { path = "bae-bridge/import" }
 bae-bridge-people = { path = "bae-bridge/people" }
@@ -136,28 +136,28 @@ bae-bridge-search = { path = "bae-bridge/search" }
 bae-bridge-settings = { path = "bae-bridge/settings" }
 bae-bridge-sync = { path = "bae-bridge/sync" }
 bae-bridge-shared = { path = "bae-bridge/shared" }
-bae-desktop-cfg = { path = "bae-desktop-cfg" }
-bae-fragments-build = { path = "bae-fragments-build" }
-bae-schema-manifest = { path = "bae-schema-manifest" }
-bae-diagnostics = { path = "bae-diagnostics" }
-bae-identify = { path = "bae-identify" }
-bae-import-base = { path = "bae-import-base" }
-bae-import-tables = { path = "bae-import-tables" }
-bae-import-list = { path = "bae-import-list" }
-bae-import = { path = "bae-import" }
-bae-loc = { path = "bae-loc" }
-bae-mcp = { path = "bae-mcp" }
-bae-mirror = { path = "bae-mirror" }
-bae-playback = { path = "bae-playback" }
-bae-preferences = { path = "bae-preferences" }
-bae-subsonic = { path = "bae-subsonic" }
-bae-track-audio = { path = "bae-track-audio" }
-bae-audio-http = { path = "bae-audio-http" }
-bae-transfers = { path = "bae-transfers" }
-bae-types = { path = "bae-types" }
-bae-gen = { path = "bae-gen" }
-bae-util = { path = "bae-util" }
-bae-views = { path = "bae-views" }
+bae-desktop-cfg = { path = "tools/bae-desktop-cfg" }
+bae-fragments-build = { path = "tools/bae-fragments-build" }
+bae-schema-manifest = { path = "tools/bae-schema-manifest" }
+bae-diagnostics = { path = "core/bae-diagnostics" }
+bae-identify = { path = "core/bae-identify" }
+bae-import-base = { path = "core/bae-import/base" }
+bae-import-tables = { path = "core/bae-import/tables" }
+bae-import-list = { path = "core/bae-import/list" }
+bae-import = { path = "core/bae-import" }
+bae-loc = { path = "tools/bae-loc" }
+bae-mcp = { path = "core/bae-mcp" }
+bae-mirror = { path = "core/bae-mirror" }
+bae-playback = { path = "core/bae-playback" }
+bae-preferences = { path = "core/bae-preferences" }
+bae-subsonic = { path = "core/bae-subsonic" }
+bae-track-audio = { path = "core/bae-track-audio" }
+bae-audio-http = { path = "core/bae-audio-http" }
+bae-transfers = { path = "core/bae-transfers" }
+bae-types = { path = "core/bae-types" }
+bae-gen = { path = "tools/bae-gen" }
+bae-util = { path = "core/bae-util" }
+bae-views = { path = "core/bae-views" }
 
 # Every other external dependency.
 aes = "0.8"

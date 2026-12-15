@@ -8,7 +8,7 @@ import Foundation
 /// UI composes the sentence; the UI never invents the wording.
 ///
 /// Arguments are **positional and ordered by the message's English value**.
-/// `bae-loc`'s Apple emitter (`bae-loc/src/emit.rs`, `apple_flat`) numbers a
+/// `bae-loc`'s Apple emitter (`tools/bae-loc/src/emit.rs`, `apple_flat`) numbers a
 /// message's `%N$` specifiers by the order its arguments first appear in the
 /// value it is rendering, and every translation in the catalog keeps the
 /// English order — so a message whose English names `{first}` before `{last}`

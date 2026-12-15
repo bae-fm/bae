@@ -1,0 +1,203 @@
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:rust_test.bzl", "rust_test")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(default_visibility = ["//visibility:public"])
+
+check_srcs()
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-app-desktop",
+    crate_name = "bae_app_desktop",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.1.0",
+    rustc_env = {"CARGO_PKG_NAME": "bae-app-desktop"} | MEMBER_RUSTC_ENV,
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-app-dir:bae-app-dir",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mcp:bae-mcp",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-store:bae-store",
+            "//core/bae-subsonic:bae-subsonic",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:dev_linux": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-app-dir:bae-app-dir",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mcp:bae-mcp",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-store:bae-store",
+            "//core/bae-subsonic:bae-subsonic",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:macos": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-app-dir:bae-app-dir",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mcp:bae-mcp",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-store:bae-store",
+            "//core/bae-subsonic:bae-subsonic",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:macos_opt": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-app-dir:bae-app-dir",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mcp:bae-mcp",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-store:bae-store",
+            "//core/bae-subsonic:bae-subsonic",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:app_lint": [
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-app-dir:bae-app-dir",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mcp:bae-mcp",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-store:bae-store",
+            "//core/bae-subsonic:bae-subsonic",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:macos": {},
+        "//bazel/config:macos_opt": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-app-desktop",
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//core/bae-app-base:bae-app-base",
+        ],
+        "//bazel/config:dev_linux": [
+            "//core/bae-app-base:bae-app-base",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
+    data = [
+        "//:Cargo.toml",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+        "//core/bae-app-base:files",
+        "//core/bae-app-dir:files",
+        "//core/bae-diagnostics:files",
+        "//core/bae-import/base:files",
+        "//core/bae-mcp:files",
+        "//core/bae-preferences:files",
+        "//core/bae-store:files",
+        "//core/bae-subsonic:files",
+        "//core/bae-util:files",
+        ":files",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
+    lint_config = ":lints",
+    size = "medium",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)

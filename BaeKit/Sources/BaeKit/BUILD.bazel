@@ -7,9 +7,9 @@ genrule(
     name = "core_strings",
     srcs = ["//bae-bridge:loc/catalog.toml"],
     outs = ["Core.xcstrings"],
-    cmd = "$(execpath //bae-loc:loc-gen) emit --target apple --out-dir $(RULEDIR)" +
+    cmd = "$(execpath //tools/bae-loc:loc-gen) emit --target apple --out-dir $(RULEDIR)" +
           " --catalog $(location //bae-bridge:loc/catalog.toml)",
-    tools = ["//bae-loc:loc-gen"],
+    tools = ["//tools/bae-loc:loc-gen"],
 )
 
 # BaeKit's resources, which every BaeKit module reads through `Bundle.baeKit`,

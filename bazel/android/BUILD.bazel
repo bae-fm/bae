@@ -365,7 +365,7 @@ generated_outputs(
     ],
     files = {"ThemePalette.kt": "kotlin/fm/bae/app/ui/appearance/ThemePalette.kt"},
     folders = {"theme_res": "res"},
-    tool = "//bae-theme:theme-gen",
+    tool = "//tools/bae-theme:theme-gen",
     visibility = ["//bae-android:__subpackages__"],
 )
 
@@ -384,7 +384,7 @@ generated_outputs(
         "{out}",
     ],
     folders = {"core_strings_res": "."},
-    tool = "//bae-loc:loc-gen",
+    tool = "//tools/bae-loc:loc-gen",
     visibility = ["//bae-android:__subpackages__"],
 )
 

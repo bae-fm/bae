@@ -3,26 +3,26 @@
 the target is a test, a bench or an example, code that never ships."""
 
 RUST_TARGETS = {
-    "bae-app-base": {
-        "bae-app-base/build.rs": False,
-        "bae-app-base/examples/restore_bench.rs": True,
-        "bae-app-base/examples/sync_bench.rs": True,
-        "bae-app-base/src/lib.rs": False,
-        "bae-app-base/tests/integration/main.rs": True,
-        "bae-app-base/tests/test_playback_cpu.rs": True,
+    "core/bae-app-base": {
+        "core/bae-app-base/build.rs": False,
+        "core/bae-app-base/examples/restore_bench.rs": True,
+        "core/bae-app-base/examples/sync_bench.rs": True,
+        "core/bae-app-base/src/lib.rs": False,
+        "core/bae-app-base/tests/integration/main.rs": True,
+        "core/bae-app-base/tests/test_playback_cpu.rs": True,
     },
-    "bae-app-desktop": {
-        "bae-app-desktop/src/lib.rs": False,
+    "core/bae-app-desktop": {
+        "core/bae-app-desktop/src/lib.rs": False,
     },
-    "bae-app-dir": {
-        "bae-app-dir/src/lib.rs": False,
+    "core/bae-app-dir": {
+        "core/bae-app-dir/src/lib.rs": False,
     },
-    "bae-audio": {
-        "bae-audio/build.rs": False,
-        "bae-audio/src/lib.rs": False,
+    "core/bae-audio": {
+        "core/bae-audio/build.rs": False,
+        "core/bae-audio/src/lib.rs": False,
     },
-    "bae-audio-http": {
-        "bae-audio-http/src/lib.rs": False,
+    "core/bae-audio-http": {
+        "core/bae-audio-http/src/lib.rs": False,
     },
     "bae-bridge": {
         "bae-bridge/build.rs": False,
@@ -75,120 +75,120 @@ RUST_TARGETS = {
         "bae-bridge/transfers/build.rs": False,
         "bae-bridge/transfers/src/lib.rs": False,
     },
-    "bae-cast": {
-        "bae-cast/build.rs": False,
-        "bae-cast/src/lib.rs": False,
+    "core/bae-cast": {
+        "core/bae-cast/build.rs": False,
+        "core/bae-cast/src/lib.rs": False,
     },
-    "bae-catalogs": {
-        "bae-catalogs/src/lib.rs": False,
+    "core/bae-catalogs": {
+        "core/bae-catalogs/src/lib.rs": False,
     },
-    "bae-desktop-cfg": {
-        "bae-desktop-cfg/src/lib.rs": False,
+    "tools/bae-desktop-cfg": {
+        "tools/bae-desktop-cfg/src/lib.rs": False,
     },
-    "bae-diagnostics": {
-        "bae-diagnostics/src/lib.rs": False,
+    "core/bae-diagnostics": {
+        "core/bae-diagnostics/src/lib.rs": False,
     },
-    "bae-fragments-build": {
-        "bae-fragments-build/src/bin/sql_only_columns.rs": False,
-        "bae-fragments-build/src/lib.rs": False,
+    "tools/bae-fragments-build": {
+        "tools/bae-fragments-build/src/bin/sql_only_columns.rs": False,
+        "tools/bae-fragments-build/src/lib.rs": False,
     },
-    "bae-gen": {
-        "bae-gen/src/lib.rs": False,
+    "tools/bae-gen": {
+        "tools/bae-gen/src/lib.rs": False,
     },
-    "bae-identify": {
-        "bae-identify/build.rs": False,
-        "bae-identify/src/lib.rs": False,
+    "core/bae-identify": {
+        "core/bae-identify/build.rs": False,
+        "core/bae-identify/src/lib.rs": False,
     },
-    "bae-import": {
-        "bae-import/src/lib.rs": False,
+    "core/bae-import": {
+        "core/bae-import/src/lib.rs": False,
     },
-    "bae-import-base": {
-        "bae-import-base/src/lib.rs": False,
+    "core/bae-import/base": {
+        "core/bae-import/base/src/lib.rs": False,
     },
-    "bae-import-list": {
-        "bae-import-list/build.rs": False,
-        "bae-import-list/src/lib.rs": False,
+    "core/bae-import/list": {
+        "core/bae-import/list/build.rs": False,
+        "core/bae-import/list/src/lib.rs": False,
     },
-    "bae-import-tables": {
-        "bae-import-tables/build.rs": False,
-        "bae-import-tables/src/lib.rs": False,
+    "core/bae-import/tables": {
+        "core/bae-import/tables/build.rs": False,
+        "core/bae-import/tables/src/lib.rs": False,
     },
-    "bae-loc": {
-        "bae-loc/src/bin/loc-gen.rs": False,
-        "bae-loc/src/lib.rs": False,
+    "tools/bae-loc": {
+        "tools/bae-loc/src/bin/loc-gen.rs": False,
+        "tools/bae-loc/src/lib.rs": False,
     },
-    "bae-local-cache": {
-        "bae-local-cache/build.rs": False,
-        "bae-local-cache/src/lib.rs": False,
+    "core/bae-local-cache": {
+        "core/bae-local-cache/build.rs": False,
+        "core/bae-local-cache/src/lib.rs": False,
     },
-    "bae-mcp": {
-        "bae-mcp/build.rs": False,
-        "bae-mcp/src/lib.rs": False,
+    "core/bae-mcp": {
+        "core/bae-mcp/build.rs": False,
+        "core/bae-mcp/src/lib.rs": False,
     },
-    "bae-members": {
-        "bae-members/build.rs": False,
-        "bae-members/src/lib.rs": False,
+    "core/bae-members": {
+        "core/bae-members/build.rs": False,
+        "core/bae-members/src/lib.rs": False,
     },
-    "bae-mirror": {
-        "bae-mirror/src/lib.rs": False,
+    "core/bae-mirror": {
+        "core/bae-mirror/src/lib.rs": False,
     },
-    "bae-pictures": {
-        "bae-pictures/build.rs": False,
-        "bae-pictures/src/lib.rs": False,
+    "core/bae-pictures": {
+        "core/bae-pictures/build.rs": False,
+        "core/bae-pictures/src/lib.rs": False,
     },
-    "bae-playback": {
-        "bae-playback/build.rs": False,
-        "bae-playback/src/lib.rs": False,
+    "core/bae-playback": {
+        "core/bae-playback/build.rs": False,
+        "core/bae-playback/src/lib.rs": False,
     },
-    "bae-preferences": {
-        "bae-preferences/build.rs": False,
-        "bae-preferences/src/lib.rs": False,
+    "core/bae-preferences": {
+        "core/bae-preferences/build.rs": False,
+        "core/bae-preferences/src/lib.rs": False,
     },
-    "bae-records": {
-        "bae-records/build.rs": False,
-        "bae-records/src/lib.rs": False,
+    "core/bae-records": {
+        "core/bae-records/build.rs": False,
+        "core/bae-records/src/lib.rs": False,
     },
-    "bae-schema-manifest": {
-        "bae-schema-manifest/src/lib.rs": False,
+    "tools/bae-schema-manifest": {
+        "tools/bae-schema-manifest/src/lib.rs": False,
     },
-    "bae-store": {
-        "bae-store/build.rs": False,
-        "bae-store/src/lib.rs": False,
+    "core/bae-store": {
+        "core/bae-store/build.rs": False,
+        "core/bae-store/src/lib.rs": False,
     },
-    "bae-subsonic": {
-        "bae-subsonic/build.rs": False,
-        "bae-subsonic/src/lib.rs": False,
-        "bae-subsonic/tests/server/main.rs": True,
+    "core/bae-subsonic": {
+        "core/bae-subsonic/build.rs": False,
+        "core/bae-subsonic/src/lib.rs": False,
+        "core/bae-subsonic/tests/server/main.rs": True,
     },
-    "bae-sync-status": {
-        "bae-sync-status/build.rs": False,
-        "bae-sync-status/src/lib.rs": False,
+    "core/bae-sync-status": {
+        "core/bae-sync-status/build.rs": False,
+        "core/bae-sync-status/src/lib.rs": False,
     },
-    "bae-theme": {
-        "bae-theme/src/bin/theme-gen.rs": False,
-        "bae-theme/src/lib.rs": False,
+    "tools/bae-theme": {
+        "tools/bae-theme/src/bin/theme-gen.rs": False,
+        "tools/bae-theme/src/lib.rs": False,
     },
-    "bae-track-audio": {
-        "bae-track-audio/build.rs": False,
-        "bae-track-audio/src/lib.rs": False,
+    "core/bae-track-audio": {
+        "core/bae-track-audio/build.rs": False,
+        "core/bae-track-audio/src/lib.rs": False,
     },
-    "bae-transfers": {
-        "bae-transfers/build.rs": False,
-        "bae-transfers/src/lib.rs": False,
+    "core/bae-transfers": {
+        "core/bae-transfers/build.rs": False,
+        "core/bae-transfers/src/lib.rs": False,
     },
-    "bae-types": {
-        "bae-types/src/lib.rs": False,
+    "core/bae-types": {
+        "core/bae-types/src/lib.rs": False,
     },
-    "bae-uniffi-bindgen": {
-        "bae-uniffi-bindgen/src/main.rs": False,
-        "bae-uniffi-bindgen/src/screen_fields.rs": False,
+    "tools/bae-uniffi-bindgen": {
+        "tools/bae-uniffi-bindgen/src/main.rs": False,
+        "tools/bae-uniffi-bindgen/src/screen_fields.rs": False,
     },
-    "bae-util": {
-        "bae-util/build.rs": False,
-        "bae-util/src/lib.rs": False,
+    "core/bae-util": {
+        "core/bae-util/build.rs": False,
+        "core/bae-util/src/lib.rs": False,
     },
-    "bae-views": {
-        "bae-views/build.rs": False,
-        "bae-views/src/lib.rs": False,
+    "core/bae-views": {
+        "core/bae-views/build.rs": False,
+        "core/bae-views/src/lib.rs": False,
     },
 }

@@ -727,11 +727,11 @@ task_types = [
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.
-"bae-app-base/src/assembly.rs" = ["open_library_manager", "release_editor", "start_library_services"]
+"core/bae-app-base/src/assembly.rs" = ["open_library_manager", "release_editor", "start_library_services"]
 # The open library's constructor builds it from the parts the composition root
 # started, and its getters hand each interface the composition root starts the
 # parts of the library it composes.
-"bae-app-base/src/open_library.rs" = [
+"core/bae-app-base/src/open_library.rs" = [
     "OpenLibrary::new",
     "OpenLibrary::manager",
     "OpenLibrary::store",
@@ -758,7 +758,7 @@ task_types = [
     "OpenLibrary::providers",
     "OpenLibrary::remote_images",
 ]
-"bae-app-base/src/opening.rs" = [
+"core/bae-app-base/src/opening.rs" = [
     "RegisteredLibrary::located",
     "ReceiverDiscovery::resolve",
     "bootstrap",
@@ -840,53 +840,53 @@ task_types = [
     "BridgeBootstrapResult::failure",
 ]
 # A protocol's discovery starts not browsing and listing no device.
-"bae-cast/src/renderer/protocol_discovery.rs" = ["ProtocolDiscovery::new"]
+"core/bae-cast/src/renderer/protocol_discovery.rs" = ["ProtocolDiscovery::new"]
 # The folder-state commit lock is built once with the import services; clones share it.
-"bae-import/src/folder_state_commit.rs" = ["FolderStateCommit::new"]
+"core/bae-import/src/folder_state_commit.rs" = ["FolderStateCommit::new"]
 # Starts the identification queue with the services it runs on; its handle
 # stops it.
-"bae-import/src/identification.rs" = ["start"]
+"core/bae-import/src/identification.rs" = ["start"]
 # The imports a person can cancel are tracked in one shared set, built with the import
 # services.
-"bae-import/src/import_cancel.rs" = ["ImportCancels::new"]
+"core/bae-import/src/import_cancel.rs" = ["ImportCancels::new"]
 # An owner's constructor builds the owner and the parts it holds that nothing
 # else shares.
-"bae-import/src/watching/folder_watcher.rs" = ["FolderWatcher::new"]
+"core/bae-import/src/watching/folder_watcher.rs" = ["FolderWatcher::new"]
 # The UI-test fixture seeds the library through the tables of the store it was
 # opened on. It exists only in debug and test builds, like the test fixtures
 # listed here.
-"bae-app-base/src/manager/fixture/import_list.rs" = [
+"core/bae-app-base/src/manager/fixture/import_list.rs" = [
     "LibraryManager::write_fixture_watched_folders",
     "LibraryManager::write_fixture_candidate_state",
     "LibraryManager::store_fixture_verdict",
 ]
-"bae-app-base/src/manager/fixture/playing.rs" = ["LibraryManager::write_resume_point"]
+"core/bae-app-base/src/manager/fixture/playing.rs" = ["LibraryManager::write_resume_point"]
 # The move-to-this-device's task: its running op holds the abort a cancel or a pause
 # uses.
-"bae-transfers/src/transfers/locality.rs" = ["Transfers::start_move_to_this_device"]
+"core/bae-transfers/src/transfers/locality.rs" = ["Transfers::start_move_to_this_device"]
 # An export's task: its running op holds the abort a cancel uses.
-"bae-transfers/src/transfers/output.rs" = ["Transfers::run_output_worker"]
+"core/bae-transfers/src/transfers/output.rs" = ["Transfers::run_output_worker"]
 # The writer thread of an output stream: the stream's handle stops it and
 # joins it when dropped.
-"bae-playback/src/aaudio_output.rs" = ["AAudioOutput::create_stream", "AAudioOutput::new"]
+"core/bae-playback/src/aaudio_output.rs" = ["AAudioOutput::create_stream", "AAudioOutput::new"]
 # The relay thread: the drain keeps its handle and joins it when dropped.
-"bae-playback/src/event_relay.rs" = ["event_relay"]
+"core/bae-playback/src/event_relay.rs" = ["event_relay"]
 # The follow of the tracks a service holds, made for the service when it is
 # built.
-"bae-playback/src/service/advance.rs" = ["track_infos_follow"]
+"core/bae-playback/src/service/advance.rs" = ["track_infos_follow"]
 # An owner's constructor builds the owner and the parts it holds that nothing
 # else shares.
-"bae-subsonic/src/controller.rs" = ["SubsonicServerController::new"]
-"bae-subsonic/src/lib.rs" = ["SubsonicLibrary::new"]
+"core/bae-subsonic/src/controller.rs" = ["SubsonicServerController::new"]
+"core/bae-subsonic/src/lib.rs" = ["SubsonicLibrary::new"]
 # Starts a worker's thread: it opens the worker's channel and moves the
 # receiving end into the thread it starts, so the sender the worker keeps
 # is always the one paired with that thread. Its handle stops the thread.
-"bae-util/src/worker_thread.rs" = ["WorkerThread::spawn", "WorkerThread::clone"]
+"core/bae-util/src/worker_thread.rs" = ["WorkerThread::spawn", "WorkerThread::clone"]
 # Starts the playback service's task; its handle stops it.
-"bae-playback/src/service/runtime.rs" = [
+"core/bae-playback/src/service/runtime.rs" = [
     "PlaybackService::start",
 ]
-"bae-playback/src/service/thread.rs" = [
+"core/bae-playback/src/service/thread.rs" = [
     "PlaybackService::start_inner",
     "OwnCommands::first",
     "OwnCommands::of_the_next_service",
@@ -896,7 +896,7 @@ task_types = [
 ]
 # Starts the import service's worker and watcher threads and builds the parts
 # its handle holds; its handle stops them.
-"bae-import/src/service/worker.rs" = [
+"core/bae-import/src/service/worker.rs" = [
     "ImportService::start",
     "ImportService::start_reading_tags_through",
     "ImportService::start_with",
@@ -920,52 +920,52 @@ task_types = [
 # Starts the identification queue's task; its handle stops it.
 # The service that makes the import list's pictures starts with the import
 # handle that asks it.
-"bae-import/src/handle/mod.rs" = ["ImportServiceHandle::new"]
-"bae-import/src/pictures.rs" = ["ImportPictures::new"]
-"bae-import/src/handle/identification.rs" = [
+"core/bae-import/src/handle/mod.rs" = ["ImportServiceHandle::new"]
+"core/bae-import/src/pictures.rs" = ["ImportPictures::new"]
+"core/bae-import/src/handle/identification.rs" = [
     "ImportServiceHandle::start_identification_queue",
 ]
 
 # An owner's constructor builds the owner, and the parts it holds that nothing
 # else shares.
-"bae-mcp/src/automation/calls.rs" = ["Automation::new"]
-"bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
-"bae-import/src/release_editor.rs" = ["ReleaseEditor::new"]
-"bae-members/src/membership.rs" = ["Membership::new"]
-"bae-members/src/profiles.rs" = ["Profiles::new"]
-"bae-preferences/src/row.rs" = ["PreferencesRow::new"]
-"bae-preferences/src/secrets.rs" = ["ServerSecrets::new"]
-"bae-records/src/release_cover_lists.rs" = ["ReleaseCoverLists::new"]
-"bae-sync-status/src/sync_status.rs" = ["SyncStatus::new"]
-"bae-track-audio/src/track_streams.rs" = ["TrackStreams::new"]
-"bae-transfers/src/transfers/mod.rs" = ["Transfers::open"]
-"bae-views/src/lib.rs" = ["LibraryViews::new"]
+"core/bae-mcp/src/automation/calls.rs" = ["Automation::new"]
+"core/bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
+"core/bae-import/src/release_editor.rs" = ["ReleaseEditor::new"]
+"core/bae-members/src/membership.rs" = ["Membership::new"]
+"core/bae-members/src/profiles.rs" = ["Profiles::new"]
+"core/bae-preferences/src/row.rs" = ["PreferencesRow::new"]
+"core/bae-preferences/src/secrets.rs" = ["ServerSecrets::new"]
+"core/bae-records/src/release_cover_lists.rs" = ["ReleaseCoverLists::new"]
+"core/bae-sync-status/src/sync_status.rs" = ["SyncStatus::new"]
+"core/bae-track-audio/src/track_streams.rs" = ["TrackStreams::new"]
+"core/bae-transfers/src/transfers/mod.rs" = ["Transfers::open"]
+"core/bae-views/src/lib.rs" = ["LibraryViews::new"]
 # Patterns compiled on first use and kept for the process: the process is
 # their scope.
-"bae-types/src/text_match/title.rs" = ["TRAILING_BRACKET"]
+"core/bae-types/src/text_match/title.rs" = ["TRAILING_BRACKET"]
 # Collators built on first use for each language and kept for the process: the
 # process is their scope.
-"bae-util/src/name_key.rs" = ["COLLATORS"]
+"core/bae-util/src/name_key.rs" = ["COLLATORS"]
 
 # The jobs that make pictures, which start with the service that asks them, and
 # each job's flag, which the service makes as it starts the job; the reads a
 # volume takes at once, built with the service.
-"bae-pictures/src/flights.rs" = ["Flights::new", "Flights::join"]
-"bae-pictures/src/gate.rs" = ["Volumes::new"]
+"core/bae-pictures/src/flights.rs" = ["Flights::new", "Flights::join"]
+"core/bae-pictures/src/gate.rs" = ["Volumes::new"]
 
 # The local cache's entries of one kind: the owner of the kind's folder and
 # rows, which each kind's cache builds for itself.
-"bae-local-cache/src/entries.rs" = ["Entries::new"]
+"core/bae-local-cache/src/entries.rs" = ["Entries::new"]
 # The tile cache's constructors build the cache and the parts it holds that
 # nothing else shares: its entries, and the flights of its cuts.
-"bae-local-cache/src/tiles.rs" = ["PictureTiles::new", "PictureTiles::in_dir"]
+"core/bae-local-cache/src/tiles.rs" = ["PictureTiles::new", "PictureTiles::in_dir"]
 # The constructor of the catalog image cache's files builds their entries,
 # which nothing else shares.
-"bae-local-cache/src/images.rs" = ["DiskImageCache::new"]
+"core/bae-local-cache/src/images.rs" = ["DiskImageCache::new"]
 
 # The outcome of starting libvips, which one start per process makes and which
 # every picture job reads: the process is its scope.
-"bae-pictures/src/vips.rs" = ["START"]
+"core/bae-pictures/src/vips.rs" = ["START"]
 
 # An owner's constructor, clone or inner struct builds the owner, and the
 # parts it holds that nothing else shares; a static holds what the process
@@ -979,18 +979,18 @@ task_types = [
 "bae-bridge/people/src/app_services.rs" = ["PeopleServices::new"]
 "bae-bridge/settings/src/app_services.rs" = ["SettingsServices::new"]
 "bae-bridge/transfers/src/app_services.rs" = ["TransfersServices::new"]
-"bae-app-base/src/memory_storage.rs" = [
+"core/bae-app-base/src/memory_storage.rs" = [
     "MemoryStorage::of_build",
     "MemoryStorage::of_every_library",
 ]
-"bae-audio/src/encode.rs" = [
+"core/bae-audio/src/encode.rs" = [
     "StreamingEncoder::new",
     "StreamingEncoder::seekable",
     "StreamingEncoder::streaming",
 ]
-"bae-audio/src/sparse_buffer.rs" = ["NEXT_BUFFER_ID"]
-"bae-audio/src/stream_wake.rs" = ["StreamWake::new"]
-"bae-audio/src/track_stream.rs" = ["StreamingState::new"]
+"core/bae-audio/src/sparse_buffer.rs" = ["NEXT_BUFFER_ID"]
+"core/bae-audio/src/stream_wake.rs" = ["StreamWake::new"]
+"core/bae-audio/src/track_stream.rs" = ["StreamingState::new"]
 "bae-bridge/playback/src/airplay_prompt.rs" = ["NativeCodePrompt::new"]
 "bae-bridge/playback/src/audio_focus.rs" = ["PlatformAudioFocus::new"]
 "bae-bridge/src/handle.rs" = ["AppHandle::start"]
@@ -1010,14 +1010,14 @@ task_types = [
 "bae-bridge/shared/src/operation_runtime.rs" = ["OperationRuntime::new"]
 "bae-bridge/shared/src/setup_state.rs" = ["SetupStateWatch::default"]
 "bae-bridge/src/signals.rs" = ["ArtworkAnalyzerAdapter::new"]
-"bae-cast/src/airplay/ap2_session.rs" = ["Ap2Session::start"]
-"bae-cast/src/airplay/discovery.rs" = ["AirPlayBrowse::start"]
-"bae-cast/src/airplay/session.rs" = ["RaopSession::start"]
-"bae-cast/src/airplay/sink.rs" = [
+"core/bae-cast/src/airplay/ap2_session.rs" = ["Ap2Session::start"]
+"core/bae-cast/src/airplay/discovery.rs" = ["AirPlayBrowse::start"]
+"core/bae-cast/src/airplay/session.rs" = ["RaopSession::start"]
+"core/bae-cast/src/airplay/sink.rs" = [
     "Ap2Sink::new",
     "RaopSink::new",
 ]
-"bae-cast/src/airplay/stream.rs" = [
+"core/bae-cast/src/airplay/stream.rs" = [
     "PcmFeed::new",
     "RaopStream::spawn",
     "RaopStreamControl::new",
@@ -1025,80 +1025,80 @@ task_types = [
     "StreamSockets::open",
     "TimingResponder::start",
 ]
-"bae-cast/src/cast/channel.rs" = ["CastChannel::new"]
-"bae-cast/src/cast/client.rs" = [
+"core/bae-cast/src/cast/channel.rs" = ["CastChannel::new"]
+"core/bae-cast/src/cast/client.rs" = [
     "CastClient::connect",
     "CastClient::launch",
 ]
-"bae-cast/src/cast/connection.rs" = [
+"core/bae-cast/src/cast/connection.rs" = [
     "CastConnection::open",
     "CastConnection::start",
 ]
-"bae-cast/src/cast/discovery.rs" = ["CastBrowse::start"]
-"bae-cast/src/dlna/discovery.rs" = ["DlnaSearch::start"]
-"bae-cast/src/lib.rs" = [
+"core/bae-cast/src/cast/discovery.rs" = ["CastBrowse::start"]
+"core/bae-cast/src/dlna/discovery.rs" = ["DlnaSearch::start"]
+"core/bae-cast/src/lib.rs" = [
     "CastController::ensure_server",
     "CastController::start_fetch_renderer",
 ]
-"bae-cast/src/renderer/bonjour/ffi.rs" = [
+"core/bae-cast/src/renderer/bonjour/ffi.rs" = [
     "BonjourBrowse::start",
     "start_host_lookup",
     "start_resolve",
 ]
-"bae-cast/src/renderer/discovery.rs" = [
+"core/bae-cast/src/renderer/discovery.rs" = [
     "RendererDiscovery::builtin",
     "RendererDiscovery::reported",
     "BuiltinDiscovery::new",
 ]
 # A test's device source lists no device until a browse starts.
-"bae-cast/src/renderer/discovery/reported.rs" = ["ReportedDiscovery::new"]
-"bae-cast/src/renderer/published_devices.rs" = ["PublishedDevices::new"]
-"bae-cast/src/session_server.rs" = ["SessionServer::start", "SessionServer::media_source"]
-"bae-cast/src/renderer/service_browser.rs" = ["MdnsBrowse::start"]
-"bae-catalogs/src/discogs/client.rs" = [
+"core/bae-cast/src/renderer/discovery/reported.rs" = ["ReportedDiscovery::new"]
+"core/bae-cast/src/renderer/published_devices.rs" = ["PublishedDevices::new"]
+"core/bae-cast/src/session_server.rs" = ["SessionServer::start", "SessionServer::media_source"]
+"core/bae-cast/src/renderer/service_browser.rs" = ["MdnsBrowse::start"]
+"core/bae-catalogs/src/discogs/client.rs" = [
     "Discogs::new",
     "Discogs::with_limiter",
 ]
-"bae-catalogs/src/musicbrainz/mod.rs" = [
+"core/bae-catalogs/src/musicbrainz/mod.rs" = [
     "MusicBrainz::new",
     "MusicBrainz::with_limiter",
 ]
-"bae-catalogs/src/payloads/traversal.rs" = ["FetchDocuments::new"]
-"bae-catalogs/src/person_fill.rs" = ["PersonFetcher::new"]
-"bae-catalogs/src/providers.rs" = [
+"core/bae-catalogs/src/payloads/traversal.rs" = ["FetchDocuments::new"]
+"core/bae-catalogs/src/person_fill.rs" = ["PersonFetcher::new"]
+"core/bae-catalogs/src/providers.rs" = [
     "Providers::new",
 ]
-"bae-catalogs/src/rate_limiter.rs" = [
+"core/bae-catalogs/src/rate_limiter.rs" = [
     "RateLimiter::build",
     "RateLimiter::counted",
     "RateLimiter::new",
     "Ticket::take",
 ]
-"bae-catalogs/src/wikidata/mod.rs" = [
+"core/bae-catalogs/src/wikidata/mod.rs" = [
     "Wikidata::new",
     "Wikidata::with_interval",
 ]
 # The desktop root's open, which builds the open library over the base's, and
 # its getters, which hand the bridge the parts it composes.
-"bae-app-desktop/src/lib.rs" = [
+"core/bae-app-desktop/src/lib.rs" = [
     "bootstrap",
     "DesktopLibrary::start",
     "DesktopLibrary::library",
     "DesktopLibrary::servers",
 ]
-"bae-app-desktop/src/servers.rs" = ["DesktopServices::start"]
-"bae-diagnostics/src/lib.rs" = [
+"core/bae-app-desktop/src/servers.rs" = ["DesktopServices::start"]
+"core/bae-diagnostics/src/lib.rs" = [
     "Diagnostics::noop",
     "Diagnostics::with_transport",
     "DiagnosticsWorker::new",
 ]
-"bae-import-base/src/assemble.rs" = ["PersonRows::new"]
-"bae-import-base/src/catalog_sessions.rs" = ["CatalogSessions::new"]
-"bae-import/src/event_bus.rs" = [
+"core/bae-import/base/src/assemble.rs" = ["PersonRows::new"]
+"core/bae-import/base/src/catalog_sessions.rs" = ["CatalogSessions::new"]
+"core/bae-import/src/event_bus.rs" = [
     "EventDelivery::new",
     "ImportEventBus::new",
 ]
-"bae-import/src/extraction/candidate_text.rs" = [
+"core/bae-import/src/extraction/candidate_text.rs" = [
     "BRACKET_RE",
     "BY_RE",
     "COLON_RE",
@@ -1109,119 +1109,119 @@ task_types = [
     "TRACK_PREFIX",
     "YEAR_PREFIX",
 ]
-"bae-import/src/extraction/service.rs" = [
+"core/bae-import/src/extraction/service.rs" = [
     "Artwork::read",
     "ExtractionService::new",
     # Stopped by its key's cancellation token.
     "ExtractionService::start",
 ]
-"bae-import-base/src/folder_scanner/scan.rs" = [
+"core/bae-import/base/src/folder_scanner/scan.rs" = [
     "ScanCancellation::child",
     "ScanCancellation::new",
     "Walk::new",
 ]
-"bae-import/src/identification/handle.rs" = ["IdentificationHandle::new"]
-"bae-import/src/identify_service.rs" = ["IdentifyService::new"]
-"bae-import/src/lib.rs" = ["ImportServices::new"]
-"bae-import/src/loudness.rs" = [
+"core/bae-import/src/identification/handle.rs" = ["IdentificationHandle::new"]
+"core/bae-import/src/identify_service.rs" = ["IdentifyService::new"]
+"core/bae-import/src/lib.rs" = ["ImportServices::new"]
+"core/bae-import/src/loudness.rs" = [
     "LoudnessProgress::new",
     "LoudnessProgress::unreported",
     "LoudnessProgressSink::new",
 ]
-"bae-import/src/release_reads.rs" = ["ReleaseReads::new"]
-"bae-import/src/scan_passes.rs" = [
+"core/bae-import/src/release_reads.rs" = ["ReleaseReads::new"]
+"core/bae-import/src/scan_passes.rs" = [
     "RootScanTask::new",
     "ScanServices::new",
 ]
-"bae-import-tables/src/lib.rs" = ["ImportTables::new"]
-"bae-import-list/src/lib.rs" = ["ImportList::new"]
-"bae-import/src/watching/active_roots.rs" = ["ActiveRoots::new"]
-"bae-import/src/watching/coordinator.rs" = [
+"core/bae-import/tables/src/lib.rs" = ["ImportTables::new"]
+"core/bae-import/list/src/lib.rs" = ["ImportList::new"]
+"core/bae-import/src/watching/active_roots.rs" = ["ActiveRoots::new"]
+"core/bae-import/src/watching/coordinator.rs" = [
     "Coordinator::new",
     "run_watcher",
     "run_watcher_with_starter",
 ]
-"bae-import/src/watching/root_removal.rs" = ["ServiceRootRemovalBackend::new"]
-"bae-app-base/src/bootstrap.rs" = [
+"core/bae-import/src/watching/root_removal.rs" = ["ServiceRootRemovalBackend::new"]
+"core/bae-app-base/src/bootstrap.rs" = [
     "JoinControl::new",
     "create_library",
     "join_with_invite",
     "join_with_pairing",
     "resume_join",
 ]
-"bae-app-base/src/manager/service.rs" = ["LibraryManager::new"]
-"bae-transfers/src/transfers/pin_transfer.rs" = [
+"core/bae-app-base/src/manager/service.rs" = ["LibraryManager::new"]
+"core/bae-transfers/src/transfers/pin_transfer.rs" = [
     "ReleaseTransfer::new",
     # A pin's task: its running op holds the abort a cancel uses.
     "spawn_transfer",
 ]
-"bae-mcp/src/lib.rs" = [
+"core/bae-mcp/src/lib.rs" = [
     "BaeMcpServer::new",
     "McpServerController::new",
 ]
-"bae-playback/src/airplay_output.rs" = [
+"core/bae-playback/src/airplay_output.rs" = [
     "AirPlayControl::new",
     "AirPlayOutput::new",
     "DrainSource::new",
 ]
-"bae-playback/src/audio_output.rs" = [
+"core/bae-playback/src/audio_output.rs" = [
     "AtomicF32::new",
     "AudioDrain::new",
     "AudioDrain::reporting",
     "AudioOutputControls::new",
     "PlayerOutput::new",
 ]
-"bae-playback/src/cpal_output.rs" = ["CpalAudioOutput::new"]
-"bae-playback/src/device_formats.rs" = [
+"core/bae-playback/src/cpal_output.rs" = ["CpalAudioOutput::new"]
+"core/bae-playback/src/device_formats.rs" = [
     "DeviceFormats::new",
     "PlayerFormat::new",
 ]
-"bae-playback/src/device_writer.rs" = ["DeviceWriter::new"]
-"bae-playback/src/preview_player.rs" = ["PreviewPlayer::new"]
-"bae-playback/src/progress/channel.rs" = ["progress_channel"]
-"bae-playback/src/progress/handle.rs" = ["PlaybackProgressHandle::new"]
-"bae-playback/src/renderer/media_source.rs" = ["RendererMediaSource::new"]
-"bae-playback/src/renderer/picker.rs" = ["CastPicker::new"]
-"bae-playback/src/renderer/session.rs" = ["RendererSession::start", "StatusSink::new"]
-"bae-playback/src/resampling_drain.rs" = ["ResamplingDrain::new"]
-"bae-playback/src/service/api.rs" = ["PlaybackHandle::new"]
-"bae-playback/src/service/file_buffers.rs" = ["FileBuffers::new"]
-"bae-playback/src/service/library_follow.rs" = ["LibraryFollow::new"]
-"bae-playback/src/service/mod.rs" = [
+"core/bae-playback/src/device_writer.rs" = ["DeviceWriter::new"]
+"core/bae-playback/src/preview_player.rs" = ["PreviewPlayer::new"]
+"core/bae-playback/src/progress/channel.rs" = ["progress_channel"]
+"core/bae-playback/src/progress/handle.rs" = ["PlaybackProgressHandle::new"]
+"core/bae-playback/src/renderer/media_source.rs" = ["RendererMediaSource::new"]
+"core/bae-playback/src/renderer/picker.rs" = ["CastPicker::new"]
+"core/bae-playback/src/renderer/session.rs" = ["RendererSession::start", "StatusSink::new"]
+"core/bae-playback/src/resampling_drain.rs" = ["ResamplingDrain::new"]
+"core/bae-playback/src/service/api.rs" = ["PlaybackHandle::new"]
+"core/bae-playback/src/service/file_buffers.rs" = ["FileBuffers::new"]
+"core/bae-playback/src/service/library_follow.rs" = ["LibraryFollow::new"]
+"core/bae-playback/src/service/mod.rs" = [
     "SystemAudioOutputDevice::new",
     "SystemAudioOutputDevice::open_output",
 ]
-"bae-playback/src/service/renderer.rs" = [
+"core/bae-playback/src/service/renderer.rs" = [
     "AirPlayConnect::new",
     "AirPlayRenderer::new",
     "RemoteConnect::new",
 ]
-"bae-playback/src/source.rs" = ["PlaybackSource::new"]
-"bae-playback/src/tables/now.rs" = ["PlaybackNowRow::new"]
-"bae-playback/src/tables/queue.rs" = ["PlaybackQueueTables::new"]
-"bae-playback/src/tables/timeline.rs" = ["PlaybackTimelineRow::new"]
-"bae-playback/src/track_buffered.rs" = ["PlayingBytes::new"]
-"bae-records/src/records.rs" = ["Records::new"]
-"bae-store/src/store.rs" = [
+"core/bae-playback/src/source.rs" = ["PlaybackSource::new"]
+"core/bae-playback/src/tables/now.rs" = ["PlaybackNowRow::new"]
+"core/bae-playback/src/tables/queue.rs" = ["PlaybackQueueTables::new"]
+"core/bae-playback/src/tables/timeline.rs" = ["PlaybackTimelineRow::new"]
+"core/bae-playback/src/track_buffered.rs" = ["PlayingBytes::new"]
+"core/bae-records/src/records.rs" = ["Records::new"]
+"core/bae-store/src/store.rs" = [
     "Store::new",
 ]
-"bae-track-audio/src/data_source.rs" = [
+"core/bae-track-audio/src/data_source.rs" = [
     "CovenFileReader::for_playback",
     "CovenFileReader::new",
     "FetchArbiter::with_window",
 ]
-"bae-track-audio/src/data_source/local.rs" = ["LocalReader::new"]
-"bae-track-audio/src/storage_fetch.rs" = ["StorageFetches::new"]
-"bae-track-audio/src/track_sources.rs" = ["SourceStream::start"]
-"bae-transfers/src/queued_releases.rs" = [
+"core/bae-track-audio/src/data_source/local.rs" = ["LocalReader::new"]
+"core/bae-track-audio/src/storage_fetch.rs" = ["StorageFetches::new"]
+"core/bae-track-audio/src/track_sources.rs" = ["SourceStream::start"]
+"core/bae-transfers/src/queued_releases.rs" = [
     "QueuedReleases::clone",
     "QueuedReleases::new",
 ]
-"bae-transfers/src/release_transfers.rs" = [
+"core/bae-transfers/src/release_transfers.rs" = [
     "ReleaseTransfers::clone",
     "ReleaseTransfers::new",
 ]
-"bae-util/src/server.rs" = [
+"core/bae-util/src/server.rs" = [
     "ServerController::new",
     # The server's task: the controller holds it, and shutdown cancels it and waits for it.
     "ServerController::start",
@@ -1241,21 +1241,21 @@ paths = ["Builder::new_current_thread", "Builder::new_multi_thread"]
 [[capabilities]]
 name = "SQLite"
 homes = [
-    "bae-store/src/",
-    "bae-records/src/",
-    "bae-members/src/",
-    "bae-sync-status/src/",
-    "bae-preferences/src/row.rs",
-    "bae-preferences/src/fragments.rs",
-    "bae-playback/src/tables.rs",
-    "bae-playback/src/tables/",
-    "bae-playback/src/renderer/picker.rs",
-    "bae-import-tables/src/",
-    "bae-import-list/src/",
-    "bae-transfers/src/download_entry.rs",
-    "bae-transfers/src/queue_counts.rs",
-    "bae-transfers/src/queued_releases/",
-    "bae-views/src/",
+    "core/bae-store/src/",
+    "core/bae-records/src/",
+    "core/bae-members/src/",
+    "core/bae-sync-status/src/",
+    "core/bae-preferences/src/row.rs",
+    "core/bae-preferences/src/fragments.rs",
+    "core/bae-playback/src/tables.rs",
+    "core/bae-playback/src/tables/",
+    "core/bae-playback/src/renderer/picker.rs",
+    "core/bae-import/tables/src/",
+    "core/bae-import/list/src/",
+    "core/bae-transfers/src/download_entry.rs",
+    "core/bae-transfers/src/queue_counts.rs",
+    "core/bae-transfers/src/queued_releases/",
+    "core/bae-views/src/",
 ]
 
 # SQL text: a statement written as a string and run on the library or any
@@ -1267,7 +1267,7 @@ homes = [
 # client's methods of the same names are allowed by item below.
 [[capabilities]]
 name = "SQL text"
-homes = ["bae-store/src/"]
+homes = ["core/bae-store/src/"]
 tests = true
 gates = [
     { kind = "SQL text call", methods = [
@@ -1311,175 +1311,175 @@ gates = [
 ]
 
 [[capabilities.allowed]]
-path = "bae-app-base/src/opening_tests.rs"
+path = "core/bae-app-base/src/opening_tests.rs"
 item = "fetched"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/discogs/client.rs"
+path = "core/bae-catalogs/src/discogs/client.rs"
 item = "DiscogsClient::send"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/discogs/client.rs"
+path = "core/bae-catalogs/src/discogs/client.rs"
 item = "DiscogsClient::validate_token"
 gate = "SQL text call"
 count = 1
 reason = "adds the URL's query parameters with the request builder's `query`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/discogs/client/artist.rs"
+path = "core/bae-catalogs/src/discogs/client/artist.rs"
 item = "DiscogsClient::search_artists_inner"
 gate = "SQL text call"
 count = 1
 reason = "adds the URL's query parameters with the request builder's `query`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/discogs/client.rs"
+path = "core/bae-catalogs/src/discogs/client.rs"
 item = "DiscogsClient::search_with_params_inner"
 gate = "SQL text call"
 count = 1
 reason = "adds the URL's query parameters with the request builder's `query`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/musicbrainz/mod.rs"
+path = "core/bae-catalogs/src/musicbrainz/mod.rs"
 item = "MusicBrainz::send"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/musicbrainz/artist.rs"
+path = "core/bae-catalogs/src/musicbrainz/artist.rs"
 item = "MusicBrainz::search_artists"
 gate = "SQL text call"
 count = 1
 reason = "adds the URL's query parameters with the request builder's `query`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/musicbrainz/mod.rs"
+path = "core/bae-catalogs/src/musicbrainz/mod.rs"
 item = "MusicBrainz::search_recordings_once"
 gate = "SQL text call"
 count = 1
 reason = "adds the URL's query parameters with the request builder's `query`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/musicbrainz/mod.rs"
+path = "core/bae-catalogs/src/musicbrainz/mod.rs"
 item = "MusicBrainz::search_releases_with_params_once"
 gate = "SQL text call"
 count = 1
 reason = "adds the URL's query parameters with the request builder's `query`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/remote_image/fetch.rs"
+path = "core/bae-catalogs/src/remote_image/fetch.rs"
 item = "send_artwork_request"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-catalogs/src/wikidata/mod.rs"
+path = "core/bae-catalogs/src/wikidata/mod.rs"
 item = "Wikidata::get"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-import/src/release_reads.rs"
+path = "core/bae-import/src/release_reads.rs"
 item = "ReleaseReads::release"
 gate = "SQL text call"
 count = 1
 reason = "calls `ReleaseReads::prepare`, which prepares a catalog release"
 
 [[capabilities.allowed]]
-path = "bae-import/src/release_reads.rs"
+path = "core/bae-import/src/release_reads.rs"
 item = "ReleaseReads::disc_id_release"
 gate = "SQL text call"
 count = 1
 reason = "calls `ReleaseReads::prepare`, which prepares a catalog release"
 
 [[capabilities.allowed]]
-path = "bae-import/src/release_reads.rs"
+path = "core/bae-import/src/release_reads.rs"
 item = "ReleaseReads::partners"
 gate = "SQL text call"
 count = 1
 reason = "calls `ReleaseReads::prepare`, which prepares a catalog release"
 
 [[capabilities.allowed]]
-path = "bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_tests.rs"
 item = "plain_library"
 gate = "SQL text call"
 count = 1
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_tests.rs"
 item = "plain_statement"
 gate = "SQL text call"
 count = 4
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_tests.rs"
 item = "plain_fill"
 gate = "SQL text call"
 count = 6
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_tests.rs"
 item = "plain_query"
 gate = "SQL text call"
 count = 1
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "bae-playback/src/tables/queue_tests.rs"
+path = "core/bae-playback/src/tables/queue_tests.rs"
 item = "playback_queue_bench_library_play"
 gate = "SQL text call"
 count = 1
 reason = "the playback queue benchmark's own SQLite file, which is no library connection"
 
 [[capabilities.allowed]]
-path = "bae-playback/src/tables_tests.rs"
+path = "core/bae-playback/src/tables_tests.rs"
 item = "refuses"
 gate = "hand-made statement"
 count = 1
 reason = "bounds the generated write it runs; no type implements the trait here"
 
 [[capabilities.allowed]]
-path = "bae-records/src/records/write.rs"
+path = "core/bae-records/src/records/write.rs"
 item = "replace_release_list"
 gate = "hand-made statement"
 count = 1
 reason = "bounds the generated write it runs; no type implements the trait here"
 
 [[capabilities.allowed]]
-path = "bae-util/src/http.rs"
+path = "core/bae-util/src/http.rs"
 item = "Http::execute"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through reqwest's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-util/src/http_tests.rs"
+path = "core/bae-util/src/http_tests.rs"
 item = "a_test_transport_holds_a_request_as_long_as_its_host_does"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-util/src/http_tests.rs"
+path = "core/bae-util/src/http_tests.rs"
 item = "a_test_transport_refuses_an_unrouted_request_at_the_name_lookup"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
-path = "bae-util/src/http_tests.rs"
+path = "core/bae-util/src/http_tests.rs"
 item = "a_test_transport_refuses_an_unrouted_request_to_an_address_without_a_socket"
 gate = "SQL text call"
 count = 1
@@ -1514,9 +1514,9 @@ counters = [
 name = "local cache"
 owner = "bae_local_cache::entries::Entries"
 homes = [
-    "bae-local-cache/src/entries.rs",
-    "bae-local-cache/src/cache.sql",
-    "bae-local-cache/src/cached_bytes.rs",
+    "core/bae-local-cache/src/entries.rs",
+    "core/bae-local-cache/src/cache.sql",
+    "core/bae-local-cache/src/cached_bytes.rs",
 ]
 tables = ["cached_entry"]
 
@@ -1524,11 +1524,11 @@ tables = ["cached_entry"]
 name = "records"
 owner = "bae_records::records::Records"
 homes = [
-    "bae-records/src/records.rs",
-    "bae-records/src/records.sql",
-    "bae-records/src/records/",
-    "bae-records/src/test_fixtures.rs",
-    "bae-records/src/test_fixtures/",
+    "core/bae-records/src/records.rs",
+    "core/bae-records/src/records.sql",
+    "core/bae-records/src/records/",
+    "core/bae-records/src/test_fixtures.rs",
+    "core/bae-records/src/test_fixtures/",
 ]
 tables = [
     "people",
@@ -1576,19 +1576,19 @@ tables = [
 [[database.domains]]
 name = "release cover lists"
 owner = "bae_records::release_cover_lists::ReleaseCoverLists"
-homes = ["bae-records/src/release_cover_lists.rs", "bae-records/src/release_cover_lists.sql"]
+homes = ["core/bae-records/src/release_cover_lists.rs", "core/bae-records/src/release_cover_lists.sql"]
 tables = ["release_cover_fetch", "release_cover_entry"]
 
 [[database.domains]]
 name = "release storage"
 owner = "bae_records::records::Records"
-homes = ["bae-records/src/release_storage.rs", "bae-records/src/release_storage.sql"]
+homes = ["core/bae-records/src/release_storage.rs", "core/bae-records/src/release_storage.sql"]
 tables = ["release_storage"]
 
 [[database.domains]]
 name = "profiles"
 owner = "bae_members::profiles::Profiles"
-homes = ["bae-members/src/profiles.rs", "bae-members/src/profiles.sql", "bae-members/src/profiles/"]
+homes = ["core/bae-members/src/profiles.rs", "core/bae-members/src/profiles.sql", "core/bae-members/src/profiles/"]
 tables = [
     "profiles",
     "ratings",
@@ -1603,9 +1603,9 @@ tables = [
 name = "membership"
 owner = "bae_members::membership::Membership"
 homes = [
-    "bae-members/src/membership.rs",
-    "bae-members/src/membership.sql",
-    "bae-members/src/membership/",
+    "core/bae-members/src/membership.rs",
+    "core/bae-members/src/membership.sql",
+    "core/bae-members/src/membership/",
 ]
 tables = ["admin_operations"]
 
@@ -1613,9 +1613,9 @@ tables = ["admin_operations"]
 name = "sync"
 owner = "bae_sync_status::sync_status::SyncStatus"
 homes = [
-    "bae-sync-status/src/sync_status.rs",
-    "bae-sync-status/src/sync_status.sql",
-    "bae-sync-status/src/sync_status/",
+    "core/bae-sync-status/src/sync_status.rs",
+    "core/bae-sync-status/src/sync_status.sql",
+    "core/bae-sync-status/src/sync_status/",
 ]
 tables = ["sync_start_failure"]
 
@@ -1623,9 +1623,9 @@ tables = ["sync_start_failure"]
 name = "preferences"
 owner = "bae_store::store::Store"
 homes = [
-    "bae-preferences/src/fragments.rs",
-    "bae-preferences/src/row.rs",
-    "bae-preferences/src/row.sql",
+    "core/bae-preferences/src/fragments.rs",
+    "core/bae-preferences/src/row.rs",
+    "core/bae-preferences/src/row.sql",
 ]
 tables = ["preferences", "save_preset", "save_filename_token", "save_folder_token"]
 
@@ -1633,42 +1633,42 @@ tables = ["preferences", "save_preset", "save_filename_token", "save_folder_toke
 name = "playback queue"
 owner = "bae_playback::tables::queue::PlaybackQueueTables"
 homes = [
-    "bae-playback/src/tables/queue.rs",
-    "bae-playback/src/tables/queue.sql",
-    "bae-playback/src/tables/queue_fill.rs",
-    "bae-playback/src/tables/queue_order.rs",
-    "bae-playback/src/tables/queue_steps.rs",
-    "bae-playback/src/tables/queue_reads.rs",
-    "bae-playback/src/tables/queue_upcoming.rs",
-    "bae-playback/src/tables/resume.rs",
+    "core/bae-playback/src/tables/queue.rs",
+    "core/bae-playback/src/tables/queue.sql",
+    "core/bae-playback/src/tables/queue_fill.rs",
+    "core/bae-playback/src/tables/queue_order.rs",
+    "core/bae-playback/src/tables/queue_steps.rs",
+    "core/bae-playback/src/tables/queue_reads.rs",
+    "core/bae-playback/src/tables/queue_upcoming.rs",
+    "core/bae-playback/src/tables/resume.rs",
 ]
 tables = ["playback_queue", "playback_manual", "playback_context", "playback_state"]
 
 [[database.domains]]
 name = "playback now"
 owner = "bae_playback::tables::now::PlaybackNowRow"
-homes = ["bae-playback/src/tables/now.rs", "bae-playback/src/tables/now.sql"]
+homes = ["core/bae-playback/src/tables/now.rs", "core/bae-playback/src/tables/now.sql"]
 tables = ["playback_now"]
 
 [[database.domains]]
 name = "playback timeline"
 owner = "bae_playback::tables::timeline::PlaybackTimelineRow"
-homes = ["bae-playback/src/tables/timeline.rs", "bae-playback/src/tables/timeline.sql"]
+homes = ["core/bae-playback/src/tables/timeline.rs", "core/bae-playback/src/tables/timeline.sql"]
 tables = ["playback_timeline"]
 
 [[database.domains]]
 name = "cast picker"
 owner = "bae_playback::renderer::picker::CastPicker"
-homes = ["bae-playback/src/renderer/picker.rs", "bae-playback/src/renderer/picker.sql"]
+homes = ["core/bae-playback/src/renderer/picker.rs", "core/bae-playback/src/renderer/picker.sql"]
 tables = ["cast_receiver"]
 
 [[database.domains]]
 name = "watched folders"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/watched_folders.rs",
-    "bae-import-tables/src/watched_folders.sql",
-    "bae-import-tables/src/watched_folders/",
+    "core/bae-import/tables/src/watched_folders.rs",
+    "core/bae-import/tables/src/watched_folders.sql",
+    "core/bae-import/tables/src/watched_folders/",
 ]
 tables = ["watched_import_folders"]
 
@@ -1676,9 +1676,9 @@ tables = ["watched_import_folders"]
 name = "skipped candidates"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/skipped_candidates.rs",
-    "bae-import-tables/src/skipped_candidates.sql",
-    "bae-import-tables/src/skipped_candidates/",
+    "core/bae-import/tables/src/skipped_candidates.rs",
+    "core/bae-import/tables/src/skipped_candidates.sql",
+    "core/bae-import/tables/src/skipped_candidates/",
 ]
 tables = ["skipped_import_candidates"]
 
@@ -1686,8 +1686,8 @@ tables = ["skipped_import_candidates"]
 name = "import picture copies"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/picture_copies.rs",
-    "bae-import-tables/src/picture_copies.sql",
+    "core/bae-import/tables/src/picture_copies.rs",
+    "core/bae-import/tables/src/picture_copies.sql",
 ]
 tables = ["import_picture_copy", "import_embedded_picture_copy"]
 
@@ -1695,9 +1695,9 @@ tables = ["import_picture_copy", "import_embedded_picture_copy"]
 name = "folder scans"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/folder_scans.rs",
-    "bae-import-tables/src/folder_scans.sql",
-    "bae-import-tables/src/folder_scans/",
+    "core/bae-import/tables/src/folder_scans.rs",
+    "core/bae-import/tables/src/folder_scans.sql",
+    "core/bae-import/tables/src/folder_scans/",
 ]
 tables = [
     "folder_discovery",
@@ -1728,16 +1728,16 @@ tables = [
 name = "release groupings"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/release_groupings.rs",
-    "bae-import-tables/src/release_groupings.sql",
-    "bae-import-tables/src/release_groupings/",
+    "core/bae-import/tables/src/release_groupings.rs",
+    "core/bae-import/tables/src/release_groupings.sql",
+    "core/bae-import/tables/src/release_groupings/",
 ]
 tables = ["release_grouping", "release_grouping_member"]
 
 [[database.domains]]
 name = "candidate state"
 owner = "bae_import_tables::ImportTables"
-homes = ["bae-import-tables/src/import_state.rs", "bae-import-tables/src/import_state/"]
+homes = ["core/bae-import/tables/src/import_state.rs", "core/bae-import/tables/src/import_state/"]
 tables = [
     "import_candidate_state",
     "import_candidate_folder",
@@ -1809,11 +1809,11 @@ tables = [
 name = "source releases"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/source_releases.rs",
-    "bae-import-tables/src/source_releases.sql",
-    "bae-import-tables/src/source_releases/",
-    "bae-import-tables/src/album_link_rows.rs",
-    "bae-import-tables/src/album_link_rows.sql",
+    "core/bae-import/tables/src/source_releases.rs",
+    "core/bae-import/tables/src/source_releases.sql",
+    "core/bae-import/tables/src/source_releases/",
+    "core/bae-import/tables/src/album_link_rows.rs",
+    "core/bae-import/tables/src/album_link_rows.sql",
 ]
 tables = [
     "source_release",
@@ -1843,8 +1843,8 @@ tables = [
 name = "catalog apply steps"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/catalog_apply_steps.rs",
-    "bae-import-tables/src/catalog_apply_steps.sql",
+    "core/bae-import/tables/src/catalog_apply_steps.rs",
+    "core/bae-import/tables/src/catalog_apply_steps.sql",
 ]
 tables = ["import_catalog_apply_step"]
 
@@ -1852,9 +1852,9 @@ tables = ["import_catalog_apply_step"]
 name = "credit resolutions"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/credit_resolutions.rs",
-    "bae-import-tables/src/credit_resolutions.sql",
-    "bae-import-tables/src/credit_resolutions/",
+    "core/bae-import/tables/src/credit_resolutions.rs",
+    "core/bae-import/tables/src/credit_resolutions.sql",
+    "core/bae-import/tables/src/credit_resolutions/",
 ]
 tables = [
     "import_credit_resolution",
@@ -1866,9 +1866,9 @@ tables = [
 name = "import origin"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/import_origin.rs",
-    "bae-import-tables/src/import_origin.sql",
-    "bae-import-tables/src/import_origin/",
+    "core/bae-import/tables/src/import_origin.rs",
+    "core/bae-import/tables/src/import_origin.sql",
+    "core/bae-import/tables/src/import_origin/",
 ]
 tables = ["local_release_origin"]
 
@@ -1876,15 +1876,15 @@ tables = ["local_release_origin"]
 name = "release sheet decisions"
 owner = "bae_import_tables::ImportTables"
 homes = [
-    "bae-import-tables/src/release_sheet_decisions.rs",
-    "bae-import-tables/src/release_sheet_decisions.sql",
+    "core/bae-import/tables/src/release_sheet_decisions.rs",
+    "core/bae-import/tables/src/release_sheet_decisions.sql",
 ]
 tables = ["release_sheet_bindings", "release_sheet_places"]
 
 [[database.domains]]
 name = "import list"
 owner = "bae_import_list::ImportList"
-homes = ["bae-import-list/src/"]
+homes = ["core/bae-import/list/src/"]
 tables = [
     "import_list_placement",
     "import_list_count",
@@ -1896,11 +1896,11 @@ tables = [
 name = "transfers"
 owner = "bae_transfers::queued_releases::QueuedReleases"
 homes = [
-    "bae-transfers/src/download_batch.rs",
-    "bae-transfers/src/download_entry.rs",
-    "bae-transfers/src/queue_counts.rs",
-    "bae-transfers/src/queued_releases.rs",
-    "bae-transfers/src/queued_releases/",
+    "core/bae-transfers/src/download_batch.rs",
+    "core/bae-transfers/src/download_entry.rs",
+    "core/bae-transfers/src/queue_counts.rs",
+    "core/bae-transfers/src/queued_releases.rs",
+    "core/bae-transfers/src/queued_releases/",
 ]
 tables = [
     "release_queues",
@@ -1913,11 +1913,11 @@ tables = [
 name = "store test tables"
 owner = "bae_store::store::Store"
 homes = [
-    "bae-store/src/before_commit_tests.rs",
-    "bae-store/src/read_statement_tests.rs",
-    "bae-store/src/test_fixtures/followed_rows.sql",
-    "bae-store/src/test_fixtures/notes_table.sql",
-    "bae-store/src/test_notes.rs",
+    "core/bae-store/src/before_commit_tests.rs",
+    "core/bae-store/src/read_statement_tests.rs",
+    "core/bae-store/src/test_fixtures/followed_rows.sql",
+    "core/bae-store/src/test_fixtures/notes_table.sql",
+    "core/bae-store/src/test_notes.rs",
 ]
 # Tables of bae-store's test parts, which only its tests run on.
 tables = ["notes", "followed_rows", "other_rows"]
@@ -1926,7 +1926,7 @@ tables = ["notes", "followed_rows", "other_rows"]
 name = "library views"
 owner = "bae_views::LibraryViews"
 # The second home reads the tables of the views' test part for their tests.
-homes = ["bae-views/src/", "bae-store/src/test_fixtures/trigger_order.rs"]
+homes = ["core/bae-views/src/", "core/bae-store/src/test_fixtures/trigger_order.rs"]
 tables = [
     # Tables of the views' test part, which only its tests run on.
     "watched_insert",
@@ -1977,11 +1977,11 @@ request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query:
 value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::screens::streams::FastValueStream", "bae_bridge_import::screens::streams::ImportFastValueStream", "bae_bridge_transfers::screens::streams::TransfersFastValueStream", "bae_bridge_playback::screens::TrackBufferedStream", "bae_bridge_sync::screens::BridgeStorageSetupStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
-    "bae-store/src/live_query.rs",
-    "bae-store/src/live_query/",
-    "bae-store/src/live_results.rs",
-    "bae-store/src/live_results/",
-    "bae-store/src/store.rs",
-    "bae-store/src/store_read.rs",
-    "bae-store/src/store/coven_capabilities.rs",
+    "core/bae-store/src/live_query.rs",
+    "core/bae-store/src/live_query/",
+    "core/bae-store/src/live_results.rs",
+    "core/bae-store/src/live_results/",
+    "core/bae-store/src/store.rs",
+    "core/bae-store/src/store_read.rs",
+    "core/bae-store/src/store/coven_capabilities.rs",
 ]

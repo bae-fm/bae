@@ -7,7 +7,7 @@ on:
       - 'website/**'
       - 'design/system/tokens.json'
       - 'design/theme.toml'
-      - 'bae-theme/**'
+      - 'tools/bae-theme/**'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
 

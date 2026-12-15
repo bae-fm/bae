@@ -233,11 +233,11 @@ TEST_DATA_ALL = [
 # A binary ignores the rpath entry that names the other system's loader: macOS
 # the $ORIGIN ones, and Linux the @loader_path ones.
 # Each "../" root climbs from a test binary in its crate's folder to the runfiles
-# root, for a crate one folder and for a crate two folders below the repo's root.
+# root, for a crate one, two and three folders below the repo's root.
 TEST_RUSTC_FLAGS = [
     f"-Clink-arg=-Wl,-rpath,{origin}/{root}/+native_dists+{dist}/lib"
     for origin in ("@loader_path", "$$ORIGIN")
-    for root in ("{test}.runfiles", "../..", "../../..")
+    for root in ("{test}.runfiles", "../..", "../../..", "../../../..")
     for dist in ("ffmpeg_macos", "libvips_macos", "ffmpeg_linux_x86_64", "libvips_linux_x86_64")
 ]
 

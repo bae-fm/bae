@@ -153,11 +153,11 @@ crate_check(
 sh_test(
     name = "sql_only_columns",
     srcs = ["run-check.sh"],
-    args = ["$(rootpath //bae-fragments-build:sql-only-columns)"] + [
+    args = ["$(rootpath //tools/bae-fragments-build:sql-only-columns)"] + [
         "scripts/fragments/" + step[2:].split(":")[0]
         for step in FRAGMENT_STEPS
     ],
-    data = ["//bae-fragments-build:sql-only-columns"] + [
+    data = ["//tools/bae-fragments-build:sql-only-columns"] + [
         ":fragments_of_" + step[2:].split(":")[0]
         for step in FRAGMENT_STEPS
     ],
@@ -590,7 +590,7 @@ checker_program(
         data = [
             "loc-skeleton-allowlist.txt",
             ":loc_english_skeleton_checker",
-            "//bae-loc:check_srcs_rs",
+            "//tools/bae-loc:check_srcs_rs",
             strings,
         ],
         tags = ["check"],

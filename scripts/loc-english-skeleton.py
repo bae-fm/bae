@@ -63,13 +63,13 @@ def shipping_locales():
     bae-loc (`loc-gen locales` prints the same list, but running it builds
     the crate and its dependencies, which a hook run pays in full whenever
     that build is cold)."""
-    source = (ROOT / "bae-loc/src/lib.rs").read_text(encoding="utf-8")
+    source = (ROOT / "tools/bae-loc/src/lib.rs").read_text(encoding="utf-8")
     block = re.search(r"pub const TARGET_LOCALES: &\[&str\] = &\[(.*?)\];", source, re.DOTALL)
     if not block:
-        sys.exit("bae-loc/src/lib.rs: no TARGET_LOCALES literal found")
+        sys.exit("tools/bae-loc/src/lib.rs: no TARGET_LOCALES literal found")
     locales = tuple(re.findall(r'"([^"]+)"', block.group(1)))
     if not locales:
-        sys.exit("bae-loc/src/lib.rs: TARGET_LOCALES is empty")
+        sys.exit("tools/bae-loc/src/lib.rs: TARGET_LOCALES is empty")
     return locales
 
 

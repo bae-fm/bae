@@ -166,11 +166,11 @@ COMPONENTS = [
 MODULE_MAP = " && cp $(execpath //bae-bridge:bae_bridgeFFI.modulemap) {out}/bae_bridgeFFI.modulemap"
 
 # uniffi-bindgen generate, as the bridge scripts run it.
-GENERATE = "CARGO=$(execpath :no-cargo-metadata.sh) $(execpath //bae-uniffi-bindgen:uniffi-bindgen) generate --library $(execpath {library}) --language {language} --config $(execpath {config}) --out-dir {out} --no-format"
+GENERATE = "CARGO=$(execpath :no-cargo-metadata.sh) $(execpath //tools/bae-uniffi-bindgen:uniffi-bindgen) generate --library $(execpath {library}) --language {language} --config $(execpath {config}) --out-dir {out} --no-format"
 
 GENERATE_TOOLS = [
     ":no-cargo-metadata.sh",
-    "//bae-uniffi-bindgen:uniffi-bindgen",
+    "//tools/bae-uniffi-bindgen:uniffi-bindgen",
 ]
 
 # The Mac app's Swift bindings (build-macos.sh).
@@ -405,8 +405,8 @@ test_suite(
         name = name,
         srcs = [library],
         outs = [out],
-        cmd = "$(execpath //bae-uniffi-bindgen:screen-fields) $(execpath %s) > $@" % library,
-        tools = ["//bae-uniffi-bindgen:screen-fields"],
+        cmd = "$(execpath //tools/bae-uniffi-bindgen:screen-fields) $(execpath %s) > $@" % library,
+        tools = ["//tools/bae-uniffi-bindgen:screen-fields"],
     )
     for name, library, out in [
         ("screen_fields", ":macos_staticlib", "screen-fields.json"),
