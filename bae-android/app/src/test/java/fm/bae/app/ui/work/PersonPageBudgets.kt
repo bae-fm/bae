@@ -21,6 +21,8 @@ private const val SEARCH_THEN_MATCHES =
 private const val SWIPE_FRAMES = "the swipe scrolls over several frames, and each of them lays out"
 private const val OPENS_THEN_READS_ANSWER = "the screen or dialog opens, and each of its reads answers in a later frame"
 private const val MENU_THEN_SOURCES = "the menu opens with a spinner, and lays out again once the sources answer"
+private const val PRESS_THEN_DIALOG =
+    "the pressed row is measured as Compose adds its press ripple, and the dialog lays out in the next frame"
 
 /**
  * The work budgets of a person's page, its editor, its pictures and the merge, and of the
@@ -118,6 +120,7 @@ internal object PersonPageBudgets {
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
+            WorkBudgets.FrameException(Interaction.ASK_TO_OPEN_LINK, 2, PRESS_THEN_DIALOG),
             WorkBudgets.FrameException(Interaction.CHOOSE_MERGE_NAME, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_BIO_MENU, 3, MENU_THEN_SOURCES),
             WorkBudgets.FrameException(Interaction.OPEN_LINKS_MENU, 3, MENU_THEN_SOURCES),
