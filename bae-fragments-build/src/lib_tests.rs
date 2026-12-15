@@ -172,7 +172,7 @@ fn a_desktop_build_of_a_crate_no_phone_holds_ships_the_desktop_compile() {
 #[test]
 fn only_a_crate_the_schema_lists_keeps_its_fragments_as_views() {
     let members = Members {
-        folders: CrateFolders::default(),
+        folders: CrateFolders::from_root_manifest("[workspace]").unwrap(),
         crates: vec!["bae-records".to_owned()],
         desktop_only: Vec::new(),
         desktop_readers: Vec::new(),

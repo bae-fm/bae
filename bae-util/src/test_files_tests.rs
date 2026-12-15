@@ -72,9 +72,9 @@ fn the_root_is_the_nearest_folder_above_a_crate_whose_manifest_has_a_workspace_t
     folder.write("Cargo.toml", b"[workspace]\nmembers = []\n");
     folder.write("core/Cargo.toml", b"[package]\nname = \"not-a-root\"\n");
     folder.write("core/bae-a/Cargo.toml", b"[package]\nname = \"bae-a\"\n");
-    assert_eq!(workspace_root_above(&folder.join("core/bae-a")), Some(folder.join("")),);
+    assert_eq!(workspace_root_above(&folder.join("core/bae-a")).unwrap(), folder.join(""));
     folder.write("core/Cargo.toml", b"[workspace.dependencies]\n");
-    assert_eq!(workspace_root_above(&folder.join("core/bae-a")), Some(folder.join("core")));
+    assert_eq!(workspace_root_above(&folder.join("core/bae-a")).unwrap(), folder.join("core"));
 }
 
 #[test]

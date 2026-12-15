@@ -56,6 +56,15 @@ fn read_file(path: &Path) -> Result<String, ManifestError> {
     read_text(path).map_err(|error| ManifestError::unreadable(path, &error))
 }
 
+/// The text of a file, none when it does not exist.
+fn read_optional_file(path: &Path) -> Result<Option<String>, ManifestError> {
+    match read_text(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(ManifestError::unreadable(path, &error)),
+    }
+}
+
 #[expect(
     clippy::disallowed_methods,
     reason = "file system: a build script writes what the crate includes"
@@ -203,8 +212,8 @@ fn run() -> Result<(), String> {
     let crate_name = std::env::var("CARGO_PKG_NAME").map_err(|error| error.to_string())?;
     let crate_dir = environment("CARGO_MANIFEST_DIR")?;
     let out_dir = environment("OUT_DIR")?;
-    let root = workspace_root(&crate_dir, &|path| read_text(path).ok())
-        .map_err(|error| error.to_string())?;
+    let root =
+        workspace_root(&crate_dir, &read_optional_file).map_err(|error| error.to_string())?;
     let crate_folder =
         crate_dir.strip_prefix(&root).map_err(|error| format!("the crate's folder: {error}"))?;
 

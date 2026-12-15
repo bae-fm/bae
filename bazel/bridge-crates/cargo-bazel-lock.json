@@ -1,5 +1,5 @@
 {
-  "checksum": "5a6fa87e1d36895164329a54e6d482a9d06ff373ec461ecdd4a12eab4ba6df03",
+  "checksum": "c5dd50ffdc2fbf322974825f1d533f57351c05dabebd495ab7bf7e24fcf70e01",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -11549,6 +11549,11 @@
                 "target": "serde_path_to_error"
               },
               {
+                "alias": "serde_spanned_1_1_2",
+                "id": "serde_spanned 1.1.2",
+                "target": "serde_spanned"
+              },
+              {
                 "alias": "serde_urlencoded_0_7_1",
                 "id": "serde_urlencoded 0.7.1",
                 "target": "serde_urlencoded"
@@ -11739,6 +11744,26 @@
                 "target": "tokio_util"
               },
               {
+                "alias": "toml_1_1_8_spec_1_1_0",
+                "id": "toml 1.1.8+spec-1.1.0",
+                "target": "toml"
+              },
+              {
+                "alias": "toml_datetime_1_1_2_spec_1_1_0",
+                "id": "toml_datetime 1.1.2+spec-1.1.0",
+                "target": "toml_datetime"
+              },
+              {
+                "alias": "toml_parser_1_1_5_spec_1_1_0",
+                "id": "toml_parser 1.1.5+spec-1.1.0",
+                "target": "toml_parser"
+              },
+              {
+                "alias": "toml_writer_1_1_3_spec_1_1_0",
+                "id": "toml_writer 1.1.3+spec-1.1.0",
+                "target": "toml_writer"
+              },
+              {
                 "alias": "tower_0_5_3",
                 "id": "tower 0.5.3",
                 "target": "tower"
@@ -11872,6 +11897,11 @@
                 "alias": "windows_reserved_names_0_1_0",
                 "id": "windows-reserved-names 0.1.0",
                 "target": "windows_reserved_names"
+              },
+              {
+                "alias": "winnow_1_0_3",
+                "id": "winnow 1.0.3",
+                "target": "winnow"
               },
               {
                 "alias": "write16_1_0_0",
@@ -13381,6 +13411,11 @@
                 "target": "serde_path_to_error"
               },
               {
+                "alias": "serde_spanned_1_1_2",
+                "id": "serde_spanned 1.1.2",
+                "target": "serde_spanned"
+              },
+              {
                 "alias": "serde_urlencoded_0_7_1",
                 "id": "serde_urlencoded 0.7.1",
                 "target": "serde_urlencoded"
@@ -13571,6 +13606,26 @@
                 "target": "tokio_util"
               },
               {
+                "alias": "toml_1_1_8_spec_1_1_0",
+                "id": "toml 1.1.8+spec-1.1.0",
+                "target": "toml"
+              },
+              {
+                "alias": "toml_datetime_1_1_2_spec_1_1_0",
+                "id": "toml_datetime 1.1.2+spec-1.1.0",
+                "target": "toml_datetime"
+              },
+              {
+                "alias": "toml_parser_1_1_5_spec_1_1_0",
+                "id": "toml_parser 1.1.5+spec-1.1.0",
+                "target": "toml_parser"
+              },
+              {
+                "alias": "toml_writer_1_1_3_spec_1_1_0",
+                "id": "toml_writer 1.1.3+spec-1.1.0",
+                "target": "toml_writer"
+              },
+              {
                 "alias": "tower_0_5_3",
                 "id": "tower 0.5.3",
                 "target": "tower"
@@ -13704,6 +13759,11 @@
                 "alias": "windows_reserved_names_0_1_0",
                 "id": "windows-reserved-names 0.1.0",
                 "target": "windows_reserved_names"
+              },
+              {
+                "alias": "winnow_1_0_3",
+                "id": "winnow 1.0.3",
+                "target": "winnow"
               },
               {
                 "alias": "write16_1_0_0",
@@ -15208,6 +15268,11 @@
                 "target": "serde_path_to_error"
               },
               {
+                "alias": "serde_spanned_1_1_2",
+                "id": "serde_spanned 1.1.2",
+                "target": "serde_spanned"
+              },
+              {
                 "alias": "serde_urlencoded_0_7_1",
                 "id": "serde_urlencoded 0.7.1",
                 "target": "serde_urlencoded"
@@ -15413,6 +15478,26 @@
                 "target": "tokio_util"
               },
               {
+                "alias": "toml_1_1_8_spec_1_1_0",
+                "id": "toml 1.1.8+spec-1.1.0",
+                "target": "toml"
+              },
+              {
+                "alias": "toml_datetime_1_1_2_spec_1_1_0",
+                "id": "toml_datetime 1.1.2+spec-1.1.0",
+                "target": "toml_datetime"
+              },
+              {
+                "alias": "toml_parser_1_1_5_spec_1_1_0",
+                "id": "toml_parser 1.1.5+spec-1.1.0",
+                "target": "toml_parser"
+              },
+              {
+                "alias": "toml_writer_1_1_3_spec_1_1_0",
+                "id": "toml_writer 1.1.3+spec-1.1.0",
+                "target": "toml_writer"
+              },
+              {
                 "alias": "tower_0_5_3",
                 "id": "tower 0.5.3",
                 "target": "tower"
@@ -15546,6 +15631,11 @@
                 "alias": "windows_reserved_names_0_1_0",
                 "id": "windows-reserved-names 0.1.0",
                 "target": "windows_reserved_names"
+              },
+              {
+                "alias": "winnow_1_0_3",
+                "id": "winnow 1.0.3",
+                "target": "winnow"
               },
               {
                 "alias": "write16_1_0_0",
@@ -17050,6 +17140,11 @@
                 "target": "serde_path_to_error"
               },
               {
+                "alias": "serde_spanned_1_1_2",
+                "id": "serde_spanned 1.1.2",
+                "target": "serde_spanned"
+              },
+              {
                 "alias": "serde_urlencoded_0_7_1",
                 "id": "serde_urlencoded 0.7.1",
                 "target": "serde_urlencoded"
@@ -17255,6 +17350,26 @@
                 "target": "tokio_util"
               },
               {
+                "alias": "toml_1_1_8_spec_1_1_0",
+                "id": "toml 1.1.8+spec-1.1.0",
+                "target": "toml"
+              },
+              {
+                "alias": "toml_datetime_1_1_2_spec_1_1_0",
+                "id": "toml_datetime 1.1.2+spec-1.1.0",
+                "target": "toml_datetime"
+              },
+              {
+                "alias": "toml_parser_1_1_5_spec_1_1_0",
+                "id": "toml_parser 1.1.5+spec-1.1.0",
+                "target": "toml_parser"
+              },
+              {
+                "alias": "toml_writer_1_1_3_spec_1_1_0",
+                "id": "toml_writer 1.1.3+spec-1.1.0",
+                "target": "toml_writer"
+              },
+              {
                 "alias": "tower_0_5_3",
                 "id": "tower 0.5.3",
                 "target": "tower"
@@ -17388,6 +17503,11 @@
                 "alias": "windows_reserved_names_0_1_0",
                 "id": "windows-reserved-names 0.1.0",
                 "target": "windows_reserved_names"
+              },
+              {
+                "alias": "winnow_1_0_3",
+                "id": "winnow 1.0.3",
+                "target": "winnow"
               },
               {
                 "alias": "write16_1_0_0",
@@ -38538,12 +38658,21 @@
     },
     "toml_datetime 1.1.2+spec-1.1.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "serde",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "serde",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "default"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "serde_core 1.0.230",
@@ -38629,11 +38758,20 @@
     },
     "toml_parser 1.1.5+spec-1.1.0": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "alloc",
+            "std"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "default"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "winnow 1.0.3",
@@ -43276,21 +43414,46 @@
     },
     "winnow 1.0.3": {
       "common_attrs": {
-        "crate_features": [
-          "alloc",
-          "ascii",
-          "binary",
-          "default",
-          "parser",
-          "simd",
-          "std"
-        ],
-        "deps": [
-          {
-            "id": "memchr 2.8.0",
-            "target": "memchr"
+        "crate_features": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "ascii",
+              "binary",
+              "default",
+              "parser",
+              "simd",
+              "std"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "alloc",
+              "ascii",
+              "binary",
+              "default",
+              "parser",
+              "simd",
+              "std"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              }
+            ]
+          }
+        },
         "edition": "2021"
       },
       "library_target_name": "winnow",

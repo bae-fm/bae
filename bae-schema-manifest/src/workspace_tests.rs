@@ -1,10 +1,10 @@
 use super::*;
 use std::collections::BTreeMap;
 
-fn reader(files: &[(&str, &str)]) -> impl Fn(&Path) -> Option<String> {
+fn reader(files: &[(&str, &str)]) -> impl Fn(&Path) -> Result<Option<String>, ManifestError> {
     let files: BTreeMap<PathBuf, String> =
         files.iter().map(|(path, text)| (PathBuf::from(path), (*text).to_owned())).collect();
-    move |path| files.get(path).cloned()
+    move |path| Ok(files.get(path).cloned())
 }
 
 #[test]
@@ -14,7 +14,7 @@ fn a_crate_in_a_nested_folder_finds_the_root_above_the_folders_between() {
         ("core/bae-a/Cargo.toml", "[package]\nname = \"bae-a\"\n"),
     ]);
     let root = workspace_root(Path::new("/repo/core/bae-a"), &|path| {
-        read(path.strip_prefix("/repo").ok()?)
+        path.strip_prefix("/repo").map_or(Ok(None), &read)
     });
     assert_eq!(root.unwrap(), Path::new("/repo"));
 }
@@ -40,6 +40,13 @@ fn no_root_above_the_crate_is_refused_by_the_folder() {
     let read = reader(&[]);
     let error = workspace_root(Path::new("core/bae-a"), &read).unwrap_err().to_string();
     assert!(error.contains("core/bae-a"), "{error}");
+}
+
+#[test]
+fn a_manifest_that_cannot_be_read_is_an_error_not_a_missing_file() {
+    let read = |_: &Path| Err(ManifestError("permission denied".to_owned()));
+    let error = workspace_root(Path::new("core/bae-a"), &read).unwrap_err().to_string();
+    assert!(error.contains("permission denied"), "{error}");
 }
 
 #[test]

@@ -21,6 +21,8 @@ coven = { workspace = true }
 # The outbound client every provider shares (src/http.rs). `rustls`: the
 # providers it reaches are HTTPS.
 reqwest = { workspace = true, features = ["rustls"] }
+# The search for the workspace's root that tests make (src/test_files.rs).
+bae-schema-manifest = { workspace = true }
 serde = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
 # The embedded servers' graceful-shutdown token (src/server.rs).

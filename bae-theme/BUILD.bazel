@@ -182,6 +182,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-gen:files",
         "//bazel/deps:ffmpeg",
         "//bazel/deps:libvips",

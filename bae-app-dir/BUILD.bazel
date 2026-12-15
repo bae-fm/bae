@@ -240,6 +240,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-diagnostics:files",
         "//bae-util:files",
         "//bazel/deps:ffmpeg",

@@ -199,7 +199,7 @@ fn a_host_table_is_declared_beside_the_migration_and_no_part_of_its_sql() {
 #[test]
 fn a_desktop_reader_outside_the_library_list_is_built_for_no_phone() {
     let members = Members {
-        folders: CrateFolders::default(),
+        folders: CrateFolders::from_root_manifest("[workspace]").unwrap(),
         crates: vec!["bae-store".to_owned()],
         desktop_only: Vec::new(),
         desktop_readers: vec!["bae-c".to_owned()],

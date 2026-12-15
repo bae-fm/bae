@@ -272,6 +272,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-bridge-shared:files",
         "//bae-records:files",

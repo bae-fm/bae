@@ -1,7 +1,7 @@
 //! Each crate that holds a fragment or a read runs the build step, with the
 //! `links` key that hands its fragments on, and no other crate runs it.
 
-use super::read_file;
+use super::{read_file, read_optional_file};
 use std::path::{Path, PathBuf};
 
 /// Every crate bae-app-base's `schema.toml` lists, with its folder.
@@ -21,7 +21,7 @@ fn workspace_root() -> PathBuf {
     let crate_folder = std::env::var_os("CARGO_MANIFEST_DIR")
         .expect("cargo and Bazel set CARGO_MANIFEST_DIR for the tests they run");
     let crate_folder = std::env::current_dir().unwrap().join(crate_folder);
-    bae_schema_manifest::workspace_root(&crate_folder, &|path| read_file(path).ok()).unwrap()
+    bae_schema_manifest::workspace_root(&crate_folder, &read_optional_file).unwrap()
 }
 
 #[expect(
