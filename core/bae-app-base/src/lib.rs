@@ -12,7 +12,6 @@ pub mod library_name;
 mod library_standing;
 mod local_lifecycle;
 pub mod manager;
-#[cfg(any(test, bae_phone))]
 #[cfg(feature = "memory-storage")]
 mod memory_storage;
 mod open_library;
