@@ -176,8 +176,8 @@ internal const val DELETE_DISABLES_ROWS =
 
 /** Why the welcome's list of libraries may run again as the first read answers. */
 internal const val WELCOME_GAINS_LIST =
-    "the welcome's layout changes from no list to a list as the first read answers, which composes the list's " +
-        "container again in the list's place"
+    "the list shows nothing until the first read answers with a library to list, and runs again to show it; the " +
+        "container's name counts that list's layout too"
 
 /** Why a call may lay the window out in more frames. */
 internal const val SCREENS_OF_A_CALL =
@@ -229,6 +229,10 @@ internal const val ROLE_BUTTON_NEW_ACTION =
 internal const val PERSON_PAGE_ROWS =
     "the role card runs for the member and for each state of the change, and gives its role and Remove rows a " +
         "new action or control each time"
+
+/** Why a heading's count may run again. */
+internal const val SECTION_COUNT_ANSWERS =
+    "the heading's count shows nothing until the section's read answers, and runs again for each answer"
 
 /** Why a role's line may run again. */
 internal const val ROLE_LINE_CHANGES =

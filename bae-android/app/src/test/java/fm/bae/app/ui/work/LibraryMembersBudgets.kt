@@ -35,6 +35,8 @@ internal object LibraryMembersBudgets {
             WorkBudgets.Exception("AndroidRow", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, PICK_THEN_STORED),
             WorkBudgets.Exception("RatingSystemRow", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 3, PICK_THEN_STORED),
             WorkBudgets.Exception("Subtitle", Interaction.SET_RATING_SYSTEM, Work.COMPOSITIONS, 4, PICK_THEN_STORED),
+            WorkBudgets.Exception("NameRow", Interaction.OPEN_LIBRARY_SETTINGS, Work.COMPOSITIONS, 2, RUNS_AS_EACH_READ_ANSWERS),
+            WorkBudgets.Exception("PeopleRow", Interaction.OPEN_LIBRARY_SETTINGS, Work.COMPOSITIONS, 2, RUNS_AS_EACH_READ_ANSWERS),
             WorkBudgets.Exception("AndroidRestoreCode", Interaction.OPEN_SYNC_FROM_LIBRARY, Work.COMPOSITIONS, 2, RESTORE_CODE_IS_MADE),
         )
 

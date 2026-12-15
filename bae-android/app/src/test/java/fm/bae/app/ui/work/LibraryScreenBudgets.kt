@@ -34,6 +34,7 @@ internal object LibraryScreenBudgets {
             WorkBudgets.Exception("LibraryRowEnd", Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
             WorkBudgets.Exception("AndroidRow", Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
             WorkBudgets.Exception("AddLibraryRow", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 2, REMOVAL_STEPS),
+            WorkBudgets.Exception("ReadSavedCodes", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 2, SHOWS_SAVED_CODE),
             WorkBudgets.Exception("AndroidRow", Interaction.CONFIRM_LIBRARY_REMOVAL, Work.COMPOSITIONS, 5, SHOWS_SAVED_CODE),
             WorkBudgets.Exception(
                 "AndroidIconButton",
@@ -57,6 +58,8 @@ internal object LibraryScreenBudgets {
                 2,
                 WELCOME_GAINS_LIST,
             ),
+            WorkBudgets.Exception("ListedLibraries", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, WELCOME_GAINS_LIST),
+            WorkBudgets.Exception("AddLibraryRow", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, REMOVAL_STEPS),
             WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 2, CLOSED_MENUS),
             WorkBudgets.Exception("PersonMenu", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
         )
