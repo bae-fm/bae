@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -14,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.RestorePlaybackPref
 import fm.bae.app.data.LiveValue
+import fm.bae.app.data.SyncLine
 import fm.bae.app.factSeparator
 import fm.bae.app.formatFileSize
 import fm.bae.app.requireDisplayableByteCount
@@ -48,89 +51,115 @@ data class SettingsSummaries(
 /**
  * Settings as rows on a card, in the order of the Mac's sidebar, each opening a
  * page: those of [SettingsPage] through [onOpen], Library, Transfers and Storage,
- * which are screens of their own, through [onPush].
+ * which are screens of their own, through [onPush]. Each row reads its own line of [summaries], so a line that
+ * changes runs its row and no other.
  */
 @Composable
 internal fun SettingsMenu(
-    summaries: SettingsSummaries,
+    summaries: State<SettingsSummaries>,
     onOpen: (SettingsPage) -> Unit,
     onPush: (LibraryDestination) -> Unit,
 ) {
     Column(modifier = Modifier.padding(ThemeSpace.edge).countsLayout("SettingsMenu")) {
         AndroidCard {
-            AndroidRow(
+            SummaryRow(
                 title = stringResource(R.string.appearance_title),
-                subtitle = summaries.appearance,
+                summaries = summaries,
+                line = SettingsSummaries::appearance,
                 onClick = { onOpen(SettingsPage.Appearance) },
             )
-            AndroidRow(
+            SummaryRow(
                 title = stringResource(R.string.settings_library),
-                subtitle = summaries.library,
+                summaries = summaries,
+                line = SettingsSummaries::library,
                 onClick = { onPush(LibraryDestination.Library) },
             )
-            AndroidRow(
+            SummaryRow(
                 title = stringResource(R.string.settings_playback),
-                subtitle = summaries.playback,
+                summaries = summaries,
+                line = SettingsSummaries::playback,
                 onClick = { onOpen(SettingsPage.Playback) },
             )
-            AndroidRow(
+            SummaryRow(
                 title = stringResource(R.string.settings_transfers),
-                subtitle = summaries.transfers,
+                summaries = summaries,
+                line = SettingsSummaries::transfers,
                 onClick = { onPush(LibraryDestination.Transfers) },
             )
-            AndroidRow(
+            SummaryRow(
                 title = stringResource(R.string.settings_storage),
-                subtitle = summaries.storage,
+                summaries = summaries,
+                line = SettingsSummaries::storage,
                 onClick = { onPush(LibraryDestination.Storage) },
             )
-            AndroidRow(
+            SummaryRow(
                 title = stringResource(R.string.settings_about),
-                subtitle = summaries.about,
+                summaries = summaries,
+                line = SettingsSummaries::about,
                 onClick = { onOpen(SettingsPage.About) },
             )
         }
     }
 }
 
+/** A Settings row under [title] whose line is [line] of [summaries]; it runs again only when that line changes. */
+@Composable
+private fun SummaryRow(
+    title: String,
+    summaries: State<SettingsSummaries>,
+    line: (SettingsSummaries) -> String?,
+    onClick: () -> Unit,
+) {
+    val subtitle by remember(summaries, line) { derivedStateOf { line(summaries.value) } }
+    AndroidRow(title = title, subtitle = subtitle, onClick = onClick, modifier = Modifier.countsLayout("SummaryRow"))
+}
+
 /**
- * The summaries of a Settings menu for [config], the library's [libraryName] and its [sync] row. The playback summary
- * reads this device's restore-on-launch choice as the menu comes up, which is each time a page closes.
+ * The summaries of a Settings menu, from what its reads show now: this device's [config], the library's name,
+ * the [line] of the sync status and what core measured of the phone's storage. The state reads them when a row asks
+ * for its line, so no composable that passes it on runs when one of them changes. The playback summary reads this
+ * device's restore-on-launch choice as the menu comes up, which is each time a page closes.
  */
 @Composable
 internal fun rememberSettingsSummaries(
-    config: BridgeConfig,
-    libraryName: String?,
-    sync: SyncRowSummary,
-    deviceStorage: LiveValue<BridgeDeviceStorage>?,
-): SettingsSummaries {
+    config: State<BridgeConfig>,
+    libraryName: SettingsRead<String>,
+    line: State<SyncLine>,
+    deviceStorage: DeviceStorageModel,
+): State<SettingsSummaries> {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val separator = context.factSeparator()
-    val appearance by LocalAppearanceStore.current.preferences.collectAsState()
+    val appearance = LocalAppearanceStore.current.preferences.collectAsState()
     val restoresOnLaunch = remember(context) { RestorePlaybackPref.load(context) }
-    val appearanceWords = listOf(appearance.mode.label, appearance.tone.label, appearance.accent.label)
-    val playbackWords =
-        listOfNotNull(
-            R.string.settings_summary_pauses_between_sides.takeIf { config.pauseBetweenSides },
-            R.string.settings_summary_restores_on_launch.takeIf { restoresOnLaunch },
-        )
-    val pins = config.maxConcurrentDownloads.toInt()
-    return SettingsSummaries(
-        appearance = appearanceWords.joinToString(separator) { resources.getString(it) },
-        library =
-            listOfNotNull(libraryName, sync.text)
-                .joinToString(separator)
-                .ifEmpty { null },
-        playback =
-            if (playbackWords.isEmpty()) {
-                resources.getString(R.string.settings_summary_off)
-            } else {
-                playbackWords.joinToString(separator) { resources.getString(it) }
-            },
-        transfers = resources.getQuantityString(R.plurals.transfers_pins_summary, pins, pins),
-        storage = storageSummary(deviceStorage, context),
-        about = resources.getString(R.string.settings_about_summary, installedVersion()),
-    )
+    val version = installedVersion()
+    return remember(context, resources, config, libraryName, line, deviceStorage, appearance, restoresOnLaunch, version) {
+        derivedStateOf {
+            val separator = context.factSeparator()
+            val appearanceWords = listOf(appearance.value.mode.label, appearance.value.tone.label, appearance.value.accent.label)
+            val playbackWords =
+                listOfNotNull(
+                    R.string.settings_summary_pauses_between_sides.takeIf { config.value.pauseBetweenSides },
+                    R.string.settings_summary_restores_on_launch.takeIf { restoresOnLaunch },
+                )
+            val pins = config.value.maxConcurrentDownloads.toInt()
+            SettingsSummaries(
+                appearance = appearanceWords.joinToString(separator) { resources.getString(it) },
+                library =
+                    listOfNotNull(libraryName.value, syncLineText(context, line.value))
+                        .joinToString(separator)
+                        .ifEmpty { null },
+                playback =
+                    if (playbackWords.isEmpty()) {
+                        resources.getString(R.string.settings_summary_off)
+                    } else {
+                        playbackWords.joinToString(separator) { resources.getString(it) }
+                    },
+                transfers = resources.getQuantityString(R.plurals.transfers_pins_summary, pins, pins),
+                storage = storageSummary(deviceStorage.read, context),
+                about = resources.getString(R.string.settings_about_summary, version),
+            )
+        }
+    }
 }
 
 /**

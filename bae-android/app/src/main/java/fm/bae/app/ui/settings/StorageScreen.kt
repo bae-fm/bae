@@ -3,11 +3,11 @@ package fm.bae.app.ui.settings
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -79,27 +79,37 @@ private fun LoadedStorage(
     onPush: (LibraryDestination) -> Unit,
 ) {
     val config by session.configStore.config.collectAsState()
-    var dialog by remember { mutableStateOf<StorageDialog?>(null) }
+    val dialog = remember { mutableStateOf<StorageDialog?>(null) }
     AndroidSettingsStorage(
         modifier = modifier.countsLayout("LoadedStorage"),
         storage = storage,
         asksBeforeUnpinning = config.askBeforeUnpinning,
         onBack = onBack,
         onClearCache = { session.messages.perform("clear cache") { session.appHandle.settingsArea.clearCache() } },
-        onKeepUpTo = { dialog = StorageDialog.KeepUpTo },
+        onKeepUpTo = { dialog.value = StorageDialog.KeepUpTo },
         onOpenReleases = { onPush(LibraryDestination.StorageReleases) },
         onAskBeforeUnpinning = { asks ->
             session.messages.perform("set ask before unpinning") {
                 session.appHandle.settingsArea.setAskBeforeUnpinning(asks)
             }
         },
-        onDeleteBeforeReset = { dialog = StorageDialog.DeleteBeforeReset },
+        onDeleteBeforeReset = { dialog.value = StorageDialog.DeleteBeforeReset },
     )
-    val dismiss = { dialog = null }
-    when (dialog) {
+    StorageDialogs(session, dialog, storage)
+}
+
+/** The dialog the Storage page has open over it, if any; the page itself does not run when one opens or closes. */
+@Composable
+private fun StorageDialogs(
+    session: OpenLibrary,
+    dialog: MutableState<StorageDialog?>,
+    storage: BridgeDeviceStorage,
+) {
+    val dismiss = { dialog.value = null }
+    when (dialog.value) {
         StorageDialog.KeepUpTo -> {
             val choose: (BridgeCacheLimitChoice) -> Unit = { choice ->
-                dialog = null
+                dialog.value = null
                 session.messages.perform("set cache limit") { session.appHandle.settingsArea.setCacheLimit(choice) }
             }
             AndroidDialog(
@@ -112,7 +122,7 @@ private fun LoadedStorage(
             // The data is gone once it is deleted, and the question with it.
             storage.beforeReset?.let { bytes ->
                 val confirm = {
-                    dialog = null
+                    dialog.value = null
                     session.messages.perform("delete data from before the reset") {
                         session.appHandle.settingsArea.deleteDataFromBeforeReset()
                     }

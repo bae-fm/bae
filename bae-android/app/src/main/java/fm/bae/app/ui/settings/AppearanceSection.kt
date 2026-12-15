@@ -39,11 +39,8 @@ import fm.bae.app.ui.appearance.SurfaceTone
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.colors
 import fm.bae.app.ui.components.AndroidCard
-import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidNotice
-import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidRow
-import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
@@ -166,31 +163,21 @@ private fun <T> AppearancePicker(
     label: (T) -> Int,
     onSelect: (T) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    AndroidRow(title = title, subtitle = stringResource(label(selected)), onClick = {
-        open = true
-    }, modifier = Modifier.countsLayout("AppearancePicker"))
-    if (open) {
-        AndroidDialog(
-            onDismissRequest = { open = false },
-            title = title,
-            content = {
-                Column(modifier = Modifier.selectableGroup()) {
-                    choices.forEach { choice ->
-                        AndroidRadio(
-                            label = stringResource(label(choice)),
-                            checked = choice == selected,
-                            onClick = {
-                                open = false
-                                onSelect(choice)
-                            },
-                        )
-                    }
-                }
-            },
-            dismiss = DialogAction(stringResource(R.string.cancel), { open = false }),
-        )
-    }
+    val open = remember { mutableStateOf(false) }
+    AndroidRow(
+        title = title,
+        subtitle = stringResource(label(selected)),
+        onClick = { open.value = true },
+        modifier = Modifier.countsLayout("AppearancePicker"),
+    )
+    ChoicesDialog(
+        open = open,
+        title = title,
+        choices = choices,
+        selected = selected,
+        label = { stringResource(label(it)) },
+        onSelect = onSelect,
+    )
 }
 
 val AppearanceMode.label: Int

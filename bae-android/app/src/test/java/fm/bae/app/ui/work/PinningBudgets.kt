@@ -9,15 +9,8 @@ private const val PIN_STATES =
  */
 internal val pinningExceptions: List<WorkBudgets.Exception> =
     listOf(
-        WorkBudgets.Exception("DownloadsBody", Interaction.CANCEL_PIN, Work.COMPOSITIONS, 2, MEASURED),
-        WorkBudgets.Exception("DownloadsBody", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 4, MEASURED),
-        WorkBudgets.Exception("AndroidButton", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, PINNING_BAR_NEW_ACTION),
-        WorkBudgets.Exception("AndroidPinningRow", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 4, PIN_STATES),
-        WorkBudgets.Exception("DownloadProgress", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 2, PIN_STATES),
-        WorkBudgets.Exception("DownloadRowState", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 4, PIN_STATES),
-        WorkBudgets.Exception("DownloadsBody", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 6, PIN_STATES),
-        WorkBudgets.Exception("DownloadsList", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, PIN_STATES),
-        WorkBudgets.Exception("DownloadsScreen", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, MEASURED),
+        WorkBudgets.Exception("DownloadsBody", Interaction.OPEN_PINNING, Work.COMPOSITIONS, 2, BODY_WAITS_FOR_COUNT),
+        WorkBudgets.Exception("QueueSummary", Interaction.RESUME_PINNING, Work.COMPOSITIONS, 3, PIN_SUMMARY_CHANGES),
     )
 
 internal val pinningFrameExceptions: List<WorkBudgets.FrameException> =

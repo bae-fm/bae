@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import uniffi.bae_bridge.BridgeScreen
 import uniffi.bae_bridge.BridgeTelemetryEvent
+import uniffi.bae_bridge_settings.BridgeConfig
 
 /** Per-device settings, reached from the gear in the library top bar. */
 @Composable
@@ -42,7 +44,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    val config by session.configStore.config.collectAsState()
+    val config = session.configStore.config.collectAsState()
 
     LaunchedEffect(session) {
         session.diagnostics.event(BridgeTelemetryEvent.ScreenOpened(BridgeScreen.SETTINGS))
@@ -53,12 +55,9 @@ fun SettingsScreen(
 
     when (page) {
         null -> {
-            val libraryName = rememberLibraryNameRead(session)
-            val line by session.syncStatusStore.line.collectAsState()
-            val sync = syncRowSummary(line)
-            val deviceStorage = rememberDeviceStorageModel(session)
-            AndroidSettingsList(
-                summaries = rememberSettingsSummaries(config, libraryName.value, sync, deviceStorage.read),
+            SettingsListPage(
+                session = session,
+                config = config,
                 onBack = onBack,
                 onOpen = { page = it },
                 onPush = onPush,
@@ -73,7 +72,7 @@ fun SettingsScreen(
         SettingsPage.Playback -> {
             SettingsPlaybackSection(
                 session = session,
-                config = config,
+                config = config.value,
                 ioDispatcher = ioDispatcher,
                 onBack = { page = null },
                 modifier = modifier.countsLayout("SettingsScreen"),
@@ -90,10 +89,38 @@ fun SettingsScreen(
     }
 }
 
-/** The Settings list: a row for each page. */
+/**
+ * The Settings list over what core says of the library and this device. It reads none of it itself: each row reads
+ * its own line, so an answer that arrives after the list shows runs that row only.
+ */
+@Composable
+private fun SettingsListPage(
+    session: OpenLibrary,
+    config: State<BridgeConfig>,
+    onBack: () -> Unit,
+    onOpen: (SettingsPage) -> Unit,
+    onPush: (LibraryDestination) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AndroidSettingsList(
+        summaries =
+            rememberSettingsSummaries(
+                config = config,
+                libraryName = rememberLibraryNameRead(session),
+                line = session.syncStatusStore.line.collectAsState(),
+                deviceStorage = rememberDeviceStorageModel(session),
+            ),
+        onBack = onBack,
+        onOpen = onOpen,
+        onPush = onPush,
+        modifier = modifier,
+    )
+}
+
+/** The Settings list: a row for each page, each reading its line of [summaries]. */
 @Composable
 fun AndroidSettingsList(
-    summaries: SettingsSummaries,
+    summaries: State<SettingsSummaries>,
     onBack: () -> Unit,
     onOpen: (SettingsPage) -> Unit,
     modifier: Modifier = Modifier,

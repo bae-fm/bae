@@ -2,9 +2,11 @@ package fm.bae.app.data
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import fm.bae.app.BaeLogger
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
@@ -51,16 +53,21 @@ abstract class ListBrowserPageStore<Parameter, Row>(
                 ?.rows
                 ?.toInt() ?: 0
 
-    /** A failed read, else the list's count once it answers, else waiting for it. */
-    override val state: ListPageState
-        get() {
-            val reads = shown ?: return ListPageState.Waiting
-            reads.failure?.let { failure ->
-                return ListPageState.Failed(PageError(appContext.getString(loadFailed), failure, errors, ::retry))
-            }
-            val count = reads.list.count.answer ?: return ListPageState.Waiting
-            return ListPageState.Counted(count.rows.toInt())
+    /**
+     * A failed read, else the list's count once it answers, else waiting for it. It changes only when what it says
+     * changes, so a view's answer, which it reads for failures, runs no composable that reads it.
+     */
+    override val state: ListPageState by derivedStateOf(structuralEqualityPolicy()) {
+        val reads = shown
+        val failure = reads?.failure
+        val count = reads?.list?.count?.answer
+        when {
+            reads == null -> ListPageState.Waiting
+            failure != null -> ListPageState.Failed(PageError(appContext.getString(loadFailed), failure, errors, ::retry))
+            count == null -> ListPageState.Waiting
+            else -> ListPageState.Counted(count.rows.toInt())
         }
+    }
 
     /** What the list's count carries besides the number of rows, such as History's choice of whose plays. */
     val countExtra: BridgeListCountExtra?

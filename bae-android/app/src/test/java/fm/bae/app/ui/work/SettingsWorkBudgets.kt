@@ -7,24 +7,20 @@ package fm.bae.app.ui.work
 
 internal val settingsExceptions: List<WorkBudgets.Exception> =
     listOf(
+        WorkBudgets.Exception("ReleasesBody", Interaction.OPEN_RELEASES, Work.COMPOSITIONS, 2, BODY_WAITS_FOR_COUNT),
+        WorkBudgets.Exception("SummaryRow", Interaction.BACK_FROM_SETTINGS_PAGE, Work.COMPOSITIONS, 8, SETTINGS_ROWS_ANSWER),
+        WorkBudgets.Exception("SummaryRow", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 8, SETTINGS_ROWS_ANSWER),
+        WorkBudgets.Exception("ChoicesDialog", Interaction.SET_PINS_AT_ONCE, Work.COMPOSITIONS, 2, DIALOG_OPENS_AND_CLOSES),
+        WorkBudgets.Exception("ChoicesDialog", Interaction.SET_THEME, Work.COMPOSITIONS, 2, DIALOG_OPENS_AND_CLOSES),
+        WorkBudgets.Exception("ChoicesDialog", Interaction.SET_TONE, Work.COMPOSITIONS, 2, DIALOG_OPENS_AND_CLOSES),
+        WorkBudgets.Exception("StorageDialogs", Interaction.SET_CACHE_LIMIT, Work.COMPOSITIONS, 2, DIALOG_OPENS_AND_CLOSES),
         WorkBudgets.Exception("AndroidRow", Interaction.BACK_FROM_SETTINGS_PAGE, Work.COMPOSITIONS, 8, SETTINGS_ROWS_ANSWER),
-        WorkBudgets.Exception("AndroidSettingsList", Interaction.BACK_FROM_SETTINGS_PAGE, Work.COMPOSITIONS, 3, MEASURED),
-        WorkBudgets.Exception("SettingsMenu", Interaction.BACK_FROM_SETTINGS_PAGE, Work.COMPOSITIONS, 3, MEASURED),
-        WorkBudgets.Exception("SettingsScreen", Interaction.BACK_FROM_SETTINGS_PAGE, Work.COMPOSITIONS, 3, MEASURED),
         WorkBudgets.Exception("Subtitle", Interaction.BACK_FROM_SETTINGS_PAGE, Work.COMPOSITIONS, 7, SETTINGS_ROWS_ANSWER),
-        WorkBudgets.Exception("ReleasesBody", Interaction.OPEN_RELEASES, Work.COMPOSITIONS, 4, MEASURED),
         WorkBudgets.Exception("AndroidRow", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 8, SETTINGS_ROWS_ANSWER),
-        WorkBudgets.Exception("AndroidSettingsList", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 3, MEASURED),
-        WorkBudgets.Exception("SettingsMenu", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 3, MEASURED),
-        WorkBudgets.Exception("SettingsScreen", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 3, MEASURED),
         WorkBudgets.Exception("Subtitle", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 7, SETTINGS_ROWS_ANSWER),
         WorkBudgets.Exception("SyncDialogs", Interaction.SAVE_S3_KEY, Work.COMPOSITIONS, 2, MEASURED),
-        WorkBudgets.Exception("LoadedStorage", Interaction.SET_CACHE_LIMIT, Work.COMPOSITIONS, 2, MEASURED),
         WorkBudgets.Exception("AndroidMenu", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-        WorkBudgets.Exception("ConcurrencyRow", Interaction.SET_PINS_AT_ONCE, Work.COMPOSITIONS, 3, MEASURED),
         WorkBudgets.Exception("AndroidMenu", Interaction.SET_RESUME_COUNTDOWN, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-        WorkBudgets.Exception("AppearancePicker", Interaction.SET_THEME, Work.COMPOSITIONS, 4, MEASURED),
-        WorkBudgets.Exception("AppearancePicker", Interaction.SET_TONE, Work.COMPOSITIONS, 4, MEASURED),
     )
 
 internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =

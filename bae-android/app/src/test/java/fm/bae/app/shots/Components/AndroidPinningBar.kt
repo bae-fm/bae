@@ -1,6 +1,7 @@
 package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import fm.bae.app.ui.downloads.AndroidPinningBar
 import org.junit.Test
 
@@ -37,9 +38,9 @@ private fun PinningBar(
     hasDownloads: Boolean,
     hasFailures: Boolean,
 ) = AndroidPinningBar(
-    paused = paused,
-    hasDownloads = hasDownloads,
-    hasFailures = hasFailures,
+    paused = mutableStateOf(paused),
+    hasDownloads = mutableStateOf(hasDownloads),
+    hasFailures = mutableStateOf(hasFailures),
     onBack = {},
     onPauseToggle = {},
     onRetry = {},

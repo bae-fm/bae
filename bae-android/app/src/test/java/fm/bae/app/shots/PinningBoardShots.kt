@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.PreviewData
@@ -75,11 +76,11 @@ private fun Pinning(
             transfer = PreviewData.downloadTransferProgress(bytesDone = 120_000_000UL, bytesTotal = 344_000_000UL, fraction = 0.35),
         )
     AndroidStoragePinning(
-        paused = false,
-        hasDownloads = ops.isNotEmpty(),
-        hasFailures = failed,
-        concurrency = 3u,
-        concurrencyLimit = 6u,
+        paused = mutableStateOf(false),
+        hasDownloads = mutableStateOf(ops.isNotEmpty()),
+        hasFailures = mutableStateOf(failed),
+        concurrency = mutableStateOf(3u),
+        concurrencyLimit = mutableStateOf(6u),
         onBack = {},
         onPauseToggle = {},
         onRetry = {},
@@ -89,7 +90,7 @@ private fun Pinning(
             DownloadsEmpty(modifier = Modifier.align(Alignment.Center))
         } else {
             DownloadsList(
-                summary = summary,
+                summary = mutableStateOf(summary),
                 count = ops.size,
                 row = { ops[it] },
                 downloads = downloads,

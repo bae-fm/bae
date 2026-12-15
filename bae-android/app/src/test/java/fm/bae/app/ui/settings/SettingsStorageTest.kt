@@ -85,7 +85,7 @@ class SettingsStorageTest {
         compose.setContent {
             TestTheme {
                 AndroidSettingsList(
-                    summaries = summaries(storage = "3.9 GB on this phone"),
+                    summaries = mutableStateOf(summaries(storage = "3.9 GB on this phone")),
                     onBack = {},
                     onOpen = {},
                     onPush = pushed::add,
@@ -102,7 +102,7 @@ class SettingsStorageTest {
     @Test
     fun theStorageRowHasNoSecondLineBeforeTheFirstMeasurement() {
         compose.setContent {
-            TestTheme { AndroidSettingsList(summaries = summaries(storage = null), onBack = {}, onOpen = {}, onPush = {}) }
+            TestTheme { AndroidSettingsList(summaries = mutableStateOf(summaries(storage = null)), onBack = {}, onOpen = {}, onPush = {}) }
         }
 
         compose.onNodeWithText("Storage").assertExists()

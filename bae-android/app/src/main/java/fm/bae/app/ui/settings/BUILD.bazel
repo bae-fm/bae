@@ -7,6 +7,7 @@ kt_jvm_library(
         "AdminChanges.kt",
         "AndroidRestoreCode.kt",
         "AppearanceSection.kt",
+        "ChoicesDialog.kt",
         "CloudProviderLabel.kt",
         "CutOffRetryDialog.kt",
         "DeviceResetDialog.kt",

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
@@ -29,21 +30,21 @@ class SettingsPageShots : BaeBoardShot() {
     @Test
     fun androidSettingsList() =
         shot("android.settings.list") {
-            ScreenScene { AndroidSettingsList(summaries("Home music · Synced"), {}, {}, onPush = {}) }
+            ScreenScene { AndroidSettingsList(mutableStateOf(summaries("Home music · Synced")), {}, {}, onPush = {}) }
         }
 
     /** The Settings list over a library whose phone is offline. */
     @Test
     fun androidSettingsListLibraryOffline() =
         shot("android.settings.list.library-offline") {
-            ScreenScene { AndroidSettingsList(summaries("Home music · Offline"), {}, {}, onPush = {}) }
+            ScreenScene { AndroidSettingsList(mutableStateOf(summaries("Home music · Offline")), {}, {}, onPush = {}) }
         }
 
     /** The Settings list over a library whose cloud is full. */
     @Test
     fun androidSettingsListSyncProblem() =
         shot("android.settings.list.sync-problem") {
-            ScreenScene { AndroidSettingsList(summaries("Home music · Cloud full"), {}, {}, onPush = {}) }
+            ScreenScene { AndroidSettingsList(mutableStateOf(summaries("Home music · Cloud full")), {}, {}, onPush = {}) }
         }
 
     /** The About page: the sheep over the version. */

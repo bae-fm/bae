@@ -256,3 +256,14 @@ internal const val DRAWS_AFTER_ADMIN_READ =
 internal const val LIST_RETURNS_WITH_CAN_CREATE_READ =
     "the list opens again on return and passes LibraryPageContent a new message, action and rows when its read of " +
         "whether the person can make a playlist answers; the cause of a third run is not found"
+
+/** Why a dialog's composable may run twice in one interaction. */
+internal const val DIALOG_OPENS_AND_CLOSES = "the dialog composes when its row opens it and again when a choice closes it"
+
+/** Why the Pinning screen's summary line may run again. */
+internal const val PIN_SUMMARY_CHANGES =
+    "the line changes as the queue goes from paused to queued to pinning, and is gone once nothing is queued"
+
+/** Why a list's body may run twice as its page opens. */
+internal const val BODY_WAITS_FOR_COUNT =
+    "the body draws nothing until the list's count answers, and runs again to draw the list"

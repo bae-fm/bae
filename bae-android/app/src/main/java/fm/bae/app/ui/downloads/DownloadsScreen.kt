@@ -14,8 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,19 +47,28 @@ import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.bridgePinSummaryParts
 
-/** The Pinning screen: each pin's progress, pause and retry for the queue, and cancel per item. */
+/**
+ * The Pinning screen: each pin's progress, pause and retry for the queue, and cancel per item. It reads none of
+ * core's answers itself: the bar, the pins-at-once picker, the body and the summary line each read what they show.
+ */
 @Composable
 fun DownloadsScreen(
     session: OpenLibrary,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    val state by session.downloadStore.state.collectAsState()
-    val config by session.configStore.config.collectAsState()
-    // A failed read leaves no queue known to be current, so nothing acts on one.
-    val counts = (state as? LiveValue.Current)?.value
+    val counts = session.downloadStore.state.collectAsState()
+    val config = session.configStore.config.collectAsState()
     val context = LocalContext.current
-    val paused = counts?.wait == BridgeQueueWait.PAUSED
+    // A failed read leaves no queue known to be current, so nothing acts on one.
+    val queue = remember(counts) { derivedStateOf { (counts.value as? LiveValue.Current)?.value } }
+    val paused = remember(queue) { derivedStateOf { queue.value?.wait == BridgeQueueWait.PAUSED } }
+    val hasDownloads = remember(queue) { derivedStateOf { queue.value?.hasEntries == true } }
+    val hasFailures = remember(queue) { derivedStateOf { queue.value?.hasFailures == true } }
+    val concurrency = remember(config) { derivedStateOf { config.value.maxConcurrentDownloads } }
+    val concurrencyLimit = remember(config) { derivedStateOf { config.value.maxConcurrentTransfers } }
+    val summary =
+        remember(queue, context) { derivedStateOf { queue.value?.let { queueSummaryText(context, it) }.orEmpty() } }
     val page = session.browserPages.downloads
     val screenRows = rememberScreenRows()
     DisposableEffect(page) {
@@ -66,15 +78,15 @@ fun DownloadsScreen(
     }
     AndroidStoragePinning(
         paused = paused,
-        hasDownloads = counts?.hasEntries == true,
-        hasFailures = counts?.hasFailures == true,
-        concurrency = config.maxConcurrentDownloads,
-        concurrencyLimit = config.maxConcurrentTransfers,
+        hasDownloads = hasDownloads,
+        hasFailures = hasFailures,
+        concurrency = concurrency,
+        concurrencyLimit = concurrencyLimit,
         onBack = onBack,
         onPauseToggle = {
-            if (counts != null) {
+            if (queue.value != null) {
                 session.messages.perform("pause or resume downloads") {
-                    session.appHandle.transfersArea.setDownloadsPaused(!paused)
+                    session.appHandle.transfersArea.setDownloadsPaused(!paused.value)
                 }
             }
         },
@@ -84,8 +96,8 @@ fun DownloadsScreen(
     ) {
         DownloadsBody(
             session = session,
-            state = state,
-            summary = counts?.let { queueSummaryText(context, it) }.orEmpty(),
+            counts = counts,
+            summary = summary,
             page = page,
         )
     }
@@ -93,15 +105,15 @@ fun DownloadsScreen(
 
 /**
  * The Pinning screen's layout: its bar with Retry and Pause or Resume, how many pins fetch at once, then the
- * [body] under a divider, which fills the rest of the screen.
+ * [body] under a divider, which fills the rest of the screen. Each state is read where it shows.
  */
 @Composable
 fun AndroidStoragePinning(
-    paused: Boolean,
-    hasDownloads: Boolean,
-    hasFailures: Boolean,
-    concurrency: UInt,
-    concurrencyLimit: UInt,
+    paused: State<Boolean>,
+    hasDownloads: State<Boolean>,
+    hasFailures: State<Boolean>,
+    concurrency: State<UInt>,
+    concurrencyLimit: State<UInt>,
     onBack: () -> Unit,
     onPauseToggle: () -> Unit,
     onRetry: () -> Unit,
@@ -118,7 +130,7 @@ fun AndroidStoragePinning(
             onPauseToggle = onPauseToggle,
             onRetry = onRetry,
         )
-        AndroidPinsAtOnce(value = concurrency, limit = concurrencyLimit, onSelect = onSelectConcurrency)
+        AndroidPinsAtOnce(value = concurrency.value, limit = concurrencyLimit.value, onSelect = onSelectConcurrency)
         AndroidDivider()
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), content = body)
     }
@@ -126,20 +138,22 @@ fun AndroidStoragePinning(
 
 /**
  * The queue's rows, or why there are none: the counts failing, a read of
- * the rows failing, an empty queue; nothing until the rows' count returns.
+ * the rows failing, an empty queue; nothing until the rows' count returns. It runs again only when one of those
+ * changes, not for each change of the counts.
  */
 @Composable
 private fun BoxScope.DownloadsBody(
     session: OpenLibrary,
-    state: LiveValue<BridgeDownloadCounts>,
-    summary: String,
+    counts: State<LiveValue<BridgeDownloadCounts>>,
+    summary: State<String>,
     page: DownloadPageStore,
 ) {
+    val countsFailed by remember(counts) { derivedStateOf { counts.value is LiveValue.Failed } }
     val shown = page.state
     when {
-        state is LiveValue.Failed -> {
-            AndroidNotice(
-                error = state.error,
+        countsFailed -> {
+            CountsFailure(
+                counts = counts,
                 modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page).countsLayout("DownloadsBody"),
             )
         }
@@ -185,6 +199,16 @@ private fun BoxScope.DownloadsBody(
     }
 }
 
+/** Why the queue's counts failed, while they have. */
+@Composable
+private fun CountsFailure(
+    counts: State<LiveValue<BridgeDownloadCounts>>,
+    modifier: Modifier,
+) {
+    val failed = counts.value as? LiveValue.Failed ?: return
+    AndroidNotice(error = failed.error, modifier = modifier)
+}
+
 /** What the Pinning screen says when nothing is queued. */
 @Composable
 fun DownloadsEmpty(modifier: Modifier = Modifier) {
@@ -204,10 +228,23 @@ private fun queueSummaryText(
         counts.wait?.let(context::queueWaitText),
     ).joinToString(context.factSeparator())
 
+/** The queue's summary line, which changes as its pins do; none while the queue has nothing to say. */
+@Composable
+private fun QueueSummary(summary: State<String>) {
+    val text = summary.value
+    if (text.isEmpty()) return
+    Text(
+        text = text,
+        style = ThemeText.detail.style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related).countsLayout("QueueSummary"),
+    )
+}
+
 /** The queue's summary, then its [count] entries in the order queued, each drawn once [row] has read it. */
 @Composable
 fun DownloadsList(
-    summary: String,
+    summary: State<String>,
     count: Int,
     row: (Int) -> BridgeDownloadOp?,
     downloads: DownloadStore,
@@ -217,16 +254,7 @@ fun DownloadsList(
     onRetry: (String) -> Unit,
 ) {
     LazyColumn(state = listState, modifier = modifier.fillMaxSize().countsLayout("DownloadsList")) {
-        item(key = "summary") {
-            if (summary.isNotEmpty()) {
-                Text(
-                    text = summary,
-                    style = ThemeText.detail.style,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
-                )
-            }
-        }
+        item(key = "summary") { QueueSummary(summary) }
         // Keyed by place in the queue, which is what the windows read by.
         items(count, key = { index -> index }) { index ->
             val op = row(index) ?: return@items
