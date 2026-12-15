@@ -1,13 +1,12 @@
 """The tests and programs that only a Mac runs, such as a check whose tool is a Mac binary.
 
 A test build may name Linux as its target platform and put it first among the
-execution platforms (.bazelrc, `box`). `mac_sh_test` builds its test as a build
-without that config does, for the Mac with the Mac's crates
-(`//bazel/config:bridge`), and constrains its test step to macOS, so that the
-test runs there with the Mac's tools. The box's platform stays first among the
-execution platforms, so the tools under the test compile in the configuration
-that every other build uses, and share its cache. A script in another language
-runs through it, since no transition reaches all of a `py_test`.
+execution platforms (.bazelrc, `box`). `mac_sh_test` targets the Mac and runs its
+test step on a Mac. It keeps the command's bridge setting so the app checks
+reuse the Swift modules that the Mac app and test bundles compile. The command's
+execution platform order still applies to the test's build tools. A script in
+another language runs through it, since no transition reaches all of a
+`py_test`.
 """
 
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
@@ -17,7 +16,7 @@ load("@with_cfg.bzl", "with_cfg")
 _mac_sh_test, _mac_sh_test_internal = with_cfg(sh_test).set(
     "platforms",
     [Label("@bazel_tools//tools:host_platform")],
-).set(Label("//bazel/config:bridge"), "dev").build()
+).build()
 
 # The test step alone: a constraint on the whole target would also choose where
 # its other steps run.

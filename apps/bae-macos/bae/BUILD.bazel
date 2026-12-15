@@ -612,7 +612,7 @@ mac_sh_test(
         "//:screen-fields.toml",
         "//bazel/bridge:screen_fields",
     ],
-    tags = ["check"],
+    tags = ["check", "compiles"],
 )
 
 py_binary(
@@ -644,7 +644,7 @@ mac_sh_test(
         ":localized_strings",
         ":localizable_strings_tool",
     ],
-    tags = ["check"],
+    tags = ["check", "compiles"],
 )
 
 py_binary(
@@ -671,7 +671,7 @@ mac_sh_test(
         ":bae",
         ":bundled_libraries_checker",
     ],
-    tags = ["check"],
+    tags = ["check", "compiles"],
 )
 
 # The tests that count as readers of the app's code, as the Xcode scheme `bae`
@@ -717,7 +717,7 @@ py_binary(
             ":test_index_stores",
             "@periphery//:periphery",
         ] + sources,
-        tags = ["check"],
+        tags = ["check", "compiles"],
     )
     for name, config, targets, sources in [
         (
@@ -766,7 +766,7 @@ mac_sh_test(
         "//scripts:run-environment-audit.sh",
         "@swiftui_environment_audit//:swiftui-environment-audit",
     ],
-    tags = ["check"],
+    tags = ["check", "compiles"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
