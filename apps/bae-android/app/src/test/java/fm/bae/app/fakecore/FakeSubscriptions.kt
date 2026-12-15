@@ -1,7 +1,6 @@
 package fm.bae.app.fakecore
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
@@ -100,6 +99,8 @@ internal class FakeCastPickerListsNothingSubscription(
 ) : CastPickerListsNothingSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<Boolean>(line)
 
+    fun deliver(value: Boolean) = pulls.deliver(value)
+
     override suspend fun next(): Boolean = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
@@ -107,19 +108,19 @@ internal class FakeCastPickerListsNothingSubscription(
     override fun close() = pulls.cancel()
 }
 
-/** A cast receiver list nothing delivers: each pull waits until cancelled. */
-internal class FakeCastReceiversSubscription : CastReceiversSubscription(PlaybackNoHandle) {
-    private val receivers = Channel<List<BridgeListedCastReceiver>>(Channel.UNLIMITED)
+/** The receivers the test supplies when discovery starts. */
+internal class FakeCastReceiversSubscription(
+    line: AnswerLine? = null,
+) : CastReceiversSubscription(PlaybackNoHandle) {
+    private val receivers = PullChannel<List<BridgeListedCastReceiver>>(line)
 
-    override suspend fun next(): List<BridgeListedCastReceiver> = receivers.receive()
+    fun deliver(list: List<BridgeListedCastReceiver>) = receivers.deliver(list)
 
-    override suspend fun cancel() {
-        receivers.close(BridgeException.Cancelled())
-    }
+    override suspend fun next() = receivers.next()
 
-    override fun close() {
-        receivers.close(BridgeException.Cancelled())
-    }
+    override suspend fun cancel() = receivers.cancel()
+
+    override fun close() = receivers.cancel()
 }
 
 /** A sync status a test hands the app a value at a time: each pull waits for the next. */
@@ -306,7 +307,15 @@ internal class FakeRecordedStorageSubscription(
 ) : RecordedStorageSubscription(SettingsNoHandle) {
     private val pulls = PullChannel<BridgeRecordedStorage>(line)
 
-    fun deliver(recordedStorage: BridgeRecordedStorage) = pulls.deliver(recordedStorage)
+    private var latest: BridgeRecordedStorage? = null
+
+    fun deliver(recordedStorage: BridgeRecordedStorage) {
+        latest = recordedStorage
+        pulls.deliver(recordedStorage)
+    }
+
+    fun change(write: (BridgeRecordedStorage) -> BridgeRecordedStorage) =
+        deliver(write(checkNotNull(latest) { "the fake has no recorded storage" }))
 
     override suspend fun next(): BridgeRecordedStorage = pulls.next()
 

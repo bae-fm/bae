@@ -21,6 +21,7 @@ import fm.bae.app.NoErrorDisplays
 import fm.bae.app.data.SyncLine
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.fakecore.FakeSettings
 import fm.bae.app.openTestLibrary
 import fm.bae.app.session.OpenLibrary
@@ -59,7 +60,7 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(), onBack = {})
+                    SyncScreen(session = session, actions = actions(), newCancellation = ::FakeBridgeCancellation, onBack = {})
                 }
             }
         }
@@ -149,7 +150,7 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(), onBack = {})
+                    SyncScreen(session = session, actions = actions(), newCancellation = ::FakeBridgeCancellation, onBack = {})
                 }
             }
         }
@@ -244,7 +245,15 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(onRestoreFromCode = { restores += 1 }), onBack = {})
+                    SyncScreen(
+                        session = session,
+                        actions =
+                            actions(onRestoreFromCode = {
+                                restores += 1
+                            }),
+                        newCancellation = ::FakeBridgeCancellation,
+                        onBack = {},
+                    )
                 }
             }
         }
@@ -286,7 +295,7 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(), onBack = {})
+                    SyncScreen(session = session, actions = actions(), newCancellation = ::FakeBridgeCancellation, onBack = {})
                 }
             }
         }

@@ -5,26 +5,25 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.SettingsFakeApp
+import fm.bae.app.fakecore.SettingsCall
+import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.ui.work.Interaction
-import org.junit.Rule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_settings.BridgeHistorySharing
 import java.io.File
 
-/** Each interaction with People and devices and its dialogs, in the app's own activity on the real core. */
+/** Each interaction with People and devices and its dialogs, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class MembersInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
+class MembersInteractionTest : SettingsInteraction() {
     @Test
     fun theNameRowRenamesThePerson() {
         compose.openPeople()
@@ -35,11 +34,10 @@ class MembersInteractionTest {
                 compose.replaceFieldText("Renamed Person")
                 compose.clickText("Save")
                 compose.waitUntilShows(hasText("Renamed Person"))
-                // The new name's sync pass ends inside what is counted.
-                compose.awaitSync()
             }
 
         compose.onNodeWithText("Renamed Person").assertIsDisplayed()
+        assertEquals(listOf(SettingsCall.ProfileName("Renamed Person")), settings.calls)
         assertWithinBudget(Interaction.RENAME_PERSON, counter)
     }
 
@@ -50,6 +48,7 @@ class MembersInteractionTest {
         val counter = compose.counting { pickPicture() }
 
         compose.onNodeWithText("Remove picture").assertIsDisplayed()
+        assertTrue((settings.calls.single() as SettingsCall.Avatar).bytes.orEmpty().isNotEmpty())
         assertWithinBudget(Interaction.SET_PICTURE, counter)
     }
 
@@ -62,10 +61,10 @@ class MembersInteractionTest {
             compose.counting {
                 compose.clickText("Remove picture")
                 compose.waitUntilGone(hasText("Remove picture"))
-                compose.awaitSync()
             }
 
         compose.onNodeWithText("Remove picture").assertDoesNotExist()
+        assertEquals(SettingsCall.Avatar(null), settings.calls.last())
         assertWithinBudget(Interaction.REMOVE_PICTURE, counter)
     }
 
@@ -84,7 +83,6 @@ class MembersInteractionTest {
             )
         }
         compose.waitUntilShows(hasText("Remove picture"))
-        compose.awaitSync()
     }
 
     @Test
@@ -99,6 +97,7 @@ class MembersInteractionTest {
             }
 
         compose.onNodeWithText("Everyone").assertIsDisplayed()
+        assertEquals(listOf(SettingsCall.HistorySharing(BridgeHistorySharing.HOUSEHOLD)), settings.calls)
         assertWithinBudget(Interaction.SET_LISTENING_HISTORY, counter)
     }
 
@@ -125,6 +124,7 @@ class MembersInteractionTest {
             }
 
         compose.onNodeWithText("Add a device").assertIsDisplayed()
+        assertEquals(listOf(SettingsCall.AddDevice), settings.calls)
         assertWithinBudget(Interaction.ADD_DEVICE, counter)
     }
 
@@ -138,6 +138,7 @@ class MembersInteractionTest {
         val counter = compose.counting { compose.clickText("Done") }
 
         compose.onNodeWithText("Add a device").assertDoesNotExist()
+        assertEquals(listOf(SettingsCall.AddDevice, SettingsCall.EndPairing(SettingsLibrary.PAIRING_ID)), settings.calls)
         assertWithinBudget(Interaction.CLOSE_ADD_DEVICE, counter)
     }
 

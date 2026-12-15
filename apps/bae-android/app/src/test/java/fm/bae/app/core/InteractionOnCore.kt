@@ -3,6 +3,7 @@ package fm.bae.app.core
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import fm.bae.app.BaeTestApp
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
@@ -17,7 +18,9 @@ abstract class InteractionOnCore {
     val compose = createAndroidComposeRule<MainActivity>()
 
     /** Waits until the app has opened its library and shows the run fixture's album. */
-    protected fun openLibrary() = compose.startOnTheLibrary()
+    protected fun openLibrary() {
+        compose.launched(compose.activity.application as BaeTestApp)
+    }
 
     /** From the library, opens the person's menu and chooses [item], and waits until the app has settled. */
     protected fun chooseFromPersonMenu(item: String) {

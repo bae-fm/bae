@@ -8,29 +8,26 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
 import fm.bae.app.HANG_GUARD_MS
+import fm.bae.app.SettingsFakeApp
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.ui.work.Interaction
-import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_settings.BridgeCacheLimitChoice
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
 
-/** Each interaction with the Storage screen and the releases it lists, in the app's own activity on the real core. */
+/** Each interaction with the Storage screen and the releases it lists, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class StorageInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
+class StorageInteractionTest : SettingsInteraction() {
     private fun openStorage() {
-        compose.startOnTheLibrary()
         compose.openSettings()
         compose.clickText("Storage")
         compose.waitForText("Keep up to")
@@ -38,7 +35,6 @@ class StorageInteractionTest {
 
     @Test
     fun theStorageRowShowsWhatThePhoneKeeps() {
-        compose.startOnTheLibrary()
         compose.openSettings()
 
         val counter =
@@ -68,10 +64,9 @@ class StorageInteractionTest {
                 choice.performClick()
                 compose.waitUntilDoesNotExist(isSelectable(), HANG_GUARD_MS)
                 compose.waitUntilShows(hasText(label))
-                // The pick is a write, whose sync pass changes the sizes the screen shows.
-                compose.awaitSync()
             }
 
+        assertEquals(listOf(SettingsCall.CacheLimit(BridgeCacheLimitChoice.GB1)), settings.calls)
         assertWithinBudget(Interaction.SET_CACHE_LIMIT, counter)
     }
 
@@ -81,6 +76,7 @@ class StorageInteractionTest {
 
         val counter = compose.counting { compose.toggle("Ask before unpinning") }
 
+        assertEquals(listOf(false), settings.askBeforeUnpinningCalls)
         assertWithinBudget(Interaction.TOGGLE_ASK_BEFORE_UNPINNING, counter)
     }
 
@@ -95,6 +91,7 @@ class StorageInteractionTest {
             }
 
         compose.onNodeWithText("Not pinned").assertIsDisplayed()
+        assertEquals(listOf(BridgePhoneReleaseFilter.ALL), checkNotNull(handle.transfers().phoneReleases).views)
         assertWithinBudget(Interaction.OPEN_RELEASES, counter)
     }
 
@@ -111,6 +108,7 @@ class StorageInteractionTest {
             }
 
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertIsDisplayed()
+        assertEquals(BridgePhoneReleaseFilter.NOT_PINNED, checkNotNull(handle.transfers().phoneReleases).views.last())
         assertWithinBudget(Interaction.FILTER_RELEASES, counter)
     }
 
@@ -138,6 +136,7 @@ class StorageInteractionTest {
             }
 
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertDoesNotExist()
+        assertEquals(BridgePhoneReleaseFilter.PINNED, checkNotNull(handle.transfers().phoneReleases).counts.last())
         assertWithinBudget(Interaction.FILTER_PINNED_RELEASES, counter)
     }
 
@@ -156,6 +155,7 @@ class StorageInteractionTest {
             }
 
         compose.onNodeWithText("No releases").assertDoesNotExist()
+        assertEquals(BridgePhoneReleaseFilter.ALL, checkNotNull(handle.transfers().phoneReleases).views.last())
         assertWithinBudget(Interaction.FILTER_ALL_RELEASES, counter)
     }
 }

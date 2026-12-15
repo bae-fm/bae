@@ -55,6 +55,7 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_settings.BridgeMemberAccess
+import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
@@ -86,6 +87,7 @@ private class SyncFixRunner(
     private val actions: SessionActions,
     private val context: Context,
     private val scope: CoroutineScope,
+    newCancellation: () -> BridgeCancellation,
 ) {
     var error by mutableStateOf<DisplayError?>(null)
 
@@ -98,6 +100,7 @@ private class SyncFixRunner(
             scope = scope,
             useAccessKey = session.appHandle.syncArea::useAccessKey,
             display = session.errors::display,
+            makeCancellation = newCancellation,
         )
 
     /** The reset the person is shown the warning of; null while none is. */
@@ -211,13 +214,14 @@ private class SyncFixRunner(
 fun SyncScreen(
     session: OpenLibrary,
     actions: SessionActions,
+    newCancellation: () -> BridgeCancellation,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val line = session.syncStatusStore.line.collectAsState()
     val context = LocalContext.current
     val scope = rememberScreenScope()
-    val runner = remember(session) { SyncFixRunner(session, actions, context, scope) }
+    val runner = remember(session) { SyncFixRunner(session, actions, context, scope, newCancellation) }
     val recorded = session.configStore.recordedStorage.collectAsState()
     val hasLocation by remember { derivedStateOf { recorded.value.location != null } }
 

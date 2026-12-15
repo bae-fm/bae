@@ -4,27 +4,27 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.SettingsFakeApp
+import fm.bae.app.fakecore.SettingsCall
+import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.ui.work.Interaction
-import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_settings.BridgeInviteAccess
+import uniffi.bae_bridge_settings.BridgeInviteLifetime
+import uniffi.bae_bridge_settings.BridgeMemberRole
 
 /** Each interaction with inviting a person: the form, the invite's dialog and the invite's row, in the app's own activity. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class InviteInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
+class InviteInteractionTest : SettingsInteraction() {
     /** Opens the invite form, and takes the S3 key of this device, which needs no typing. */
     private fun openFormWithOwnKey() {
         compose.openPeople()
@@ -98,6 +98,10 @@ class InviteInteractionTest {
 
         compose.onNodeWithText("Scan or enter the code on their device.").assertIsDisplayed()
         compose.onNodeWithText("Cancel invite").assertIsDisplayed()
+        assertEquals(
+            listOf(SettingsCall.Invite(BridgeMemberRole.MEMBER, BridgeInviteAccess.HeldS3AccessKey, BridgeInviteLifetime.SEVEN_DAYS)),
+            settings.calls,
+        )
         assertWithinBudget(Interaction.CREATE_INVITE, counter)
     }
 
@@ -145,6 +149,7 @@ class InviteInteractionTest {
             }
 
         compose.onNodeWithText("Invited").assertDoesNotExist()
+        assertEquals(SettingsCall.CancelInvite(SettingsLibrary.INVITE_ID), settings.calls.last())
         assertWithinBudget(Interaction.CONFIRM_INVITE_CANCEL, counter)
     }
 }

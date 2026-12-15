@@ -1,0 +1,62 @@
+package fm.bae.app.fakecore
+
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
+import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
+import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
+import uniffi.bae_bridge_transfers.BridgeTransfersListCount
+import uniffi.bae_bridge_transfers.BridgeTransfersListCountExtra
+import uniffi.bae_bridge_transfers.BridgeTransfersListRows
+import uniffi.bae_bridge_transfers.BridgeTransfersListView
+import uniffi.bae_bridge_transfers.NoHandle
+import uniffi.bae_bridge_transfers.TransfersListCountSubscription
+import uniffi.bae_bridge_transfers.TransfersListViewSubscription
+
+/** The phone's storage list over the releases the test supplies. */
+internal class FakePhoneReleases(
+    private val line: AnswerLine,
+    private val releases: List<BridgePhoneReleaseRow>,
+) {
+    val views = mutableListOf<BridgePhoneReleaseFilter>()
+    val counts = mutableListOf<BridgePhoneReleaseFilter>()
+
+    private fun rows(filter: BridgePhoneReleaseFilter) =
+        when (filter) {
+            BridgePhoneReleaseFilter.ALL -> releases
+            BridgePhoneReleaseFilter.PINNED -> releases.filter { it.place == BridgePhoneReleasePlace.PINNED }
+            BridgePhoneReleaseFilter.NOT_PINNED -> releases.filter { it.place != BridgePhoneReleasePlace.PINNED }
+        }
+
+    fun openView(filter: BridgePhoneReleaseFilter): TransfersListViewSubscription {
+        views += filter
+        val pulls = PullChannel<BridgeTransfersListView>(line)
+        pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter))))
+        return object : TransfersListViewSubscription(NoHandle) {
+            override fun setVisible(
+                first: ULong,
+                last: ULong,
+            ) {}
+
+            override suspend fun next() = pulls.next()
+
+            override suspend fun cancel() = pulls.cancel()
+
+            override fun close() = pulls.cancel()
+        }
+    }
+
+    fun openCount(filter: BridgePhoneReleaseFilter): TransfersListCountSubscription {
+        counts += filter
+        val pulls = PullChannel<BridgeTransfersListCount>(line)
+        val rows = rows(filter)
+        val count = rows.size.toULong()
+        val size = rows.fold(0uL) { total, row -> total + row.totalSize }
+        pulls.deliver(BridgeTransfersListCount(count, count, BridgeTransfersListCountExtra.Storage(size, searching = false)))
+        return object : TransfersListCountSubscription(NoHandle) {
+            override suspend fun next() = pulls.next()
+
+            override suspend fun cancel() = pulls.cancel()
+
+            override fun close() = pulls.cancel()
+        }
+    }
+}

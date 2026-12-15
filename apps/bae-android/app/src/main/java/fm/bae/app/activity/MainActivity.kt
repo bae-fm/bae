@@ -18,7 +18,6 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.appearance.AppearanceStore
 import fm.bae.app.ui.appearance.appearanceFile
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -39,7 +38,12 @@ class MainActivity : ComponentActivity() {
         shortcutActionFromIntent(intent)?.let(shortcuts::trySend)
         val app = application as BaeApp
         val startupFailure = app.startupError?.let { (step, error) -> ScreenFailure(step, displayError(error)) }
-        val appearance = AppearanceStore.fromFile(appearanceFile(this), Dispatchers.IO, app.coreWaits?.reads)
+        val appearance =
+            AppearanceStore.fromFile(
+                appearanceFile(this),
+                app.appearanceIoDispatcher,
+                app.coreWaits?.reads,
+            )
         setContent {
             BaeTheme(appearance) {
                 ActivityAppearance()

@@ -2,27 +2,25 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.SettingsFakeApp
+import fm.bae.app.fakecore.SettingsCall
+import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.ui.work.Interaction
-import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_settings.BridgeRatedItems
+import uniffi.bae_bridge_settings.BridgeRatingSystem
 
-/** Each interaction with the Library page of Settings, in the app's own activity on the real core. */
+/** Each interaction with the Library page of Settings, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class LibrarySettingsInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
+class LibrarySettingsInteractionTest : SettingsInteraction() {
     @Test
     fun theLibraryRowOpensTheLibrarysName() {
-        compose.startOnTheLibrary()
         compose.openSettings()
 
         val counter = compose.counting { compose.clickText("Library") }
@@ -42,11 +40,11 @@ class LibrarySettingsInteractionTest {
                 compose.replaceFieldText("Renamed Library")
                 compose.clickText("Rename")
                 compose.waitUntilShows(hasText("Renamed Library"))
-                // The change's row ends as done once sync has published it, which the interaction includes.
                 compose.waitUntilShows(hasText("Dismiss"))
             }
 
         compose.onNodeWithText("Renamed Library").assertIsDisplayed()
+        assertEquals(listOf(SettingsCall.LibraryName("Renamed Library")), settings.calls)
         assertWithinBudget(Interaction.RENAME_LIBRARY, counter)
     }
 
@@ -62,6 +60,7 @@ class LibrarySettingsInteractionTest {
             }
 
         compose.onNodeWithText("Heart").assertIsDisplayed()
+        assertEquals(listOf(SettingsCall.RatingSystem(BridgeRatedItems.ALBUMS, BridgeRatingSystem.HEART)), settings.calls)
         assertWithinBudget(Interaction.SET_RATING_SYSTEM, counter)
     }
 
@@ -94,11 +93,11 @@ class LibrarySettingsInteractionTest {
         compose.clickText("Rename")
         compose.waitUntilShows(hasText("Rename the library to Renamed Library"))
         compose.waitUntilShows(hasText("Dismiss"))
-        compose.awaitSync()
 
         val counter = compose.counting { compose.clickText("Dismiss") }
 
         compose.onNodeWithText("Changes from this device").assertDoesNotExist()
+        assertEquals(SettingsCall.Acknowledge(SettingsLibrary.RENAME_OPERATION), settings.calls.last())
         assertWithinBudget(Interaction.DISMISS_ADMIN_CHANGE, counter)
     }
 }

@@ -39,7 +39,6 @@ import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_shared.BridgeWorkSummary
-import uniffi.bae_bridge_sync.BridgeSync
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
@@ -133,7 +132,7 @@ internal open class FakeAppHandle(
     /** Closing the fake releases nothing. */
     override fun close() {}
 
-    override fun sync(): BridgeSync = syncCalls
+    override fun sync(): FakeSync = syncCalls
 
     /** The sync status the handle answers, which a test delivers to. */
     val syncStatus: FakeSyncStatusSubscription get() = syncCalls.syncStatus

@@ -8217,6 +8217,12 @@ checks what the screen draws and which call each action made. A play's test
 hands the app the playback state that the play starts, so a play counts the same
 work on every run.
 
+The Android settings tests give the fake a library's settings, profile, devices,
+invites, storage and sync status. They check the changes shown on the screen
+and the bridge calls that requested them. The fake returns a result for replacing
+an S3 key and records the key the app sent. Appearance and restore-on-launch
+tests check the phone's own saved preferences.
+
 The fake answers only when the test hands an answer on, one at a time. Each
 answer it owes waits in one line in the fake: a live read's first value, a
 read's next value after the test changes the state, and the answer of each

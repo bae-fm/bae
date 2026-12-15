@@ -1,30 +1,22 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.SettingsFakeApp
 import fm.bae.app.ui.work.Interaction
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Each interaction with the settings list, in the app's own activity on the real core. */
+/** Each interaction with the settings list, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class SettingsScreenInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
+class SettingsScreenInteractionTest : SettingsInteraction() {
     @Test
     fun settingsOpensFromThePersonsMenuAndListsItsPages() {
-        compose.startOnTheLibrary()
-
         val counter =
             compose.counting {
                 compose.openSettings()
@@ -38,7 +30,6 @@ class SettingsScreenInteractionTest {
 
     @Test
     fun theAppearanceRowOpensItsPage() {
-        compose.startOnTheLibrary()
         compose.openSettings()
 
         val counter = compose.counting { compose.clickText("Appearance") }
@@ -49,7 +40,6 @@ class SettingsScreenInteractionTest {
 
     @Test
     fun thePlaybackRowOpensItsPage() {
-        compose.startOnTheLibrary()
         compose.openSettings()
 
         val counter = compose.counting { compose.clickText("Playback") }
@@ -61,7 +51,6 @@ class SettingsScreenInteractionTest {
 
     @Test
     fun theTransfersRowOpensItsScreen() {
-        compose.startOnTheLibrary()
         compose.openSettings()
 
         val counter = compose.counting { compose.clickText("Transfers") }
@@ -73,7 +62,6 @@ class SettingsScreenInteractionTest {
 
     @Test
     fun theAboutRowOpensItsPage() {
-        compose.startOnTheLibrary()
         compose.openSettings()
 
         val counter = compose.counting { compose.clickText("About") }
@@ -84,7 +72,6 @@ class SettingsScreenInteractionTest {
 
     @Test
     fun backFromAPageShowsTheSettingsListAgain() {
-        compose.startOnTheLibrary()
         compose.openSettings()
         compose.clickText("About")
 

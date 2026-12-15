@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import kotlinx.coroutines.awaitCancellation
+import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_sync.BridgeAccessKeyOutcome
 import uniffi.bae_bridge_sync.BridgeCopyReset
@@ -65,11 +66,20 @@ internal class FakeSync(
         return BridgeSyncRetryOutcome.Synced
     }
 
+    var accessKeyStorage: FakeRecordedStorageSubscription? = null
+    private val keys = mutableListOf<Pair<String, String>>()
+    val accessKeyCalls: List<Pair<String, String>> get() = synchronized(keys) { keys.toList() }
+
     override suspend fun useAccessKey(
         accessKeyId: String,
         secretAccessKey: String,
         cancellation: BridgeCancellation,
-    ): BridgeAccessKeyOutcome = unfaked("useAccessKey")
+    ): BridgeAccessKeyOutcome {
+        val storage = accessKeyStorage ?: unfaked("useAccessKey")
+        synchronized(keys) { keys += accessKeyId to secretAccessKey }
+        storage.change { it.copy(access = BridgeMemberAccess.S3AccessKey(accessKeyId)) }
+        return BridgeAccessKeyOutcome.Saved(replaced = null)
+    }
 
     /**
      * A session waits for a copy reset from its start, and this copy is never behind: the wait ends only when the
@@ -87,7 +97,13 @@ internal class FakeSync(
         unfaked("dismissUndoneStorageSetup")
     }
 
-    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean): Unit = unfaked("setUnmeteredOnly")
+    private val metering = mutableListOf<Boolean>()
+    val unmeteredCalls: List<Boolean> get() = synchronized(metering) { metering.toList() }
+
+    override suspend fun setUnmeteredOnly(unmeteredOnly: Boolean) {
+        synchronized(metering) { metering += unmeteredOnly }
+        this.unmeteredOnly.pulls.deliver(unmeteredOnly)
+    }
 
     override suspend fun setSyncPaused(paused: Boolean): Unit = unfaked("setSyncPaused")
 

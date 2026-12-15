@@ -17,6 +17,7 @@ import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.initApp
+import uniffi.bae_bridge_shared.BridgeCancellation
 
 /** A library that has just opened, which [AppSessionHolder] makes the open session. */
 interface OpenedApp : AutoCloseable {
@@ -44,6 +45,9 @@ interface LibraryOpener {
 
     /** The object a restore, join or reset writes its steps to. */
     fun newSetup(): BridgeLibrarySetup
+
+    /** Creates the stop for a cancellable bridge call. */
+    fun newCancellation(): BridgeCancellation
 
     /** The libraries on this device when the app starts; an interaction test's launch creates the first one here. */
     suspend fun initialLibraries(): BridgeLibraryListing
@@ -84,6 +88,8 @@ class CoreLibraryOpener(
     override fun newClosing() = BridgeLibraryClosing(bridgeHost)
 
     override fun newSetup() = BridgeLibrarySetup(bridgeHost)
+
+    override fun newCancellation() = BridgeCancellation()
 
     override suspend fun initialLibraries(): BridgeLibraryListing = initialLibraries(bridgeHost, launch)
 

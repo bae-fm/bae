@@ -15,26 +15,32 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.rules.ActivityScenarioRule
-import fm.bae.app.BaeTestApp
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.SettingsLibraryReads
+import fm.bae.app.fakecore.SettingsPlayback
 import fm.bae.app.ui.work.Interaction
 import fm.bae.app.ui.work.WorkBudgets
 import fm.bae.app.ui.work.WorkCounter
 import org.junit.Assert.assertEquals
+import org.junit.Before
 
 /** The compose rule of a test that opens the app's own activity. */
 internal typealias InAppRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
+
+/** A settings interaction starts with the library open and the fake's first answers delivered. */
+abstract class SettingsInteraction : InteractionOnFake() {
+    internal val settings get() = handle.settings as SettingsLibraryReads
+    internal val playback get() = handle.playback as SettingsPlayback
+
+    @Before
+    fun openSettingsLibrary() = openLibrary()
+}
 
 /** The person's back gesture, once the app has settled. */
 internal fun InAppRule.goBack() {
     runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
     waitForIdle()
-}
-
-/** Waits until the app has opened its library and shows the run's album, as the settings screens' tests start. */
-internal fun InAppRule.startOnTheLibrary() {
-    launched(activity.application as BaeTestApp)
 }
 
 /** Opens Settings from the person's menu in the library's header, and waits for the app to settle. */
@@ -100,7 +106,6 @@ internal fun assertWithinBudget(
 
 /** Opens the Library page of Settings, and waits for the app to settle. */
 internal fun InAppRule.openLibrarySettings() {
-    startOnTheLibrary()
     openSettings()
     clickText("Library")
 }

@@ -13,6 +13,8 @@ import fm.bae.app.oauth.loadOAuthProviders
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.uitest.UiTestLaunch
 import io.crates.keyring.Keyring
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import uniffi.bae_bridge.BridgeAppDir
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
@@ -85,6 +87,9 @@ open class BaeApp : Application() {
 
     /** The clock the views that word a time against now read ([fm.bae.app.ui.LocalNowMs]); a test sets a fixed one. */
     open val nowMs: () -> Long get() = System::currentTimeMillis
+
+    /** The dispatcher that writes this device's appearance preferences. */
+    open val appearanceIoDispatcher: CoroutineDispatcher get() = Dispatchers.IO
 
     /** The telemetry sink the app starts with, which core makes. */
     protected open fun configureDiagnostics(): BridgeDiagnostics = BaeDiagnostics.configure()

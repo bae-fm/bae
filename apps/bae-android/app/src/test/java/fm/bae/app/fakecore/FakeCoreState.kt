@@ -8,8 +8,10 @@ import uniffi.bae_bridge.BridgeHistoryMember
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeMembersView
 import uniffi.bae_bridge_settings.BridgeMembership
+import uniffi.bae_bridge_settings.BridgeRecordedStorage
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import java.time.Instant
@@ -86,9 +88,13 @@ internal class FakeCoreState(
         }
 
         /** [handle] with the values an open library's start waits for and the sync reads of a library that has synced. */
-        fun withStartValues(handle: FakeAppHandle): FakeAppHandle {
-            handle.settings.config.deliver(BridgeFixtures.config())
-            handle.settings.recordedStorage.deliver(BridgeFixtures.recordedStorage())
+        fun withStartValues(
+            handle: FakeAppHandle,
+            recordedStorage: BridgeRecordedStorage = BridgeFixtures.recordedStorage(),
+            config: BridgeConfig = BridgeFixtures.config(),
+        ): FakeAppHandle {
+            handle.settings.config.deliver(config)
+            handle.settings.recordedStorage.deliver(recordedStorage)
             handle.downloadCounts.pulls.deliver(BridgeFixtures.downloadCounts())
             handle.unmeteredOnly.pulls.deliver(false)
             return handle

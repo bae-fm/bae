@@ -6,10 +6,12 @@ import fm.bae.app.fakecore.FakeBridgeDiagnostics
 import fm.bae.app.fakecore.FakeBridgeHost
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.fakecore.FakeLibraryOpener
+import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.session.LibraryOpener
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import uniffi.bae_bridge.BridgeDiagnostics
@@ -80,4 +82,11 @@ class TwoReleasesFakeApp : FakeCoreTestApp() {
 /** [FakeCoreTestApp] over the library of the details and works tests: one album that performs a suite's parts. */
 class SuiteFakeApp : FakeCoreTestApp() {
     override val core: FakeCoreState get() = FakeCoreState.suiteLibrary()
+}
+
+/** The app over the library whose settings, members, invites and releases the settings tests exercise. */
+class SettingsFakeApp : FakeCoreTestApp() {
+    override val core: FakeCoreState get() = SettingsLibrary.device()
+
+    override val appearanceIoDispatcher get() = Dispatchers.Main.immediate
 }

@@ -30,6 +30,8 @@ internal class FakeLibraryOpener(
 
     override fun newSetup(): BridgeLibrarySetup = FakeLibrarySetup()
 
+    override fun newCancellation() = FakeBridgeCancellation()
+
     override suspend fun initialLibraries(): BridgeLibraryListing = host.listLibraries()
 
     override fun open(

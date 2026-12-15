@@ -22,6 +22,8 @@ internal open class FakeTransfers(
     private val downloadCounts: FakeDownloadCountsSubscription = FakeDownloadCountsSubscription(),
     private val pinning: FakePinning? = null,
 ) : BridgeTransfers(TransfersNoHandle) {
+    var phoneReleases: FakePhoneReleases? = null
+
     override fun close() {}
 
     private fun pins(): FakePinning = checkNotNull(pinning) { "the test reached a pin call, which its fake has no pin state for" }
@@ -30,9 +32,17 @@ internal open class FakeTransfers(
         list: BridgeTransfersList,
         first: ULong,
         last: ULong,
-    ): TransfersListViewSubscription = downloadList(list).openView()
+    ): TransfersListViewSubscription =
+        when (list) {
+            is BridgeTransfersList.PhoneReleases -> checkNotNull(phoneReleases).openView(list.filter)
+            else -> downloadList(list).openView()
+        }
 
-    override fun subscribeListCount(list: BridgeTransfersList): TransfersListCountSubscription = downloadList(list).openCount()
+    override fun subscribeListCount(list: BridgeTransfersList): TransfersListCountSubscription =
+        when (list) {
+            is BridgeTransfersList.PhoneReleases -> checkNotNull(phoneReleases).openCount(list.filter)
+            else -> downloadList(list).openCount()
+        }
 
     /** The queue's list, the one transfers list that the pin state answers. */
     private fun downloadList(list: BridgeTransfersList): FakeDownloadList {
