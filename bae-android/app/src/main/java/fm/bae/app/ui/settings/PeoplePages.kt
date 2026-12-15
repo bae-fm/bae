@@ -122,7 +122,7 @@ internal fun PeopleHome(
     ) {
         val changes = adminChanges()
         if (changes?.any == true) {
-            item { AdminChangesList(changes = changes, onDismiss = callbacks.onDismissChange) }
+            item { AdminChangesList(changes = { changes }, onDismiss = callbacks.onDismissChange) }
         }
         item { AndroidSection(text = stringResource(R.string.members_you)) }
         item { YouCard(you = you, me = { me.value }, onOpenDevices = { onOpen(PeoplePage.Devices) }) }

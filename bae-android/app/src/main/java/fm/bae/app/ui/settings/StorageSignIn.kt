@@ -217,7 +217,7 @@ class S3KeyReplacement(
  */
 @Composable
 fun S3KeyDialog(
-    sheet: S3KeyReplacement.Sheet,
+    sheet: () -> S3KeyReplacement.Sheet,
     onSave: (accessKeyId: String, secretAccessKey: String) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -227,7 +227,7 @@ fun S3KeyDialog(
         onDismissRequest = onCancel,
         parts =
             s3KeyDialogParts(
-                sheet = sheet,
+                sheet = sheet(),
                 accessKeyId = accessKeyId,
                 secretAccessKey = secretAccessKey,
                 onAccessKeyIdChange = { accessKeyId = it.trim() },

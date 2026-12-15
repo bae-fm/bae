@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,36 +66,52 @@ private fun RatingSystemRow(
     canChange: Boolean,
     onChoose: suspend (BridgeRatingSystem) -> Unit,
 ) {
-    var open by remember(canChange) { mutableStateOf(false) }
+    // Whether the sheet is open is read by the sheet, so opening it runs the sheet and not the row.
+    val open = remember(canChange) { mutableStateOf(false) }
     var picked by remember { mutableStateOf<BridgeRatingSystem?>(null) }
     val scope = rememberScreenScope()
     val shown = picked ?: selected
     AndroidRow(
         title = title,
         subtitle = stringResource(shown.label),
-        onClick = if (canChange && picked == null) ({ open = true }) else null,
+        onClick = if (canChange && picked == null) ({ open.value = true }) else null,
         modifier = Modifier.countsLayout("RatingSystemRow"),
     )
-    if (open) {
-        AndroidSheet(onDismiss = { open = false }, heading = AndroidSheetHeading(title = title)) {
-            Column(modifier = Modifier.selectableGroup()) {
-                BridgeRatingSystem.entries.forEach { choice ->
-                    AndroidRadio(
-                        label = stringResource(choice.label),
-                        checked = choice == shown,
-                        onClick = {
-                            open = false
-                            picked = choice
-                            scope.launch {
-                                try {
-                                    onChoose(choice)
-                                } finally {
-                                    picked = null
-                                }
-                            }
-                        },
-                    )
+    RatingSystemSheet(
+        open = open,
+        title = title,
+        shown = shown,
+        onPick = { choice ->
+            open.value = false
+            picked = choice
+            scope.launch {
+                try {
+                    onChoose(choice)
+                } finally {
+                    picked = null
                 }
+            }
+        },
+    )
+}
+
+/** The sheet of the three systems while [open], with [shown] checked. */
+@Composable
+private fun RatingSystemSheet(
+    open: MutableState<Boolean>,
+    title: String,
+    shown: BridgeRatingSystem,
+    onPick: (BridgeRatingSystem) -> Unit,
+) {
+    if (!open.value) return
+    AndroidSheet(onDismiss = { open.value = false }, heading = AndroidSheetHeading(title = title)) {
+        Column(modifier = Modifier.selectableGroup()) {
+            BridgeRatingSystem.entries.forEach { choice ->
+                AndroidRadio(
+                    label = stringResource(choice.label),
+                    checked = choice == shown,
+                    onClick = { onPick(choice) },
+                )
             }
         }
     }

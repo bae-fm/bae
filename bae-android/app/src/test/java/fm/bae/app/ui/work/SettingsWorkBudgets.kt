@@ -18,7 +18,6 @@ internal val settingsExceptions: List<WorkBudgets.Exception> =
         WorkBudgets.Exception("Subtitle", Interaction.BACK_FROM_SETTINGS_PAGE, Work.COMPOSITIONS, 7, SETTINGS_ROWS_ANSWER),
         WorkBudgets.Exception("AndroidRow", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 8, SETTINGS_ROWS_ANSWER),
         WorkBudgets.Exception("Subtitle", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 7, SETTINGS_ROWS_ANSWER),
-        WorkBudgets.Exception("SyncDialogs", Interaction.SAVE_S3_KEY, Work.COMPOSITIONS, 2, MEASURED),
         WorkBudgets.Exception("AndroidMenu", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
         WorkBudgets.Exception("AndroidMenu", Interaction.SET_RESUME_COUNTDOWN, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
     )

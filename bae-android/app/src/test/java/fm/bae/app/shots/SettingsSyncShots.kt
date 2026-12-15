@@ -178,19 +178,19 @@ private fun SyncPage(
     keyLine: S3KeyReplacement.Line? = null,
 ) {
     AndroidSettingsSync(
-        line = line,
+        line = { line },
         notices = {},
-        location = location,
-        access = BridgeMemberAccess.S3AccessKey(key),
+        location = { location },
+        access = { BridgeMemberAccess.S3AccessKey(key) },
         keyLine = { keyLine },
         onReplaceKey = {},
         onDismissKeyLine = {},
-        restoreCode = restoreCode,
+        restoreCode = { restoreCode },
         onBack = {},
         onFix = {},
         onShowRestoreCode = {},
         onHideRestoreCode = {},
-        onPrintRestoreCode = {},
+        onPrintRestoreCode = { _, _ -> },
     )
 }
 

@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -213,41 +214,38 @@ fun SyncScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    val line by session.syncStatusStore.line.collectAsState()
+    val line = session.syncStatusStore.line.collectAsState()
     val context = LocalContext.current
     val scope = rememberScreenScope()
     val runner = remember(session) { SyncFixRunner(session, actions, context, scope) }
-    val recorded by session.configStore.recordedStorage.collectAsState()
-    val location = recorded.location
+    val recorded = session.configStore.recordedStorage.collectAsState()
+    val hasLocation by remember { derivedStateOf { recorded.value.location != null } }
 
     // The restore code is made once per visit, whether or not its section is on screen.
     val restoreCode =
         rememberRestoreCodeReveal(
-            enabled = location != null,
+            enabled = hasLocation,
             generate = { session.appHandle.settingsArea.generateRestoreCode() },
         )
 
-    val locationLabel = location?.let { storageLocationLabel(it) }
     AndroidSettingsSync(
-        line = line,
+        line = { line.value },
         notices = {
             UndoneSetupNotice(session)
             runner.signIns.steps?.let { StorageSetupLine(it) }
             runner.error?.let { AndroidNotice(it) }
         },
-        location = location,
-        access = recorded.access,
+        location = { recorded.value.location },
+        access = { recorded.value.access },
         keyLine = { runner.keyReplacement.line },
         onReplaceKey = runner.keyReplacement::open,
         onDismissKeyLine = runner.keyReplacement::dismissLine,
-        restoreCode = restoreCode.state,
+        restoreCode = { restoreCode.state },
         onBack = onBack,
         onFix = runner::runFix,
         onShowRestoreCode = restoreCode::show,
         onHideRestoreCode = restoreCode::hide,
-        onPrintRestoreCode = { code ->
-            locationLabel?.let { label -> printRestoreCode(context, RestoreCodePage.of(context, code, label)) }
-        },
+        onPrintRestoreCode = { code, storage -> printRestoreCode(context, RestoreCodePage.of(context, code, storage)) },
         modifier = modifier.countsLayout("SyncScreen"),
     )
     SyncDialogs(runner = runner, actions = actions)
@@ -260,20 +258,20 @@ fun SyncScreen(
  */
 @Composable
 fun AndroidSettingsSync(
-    line: SyncLine,
+    line: () -> SyncLine,
     notices: @Composable ColumnScope.() -> Unit,
-    location: BridgeStorageLocation?,
-    access: BridgeMemberAccess?,
+    location: () -> BridgeStorageLocation?,
+    access: () -> BridgeMemberAccess?,
     keyLine: () -> S3KeyReplacement.Line?,
     onReplaceKey: () -> Unit,
     onDismissKeyLine: () -> Unit,
-    restoreCode: RestoreCodeState,
+    restoreCode: () -> RestoreCodeState,
     onBack: () -> Unit,
     onFix: (BridgeSyncFix) -> Unit,
     onShowRestoreCode: () -> Unit,
     onHideRestoreCode: () -> Unit,
     modifier: Modifier = Modifier,
-    onPrintRestoreCode: (String) -> Unit,
+    onPrintRestoreCode: (code: String, storage: String) -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.settings_sync),
@@ -288,27 +286,28 @@ fun AndroidSettingsSync(
             // One item: an item of its own that the notices left empty would still add a gap.
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
-                    AndroidSyncStatus(line = line, onFix = onFix)
+                    AndroidSyncStatus(line = line(), onFix = onFix)
                     notices()
                 }
             }
-            location?.let { place ->
+            location()?.let { place ->
                 item {
                     StorageSection(
                         location = place,
-                        access = access,
+                        access = access(),
                         keyLine = keyLine,
                         onReplaceKey = onReplaceKey,
                         onDismissKeyLine = onDismissKeyLine,
                     )
                 }
                 item {
+                    val storage = storageLocationLabel(place)
                     AndroidRestoreCode(
                         needsS3Key = place is BridgeStorageLocation.S3,
-                        state = restoreCode,
+                        state = restoreCode(),
                         onShow = onShowRestoreCode,
                         onHide = onHideRestoreCode,
-                        onPrint = onPrintRestoreCode,
+                        onPrint = { code -> onPrintRestoreCode(code, storage) },
                     )
                 }
             }
@@ -354,9 +353,11 @@ private fun SyncDialogs(
     runner: SyncFixRunner,
     actions: SessionActions,
 ) {
-    runner.keyReplacement.sheet?.let { sheet ->
+    // Only whether the dialog is open runs this; the dialog's own states run the dialog.
+    val keyDialogOpen by remember(runner) { derivedStateOf { runner.keyReplacement.sheet != null } }
+    if (keyDialogOpen) {
         S3KeyDialog(
-            sheet = sheet,
+            sheet = { runner.keyReplacement.sheet ?: S3KeyReplacement.Sheet.Fields(null) },
             onSave = runner.keyReplacement::save,
             onCancel = runner.keyReplacement::cancel,
         )

@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -31,26 +35,36 @@ import uniffi.bae_bridge_settings.BridgeMemberRole
  */
 @Composable
 internal fun AdminChangesList(
-    changes: BridgeAdminChanges?,
+    changes: () -> BridgeAdminChanges?,
     onDismiss: (BridgeAdminChange) -> Unit,
 ) {
-    if (changes?.any != true) return
+    // The list runs when a change comes or goes, not when one of them changes its state: each row reads its own.
+    val operations by remember(changes) { derivedStateOf { changes()?.changes?.map { it.operation }.orEmpty() } }
+    if (operations.isEmpty()) return
     Column(
         modifier = Modifier.fillMaxWidth().countsLayout("AdminChangesList"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         AndroidSection(text = stringResource(R.string.admin_changes_title))
         AndroidCard {
-            changes.changes.forEach { change -> AdminChangeRow(change = change, onDismiss = { onDismiss(change) }) }
+            operations.forEach { operation ->
+                key(operation) {
+                    AdminChangeRow(
+                        readChange = { changes()?.changes?.firstOrNull { it.operation == operation } },
+                        onDismiss = onDismiss,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun AdminChangeRow(
-    change: BridgeAdminChange,
-    onDismiss: () -> Unit,
+    readChange: () -> BridgeAdminChange?,
+    onDismiss: (BridgeAdminChange) -> Unit,
 ) {
+    val change = readChange() ?: return
     AndroidRow(
         title = change.change.description(),
         subtitle = change.state.whyRes()?.let { stringResource(it) },
@@ -73,7 +87,7 @@ private fun AdminChangeRow(
                 }
             }
             if (change.state != BridgeAdminChangeState.Waiting) {
-                AndroidButton(kind = ButtonKind.TEXT, onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }
+                AndroidButton(kind = ButtonKind.TEXT, onClick = { onDismiss(change) }) { Text(stringResource(R.string.dismiss)) }
             }
         },
         modifier = Modifier.countsLayout("AdminChangeRow"),

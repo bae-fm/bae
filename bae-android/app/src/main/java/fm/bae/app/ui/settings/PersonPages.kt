@@ -113,7 +113,7 @@ internal fun PersonPage(
     ) {
         val changes = adminChanges()
         if (changes?.any == true) {
-            item { AdminChangesList(changes = changes, onDismiss = callbacks.onDismissChange) }
+            item { AdminChangesList(changes = { changes }, onDismiss = callbacks.onDismissChange) }
         }
         item { RoleCard(member = member, name = name, callbacks = callbacks) }
         (member().access as? BridgeMemberAccess.S3AccessKey)?.let { key ->

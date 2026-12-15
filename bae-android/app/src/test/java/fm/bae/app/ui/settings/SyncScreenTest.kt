@@ -73,7 +73,7 @@ class SyncScreenTest {
     @Test
     fun aRefusedKeyKeepsWhatThePersonTyped() {
         var sheet by mutableStateOf<S3KeyReplacement.Sheet>(S3KeyReplacement.Sheet.Fields(null))
-        compose.setContent { TestTheme { S3KeyDialog(sheet = sheet, onSave = { _, _ -> }, onCancel = {}) } }
+        compose.setContent { TestTheme { S3KeyDialog(sheet = { sheet }, onSave = { _, _ -> }, onCancel = {}) } }
         compose.onNode(hasSetTextAction() and hasText("Access key ID")).performTextInput("AKIA4EXAMPLENEW")
 
         sheet = S3KeyReplacement.Sheet.Checking
