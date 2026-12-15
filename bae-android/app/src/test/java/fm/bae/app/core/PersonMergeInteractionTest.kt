@@ -105,7 +105,8 @@ class PersonMergeInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText("Merge $HARBOR_ARTIST and $MARA_ARTIST?").assertIsDisplayed()
                 compose.onNodeWithText(QUESTION).assertIsDisplayed()
-                compose.onNodeWithText("↓").assertIsDisplayed()
+                // The preview's merged card counts the albums of both: three of one and five of the other.
+                compose.onNodeWithText("8").assertIsDisplayed()
             },
         )
     }

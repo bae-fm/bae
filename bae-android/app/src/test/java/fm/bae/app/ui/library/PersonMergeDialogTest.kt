@@ -81,12 +81,12 @@ class PersonMergeDialogTest {
         compose.onNodeWithText(HARBOR_ARTIST).performClick()
         compose.waitUntilShown(READ_FAILURE)
         compose.requireShown("Details")
-        compose.onNodeWithText("↓").assertDoesNotExist()
+        compose.onNodeWithText(MERGED_ALBUMS).assertDoesNotExist()
 
         val counter =
             compose.counting {
                 compose.onNodeWithText("Retry").performClick()
-                compose.waitUntilShown("↓")
+                compose.waitUntilShown(MERGED_ALBUMS)
             }
 
         compose.requireShown("Merge $MARA_ARTIST and $HARBOR_ARTIST?")
@@ -151,6 +151,9 @@ class PersonMergeDialogTest {
 
     private companion object {
         const val READ_FAILURE = "Something went wrong reading your library."
+
+        /** The albums the preview's merged card counts: one of each person's in [FIXTURE]. */
+        const val MERGED_ALBUMS = "2"
         val FIXTURE =
             """
             {
