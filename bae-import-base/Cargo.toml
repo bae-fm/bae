@@ -47,7 +47,6 @@ tokio-util = { workspace = true }
 tracing = { workspace = true }
 sha2 = { workspace = true }
 base64 = { workspace = true }
-regex = { workspace = true }
 # A watched folder's volume and file times on macOS and Linux
 # (src/volume.rs, src/folder_scanner/folder_times/).
 libc = { workspace = true }
@@ -62,10 +61,6 @@ unicode-normalization = { workspace = true }
 # The MusicBrainz Disc ID is a SHA-1 of the disc's table of contents
 # (src/discid.rs).
 sha1 = { workspace = true }
-async-trait = { workspace = true }
-notify = { workspace = true }
-url = { workspace = true }
-image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
 
 # Whether a watched folder is on a network volume (src/volume.rs): a drive
 # letter mapped to a share looks local by spelling, and only `GetDriveTypeW`
