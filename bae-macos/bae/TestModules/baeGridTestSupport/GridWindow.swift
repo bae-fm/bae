@@ -74,6 +74,11 @@ final class GridWindow {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let recorder = try MotionRecorder(folder: folder)
+        // The window starts on the Import section, so that the grid's views
+        // are first made once the window has its size: a grid made at the
+        // window's first size keeps an album on top as a person's scroll
+        // does.
+        target.uiStore.navigateToImport()
         let delegate = AppHost.delegate
         let controller = MainWindowController(
             appDelegate: delegate,
@@ -119,18 +124,9 @@ final class GridWindow {
         if let failure = recorder.failure {
             throw RecordingFailed(reason: failure)
         }
-        try await settled("the grid to draw two rows of cards", within: 20) {
-            recording.cardRows().count >= 2
-        }
-        // The window took its size after the grid's first layout, which keeps
-        // an album on top as a person's scroll does. The library is built
-        // again from a state that holds nothing, at the window's size, as a
-        // grid that starts with it.
+        // The library is built from a state that holds nothing, at the
+        // window's size, as a grid that starts with it.
         let uiStore = target.uiStore
-        uiStore.navigateToImport()
-        try await settled("the Import section to show") {
-            uiStore.activeSection == .importing
-        }
         session.startGridFromNothing()
         uiStore.navigateToLibraryRoot()
         try await settled("the grid to draw two rows of cards", within: 20) {
