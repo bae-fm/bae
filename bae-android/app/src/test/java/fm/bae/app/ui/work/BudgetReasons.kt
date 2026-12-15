@@ -96,7 +96,8 @@ internal const val FLING_FRAMES = "the swipe scrolls over several frames, and ea
 internal const val EACH_ANSWER_A_FRAME = "each of the page's reads answers on its own, and each answer lays out in a frame"
 
 /** Why adding to the queue from a menu may lay out in more frames. */
-internal const val MENU_THEN_SNACKBAR = "the menu closes over two frames, and then the snackbar shows"
+internal const val MENU_THEN_SNACKBAR =
+    "the menu closes over two frames, the page's content lays out once, and the snackbar lays out twice"
 
 /** Why a sheet may lay out in many frames. */
 internal const val SHEET_SLIDES_UP = "the sheet slides up, and each frame of the slide lays it out"
