@@ -21,6 +21,17 @@ APPLE_ONLY = select({
     "//conditions:default": ["@platforms//:incompatible"],
 })
 
+# What the Mac app's checks read from each module's compile: the index store and
+# the strings the compile finds (bazel/macos/swift_outputs.bzl). The iPhone's
+# build of the module leaves them off.
+CHECKED_SWIFT_FEATURES = select({
+    "@platforms//os:macos": [
+        "swift.index_while_building",
+        "swift.emit_localized_strings",
+    ],
+    "//conditions:default": [],
+})
+
 def baekit_swift_library(name, srcs, module_name, deps = [], visibility = None, **kwargs):
     """A module of BaeKit: the Swift files of one folder.
 
@@ -39,6 +50,7 @@ def baekit_swift_library(name, srcs, module_name, deps = [], visibility = None, 
             "-swift-version",
             "6",
         ] + SWIFT_DEBUG_COPTS,
+        features = CHECKED_SWIFT_FEATURES,
         module_name = module_name,
         target_compatible_with = APPLE_ONLY,
         visibility = visibility,

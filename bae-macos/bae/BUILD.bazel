@@ -1,13 +1,17 @@
 load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
 load("@rules_apple//apple:macos.bzl", "macos_application")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
+load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel/macos:python_step.bzl", "python_step")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
 load("//bazel/macos:swift.bzl", "MACOS_ONLY", "SWIFT_COPTS")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
+load("//bazel/macos:swift_outputs.bzl", "swift_index_stores", "swift_localized_strings")
 load("//bazel/macos:swift_sources.bzl", "swift_sources")
 load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test")
+load("//scripts:checks.bzl", "files_under")
 
 # Gazelle writes the BUILD file of each folder of Swift files below this one
 # (`builds bazel run //:swift_gazelle`): one module for each folder, named for
@@ -104,6 +108,20 @@ swift_sources(
     name = "app_swift_files",
     folder = "bae-macos/bae/Modules",
     deps = ["//bae-macos/bae/Modules/bae:bae"],
+)
+
+# What the dev app's compiles write for the checks that read them: the index
+# store of every module, and the strings each compile found. They read the app
+# target, so that they take the modules in the configuration the app builds
+# them in, which the app's rule sets.
+swift_index_stores(
+    name = "index_stores",
+    deps = [":bae"],
+)
+
+swift_localized_strings(
+    name = "localized_strings",
+    deps = [":bae"],
 )
 
 apple_resource_group(
@@ -440,6 +458,60 @@ bae_mac_test(
         "//bae-macos/bae/TestModules/baeShots",
         "//bae-macos/bae/TestModules/baeShots/Components:ComponentShots",
     ],
+)
+
+# ---- The checks of the Mac app's build, which `bazel test --config=check` runs.
+# Each reads the compile of the dev app and runs on a Mac, since a check's tool
+# is a Mac program or reads the Swift compiler's index store. ----
+
+# The Swift of the app's own modules and of the BaeKit modules it links, which
+# the checks read beside the compile's outputs.
+APP_SWIFT_FOLDERS = [
+    "bae-macos/bae/Modules",
+    "BaeKit/Sources/BaeKit",
+    "BaeKit/Sources/BaeKitConcurrency",
+    "BaeKit/Sources/BaeKitStore",
+    "BaeKit/Sources/BaeKitServices",
+    "BaeKit/Sources/BaeKitViews",
+]
+
+APP_SWIFT = [
+    file
+    for folder in APP_SWIFT_FOLDERS
+    for file in files_under(folder, "swift")
+]
+
+# The program of a check, which a test runs from the top of its runfiles.
+py_binary(
+    name = "screen_fields_checker",
+    srcs = ["//scripts:check-screen-fields.py"],
+    main = "//scripts:check-screen-fields.py",
+    deps = ["//scripts:checker_modules"],
+)
+
+# The screen fields that the app's modules read, against the bridge's fields
+# (scripts/check-screen-fields.py).
+mac_sh_test(
+    name = "screen_fields",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :screen_fields_checker)",
+        "mac",
+        "--fields",
+        "$(rootpath //bazel/bridge:screen_fields)",
+        "--index-stores",
+        "$(rootpaths :index_stores)",
+        "--bindings-module",
+        "BaeBridge",
+        "--sources",
+    ] + APP_SWIFT_FOLDERS,
+    data = APP_SWIFT + [
+        ":index_stores",
+        ":screen_fields_checker",
+        "//:screen-fields.toml",
+        "//bazel/bridge:screen_fields",
+    ],
+    tags = ["check"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

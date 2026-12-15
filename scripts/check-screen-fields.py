@@ -4,7 +4,9 @@
 Each app's build runs this over its own code, with the fields of its own bridge
 (bae-uniffi-bindgen's `screen-fields`):
 
-    check-screen-fields.py mac|ios --fields <json> --tree <Xcode build tree>
+    check-screen-fields.py mac --fields <json> --index-stores <folder>...
+        --bindings-module BaeBridge --sources <folder>...
+    check-screen-fields.py ios --fields <json> --tree <Xcode build tree>
         --bindings-module BaeBridge --sources <folder>...
     check-screen-fields.py android --fields <json> --classes <folder or jar>...
 
@@ -20,12 +22,12 @@ names fields that no app reads yet, and every build fails on one its app reads.
 So a field that no app reads fails a build unless `unread` names it, and
 `kept` refuses an `unread` name that the last commit lacks.
 
-A Swift read is a lookup of the field's property in its type that the
-compiler records in a source's dependency file, other than one the source only
-assigns to, such as a read, a key path or a protocol conformance the field
-answers; or, for an enum case's value, a pattern that binds it. Xcode's
-compilation cache keeps the dependency files, so a build that the cache
-answered whole has them. A Kotlin read is a call of the field's getter
+A Swift read is a reference to the field's property in its type that the
+compiler records, other than one the source only assigns to, such as a read, a
+key path or a protocol conformance the field answers; or, for an enum case's
+value, a pattern that binds it. The Mac's compile records each reference in the
+index store of its modules, and the iPhone's Xcode build in the dependency file
+of each source. A Kotlin read is a call of the field's getter
 or of its destructuring function in the app's compiled classes. Reads in the
 generated bindings, tests and shots do not count.
 """
@@ -140,6 +142,53 @@ def check_kept() -> None:
 # Swift
 
 
+def xcode_uses(tree: Path, sources: list[Path]) -> dict[Path, set]:
+    """The members each Swift source under `sources` that an Xcode build into
+    `tree` compiled looks up, from the dependency file the build wrote for it.
+    A type is named as the demangler shows it, such as `BaeBridge.BridgeAlbum`."""
+    import swift_deps
+    from swift_index import Use
+
+    roots = [os.path.realpath(folder) + os.sep for folder in sources]
+    dependencies = {
+        source: deps
+        for source, deps in xcode_dependency_files(tree).items()
+        if str(source).startswith(tuple(roots))
+    }
+    found = {}
+    for source, deps in dependencies.items():
+        if not deps.is_file():
+            raise SystemExit(f"{deps}: missing, the dependency file of {source}. Build the app first.")
+        found[source] = swift_deps.uses(deps)
+    contexts = {use.context.partition("@")[0] for uses in found.values() for use in uses}
+    types = swift_deps.demangled(contexts)
+    return {
+        source: {Use(types[use.context.partition("@")[0]], use.name) for use in uses}
+        for source, uses in found.items()
+    }
+
+
+def index_uses(stores: list[Path], sources: list[Path]) -> dict[Path, set]:
+    """The members each Swift source under `sources` refers to, from the index
+    `stores` of the modules that compiled them. A compile records a source by
+    the path it had where it ran, so a source is the file of the same path
+    from the first of `sources` that its recorded path ends in."""
+    import swift_index
+
+    found: dict[Path, set] = {}
+    for recorded, uses in swift_index.uses(stores).items():
+        for folder in sources:
+            marker = "/" + folder.as_posix().strip("/") + "/"
+            at = ("/" + recorded).rfind(marker)
+            if at >= 0:
+                source = Path(("/" + recorded)[at + 1 :])
+                if not source.is_file():
+                    raise SystemExit(f"{source}: the index names it, and it is not here.")
+                found.setdefault(source, set()).update(uses)
+                break
+    return found
+
+
 def xcode_dependency_files(tree: Path) -> dict[Path, Path]:
     """Each Swift source an Xcode build into `tree` compiled, and the
     dependency file it wrote for it, from each target's output file map."""
@@ -152,33 +201,24 @@ def xcode_dependency_files(tree: Path) -> dict[Path, Path]:
 
 
 def swift_reads(
-    fields: list[dict], dependencies: dict[Path, Path], module: str, sources: list[Path]
+    fields: list[dict], uses: dict[Path, set], module: str, sources: list[Path]
 ) -> set[str]:
     """The fields of the bindings' module `module` that the Swift files under
-    `sources` read, from the dependency file of each source (`dependencies`).
+    `sources` read, from the members each file looks up (`uses`: the file and
+    the members of the types, each as the demangler shows it).
 
-    A file's dependency file names each member it looks up and the type it
-    looks it up in, whether it reads the member, writes it, makes a key path of
-    it or conforms to a protocol it answers. The file's own tokens then tell a
-    read from a write: a member every mention of which in the file is assigned
-    to is not read there. An enum case's value is read where a pattern of the
-    case binds or compares it."""
-    import swift_deps
-
+    A file looks up each member whether it reads it, writes it, makes a key
+    path of it or conforms to a protocol it answers. The file's own tokens then
+    tell a read from a write: a member every mention of which in the file is
+    assigned to is not read there. An enum case's value is read where a pattern
+    of the case binds or compares it."""
     roots = [os.path.realpath(folder) + os.sep for folder in sources]
     app_files = {
-        source: deps for source, deps in dependencies.items() if str(source).startswith(tuple(roots))
+        source: found for source, found in uses.items() if os.path.realpath(source).startswith(tuple(roots))
     }
     if not app_files:
         raise SystemExit(f"the build compiled no source under {', '.join(roots)}.")
 
-    uses = {}
-    for source, deps in app_files.items():
-        if not deps.is_file():
-            raise SystemExit(f"{deps}: missing, the dependency file of {source}. Build the app first.")
-        uses[source] = swift_deps.uses(deps)
-    contexts = {use.context.partition("@")[0] for found in uses.values() for use in found}
-    types = swift_deps.demangled(contexts)
     prefix = module + "."
 
     properties = {
@@ -191,17 +231,25 @@ def swift_reads(
         if field["variant"] is not None:
             cases.setdefault((field["type"], field["swift_variant"]), []).append(field["id"])
 
+    parsed = {}
+    for source in app_files:
+        tokens = tokenize(source.read_text(), "swift")
+        parsed[source] = (tokens, bracket_pairs(tokens))
+    requirements = protocol_requirements(parsed.values())
+
     read = set()
-    for source, found in uses.items():
-        members = set()
-        for use in found:
-            shown = types[use.context.partition("@")[0]]
-            if shown.startswith(prefix):
-                members.add((shown[len(prefix) :], use.name))
+    for source, found in app_files.items():
+        tokens, pairs = parsed[source]
+        members = {
+            (use.context[len(prefix) :], use.name) for use in found if use.context.startswith(prefix)
+        }
+        # A type that conforms to a protocol answers its requirements, which
+        # the index store records as no reference.
+        for type_name, protocols in conformances(tokens):
+            for protocol in protocols:
+                members.update((type_name, name) for name in requirements.get(protocol, ()))
         if not members:
             continue
-        tokens = tokenize(source.read_text(), "swift")
-        pairs = bracket_pairs(tokens)
         for member in members:
             if member in properties and not only_written(tokens, member[1]):
                 read.add(properties[member])
@@ -210,6 +258,48 @@ def swift_reads(
                 for position in bound_positions(tokens, pairs, member[1], len(values)):
                     read.add(values[position])
     return read
+
+
+def protocol_requirements(files) -> dict[str, set[str]]:
+    """The properties and functions each protocol declared in `files` (their
+    tokens and bracket pairs) requires, with the standard library's
+    Identifiable."""
+    found: dict[str, set[str]] = {"Identifiable": {"id"}}
+    for tokens, pairs in files:
+        for at, token in enumerate(tokens):
+            if token.text != "protocol" or at + 1 >= len(tokens) or tokens[at + 1].kind != "id":
+                continue
+            opening = next((i for i in range(at, len(tokens)) if tokens[i].text == "{"), None)
+            if opening is None:
+                continue
+            names = found.setdefault(tokens[at + 1].text, set())
+            for inside in range(opening, pairs[opening]):
+                if tokens[inside].text in ("var", "let", "func") and tokens[inside + 1].kind == "id":
+                    names.add(tokens[inside + 1].text)
+    return found
+
+
+def conformances(tokens) -> list[tuple[str, list[str]]]:
+    """Each `extension Type: Protocol, ...` of the file: the type, and the
+    protocols that the extension adds."""
+    found = []
+    for at, token in enumerate(tokens):
+        if token.text != "extension":
+            continue
+        header = []
+        for later in tokens[at + 1 :]:
+            if later.text in ("{", "where"):
+                break
+            header.append(later)
+        names = [t.text for t in header]
+        if ":" not in names:
+            continue
+        colon = names.index(":")
+        type_ids = [t.text for t in header[:colon] if t.kind == "id"]
+        protocols = [t.text for t in header[colon + 1 :] if t.kind == "id" and t.text != "retroactive"]
+        if type_ids:
+            found.append((type_ids[-1], protocols))
+    return found
 
 
 def only_written(tokens, name: str) -> bool:
@@ -385,6 +475,7 @@ def main() -> None:
     parser.add_argument("app", choices=sorted(APPS))
     parser.add_argument("--fields", type=Path, required=True)
     parser.add_argument("--tree", type=Path)
+    parser.add_argument("--index-stores", type=Path, nargs="+")
     parser.add_argument("--bindings-module")
     parser.add_argument("--sources", type=Path, nargs="+")
     parser.add_argument("--classes", type=Path, nargs="+")
@@ -398,14 +489,17 @@ def main() -> None:
             parser.error("android takes --classes")
         read = kotlin_reads(fields, arguments.classes)
     else:
-        if not (arguments.tree and arguments.bindings_module and arguments.sources):
-            parser.error(f"{arguments.app} takes --tree, --bindings-module and --sources")
-        read = swift_reads(
-            fields,
-            xcode_dependency_files(arguments.tree),
-            arguments.bindings_module,
-            arguments.sources,
-        )
+        if not (arguments.bindings_module and arguments.sources):
+            parser.error(f"{arguments.app} takes --bindings-module and --sources")
+        if arguments.app == "mac":
+            if not arguments.index_stores:
+                parser.error("mac takes --index-stores")
+            uses = index_uses(arguments.index_stores, arguments.sources)
+        else:
+            if not arguments.tree:
+                parser.error("ios takes --tree")
+            uses = xcode_uses(arguments.tree, arguments.sources)
+        read = swift_reads(fields, uses, arguments.bindings_module, arguments.sources)
 
     found = problems(arguments.app, fields, read, read_lists(LISTS))
     for problem in found:

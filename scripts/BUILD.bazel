@@ -53,15 +53,22 @@ py_library(
         "rust_modules.py",
         "source_tokens.py",
         "swift_deps.py",
+        "swift_index.py",
     ],
     imports = ["."],
-    visibility = ["//bae-android:__pkg__"],
+    visibility = [
+        "//bae-android:__pkg__",
+        "//bae-macos/bae:__pkg__",
+    ],
 )
 
-# The check of the screen fields an app reads, which //bae-android:screen_fields
-# runs.
+# The checks of the screen fields an app reads, which //bae-android:screen_fields
+# and //bae-macos/bae:screen_fields run, and the other checks of the Mac app
+# that its package runs.
 exports_files([
+    "check-bundled-libraries.py",
     "check-screen-fields.py",
+    "check_localizable_strings.py",
     "run-check.sh",
 ])
 

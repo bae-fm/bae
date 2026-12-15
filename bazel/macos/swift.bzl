@@ -26,6 +26,15 @@ SWIFT_COPTS = [
 # of compiling it with the Mac's toolchain on the box.
 MACOS_ONLY = ["@platforms//os:macos"]
 
+# What the checks of the app's Swift read from each module's compile: the index
+# store, which the screen-fields, Periphery and environment checks read, and the
+# strings the compile finds, which the localizable-strings check reads
+# (bazel/macos/swift_outputs.bzl).
+CHECKED_SWIFT_FEATURES = [
+    "swift.index_while_building",
+    "swift.emit_localized_strings",
+]
+
 def bae_swift_library(name, srcs, module_name, deps = [], visibility = None, **kwargs):
     """A module of the Mac app: the Swift files of one folder.
 
@@ -41,6 +50,7 @@ def bae_swift_library(name, srcs, module_name, deps = [], visibility = None, **k
         name = name,
         srcs = srcs,
         copts = SWIFT_COPTS,
+        features = CHECKED_SWIFT_FEATURES,
         module_name = module_name,
         target_compatible_with = MACOS_ONLY,
         visibility = visibility,

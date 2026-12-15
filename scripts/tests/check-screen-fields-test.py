@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the screen field check: its verdicts, its Swift reader over the
-dependency file of a compiled source, and its Kotlin reader over a class file."""
+index store of a compiled source, and its Kotlin reader over a class file."""
 
 from __future__ import annotations
 
@@ -23,6 +23,8 @@ if SPEC is None or SPEC.loader is None:
 CHECK = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
+
+import swift_index  # noqa: E402
 
 
 def field(type_name: str, name: str, variant: str | None = None, position: int = 0) -> dict:
@@ -137,7 +139,7 @@ func use(_ rows: [Row], _ place: Place) -> String {
 
 
 class SwiftReadTests(unittest.TestCase):
-    def test_the_reads_a_compiled_app_records(self) -> None:
+    def test_the_reads_an_index_store_records(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             bindings = root / "bindings" / "Bindings.swift"
@@ -145,21 +147,22 @@ class SwiftReadTests(unittest.TestCase):
             for path, text in ((bindings, BINDINGS), (app, APP)):
                 path.parent.mkdir()
                 path.write_text(text)
-            deps = root / "App.swiftdeps"
-            subprocess.run(
-                ["xcrun", "swiftc", "-emit-module", "-module-name", "Bindings", str(bindings)],
-                cwd=root,
-                check=True,
-            )
-            # As Xcode compiles each source: one frontend job per file, which
-            # writes the file's dependency file beside its object.
             sdk = subprocess.run(
                 ["xcrun", "--show-sdk-path"], check=True, capture_output=True, text=True
             ).stdout.strip()
             subprocess.run(
                 [
-                    "xcrun", "swift-frontend", "-c", "-primary-file", str(app),
-                    "-emit-reference-dependencies-path", str(deps),
+                    "xcrun", "swiftc", "-emit-module", "-module-name", "Bindings",
+                    "-sdk", sdk, str(bindings),
+                ],
+                cwd=root,
+                check=True,
+            )
+            # As Bazel compiles a module with `swift.index_while_building`.
+            store = root / "App.indexstore"
+            subprocess.run(
+                [
+                    "xcrun", "swiftc", "-c", str(app), "-index-store-path", str(store),
                     "-sdk", sdk, "-I", str(root), "-module-name", "App",
                     "-o", str(root / "App.o"),
                 ],
@@ -176,7 +179,11 @@ class SwiftReadTests(unittest.TestCase):
                 field("Place", "name", "Bucket", 0),
                 field("Place", "host", "Share", 0),
             ]
-            read = CHECK.swift_reads(fields, {app: deps}, "Bindings", [app.parent])
+            uses = {
+                Path(source): found
+                for source, found in swift_index.uses([store]).items()
+            }
+            read = CHECK.swift_reads(fields, uses, "Bindings", [app.parent])
         self.assertEqual(
             read, {"Row.id", "Row.title", "Row.keyPath", "Place::Drive.folderId"}
         )
