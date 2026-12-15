@@ -85,8 +85,9 @@ private struct QueueAddBadgeLayer: NSViewRepresentable {
         )
         renderer.scale = context.environment.displayScale
         guard let image = renderer.nsImage else {
-            view.hide()
-            return
+            preconditionFailure(
+                "ImageRenderer made no image for the badge of \(count) at scale \(renderer.scale)"
+            )
         }
         view.show(
             image,
