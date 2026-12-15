@@ -246,6 +246,25 @@ enum Interaction {
     case previewMerge
     /// A click on Merge in the merge sheet merges the two people.
     case mergePerson
+    /// A click on a work in the Works section of a composer's page opens the
+    /// work's page.
+    case openWorkFromComposerPage
+    /// A click on a part in the Works section of a composer's page opens the
+    /// page of the work it is part of.
+    case openPartFromComposerPage
+    /// A click on a part in the Works section of a work's page opens the
+    /// part's page.
+    case openPartFromWorkPage
+    /// A click on a release in the Releases section of a work's page opens its
+    /// album in the grid.
+    case openReleaseFromWorkPage
+    /// A double click on a recording on a work's page opens its album at the
+    /// track.
+    case openAlbumFromRecording
+    /// Credits in a recording's menu opens the track's credits.
+    case showRecordingCredits
+    /// A click on Back on a work's page shows the page it was opened from.
+    case backFromWorkPage
 }
 
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a
@@ -344,6 +363,13 @@ enum WorkBudgets: WorkBudgetTable {
         pickArtistInListTurns,
         pickComposerInListTurns,
         previewMergeTurns,
+        openWorkFromComposerPageTurns,
+        openPartFromComposerPageTurns,
+        openPartFromWorkPageTurns,
+        openReleaseFromWorkPageTurns,
+        openAlbumFromRecordingTurns,
+        showRecordingCreditsTurns,
+        backFromWorkPageTurns,
     ]
 
     static let exceptions: [Exception] = [
@@ -439,6 +465,13 @@ enum WorkBudgets: WorkBudgetTable {
         pickComposerInListExceptions,
         previewMergeExceptions,
         savePersonExceptions,
+        openWorkFromComposerPageExceptions,
+        openPartFromComposerPageExceptions,
+        openPartFromWorkPageExceptions,
+        openReleaseFromWorkPageExceptions,
+        openAlbumFromRecordingExceptions,
+        showRecordingCreditsExceptions,
+        backFromWorkPageExceptions,
     ]
     .flatMap { $0 }
 }

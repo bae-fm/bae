@@ -11,6 +11,7 @@ bae_swift_test_library(
         "GridWindow+AlbumPage.swift",
         "GridWindow+AlbumReleases.swift",
         "GridWindow+Changes.swift",
+        "GridWindow+Credits.swift",
         "GridWindow+Input.swift",
         "GridWindow+Interactions.swift",
         "GridWindow+Layers.swift",
