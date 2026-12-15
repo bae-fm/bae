@@ -64,12 +64,12 @@ def _release_app_impl(ctx):
     return [
         app[AppleBundleInfo],
         app[OutputGroupInfo],
-        DefaultInfo(files = app[DefaultInfo].files),
+        DefaultInfo(files = depset([f for f in app[DefaultInfo].files.to_list() if f.extension == "zip"])),
     ]
 
 release_app = rule(
     doc = """The Mac app `app` built as the release ships `edition`: its archive
-is this target's file, and its dSYM is in the `dsyms` output group.""",
+is this target's one file, and its dSYM is in the `dsyms` output group.""",
     implementation = _release_app_impl,
     attrs = dict(_COMMON_ATTRS, app = attr.label(
         mandatory = True,
