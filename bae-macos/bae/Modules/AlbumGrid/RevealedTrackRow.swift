@@ -30,6 +30,21 @@ final class RevealedTrack {
 
     /// The track whose row the reveal names, if any.
     var id: String? { reveal?.trackId }
+
+    /// Ends the reveal of `albumId`; a reveal of another album stays.
+    func end(of albumId: String) {
+        if reveal?.albumId == albumId { reveal = nil }
+    }
+
+    /// Ends the reveal of any album other than `albumId`.
+    func end(exceptOf albumId: String?) {
+        if let reveal, reveal.albumId != albumId { self.reveal = nil }
+    }
+
+    /// Ends the reveal, if there is one.
+    func end() {
+        if reveal != nil { reveal = nil }
+    }
 }
 
 extension EnvironmentValues {

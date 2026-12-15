@@ -363,9 +363,7 @@ extension MacAlbumGrid {
         to albumId: String?
     ) {
         // Another album open, or none: the person moved on.
-        if let reveal, reveal.albumId != albumId {
-            self.reveal = nil
-        }
+        revealedTrack.end(exceptOf: albumId)
         guard closed != albumId || (albumId == nil && detailCard != nil)
         else { return }
         // A detail that opens where none stood is a new slot.
@@ -780,9 +778,7 @@ extension MacAlbumGrid {
     /// Ends the reveal of `albumId`; a reveal of another album that came
     /// meanwhile stays.
     private func endReveal(of albumId: String) {
-        if reveal?.albumId == albumId {
-            reveal = nil
-        }
+        revealedTrack.end(of: albumId)
     }
 
     /// Follows the place of the album the grid keeps on top, once the
@@ -936,7 +932,7 @@ extension MacAlbumGrid {
         else {
             selection.clear()
             // The person chose what to look at.
-            if reveal != nil { reveal = nil }
+            revealedTrack.end()
             // The card the person clicked stays where it is on screen as its
             // detail opens or closes, whatever else moves.
             viewport.anchorCard(
