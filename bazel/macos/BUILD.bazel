@@ -5,7 +5,7 @@ load("@rules_swift//swift:swift_interop_hint.bzl", "swift_interop_hint")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test")
 load(":native_libraries.bzl", "native_libraries")
-load(":release.bzl", "release_files", "release_info_plist")
+load(":release.bzl", "release_features_files", "release_info_plist")
 
 exports_files([
     "Info.plist",
@@ -116,9 +116,12 @@ py_binary(
     main = "stamp_info_plist.py",
 )
 
-# The Swift bindings of each release edition, which release_exports_test reads.
+# The Swift bindings of each release edition's features, compiled with the
+# command's own settings, which release_exports_test reads: the exports depend
+# on the features, and the release's fat LTO compile of the bridge takes 15 to
+# 20 minutes and 32 GB.
 [
-    release_files(
+    release_features_files(
         name = "%s_bindings" % edition,
         src = "//bazel/bridge:swift_bindings",
         edition = edition,

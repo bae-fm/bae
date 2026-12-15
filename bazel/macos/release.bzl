@@ -38,6 +38,9 @@ def _release_transition_impl(settings, attr):
         ],
     }
 
+def _release_features_transition_impl(_settings, attr):
+    return {EDITION: attr.edition, KIND: "release"}
+
 _release_transition = transition(
     implementation = _release_transition_impl,
     inputs = [_PER_CRATE_FLAGS],
@@ -50,6 +53,15 @@ _release_transition = transition(
         _LTO,
         _PER_CRATE_FLAGS,
     ],
+)
+
+# The edition and the kind pick the bridge's features, and so its exports. A
+# target that reads the exports, such as the bindings, takes these two and
+# leaves the optimization level, LTO and codegen units as the command has them.
+_release_features_transition = transition(
+    implementation = _release_features_transition_impl,
+    inputs = [],
+    outputs = [EDITION, KIND],
 )
 
 _COMMON_ATTRS = {
@@ -76,15 +88,6 @@ is this target's one file, and its dSYM is in the `dsyms` output group.""",
         providers = [AppleBundleInfo],
         cfg = _release_transition,
     )),
-)
-
-def _release_files_impl(ctx):
-    return [DefaultInfo(files = ctx.attr.src[0][DefaultInfo].files)]
-
-release_files = rule(
-    doc = "The files of `src` built in the release's configuration for `edition`.",
-    implementation = _release_files_impl,
-    attrs = dict(_COMMON_ATTRS, src = attr.label(mandatory = True, cfg = _release_transition)),
 )
 
 def _release_info_plist_impl(ctx):
@@ -122,4 +125,24 @@ bazel/macos/workspace_status.sh, which a build with no `--stamp` leaves empty.""
             cfg = "exec",
         ),
     },
+)
+
+def _release_features_files_impl(ctx):
+    # A folder of the target's name keeps each edition's files at a path of
+    # their own: every edition's bindings have the same names, and a test's
+    # runfiles hold one file for each path.
+    files = []
+    for file in ctx.attr.src[0][DefaultInfo].files.to_list():
+        link = ctx.actions.declare_file(ctx.label.name + "/" + file.basename)
+        ctx.actions.symlink(output = link, target_file = file)
+        files.append(link)
+    return [DefaultInfo(files = depset(files))]
+
+release_features_files = rule(
+    doc = """The files of `src` built with the features of the release's `edition`
+and the command's own compiler settings, which compile faster than the
+release's, in a folder named as this target. The bridge's exports depend on its
+features, not on its compiler settings, so a check of them reads these files.""",
+    implementation = _release_features_files_impl,
+    attrs = dict(_COMMON_ATTRS, src = attr.label(mandatory = True, cfg = _release_features_transition)),
 )

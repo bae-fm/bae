@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fails when a release bridge exports what its kind or edition leaves out.
 
-A release build has no dev reset and no test keyring, and the baeium edition
+A release build has no dev reset, no test keyring and no test hooks, and the baeium edition
 has neither OAuth nor CloudKit. Each name below is a bridge function that a
 feature adds, as its Swift binding names it. The dev bindings must export every
 name, so a rename fails here instead of leaving the test checking nothing.
@@ -14,11 +14,15 @@ import argparse
 import re
 import sys
 
-# What the `dev-reset` and `test-keyring` features add.
+# What the `dev-reset`, `test-keyring` and `test-hooks` features add.
 DEV_ONLY = [
     "devReset",
     "readDevResetProfile",
     "withTestKeyring",
+    # What the `test-hooks` feature adds.
+    "initAppOnFixture",
+    "coreWorkCount",
+    "undeliveredLiveQueryChanges",
 ]
 
 # What the `oauth-providers` and `cloudkit` features add. availableCloudProviders
@@ -43,7 +47,9 @@ def read(paths):
 
 
 def exports(bindings, name):
-    return re.search(r"\b%s\(" % re.escape(name), bindings) is not None
+    # `func`, because an enum case of the same name, such as BridgeSyncFix's
+    # signIn, is in every edition's bindings.
+    return re.search(r"\bfunc\s+%s\(" % re.escape(name), bindings) is not None
 
 
 def main():
