@@ -112,11 +112,6 @@ fun AlbumDetailScreen(
         rememberPageDeletion<BridgeAlbum>(session.errors, "delete album $albumId", rememberScreenScope(), onBack) {
             session.appHandle.albumsArea.deleteAlbum(albumId)
         }
-    val shownAlbum = rememberUpdatedState(detail?.album)
-    val askToDelete: () -> Unit =
-        remember(deletion) {
-            { deletion.ask(checkNotNull(shownAlbum.value) { "Delete was asked for album $albumId before the page loaded" }) }
-        }
     val track = rememberTrackActions(session)
     val unpin = rememberReleaseUnpin(session)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
@@ -140,6 +135,8 @@ fun AlbumDetailScreen(
         actions = {
             if (loaded != null) {
                 val shownRating = loaded.shownRating
+                val shownAlbum = rememberUpdatedState(loaded.detail.album)
+                val askToDelete: () -> Unit = remember(deletion) { { deletion.ask(shownAlbum.value) } }
                 AlbumBarActions(
                     session = session,
                     albumId = albumId,
