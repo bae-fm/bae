@@ -750,6 +750,14 @@ http_archive(
     url = "https://github.com/peripheryapp/periphery/releases/download/2.21.2/periphery-2.21.2.zip",
 )
 
+# The Mac app's missing-environment audit reads the index store of its compile.
+http_archive(
+    name = "swiftui_environment_audit",
+    build_file_content = TOOL_BUILD,
+    sha256 = "8a6a373f3ac6657113eb45b2ee73fa8078239aa2f3541b0ab68bbc5dc7ed515f",
+    url = "https://github.com/bae-fm/swiftui-environment-audit/releases/download/v0.4.0/swiftui-environment-audit-v0.4.0-macos-arm64.tar.gz",
+)
+
 # actionlint checks the workflows' shell steps with shellcheck.
 http_archive(
     name = "shellcheck",

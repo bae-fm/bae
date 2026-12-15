@@ -655,5 +655,24 @@ py_binary(
     ]
 ]
 
+# A SwiftUI view that reads an environment value that no ancestor view sets,
+# which crashes when the view appears (scripts/run-environment-audit.sh).
+mac_sh_test(
+    name = "environment_audit",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath //scripts:run-environment-audit.sh)",
+        "$(rootpath @swiftui_environment_audit//:swiftui-environment-audit)",
+        "bae-macos/bae/Modules",
+        "$(rootpaths :index_stores)",
+    ],
+    data = APP_SWIFT + [
+        ":index_stores",
+        "//scripts:run-environment-audit.sh",
+        "@swiftui_environment_audit//:swiftui-environment-audit",
+    ],
+    tags = ["check"],
+)
+
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
