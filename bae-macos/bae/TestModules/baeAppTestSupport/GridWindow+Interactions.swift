@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import Testing
 
 @testable import BaeKitViews
@@ -28,9 +29,16 @@ extension GridWindow {
         try await focus(questionPanel)
         try await settled("the app to be active") { NSApp.isActive }
         let counter = recorder.viewWork
+        // Core's answers reach the window one at a time, so the interaction
+        // counts the same work on every run (spec 11.5).
+        HeldAnswers.hold()
+        defer { HeldAnswers.stopHolding() }
+        let activation = ActivationLoss()
+        defer { activation.stop() }
         counter.startInteraction()
         try await perform()
         try await settled(what, shows)
+        try activation.requireKept(during: interaction)
         return WorkBudgets.overBudget(interaction, counter: counter)
     }
 

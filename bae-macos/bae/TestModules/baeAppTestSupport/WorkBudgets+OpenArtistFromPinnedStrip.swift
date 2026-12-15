@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromPinnedStripTurns = TurnException(
         interaction: .openArtistFromPinnedStrip,
-        turns: 10,
+        turns: 12,
         reason:
             "the window lays out as the page takes the grid's place, and again as each of the page's reads and pictures answers"
     )
@@ -13,7 +13,7 @@ extension WorkBudgets {
             (
                 "each cover or picture shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 29]
+                    "Artwork": [.body: 30]
                 ]
             ),
             (

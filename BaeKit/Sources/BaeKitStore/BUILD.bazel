@@ -8,6 +8,7 @@ baekit_swift_library(
         "DownloadStore.swift",
         "DownloadStore+LatestFeed.swift",
         "FastValueGlide.swift",
+        "HeldAnswers.swift",
         "LatestValues.swift",
         "OutboxStore.swift",
         "QueuePlaybackContext.swift",

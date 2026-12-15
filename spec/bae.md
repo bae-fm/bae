@@ -8208,6 +8208,17 @@ compose, lay out or animate. A motion that repeats while it shows, such as the
 spinner, a looping drawing or a playing seek bar, never keeps the test waiting.
 An optimized build counts nothing.
 
+Every app's interaction test hands the app core's answers one at a time, as
+the paragraphs above say for Android. On the Mac, each screen read goes on
+pulling its values from core while a test counts, and each value waits until
+the test's wait for the app to settle finds nothing to lay out or animate and
+core with nothing to work on or hand its reads. The wait then hands on the
+first value of the read the app opened first. An interaction therefore counts
+the same work on every run, as far as core's answers decide it. A test fails
+when its app loses activation during a count, since the window then lays out
+once more for no action of the person's, and a count that depends on which app
+has focus is not a measurement.
+
 ### 11.6 Counted SwiftUI work
 
 In a debug build, every view of the Mac app, of the iOS app and of BaeKit, the

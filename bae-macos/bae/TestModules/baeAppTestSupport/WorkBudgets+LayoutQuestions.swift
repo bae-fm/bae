@@ -10,8 +10,8 @@ extension WorkBudgets {
         case .closeAlbumDetailByCard: 112
         case .switchAlbumDetailInRow: 440
         case .switchAlbumDetailToAnotherRow: 524
-        case .showArtists: 1782
-        case .showComposers: 1676
+        case .showArtists: 1736
+        case .showComposers: 1630
         case .showAlbums: 1573
         case .reverseAlbumSort: 200
         case .addAlbumSortCriterion: 1549
@@ -19,31 +19,31 @@ extension WorkBudgets {
         case .removeAlbumSortCriterion: 388
         case .reverseArtistSort: 190
         case .changeArtistSortField: 1546
-        case .reverseComposerSort: 156
+        case .reverseComposerSort: 163
         case .groupAlbumsByArtist: 318
         case .ungroupAlbums: 240
         case .scrollAlbumGrid: 52
         case .scrollGroupedAlbumGrid: 75
-        case .openArtistFromGridHeading: 2333
-        case .openArtistFromPinnedStrip: 1863
+        case .openArtistFromGridHeading: 2727
+        case .openArtistFromPinnedStrip: 2198
         case .pickAlbumCard: 110
         case .unpickAlbumCard: 116
         case .pickAlbumCardRange: 116
         case .playAlbumFromCardMenu: 369
         case .addAlbumToQueueFromCardMenu: 32
         case .addAlbumNextFromCardMenu: 32
-        case .askToDeleteAlbumFromCardMenu: 1986
+        case .askToDeleteAlbumFromCardMenu: 2032
         case .deleteAlbum: 2292
-        case .focusSearchFromViewMenu: 164
+        case .focusSearchFromViewMenu: 156
         case .focusSearchByClick: 140
         case .typeSearch: 5131
         case .typeSearchWithNoMatches: 1150
-        case .openSearchAlbum: 2917
+        case .openSearchAlbum: 2901
         case .openSearchAlbumFromImport: 1901
-        case .openSearchTrack: 3024
+        case .openSearchTrack: 3008
         case .openSearchArtist: 1979
-        case .openSearchComposer: 1923
-        case .openSearchWork: 1975
+        case .openSearchComposer: 2125
+        case .openSearchWork: 1777
         case .addAlbumToQueue: 2828
         case .addPickedToPlaylist: 2298
         case .addPickedToQueue: 2548

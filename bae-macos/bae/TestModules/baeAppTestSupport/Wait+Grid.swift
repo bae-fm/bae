@@ -107,6 +107,14 @@ extension Wait {
                 try await nextIdle(before: end, file: file, line: line)
                 if let running = Settled.unsettled(window: window, core: core) {
                     busy = running
+                    // Each held answer takes its turn once the app has
+                    // nothing else to do (`HeldAnswers`).
+                    if let blocked = Settled.releaseHeldAnswer(
+                        window: window,
+                        core: core
+                    ) {
+                        busy += "; no answer handed on: \(blocked)"
+                    }
                     continue
                 }
                 if try autoreleasepool(invoking: condition) { return }

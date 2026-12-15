@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchComposerTurns = TurnException(
         interaction: .openSearchComposer,
-        turns: 7,
+        turns: 9,
         reason:
             "the window lays out as the card closes, as the page takes the grid's place and as each of the page's reads and pictures answers"
     )
@@ -13,7 +13,7 @@ extension WorkBudgets {
             (
                 "each cover or picture shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 5]
+                    "Artwork": [.body: 6]
                 ]
             ),
             (
@@ -23,10 +23,11 @@ extension WorkBudgets {
                     "MacIconButton": [.body: 8],
                     "MacMenuOpener": [.body: 4],
                     "MacMoreMenu": [.body: 3],
-                    "MacPersonPage": [.body: 4],
+                    "MacPersonPage": [.body: 5],
                     "MacPersonSection": [.body: 2],
                     "MacPersonSectionRows": [.body: 2],
                     "MacSiteLinks": [.body: 3],
+                    "MacPersonWorkRow": [.body: 2],
                     "PositionRows": [.body: 2],
                 ]
             ),

@@ -23,6 +23,9 @@ public protocol PulledSubscription: Sendable {
 public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     private let source: Source
     private let pulls: Task<Void, Never>
+    #if DEBUG
+        private let ending = Ending()
+    #endif
 
     /// Read `source`, which owes its first value: core answers its first
     /// pull at once.
@@ -65,6 +68,8 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
         self.source = source
         #if DEBUG
             let firstValue = owesFirstValue ? ScreenReads.FirstValue() : nil
+            let opening = HeldAnswers.opening()
+            let ending = self.ending
         #endif
         pulls = Task { @MainActor in
             #if DEBUG
@@ -74,10 +79,17 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                 do {
                     let value = try await source.next()
                     #if DEBUG
-                        firstValue?.answered()
+                        // A test that counts an interaction takes each value
+                        // in its own turn (`HeldAnswers`).
+                        HeldAnswers.offer(opening: opening) {
+                            firstValue?.answered()
+                            if ending.isEnded { return }
+                            onValue(value)
+                        }
+                    #else
+                        if Task.isCancelled { return }
+                        onValue(value)
                     #endif
-                    if Task.isCancelled { return }
-                    onValue(value)
                 }
                 catch BridgeError.Cancelled {
                     return
@@ -100,6 +112,9 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     }
 
     deinit {
+        #if DEBUG
+            ending.end()
+        #endif
         pulls.cancel()
         let source = source
         Task { await Self.end(source) }
@@ -107,6 +122,9 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 
     /// Stop pulling and end the subscription.
     public func stop() {
+        #if DEBUG
+            ending.end()
+        #endif
         pulls.cancel()
         let source = source
         Task { await Self.end(source) }
@@ -125,6 +143,16 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 }
 
 #if DEBUG
+    /// Whether a subscription has ended, for a value that waited for its turn
+    /// (`HeldAnswers`) and finds the subscription gone.
+    private final class Ending: Sendable {
+        private let ended = OSAllocatedUnfairLock(initialState: false)
+
+        var isEnded: Bool { ended.withLock { $0 } }
+
+        func end() { ended.withLock { $0 = true } }
+    }
+
     /// The screen reads of the process that have not yet answered: each
     /// `ScreenSubscription` that owes its first value counts from its start
     /// until that value, its first failure or its end, and each detail read

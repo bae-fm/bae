@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let showComposersTurns = TurnException(
         interaction: .showComposers,
-        turns: 5,
+        turns: 4,
         reason:
             "the window lays out as the view changes, and again as the new view's list and first page answer"
     )

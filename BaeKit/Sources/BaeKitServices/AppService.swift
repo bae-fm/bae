@@ -344,6 +344,13 @@ open class AppService: @unchecked Sendable, Observable {
         public nonisolated var undeliveredChanges: UInt64 {
             undeliveredLiveQueryChanges(handle: appHandle)
         }
+
+        /// How much core still works on that will change what the screen
+        /// reads see without the app doing anything: what waits for a read
+        /// to pull is not in it.
+        public nonisolated var coreWorks: UInt64 {
+            coreWorkCount(handle: appHandle)
+        }
     #endif
 }
 
