@@ -9,7 +9,7 @@
 //! folder's file has, so each write stores rows of its own, as a real scan's
 //! folders do. Run explicitly:
 //!
-//!   builds bazel test //bae-bridge-import:test_integration \
+//!   builds bazel test //bae-bridge/import:test_integration \
 //!     --test_arg=test_import_live_query_reruns:: --test_arg=--ignored --test_arg=--nocapture
 //!
 //! It prints each query's runs over the writes: all of them, those a write

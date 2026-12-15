@@ -5,7 +5,7 @@
 //! hard-linked from one copy, so reading the disk costs the same at every
 //! size and the growth left is bae's. Run explicitly, in the release profile:
 //!
-//!   builds bazel test -c opt //bae-bridge-import:test_integration \
+//!   builds bazel test -c opt //bae-bridge/import:test_integration \
 //!     --test_arg=test_scan_cost:: --test_arg=--ignored --test_arg=--nocapture \
 //!     --test_arg=--test-threads=1
 //!

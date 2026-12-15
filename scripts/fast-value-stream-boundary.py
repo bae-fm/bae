@@ -97,16 +97,16 @@ BRIDGE_ROOT = "bae-bridge/src"
 # The crates whose signatures and types say which calls open a stream.
 BRIDGE_ROOTS = (
     BRIDGE_ROOT,
-    "bae-bridge-shared/src",
-    "bae-bridge-editing/src",
-    "bae-bridge-import/src",
-    "bae-bridge-people/src",
-    "bae-bridge-playback/src",
-    "bae-bridge-playlists/src",
-    "bae-bridge-albums/src",
-    "bae-bridge-settings/src",
-    "bae-bridge-transfers/src",
-    "bae-bridge-sync/src",
+    "bae-bridge/shared/src",
+    "bae-bridge/editing/src",
+    "bae-bridge/import/src",
+    "bae-bridge/people/src",
+    "bae-bridge/playback/src",
+    "bae-bridge/playlists/src",
+    "bae-bridge/albums/src",
+    "bae-bridge/settings/src",
+    "bae-bridge/transfers/src",
+    "bae-bridge/sync/src",
 )
 
 

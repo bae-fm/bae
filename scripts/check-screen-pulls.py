@@ -46,18 +46,18 @@ from source_tokens import (
 )
 
 BRIDGE_ROOT = "bae-bridge/src"
-SHARED_ROOT = "bae-bridge-shared/src"
+SHARED_ROOT = "bae-bridge/shared/src"
 # The crates whose types the apps pull from.
-ALBUMS_ROOT = "bae-bridge-albums/src"
-EDITING_ROOT = "bae-bridge-editing/src"
-IMPORT_ROOT = "bae-bridge-import/src"
-PEOPLE_ROOT = "bae-bridge-people/src"
-PLAYBACK_ROOT = "bae-bridge-playback/src"
-PLAYLISTS_ROOT = "bae-bridge-playlists/src"
-SEARCH_ROOT = "bae-bridge-search/src"
-SETTINGS_ROOT = "bae-bridge-settings/src"
-TRANSFERS_ROOT = "bae-bridge-transfers/src"
-SYNC_ROOT = "bae-bridge-sync/src"
+ALBUMS_ROOT = "bae-bridge/albums/src"
+EDITING_ROOT = "bae-bridge/editing/src"
+IMPORT_ROOT = "bae-bridge/import/src"
+PEOPLE_ROOT = "bae-bridge/people/src"
+PLAYBACK_ROOT = "bae-bridge/playback/src"
+PLAYLISTS_ROOT = "bae-bridge/playlists/src"
+SEARCH_ROOT = "bae-bridge/search/src"
+SETTINGS_ROOT = "bae-bridge/settings/src"
+TRANSFERS_ROOT = "bae-bridge/transfers/src"
+SYNC_ROOT = "bae-bridge/sync/src"
 BRIDGE_ROOTS = (
     BRIDGE_ROOT,
     SHARED_ROOT,
@@ -77,45 +77,45 @@ BRIDGE_ROOTS = (
 SCREENS_FILES = tuple(f"{root}/screens.rs" for root in BRIDGE_ROOTS)
 SCREENS_DIR = (
     "bae-bridge/src/screens/",
-    "bae-bridge-import/src/screens/",
-    "bae-bridge-people/src/screens/",
-    "bae-bridge-albums/src/screens/",
-    "bae-bridge-transfers/src/screens/",
+    "bae-bridge/import/src/screens/",
+    "bae-bridge/people/src/screens/",
+    "bae-bridge/albums/src/screens/",
+    "bae-bridge/transfers/src/screens/",
 )
-STREAM_FILE = "bae-bridge-shared/src/fast_value_stream.rs"
+STREAM_FILE = "bae-bridge/shared/src/fast_value_stream.rs"
 # The apps' library service, its live reads and its lists: Rust values the
 # screens' pull objects wrap, which no app pulls from, so a `next` method
 # defined here is no pull object.
 LIBRARY_SERVICE_FILES = (
     "bae-bridge/src/app_services.rs",
     "bae-bridge/src/lists.rs",
-    "bae-bridge-shared/src/live_reads.rs",
-    "bae-bridge-shared/src/lists.rs",
-    "bae-bridge-shared/src/watched_values.rs",
-    "bae-bridge-albums/src/app_services.rs",
-    "bae-bridge-transfers/src/app_services.rs",
-    "bae-bridge-albums/src/live_reads.rs",
-    "bae-bridge-transfers/src/live_reads.rs",
-    "bae-bridge-import/src/app_services.rs",
-    "bae-bridge-import/src/live_reads.rs",
-    "bae-bridge-import/src/lists.rs",
-    "bae-bridge-people/src/app_services.rs",
-    "bae-bridge-people/src/live_reads.rs",
-    "bae-bridge-settings/src/app_services.rs",
+    "bae-bridge/shared/src/live_reads.rs",
+    "bae-bridge/shared/src/lists.rs",
+    "bae-bridge/shared/src/watched_values.rs",
+    "bae-bridge/albums/src/app_services.rs",
+    "bae-bridge/transfers/src/app_services.rs",
+    "bae-bridge/albums/src/live_reads.rs",
+    "bae-bridge/transfers/src/live_reads.rs",
+    "bae-bridge/import/src/app_services.rs",
+    "bae-bridge/import/src/live_reads.rs",
+    "bae-bridge/import/src/lists.rs",
+    "bae-bridge/people/src/app_services.rs",
+    "bae-bridge/people/src/live_reads.rs",
+    "bae-bridge/settings/src/app_services.rs",
 )
 LIBRARY_SERVICE_DIRS = (
     "bae-bridge/src/app_services/",
     "bae-bridge/src/lists/",
-    "bae-bridge-shared/src/live_reads/",
-    "bae-bridge-shared/src/lists/",
-    "bae-bridge-albums/src/app_services/",
-    "bae-bridge-transfers/src/app_services/",
-    "bae-bridge-albums/src/live_reads/",
-    "bae-bridge-transfers/src/live_reads/",
-    "bae-bridge-import/src/app_services/",
-    "bae-bridge-import/src/live_reads/",
-    "bae-bridge-people/src/app_services/",
-    "bae-bridge-settings/src/app_services/",
+    "bae-bridge/shared/src/live_reads/",
+    "bae-bridge/shared/src/lists/",
+    "bae-bridge/albums/src/app_services/",
+    "bae-bridge/transfers/src/app_services/",
+    "bae-bridge/albums/src/live_reads/",
+    "bae-bridge/transfers/src/live_reads/",
+    "bae-bridge/import/src/app_services/",
+    "bae-bridge/import/src/live_reads/",
+    "bae-bridge/people/src/app_services/",
+    "bae-bridge/settings/src/app_services/",
 )
 
 # The callback interfaces the bridge may declare: platform services core

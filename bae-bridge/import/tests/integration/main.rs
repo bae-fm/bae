@@ -2,7 +2,7 @@
 //! import's calls over an open library.
 //!
 //! Run one area with a filter on its module: `builds bazel test
-//! //bae-bridge-import:test_integration --test_arg=test_import_pane::`.
+//! //bae-bridge/import:test_integration --test_arg=test_import_pane::`.
 
 mod test_first_selection;
 mod test_import_live_query_reruns;

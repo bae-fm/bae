@@ -42,7 +42,7 @@ cargo_build_script(
     aliases = {},
     link_deps = [
         "//bae-app-base:bae-app-base",
-        "//bae-bridge-shared:bae-bridge-shared",
+        "//bae-bridge/shared:bae-bridge-shared",
         "//bae-members:bae-members",
         "//bae-preferences:bae-preferences",
         "//bae-records:bae-records",
@@ -120,7 +120,7 @@ rust_library(
         "//bazel/config:dev": [
             "//bae-app-base:bae-app-base",
             "//bae-app-desktop:bae-app-desktop",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
@@ -138,7 +138,7 @@ rust_library(
         "//bazel/config:dev_linux": [
             "//bae-app-base:bae-app-base",
             "//bae-app-desktop:bae-app-desktop",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
@@ -156,7 +156,7 @@ rust_library(
         "//bazel/config:macos": [
             "//bae-app-base:bae-app-base",
             "//bae-app-desktop:bae-app-desktop",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
@@ -174,7 +174,7 @@ rust_library(
         "//bazel/config:macos_opt": [
             "//bae-app-base:bae-app-base",
             "//bae-app-desktop:bae-app-desktop",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
@@ -191,7 +191,7 @@ rust_library(
         ],
         "//bazel/config:ios": [
             "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-members:bae-members",
             "//bae-mirror:bae-mirror",
@@ -207,7 +207,7 @@ rust_library(
         ],
         "//bazel/config:ios_opt": [
             "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-members:bae-members",
             "//bae-mirror:bae-mirror",
@@ -223,7 +223,7 @@ rust_library(
         ],
         "//bazel/config:android": [
             "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-members:bae-members",
             "//bae-mirror:bae-mirror",
@@ -239,7 +239,7 @@ rust_library(
         ],
         "//bazel/config:phone_host": [
             "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-members:bae-members",
             "//bae-mirror:bae-mirror",
@@ -255,7 +255,7 @@ rust_library(
         ],
         "//bazel/config:phone_host_linux": [
             "//bae-app-base:bae-app-base",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-members:bae-members",
             "//bae-mirror:bae-mirror",
@@ -272,7 +272,7 @@ rust_library(
         "//bazel/config:app_lint": [
             "//bae-app-base:bae-app-base",
             "//bae-app-desktop:bae-app-desktop",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-import:bae-import",
             "//bae-members:bae-members",
@@ -347,7 +347,7 @@ rust_test(
         "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-app-desktop:files",
-        "//bae-bridge-shared:files",
+        "//bae-bridge/shared:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
         "//bae-import:files",
@@ -362,7 +362,7 @@ rust_test(
         "//bazel/deps:libvips",
         ":files",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({
@@ -389,7 +389,7 @@ rust_test(
         "//bazel/config:dev": [
             "//bae-app-base:bae-app-base",
             "//bae-app-desktop:bae-app-desktop",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-import:bae-import",
@@ -414,7 +414,7 @@ rust_test(
         "//bazel/config:dev_linux": [
             "//bae-app-base:bae-app-base",
             "//bae-app-desktop:bae-app-desktop",
-            "//bae-bridge-shared:bae-bridge-shared",
+            "//bae-bridge/shared:bae-bridge-shared",
             "//bae-catalogs:bae-catalogs",
             "//bae-diagnostics:bae-diagnostics",
             "//bae-import:bae-import",
@@ -452,7 +452,7 @@ rust_test(
         "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-app-desktop:files",
-        "//bae-bridge-shared:files",
+        "//bae-bridge/shared:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
         "//bae-import:files",
@@ -467,7 +467,7 @@ rust_test(
         "//bazel/deps:libvips",
         ":files",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/test_integration.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/test_integration.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({

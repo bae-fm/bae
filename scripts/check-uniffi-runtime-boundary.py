@@ -201,17 +201,17 @@ def async_exports(root: Path) -> set[str]:
         lower_camel(name)
         for crate in (
             "bae-bridge",
-            "bae-bridge-shared",
-            "bae-bridge-editing",
-            "bae-bridge-import",
-            "bae-bridge-people",
-            "bae-bridge-playback",
-            "bae-bridge-playlists",
-            "bae-bridge-search",
-            "bae-bridge-albums",
-            "bae-bridge-settings",
-            "bae-bridge-transfers",
-            "bae-bridge-sync",
+            "bae-bridge/shared",
+            "bae-bridge/editing",
+            "bae-bridge/import",
+            "bae-bridge/people",
+            "bae-bridge/playback",
+            "bae-bridge/playlists",
+            "bae-bridge/search",
+            "bae-bridge/albums",
+            "bae-bridge/settings",
+            "bae-bridge/transfers",
+            "bae-bridge/sync",
         )
         for path in sorted((root / crate).rglob("*.rs"))
         for name, is_async in exported_methods(path)

@@ -5,17 +5,17 @@ members = [
     "bae-audio",
     "bae-audio-http",
     "bae-bridge",
-    "bae-bridge-editing",
-    "bae-bridge-import",
-    "bae-bridge-people",
-    "bae-bridge-playback",
-    "bae-bridge-playlists",
-    "bae-bridge-albums",
-    "bae-bridge-search",
-    "bae-bridge-settings",
-    "bae-bridge-sync",
-    "bae-bridge-shared",
-    "bae-bridge-transfers",
+    "bae-bridge/editing",
+    "bae-bridge/import",
+    "bae-bridge/people",
+    "bae-bridge/playback",
+    "bae-bridge/playlists",
+    "bae-bridge/albums",
+    "bae-bridge/search",
+    "bae-bridge/settings",
+    "bae-bridge/sync",
+    "bae-bridge/shared",
+    "bae-bridge/transfers",
     "bae-catalogs",
     "bae-cast",
     "bae-local-cache",
@@ -125,17 +125,17 @@ bae-sync-status = { path = "bae-sync-status" }
 bae-records = { path = "bae-records" }
 bae-store = { path = "bae-store" }
 bae-app-desktop = { path = "bae-app-desktop" }
-bae-bridge-editing = { path = "bae-bridge-editing" }
-bae-bridge-import = { path = "bae-bridge-import" }
-bae-bridge-people = { path = "bae-bridge-people" }
-bae-bridge-playback = { path = "bae-bridge-playback" }
-bae-bridge-playlists = { path = "bae-bridge-playlists" }
-bae-bridge-albums = { path = "bae-bridge-albums" }
-bae-bridge-transfers = { path = "bae-bridge-transfers" }
-bae-bridge-search = { path = "bae-bridge-search" }
-bae-bridge-settings = { path = "bae-bridge-settings" }
-bae-bridge-sync = { path = "bae-bridge-sync" }
-bae-bridge-shared = { path = "bae-bridge-shared" }
+bae-bridge-editing = { path = "bae-bridge/editing" }
+bae-bridge-import = { path = "bae-bridge/import" }
+bae-bridge-people = { path = "bae-bridge/people" }
+bae-bridge-playback = { path = "bae-bridge/playback" }
+bae-bridge-playlists = { path = "bae-bridge/playlists" }
+bae-bridge-albums = { path = "bae-bridge/albums" }
+bae-bridge-transfers = { path = "bae-bridge/transfers" }
+bae-bridge-search = { path = "bae-bridge/search" }
+bae-bridge-settings = { path = "bae-bridge/settings" }
+bae-bridge-sync = { path = "bae-bridge/sync" }
+bae-bridge-shared = { path = "bae-bridge/shared" }
 bae-desktop-cfg = { path = "bae-desktop-cfg" }
 bae-fragments-build = { path = "bae-fragments-build" }
 bae-schema-manifest = { path = "bae-schema-manifest" }

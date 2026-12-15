@@ -29,51 +29,51 @@ RUST_TARGETS = {
         "bae-bridge/src/lib.rs": False,
         "bae-bridge/tests/integration/main.rs": True,
     },
-    "bae-bridge-albums": {
-        "bae-bridge-albums/build.rs": False,
-        "bae-bridge-albums/src/lib.rs": False,
+    "bae-bridge/albums": {
+        "bae-bridge/albums/build.rs": False,
+        "bae-bridge/albums/src/lib.rs": False,
     },
-    "bae-bridge-editing": {
-        "bae-bridge-editing/build.rs": False,
-        "bae-bridge-editing/src/lib.rs": False,
+    "bae-bridge/editing": {
+        "bae-bridge/editing/build.rs": False,
+        "bae-bridge/editing/src/lib.rs": False,
     },
-    "bae-bridge-import": {
-        "bae-bridge-import/build.rs": False,
-        "bae-bridge-import/src/lib.rs": False,
-        "bae-bridge-import/tests/integration/main.rs": True,
+    "bae-bridge/import": {
+        "bae-bridge/import/build.rs": False,
+        "bae-bridge/import/src/lib.rs": False,
+        "bae-bridge/import/tests/integration/main.rs": True,
     },
-    "bae-bridge-people": {
-        "bae-bridge-people/build.rs": False,
-        "bae-bridge-people/src/lib.rs": False,
+    "bae-bridge/people": {
+        "bae-bridge/people/build.rs": False,
+        "bae-bridge/people/src/lib.rs": False,
     },
-    "bae-bridge-playback": {
-        "bae-bridge-playback/build.rs": False,
-        "bae-bridge-playback/src/lib.rs": False,
+    "bae-bridge/playback": {
+        "bae-bridge/playback/build.rs": False,
+        "bae-bridge/playback/src/lib.rs": False,
     },
-    "bae-bridge-playlists": {
-        "bae-bridge-playlists/build.rs": False,
-        "bae-bridge-playlists/src/lib.rs": False,
+    "bae-bridge/playlists": {
+        "bae-bridge/playlists/build.rs": False,
+        "bae-bridge/playlists/src/lib.rs": False,
     },
-    "bae-bridge-search": {
-        "bae-bridge-search/build.rs": False,
-        "bae-bridge-search/src/lib.rs": False,
+    "bae-bridge/search": {
+        "bae-bridge/search/build.rs": False,
+        "bae-bridge/search/src/lib.rs": False,
     },
-    "bae-bridge-settings": {
-        "bae-bridge-settings/build.rs": False,
-        "bae-bridge-settings/src/lib.rs": False,
-        "bae-bridge-settings/tests/integration/main.rs": True,
+    "bae-bridge/settings": {
+        "bae-bridge/settings/build.rs": False,
+        "bae-bridge/settings/src/lib.rs": False,
+        "bae-bridge/settings/tests/integration/main.rs": True,
     },
-    "bae-bridge-shared": {
-        "bae-bridge-shared/build.rs": False,
-        "bae-bridge-shared/src/lib.rs": False,
+    "bae-bridge/shared": {
+        "bae-bridge/shared/build.rs": False,
+        "bae-bridge/shared/src/lib.rs": False,
     },
-    "bae-bridge-sync": {
-        "bae-bridge-sync/build.rs": False,
-        "bae-bridge-sync/src/lib.rs": False,
+    "bae-bridge/sync": {
+        "bae-bridge/sync/build.rs": False,
+        "bae-bridge/sync/src/lib.rs": False,
     },
-    "bae-bridge-transfers": {
-        "bae-bridge-transfers/build.rs": False,
-        "bae-bridge-transfers/src/lib.rs": False,
+    "bae-bridge/transfers": {
+        "bae-bridge/transfers/build.rs": False,
+        "bae-bridge/transfers/src/lib.rs": False,
     },
     "bae-cast": {
         "bae-cast/build.rs": False,

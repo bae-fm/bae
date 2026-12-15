@@ -4,7 +4,7 @@
 //! library holds 10,000 albums of 10 tracks and one watched folder of 1,000
 //! identified candidates. Run explicitly in Debug:
 //!
-//!   builds bazel test //bae-bridge-import:test_integration \
+//!   builds bazel test //bae-bridge/import:test_integration \
 //!     --test_arg=test_first_selection:: --test_arg=--ignored --test_arg=--nocapture
 //!
 //! `scripts/perf.sh run first-selection` runs it in the release profile.

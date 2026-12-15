@@ -770,17 +770,17 @@ task_types = [
 # that asks for an AirPlay receiver's code with each cast; each adapter is
 # built where it arrives.
 "bae-bridge/src/handle/desktop.rs" = ["AppHandle::register_artwork_analyzer"]
-"bae-bridge-playback/src/cast.rs" = ["BridgePlayback::cast_to"]
+"bae-bridge/playback/src/cast.rs" = ["BridgePlayback::cast_to"]
 # The app hands in the device's time zone once after it opens a library, and
 # the adapter is built where it arrives.
-"bae-bridge-playback/src/commands.rs" = ["BridgePlayback::set_local_time_zone"]
+"bae-bridge/playback/src/commands.rs" = ["BridgePlayback::set_local_time_zone"]
 # The app makes a cancel for each call it may stop while the call runs, and
 # the call takes the cancel's signal with the guard that sends it when the
 # call's future drops.
-"bae-bridge-shared/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
+"bae-bridge/shared/src/cancellation.rs" = ["BridgeCancellation::new", "BridgeCancellation::watched"]
 # The app makes a turn for each picture it asks for and changes it while
 # the call runs.
-"bae-bridge-shared/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
+"bae-bridge/shared/src/types/picture.rs" = ["BridgePictureTurnSignal::new"]
 "bae-bridge/src/host.rs" = [
     "BridgeHost::open_prepared",
     "BridgeHost::open",
@@ -903,16 +903,16 @@ task_types = [
 ]
 # The factory starts the list view as a library task. Each service opens it
 # through the library manager it holds.
-"bae-bridge-shared/src/lists/reads.rs" = ["open_list_view"]
+"bae-bridge/shared/src/lists/reads.rs" = ["open_list_view"]
 "bae-bridge/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
-"bae-bridge-playback/src/subscriptions.rs" = ["BridgePlayback::subscribe_upcoming_view"]
-"bae-bridge-albums/src/app_services/list_reads.rs" = ["AlbumsServices::open_list_view"]
-"bae-bridge-people/src/app_services/list_reads.rs" = ["PeopleServices::open_list_view"]
-"bae-bridge-transfers/src/app_services/list_reads.rs" = ["TransfersServices::open_list_view"]
+"bae-bridge/playback/src/subscriptions.rs" = ["BridgePlayback::subscribe_upcoming_view"]
+"bae-bridge/albums/src/app_services/list_reads.rs" = ["AlbumsServices::open_list_view"]
+"bae-bridge/people/src/app_services/list_reads.rs" = ["PeopleServices::open_list_view"]
+"bae-bridge/transfers/src/app_services/list_reads.rs" = ["TransfersServices::open_list_view"]
 # Builds an answer watch with the state its pulls keep of its two inputs, the
 # asked read with the request it last asked, and what the pulls have heard of
 # the asks' panic once it arrives or the asks end.
-"bae-bridge-people/src/app_services/answer_watch.rs" = [
+"bae-bridge/people/src/app_services/answer_watch.rs" = [
     "AnswerWatch::new",
     "AnswerWatch::panicked",
     "AskedRead::new",
@@ -971,14 +971,14 @@ task_types = [
 # parts it holds that nothing else shares; a static holds what the process
 # shares. Each row is the owner's own construction.
 "bae-bridge/src/app_services.rs" = ["AppServices::new"]
-"bae-bridge-albums/src/app_services.rs" = ["AlbumsServices::new"]
-"bae-bridge-import/src/app_services.rs" = [
+"bae-bridge/albums/src/app_services.rs" = ["AlbumsServices::new"]
+"bae-bridge/import/src/app_services.rs" = [
     "ImportServices::new",
     "ImportServices::open_list_view",
 ]
-"bae-bridge-people/src/app_services.rs" = ["PeopleServices::new"]
-"bae-bridge-settings/src/app_services.rs" = ["SettingsServices::new"]
-"bae-bridge-transfers/src/app_services.rs" = ["TransfersServices::new"]
+"bae-bridge/people/src/app_services.rs" = ["PeopleServices::new"]
+"bae-bridge/settings/src/app_services.rs" = ["SettingsServices::new"]
+"bae-bridge/transfers/src/app_services.rs" = ["TransfersServices::new"]
 "bae-app-base/src/memory_storage.rs" = [
     "MemoryStorage::of_build",
     "MemoryStorage::of_every_library",
@@ -991,24 +991,24 @@ task_types = [
 "bae-audio/src/sparse_buffer.rs" = ["NEXT_BUFFER_ID"]
 "bae-audio/src/stream_wake.rs" = ["StreamWake::new"]
 "bae-audio/src/track_stream.rs" = ["StreamingState::new"]
-"bae-bridge-playback/src/airplay_prompt.rs" = ["NativeCodePrompt::new"]
-"bae-bridge-playback/src/audio_focus.rs" = ["PlatformAudioFocus::new"]
+"bae-bridge/playback/src/airplay_prompt.rs" = ["NativeCodePrompt::new"]
+"bae-bridge/playback/src/audio_focus.rs" = ["PlatformAudioFocus::new"]
 "bae-bridge/src/handle.rs" = ["AppHandle::start"]
 "bae-bridge/src/host/steps.rs" = [
     "BridgeLibraryClosing::new",
     "BridgeLibraryOpening::new",
     "BridgeLibrarySetup::new",
 ]
-"bae-bridge-shared/src/fast_value_stream.rs" = [
+"bae-bridge/shared/src/fast_value_stream.rs" = [
     "ProgressStream::new",
     "StreamPulls::new",
     "StreamValues::counted_in",
     "StreamWriter::new",
 ]
-"bae-bridge-playback/src/local_time_zone.rs" = ["HostZone::new"]
+"bae-bridge/playback/src/local_time_zone.rs" = ["HostZone::new"]
 "bae-bridge/src/oauth.rs" = ["NativeOAuthPresenter::new"]
-"bae-bridge-shared/src/operation_runtime.rs" = ["OperationRuntime::new"]
-"bae-bridge-shared/src/setup_state.rs" = ["SetupStateWatch::default"]
+"bae-bridge/shared/src/operation_runtime.rs" = ["OperationRuntime::new"]
+"bae-bridge/shared/src/setup_state.rs" = ["SetupStateWatch::default"]
 "bae-bridge/src/signals.rs" = ["ArtworkAnalyzerAdapter::new"]
 "bae-cast/src/airplay/ap2_session.rs" = ["Ap2Session::start"]
 "bae-cast/src/airplay/discovery.rs" = ["AirPlayBrowse::start"]

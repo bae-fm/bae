@@ -25,14 +25,17 @@ import json
 import tomllib
 from pathlib import Path
 
-# Each member crate's features, which the configurations' selections name.
-_FEATURES = {
-    manifest["package"]["name"]: manifest.get("features", {})
-    for manifest in (
-        tomllib.loads((ROOT / member / "Cargo.toml").read_text())  # noqa: F821
+# Each member crate's manifest, by the crate's name.
+_MANIFESTS = {
+    manifest["package"]["name"]: (member, manifest)
+    for member, manifest in (
+        (member, tomllib.loads((ROOT / member / "Cargo.toml").read_text()))  # noqa: F821
         for member in tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["members"]  # noqa: F821
     )
 }
+
+# Each member crate's features, which the configurations' selections name.
+_FEATURES = {name: manifest.get("features", {}) for name, (_, manifest) in _MANIFESTS.items()}
 
 
 def _workspace(wanted):
@@ -229,10 +232,12 @@ TEST_DATA_ALL = [
 
 # A binary ignores the rpath entry that names the other system's loader: macOS
 # the $ORIGIN ones, and Linux the @loader_path ones.
+# Each "../" root climbs from a test binary in its crate's folder to the runfiles
+# root, for a crate one folder and for a crate two folders below the repo's root.
 TEST_RUSTC_FLAGS = [
     f"-Clink-arg=-Wl,-rpath,{origin}/{root}/+native_dists+{dist}/lib"
     for origin in ("@loader_path", "$$ORIGIN")
-    for root in ("{test}.runfiles", "../..")
+    for root in ("{test}.runfiles", "../..", "../../..")
     for dist in ("ffmpeg_macos", "libvips_macos", "ffmpeg_linux_x86_64", "libvips_linux_x86_64")
 ]
 
@@ -243,7 +248,7 @@ TEST_RUSTC_FLAGS = [
 TEST_DATA = {
     # The wiring tests read every crate's sources and schema files.
     "bae-fragments-build": ["//:schema_inputs"]
-    + [f"//{name}:files" for name in sorted(_FEATURES) if name != "bae-fragments-build"],
+    + [f"//{folder}:files" for name, (folder, _) in sorted(_MANIFESTS.items()) if name != "bae-fragments-build"],
 }
 
 # Targets of a crate's BUILD file that no manifest names.
