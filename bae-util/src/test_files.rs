@@ -88,10 +88,8 @@ pub fn repo_root() -> PathBuf {
     reason = "file system: a test looks for the workspace's manifest in the checkout, which no library holds"
 )]
 fn workspace_root_above(folder: &Path) -> Result<PathBuf, bae_schema_manifest::ManifestError> {
-    bae_schema_manifest::workspace_root(folder, &|path| match std::fs::read_to_string(path) {
-        Ok(text) => Ok(Some(text)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(bae_schema_manifest::ManifestError::unreadable(path, &error)),
+    bae_schema_manifest::workspace_root(folder, &|path| {
+        bae_schema_manifest::ManifestError::optional_text(path, std::fs::read_to_string(path))
     })
 }
 

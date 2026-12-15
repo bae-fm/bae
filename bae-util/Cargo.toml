@@ -22,7 +22,7 @@ coven = { workspace = true }
 # providers it reaches are HTTPS.
 reqwest = { workspace = true, features = ["rustls"] }
 # The search for the workspace's root that tests make (src/test_files.rs).
-bae-schema-manifest = { workspace = true }
+bae-schema-manifest = { workspace = true, optional = true }
 serde = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
 # The embedded servers' graceful-shutdown token (src/server.rs).
@@ -84,6 +84,7 @@ tokio = { workspace = true, features = ["macros", "net", "fs", "io-util", "test-
 # (src/test_files.rs).
 coven = { workspace = true, features = ["test-utils"] }
 tempfile = { workspace = true }
+bae-schema-manifest = { workspace = true }
 
 [features]
 default = []
@@ -94,7 +95,7 @@ default = []
 # take their places from, and the temporary folder a test's files go in, for
 # the tests of every crate that builds on this one. Dev/test-only: a
 # production build never enables it.
-test-utils = ["tokio/net", "tokio/fs", "tokio/io-util", "coven/test-utils", "dep:tempfile"]
+test-utils = ["tokio/net", "tokio/fs", "tokio/io-util", "coven/test-utils", "dep:tempfile", "dep:bae-schema-manifest"]
 
 [lints]
 workspace = true

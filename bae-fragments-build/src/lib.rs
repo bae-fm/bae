@@ -58,11 +58,7 @@ fn read_file(path: &Path) -> Result<String, ManifestError> {
 
 /// The text of a file, none when it does not exist.
 fn read_optional_file(path: &Path) -> Result<Option<String>, ManifestError> {
-    match read_text(path) {
-        Ok(text) => Ok(Some(text)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(ManifestError::unreadable(path, &error)),
-    }
+    ManifestError::optional_text(path, read_text(path))
 }
 
 #[expect(

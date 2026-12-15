@@ -244,7 +244,6 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos": [
-            "//bae-schema-manifest:bae-schema-manifest",
             "@crates//:chardetng-0.1.17",
             "@crates//:coven-0.1.0",
             "@crates//:encoding_rs-0.8.35",
@@ -272,7 +271,6 @@ rust_library(
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:macos_opt": [
-            "//bae-schema-manifest:bae-schema-manifest",
             "@crates_bridge//:chardetng-0.1.17",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:encoding_rs-0.8.35",
@@ -300,7 +298,6 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:ios": [
-            "//bae-schema-manifest:bae-schema-manifest",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -326,7 +323,6 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:ios_opt": [
-            "//bae-schema-manifest:bae-schema-manifest",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -352,7 +348,6 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:android": [
-            "//bae-schema-manifest:bae-schema-manifest",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",
             "@crates_bridge//:icu_casemap-2.4.0",
@@ -485,11 +480,13 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-schema-manifest:bae-schema-manifest",
             "@crates//:coven-0.1.0",
             "@crates//:tempfile-3.27.0",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_linux": [
+            "//bae-schema-manifest:bae-schema-manifest",
             "@crates//:coven-0.1.0",
             "@crates//:tempfile-3.27.0",
             "@crates//:tokio-1.53.3",

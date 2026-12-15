@@ -34,6 +34,19 @@ impl ManifestError {
     pub fn unreadable(file: &std::path::Path, cause: &dyn std::fmt::Display) -> Self {
         Self(format!("read {}: {cause}", file.display()))
     }
+
+    /// The text of the manifest at `file` from the result of reading it: none
+    /// when the file does not exist, and an error when it cannot be read.
+    pub fn optional_text(
+        file: &std::path::Path,
+        read: std::io::Result<String>,
+    ) -> Result<Option<String>, Self> {
+        match read {
+            Ok(text) => Ok(Some(text)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(Self::unreadable(file, &error)),
+        }
+    }
 }
 
 /// One crate's `schema.toml`.
