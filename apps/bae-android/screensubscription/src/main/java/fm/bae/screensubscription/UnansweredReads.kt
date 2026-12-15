@@ -1,7 +1,6 @@
 package fm.bae.screensubscription
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withContext
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
@@ -43,12 +42,9 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
     /** How many reads wait for their answer now. */
     val count: Int @Synchronized get() = waiting.size
 
-    /**
-     * How many calls ([whileAnswering]) have yet to answer: their answer has neither arrived nor been handed on, and
-     * no fake core owes it ([ReadAnswerWait.waitsInFakeCore]).
-     */
+    /** How many calls ([whileAnswering]) have yet to answer: their answer has neither arrived nor been handed on. */
     val unansweredCalls: Int
-        @Synchronized get() = waiting.count { it.isCall && !it.waitsInFakeCore && held?.containsKey(it) != true }
+        @Synchronized get() = waiting.count { it.isCall && held?.containsKey(it) != true }
 
     /** Whether an interaction test has the answers held. */
     val holdsAnswers: Boolean @Synchronized get() = held != null
@@ -123,19 +119,9 @@ class ReadAnswerWait internal constructor(
     private val reads: UnansweredReads?,
     /** Whether this is a one-shot call's wait ([whileAnswering]) rather than a read's. */
     internal val isCall: Boolean,
-) : AbstractCoroutineContextElement(Key) {
+) {
     /** A read's wait. */
     constructor(reads: UnansweredReads?) : this(reads, isCall = false)
-
-    companion object Key : CoroutineContext.Key<ReadAnswerWait>
-
-    /**
-     * Whether the answer to this wait is owed by a fake core, which a test hands answers on from, rather than by work
-     * the app waits for. A call of [whileAnswering] runs with its wait in its coroutine context, so a fake core's
-     * call finds the wait it answers.
-     */
-    @Volatile
-    var waitsInFakeCore: Boolean = false
 
     /** Whether the read was asked and waits for its answer, which [reads] counts. */
     internal val isAsked: Boolean get() = reads?.isWaiting(this) == true
@@ -163,12 +149,11 @@ class ReadAnswerWait internal constructor(
  * count as one until it returns and has had its turn, as a read's answer has.
  */
 suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
-    if (this == null) return call()
-    val opening = open()
+    val opening = this?.open() ?: 0
     val wait = ReadAnswerWait(this, isCall = true)
     wait.ask()
     try {
-        return withContext(wait) { call() }.also { wait.turn(opening) }
+        return call().also { wait.turn(opening) }
     } finally {
         wait.answer()
     }

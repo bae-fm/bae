@@ -1,12 +1,9 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.FakeAnswered
 import fm.bae.app.FakeCoreTestApp
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.ui.work.Interaction
@@ -28,22 +25,8 @@ abstract class InteractionOnFake {
     protected fun openLibrary() {
         val app = compose.activity.application as FakeCoreTestApp
         compose.registerIdlingResource(FakeAnswered(app.answerLine, checkNotNull(app.coreWaits)))
-        compose.waitUntil(HANG_GUARD_MS) {
-            compose.waitForIdle()
-            compose.onAllNodesWithText(TWELVE_DISC_ALBUM).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    /** From the library, opens the person's menu and chooses [item], and waits until the app has settled. */
-    protected fun chooseFromPersonMenu(item: String) {
-        compose.onNodeWithContentDescription("Your menu").performClick()
-        compose.clickText(item)
-    }
-
-    /** The person's back gesture, once the app has settled. */
-    protected fun goBack() {
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
+        compose.onNodeWithText(TWELVE_DISC_ALBUM).assertExists()
     }
 
     /**

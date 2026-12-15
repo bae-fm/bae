@@ -70,6 +70,13 @@ internal class AnswerLine {
     /** Whether the fake owes an answer, which waits for [handOn]. */
     val isOwing: Boolean get() = synchronized(lock) { owed.isNotEmpty() }
 
+    /**
+     * How many calls the fake owes an answer to. A one-shot call of the app that waits for one of them stays counted
+     * in the app's waits ([fm.bae.app.CoreWaits]) until the answer is handed on, which the test's wait does not take
+     * for work of the app's own.
+     */
+    val owedCalls: Int get() = synchronized(lock) { owed.count { it.place is Place.Call } }
+
     /** Whether the fake handed on an answer that the app has not taken. */
     val hasAnswerOnItsWay: Boolean get() = synchronized(lock) { onItsWay.isNotEmpty() }
 

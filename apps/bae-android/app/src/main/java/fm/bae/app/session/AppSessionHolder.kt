@@ -616,7 +616,7 @@ object AppSessionHolder {
     ): BridgeLibraryRemoval {
         val handle =
             withContext(Dispatchers.IO) {
-                libraries.open(libraryId, false, opening)
+                libraries.openToRemove(libraryId, opening)
             }
         try {
             return handle.raw.removeLibrary(closing)

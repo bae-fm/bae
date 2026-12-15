@@ -1,7 +1,6 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.OpenLibraryHandle
-import fm.bae.screensubscription.ReadAnswerWait
 import uniffi.bae_bridge_albums.BridgeAlbumsInterface
 import uniffi.bae_bridge_people.BridgePeopleInterface
 import uniffi.bae_bridge_playback.BridgePlaybackInterface
@@ -98,13 +97,7 @@ private class OwingCalls(
         override val context: CoroutineContext get() = caller.context
 
         override fun resumeWith(result: Result<Any?>) {
-            // A call that an app's counted wait runs waits in the fake, not on work of the app's own, until its answer is handed on.
-            val wait = caller.context[ReadAnswerWait]
-            wait?.waitsInFakeCore = true
-            line.owedByCall(name, arguments) {
-                wait?.waitsInFakeCore = false
-                caller.intercepted().resumeWith(result)
-            }
+            line.owedByCall(name, arguments) { caller.intercepted().resumeWith(result) }
         }
     }
 }

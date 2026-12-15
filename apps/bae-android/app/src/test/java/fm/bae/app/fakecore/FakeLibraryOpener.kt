@@ -41,6 +41,11 @@ internal class FakeLibraryOpener(
         return FakeOpenedApp(open(libraryId), line)
     }
 
+    override fun openToRemove(
+        libraryId: String,
+        opening: BridgeLibraryOpening,
+    ): OpenedApp = open(libraryId, false, opening)
+
     override fun open(
         library: OpenedLibrary,
         restorePlayback: Boolean,
@@ -72,7 +77,7 @@ internal class FakeLibraryClosing : BridgeLibraryClosing(NoHandle) {
     override fun close() {}
 }
 
-/** A setup call that writes its steps nowhere; a test that follows its states fakes them. */
+/** A setup with no Rust object behind it, which writes its steps nowhere; a test that follows its states fakes them. */
 internal class FakeLibrarySetup : BridgeLibrarySetup(NoHandle) {
     override fun feedSetupSteps(): FastValueStream = FakeFastValueStream()
 

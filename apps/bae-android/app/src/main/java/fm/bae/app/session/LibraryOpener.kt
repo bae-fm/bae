@@ -16,6 +16,7 @@ import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.OpenedLibrary
+import uniffi.bae_bridge.initApp
 
 /** A library that has just opened, which [AppSessionHolder] makes the open session. */
 interface OpenedApp : AutoCloseable {
@@ -54,6 +55,15 @@ interface LibraryOpener {
         opening: BridgeLibraryOpening,
     ): OpenedApp
 
+    /**
+     * Open [libraryId], which no session has open, on the calling thread to remove it: a launch's fixture goes into
+     * the first library the app opens for a session, never into one it removes.
+     */
+    fun openToRemove(
+        libraryId: String,
+        opening: BridgeLibraryOpening,
+    ): OpenedApp
+
     /** Open the library that a restore, a join or a device reset produced, on the calling thread. */
     fun open(
         library: OpenedLibrary,
@@ -82,6 +92,11 @@ class CoreLibraryOpener(
         restorePlayback: Boolean,
         opening: BridgeLibraryOpening,
     ): OpenedApp = CoreOpenedApp(openLibraryHandle(libraryId, restorePlayback, bridgeHost, opening, launch), waits)
+
+    override fun openToRemove(
+        libraryId: String,
+        opening: BridgeLibraryOpening,
+    ): OpenedApp = CoreOpenedApp(initApp(libraryId, false, bridgeHost, opening), waits)
 
     override fun open(
         library: OpenedLibrary,

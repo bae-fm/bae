@@ -7,6 +7,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.data.LibrarySetupStatus
 import fm.bae.app.fakecore.FakeBridgeCancellation
+import fm.bae.app.fakecore.FakeLibrarySetup
 import fm.bae.app.fakecore.NoJoinsHost
 import fm.bae.fastvalues.LatestStream
 import kotlinx.coroutines.CoroutineScope

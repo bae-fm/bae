@@ -8131,8 +8131,8 @@ it, since a picture decodes on a thread of its own after core has answered.
 
 Core answers on threads of its own, a save writes on one and a picture decodes
 on one, so how many values arrive between two frames, and so how often a screen
-redraws, would depend on how busy the machine is. An interaction test therefore
-has the app hold each value that arrives, a live read's first value or a later
+redraws, would depend on how busy the machine is. An interaction test on the
+real core therefore has the app hold each value that arrives, a live read's first value or a later
 change of it, a save's, a picture's, a pull's retry's or one of the welcome's
 two calls', and take them one at a time, each once the app has nothing left to
 compose, lay out or animate. The app takes one only once nothing else can
@@ -8255,8 +8255,10 @@ core's answers. The welcome on a phone creates no library, so the fourth test
 has the launch make the host's create-and-open calls that the Mac's welcome
 makes.
 
-Every app's interaction test hands the app core's answers one at a time, as
-the paragraphs above say for Android. Each screen read goes on pulling its
+Every app's interaction test hands the app core's answers one at a time: a test
+on the real core has the app hold them, as the paragraphs above say, and an
+Android test on the fake core has the fake hold them, as the paragraph on the
+fake core says. On the real core, each screen read goes on pulling its
 values from core while a test counts, and each value waits in the holder until
 the test's wait for the app to settle finds nothing to lay out or animate and
 core with nothing to work on or hand its reads. The wait then hands on the
