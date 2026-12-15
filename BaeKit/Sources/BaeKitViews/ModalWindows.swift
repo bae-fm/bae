@@ -71,7 +71,10 @@ import BaeKitServices
         let look: PanelLook
         /// Whether the layer fades in and out.
         let fades: Bool
-        /// Whether the layer is faded in; a layer that fades starts false.
+        /// Whether the layer is faded in; a layer that fades starts false. The
+        /// panel's own layer shows it (`ModalWindows.fade`), so no view reads
+        /// it.
+        @ObservationIgnored
         var shown: Bool
 
         init(
@@ -106,7 +109,6 @@ import BaeKitServices
                 .environment(\.layerEnvironment, model.environment)
                 .hostedAppearance(model.look.appearance)
                 .environment(\.colorScheme, model.look.scheme)
-                .opacity(model.shown ? 1 : 0)
                 .countsLayout(countsBody)
         }
     }
@@ -333,15 +335,56 @@ import BaeKitServices
                     cover: placement.cover
                 )
             )
+            // A layer that fades in starts clear.
+            host.wantsLayer = true
+            Self.setOpacity(model.shown ? 1 : 0, of: host)
             parent.addChildWindow(panel, ordered: .above)
             markTopModal()
             place()
             panel.makeKeyAndOrderFront(nil)
             if !model.shown {
-                withCountedAnimation(.easeInOut(duration: 0.2)) {
-                    model.shown = true
+                model.shown = true
+                Self.fade(host, to: 1)
+            }
+        }
+
+        private static let fadeKey = "fade"
+
+        /// Sets `view`'s own layer to `opacity`, with no animation.
+        private static func setOpacity(_ opacity: Float, of view: NSView) {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            view.layer?.opacity = opacity
+            CATransaction.commit()
+        }
+
+        /// Fades `view`'s layer from what it shows now to `opacity` in 0.2 s,
+        /// which the render server plays, so the app lays out nothing for
+        /// each frame, and then runs `completion`.
+        private static func fade(
+            _ view: NSView?,
+            to opacity: Float,
+            completion: (@MainActor () -> Void)? = nil
+        ) {
+            guard let layer = view?.layer else {
+                completion?()
+                return
+            }
+            let from = layer.presentation()?.opacity ?? layer.opacity
+            CATransaction.begin()
+            CATransaction.setCompletionBlock {
+                if let completion {
+                    MainActor.assumeIsolated(completion)
                 }
             }
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = from
+            fade.toValue = opacity
+            fade.duration = 0.2
+            fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.opacity = opacity
+            layer.add(fade, forKey: fadeKey)
+            CATransaction.commit()
         }
 
         /// Makes the top layer's panel the one modal element of the
@@ -392,14 +435,11 @@ import BaeKitServices
                 // meanwhile.
                 entry.panel.ignoresMouseEvents = true
                 let parent = entry.parent
-                withCountedAnimation(.easeInOut(duration: 0.2)) {
-                    entry.model.shown = false
-                } completion: {
-                    MainActor.assumeIsolated {
-                        parent.removeChildWindow(panel)
-                        panel.orderOut(nil)
-                        panel.contentView = nil
-                    }
+                entry.model.shown = false
+                Self.fade(panel.contentView, to: 0) {
+                    parent.removeChildWindow(panel)
+                    panel.orderOut(nil)
+                    panel.contentView = nil
                 }
             }
             else {
