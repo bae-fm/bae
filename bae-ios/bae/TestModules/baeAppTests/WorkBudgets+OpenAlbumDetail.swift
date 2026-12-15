@@ -1,10 +1,9 @@
 import BaeKitViews
 
-/// The exceptions to the default budgets as an album's detail opens, each the
-/// highest count of twenty runs. SwiftUI runs a view's body once for the
-/// answers of core that reach it in one turn of the main run loop, and the
-/// reads answer in no fixed order, so a count differs between runs by the
-/// answers that share a turn.
+/// The exceptions to the default budgets as an album's detail opens. The test
+/// counts after the sync pass that opening the library starts has ended, so
+/// the counts are the interaction's own and the test passed in each of sixty
+/// runs.
 extension WorkBudgets {
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
@@ -58,18 +57,6 @@ extension WorkBudgets {
                 "the library's screen under the page runs again as the push changes the search values in its environment",
                 [
                     "IosLibraryScreen": [.body: 2]
-                ]
-            ),
-            (
-                "in one run of twenty the page's rows run their body a second time when the storage read answers, and the library's sync activity and people reach the screens under the page after the app has read as settled, though each view shows what it showed",
-                [
-                    "AlbumTrackRow": [.body: 28],
-                    "IosActivityButton": [.body: 2],
-                    "IosActivityButtonContainer": [.body: 2],
-                    "IosBarSubjectTitleContent": [.body: 2],
-                    "IosTrackRow": [.body: 28],
-                    "PersonPictureContainer": [.body: 2],
-                    "TrackRow": [.body: 28],
                 ]
             ),
         ]

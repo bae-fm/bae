@@ -17,6 +17,9 @@ final class AlbumDetailOpensTests: XCTestCase {
         // The playing bar shows the track core restored: the library has
         // opened its playback.
         _ = try await screen.playingTitle()
+        // The sync pass that opening the library starts sends the grid's bar
+        // its values on its own schedule, not as the tap's work.
+        try await screen.untilNothingSyncs()
         // The grid's covers decode and its reads answer in turns of their
         // own, which are not the interaction's work.
         try await screen.untilSettled("the grid to settle")

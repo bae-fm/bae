@@ -60,6 +60,20 @@ extension HostedScreen {
         }
     }
 
+    /// Returns once a sync pass has ended and the app shows that nothing
+    /// syncs. Opening a library starts a pass that nothing waits for, and the
+    /// answers it sends the screens arrive during an interaction in some
+    /// runs only, so a test that counts an interaction does this first
+    /// (spec §11.5).
+    func untilNothingSyncs() async throws {
+        guard let core else { return }
+        _ = try await core.syncPassForTesting()
+        let activity = core.syncActivityStoreForTesting
+        try await untilSettled("sync to show that nothing syncs") {
+            activity.indicator?.moving == false && !activity.syncing
+        }
+    }
+
     /// The windows over the app's own that this screen shows, its menus'
     /// and sheets' included.
     private var shownWindows: [UIWindow] {
