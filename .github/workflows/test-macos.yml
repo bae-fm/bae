@@ -3,6 +3,11 @@ name: macOS tests
 # The macOS release's gate, which release-macos.yml calls: every test of the Mac
 # app, the shots among them, and the checks of its build. The release builds
 # nothing unless every job here passes.
+#
+# Every job builds from source through Bazel on this runner (`bae-bazel`, from
+# .github/actions/setup-bazel): no remote cache, no remote executor and no
+# connection to our machines. The jobs run at the same time, since each one's
+# Bazel folders are its own.
 
 on:
   workflow_call:
@@ -16,195 +21,166 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  # The targets that build for the Mac, as Bazel patterns, one to a line: every
+  # package but the iPhone's, Android's and Windows's, the bridge libraries that
+  # build for them and what only they build, and the release apps' own tests,
+  # which each build job runs before it signs. release_gate holds the whole
+  # suites that only a release runs (baeTests and baeUITests).
+  MAC_TARGETS: |
+    //...
+    //apps/bae-macos/bae:release_gate
+    -//apps/bae-android/...
+    -//apps/bae-ios/...
+    -//apps/bae-avalonia/...
+    -//bazel/android/...
+    -//bazel/ios/...
+    -//bazel/bridge:android_arm64_shared
+    -//bazel/bridge:android_x86_64_shared
+    -//bazel/bridge:ios_bindings_library
+    -//bazel/bridge:ios_generator_config
+    -//bazel/bridge:ios_screen_fields
+    -//bazel/bridge:ios_sim_staticlib
+    -//bazel/bridge:ios_staticlib
+    -//bazel/bridge:ios_swift_bindings
+    -//bazel/bridge:kotlin_bindings
+    -//bazel/bridge:kotlin_generator_config
+    -//bazel/bridge:kotlin_screen_fields
+    -//bazel/bridge:phone_host_kotlin_bindings
+    -//bazel/bridge:phone_host_shared
+    -//bazel/bridge:phone_host_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_albums_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_editing_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_import_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_people_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_playback_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_playlists_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_search_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_settings_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_shared_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_sync_exports_test
+    -//bazel/bridge:phone_host_bae_bridge_transfers_exports_test
+    -//bazel/deps:ffmpeg_android_aarch64
+    -//bazel/deps:ffmpeg_android_build
+    -//bazel/deps:ffmpeg_android_x86_64
+    -//bazel/deps:libvips_android_aarch64
+    -//bazel/deps:libvips_android_aarch64_build
+    -//bazel/deps:libvips_android_x86_64
+    -//bazel/deps:libvips_android_x86_64_build
+    -//apps/bae-macos/bae:bae_release_bundle_test
+    -//apps/bae-macos/bae:baeium_release_bundle_test
+    -//apps/bae-macos/bae:baeium_localizable_strings
+  # The packages whose Rust tests the baeium features change.
+  CRATE_TARGETS: |
+    //core/...
+    //bae-bridge/...
+    //tools/...
+  # What every Bazel test run here prints: each test target and its result,
+  # which the release's log keeps, and the output of each failed test.
+  TEST_FLAGS: --keep_going --test_summary=detailed --test_output=errors
 
 jobs:
-  rust:
-    name: Rust
-    uses: ./.github/workflows/test-rust.yml
-    with:
-      ref: ${{ inputs.ref }}
-      runner: macos-26
-      full: bae-bridge/oauth-providers,bae-bridge/cloudkit,bae-bridge/cast,bae-bridge/dev-reset
-      baeium: bae-bridge/cast
+  checks:
+    # Clippy with coven's typed lints and rustfmt over every target that builds
+    # for the Mac, and the tests tagged `check`: the checker tests, the Swift
+    # lints, the checks of the app's build and the release's.
+    name: macOS checks
+    runs-on: xcode-27
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.ref || github.sha }}
+        # builds reads the declared shots and the boards from git.
+        fetch-depth: 0
 
-  test:
-    name: macOS app
-    runs-on: macos-26
+    - uses: ./.github/actions/setup-bazel
 
+    - name: Setup Rust environment
+      uses: ./.github/actions/setup-rust
+
+    - uses: ./.github/actions/install-builds
+
+    # Two checks run on the machine that runs them, since they read what Bazel
+    # cannot hash: the generated Bazel files' check reads the crates' sources
+    # from cargo's registry, which cargo fetches here, and the shots-without-
+    # boards check runs the installed builds, where its script looks for it.
+    - name: Give the local checks what they read
+      run: |
+        cargo fetch --locked
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$RUNNER_TEMP/builds/bin/builds" "$HOME/.local/bin/builds"
+
+    - name: Build every target with the lints
+      run: bae-bazel build --config=check --keep_going -- $MAC_TARGETS
+
+    - name: Run the checks
+      if: ${{ !cancelled() }}
+      run: bae-bazel test --config=check $TEST_FLAGS --test_env=BUILDS_ROOT -- $MAC_TARGETS
+
+  tests:
+    # Every test that opens no window: each crate's with the full edition's
+    # bridge features and baeTests, then each crate's with baeium's.
+    name: macOS tests
+    runs-on: xcode-27
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
       with:
         ref: ${{ inputs.ref || github.sha }}
 
-    - name: Setup macOS environment
-      uses: ./.github/actions/setup-macos
+    - uses: ./.github/actions/setup-bazel
 
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
+    - name: Run the tests (full edition)
+      run: bae-bazel test --build_tests_only --test_tag_filters=-display,-check $TEST_FLAGS -- $MAC_TARGETS
 
-    - name: Install periphery
-      uses: ./.github/actions/install-periphery
-
-    - uses: ./.github/actions/install-builds
-
-    - name: Build macOS app
-      id: build_macos
-      # The test bundles compile builds' shots harness, which the project
-      # lists only when xcodegen finds it.
+    - name: Run the crates' tests (baeium)
+      if: ${{ !cancelled() }}
       run: |
-        brew install xcodegen
-        ./bae-bridge/build-macos.sh
-        builds shots harness mac --into apps/bae-macos/bae/shots-harness
-        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd apps/bae-macos/bae && xcodegen
-        xcodebuild -project bae.xcodeproj -scheme bae -configuration Debug \
-          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-          SWIFT_EMIT_LOC_STRINGS=YES BAE_SKIP_RUST_BRIDGE=YES \
-          "${XCODE_MACOS_UNSIGNED_ARGS[@]}" build
+        bae-bazel test --build_tests_only --//bazel/config:bridge=dev_baeium \
+          --test_tag_filters=-display,-check $TEST_FLAGS -- $CRATE_TARGETS
 
-    # Each post-build check below runs whenever the build itself succeeded,
-    # independent of the other checks. Without these gates, a periphery
-    # failure short-circuits the audit step (`skipped`) and a real env-binding
-    # bug slips through — exactly how the OutboxStore crash in #738 reached
-    # main.
+  window-tests:
+    # The tests that open windows, one at a time: they share one screen and
+    # the library the bundles write to /tmp/bae-app-tests.
+    name: macOS window tests
+    runs-on: xcode-27
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.ref || github.sha }}
 
-    - name: Check the app loads only bundled or system libraries
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      # A Debug build also carries Xcode's own runpath to the build products'
-      # PackageFrameworks.
+    - uses: ./.github/actions/setup-bazel
+
+    - name: Setup virtual audio device
       run: |
-        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        PRODUCTS="$XCODE_MACOS_UNSIGNED_TREE/Build/Products/Debug"
-        python3 scripts/check-bundled-libraries.py \
-          --allow-rpath "$PRODUCTS/PackageFrameworks" "$PRODUCTS/bae.app"
+        brew install switchaudio-osx
+        SwitchAudioSource -a
+        SwitchAudioSource -s "Null Audio Device"
 
-    # Fails a screen read's field that no app reads (screen-fields.toml).
-    - name: Check screen fields
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      run: scripts/check-screen-fields.sh mac
-
-    - name: Check localizable strings against the catalog
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      run: python3 scripts/check_localizable_strings.py
-
-    - name: Check local run isolation
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      run: apps/bae-macos/tests/run-isolation.sh
-
-    - name: Run macOS tests (baeTests and baeUITests)
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      # A UI test waits on an app that never launches until the job's limit.
-      timeout-minutes: 30
-      run: |
-        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd apps/bae-macos/bae && xcodebuild -project bae.xcodeproj -scheme bae \
-          -configuration Debug CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-          BAE_SKIP_RUST_BRIDGE=YES "${XCODE_MACOS_UNSIGNED_ARGS[@]}" \
-          -resultBundlePath "$RUNNER_TEMP/baeTests.xcresult" test
-
-    - name: Run the tests in the started bae (every baeApp bundle)
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      timeout-minutes: 90
+    - name: Run the window tests
       # GitHub's macOS images turn on Reduce Motion and Reduce Transparency.
       # These tests watch the app move and read its pictures, so they run as
       # on a Mac with both off.
       run: |
         defaults write com.apple.universalaccess reduceMotion -bool false
         defaults write com.apple.universalaccess reduceTransparency -bool false
-        status=0
-        for bundle in baeAppTests baeAppPlayingTests baeAppClosingTests \
-          baeAppShortLibraryTests baeAppLibraryChangeTests; do
-          BAE_TEST_RESULTS="$RUNNER_TEMP/baeAppTests" apps/bae-macos/test.sh --bundle "$bundle" || status=1
-        done
-        exit "$status"
-
-    # The log does not say why a UI test's app stopped; the bundle holds its
-    # crash report and screenshots.
-    - name: Keep the macOS test results
-      if: ${{ failure() && steps.build_macos.conclusion == 'success' }}
-      uses: actions/upload-artifact@v7
-      with:
-        name: baeTests-xcresult
-        path: ${{ runner.temp }}/baeTests.xcresult
-        retention-days: 7
-
-    # The started bae's tests attach the pictures their checks found a
-    # problem in.
-    - name: Keep the started bae's test results
-      if: ${{ failure() && steps.build_macos.conclusion == 'success' }}
-      uses: actions/upload-artifact@v7
-      with:
-        name: baeAppTests-xcresult
-        path: ${{ runner.temp }}/baeAppTests/*.xcresult
-        if-no-files-found: ignore
-        retention-days: 7
-
-    - name: Check Swift formatting
-      if: ${{ !cancelled() }}
-      run: |
-        find apps/bae-macos/bae/Modules apps/BaeKit/Sources -path apps/BaeKit/Sources/BaeBridge -prune -o -name "*.swift" \
-          -not -name 'bae_bridge_*.swift' -print0 \
-          | xargs -0 xcrun swift-format lint -s
-
-    - name: Swift lint (swiftlint)
-      if: ${{ !cancelled() }}
-      run: |
-        brew install swiftlint
-        swiftlint lint --strict --config .swiftlint.yml \
-          apps/bae-macos/bae/Modules \
-          apps/BaeKit/Sources/BaeKit apps/BaeKit/Sources/BaeKitConcurrency apps/BaeKit/Sources/BaeKitStore apps/BaeKit/Sources/BaeKitServices apps/BaeKit/Sources/BaeKitViews
-
-    - name: Dead code check (periphery)
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      run: |
-        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd apps/bae-macos/bae
-        periphery scan --strict --skip-build \
-          --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
-
-    - name: Unread wrapper properties check (periphery)
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      run: |
-        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd apps/bae-macos/bae
-        periphery scan --strict --skip-build --config .periphery-wrappers.yml \
-          --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
-
-    # Runs here and not in the pre-commit hook: it adds ~5s to every
-    # macOS-touching commit.
-    - name: Missing-environment check (swiftui-environment-audit)
-      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
-      env:
-        AUDIT_VERSION: v0.4.0
-      run: |
-        set -euo pipefail
-        archive="swiftui-environment-audit-${AUDIT_VERSION}-macos-arm64.tar.gz"
-        base="https://github.com/bae-fm/swiftui-environment-audit/releases/download/${AUDIT_VERSION}"
-        cd /tmp
-        curl -fsSL "${base}/SHA256SUMS" -o SHA256SUMS
-        curl -fsSL "${base}/${archive}" -o "${archive}"
-        shasum -a 256 -c SHA256SUMS
-        tar -xzf "${archive}"
-        cd "${GITHUB_WORKSPACE}"
-        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        /tmp/swiftui-environment-audit \
-          --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX" \
-          apps/bae-macos/bae/Modules
+        bae-bazel test --build_tests_only --test_tag_filters=display --local_test_jobs=1 \
+          $TEST_FLAGS -- $MAC_TARGETS
 
   shots:
     # The shots harness draws every scene in the app, and `builds shots run`
     # compares each with its board. A finding fails the job.
     name: macOS shots
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
       with:
         ref: ${{ inputs.ref || github.sha }}
 
-    - name: Setup macOS environment
-      uses: ./.github/actions/setup-macos
+    - uses: ./.github/actions/setup-bazel
 
     - name: Setup Rust environment
       uses: ./.github/actions/setup-rust
@@ -212,18 +188,20 @@ jobs:
     - uses: ./.github/actions/install-builds
 
     - name: Take the shots
+      # The shots test reads its board sizes and its window setting from the
+      # environment, as `builds shots take` gives them.
       run: |
-        brew install xcodegen
-        export TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
-        mkdir -p "$TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR"
-        TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_MAC="$(builds shots board-sizes --app mac --windows)"
-        export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_MAC
-        export TEST_RUNNER_BUILDS_SHOTS_WINDOWS_MAC=1
-        apps/bae-macos/test.sh --bundle baeShots
-        ls "$RUNNER_TEMP/shots-taken"
+        BUILDS_SHOTS_BOARD_SIZES_MAC="$(builds shots board-sizes --app mac --windows)"
+        export BUILDS_SHOTS_BOARD_SIZES_MAC
+        export BUILDS_SHOTS_WINDOWS_MAC=1
+        bae-bazel test //apps/bae-macos/bae:baeShots --nozip_undeclared_test_outputs \
+          --test_summary=detailed --test_output=errors
+        taken="$(bae-bazel info bazel-testlogs)/apps/bae-macos/bae/baeShots/test.outputs"
+        ls "$taken"
+        echo "SHOTS_TAKEN=$taken" >> "$GITHUB_ENV"
 
     - name: Compare the shots with their boards
-      run: builds shots run --app mac --windows --taken "$RUNNER_TEMP/shots-taken"
+      run: builds shots run --app mac --windows --taken "$SHOTS_TAKEN"
 
     - name: Keep the shots report
       if: ${{ failure() }}
@@ -233,78 +211,3 @@ jobs:
         path: shots/
         if-no-files-found: ignore
         retention-days: 7
-
-  feature-parity:
-    # The split between the baeium (S3-only) build and the full build is enforced
-    # only by cargo features + Swift #if, from one source tree. The `test` job
-    # exercises the default (baeium) Rust config and builds the FULL macOS app, so
-    # on its own it can't catch an edit that breaks the config it doesn't run.
-    # This job covers the opposite two cells: the full Rust config must compile
-    # clean, and the baeium macOS app (no OAuth/CloudKit Swift) must build. A
-    # feature-gate edit that breaks either config fails here.
-    name: Feature config parity
-    runs-on: macos-26
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v6
-      with:
-        ref: ${{ inputs.ref || github.sha }}
-
-    - name: Setup macOS environment
-      uses: ./.github/actions/setup-macos
-
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
-
-    - name: Clippy (full feature set)
-      run: |
-        tools/typed-lints/clippy.sh -p bae-app-base --features oauth-providers -- -D warnings
-        tools/typed-lints/clippy.sh -p bae-bridge --features oauth-providers,cloudkit -- -D warnings
-
-    - name: Build macOS app (baeium, S3-only)
-      env:
-        BAE_BRIDGE_FEATURES: cast
-      run: |
-        brew install xcodegen
-        ./bae-bridge/build-macos.sh
-        source "$GITHUB_WORKSPACE/scripts/xcode-trees.sh"
-        cd apps/bae-macos/bae && xcodegen
-        xcodebuild -project bae.xcodeproj -scheme bae -configuration Debug \
-          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-          SWIFT_EMIT_LOC_STRINGS=YES BAE_SKIP_RUST_BRIDGE=YES \
-          "${XCODE_MACOS_UNSIGNED_ARGS[@]}" build
-
-    # The baeium flavor compiles the other side of every BAE_* #if. Its compiled
-    # strings must exist and be translated, but the catalog also contains the
-    # full edition's OAuth and CloudKit strings; the full build above owns the
-    # orphan check for that superset.
-    - name: Check localizable strings against the catalog (baeium)
-      run: python3 scripts/check_localizable_strings.py --allow-unreferenced-catalog-keys
-
-    - name: Guard — baeium bridge exports no OAuth/CloudKit binding
-      run: ./scripts/check-baeium-exports.sh
-
-  checker-tests:
-    # The tests of bae's own checkers and the other scripts of scripts/, every
-    # file of scripts/tests. One job, since starting a job is slow. Agents run
-    # the same tests through Bazel (scripts/BUILD.bazel's `checker-test`s).
-    name: Checker tests
-    runs-on: macos-26
-    permissions:
-      contents: read
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v6
-      with:
-        ref: ${{ inputs.ref || github.sha }}
-
-    - name: Run the tests of the checkers
-      run: |
-        status=0
-        for test in scripts/tests/*-test.py; do
-          echo "::group::$test"
-          python3 "$test" -v || status=1
-          echo "::endgroup::"
-        done
-        exit "$status"

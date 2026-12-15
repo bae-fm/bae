@@ -1,0 +1,33 @@
+name: 'Setup Bazel'
+description: 'Select Xcode 27.2 and put bae-bazel on PATH: Bazel with no remote cache, no executor and no setting of our machines'
+
+runs:
+  using: 'composite'
+  steps:
+    # The Xcode that bae's own builds use (.bazelrc, xcode_build), which the
+    # xcode-27 image installs. Bazel's Xcode detection and the tools of the
+    # release steps both read it.
+    - name: Select Xcode 27.2
+      shell: bash
+      run: |
+        sudo xcode-select -s /Applications/Xcode_27.2.app
+        echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
+
+    - name: Install bazelisk
+      shell: bash
+      run: command -v bazelisk >/dev/null || brew install bazelisk
+
+    # bazel/standalone.bazelrc replaces .bazelrc: every action runs on this
+    # runner, with no remote cache and no remote executor (the release builds
+    # from source and touches none of our machines). The command carries the
+    # startup flags, so no workflow names them.
+    - name: Put bae-bazel on PATH
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/bae-bazel/bin"
+        {
+          echo '#!/bin/sh'
+          printf 'exec bazelisk --noworkspace_rc --bazelrc=%q/bazel/standalone.bazelrc "$@"\n' "$GITHUB_WORKSPACE"
+        } > "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
+        chmod +x "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
+        echo "$RUNNER_TEMP/bae-bazel/bin" >> "$GITHUB_PATH"
