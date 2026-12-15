@@ -89,11 +89,12 @@ private data class TrackCommands(
     override fun credits() = actions.onCredits(TrackCreditsTarget(trackId, title))
 
     override fun addToPlaylist() {
-        actions.addToPlaylist()?.invoke(trackId)
+        val command = checkNotNull(actions.addToPlaylist()) { "Add to playlist ran for $trackId while it is not offered" }
+        command(trackId)
     }
 
     override fun goToAlbum() {
-        album?.let(actions.onOpenAlbum)
+        actions.onOpenAlbum(checkNotNull(album) { "Go to album ran for $trackId, which has no album" })
     }
 }
 

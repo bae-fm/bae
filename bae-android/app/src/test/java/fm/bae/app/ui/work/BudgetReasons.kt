@@ -113,11 +113,6 @@ internal const val ROW_MENU_AND_MENU_AS_QUESTION_SHOWS =
 internal const val ROW_MENU_AND_QUEUE_ROW_MENU =
     "the track's menu opens and closes, and a queue row composes its closed menu as the queue answers"
 
-/** Why the items of a track's open menu may run again. */
-internal const val OPEN_MENU_RUNS_WITH_ITS_ROW =
-    "the track rows run again while the menu is open, each building new menu actions, so the open menu's " +
-        "items run again"
-
 /** Why a removal's screens may work again. */
 internal const val REMOVAL_STEPS =
     "core counts what a removal loses and then removes the library in steps, and what shows each step runs again"
