@@ -2,11 +2,11 @@ import AppKit
 import QuartzCore
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person toggles the side pane in a window of the running app. The
 /// window lays out once and plays the pane's motion as a Core Animation

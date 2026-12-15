@@ -3,8 +3,8 @@ import QuartzCore
 import Testing
 
 @testable import AlbumGrid
-@testable import baeAppTestSupport
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 /// What a test sends to its window: events, which the window routes as it
 /// routes the person's.

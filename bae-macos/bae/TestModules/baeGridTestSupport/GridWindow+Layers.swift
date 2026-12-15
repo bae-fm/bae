@@ -2,8 +2,8 @@ import AppKit
 import ApplicationServices
 import Testing
 
-@testable import baeAppTestSupport
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// The window's sheets and popovers, which a test reads and clicks as it does

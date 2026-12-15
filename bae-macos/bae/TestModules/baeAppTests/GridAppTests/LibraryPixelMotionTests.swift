@@ -2,10 +2,10 @@ import Foundation
 import QuartzCore
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The window's pictures of the grid through a change, read from the colours
 /// of the fixture's flat covers, in a window of the running app with events

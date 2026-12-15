@@ -6,11 +6,11 @@ import SwiftUI
 import Testing
 
 @testable import AlbumGrid
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The grid hosted on its own in a window, beside a panel that SwiftUI springs

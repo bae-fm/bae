@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// Every motion of the album grid draws on every display frame, in a window of
 /// the running app, read from the app's own recording of its layout passes and

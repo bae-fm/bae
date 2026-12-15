@@ -2,12 +2,12 @@ import BaeKit
 import CoreGraphics
 import Testing
 
-@testable import baeGridTestSupport
-@testable import baeWorkBudgets
 @testable import LibraryKit
 @testable import MacServices
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person switches the Library's view with the view name's menu, sorts
 /// the views and scrolls the album grid, in a window of the running app.

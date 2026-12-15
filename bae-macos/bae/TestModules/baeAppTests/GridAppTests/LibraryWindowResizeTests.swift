@@ -3,10 +3,10 @@ import BaeKit
 import BaeKitStore
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The person drags the window's side edge across a column count, then its

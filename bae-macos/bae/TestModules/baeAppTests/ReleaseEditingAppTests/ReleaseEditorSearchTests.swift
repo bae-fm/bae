@@ -6,12 +6,12 @@ import BaeKitViews
 import SwiftUI
 import Testing
 
-@testable import baeWorkBudgets
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The typed search of a library release's editor, on the app's own core: the
 /// catalog that answers it is the test's server.

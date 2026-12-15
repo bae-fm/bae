@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The library's heading above the grid moves with the grid's changes, read
 /// from the app's own recording of its window (`MotionRecording`), over a

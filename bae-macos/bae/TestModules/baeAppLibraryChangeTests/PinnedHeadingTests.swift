@@ -2,9 +2,9 @@ import CoreGraphics
 import Foundation
 import Testing
 
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person scrolls the grid grouped by artist, in a window of the running
 /// app, read from the app's own recording of its grid (`MotionRecording`).

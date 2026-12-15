@@ -3,13 +3,13 @@ import BaeKit
 import BaeKitStore
 import Testing
 
-@testable import baeAppTestSupport
 @testable import BaeKitViews
-@testable import baeWorkBudgets
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// How an interaction test performs its interaction, counts the views' work
 /// for it and sends the input that only some of these tests need.

@@ -1,10 +1,10 @@
 import BaeKit
 import BaeKitServices
 
-@testable import baeGridTestSupport
 @testable import MacServices
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// A window in which a test may play: once the test ends, playback stops and
 /// the queue is empty, so the bundle's next test starts with nothing playing.

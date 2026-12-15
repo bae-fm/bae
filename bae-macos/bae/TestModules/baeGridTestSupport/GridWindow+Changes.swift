@@ -2,10 +2,10 @@ import AppKit
 import QuartzCore
 import Testing
 
-@testable import baeAppTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 
 /// What a test waits for after it changed something in its window.
 extension GridWindow {

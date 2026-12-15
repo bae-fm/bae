@@ -1,9 +1,9 @@
 import AppKit
 import Testing
 
-@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// Opening and closing the queue sidebar narrows and widens the album grid,
 /// which re-lays its rows at another column count; the grid keeps the album

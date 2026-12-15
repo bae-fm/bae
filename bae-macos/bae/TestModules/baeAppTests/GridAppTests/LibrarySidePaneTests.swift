@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 
-@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person opens the side pane and closes it, in a window of the running
 /// app, with events sent to the window, read from the app's own recording of

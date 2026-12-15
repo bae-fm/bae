@@ -1,10 +1,10 @@
 import AppKit
 import Testing
 
-@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The main menu's commands in the running app, sent as the person's keys
 /// are.

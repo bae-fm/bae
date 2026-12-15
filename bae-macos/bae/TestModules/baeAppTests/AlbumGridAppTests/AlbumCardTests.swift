@@ -2,9 +2,9 @@ import AppKit
 import Testing
 
 @testable import AlbumGrid
-@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The album grid's cards as VoiceOver reads them, in a window of the running

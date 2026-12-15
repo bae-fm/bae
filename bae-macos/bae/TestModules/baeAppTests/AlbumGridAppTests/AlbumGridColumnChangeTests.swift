@@ -3,10 +3,10 @@ import QuartzCore
 import Testing
 
 @testable import AlbumGrid
-@testable import baeGridTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person resizes the window across a column count, in a window of the
 /// running app, read from the app's own recording of its grid

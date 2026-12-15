@@ -31,7 +31,7 @@ struct QueueTableTests {
 
         func releaseRemovals() {
             released = true
-            held.forEach { $0.resume() }
+            for continuation in held { continuation.resume() }
             held = []
         }
     }

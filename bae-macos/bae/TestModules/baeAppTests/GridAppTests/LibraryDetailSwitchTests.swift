@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 
-@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person opens another album while a detail is open, in a window of the
 /// running app, with events sent to the window, read from the app's own

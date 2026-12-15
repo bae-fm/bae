@@ -1,10 +1,10 @@
 import Foundation
 import Testing
 
-@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The person leaves the library for Import with an album's detail open and
 /// comes back, in a window of the running app, with events sent to the

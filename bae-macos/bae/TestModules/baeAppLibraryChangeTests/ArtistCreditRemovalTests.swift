@@ -2,10 +2,10 @@ import AppKit
 import BaeKitViews
 import Testing
 
-@testable import baeGridTestSupport
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The person changes an album's artists in the release editor, in a window of

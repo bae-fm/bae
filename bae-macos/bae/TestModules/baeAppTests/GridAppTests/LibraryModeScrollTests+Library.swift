@@ -3,9 +3,9 @@ import BaeKitServices
 import BaeKitStore
 import SwiftUI
 
-@testable import baeGridTestSupport
 @testable import LibraryScreen
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 
 /// The library the Library's view-switch tests host: eighty artists, eighty
 /// composers and the stock albums, with each of the three reads answering

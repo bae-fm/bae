@@ -5,9 +5,9 @@ import SwiftUI
 import Testing
 
 @testable import AlbumGrid
-@testable import baeAppTestSupport
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 
 extension HostedAlbumGrid {
     /// The ids of the library's albums in the order the grid lists them, as

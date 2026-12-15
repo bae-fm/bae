@@ -5,9 +5,9 @@ import BaeKitStore
 import SwiftUI
 import Testing
 
-@testable import baeAppTestSupport
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// An album grid over `albums`, hosted in a 1180 by 720 window with the stores

@@ -1,8 +1,8 @@
 import Foundation
 
-@testable import baeAppTestSupport
 @testable import MacComponents
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 extension MotionRecording {
     // MARK: Events
