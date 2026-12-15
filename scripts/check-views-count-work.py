@@ -79,9 +79,6 @@ BODY_ONLY = {
     f"{BAEKIT}BaeKitViews/TransferConcurrencyPicker.swift:TransferConcurrencyPicker": (
         OWN_ROW
     ),
-    f"{BAEKIT}BaeKitViews/QueueAddBadge.swift:QueueAddBadge": (
-        "its badge comes and goes with a transition of its own"
-    ),
     f"{IOS}IosComponents/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
     f"{IOS}IosComponents/IosNavBar.swift:IosBarSubjectTitleContent": HOSTED_ROOT,
     f"{IOS}IosComponents/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
@@ -92,6 +89,9 @@ BODY_ONLY = {
         "its body is a section whose heading the scroll view pins"
     ),
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
+    f"{APP}MacComponents/QueueAddBadge.swift:QueueAddBadge": (
+        "its badge pops in and out with an animation of its own"
+    ),
     f"{APP}MacComponents/MacFactsGrid.swift:MacFact": GRID_ROW,
     f"{APP}MacComponents/MacRadioRow.swift:MacRadioRow": OWN_ROW,
     f"{APP}MacComponents/MacSheetFooter.swift:MacSheetFooter": (
