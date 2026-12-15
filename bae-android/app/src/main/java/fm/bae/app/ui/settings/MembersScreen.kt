@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +88,9 @@ class MembersModel(
         private set
     var selfIsAdmin by mutableStateOf(false)
         private set
+
+    /** The people once the read has answered; null while it runs or has failed. */
+    fun loadedPeople(): BridgeMembersView? = (people as? PeopleRead.Loaded)?.people
 
     /**
      * The rows of People's invites in the order they were made: this device's open invites, each with its request
@@ -247,7 +251,8 @@ fun MembersScreen(
             }
         }
     var pageKey by rememberSaveable { mutableStateOf((opening?.page ?: PeoplePage.People).key()) }
-    val requested = peoplePage(pageKey)
+    // Kept for the key, so that the back action stays the same until the page changes.
+    val requested = remember(pageKey) { peoplePage(pageKey) }
     val shownMember = (requested as? PeoplePage.Person)?.memberId
     DisposableEffect(model, shownMember) {
         if (shownMember != null) model.person.show(shownMember)
@@ -283,7 +288,10 @@ fun MembersScreen(
     MembersDialogsShown(session = session, model = model, dialogs = dialogs)
 }
 
-/** The page: its screen over the people read, shown or failed, and the page it names. */
+/**
+ * The page: its screen over the people read, shown or failed, and the page it names. It reads only whether the
+ * people read has answered, so that an answer that changes the people runs the parts that show them.
+ */
 @Composable
 private fun PeopleContent(
     session: OpenLibrary,
@@ -294,12 +302,14 @@ private fun PeopleContent(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    val read = model.people
-    if (read is PeopleRead.Loaded) {
+    // Derived, so that an answer that changes nothing of the people runs nothing.
+    val people = remember(model) { derivedStateOf { model.loadedPeople() } }
+    val loaded by remember(people) { derivedStateOf { people.value != null } }
+    if (loaded) {
         LoadedPeoplePage(
             session = session,
             model = model,
-            people = read.people,
+            people = { people.value },
             callbacks = remember(session, model, dialogs) { memberCallbacks(session, model, dialogs) },
             dialogs = dialogs,
             page = page,
@@ -309,13 +319,15 @@ private fun PeopleContent(
         )
         return
     }
+    val title = pageTitle(page, model.person.shown)
     PeopleFrame(
-        title = pageTitle(page, model.person.shown),
-        error = model.error,
+        title = { title },
+        error = { model.error },
         onBack = onBack,
         modifier = modifier.countsLayout("PeopleContent"),
     ) {
         // Who is in the library is a local read; nothing shows until it lands.
+        val read = model.people
         if (read is PeopleRead.Failed) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 AndroidNotice(
@@ -374,7 +386,7 @@ class InviteCallbacks(
 @Composable
 internal fun InviteRow(
     invite: BridgeInvite,
-    offline: Boolean,
+    offline: () -> Boolean,
     callbacks: InviteCallbacks,
 ) {
     val context = LocalContext.current
@@ -398,7 +410,7 @@ internal fun InviteRow(
         subtitle =
             when {
                 held != null -> context.coreString(held.reason.key)
-                offline && shown is BridgeInviteShown.Granting -> stringResource(R.string.members_invite_shares_access)
+                shown is BridgeInviteShown.Granting && offline() -> stringResource(R.string.members_invite_shares_access)
                 else -> null
             },
         tone = if (held != null) StatusTone.DANGER else null,

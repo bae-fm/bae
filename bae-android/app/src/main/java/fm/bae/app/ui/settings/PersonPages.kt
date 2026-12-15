@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -27,19 +29,23 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_settings.BridgeActiveDevice
 import uniffi.bae_bridge_settings.BridgeAdminChanges
+import uniffi.bae_bridge_settings.BridgeFormerDevice
 import uniffi.bae_bridge_settings.BridgeMember
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_settings.BridgeMemberRoleChange
 
-/** A person's page with its bar, titled with their [name]. */
+/**
+ * A person's page with its bar, titled with their [name]. The page reads the [member], their [name], the
+ * [adminChanges] and the [error] where each shows, not here.
+ */
 @Composable
 fun AndroidSettingsPerson(
-    member: BridgeMember,
-    name: String,
-    adminChanges: BridgeAdminChanges?,
+    member: () -> BridgeMember?,
+    name: () -> String,
+    adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
-    error: DisplayError?,
+    error: () -> DisplayError?,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
@@ -67,9 +73,10 @@ fun AndroidSettingsDevices(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
+    val title = stringResource(R.string.people_your_devices)
     PeopleFrame(
-        title = stringResource(R.string.people_your_devices),
-        error = error,
+        title = { title },
+        error = { error },
         onBack = onBack,
         modifier = modifier.countsLayout("AndroidSettingsDevices"),
     ) {
@@ -77,56 +84,77 @@ fun AndroidSettingsDevices(
     }
 }
 
+/** What a person's page shows of the devices a person no longer has. */
+private data class FormerDevicesShown(
+    val devices: List<BridgeFormerDevice>,
+    val count: UInt,
+)
+
 /**
  * A person's page: the role changes this device asked for, their role, which an admin changes, removing them from the
- * library, and their devices, each removable when allowed.
+ * library, and their devices, each removable when allowed. Its body reads nothing: the change list and the access
+ * key's note read where the list is built, and each card reads the values it shows.
  */
 @Composable
 internal fun PersonPage(
-    member: BridgeMember,
-    name: String,
-    adminChanges: BridgeAdminChanges?,
+    member: () -> BridgeMember?,
+    name: () -> String,
+    adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
 ) {
+    // Derived, so that a change of role or of name runs neither the devices nor the former devices.
+    val devices = remember(member) { derivedStateOf { member()?.activeDevices.orEmpty() } }
+    val former =
+        remember(member) { derivedStateOf { member()?.let { FormerDevicesShown(it.formerDevices, it.formerDeviceCount) } } }
     LazyColumn(
         modifier = Modifier.fillMaxSize().countsLayout("PersonPage"),
         contentPadding = PaddingValues(ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
-        if (adminChanges?.any == true) {
-            item { AdminChangesList(changes = adminChanges, onDismiss = callbacks.onDismissChange) }
+        val changes = adminChanges()
+        if (changes?.any == true) {
+            item { AdminChangesList(changes = changes, onDismiss = callbacks.onDismissChange) }
         }
-        item {
-            AndroidCard {
-                val roleChange = member.roleChange
-                AndroidRow(
-                    title = stringResource(R.string.people_role),
-                    subtitle = stringResource(member.role.labelRes()),
-                    trailing =
-                        if (roleChange != null) {
-                            { RoleToggle(roleChange) { callbacks.onSetRole(member, roleChange.role) } }
-                        } else {
-                            null
-                        },
-                )
-                if (member.canRemove) {
-                    AndroidRow(
-                        title = stringResource(R.string.members_remove_person),
-                        action = true,
-                        destructive = true,
-                        onClick = { callbacks.onRemovePerson(member, name) },
-                    )
-                }
-            }
-        }
-        (member.access as? BridgeMemberAccess.S3AccessKey)?.let { key ->
+        item { RoleCard(member = member, name = name, callbacks = callbacks) }
+        (member()?.access as? BridgeMemberAccess.S3AccessKey)?.let { key ->
             item {
                 AndroidNote(LocalContext.current.coreString("core.access_key.id", mapOf("key" to key.accessKeyId)))
             }
         }
         item { AndroidSection(text = stringResource(R.string.people_devices)) }
-        item { DevicesCard(member = member, callbacks = callbacks, addLast = false) }
-        item { FormerDevicesIfAny(member) }
+        item { DevicesCard(devices = { devices.value }, onAddDevice = null, callbacks = callbacks) }
+        item { FormerDevicesIfAny(former = { former.value }) }
+    }
+}
+
+/** The person's role, with the change this device may ask for, and Remove from library when allowed. */
+@Composable
+private fun RoleCard(
+    member: () -> BridgeMember?,
+    name: () -> String,
+    callbacks: MemberCallbacks,
+) {
+    val shown = member() ?: return
+    AndroidCard {
+        val roleChange = shown.roleChange
+        AndroidRow(
+            title = stringResource(R.string.people_role),
+            subtitle = stringResource(shown.role.labelRes()),
+            trailing =
+                if (roleChange != null) {
+                    { RoleToggle(roleChange) { callbacks.onSetRole(shown, roleChange.role) } }
+                } else {
+                    null
+                },
+        )
+        if (shown.canRemove) {
+            AndroidRow(
+                title = stringResource(R.string.members_remove_person),
+                action = true,
+                destructive = true,
+                onClick = { callbacks.onRemovePerson(shown, name()) },
+            )
+        }
     }
 }
 
@@ -160,41 +188,49 @@ internal fun DevicesPage(
         contentPadding = PaddingValues(ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
-        item { DevicesCard(member = member, callbacks = callbacks, addLast = true) }
-        item { FormerDevicesIfAny(member) }
+        item {
+            DevicesCard(
+                devices = { member.activeDevices },
+                onAddDevice = callbacks.onAddDevice.takeIf { member.isSelf },
+                callbacks = callbacks,
+            )
+        }
+        item { FormerDevicesIfAny(former = { FormerDevicesShown(member.formerDevices, member.formerDeviceCount) }) }
     }
 }
 
 @Composable
-private fun FormerDevicesIfAny(member: BridgeMember) {
-    if (member.formerDeviceCount > 0u) {
+private fun FormerDevicesIfAny(former: () -> FormerDevicesShown?) {
+    val shown = former()
+    if (shown != null && shown.count > 0u) {
         // The design sets the removed devices a gap of their own below the devices card.
         Box(modifier = Modifier.padding(top = ThemeSpace.related).countsLayout("FormerDevicesIfAny")) {
-            FormerDevices(devices = member.formerDevices, count = member.formerDeviceCount)
+            FormerDevices(devices = shown.devices, count = shown.count)
         }
     }
 }
 
+/** The person's devices, each removable when allowed, and Add device last when [onAddDevice] is given. */
 @Composable
 private fun DevicesCard(
-    member: BridgeMember,
+    devices: () -> List<BridgeActiveDevice>,
+    onAddDevice: (() -> Unit)?,
     callbacks: MemberCallbacks,
-    addLast: Boolean,
 ) {
     AndroidCard(modifier = Modifier.countsLayout("DevicesCard")) {
-        member.activeDevices.forEach { device ->
+        devices().forEach { device ->
             AndroidRow(
                 title = device.name,
                 subtitle = if (device.isSelf) stringResource(R.string.members_this_device) else null,
                 trailing = if (device.canRemove) ({ RemoveDeviceButton(device, callbacks) }) else null,
             )
         }
-        if (addLast && member.isSelf) {
+        if (onAddDevice != null) {
             AndroidRow(
                 title = stringResource(R.string.members_add_device),
                 action = true,
                 leadingIcon = SymbolIcons.Add,
-                onClick = callbacks.onAddDevice,
+                onClick = onAddDevice,
             )
         }
     }

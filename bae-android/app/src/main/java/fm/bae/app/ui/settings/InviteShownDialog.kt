@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,8 +64,9 @@ internal fun InviteShownDialog(
     var busy by remember { mutableStateOf(false) }
     var confirmingCancel by remember { mutableStateOf(false) }
     val errors = session.errors
-    val line by session.syncStatusStore.line.collectAsState()
-    val offline = line.isOffline
+    // Derived, so that only the line that flips between online and offline runs what shows it.
+    val line = session.syncStatusStore.line.collectAsState()
+    val offline = remember(line) { derivedStateOf { line.value.isOffline } }
     // The hold ends as the dialog leaves the screen.
     val hold = remember { session.appHandle.settingsArea.holdInviteScreenSync() }
     DisposableEffect(hold) { onDispose { hold.release() } }
@@ -91,8 +93,8 @@ internal fun InviteShownDialog(
     InviteCodeDialog(
         invite = invite,
         providerName = cloudProviderLabel(storageProvider(storage)),
-        offline = offline,
-        error = error,
+        offline = { offline.value },
+        error = { error },
         busy = { busy },
         onCancelInvite = { confirmingCancel = true },
         onDismiss = onDismiss,
@@ -148,8 +150,8 @@ fun cancelInviteParts(
 internal fun InviteCodeDialog(
     invite: BridgeInvite,
     providerName: String,
-    offline: Boolean,
-    error: DisplayError?,
+    offline: () -> Boolean,
+    error: () -> DisplayError?,
     busy: () -> Boolean,
     onCancelInvite: () -> Unit,
     onDismiss: () -> Unit,
@@ -174,15 +176,15 @@ internal fun InviteCodeDialog(
 fun inviteCodeParts(
     invite: BridgeInvite,
     providerName: String,
-    offline: Boolean,
-    error: DisplayError?,
+    offline: () -> Boolean,
+    error: () -> DisplayError?,
     busy: () -> Boolean,
     onCancelInvite: () -> Unit,
     onDismiss: () -> Unit,
 ): DialogParts {
     val title = stringResource(R.string.invite_title)
     // Offline with nothing held: the dialog says the code waits, in place of a bar.
-    val waitingOffline = offline && invite.shown is BridgeInviteShown.Granting && invite.held == null
+    val waitingOffline = invite.shown is BridgeInviteShown.Granting && invite.held == null && offline()
     return DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = title,
@@ -194,7 +196,7 @@ fun inviteCodeParts(
             },
         // A dialog with no content draws no content slot, whose padding the board's message-only dialog lacks.
         content =
-            if (waitingOffline && invite.access !is BridgeMemberAccess.S3AccessKey && error == null) {
+            if (waitingOffline && invite.access !is BridgeMemberAccess.S3AccessKey && error() == null) {
                 null
             } else {
                 { InviteShownContent(invite, offline, error) }
@@ -208,8 +210,8 @@ fun inviteCodeParts(
 @Composable
 private fun InviteShownContent(
     invite: BridgeInvite,
-    offline: Boolean,
-    error: DisplayError?,
+    offline: () -> Boolean,
+    error: () -> DisplayError?,
 ) {
     val context = LocalContext.current
     Column(
@@ -236,7 +238,7 @@ private fun InviteShownContent(
             }
             InviteNote(context.coreString("core.access_key.unused_invite", mapOf("key" to key.accessKeyId)))
         }
-        error?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
+        error()?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
     }
 }
 
@@ -248,7 +250,7 @@ private fun InviteShownContent(
 @Composable
 private fun InviteGranting(
     invite: BridgeInvite,
-    offline: Boolean,
+    offline: () -> Boolean,
 ) {
     val context = LocalContext.current
     val held = invite.held
@@ -264,7 +266,7 @@ private fun InviteGranting(
             }
         }
 
-        offline -> {}
+        offline() -> {}
 
         else -> {
             AndroidProgress(

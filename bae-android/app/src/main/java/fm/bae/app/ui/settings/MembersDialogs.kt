@@ -90,6 +90,7 @@ internal class MembersDialogs {
     }
 }
 
+/** The dialogs of People and devices. Each reads its own state, so that one opening or closing runs it alone. */
 @Composable
 internal fun MembersDialogsShown(
     session: OpenLibrary,
@@ -97,9 +98,28 @@ internal fun MembersDialogsShown(
     dialogs: MembersDialogs,
 ) {
     InviteDialogsShown(session, model, dialogs)
+    AddDeviceShown(session, dialogs)
+    RemovalConfirmShown(session, model, dialogs)
+    SignOutShown(session, model, dialogs)
+    CutOffRetryShown(session, model, dialogs)
+}
+
+@Composable
+private fun AddDeviceShown(
+    session: OpenLibrary,
+    dialogs: MembersDialogs,
+) {
     if (dialogs.addingDevice) {
         AddDeviceDialog(settings = session.appHandle.settingsArea, onDismiss = { dialogs.addingDevice = false })
     }
+}
+
+@Composable
+private fun RemovalConfirmShown(
+    session: OpenLibrary,
+    model: MembersModel,
+    dialogs: MembersDialogs,
+) {
     dialogs.pendingRemoval?.let { removal ->
         RemovalConfirmDialog(
             removal = removal,
@@ -110,6 +130,14 @@ internal fun MembersDialogsShown(
             onDismiss = { dialogs.pendingRemoval = null },
         )
     }
+}
+
+@Composable
+private fun SignOutShown(
+    session: OpenLibrary,
+    model: MembersModel,
+    dialogs: MembersDialogs,
+) {
     dialogs.signOut?.let { step ->
         SignOutDialog(
             step = step,
@@ -120,6 +148,14 @@ internal fun MembersDialogsShown(
             onDismiss = { dialogs.signOut = null },
         )
     }
+}
+
+@Composable
+private fun CutOffRetryShown(
+    session: OpenLibrary,
+    model: MembersModel,
+    dialogs: MembersDialogs,
+) {
     dialogs.cutOffRetry?.let { retry ->
         CutOffRetryDialog(
             reason = retry.reason,
@@ -139,8 +175,18 @@ private fun InviteDialogsShown(
     model: MembersModel,
     dialogs: MembersDialogs,
 ) {
-    val recorded by session.configStore.recordedStorage.collectAsState()
+    InviteFormShown(session, dialogs)
+    ShownInviteDialog(session, model, dialogs)
+    WaitingRequestShown(session, model, dialogs)
+}
+
+@Composable
+private fun InviteFormShown(
+    session: OpenLibrary,
+    dialogs: MembersDialogs,
+) {
     if (dialogs.inviting) {
+        val recorded by session.configStore.recordedStorage.collectAsState()
         InviteDialog(
             session = session,
             storage = recorded.location,
@@ -151,6 +197,15 @@ private fun InviteDialogsShown(
             onDismiss = { dialogs.inviting = false },
         )
     }
+}
+
+/** The open invite shown again, once its read has returned it. */
+@Composable
+private fun ShownInviteDialog(
+    session: OpenLibrary,
+    model: MembersModel,
+    dialogs: MembersDialogs,
+) {
     val shownId = dialogs.shownInvite
     DisposableEffect(model, shownId) {
         if (shownId != null) model.invite.show(shownId)
@@ -160,7 +215,10 @@ private fun InviteDialogsShown(
         ?.takeIf { it.key == shownId }
         ?.let { read ->
             val invite = read.value
-            val storage = recorded.location
+            val storage =
+                session.configStore.recordedStorage
+                    .collectAsState()
+                    .value.location
             if (invite == null) {
                 // Once the invite ends, its live query returns no invite, so the screen closes the dialog.
                 LaunchedEffect(read) { dialogs.shownInvite = null }
@@ -181,6 +239,15 @@ private fun InviteDialogsShown(
                 )
             }
         }
+}
+
+/** The join request that waits for a decision, until its dialog is closed or decided. */
+@Composable
+private fun WaitingRequestShown(
+    session: OpenLibrary,
+    model: MembersModel,
+    dialogs: MembersDialogs,
+) {
     LaunchedEffect(model, dialogs.closedRequests) { model.waitingRequest.show(dialogs.closedRequests) }
     // When the person closes the dialog, the screen passes its invite to the query, and the dialog stays until the
     // query returns without it.

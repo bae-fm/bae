@@ -14,7 +14,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -196,7 +198,7 @@ fun AddDeviceDialog(
 
     // Derived, so that the dialog runs again only when what it shows changes: a status that asks nothing shows the
     // code.
-    val face by remember { derivedStateOf { status?.face() ?: AddDeviceFace.Code } }
+    val face = remember { derivedStateOf { status?.face() ?: AddDeviceFace.Code } }
 
     fun request() = (status as? BridgeAddDeviceStatus.Waiting)?.request
 
@@ -213,12 +215,14 @@ fun AddDeviceDialog(
             }
         }
     }
-    LaunchedEffect(face) { if (face == AddDeviceFace.Declined) onDismiss() }
+    val dismiss by rememberUpdatedState(onDismiss)
+    LaunchedEffect(face) { snapshotFlow { face.value }.collect { if (it == AddDeviceFace.Declined) dismiss() } }
 
+    // The dialog reads none of its states: the body reads the code and the failure, the parts the face.
     AddDeviceDialogContent(
-        adding = adding,
-        face = face,
-        error = error,
+        adding = { adding },
+        face = { face.value },
+        error = { error },
         onApprove = { request()?.let { decide { settings.approveAddDevice(it) } } },
         onDecline = { request()?.let { decide { settings.declineAddDevice(it) } } },
         onDismiss = onDismiss,
@@ -234,9 +238,9 @@ fun AddDeviceDialog(
  */
 @Composable
 fun AddDeviceDialogContent(
-    adding: BridgeAddDevice?,
-    face: AddDeviceFace,
-    error: DisplayError?,
+    adding: () -> BridgeAddDevice?,
+    face: () -> AddDeviceFace,
+    error: () -> DisplayError?,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
     modifier: Modifier = Modifier,
@@ -259,15 +263,16 @@ fun AddDeviceDialogContent(
 
 @Composable
 fun addDeviceParts(
-    adding: BridgeAddDevice?,
-    face: AddDeviceFace,
-    error: DisplayError?,
+    adding: () -> BridgeAddDevice?,
+    face: () -> AddDeviceFace,
+    error: () -> DisplayError?,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
     onDismiss: () -> Unit,
-): DialogParts =
-    if (face is AddDeviceFace.Request) {
-        addDeviceRequestParts(face, error, onApprove, onDecline)
+): DialogParts {
+    val request = face() as? AddDeviceFace.Request
+    return if (request != null) {
+        addDeviceRequestParts(request, error, onApprove, onDecline)
     } else {
         DialogParts(
             width = WIDE_DIALOG_WIDTH,
@@ -276,12 +281,13 @@ fun addDeviceParts(
             action = DialogAction(stringResource(R.string.done), onDismiss),
         )
     }
+}
 
 /** A new device's request: Decline in the text colour, Add the one coloured button. */
 @Composable
 private fun addDeviceRequestParts(
     request: AddDeviceFace.Request,
-    error: DisplayError?,
+    error: () -> DisplayError?,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
 ): DialogParts =
@@ -292,7 +298,7 @@ private fun addDeviceRequestParts(
         content = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 AndroidMatchCode(request.confirmation, dialog = true)
-                error?.let {
+                error()?.let {
                     Spacer(modifier = Modifier.height(ThemeSpace.related))
                     AndroidNotice(it, look = NoticeLook.QUIET)
                 }
@@ -305,20 +311,23 @@ private fun addDeviceRequestParts(
 /** The sheet's body when no request is showing: the code, a line saying where the pairing ended, or a spinner. */
 @Composable
 private fun AddDeviceBody(
-    adding: BridgeAddDevice?,
-    face: AddDeviceFace,
-    error: DisplayError?,
+    adding: () -> BridgeAddDevice?,
+    face: () -> AddDeviceFace,
+    error: () -> DisplayError?,
 ) {
+    val shownFace = face()
+    val code = adding()
+    val failure = error()
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).countsLayout("AddDeviceBody"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
     ) {
         when {
-            face is AddDeviceFace.Added -> {
-                AddDeviceOutcome(stringResource(R.string.add_device_added, face.name))
+            shownFace is AddDeviceFace.Added -> {
+                AddDeviceOutcome(stringResource(R.string.add_device_added, shownFace.name))
             }
 
-            face is AddDeviceFace.Expired || face is AddDeviceFace.Forgotten -> {
+            shownFace is AddDeviceFace.Expired || shownFace is AddDeviceFace.Forgotten -> {
                 AddDeviceOutcome(stringResource(R.string.pair_ended_title))
                 Text(
                     text = stringResource(R.string.add_device_ended_text),
@@ -327,7 +336,7 @@ private fun AddDeviceBody(
                 )
             }
 
-            face is AddDeviceFace.Refused -> {
+            shownFace is AddDeviceFace.Refused -> {
                 Text(
                     text = stringResource(R.string.add_device_refused),
                     style = ThemeText.body.style,
@@ -335,25 +344,25 @@ private fun AddDeviceBody(
                 )
             }
 
-            face is AddDeviceFace.Adding -> {
-                AndroidSpinner(text = stringResource(R.string.add_device_adding, face.name))
+            shownFace is AddDeviceFace.Adding -> {
+                AndroidSpinner(text = stringResource(R.string.add_device_adding, shownFace.name))
             }
 
-            adding != null -> {
+            code != null -> {
                 // Copy and Share hand out the code to type; the QR code holds the key
                 // on S3, so a device that scans it asks for none.
                 AndroidScanCode(
                     instruction = stringResource(R.string.add_device_instructions),
-                    qr = adding.qrText,
-                    code = adding.code,
+                    qr = code.qrText,
+                    code = code.code,
                 )
             }
 
-            error == null -> {
+            failure == null -> {
                 AndroidSpinner(text = stringResource(R.string.add_device_making_code))
             }
         }
-        error?.let {
+        failure?.let {
             Spacer(modifier = Modifier.height(ThemeSpace.related))
             AndroidNotice(it, look = NoticeLook.QUIET)
         }

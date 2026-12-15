@@ -1,7 +1,6 @@
 package fm.bae.app.ui.work
 
 private const val PERSON_SAVED = "shows the head as the editor closes, and again once the saved head answers"
-private const val SPINNER_THEN_CODE = "the dialog shows its spinner, and runs again once core answers with the code"
 private const val VIEWER_KNOWS_WHETHER_KEPT =
     "the viewer's button shows as the picture opens, and runs again once the read of whether the library keeps it answers"
 private const val PICKS_LANGUAGE_THEN_ANSWER =
@@ -30,8 +29,6 @@ internal object PersonPageBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception("AddDeviceBody", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, SPINNER_THEN_CODE),
-            WorkBudgets.Exception("AddDeviceDialog", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, SPINNER_THEN_CODE),
-            WorkBudgets.Exception("AddDeviceDialogContent", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, SPINNER_THEN_CODE),
             WorkBudgets.Exception("AndroidButton", Interaction.ADD_OTHER_NAME, Work.COMPOSITIONS, 2, ADDED_NAME_BUTTONS),
             WorkBudgets.Exception("AndroidTextField", Interaction.ADD_OTHER_NAME, Work.COMPOSITIONS, 2, ADDED_NAME_FIELDS),
             WorkBudgets.Exception("ImageSlot", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, PICTURES_ANSWER_TWICE),

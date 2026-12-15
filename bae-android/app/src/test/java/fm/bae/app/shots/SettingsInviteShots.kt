@@ -131,8 +131,8 @@ private fun InviteDialog(
 ) = inviteCodeParts(
     invite = invite,
     providerName = "Dropbox",
-    offline = offline,
-    error = null,
+    offline = { offline },
+    error = { null },
     busy = { false },
     onCancelInvite = {},
     onDismiss = {},

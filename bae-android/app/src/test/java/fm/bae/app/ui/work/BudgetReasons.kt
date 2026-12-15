@@ -120,9 +120,25 @@ internal const val REMOVAL_STEPS =
 /** Why the details sheet may run again. */
 internal const val STANDING_ANSWERS = "the sheet opens before core says how the library stands, and runs again to show the answer"
 
-/** Why a dialog may run again. */
-internal const val DIALOG_STATES =
-    "the dialog runs as it opens and again for each state of its change, which enables or disables its buttons"
+/** Why the add-device dialog's body may run again. */
+internal const val SPINNER_THEN_CODE = "the body shows its spinner, and runs again once core answers with the code"
+
+/** Why what shows an invite may run again. */
+internal const val INVITE_SHOWS_CODE =
+    "the invite's code replaces the bar that says it is being shared, and what shows the invite runs again"
+
+/** Why a composable that shows a dialog while its state is set may run again. */
+internal const val SHOWS_DIALOG_WHILE_SET =
+    "the composable shows its dialog while its state is set, so it runs as the state is set and again as it ends"
+
+/** Why the role toggle may run again. */
+internal const val ROLE_TOGGLE_CHANGES =
+    "the toggle shows the label and the enabled state of the role change the library offers, which change with " +
+        "the change's states"
+
+/** Why the You card may run again. */
+internal const val YOU_CARD_SHOWS_PICTURE =
+    "the card reads the person, whose picture version changes when the picture is set, and passes it to the picture rows"
 
 /** Why a page may run again as it opens. */
 internal const val RUNS_AS_EACH_READ_ANSWERS = "the page's reads answer one at a time, and what shows each answer runs again"
@@ -174,7 +190,7 @@ internal const val FIELD_SHOWS_TYPED =
 
 /** Why an invite's row may run again. */
 internal const val INVITE_ROW_NEW_ACTION =
-    "InviteRow gives the invite's row a new tap action each time it runs, so the row runs again"
+    "InviteRow runs for the invite's new state and gives its row a tap action for that invite, so the row runs again"
 
 /** Why the Library page's rows may run again for a rename. */
 internal const val LIBRARY_PAGE_READS =
@@ -196,17 +212,13 @@ internal const val AVATAR_NEW_PICTURE =
 
 /** Why the role button may run again. */
 internal const val ROLE_BUTTON_NEW_ACTION =
-    "PersonPage gives the role button a new action for each member it reads, and the finished change's Dismiss " +
-        "button composes"
-
-/** Why the back button of a People page may run again. */
-internal const val PEOPLE_BACK_NEW_ACTION =
-    "MembersScreen builds a new back action each time it runs, so the bar's back button runs again"
+    "the role card gives the role button a new action for each member it reads, and the finished change's " +
+        "Dismiss button composes"
 
 /** Why the rows of a person's page may run again. */
 internal const val PERSON_PAGE_ROWS =
-    "PersonPage runs for the member and for each state of the change, and gives its role, Remove and device " +
-        "rows a new action or control each time"
+    "the role card runs for the member and for each state of the change, and gives its role and Remove rows a " +
+        "new action or control each time"
 
 /** Why a role's line may run again. */
 internal const val ROLE_LINE_CHANGES =

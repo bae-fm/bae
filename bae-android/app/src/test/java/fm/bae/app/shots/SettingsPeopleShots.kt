@@ -138,9 +138,9 @@ class SettingsPeopleShots : BaeBoardShot() {
         shot("android.settings.add-device") {
             InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
                 addDeviceParts(
-                    adding = addingDevice,
-                    face = AddDeviceFace.Code,
-                    error = null,
+                    adding = { addingDevice },
+                    face = { AddDeviceFace.Code },
+                    error = { null },
                     onApprove = {},
                     onDecline = {},
                     onDismiss = {},
@@ -155,9 +155,9 @@ class SettingsPeopleShots : BaeBoardShot() {
             val tablet = BridgeActiveDevice(6uL, "Tablet", isSelf = false, canRemove = true)
             InPlaceDialogScene(behind = { DevicesPageScene(ana(devices = ana().membership.activeDevices + tablet)) }) {
                 addDeviceParts(
-                    adding = null,
-                    face = AddDeviceFace.Added("Tablet"),
-                    error = null,
+                    adding = { null },
+                    face = { AddDeviceFace.Added("Tablet") },
+                    error = { null },
                     onApprove = {},
                     onDecline = {},
                     onDismiss = {},
@@ -171,9 +171,9 @@ class SettingsPeopleShots : BaeBoardShot() {
         shot("android.settings.add-device.ended") {
             InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
                 addDeviceParts(
-                    adding = null,
-                    face = AddDeviceFace.Expired,
-                    error = null,
+                    adding = { null },
+                    face = { AddDeviceFace.Expired },
+                    error = { null },
                     onApprove = {},
                     onDecline = {},
                     onDismiss = {},
@@ -187,9 +187,9 @@ class SettingsPeopleShots : BaeBoardShot() {
         shot("android.settings.add-device.request") {
             InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
                 addDeviceParts(
-                    adding = null,
-                    face = AddDeviceFace.Request("Tablet", "412 778"),
-                    error = null,
+                    adding = { null },
+                    face = { AddDeviceFace.Request("Tablet", "412 778") },
+                    error = { null },
                     onApprove = {},
                     onDecline = {},
                     onDismiss = {},

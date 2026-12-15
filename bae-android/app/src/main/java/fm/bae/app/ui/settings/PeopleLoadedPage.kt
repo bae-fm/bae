@@ -28,13 +28,14 @@ import uniffi.bae_bridge_settings.BridgeMembersView
 
 /**
  * Shows the page that [page] names from the [people] read, and on a person's page shows that person
- * from the model's person read.
+ * from the model's person read. It reads none of them itself: each part of a page reads the value it shows, so that
+ * an answer runs that part alone.
  */
 @Composable
 internal fun LoadedPeoplePage(
     session: OpenLibrary,
     model: MembersModel,
-    people: BridgeMembersView,
+    people: () -> BridgeMembersView?,
     callbacks: MemberCallbacks,
     dialogs: MembersDialogs,
     page: PeoplePage,
@@ -42,27 +43,28 @@ internal fun LoadedPeoplePage(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    val line by session.syncStatusStore.line.collectAsState()
-    val offline = line.isOffline
     val root = modifier.countsLayout("LoadedPeoplePage")
     when (page) {
         PeoplePage.People -> {
             // Derived, and none while there is no change to show, so that the read's answer alone runs nothing again.
-            val adminChanges by
+            val adminChanges =
                 remember(model) {
                     derivedStateOf { model.adminChangesAt(BridgeAdminChangePlace.Members)?.takeIf { it.any } }
                 }
+            // Derived, so that only the line that flips between online and offline runs the invites' rows.
+            val line = session.syncStatusStore.line.collectAsState()
+            val offline = remember(line) { derivedStateOf { line.value.isOffline } }
             AndroidSettingsPeople(
                 // Kept, as the invites' callbacks are, so that a card whose values stand is skipped.
                 you = remember(session) { youActions(session) },
                 people = people,
-                selfIsAdmin = model.selfIsAdmin,
-                invites = model.inviteEntries,
-                adminChanges = adminChanges,
+                selfIsAdmin = { model.selfIsAdmin },
+                invites = { model.inviteEntries },
+                adminChanges = { adminChanges.value },
                 callbacks = callbacks,
                 inviteCallbacks = remember(session, model, dialogs) { inviteCallbacks(session, model, dialogs) },
-                offline = offline,
-                error = model.error,
+                offline = { offline.value },
+                error = { model.error },
                 onOpen = onOpen,
                 onBack = onBack,
                 modifier = root,
@@ -74,28 +76,44 @@ internal fun LoadedPeoplePage(
         }
 
         PeoplePage.Devices -> {
-            val own = people.own
-            if (own == null) {
-                PeopleFrame(
-                    title = stringResource(R.string.people_your_devices),
-                    error = model.error,
-                    onBack = onBack,
-                    modifier = root,
-                ) {}
-            } else {
-                AndroidSettingsDevices(
-                    member = own.membership,
-                    callbacks = callbacks,
-                    error = model.error,
-                    onBack = onBack,
-                    modifier = root,
-                )
-            }
+            OwnDevicesPage(model, people, callbacks, onBack, root)
         }
     }
 }
 
-/** A member's [page], or its frame alone while the member's read has no answer. */
+/** This person's own devices, or the page's frame alone while the people read has no own member. */
+@Composable
+private fun OwnDevicesPage(
+    model: MembersModel,
+    people: () -> BridgeMembersView?,
+    callbacks: MemberCallbacks,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val own = people()?.own
+    if (own == null) {
+        val title = stringResource(R.string.people_your_devices)
+        PeopleFrame(
+            title = { title },
+            error = { model.error },
+            onBack = onBack,
+            modifier = modifier,
+        ) {}
+    } else {
+        AndroidSettingsDevices(
+            member = own.membership,
+            callbacks = callbacks,
+            error = model.error,
+            onBack = onBack,
+            modifier = modifier,
+        )
+    }
+}
+
+/**
+ * A member's [page], or its frame alone while the member's read has no answer. It reads only whether the read has
+ * answered; the page reads the member, so an answer that changes the member runs the part that shows it.
+ */
 @Composable
 private fun MemberPage(
     model: MembersModel,
@@ -104,21 +122,27 @@ private fun MemberPage(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shown = model.person.shown.at(page.memberId)
-    if (shown == null) {
+    val id = page.memberId
+    val unnamed = stringResource(R.string.members_unnamed)
+    // Derived, so that an answer that changes nothing of the member runs nothing.
+    val shown = remember(model, id) { derivedStateOf { model.person.shown.at(id) } }
+    val answered by remember(shown) { derivedStateOf { shown.value != null } }
+    if (!answered) {
         PeopleFrame(
-            title = stringResource(R.string.members_unnamed),
-            error = model.error,
+            title = { unnamed },
+            error = { model.error },
             onBack = onBack,
             modifier = modifier.countsLayout("MemberPage"),
         ) {}
     } else {
+        val name = remember(shown, unnamed) { derivedStateOf { shown.value?.profile?.name ?: unnamed } }
+        val changes = remember(model, id) { derivedStateOf { model.adminChangesAt(BridgeAdminChangePlace.Member(id)) } }
         AndroidSettingsPerson(
-            member = shown.membership,
-            name = shown.profile?.name ?: stringResource(R.string.members_unnamed),
-            adminChanges = model.adminChangesAt(BridgeAdminChangePlace.Member(page.memberId)),
+            member = { shown.value?.membership },
+            name = { name.value },
+            adminChanges = { changes.value },
             callbacks = callbacks,
-            error = model.error,
+            error = { model.error },
             onBack = onBack,
             modifier = modifier.countsLayout("MemberPage"),
         )
@@ -128,20 +152,26 @@ private fun MemberPage(
 /** A page of People and devices: its bar with the [title], a failure of the last change above [content]. */
 @Composable
 internal fun PeopleFrame(
-    title: String,
-    error: DisplayError?,
+    title: () -> String,
+    error: () -> DisplayError?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AndroidScreen(title = title, onBack = onBack, modifier = modifier.fillMaxSize().countsLayout("PeopleFrame")) {
-        error?.let { shown ->
-            AndroidNotice(
-                error = shown,
-                modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
-            )
-        }
+    AndroidScreen(title = title(), onBack = onBack, modifier = modifier.fillMaxSize().countsLayout("PeopleFrame")) {
+        PeopleNotice(error)
         content()
+    }
+}
+
+/** The failure of the last change, when there is one. */
+@Composable
+private fun PeopleNotice(error: () -> DisplayError?) {
+    error()?.let { shown ->
+        AndroidNotice(
+            error = shown,
+            modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+        )
     }
 }
 

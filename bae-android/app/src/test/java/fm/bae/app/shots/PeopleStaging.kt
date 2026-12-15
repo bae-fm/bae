@@ -52,14 +52,14 @@ internal fun PeoplePageScene(
 ) = CompositionLocalProvider(LocalImageStore provides avatarStore(), LocalBugReports provides BugReports()) {
     AndroidSettingsPeople(
         you = YouActions(NothingFails, {}, {}, {}, {}),
-        people = people,
-        selfIsAdmin = selfIsAdmin,
-        invites = invites.map { BridgeInviteEntry.Open(it) } + refused.map { BridgeInviteEntry.Refused(it) },
-        adminChanges = null,
+        people = { people },
+        selfIsAdmin = { selfIsAdmin },
+        invites = { invites.map { BridgeInviteEntry.Open(it) } + refused.map { BridgeInviteEntry.Refused(it) } },
+        adminChanges = { null },
         callbacks = memberCallbacks(),
         inviteCallbacks = InviteCallbacks({}, {}),
-        offline = offline,
-        error = null,
+        offline = { offline },
+        error = { null },
         onOpen = {},
         onBack = {},
     )
@@ -82,12 +82,12 @@ internal fun PersonPageScene(
     targetRole: BridgeMemberRole,
     adminChanges: List<BridgeAdminChange> = emptyList(),
 ) = AndroidSettingsPerson(
-    member = person.membership.copy(roleChange = BridgeMemberRoleChange(targetRole, enabled = true)),
-    name = checkNotNull(person.profile).name,
+    member = { person.membership.copy(roleChange = BridgeMemberRoleChange(targetRole, enabled = true)) },
+    name = { checkNotNull(person.profile).name },
     // Core answers whether there is a change; this fixture states it.
-    adminChanges = BridgeAdminChanges(adminChanges, any = adminChanges.isNotEmpty()),
+    adminChanges = { BridgeAdminChanges(adminChanges, any = adminChanges.isNotEmpty()) },
     callbacks = memberCallbacks(),
-    error = null,
+    error = { null },
     onBack = {},
 )
 

@@ -199,9 +199,9 @@ class AndroidRestoreCodeTest {
         compose.setContent {
             TestTheme {
                 AddDeviceDialogContent(
-                    adding = BridgeAddDevice(id = "pairing", code = CODE, qrText = CODE),
-                    face = AddDeviceFace.Code,
-                    error = null,
+                    adding = { BridgeAddDevice(id = "pairing", code = CODE, qrText = CODE) },
+                    face = { AddDeviceFace.Code },
+                    error = { null },
                     onApprove = {},
                     onDecline = {},
                     onDismiss = {},

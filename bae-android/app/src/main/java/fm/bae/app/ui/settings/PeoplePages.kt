@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,7 +32,6 @@ import uniffi.bae_bridge_settings.BridgeInviteEntry
 import uniffi.bae_bridge_settings.BridgeLibraryMember
 import uniffi.bae_bridge_settings.BridgeMember
 import uniffi.bae_bridge_settings.BridgeMembersView
-import uniffi.bae_bridge_settings.BridgeProfile
 
 /**
  * What this person can do to themselves on the first page: rename, set or clear their picture, and choose who sees
@@ -46,24 +47,28 @@ class YouActions(
     val setHistory: (BridgeHistorySharing) -> Unit,
 )
 
-/** The first page with its bar: People and devices. */
+/**
+ * The first page with its bar: People and devices. It reads none of its values itself: each card reads the ones it
+ * shows, by their lambdas.
+ */
 @Composable
 fun AndroidSettingsPeople(
     you: YouActions,
-    people: BridgeMembersView,
-    selfIsAdmin: Boolean,
-    invites: List<BridgeInviteEntry>,
-    adminChanges: BridgeAdminChanges?,
+    people: () -> BridgeMembersView?,
+    selfIsAdmin: () -> Boolean,
+    invites: () -> List<BridgeInviteEntry>,
+    adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
     inviteCallbacks: InviteCallbacks,
-    offline: Boolean,
-    error: DisplayError?,
+    offline: () -> Boolean,
+    error: () -> DisplayError?,
     onOpen: (PeoplePage) -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
+    val title = stringResource(R.string.members_title)
     PeopleFrame(
-        title = stringResource(R.string.members_title),
+        title = { title },
         error = error,
         onBack = onBack,
         modifier = modifier.countsLayout("AndroidSettingsPeople"),
@@ -85,20 +90,24 @@ fun AndroidSettingsPeople(
 /**
  * The first page: You (name, role, listening history, devices) and People, one row for each other person, with the
  * invites this device has open. A person's row opens their page only for an admin: a member has nothing to do there.
+ * The page reads nothing in its own body: the change list reads its changes where the list is built, and each card
+ * reads its own values.
  */
 @Composable
 internal fun PeopleHome(
     you: YouActions,
-    people: BridgeMembersView,
-    selfIsAdmin: Boolean,
-    invites: List<BridgeInviteEntry>,
-    adminChanges: BridgeAdminChanges?,
+    people: () -> BridgeMembersView?,
+    selfIsAdmin: () -> Boolean,
+    invites: () -> List<BridgeInviteEntry>,
+    adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
     inviteCallbacks: InviteCallbacks,
-    offline: Boolean,
+    offline: () -> Boolean,
     onOpen: (PeoplePage) -> Unit,
 ) {
-    val me = people.own
+    // Derived, so that an answer that changes only the others runs the You card no more than it runs it.
+    val me = remember(people) { derivedStateOf { people()?.own } }
+    val others = remember(people) { derivedStateOf { people()?.others.orEmpty() } }
     LazyColumn(
         modifier = Modifier.fillMaxSize().countsLayout("PeopleHome"),
         // A section heading first on the page counts on a gap above it, so the page starts 8dp, not 16, from the bar.
@@ -111,15 +120,16 @@ internal fun PeopleHome(
             ),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
-        if (adminChanges?.any == true) {
-            item { AdminChangesList(changes = adminChanges, onDismiss = callbacks.onDismissChange) }
+        val changes = adminChanges()
+        if (changes?.any == true) {
+            item { AdminChangesList(changes = changes, onDismiss = callbacks.onDismissChange) }
         }
         item { AndroidSection(text = stringResource(R.string.members_you)) }
-        item { YouCard(you = you, me = me, onOpenDevices = { onOpen(PeoplePage.Devices) }) }
+        item { YouCard(you = you, me = { me.value }, onOpenDevices = { onOpen(PeoplePage.Devices) }) }
         item { AndroidSection(text = stringResource(R.string.people_people)) }
         item {
             PeopleCard(
-                people = people,
+                others = { others.value },
                 selfIsAdmin = selfIsAdmin,
                 invites = invites,
                 callbacks = callbacks,
@@ -134,16 +144,17 @@ internal fun PeopleHome(
 /** The other people, one row each, then the invites this device has open and, for an admin, the Invite row. */
 @Composable
 private fun PeopleCard(
-    people: BridgeMembersView,
-    selfIsAdmin: Boolean,
-    invites: List<BridgeInviteEntry>,
+    others: () -> List<BridgeLibraryMember>,
+    selfIsAdmin: () -> Boolean,
+    invites: () -> List<BridgeInviteEntry>,
     callbacks: MemberCallbacks,
     inviteCallbacks: InviteCallbacks,
-    offline: Boolean,
+    offline: () -> Boolean,
     onOpen: (PeoplePage) -> Unit,
 ) {
+    val admin = selfIsAdmin()
     AndroidCard(modifier = Modifier.countsLayout("PeopleCard")) {
-        people.others.forEach { person ->
+        others().forEach { person ->
             val member = person.membership
             val name = person.profile?.name ?: stringResource(R.string.members_unnamed)
             AndroidRow(
@@ -159,11 +170,11 @@ private fun PeopleCard(
                             member.activeDeviceCount.toInt(),
                         ),
                     ),
-                onClick = if (selfIsAdmin) ({ onOpen(PeoplePage.Person(member.id)) }) else null,
-                icon = if (selfIsAdmin) RowIcon.CHEVRON else null,
+                onClick = if (admin) ({ onOpen(PeoplePage.Person(member.id)) }) else null,
+                icon = if (admin) RowIcon.CHEVRON else null,
             )
         }
-        invites.forEach { entry ->
+        invites().forEach { entry ->
             when (entry) {
                 is BridgeInviteEntry.Open -> {
                     InviteRow(invite = entry.invite, offline = offline, callbacks = inviteCallbacks)
@@ -174,7 +185,7 @@ private fun PeopleCard(
                 }
             }
         }
-        if (selfIsAdmin) {
+        if (admin) {
             AndroidRow(
                 title = stringResource(R.string.members_invite),
                 action = true,
@@ -189,12 +200,13 @@ private fun PeopleCard(
 @Composable
 private fun YouCard(
     you: YouActions,
-    me: BridgeLibraryMember?,
+    me: () -> BridgeLibraryMember?,
     onOpenDevices: () -> Unit,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var choosingHistory by rememberSaveable { mutableStateOf(false) }
-    val profile = me?.profile
+    val person = me()
+    val profile = person?.profile
     AndroidCard(modifier = Modifier.countsLayout("YouCard")) {
         if (profile != null) {
             PictureRows(you = you, profile = profile)
@@ -205,10 +217,10 @@ private fun YouCard(
                 icon = RowIcon.EDIT,
             )
         }
-        me?.let { person ->
+        person?.let {
             AndroidRow(
                 title = stringResource(R.string.people_role),
-                subtitle = stringResource(person.membership.role.labelRes()),
+                subtitle = stringResource(it.membership.role.labelRes()),
             )
         }
         if (profile != null) {
@@ -218,20 +230,19 @@ private fun YouCard(
                 onClick = { choosingHistory = true },
             )
         }
-        me?.let { person -> DevicesRow(person.membership, onOpenDevices) }
+        person?.let { DevicesRow(it.membership, onOpenDevices) }
     }
-    profile?.let { shown ->
-        YouDialogs(
-            you = you,
-            profile = shown,
-            renaming = renaming,
-            choosingHistory = choosingHistory,
-            onClose = {
-                renaming = false
-                choosingHistory = false
-            },
-        )
-    }
+    // The flags are read where the dialogs show, so that opening one runs the dialogs and not this card.
+    YouDialogs(
+        you = you,
+        profile = me,
+        renaming = { renaming },
+        choosingHistory = { choosingHistory },
+        onClose = {
+            renaming = false
+            choosingHistory = false
+        },
+    )
 }
 
 /** The row that opens this person's own devices, with how many there are. */
@@ -258,29 +269,33 @@ private fun DevicesRow(
 @Composable
 private fun YouDialogs(
     you: YouActions,
-    profile: BridgeProfile,
-    renaming: Boolean,
-    choosingHistory: Boolean,
+    profile: () -> BridgeLibraryMember?,
+    renaming: () -> Boolean,
+    choosingHistory: () -> Boolean,
     onClose: () -> Unit,
 ) {
-    if (renaming) {
-        RenameDialog(
-            target = RenameTarget.PROFILE,
-            current = profile.name,
-            errors = you.errors,
-            rename = you.rename,
-            onDismiss = onClose,
-        )
+    if (renaming()) {
+        profile()?.profile?.let { shown ->
+            RenameDialog(
+                target = RenameTarget.PROFILE,
+                current = shown.name,
+                errors = you.errors,
+                rename = you.rename,
+                onDismiss = onClose,
+            )
+        }
     }
-    if (choosingHistory) {
-        ListeningHistoryDialog(
-            current = profile.historySharing,
-            onChoose = { chosen ->
-                onClose()
-                if (chosen != profile.historySharing) you.setHistory(chosen)
-            },
-            onDismiss = onClose,
-        )
+    if (choosingHistory()) {
+        profile()?.profile?.let { shown ->
+            ListeningHistoryDialog(
+                current = shown.historySharing,
+                onChoose = { chosen ->
+                    onClose()
+                    if (chosen != shown.historySharing) you.setHistory(chosen)
+                },
+                onDismiss = onClose,
+            )
+        }
     }
 }
 
