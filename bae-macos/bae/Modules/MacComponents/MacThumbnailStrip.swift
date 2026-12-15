@@ -30,6 +30,9 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
     @ViewBuilder
     let content: (Item) -> Content
 
+    @State
+    private var glide = ThumbnailGlide()
+
     var body: some View {
         ScrollViewReader { scrollProxy in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -54,6 +57,7 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                     }
                     edgeRoom
                 }
+                .background(ThumbnailGlideAnchor(glide: glide))
                 .padding(.vertical, MacThumbnailStripLayout.ringRoom)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onClickBeside)
@@ -74,10 +78,11 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                     scrollProxy.scrollTo(current, anchor: .center)
                 }
             )
+            // The shown thumbnail comes to the middle on a glide that the
+            // render server plays.
             .onChange(of: current) { _, newId in
-                withCountedAnimation(.easeInOut(duration: 0.2)) {
-                    scrollProxy.scrollTo(newId, anchor: .center)
-                }
+                glide.request()
+                scrollProxy.scrollTo(newId, anchor: .center)
             }
         }
         .countsLayout(countsBody)

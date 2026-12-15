@@ -117,6 +117,7 @@ bae_swift_library(
         "SystemActions.swift",
         "TabStrip.swift",
         "ThemeShadow.swift",
+        "ThumbnailGlide.swift",
         "TiledPictureView.swift",
         "UiTestEvent.swift",
         "View+AccessibilityBox.swift",
