@@ -106,9 +106,20 @@ final class InAppShotsTests: XCTestCase {
             guard clock.now < end else { throw Failed(description: "still animating") }
             await InAppScreen.displayed(frames: 1)
         }
-        await InAppScreen.displayed()
         let frame = mark.convert(mark.bounds, to: nil)
-        let screen = try InAppScreen.capture()
+        // A menu or the keyboard moves in the system's own process, where no
+        // check of this process's layers sees it: take the screen until two
+        // takes, a frame apart, draw the same.
+        await InAppScreen.displayed()
+        var screen = try InAppScreen.capture()
+        while true {
+            await InAppScreen.displayed(frames: 2)
+            let next = try InAppScreen.capture()
+            let still = InAppScreen.drawSame(screen, next)
+            screen = next
+            if still { break }
+            guard clock.now < end else { throw Failed(description: "the screen kept changing") }
+        }
         let url = ShotRequest.picture(of: id, in: out)
         if frame.height > scene.screen.bounds.height {
             // The host draws the picture of a frame taller than the screen.

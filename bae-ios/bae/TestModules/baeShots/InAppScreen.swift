@@ -19,6 +19,9 @@ enum InAppScreen {
         guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else {
             throw Missing(description: "libAccessibility.dylib did not load")
         }
+        guard NSObject().responds(to: NSSelectorFromString(automationTypeName)) else {
+            throw Missing(description: "NSObject has no \(automationTypeName) any more")
+        }
         for name in ["_AXSApplicationAccessibilitySetEnabled", "_AXSSetAutomationEnabled"] {
             guard let symbol = dlsym(library, name) else {
                 throw Missing(description: "libAccessibility has no \(name) any more")
@@ -27,6 +30,17 @@ enum InAppScreen {
             unsafeBitCast(symbol, to: Set.self)(true)
         }
     }
+
+    /// The kind of element XCUITest lists `object` as, which VoiceOver's
+    /// traits do not tell for a sheet, an alert or a popover: the number of
+    /// UIKit's private `_accessibilityAutomationType`, which the object
+    /// answers. The numbers differ from `XCUIElement.ElementType`'s raw values
+    /// for these kinds only, so each one used is named in `InAppTree`.
+    static func automationType(of object: NSObject) -> Int {
+        (object.value(forKey: automationTypeName) as? Int) ?? 0
+    }
+
+    private static let automationTypeName = "_accessibilityAutomationType"
 
     /// What the screen shows, every window of every process composited: the
     /// app's, the keyboard's and the status bar. It calls UIKit's private
@@ -39,6 +53,14 @@ enum InAppScreen {
         }
         typealias Create = @convention(c) () -> Unmanaged<UIImage>
         return unsafeBitCast(symbol, to: Create.self)().takeRetainedValue()
+    }
+
+    /// Whether two captures of the screen draw the same pixels.
+    static func drawSame(_ first: UIImage, _ second: UIImage) -> Bool {
+        guard let one = first.cgImage?.dataProvider?.data,
+            let two = second.cgImage?.dataProvider?.data
+        else { return false }
+        return CFEqual(one, two)
     }
 
     /// Returns once the render server has had what the app drew for
