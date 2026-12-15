@@ -119,7 +119,9 @@ apple_bundle_version(
 # The apps the release ships, one for each edition (spec §1.2): the full
 # edition's and baeium's, built as the release builds them (release_app) and
 # unsigned, which the release's build job signs, as Sparkle's nested helpers
-# need signing inside out with Developer ID and rules_apple does not.
+# need signing inside out with Developer ID and rules_apple does not. Each
+# edition has a `_prod` target, what ships (fat LTO, one codegen unit), and a
+# `_local` target for a developer's own Mac (thin LTO, many codegen units).
 [
     [
         macos_application(
@@ -139,6 +141,7 @@ apple_bundle_version(
             name = name,
             app = ":%s_app" % name,
             edition = edition,
+            profile = profile,
             tags = ["manual"],
             visibility = ["//apps/bae-macos:__pkg__"],
         ),
@@ -161,9 +164,10 @@ apple_bundle_version(
             ],
         ),
     ]
+    for profile in ["local", "prod"]
     for name, edition, product, bundle_id, plist in [
-        ("bae_release", "bae", "bae", "fm.bae.desktop", "release_info_plist"),
-        ("baeium_release", "baeium", "baeium", "fm.bae.desktop.baeium", "baeium_release_info_plist"),
+        ("bae_release_" + profile, "bae", "bae", "fm.bae.desktop", "release_info_plist"),
+        ("baeium_release_" + profile, "baeium", "baeium", "fm.bae.desktop.baeium", "baeium_release_info_plist"),
     ]
 ]
 

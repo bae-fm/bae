@@ -125,7 +125,8 @@ CONFIGS = [
     _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     # The Mac app as the release ships it, one bridge for each edition: no
     # dev-reset, and the baeium edition has neither OAuth nor CloudKit
-    # (//apps/bae-macos/bae:bae_release and :baeium_release).
+    # (//apps/bae-macos/bae:bae_release_prod and :baeium_release_prod, and the
+    # quick _local targets).
     _bridge("macos_release", [HOST], "oauth-providers,cloudkit,cast", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     _bridge("macos_baeium_release", [HOST], "cast", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     _bridge(
