@@ -3,39 +3,16 @@
 //! release's earliest of them.
 
 use super::*;
-use crate::folder_scanner::{FolderDate, ScanItem};
+use crate::folder_scanner::ScanItem;
 use crate::tables::import_list::tests::*;
 use crate::tables::tests::*;
 use crate::FolderCandidate;
 use crate::{ImportListOrder, TriageTab};
-use bae_store::test_fixtures::fixed_now;
-use coven::FixedClock;
-use std::sync::Arc;
 
 #[tokio::test]
 async fn the_list_orders_by_the_dates_stored_for_its_folders() {
     let (db, _tmp, root) = watched_root().await;
-    let tables = crate::tables::ImportTables::new(db.clone());
-    tables.add_watched_import_folder(&root).await.unwrap();
-    let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    for (name, date) in [
-        ("A", Some(FolderDate::Created(100))),
-        ("B", Some(FolderDate::AddedToDirectory(200))),
-        ("C", None),
-    ] {
-        tables
-            .save_folder_scan_items(
-                &root,
-                generation,
-                vec![crate::tables::FolderEntryToWrite::Release(crate::tables::ScanItemToWrite {
-                    item: ScanItem::Valid(candidate(&root, name)),
-                    seed: crate::tables::ScanItemSeed::Tags(None),
-                    folder_date: date,
-                })],
-            )
-            .await
-            .unwrap();
-    }
+    scan_dated_a_b_c(&db, &root).await;
     let list = ImportList::new(db.clone());
     let names = |projection: crate::list::ImportListRead| {
         rows(&projection).into_iter().map(|row| row.folder_name).collect::<Vec<_>>()
@@ -44,24 +21,7 @@ async fn the_list_orders_by_the_dates_stored_for_its_folders() {
         names(list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap()),
         ["C", "B", "A"]
     );
-    let later_db = db.under_clock_for_test(Arc::new(FixedClock::new(
-        (fixed_now() + time::Duration::days(1)).into(),
-    )));
-    let later = crate::tables::ImportTables::new(later_db.clone());
-    let generation = later.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    for name in ["A", "B", "C"] {
-        let original = candidate(&root, name);
-        // A tentative write and a rewrite with new files both keep the
-        // dates, even with no filesystem date this time.
-        later
-            .save_folder_scan_item(&root, generation, &ScanItem::Discovered(original.clone()))
-            .await
-            .unwrap();
-        let mut changed = original;
-        changed.files.files[0].file.version.size += 1;
-        later.save_folder_scan_item(&root, generation, &ScanItem::Valid(changed)).await.unwrap();
-    }
-    later.finish_folder_scan(&root, generation, None).await.unwrap();
+    let later_db = rescan_a_b_c_a_day_later(&db, &root).await;
     let later_list = ImportList::new(later_db);
     assert_eq!(
         names(later_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap()),
@@ -70,13 +30,6 @@ async fn the_list_orders_by_the_dates_stored_for_its_folders() {
     let mut ascending = request(TriageTab::Pending).await;
     ascending.view.order = ImportListOrder::OldestFirst;
     assert_eq!(names(later_list.load_import_list_read(ascending).await.unwrap()), ["A", "B", "C"]);
-}
-
-/// `db` under a clock `days` after the fixtures' pinned instant.
-fn days_later(db: &Store, days: i64) -> Store {
-    db.under_clock_for_test(Arc::new(FixedClock::new(
-        (fixed_now() + time::Duration::days(days)).into(),
-    )))
 }
 
 /// One completed scan of `root` finding `folders`.

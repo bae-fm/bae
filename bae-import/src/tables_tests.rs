@@ -201,3 +201,59 @@ impl ImportTables {
         Ok(self.load_source_releases(&[release]).await?.pop().expect("one release has one entry"))
     }
 }
+
+/// `db` under a clock `days` after the fixtures' pinned instant.
+pub(crate) fn days_later(db: &Store, days: i64) -> Store {
+    db.under_clock_for_test(std::sync::Arc::new(coven::FixedClock::new(
+        (bae_store::test_fixtures::fixed_now() + time::Duration::days(days)).into(),
+    )))
+}
+
+/// The first scan of `root`, which finds the folders A, B and C with their
+/// dates: A created at 100, B added to its directory at 200, C undated.
+pub(crate) async fn scan_dated_a_b_c(db: &Store, root: &std::path::Path) {
+    use crate::folder_scanner::{FolderDate, ScanItem};
+    let tables = ImportTables::new(db.clone());
+    tables.add_watched_import_folder(root).await.unwrap();
+    let generation = tables.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
+    for (name, date) in [
+        ("A", Some(FolderDate::Created(100))),
+        ("B", Some(FolderDate::AddedToDirectory(200))),
+        ("C", None),
+    ] {
+        tables
+            .save_folder_scan_items(
+                root,
+                generation,
+                vec![crate::tables::FolderEntryToWrite::Release(crate::tables::ScanItemToWrite {
+                    item: ScanItem::Valid(candidate(root, name)),
+                    seed: crate::tables::ScanItemSeed::Tags(None),
+                    folder_date: date,
+                })],
+            )
+            .await
+            .unwrap();
+    }
+}
+
+/// The rescan of `root` a day after [`scan_dated_a_b_c`], with no filesystem
+/// date: each folder gets a tentative write and then a rewrite with new
+/// files, and both keep the dates. Returns the store under that day's clock.
+pub(crate) async fn rescan_a_b_c_a_day_later(db: &Store, root: &std::path::Path) -> Store {
+    use crate::folder_scanner::ScanItem;
+    let later_db = days_later(db, 1);
+    let later = ImportTables::new(later_db.clone());
+    let generation = later.begin_folder_scan(root, crate::VolumeKind::Local).await.unwrap();
+    for name in ["A", "B", "C"] {
+        let original = candidate(root, name);
+        later
+            .save_folder_scan_item(root, generation, &ScanItem::Discovered(original.clone()))
+            .await
+            .unwrap();
+        let mut changed = original;
+        changed.files.files[0].file.version.size += 1;
+        later.save_folder_scan_item(root, generation, &ScanItem::Valid(changed)).await.unwrap();
+    }
+    later.finish_folder_scan(root, generation, None).await.unwrap();
+    later_db
+}

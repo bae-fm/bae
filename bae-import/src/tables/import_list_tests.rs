@@ -16,80 +16,23 @@ pub(crate) use crate::tables::test_library::*;
 
 /// What a test reads of the list through a [`Library`]: the placement's own
 /// counts and search index, and the list as a surface reads it.
-pub(crate) trait ListLibrary {
+impl Library {
     /// The list's own tables over the library's store.
-    fn import_list(&self) -> ImportList;
+    pub(crate) fn import_list(&self) -> ImportList {
+        ImportList::new(self.db.clone())
+    }
 
     /// How many entries each tab holds now.
-    async fn tab_counts(&self) -> crate::TriageTabCounts;
+    pub(crate) async fn tab_counts(&self) -> crate::TriageTabCounts {
+        self.import_list().load_tab_counts().await.unwrap()
+    }
 
     /// Check the counts kept beside the placement (`import_list_count`) hold,
     /// for each tab, item and filter entry, what a COUNT over every placement
     /// row says, and hold nothing else; and that the group counts
     /// (`import_list_group_count`) hold, for each group and filter entry, what
     /// a COUNT over the group's members says, and hold nothing else.
-    async fn counted(&self);
-
-    /// Each group's members in each filter entry, as a COUNT over the
-    /// placement says, in the order of [`Library::stored_group_counts`].
-    async fn placed_group_counts(&self) -> Vec<GroupCountRow>;
-
-    /// The group counts kept beside the placement as they stand, in order.
-    async fn stored_group_counts(&self) -> Vec<GroupCountRow>;
-
-    /// The counts kept beside the placement as they stand, in order.
-    async fn stored_counts(&self) -> Vec<CountRow>;
-
-    /// Check the search index holds each release's folded shown text under
-    /// its placement row's number, and nothing else; and that every header
-    /// says whether its folder is offered to be read as one release.
-    async fn searchable(&self);
-
-    /// One read of `list` through one window over every item, with nothing
-    /// selected.
-    async fn read(&self, list: &ImportListRequest) -> ImportListRead;
-
-    /// One read of `list` through one window over every item, with what the
-    /// rows at `selected` hold and offer.
-    async fn read_selecting(
-        &self,
-        list: &ImportListRequest,
-        selected: Vec<crate::CandidateKey>,
-    ) -> ImportListRead;
-
-    /// The window of `limit` items from the item at `offset`, read as a view
-    /// reads it after a jump: the key at the offset, then the window from
-    /// it.
-    async fn window_at(
-        &self,
-        list: &ImportListRequest,
-        offset: u64,
-        limit: u64,
-    ) -> crate::ImportWindow;
-
-    /// One read of a list opened on `view`.
-    async fn shown(&self, view: ImportListView) -> ImportListRead;
-
-    /// The items a list opened on `view` shows.
-    async fn items(&self, view: ImportListView) -> Vec<String>;
-
-    /// Run `write`, and check the search index and the counts kept beside
-    /// the placement still say what the placement holds: every write here
-    /// moves placement rows, and each must move the searched text and the
-    /// counts with them.
-    async fn run(&self, write: Write);
-}
-
-impl ListLibrary for Library {
-    fn import_list(&self) -> ImportList {
-        ImportList::new(self.db.clone())
-    }
-
-    async fn tab_counts(&self) -> crate::TriageTabCounts {
-        self.import_list().load_tab_counts().await.unwrap()
-    }
-
-    async fn counted(&self) {
+    pub(crate) async fn counted(&self) {
         assert_eq!(
             self.stored_counts().await,
             read_rows(&self.db, |sql| {
@@ -108,7 +51,9 @@ impl ListLibrary for Library {
         );
     }
 
-    async fn placed_group_counts(&self) -> Vec<GroupCountRow> {
+    /// Each group's members in each filter entry, as a COUNT over the
+    /// placement says, in the order of [`Library::stored_group_counts`].
+    pub(crate) async fn placed_group_counts(&self) -> Vec<GroupCountRow> {
         read_rows(&self.db, |sql| {
             Ok(bae_store::statement_rows(sql, &test_reads::PlacedGroupCountsParams {})?
                 .into_iter()
@@ -121,7 +66,8 @@ impl ListLibrary for Library {
         .await
     }
 
-    async fn stored_group_counts(&self) -> Vec<GroupCountRow> {
+    /// The group counts kept beside the placement as they stand, in order.
+    pub(crate) async fn stored_group_counts(&self) -> Vec<GroupCountRow> {
         read_rows(&self.db, |sql| {
             Ok(bae_store::statement_rows(sql, &test_reads::StoredGroupCountsParams {})?
                 .into_iter()
@@ -131,7 +77,8 @@ impl ListLibrary for Library {
         .await
     }
 
-    async fn stored_counts(&self) -> Vec<CountRow> {
+    /// The counts kept beside the placement as they stand, in order.
+    pub(crate) async fn stored_counts(&self) -> Vec<CountRow> {
         read_rows(&self.db, |sql| {
             Ok(bae_store::statement_rows(sql, &test_reads::StoredCountsParams {})?
                 .into_iter()
@@ -141,7 +88,10 @@ impl ListLibrary for Library {
         .await
     }
 
-    async fn searchable(&self) {
+    /// Check the search index holds each release's folded shown text under
+    /// its placement row's number, and nothing else; and that every header
+    /// says whether its folder is offered to be read as one release.
+    pub(crate) async fn searchable(&self) {
         let (indexed, placed): (Vec<_>, Vec<_>) = read_rows(&self.db, |sql| {
             Ok((
                 bae_store::statement_rows(sql, &test_reads::IndexedTextParams {})?
@@ -178,11 +128,15 @@ impl ListLibrary for Library {
             .expect("the search index agrees with its own records");
     }
 
-    async fn read(&self, list: &ImportListRequest) -> ImportListRead {
+    /// One read of `list` through one window over every item, with nothing
+    /// selected.
+    pub(crate) async fn read(&self, list: &ImportListRequest) -> ImportListRead {
         self.read_selecting(list, Vec::new()).await
     }
 
-    async fn read_selecting(
+    /// One read of `list` through one window over every item, with what the
+    /// rows at `selected` hold and offer.
+    pub(crate) async fn read_selecting(
         &self,
         list: &ImportListRequest,
         selected: Vec<crate::CandidateKey>,
@@ -190,7 +144,10 @@ impl ListLibrary for Library {
         self.import_list().read_import_list_for_test(list.clone(), selected).await.unwrap()
     }
 
-    async fn window_at(
+    /// The window of `limit` items from the item at `offset`, read as a view
+    /// reads it after a jump: the key at the offset, then the window from
+    /// it.
+    pub(crate) async fn window_at(
         &self,
         list: &ImportListRequest,
         offset: u64,
@@ -208,16 +165,22 @@ impl ListLibrary for Library {
             .unwrap()
     }
 
-    async fn shown(&self, view: ImportListView) -> ImportListRead {
+    /// One read of a list opened on `view`.
+    pub(crate) async fn shown(&self, view: ImportListView) -> ImportListRead {
         let list = ImportListRequest::of(view);
         self.read(&list).await
     }
 
-    async fn items(&self, view: ImportListView) -> Vec<String> {
+    /// The items a list opened on `view` shows.
+    pub(crate) async fn items(&self, view: ImportListView) -> Vec<String> {
         sequence(&self.shown(view).await)
     }
 
-    async fn run(&self, write: Write) {
+    /// Run `write`, and check the search index and the counts kept beside
+    /// the placement still say what the placement holds: every write here
+    /// moves placement rows, and each must move the searched text and the
+    /// counts with them.
+    pub(crate) async fn run(&self, write: Write) {
         for step in write.0 {
             step.await;
         }
