@@ -196,7 +196,11 @@ final class QueueTableController: NSObject {
             return
         }
         table.beginUpdates()
-        for case .remove(let offset, let row, _) in difference.removals {
+        // The table applies each removal to the rows as the earlier ones left
+        // them, so the removals go from the last row to the first.
+        for case .remove(let offset, let row, _) in difference.removals
+            .reversed()
+        {
             var gone = false
             if case .entry(_, _, let id?) = row { gone = removing.contains(id) }
             table.removeRows(
@@ -335,7 +339,14 @@ final class QueueTableController: NSObject {
     /// Removes the entry from the rows at once, with the table's removal
     /// animation, and asks core to remove it.
     private func remove(_ id: String) {
-        guard let actions else { return }
+        guard let actions else {
+            logger.reportBug(
+                operation: "remove a queue entry",
+                detail: "the queue's table has no actions to remove \(id)",
+                to: bugReporter
+            )
+            return
+        }
         removing.insert(id)
         reconcile()
         Task { @MainActor [weak self] in
@@ -365,7 +376,10 @@ final class QueueTableController: NSObject {
         guard rows.indices.contains(index),
             case .entry(let id, let source, let entryId?) = rows[index],
             let lane = lane(id), let item = lane.itemAt(source),
-            held[id] == nil
+            held[id] == nil,
+            // An entry whose removal has not returned is still in core's
+            // lane but not in the rows, so the rows' places are not core's.
+            entryRows(of: lane).count == lane.count
         else { return }
         let start = id == .manual ? layout.manualStart : layout.context?.start
         guard let start else { return }

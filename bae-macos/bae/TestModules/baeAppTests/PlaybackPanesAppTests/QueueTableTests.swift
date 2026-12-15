@@ -189,32 +189,25 @@ struct QueueTableTests {
             let table = try #require(
                 host.firstDescendant(ofType: QueueNSTableView.self)
             )
-            let delegate = try #require(
-                table.delegate as? QueueTableController
+            // The pointer is over the upper edge of the third entry's row
+            // (table row 3), where the drop gap before it is.
+            let edge = table.convert(
+                NSPoint(x: 100, y: table.rect(ofRow: 3).minY + 2),
+                to: nil
             )
             let drag = FakeDrag(
                 lane: "manual",
                 entryId: items[0].id,
                 trackId: items[0].track.trackId,
-                from: 0
+                from: 0,
+                at: edge
             )
             let before = try Self.bodies(recorder)
-            // Over the gap before the third row: table row 3.
-            let operation = delegate.tableView(
-                table,
-                validateDrop: drag,
-                proposedRow: 3,
-                proposedDropOperation: .on
-            )
-            #expect(operation == .move)
-            #expect(
-                delegate.tableView(
-                    table,
-                    acceptDrop: drag,
-                    row: 3,
-                    dropOperation: .above
-                )
-            )
+            // The table's own drag destination takes the drag, as AppKit
+            // hands it over: it asks the controller where the row may drop.
+            #expect(table.draggingEntered(drag) == .move)
+            #expect(table.draggingUpdated(drag) == .move)
+            #expect(table.performDragOperation(drag))
             // The table shows the move before core's write returns: the
             // second entry is under the heading, the first one below it.
             #expect(
@@ -260,9 +253,17 @@ struct QueueTableTests {
         let pasteboard = NSPasteboard(
             name: NSPasteboard.Name(UUID().uuidString)
         )
+        let location: NSPoint
 
         @MainActor
-        init(lane: String, entryId: String, trackId: String, from: Int) {
+        init(
+            lane: String,
+            entryId: String,
+            trackId: String,
+            from: Int,
+            at location: NSPoint
+        ) {
+            self.location = location
             super.init()
             pasteboard.declareTypes([.queueEntry], owner: nil)
             pasteboard.setString(
@@ -274,7 +275,7 @@ struct QueueTableTests {
 
         var draggingDestinationWindow: NSWindow? { nil }
         var draggingSourceOperationMask: NSDragOperation { [.move, .copy] }
-        var draggingLocation: NSPoint { .zero }
+        var draggingLocation: NSPoint { location }
         var draggedImageLocation: NSPoint { .zero }
         var draggedImage: NSImage? { nil }
         var draggingPasteboard: NSPasteboard { pasteboard }
