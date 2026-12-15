@@ -206,7 +206,7 @@ private fun CountsFailure(
     modifier: Modifier,
 ) {
     val failed = counts.value as? LiveValue.Failed ?: return
-    AndroidNotice(error = failed.error, modifier = modifier)
+    AndroidNotice(error = failed.error, modifier = modifier.countsLayout("CountsFailure"))
 }
 
 /** What the Pinning screen says when nothing is queued. */

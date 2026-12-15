@@ -133,7 +133,10 @@ private fun NameInput(
         value = name.value,
         onValueChange = onNameChange,
         label = stringResource(R.string.artist_name),
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+        modifier =
+            Modifier
+                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                .countsLayout("NameInput"),
     )
 }
 

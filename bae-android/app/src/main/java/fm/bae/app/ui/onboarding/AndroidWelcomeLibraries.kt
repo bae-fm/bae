@@ -115,7 +115,7 @@ private fun ListedLibraries(
                 onDiscardInstallation = onDiscardInstallation,
             ),
         unreadableInstallation = unreadableInstallation,
-        modifier = modifier,
+        modifier = modifier.countsLayout("ListedLibraries"),
     )
 }
 
@@ -317,6 +317,7 @@ private fun AddLibraryRow(
         leadingIcon = SymbolIcons.Add,
         enabled = running() == null,
         onClick = onAdd,
+        modifier = Modifier.countsLayout("AddLibraryRow"),
     )
 }
 

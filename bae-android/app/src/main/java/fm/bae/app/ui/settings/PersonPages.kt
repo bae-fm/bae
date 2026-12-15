@@ -137,7 +137,7 @@ private fun RoleCard(
     callbacks: MemberCallbacks,
 ) {
     val shown = member()
-    AndroidCard {
+    AndroidCard(modifier = Modifier.countsLayout("RoleCard")) {
         val roleChange = shown.roleChange
         AndroidRow(
             title = stringResource(R.string.people_role),

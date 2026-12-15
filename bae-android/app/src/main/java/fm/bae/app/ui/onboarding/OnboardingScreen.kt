@@ -421,7 +421,7 @@ internal fun RunningLines(
 /** The space over the title while the open's step shows; it reads [stepping] here. */
 @Composable
 private fun GapWhileStepping(stepping: State<Boolean>) {
-    if (stepping.value) Spacer(modifier = Modifier.height(ThemeSpace.section))
+    if (stepping.value) Spacer(modifier = Modifier.height(ThemeSpace.section).countsLayout("GapWhileStepping"))
 }
 
 /** [content], unless the open's step shows in its place; it reads [stepping] here. */

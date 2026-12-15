@@ -113,7 +113,7 @@ private fun SettingsListPage(
         onBack = onBack,
         onOpen = onOpen,
         onPush = onPush,
-        modifier = modifier,
+        modifier = modifier.countsLayout("SettingsListPage"),
     )
 }
 

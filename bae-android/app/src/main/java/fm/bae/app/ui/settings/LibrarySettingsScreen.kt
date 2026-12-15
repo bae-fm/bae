@@ -183,6 +183,7 @@ private fun NameRow(
         onClick = if (editable) onRename else null,
         onClickLabel = stringResource(R.string.settings_rename_library),
         icon = if (editable) RowIcon.EDIT else null,
+        modifier = Modifier.countsLayout("NameRow"),
     )
 }
 
@@ -198,6 +199,7 @@ private fun SyncRow(
         subtitle = summary.text,
         tone = summary.tone,
         onClick = onOpen,
+        modifier = Modifier.countsLayout("SyncRow"),
     )
 }
 
@@ -211,6 +213,7 @@ private fun PeopleRow(
         title = stringResource(R.string.members_title),
         subtitle = peopleAndDevices(),
         onClick = onOpen,
+        modifier = Modifier.countsLayout("PeopleRow"),
     )
 }
 

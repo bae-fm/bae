@@ -77,6 +77,23 @@ class ComposablesCountWorkTests(unittest.TestCase):
         )
         self.assertEqual(self.violations(text), [])
 
+    def test_a_composition_only_overload_that_passes_its_arguments_on_passes(self) -> None:
+        key = "ui/Row.kt:Row"
+        CHECK.COMPOSITION_ONLY[key] = CHECK.CONTENT
+        self.addCleanup(CHECK.COMPOSITION_ONLY.pop, key)
+        text = (
+            "@Composable\n"
+            "fun Row(label: String) {\n"
+            "    Row(listOf(label))\n"
+            "}\n"
+            "\n"
+            "@Composable\n"
+            "fun Row(labels: List<String>) {\n"
+            "    labels.forEach { Text(it) }\n"
+            "}\n"
+        )
+        self.assertEqual(self.violations(text), [])
+
     def test_a_composable_that_returns_a_value_passes(self) -> None:
         text = (
             "@Composable\n"

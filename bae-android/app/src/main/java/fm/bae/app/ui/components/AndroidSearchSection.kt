@@ -63,7 +63,7 @@ private fun SectionCount(count: () -> Int?) {
         text = shown.toString(),
         style = ThemeText.heading.style.copy(fontWeight = ThemeText.body.style.fontWeight),
         color = BaeTheme.colors.textTertiary,
-        modifier = Modifier.padding(start = ThemeSpace.inline),
+        modifier = Modifier.padding(start = ThemeSpace.inline).countsLayout("SectionCount"),
     )
 }
 

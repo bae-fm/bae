@@ -50,6 +50,7 @@ NO_NODE = "it runs effects and emits no node"
 CONTENT = "it emits the content its caller passes it, with no node of its own"
 DIALOGS = "it shows dialogs, each in a window of its own, and each dialog counts its own node"
 SEVERAL = "it emits several nodes into its caller's layout"
+READS = "it reads state where it draws and emits composables that count their own nodes"
 TITLE = "it emits the bar's title once its subject arrives, and the title counts its own node"
 
 # Each composable, by file and name, that counts its composition alone, with
@@ -64,6 +65,7 @@ COMPOSITION_ONLY = {
     "ui/albumdetail/GalleryZoom.kt:ReadTilesOnScreen": NO_NODE,
     "ui/components/AndroidDialog.kt:DialogScrim": NO_NODE,
     "ui/settings/SettingsPlayOn.kt:PlayOnDiscovery": NO_NODE,
+    "ui/onboarding/OnboardingScreen.kt:CancelOnBack": NO_NODE,
     "activity/SessionPictures.kt:SessionPictures": CONTENT,
     "activity/SessionScreen.kt:SessionScreen": CONTENT,
     "ui/BaeTheme.kt:BaeTheme": CONTENT,
@@ -72,7 +74,24 @@ COMPOSITION_ONLY = {
     "ui/components/AndroidSwitch.kt:AndroidSwitch": CONTENT,
     "ui/components/AndroidTextField.kt:RaisedLabelOnItsLinesTop": CONTENT,
     "ui/library/DetailAnswer.kt:DetailAnswer": CONTENT,
+    "ui/components/AndroidProgress.kt:IdleBetweenSteps": CONTENT,
+    "ui/onboarding/OnboardingScreen.kt:StatusUnlessStepping": CONTENT,
     "ui/albumdetail/AndroidLightbox.kt:AndroidLightboxDialog": DIALOGS,
+    "ui/onboarding/AndroidWelcomeLibraries.kt:DetailsSheetHost": DIALOGS,
+    "ui/onboarding/AndroidWelcomeLibraries.kt:FailedRemovalHost": DIALOGS,
+    "ui/onboarding/AndroidWelcomeLibraries.kt:PendingRemovalHost": DIALOGS,
+    "ui/onboarding/SavedCodesSection.kt:PendingDeleteHost": DIALOGS,
+    "ui/settings/ChoicesDialog.kt:ChoicesDialog": DIALOGS,
+    "ui/settings/LibrarySettingsScreen.kt:RenameLibraryHost": DIALOGS,
+    "ui/settings/MembersDialogs.kt:AddDeviceShown": DIALOGS,
+    "ui/settings/MembersDialogs.kt:CutOffRetryShown": DIALOGS,
+    "ui/settings/MembersDialogs.kt:InviteFormShown": DIALOGS,
+    "ui/settings/MembersDialogs.kt:RemovalConfirmShown": DIALOGS,
+    "ui/settings/MembersDialogs.kt:ShownInviteDialog": DIALOGS,
+    "ui/settings/MembersDialogs.kt:SignOutShown": DIALOGS,
+    "ui/settings/MembersDialogs.kt:WaitingRequestShown": DIALOGS,
+    "ui/settings/RatingSystemsCard.kt:RatingSystemSheet": DIALOGS,
+    "ui/settings/StorageScreen.kt:StorageDialogs": DIALOGS,
     "ui/library/PersonScreen.kt:PersonTaskDialogs": DIALOGS,
     "ui/onboarding/AndroidWelcomeLibraries.kt:LibraryRemovalDialogs": DIALOGS,
     "ui/settings/InviteShownDialog.kt:InviteShownDialog": DIALOGS,
@@ -81,7 +100,19 @@ COMPOSITION_ONLY = {
     "ui/settings/PeoplePages.kt:YouDialogs": DIALOGS,
     "ui/settings/SyncScreen.kt:SyncDialogs": DIALOGS,
     "ui/tracks/AddToPlaylist.kt:TrackPlaylistAddShown": DIALOGS,
+    "ui/components/PageDeletion.kt:PageDeletionConfirmation": DIALOGS,
     "ui/components/BarSubjectTitle.kt:BarSubjectSlot": TITLE,
+    "ui/downloads/AndroidPinsAtOnce.kt:AndroidPinsAtOnceContainer": READS,
+    "ui/library/PersonEditing.kt:KeptPicturesSection": READS,
+    "ui/library/PersonEditing.kt:LanguageSection": READS,
+    "ui/library/PersonEditing.kt:PersonEditContent": READS,
+    "ui/library/PersonLinking.kt:SearchResults": READS,
+    "ui/library/PersonPage.kt:ShownBio": READS,
+    "ui/library/PersonPictures.kt:OpenedPicture": READS,
+    "ui/onboarding/LibraryDetailsSheet.kt:StandingRows": READS,
+    "ui/playback/AndroidFullPlayer.kt:ExpandedRepeat": READS,
+    "ui/playback/AndroidFullPlayer.kt:ExpandedTransport": READS,
+    "ui/playback/AndroidFullPlayer.kt:ExpandedVolume": READS,
     "ui/albumdetail/AlbumDetailScreen.kt:AlbumPageOverlays": SEVERAL,
     "ui/albumdetail/AlbumOptionsMenu.kt:AlbumMenuItems": SEVERAL,
     "ui/albumdetail/AlbumOptionsMenu.kt:RatingMenuItems": SEVERAL,
@@ -93,6 +124,7 @@ COMPOSITION_ONLY = {
     "ui/components/AndroidCastRow.kt:CastReceiverMenuItems": SEVERAL,
     "ui/components/AndroidCastRow.kt:CastReceiverRows": SEVERAL,
     "ui/components/AndroidRow.kt:RowContent": SEVERAL,
+    "ui/components/PageDeletion.kt:PageDeletionShown": SEVERAL,
     "ui/components/TrackMenu.kt:TrackMenuItems": SEVERAL,
     "ui/credits/DetailsRows.kt:DetailsCredits": SEVERAL,
     "ui/credits/DetailsRows.kt:DetailsRow": SEVERAL,
@@ -115,6 +147,9 @@ COMPOSITION_ONLY = {
     "ui/library/PersonSourcePictures.kt:SourceSections": SEVERAL,
     "ui/onboarding/BootstrapStatusLines.kt:StatusLines": SEVERAL,
     "ui/onboarding/CodeScreen.kt:CodeButtons": SEVERAL,
+    "ui/onboarding/BootstrapStatusLines.kt:SpinnerUnlessCounting": SEVERAL,
+    "ui/onboarding/JoinProgress.kt:JoinSteps": SEVERAL,
+    "ui/onboarding/OnboardingScreen.kt:CancelWhileAllowed": SEVERAL,
     "ui/onboarding/LibraryDetailsSheet.kt:LibraryDetailsRows": SEVERAL,
     "ui/onboarding/OnboardingScreen.kt:RunningLines": SEVERAL,
     "ui/onboarding/RestoreForms.kt:RestoreAction": SEVERAL,
@@ -126,6 +161,7 @@ COMPOSITION_ONLY = {
     "ui/playback/CastButton.kt:PickerFailures": SEVERAL,
     "ui/settings/AndroidRestoreCode.kt:CodeBox": SEVERAL,
     "ui/settings/AndroidRestoreCode.kt:Notes": SEVERAL,
+    "ui/settings/AdminChanges.kt:AdminChangeRows": SEVERAL,
     "ui/settings/InviteDialog.kt:InviteChoices": SEVERAL,
     "ui/settings/InviteDialog.kt:S3InviteFields": SEVERAL,
     "ui/settings/InviteShownDialog.kt:InviteGranting": SEVERAL,
@@ -311,10 +347,10 @@ def problems_in(
             continue
         key = f"{local}:{name}"
         keys.add(key)
-        counted = counts_layout(
-            lines, tokens[first].line, tokens[last].line, name
-        ) or delegates(tokens, first, last, name)
+        counted = counts_layout(lines, tokens[first].line, tokens[last].line, name)
         if key in COMPOSITION_ONLY:
+            # An overload that passes its arguments to another overload of the
+            # name counts nothing, so it is as composition-only as that one.
             if counted:
                 found.append(
                     (
@@ -324,7 +360,7 @@ def problems_in(
                         f'`.countsLayout("{name}")`',
                     )
                 )
-        elif not counted:
+        elif not counted and not delegates(tokens, first, last, name):
             found.append(
                 (
                     tokens[fun].line,

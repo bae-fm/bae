@@ -81,7 +81,7 @@ private fun ReadSavedCodes(
         deletingLibraryId = codes.deletingLibraryId,
         deleteError = codes.deleteError,
         callbacks = SavedCodesCallbacks(onOpen = onOpen, onDelete = codes::askToDelete),
-        modifier = modifier,
+        modifier = modifier.countsLayout("ReadSavedCodes"),
     )
 }
 

@@ -98,7 +98,7 @@ private fun OwnDevicesPage(
             title = { title },
             error = { model.error },
             onBack = onBack,
-            modifier = modifier,
+            modifier = modifier.countsLayout("OwnDevicesPage"),
         ) {}
     } else {
         AndroidSettingsDevices(
@@ -106,7 +106,7 @@ private fun OwnDevicesPage(
             callbacks = callbacks,
             error = model.error,
             onBack = onBack,
-            modifier = modifier,
+            modifier = modifier.countsLayout("OwnDevicesPage"),
         )
     }
 }
@@ -182,7 +182,10 @@ private fun PeopleNotice(error: () -> DisplayError?) {
     error()?.let { shown ->
         AndroidNotice(
             error = shown,
-            modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+            modifier =
+                Modifier
+                    .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                    .countsLayout("PeopleNotice"),
         )
     }
 }
