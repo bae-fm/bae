@@ -9,10 +9,16 @@
     public final class FakeAlbums: BridgeAlbums, @unchecked Sendable {
         private let line: OwedAnswers
         private let rows: [BridgeAlbumAppearance]
+        private let pages: [FakeAlbumPage]
 
-        public init(line: OwedAnswers, rows: [BridgeAlbumAppearance]) {
+        public init(
+            line: OwedAnswers,
+            rows: [BridgeAlbumAppearance],
+            pages: [FakeAlbumPage] = []
+        ) {
             self.line = line
             self.rows = rows
+            self.pages = pages
             super.init(noHandle: BridgeAlbums.NoHandle())
         }
 
@@ -27,13 +33,60 @@
         ) -> AlbumsListViewSubscription {
             FakeAlbumsListView(line: line, rows: rows)
         }
+
+        public override func subscribeListCount(list: BridgeAlbumsList)
+            -> AlbumsListCountSubscription
+        {
+            FakeAlbumsListCount(line: line, rows: rows.count)
+        }
+
+        public override func subscribeAlbumHead() -> AlbumHeadSubscription {
+            let pages = pages
+            return FakeAlbumHeadRead(line: line) { id in
+                pages.first { $0.album.id == id }?.head
+            }
+        }
+
+        public override func subscribeAlbumReleaseChoices()
+            -> AlbumReleaseChoicesSubscription
+        {
+            let pages = pages
+            return FakeAlbumReleaseChoicesRead(line: line) { request in
+                pages.first { $0.album.id == request.albumId }?.choices
+            }
+        }
+
+        public override func subscribeAlbumRelease() -> AlbumReleaseSubscription {
+            let pages = pages
+            return FakeAlbumReleaseRead(line: line) { request in
+                pages.first { $0.album.id == request.albumId }?.release
+            }
+        }
+
+        public override func subscribeAlbumTrackList() -> AlbumTrackListSubscription {
+            let pages = pages
+            return FakeAlbumTrackListRead(line: line) { request in
+                pages.first { $0.album.id == request.albumId }?.trackList
+            }
+        }
+
+        public override func subscribeReleaseStorageBand()
+            -> ReleaseStorageBandSubscription
+        {
+            let pages = pages
+            return FakeReleaseStorageBandRead(line: line) { releaseId in
+                pages.first { $0.release.id == releaseId }?.storage
+            }
+        }
     }
 
     final class FakeAlbumsListView: AlbumsListViewSubscription, @unchecked Sendable
     {
+        private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeAlbumsListView>
 
         init(line: OwedAnswers, rows: [BridgeAlbumAppearance]) {
+            self.line = line
             deliveries = PullQueue(line: line, name: "AlbumsListViewSubscription")
             deliveries.owe(BridgeAlbumsListView(start: 0, rows: .albums(rows: rows)))
             super.init(noHandle: AlbumsListViewSubscription.NoHandle())
@@ -45,6 +98,12 @@
 
         override func next() async throws -> BridgeAlbumsListView {
             try await deliveries.next()
+        }
+
+        /// The window follows the rows on screen; the fake owes the whole
+        /// list in its first value, so a move owes nothing.
+        override func setVisible(first: UInt64, last: UInt64) {
+            line.record("listView.setVisible", "\(first), \(last)")
         }
 
         override func cancel() async throws { deliveries.cancel() }

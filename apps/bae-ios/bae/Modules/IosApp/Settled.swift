@@ -18,6 +18,20 @@ enum Settled {
     /// acts in, and `core` the open library's service, nil where the
     /// windows read fixtures.
     static func unsettled(windows: [UIWindow], core: BaeKitServices.AppService?) -> String? {
+        if let work = windowWork(windows) { return work }
+        if UnansweredCount.unanswered > 0 {
+            return "\(UnansweredCount.unanswered) reads wait for an answer"
+        }
+        if let changes = core?.undeliveredChanges, changes > 0 {
+            return "core has \(changes) changes to hand its reads"
+        }
+        return nil
+    }
+
+    /// What the windows still have to lay out or animate, in words; nil when
+    /// nothing. A test on the fake core reads this and the fake's own
+    /// answers (`FakeSettling`).
+    static func windowWork(_ windows: [UIWindow]) -> String? {
         if let view = windows.lazy.compactMap(awaitingLayout).first {
             return "\(type(of: view)) waits to lay out"
         }
@@ -30,12 +44,6 @@ enum Settled {
             .first
         {
             return "a Core Animation animation of \(running) runs"
-        }
-        if UnansweredCount.unanswered > 0 {
-            return "\(UnansweredCount.unanswered) reads wait for an answer"
-        }
-        if let changes = core?.undeliveredChanges, changes > 0 {
-            return "core has \(changes) changes to hand its reads"
         }
         return nil
     }

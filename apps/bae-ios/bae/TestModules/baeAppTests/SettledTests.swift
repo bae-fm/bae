@@ -1,3 +1,4 @@
+import FakeCore
 import XCTest
 
 @testable import baeAppTestSupport
@@ -25,17 +26,21 @@ final class SettledTests: XCTestCase {
         }
     }
 
-    /// The person's menu opens, and once the app has settled its Playlists
+    /// The More menu opens, and once the app has settled its Settings
     /// row shows, and the app is still settled when the test reads it again.
     @MainActor
     func testTheMenuShowsItsRowsOnceTheAppHasSettled() async throws {
-        let screen = try await HostedScreen.library(for: self)
+        let screen = try await HostedScreen.fakeLibrary(
+            FakeLibrary(),
+            showing: "Twelve Discs, Wilder Fenn",
+            for: self
+        )
         try await screen.untilSettled("the library to settle")
-        try await screen.tap(.button("Your menu"))
-        try await screen.untilSettled("the menu to show Playlists") {
-            screen.find(.button("Playlists")) != nil
+        try await screen.tap(.button("More"))
+        try await screen.untilSettled("the menu to show Settings") {
+            screen.find(.button("Settings")) != nil
         }
-        XCTAssertNotNil(screen.find(.button("Playlists")))
+        XCTAssertNotNil(screen.find(.button("Settings")))
         try await screen.untilSettled("the menu to stay settled")
         try await screen.closeMenu()
     }

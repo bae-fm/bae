@@ -48,6 +48,7 @@ bae_ios_swift_test_library(
     visibility = ["//visibility:public"],
     deps = [
         "//apps/BaeKit:BoardScan",
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",

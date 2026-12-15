@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import UIKit
 import XCTest
 
@@ -15,15 +16,6 @@ struct Unsettled: Error, CustomStringConvertible {
 
     var description: String {
         "waited \(seconds) s for \(what); at the end, \(busy)"
-    }
-}
-
-/// The sync pass the test waited for did not end with the library synced.
-struct SyncPassDidNotSync: Error, CustomStringConvertible {
-    let outcome: String
-
-    var description: String {
-        "the sync pass came to \(outcome), and the test counts only after a pass that synced or where nothing syncs"
     }
 }
 
@@ -57,7 +49,7 @@ extension HostedScreen {
             await DisplayFrames.wait()
             try await Wait.nextIdle(before: end, file: file, line: line)
             window.layoutIfNeeded()
-            if let running = Settled.unsettled(windows: shownWindows, core: core) {
+            if let running = unsettledReading {
                 busy = running
                 calm = 0
                 continue
@@ -69,28 +61,34 @@ extension HostedScreen {
         }
     }
 
-    /// Returns once a sync pass has ended, or at once where sync isn't
-    /// running and no pass follows, and the app shows that nothing syncs. It
-    /// fails when the pass failed or waits out a cool-down, since its answers
-    /// can still arrive. Opening a library starts a pass that nothing waits
-    /// for, and the answers it sends the screens arrive during an interaction
-    /// in some runs only, so a test that counts an interaction does this
-    /// first (spec §11.5).
-    func untilNothingSyncs() async throws {
-        guard let core else { return }
-        let outcome = try await core.syncPassForTesting()
-        switch outcome {
-        case .synced, .notSyncing:
-            break
-        case .failed, .coolingDown:
-            let failure = SyncPassDidNotSync(outcome: "\(outcome)")
-            XCTFail("\(failure)")
-            throw failure
+    /// What keeps the app from settling now. On the fake core, the windows'
+    /// work and the fake's own answers (`FakeSettling`), which hands on the
+    /// next turn once the windows are quiet; on the started bae's library,
+    /// the windows' work and core's counts.
+    private var unsettledReading: String? {
+        if let fake {
+            return FakeSettling.unsettled(
+                line: fake,
+                windowWork: Settled.windowWork(shownWindows)
+            )
         }
-        let activity = core.syncActivityStoreForTesting
-        try await untilSettled("sync to show that nothing syncs") {
-            activity.indicator?.moving == false && !activity.syncing
-        }
+        return Settled.unsettled(windows: shownWindows, core: core)
+    }
+
+    /// Counts the interaction `body` performs: starts the screen's count of
+    /// its views' work once the app is active, and fails when the app lost
+    /// activation while `body` ran (spec 11.5). `body` waits for the app to
+    /// settle before it returns.
+    func counting<Result>(
+        _ interaction: String,
+        _ body: () async throws -> Result
+    ) async throws -> Result {
+        try await FakeCountedInteraction.run(
+            interaction,
+            watching: { try await ActivationLoss.whenActive() },
+            start: { work.startInteraction() },
+            body
+        )
     }
 
     /// The windows over the app's own that this screen shows, its menus'

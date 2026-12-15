@@ -3,7 +3,9 @@ load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
 bae_ios_swift_test_library(
     name = "baeAppTestSupport",
     srcs = [
+        "ActivationLoss.swift",
         "AppOpensItsLibrary.swift",
+        "FakeLibrary.swift",
         "HostedApp.swift",
         "HostedElement.swift",
         "HostedQuery.swift",
@@ -19,6 +21,7 @@ bae_ios_swift_test_library(
     module_name = "baeAppTestSupport",
     visibility = ["//visibility:public"],
     deps = [
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitViews",

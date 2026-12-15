@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import SwiftUI
 
 @testable import IosComponents
@@ -209,7 +210,7 @@ extension ShotScene {
                         libraryId: BoardWelcome.resetLibraryId,
                         failure: nil,
                         prepare: {
-                            try TemporaryHost.shared.prepareDeviceReset(
+                            try FakeBridgeHost().prepareDeviceReset(
                                 libraryId: BoardWelcome.resetLibraryId,
                                 deviceName: "iPhone"
                             )

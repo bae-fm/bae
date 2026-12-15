@@ -50,6 +50,16 @@
             }
         }
 
+        /// The reset of a library on this device, which the caller confirms
+        /// after the person accepted its warning; nothing here confirms it.
+        open override func prepareDeviceReset(
+            libraryId: String,
+            deviceName: String
+        ) throws -> BridgeDeviceReset {
+            line.record("prepareDeviceReset", "\(libraryId), \(deviceName)")
+            return FakeDeviceReset()
+        }
+
         // MARK: Progress objects
 
         /// The steps of an open, which no call writes into.

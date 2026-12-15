@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import SwiftUI
 import UIKit
 import XCTest
@@ -88,6 +89,29 @@ enum HostedApp {
             view
             .launchEnvironment(.init(ready: ready, bugReports: holder.bugReports))
             .environment(\.launchProblems, holder.launchProblems)
+            .appAppearance()
+    }
+}
+
+extension HostedApp {
+    /// `view` with what the app's root view installs over every screen, over
+    /// `host`, a fake host that needs no launched library.
+    static func installed(_ view: some View, over host: FakeBridgeHost) -> some View {
+        let reporter = RecordingBugReporter()
+        let bugReports = BugReports(reporter)
+        let ready = ReadyLaunch(
+            host: host,
+            setup: LibrarySetup.live(
+                host: host,
+                deviceName: "iPhone",
+                bugReporter: bugReports
+            ),
+            removals: LibraryRemovals.live(host: host, bugReporter: bugReports)
+        )
+        return
+            view
+            .launchEnvironment(.init(ready: ready, bugReports: bugReports))
+            .environment(\.launchProblems, .none)
             .appAppearance()
     }
 }

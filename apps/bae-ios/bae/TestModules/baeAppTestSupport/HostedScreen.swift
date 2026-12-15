@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import FakeCore
 import SwiftUI
 import UIKit
 import XCTest
@@ -22,8 +23,12 @@ final class HostedScreen {
     private let appWindows: [UIWindow]
     /// What AppKit shows of the screen, when the iPhone app runs on a Mac.
     private let appKit: MacAppKit?
+    /// The fake core whose answers this screen's wait hands on, one at a
+    /// time; nil where the screen reads the started bae's library.
+    let fake: OwedAnswers?
 
-    private init(_ root: some View) {
+    private init(_ root: some View, fake: OwedAnswers?, installed: (AnyView) -> AnyView) {
+        self.fake = fake
         guard
             let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene }).first
@@ -35,7 +40,7 @@ final class HostedScreen {
         window = UIWindow(windowScene: scene)
         window.windowLevel = .normal + 1
         window.rootViewController = UIHostingController(
-            rootView: HostedApp.installed(root.environment(\.viewWorkCounter, work))
+            rootView: installed(AnyView(root.environment(\.viewWorkCounter, work)))
         )
         window.makeKeyAndVisible()
     }
@@ -53,6 +58,42 @@ final class HostedScreen {
         // screen's reads have answered, which run its views' bodies again.
         _ = try await screen.element(.button(starting: FixturePlaying.album))
         return screen
+    }
+
+    /// The open library over the fake core, as the app shows it once the
+    /// library is open, with its full player opening at once, once its grid
+    /// shows `album`'s tile; closed when `test` ends. The fake hands on its
+    /// first answers as the wait for the grid settles.
+    static func fakeLibrary(
+        _ library: FakeLibrary,
+        showing album: String,
+        for test: XCTestCase
+    ) async throws -> HostedScreen {
+        let screen = shown(
+            LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
+            fake: library.line,
+            installed: { AnyView(HostedApp.installed($0, over: library.host)) },
+            for: test
+        )
+        try await screen.untilSettled("the grid to show \(album)") {
+            screen.find(.button(containing: album)) != nil
+        }
+        return screen
+    }
+
+    /// `root` alone, with what the app's root view installs over every
+    /// screen, over a fake host that owes nothing; closed when `test` ends.
+    static func viewOnFakeHost(
+        _ root: some View,
+        for test: XCTestCase
+    ) -> HostedScreen {
+        let host = FakeBridgeHost()
+        return shown(
+            root,
+            fake: host.line,
+            installed: { AnyView(HostedApp.installed($0, over: host)) },
+            for: test
+        )
     }
 
     /// The welcome, as the app shows it while no library is open, with no
@@ -79,8 +120,13 @@ final class HostedScreen {
         return shown(root, for: test)
     }
 
-    private static func shown(_ root: some View, for test: XCTestCase) -> HostedScreen {
-        let screen = HostedScreen(root)
+    private static func shown(
+        _ root: some View,
+        fake: OwedAnswers? = nil,
+        installed: @escaping (AnyView) -> AnyView = { AnyView(HostedApp.installed($0)) },
+        for test: XCTestCase
+    ) -> HostedScreen {
+        let screen = HostedScreen(root, fake: fake, installed: installed)
         test.addTeardownBlock { try await screen.close() }
         return screen
     }

@@ -8312,7 +8312,7 @@ container the app's views stand in, stays within these defaults. The tests'
 budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
 that needs it. On the iOS app, opening
-the twelve-disc album's detail from the grid checks that the detail lists the
+the twelve-disc album's detail from the grid, over the fake core, checks that the detail lists the
 album's tracks and that every view stays within its budget. When a click on an album
 card opens its detail on the Mac grid, the window may lay out in up to six turns.
 The click, core's answer with the card's position, the album read and the
@@ -8372,21 +8372,39 @@ the network.
 A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
 an end runs (the Core Animation animations of the windows' layers, which
-include UIKit's, and every SwiftUI animation), no read is unanswered, and core
-has answered every call and delivered every change of the library's live
-queries. A hosted test performs an interaction and waits for the app to settle,
-and then reads what it did. An optimized build counts nothing.
+include UIKit's, and every SwiftUI animation), and no read is unanswered. A
+hosted test on the fake core (§11.8) adds the fake's side: the fake owes no
+answer, every answer it handed on has been taken, and each read that waits for
+a first value waits in the fake. A read's answer is taken when its reader
+pulls again or ends, and a call's when the fake's method returns. While the
+windows are quiet and the fake owes an answer, the test's wait hands on the
+next one and reads the app again: reads' answers first, in the order the app
+made the reads, then calls' by name and arguments, one at a time. So an
+interaction counts the same work on every run, and the app keeps no holder of
+answers. A hosted test that still runs on the library its bundle carries adds
+core's side instead: core has answered every call and delivered every change of
+the library's live queries. A hosted test that counts an interaction fails when
+the app loses activation while it counts, since the person's input lands in the
+active app. A hosted test performs an interaction and waits for the app to
+settle, and then reads what it did. An optimized build counts nothing.
 
 ### 11.8 The iOS app's hosted tests
 
-The iOS app's hosted tests run on a library that their bundle carries, either
-inside the iPhone app on a Mac ("My Mac (Designed for iPad)"), with no
-simulator, where a hosted test takes tens to hundreds of milliseconds and the
-run boots no device, or in the simulator. The run in the simulator turns on the
+The iOS app's hosted tests run either inside the iPhone app on a Mac ("My Mac
+(Designed for iPad)"), with no simulator, where a hosted test takes tens to
+hundreds of milliseconds and the run boots no device, or in the simulator. A
+screen test builds the app's `AppService` over the fake core, which gives it
+the library state its test names and records each call the screen makes, and
+shows the screen in a window of its own, with no library open. The test hands
+the fake's answers on one at a time as it waits for the app to settle (§11.7),
+and a call that no test fakes stops the test and names the call. The
+harness's own tests and the shot scene of the device reset's confirmation run
+on the fake host the same way. A test that has not moved onto the fake core
+runs on a library that its bundle carries. The run in the simulator turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
 moves the iPhone app's window onto a virtual display that the test script adds,
-so the run never shows on the person's displays. The library names its audio
+so the run never shows on the person's displays. A library that a bundle carries names its audio
 files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its

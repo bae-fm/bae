@@ -14,15 +14,19 @@
         public let fakeSync: FakeSync
         public let fakePlayback: FakePlayback
         private let albumRows: [BridgeAlbumAppearance]?
+        private let albumPages: [FakeAlbumPage]
 
         /// A core whose library list answers `albumRows`, as core sends them,
-        /// when the test gives them.
+        /// when the test gives them, and whose album pages answer
+        /// `albumPages`.
         public init(
             line: OwedAnswers = OwedAnswers(),
-            albumRows: [BridgeAlbumAppearance]? = nil
+            albumRows: [BridgeAlbumAppearance]? = nil,
+            albumPages: [FakeAlbumPage] = []
         ) {
             self.line = line
             self.albumRows = albumRows
+            self.albumPages = albumPages
             fakeSettings = FakeSettings(line: line)
             fakeSync = FakeSync(line: line)
             fakePlayback = FakePlayback(line: line)
@@ -45,7 +49,7 @@
                     "a fake core reached the albums area, which its test gave no album rows"
                 )
             }
-            return FakeAlbums(line: line, rows: albumRows)
+            return FakeAlbums(line: line, rows: albumRows, pages: albumPages)
         }
 
         #if os(macOS)
@@ -63,6 +67,10 @@
         public override func closeLibrary(
             closing: BridgeLibraryClosing?
         ) throws {}
+
+        public override func playlists() -> BridgePlaylists {
+            FakePlaylists(line: line)
+        }
 
         public override func transfers() -> BridgeTransfers {
             FakeTransfers(line: line)

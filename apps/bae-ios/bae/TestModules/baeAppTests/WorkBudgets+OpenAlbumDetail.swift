@@ -1,14 +1,14 @@
 import BaeKitViews
 
 /// The exceptions to the default budgets as an album's detail opens. The test
-/// counts after the sync pass that opening the library starts has ended, so
-/// the counts are the interaction's own.
+/// counts after the fake has handed on the library's first answers, so the
+/// counts are the interaction's own.
 extension WorkBudgets {
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
         turns: 9,
         reason:
-            "the tap's push, the answers of the page's reads, of its storage read and of the track menu's playlist read, and the covers' decodes lay the window out in turns of their own, and core answers the reads in no fixed order"
+            "the tap's push, the answers of the page's reads, of its storage read and of the track menu's playlist read, and the covers' decodes lay the window out in turns of their own, and the fake hands the answers on one at a time"
     )
 
     /// Each view type over its default as the detail opens, by why.
@@ -48,14 +48,32 @@ extension WorkBudgets {
             (
                 "each cover shows its placeholder until its picture decodes, and the playing bar runs again for its cover and the playing track's values",
                 [
-                    "Artwork": [.body: 6],
-                    "IosNowPlayingBarContainer": [.body: 7],
+                    "Artwork": [.body: 8],
+                    "IosNowPlayingBarContainer": [.body: 8],
                 ]
             ),
             (
-                "the library's screen under the page runs again as the push changes the search values in its environment",
+                "the library's screen under the page runs again as the push changes the search values in its environment and as the answers the fake hands on while the page opens reach it; its grid, its tiles, its list state, its Activity button and its person picture run with it",
                 [
-                    "IosLibraryScreen": [.body: 2]
+                    "AlbumGrid": [.body: 4],
+                    "AlbumGridContainer": [.body: 4],
+                    "IosActivityButton": [.body: 4],
+                    "IosActivityButtonContainer": [.body: 4],
+                    "IosAlbumGrid": [.body: 4],
+                    "IosAlbumTile": [.body: 4],
+                    "IosLibraryScreen": [.body: 4],
+                    "IosLibraryScreenContainer": [.body: 2],
+                    "LibraryListState": [.body: 4],
+                    "PaginatedListContainer": [.body: 5],
+                    "PersonPictureContainer": [.body: 4],
+                ]
+            ),
+            (
+                "the page's container and its track menu's host run as the page is made and again as its reads answer",
+                [
+                    "AlbumPageContainer": [.body: 2],
+                    "IosTrackMenuLayer": [.body: 2],
+                    "TrackMenuHost": [.body: 2],
                 ]
             ),
         ]

@@ -1,0 +1,62 @@
+import BaeKit
+import BaeKitServices
+import FakeCore
+
+@testable import IosServices
+
+/// An open library over the fake core: the iPhone's `AppService`, built over a
+/// `FakeAppHandle` that owes the albums its test gives, and the fake host
+/// beside it. A test hands the fake's answers on through `HostedScreen`'s
+/// settle wait, one at a time, and reads the calls the screens made in
+/// `line.calls`.
+@MainActor
+struct FakeLibrary {
+    let handle: FakeAppHandle
+    let host: FakeBridgeHost
+    let service: IosServices.AppService
+
+    /// The answers the fake owes and the calls it recorded.
+    var line: OwedAnswers { handle.line }
+
+    /// A library whose grid lists `albums`, each with the page its album
+    /// opens.
+    init(albums: [FakeAlbumPage] = [.twelveDiscs]) {
+        let line = OwedAnswers()
+        handle = FakeAppHandle(
+            line: line,
+            albumRows: albums.map(\.appearance),
+            albumPages: albums
+        )
+        host = FakeBridgeHost(line: line, libraries: [.fake(isActive: true)])
+        let reporter = RecordingBugReporter()
+        service = IosServices.AppService(
+            appHandle: handle,
+            mediaControlService: MediaControlService(),
+            diagnostics: configureDiagnostics(config: .disabled, bugReporter: reporter),
+            bugReports: BugReports(reporter),
+            config: .fake(),
+            seed: .fake,
+            host: host
+        )
+        let host = host
+        service.wireUp(
+            actions: SessionActions(
+                listLibraries: {
+                    line.record("listLibraries")
+                    return try await host.listLibraries().libraries
+                },
+                switchLibrary: { line.record("switchLibrary", $0.id) },
+                prepareDeviceReset: {
+                    try host.prepareDeviceReset(
+                        libraryId: "library-1",
+                        deviceName: "iPhone"
+                    )
+                },
+                resetDevice: { _ in line.record("resetDevice") },
+                restoreFromCode: { line.record("restoreFromCode") },
+                leaveLibrary: { line.record("leaveLibrary") },
+                signInAgain: nil
+            )
+        )
+    }
+}

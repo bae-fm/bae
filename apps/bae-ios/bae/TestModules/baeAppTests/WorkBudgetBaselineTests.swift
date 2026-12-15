@@ -75,7 +75,7 @@ final class WorkBudgetBaselineTests: XCTestCase {
     private func expectEmptyViewWithinBudget(in container: Container) async throws {
         let words = Words()
         let size = Size()
-        let screen = try await HostedScreen.view(
+        let screen = HostedScreen.viewOnFakeHost(
             Content(container: container, words: words, size: size),
             for: self
         )
