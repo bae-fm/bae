@@ -101,7 +101,7 @@ private fun ListedLibraries(
 ) {
     val list = libraries.list
     if (list == WelcomeLibrariesList.Loading) return
-    if (list is WelcomeLibrariesList.Loaded && list.libraries.isEmpty() && unreadableInstallation == null) return
+    if (list is WelcomeLibrariesList.Loaded && !list.listsAnything(unreadableInstallation)) return
     val removals = libraries.removals
     AndroidWelcomeLibraries(
         list = list,
@@ -150,7 +150,7 @@ private fun DetailsSheetHost(removals: LibraryRemovals) {
     library?.let { shown ->
         LibraryDetailsSheet(
             library = shown,
-            standing = { removals.details?.standing ?: StandingRead.Loading },
+            standing = { checkNotNull(removals.details) { "The details sheet shows only while a library has details" }.standing },
             onDismiss = removals::closeDetails,
         )
     }
@@ -200,7 +200,6 @@ fun AndroidWelcomeLibraries(
         }
 
         is WelcomeLibrariesList.Loaded -> {
-            if (shown.libraries.isEmpty() && unreadableInstallation == null) return
             Column(modifier = column, verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
                 AndroidSection(stringResource(R.string.onboarding_libraries_title))
                 AndroidCard {

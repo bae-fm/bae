@@ -75,7 +75,7 @@ private fun ReadSavedCodes(
     modifier: Modifier,
 ) {
     val list = codes.list
-    if (list == SavedCodesList.Loading || (list is SavedCodesList.Loaded && list.entries.isEmpty())) return
+    if (list.showsNothing()) return
     SavedCodesContent(
         list = list,
         deletingLibraryId = codes.deletingLibraryId,
@@ -128,7 +128,6 @@ internal fun SavedCodesContent(
         }
 
         is SavedCodesList.Loaded -> {
-            if (list.entries.isEmpty()) return
             Column(modifier = column, verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
                 AndroidSection(stringResource(R.string.onboarding_saved_codes_title))
                 deleteError?.let { error ->

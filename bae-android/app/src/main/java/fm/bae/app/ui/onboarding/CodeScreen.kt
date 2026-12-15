@@ -173,7 +173,7 @@ private fun CodeScreenContent(
         }
     } else {
         WelcomeColumn(
-            listed = libraries?.listed?.invoke() == true,
+            listed = { libraries?.listed?.invoke() == true },
             callbacks = callbacks,
             error = error,
             savedCodes = savedCodes,
@@ -225,14 +225,14 @@ private fun CodeButtons(callbacks: CodeScreenCallbacks) {
  */
 @Composable
 private fun WelcomeColumn(
-    listed: Boolean,
+    listed: () -> Boolean,
     callbacks: CodeScreenCallbacks,
     error: DisplayError?,
     savedCodes: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     libraries: @Composable (onAdd: () -> Unit) -> Unit,
 ) {
-    if (listed) {
+    if (listed()) {
         ListedWelcome(callbacks, error, savedCodes, modifier.countsLayout("WelcomeColumn"), libraries)
     } else {
         EmptyWelcome(callbacks, error, savedCodes, modifier = modifier.countsLayout("WelcomeColumn")) { libraries {} }

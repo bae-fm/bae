@@ -31,6 +31,10 @@ sealed interface WelcomeLibrariesList {
     ) : WelcomeLibrariesList
 }
 
+/** Whether the welcome has a library or an unreadable installation to list. */
+internal fun WelcomeLibrariesList.Loaded.listsAnything(unreadableInstallation: String?): Boolean =
+    libraries.isNotEmpty() || unreadableInstallation != null
+
 /** How a library stands with its storage, as the details sheet last read it. */
 sealed interface StandingRead {
     data object Loading : StandingRead
