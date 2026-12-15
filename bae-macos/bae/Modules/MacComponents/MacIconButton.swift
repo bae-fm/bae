@@ -188,13 +188,10 @@ public struct MacIconButton: View {
                             .accentFocus()
                     )
                     .background(
-                        RoundedRectangle(cornerRadius: ThemeRadius.control)
-                            .fill(targeted ? Theme.accentStrong : Color.clear)
-                    )
-                    .scaleEffect(targeted ? 1.15 : 1.0)
-                    .countedAnimation(
-                        .easeInOut(duration: 0.15),
-                        value: targeted
+                        DropTargetFill(
+                            targeted: targeted,
+                            cornerRadius: ThemeRadius.control
+                        )
                     )
             case .boxed(let small):
                 button.buttonStyle(

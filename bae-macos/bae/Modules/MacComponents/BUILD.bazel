@@ -19,6 +19,7 @@ bae_swift_library(
         "ContentSizedScrollView.swift",
         "DisclosureChevron.swift",
         "DropInfo+PlainText.swift",
+        "DropTargetFill.swift",
         "EditingTextField.swift",
         "ErrorAlert.swift",
         "FieldBox.swift",
