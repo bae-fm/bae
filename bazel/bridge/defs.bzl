@@ -45,9 +45,15 @@ _OPTIONS = _APPLE_OPTIONS + _ANDROID_OPTIONS + [
     "//command_line_option:platforms",
 ]
 
+# The Mac app's edition, which only the app's Swift reads. The bridge
+# configuration carries the edition's features, so the bridge's crates reach
+# one configuration whichever edition's release reaches them.
+_EDITION = "//bazel/macos:edition"
+
 def _bridge_transition_impl(settings, attr):
     out = {option: settings[option] for option in _OPTIONS}
     out["//bazel/config:bridge"] = attr.config
+    out[_EDITION] = "bae"
 
     # No bridge is a hybrid-mode build, whichever Android test reaches it. The
     # default gives every way to a bridge one configuration, so that its
@@ -67,7 +73,11 @@ def _bridge_transition_impl(settings, attr):
         # transition sets gives both one configuration, so Bazel compiles the
         # bridge once. The Android shots reach the Mac bridge with the phone's
         # platform set, and the Mac app without it.
+        # The Android host tests and shots reach the Mac bridge through an
+        # Android rule that sets dynamic_mode to off, which the Mac app never
+        # sets, so the apple build sets its default.
         out[_ANDROID_PLATFORMS] = []
+        out["//command_line_option:dynamic_mode"] = "default"
         cpu = {"ios": "ios_", "macos": "darwin_"}[attr.apple_platform_type] + attr.apple_arch
         out.update({
             "//command_line_option:apple_platform_type": attr.apple_platform_type,
@@ -88,7 +98,7 @@ def _bridge_transition_impl(settings, attr):
 _bridge_transition = transition(
     implementation = _bridge_transition_impl,
     inputs = _OPTIONS,
-    outputs = _OPTIONS + ["//bazel/config:bridge"],
+    outputs = _OPTIONS + ["//bazel/config:bridge", _EDITION],
 )
 
 def _bridge_library_impl(ctx):
