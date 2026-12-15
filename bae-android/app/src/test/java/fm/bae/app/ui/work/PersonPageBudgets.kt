@@ -1,20 +1,17 @@
 package fm.bae.app.ui.work
 
+private const val PERSON_KEEPS_PICTURE = "the screen reads the person's head, which core answers again as the person keeps a picture"
+private const val EDITOR_RETURNS_FROM_LINK =
+    "the editor runs as it returns from the link screen and again as the head answers with the linked record"
 private const val PERSON_SAVED = "shows the head as the editor closes, and again once the saved head answers"
 private const val VIEWER_KNOWS_WHETHER_KEPT =
     "the viewer's button shows as the picture opens, and runs again once the read of whether the library keeps it answers"
-private const val PICKS_LANGUAGE_THEN_ANSWER =
-    "runs as the person picks a language and as its text answers, and nothing of it lays out anew"
 private const val FIELD_SHOWS_TEXT = "the field shows as the editor opens, and again once its text answers"
 private const val LINKED_RECORD_ARRIVES = "shows the record the link adds once the person's head answers with it"
 private const val CHECK_MOVES = "the check moves from one name to the other: both run, and one lays out anew"
 private const val PICTURES_ANSWER_TWICE = "core answers the pictures read twice as it keeps a picture, and each answer shows"
-private const val TILE_FORMS_AND_ANSWERS =
-    "the tile has two forms under one name, and core answers the pictures read twice as it keeps a picture"
 private const val PICTURES_LOAD =
     "a tile's slot runs again as its picture loads; the count when each picture loads in a frame of its own"
-private const val SEARCH_THEN_MATCHES =
-    "the screen runs for a typed name, as its search starts and for the matches; the count when each takes a frame"
 private const val SWIPE_FRAMES = "the swipe scrolls over several frames, and each of them lays out"
 private const val OPENS_THEN_READS_ANSWER = "the screen or dialog opens, and each of its reads answers in a later frame"
 private const val MENU_THEN_SOURCES = "the menu opens with a spinner, and lays out again once the sources answer"
@@ -32,27 +29,23 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("AndroidButton", Interaction.ADD_OTHER_NAME, Work.COMPOSITIONS, 2, ADDED_NAME_BUTTONS),
             WorkBudgets.Exception("AndroidTextField", Interaction.ADD_OTHER_NAME, Work.COMPOSITIONS, 2, ADDED_NAME_FIELDS),
             WorkBudgets.Exception("ImageSlot", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, PICTURES_ANSWER_TWICE),
-            WorkBudgets.Exception("PersonPicturesPage", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, PICTURES_ANSWER_TWICE),
-            WorkBudgets.Exception("PersonPicturesScreen", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PersonScreen", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("PersonScreen", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, PERSON_KEEPS_PICTURE),
             WorkBudgets.Exception("SlotContent", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 3, PICTURE_ARRIVES),
-            WorkBudgets.Exception("PictureTile", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 4, TILE_FORMS_AND_ANSWERS),
+            WorkBudgets.Exception("PictureTile", Interaction.ADD_PERSON_PICTURE, Work.COMPOSITIONS, 2, PICTURES_ANSWER_TWICE),
             WorkBudgets.Exception("AndroidRadio", Interaction.CHOOSE_MERGE_NAME, Work.COMPOSITIONS, 2, CHECK_MOVES),
-            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_PERSON_EDIT, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_PERSON_EDIT, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("PersonPageContent", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonScreen", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonScreen", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception("ImageSlot", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, PICTURE_ARRIVES),
-            WorkBudgets.Exception("PersonPicturesPage", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, PICTURES_ANSWER_TWICE),
-            WorkBudgets.Exception("PersonPicturesScreen", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PersonScreen", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PictureTile", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 3, TILE_FORMS_AND_ANSWERS),
+            WorkBudgets.Exception("PersonScreen", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, PERSON_KEEPS_PICTURE),
+            WorkBudgets.Exception("PictureTile", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 3, PICTURES_ANSWER_TWICE),
             WorkBudgets.Exception("SlotContent", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 3, PICTURES_LOAD),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_PERSON, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_ALBUM_FROM_PERSON, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
@@ -60,47 +53,46 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_SECTION, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_ALBUM_FROM_SECTION, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_ALBUM_FROM_SECTION, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
-            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_ARTIST, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_ARTIST, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_ARTIST, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_ARTIST, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_ARTIST, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_BAND_FROM_MEMBER, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_BAND_FROM_MEMBER, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonScreen", Interaction.OPEN_BAND_FROM_MEMBER, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_MEMBER_FROM_BAND, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_MEMBER_FROM_BAND, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonScreen", Interaction.OPEN_MEMBER_FROM_BAND, Work.COMPOSITIONS, 2, MEASURED),
+            WorkBudgets.Exception(
+                "PersonPageContent",
+                Interaction.OPEN_BAND_FROM_MEMBER,
+                Work.COMPOSITIONS,
+                3,
+                PERSON_LIST_SECTIONS_ANSWER,
+            ),
+            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_BAND_FROM_MEMBER, Work.COMPOSITIONS, 3, PERSON_PAGE_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonScreen", Interaction.OPEN_BAND_FROM_MEMBER, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
+            WorkBudgets.Exception(
+                "PersonPageContent",
+                Interaction.OPEN_MEMBER_FROM_BAND,
+                Work.COMPOSITIONS,
+                2,
+                PERSON_LIST_SECTIONS_ANSWER,
+            ),
+            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_MEMBER_FROM_BAND, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonScreen", Interaction.OPEN_MEMBER_FROM_BAND, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception("BioField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("LinksField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("NameField", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
-            WorkBudgets.Exception("PersonEditBody", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_ANSWER),
-            WorkBudgets.Exception("PersonEditPage", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_ANSWER),
-            WorkBudgets.Exception("PersonEditScreen", Interaction.OPEN_PERSON_EDIT, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_ANSWER),
-            WorkBudgets.Exception("PersonLinkPage", Interaction.OPEN_PERSON_LINK, Work.COMPOSITIONS, 2, SEARCH_THEN_MATCHES),
-            WorkBudgets.Exception("PersonLinkScreen", Interaction.OPEN_PERSON_LINK, Work.COMPOSITIONS, 2, SEARCH_THEN_MATCHES),
-            WorkBudgets.Exception("AndroidSearchSection", Interaction.OPEN_PERSON_PICTURES, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("PersonPicturesPage", Interaction.OPEN_PERSON_PICTURES, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception("AndroidButton", Interaction.OPEN_SOURCE_PICTURE, Work.COMPOSITIONS, 2, VIEWER_KNOWS_WHETHER_KEPT),
-            WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_WORK_FROM_PERSON, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("PersonPageContent", Interaction.PICK_MERGE_PERSON, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.PICK_MERGE_PERSON, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.PICK_MERGE_PERSON, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.PICK_MERGE_PERSON, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("AndroidSourceField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 5, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("BioField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
             WorkBudgets.Exception("LinkedRecords", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, LINKED_RECORD_ARRIVES),
             WorkBudgets.Exception("LinksField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
-            WorkBudgets.Exception("NameField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 3, FIELD_SHOWS_TEXT),
-            WorkBudgets.Exception("PersonEditBody", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_ANSWER),
-            WorkBudgets.Exception("PersonEditPage", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_ANSWER),
-            WorkBudgets.Exception("PersonEditScreen", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_ANSWER),
+            WorkBudgets.Exception("NameField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, FIELD_SHOWS_TEXT),
+            WorkBudgets.Exception("PersonEditBody", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
+            WorkBudgets.Exception("PersonEditPage", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
+            WorkBudgets.Exception("PersonEditScreen", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
             WorkBudgets.Exception("SourceButton", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 4, FIELD_SHOWS_TEXT),
-            WorkBudgets.Exception("PersonPicturesScreen", Interaction.REMOVE_PERSON_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PersonHeader", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_SAVED),
-            WorkBudgets.Exception("PersonPageContent", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 4, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 4, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 3, PERSON_PAGE_SAVED),
+            WorkBudgets.Exception("PersonPageOf", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 3, PERSON_PAGE_SAVED),
             WorkBudgets.Exception("PersonScreen", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_SAVED),
-            WorkBudgets.Exception("PersonLinkPage", Interaction.SEARCH_PERSON_LINK, Work.COMPOSITIONS, 3, SEARCH_THEN_MATCHES),
-            WorkBudgets.Exception("PersonLinkScreen", Interaction.SEARCH_PERSON_LINK, Work.COMPOSITIONS, 3, SEARCH_THEN_MATCHES),
-            WorkBudgets.Exception("PersonEditScreen", Interaction.SWITCH_EDIT_LANGUAGE, Work.COMPOSITIONS, 2, PICKS_LANGUAGE_THEN_ANSWER),
-            WorkBudgets.Exception("PersonPicturesScreen", Interaction.USE_PICTURE_AS_MAIN, Work.COMPOSITIONS, 2, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

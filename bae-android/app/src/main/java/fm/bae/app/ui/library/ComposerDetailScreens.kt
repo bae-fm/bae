@@ -103,7 +103,7 @@ fun WorkDetailScreen(
     modifier: Modifier = Modifier,
     onSelectAlbum: (String, String) -> Unit,
 ) {
-    val query by rememberWorkPage(session.libraryQueries, workId)
+    val query = rememberWorkPage(session.libraryQueries, workId)
     val track = rememberTrackActions(session)
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     DisposableEffect(workId, session) {
@@ -117,9 +117,11 @@ fun WorkDetailScreen(
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
         barSubject =
-            rememberUpdatedState(
-                query.answer?.let { BarSubject(it.work.title, BarPicture.Cover(it.work.representativeCover)) },
-            ),
+            remember(query) {
+                derivedStateOf {
+                    query.value.answer?.let { BarSubject(it.work.title, BarPicture.Cover(it.work.representativeCover)) }
+                }
+            },
         modifier = modifier.countsLayout("WorkDetailScreen"),
     ) { listState ->
         DetailAnswer(

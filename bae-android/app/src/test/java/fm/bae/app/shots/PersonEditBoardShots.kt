@@ -9,6 +9,7 @@ import android.graphics.Paint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LiveValue
@@ -147,10 +148,10 @@ class PersonEditBoardShots : BaeBoardShot() {
                 ScreenScene {
                     PersonLinkPage(
                         catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
-                        name = "Juno Vale",
+                        name = rememberUpdatedState("Juno Vale"),
                         onNameChange = {},
-                        state = BridgeCatalogSearchState.Found(found, selectedRecordId = "1"),
-                        failure = null,
+                        state = rememberUpdatedState(BridgeCatalogSearchState.Found(found, selectedRecordId = "1")),
+                        failure = rememberUpdatedState(null),
                         onRetry = {},
                         onBack = {},
                         onPick = {},
@@ -314,12 +315,12 @@ private fun Editor(otherNames: List<String> = emptyList()) {
         shown =
             PersonEditShown(
                 head = head(otherNames),
-                text = text,
-                pictures = pictures(),
-                menu = null,
+                text = rememberUpdatedState(text),
+                pictures = rememberUpdatedState(pictures()),
+                menu = rememberUpdatedState(null),
             ),
         draft = PersonEditDraft(),
-        failure = null,
+        failure = rememberUpdatedState(null),
         onRetry = {},
         actions = PersonEditActions({}, {}, {}, {}, {}, PictureActions({}, {}, {})),
     )
@@ -409,7 +410,7 @@ private fun monochrome(bytes: ByteArray): ByteArray {
 @Composable
 private fun Pictures(sources: BridgePersonSourcePictures) {
     PersonPicturesPage(
-        pictures = pictures(),
+        pictures = rememberUpdatedState(pictures()),
         failure = { null },
         onRetry = {},
         onClose = {},

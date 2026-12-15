@@ -4,11 +4,15 @@ package fm.bae.app.ui.work
 internal const val MEASURED = "the count measured as the interaction ran; no reason for work over the default is known"
 
 /** Why a person's page may run more often than the default. */
-internal const val RUNS_FOR_EACH_PERSON_READ =
-    "the page shows its head, its sections and its text, each from a read of its own, so it runs again for each answer"
+internal const val PERSON_PAGE_SECTIONS_ANSWER =
+    "the page opens the read of each section as the sections answer, so it runs as it opens its reads and again for them"
 
-/** Why a page that reads several answers itself may run more often than the default. */
-internal const val RUNS_FOR_EACH_ANSWER = "the page reads the answers of its reads itself, so it runs again for each answer"
+/** Why a person's list may run more often than the default. */
+internal const val PERSON_LIST_SECTIONS_ANSWER = "the list takes the page's sections, and runs again as they answer"
+
+/** Why a person's page and its list run for a saved head. */
+internal const val PERSON_PAGE_SAVED =
+    "the page returns from the editor, runs as its sections answer and again as the saved head answers"
 
 /** Why the grid's cards may run again as their order changes. */
 internal const val ANOTHER_ALBUM_AT_EACH_PLACE = "the new order puts another album in each card's place"

@@ -2,7 +2,10 @@ package fm.bae.app.ui.library
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.DisplayError
@@ -20,16 +23,18 @@ import uniffi.bae_bridge_people.BridgePersonSourceMenus
 
 /** The reads the editor shows, open while it shows. */
 internal class PersonEditReads(
-    val text: BridgePersonEditText?,
-    val failedText: DisplayError?,
+    val text: State<BridgePersonEditText?>,
+    val failedText: State<DisplayError?>,
     val pictures: SettingsRead<BridgePersonPictures>,
     val sources: SettingsRead<BridgePersonSourceMenus>?,
     private val retryText: () -> Unit,
 ) {
-    /** The first read that failed, if one did. */
-    val failure: DisplayError?
-        get() =
-            failedText ?: (pictures.state as? LiveValue.Failed)?.error
+    /** The pictures' answer, which changes only when the answer does. */
+    val picturesShown: State<BridgePersonPictures?> = derivedStateOf { pictures.value }
+
+    /** The first read that failed, if one did, which changes only when a read fails or recovers. */
+    val failure: State<DisplayError?> =
+        derivedStateOf { failedText.value ?: (pictures.state as? LiveValue.Failed)?.error }
 
     /** What the open field's menu draws of the sources read. */
     fun sourcesShown() = SourcesShown({ sources?.state }) { sources?.watch() }
@@ -53,7 +58,7 @@ internal fun rememberEditReads(
 ): PersonEditReads {
     val texts = session.libraryQueries.personEditText
     val request = BridgePersonEditTextRequest(personId, language)
-    val text by texts.collectShownFor(request)
+    val text = texts.collectShownFor(request)
     // The read closes only when the editor leaves, so a change of language keeps the text shown until the new one's
     // answers. The editor closes it with the request it opened it with last.
     val opened by rememberUpdatedState(request)
@@ -65,13 +70,17 @@ internal fun rememberEditReads(
         onDispose { texts.deactivate(opened) }
     }
     val context = LocalContext.current
-    return PersonEditReads(
-        text = text.answer,
-        failedText = (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) },
-        pictures = rememberPersonRead(session, personId, "a person's pictures") { it.personPictures(personId) },
-        sources = if (asks) rememberSourcesRead(session, personId, language) else null,
-        retryText = texts::retry,
-    )
+    val pictures = rememberPersonRead(session, personId, "a person's pictures") { it.personPictures(personId) }
+    val sources = if (asks) rememberSourcesRead(session, personId, language) else null
+    // Derived, so that the editor's composables read an answer where it shows and the screen reads none.
+    val answer = remember(text) { derivedStateOf { text.value.answer } }
+    val failed =
+        remember(text, context) {
+            derivedStateOf { (text.value as? LiveQueryState.Failed)?.let { context.displayError(it.error) } }
+        }
+    return remember(answer, failed, pictures, sources, texts) {
+        PersonEditReads(answer, failed, pictures, sources, texts::retry)
+    }
 }
 
 /**

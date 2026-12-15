@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,12 +79,14 @@ class PersonSectionShown(
 
 /**
  * A person's page below its bar: the header, the bio, each section under its pinned heading, then the links as
- * rows. [state] is the list's scroll, which the bar reads to show the person's small picture and name.
+ * rows. [state] is the list's scroll, which the bar reads to show the person's small picture and name. The page
+ * takes its bio as a state that only the bio's own composable reads, so that the text's answer runs that composable
+ * and no other.
  */
 @Composable
 fun PersonPageContent(
     head: BridgePersonHead,
-    bio: BridgePersonBio?,
+    bio: State<BridgePersonBio?>,
     links: List<BridgeWebLink>?,
     sections: List<PersonSectionShown>,
     state: LazyListState,
@@ -97,7 +100,7 @@ fun PersonPageContent(
         item(key = "head") {
             Column(modifier = Modifier.countsLayout("PersonPageHeader")) {
                 PersonHeader(head)
-                bio?.let { PersonBio(it) }
+                ShownBio(bio)
             }
         }
         for (section in sections) {
@@ -117,7 +120,7 @@ fun PersonPageContent(
                 ) {
                     AndroidSearchSection(
                         title = section.title,
-                        count = section.section.count.toInt(),
+                        count = { section.section.count.toInt() },
                         onSeeAll = if (section.section.showsSeeAll) ({ onSeeAll(section) }) else null,
                     )
                 }
@@ -137,6 +140,12 @@ fun PersonPageContent(
             items(links, key = { it.url }) { link -> PersonLinkRow(link, onClick = { onOpenLink(link) }) }
         }
     }
+}
+
+/** The bio, once the text has one. */
+@Composable
+private fun ShownBio(bio: State<BridgePersonBio?>) {
+    bio.value?.let { PersonBio(it) }
 }
 
 /** The header: the round picture, and beside it the name and, under the name, the other names the credits print. */

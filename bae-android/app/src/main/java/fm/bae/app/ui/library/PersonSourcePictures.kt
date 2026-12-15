@@ -56,7 +56,7 @@ internal fun SourcePictures(
         }
 
         is BridgePictureSectionState.Pictures -> {
-            AndroidSearchSection(title = name, count = state.count.toInt())
+            AndroidSearchSection(title = name, count = { state.count.toInt() })
             PictureGrid {
                 state.pictures.forEach { picture ->
                     PictureTile(

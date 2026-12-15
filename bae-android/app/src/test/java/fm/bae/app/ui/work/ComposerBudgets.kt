@@ -4,10 +4,9 @@ package fm.bae.app.ui.work
 internal object ComposerBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
-            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 6, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 6, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_PART_FROM_PERSON, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception(
                 "LibraryPageContent",
                 Interaction.PULL_TO_RETRY_SYNC_ON_COMPOSERS,

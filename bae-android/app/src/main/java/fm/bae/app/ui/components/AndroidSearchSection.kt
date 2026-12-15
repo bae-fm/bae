@@ -18,13 +18,14 @@ import fm.bae.app.ui.work.countsLayout
 
 /**
  * A section's heading. A person's page gives its sections' [count], in tertiary text after the title, and a section
- * that lists more than it shows gives [onSeeAll], which See all at the end of the heading calls.
+ * that lists more than it shows gives [onSeeAll], which See all at the end of the heading calls. [count] is read
+ * where the number shows, so that a count that answers later runs the number and not the heading.
  */
 @Composable
 fun AndroidSearchSection(
     title: String,
     modifier: Modifier = Modifier,
-    count: Int? = null,
+    count: () -> Int? = NO_COUNT,
     onSeeAll: (() -> Unit)? = null,
 ) {
     Row(
@@ -43,20 +44,27 @@ fun AndroidSearchSection(
             style = ThemeText.heading.style,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (count != null) {
-            Text(
-                text = count.toString(),
-                style = ThemeText.heading.style.copy(fontWeight = ThemeText.body.style.fontWeight),
-                color = BaeTheme.colors.textTertiary,
-                modifier = Modifier.padding(start = ThemeSpace.inline),
-            )
-        }
+        SectionCount(count)
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
             if (onSeeAll != null) {
                 SeeAllLink(onSeeAll)
             }
         }
     }
+}
+
+private val NO_COUNT: () -> Int? = { null }
+
+/** The number after a heading's title, once the section has a count. */
+@Composable
+private fun SectionCount(count: () -> Int?) {
+    val shown = count() ?: return
+    Text(
+        text = shown.toString(),
+        style = ThemeText.heading.style.copy(fontWeight = ThemeText.body.style.fontWeight),
+        color = BaeTheme.colors.textTertiary,
+        modifier = Modifier.padding(start = ThemeSpace.inline),
+    )
 }
 
 /** The heading's link to every row of its section, which a screen reader reads as a link. */

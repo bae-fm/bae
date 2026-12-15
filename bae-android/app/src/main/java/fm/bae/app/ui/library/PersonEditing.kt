@@ -8,6 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,12 +42,15 @@ class OpenMenu(
     val sources: SourcesShown,
 )
 
-/** What the person editor shows of one person, as its reads answer. */
+/**
+ * What the person editor shows of one person: the [head] as a value, and each read as a state that the field showing
+ * it reads, so that an answer runs that field and no composable that passes it on.
+ */
 class PersonEditShown(
     val head: BridgePersonHead,
-    val text: BridgePersonEditText?,
-    val pictures: BridgePersonPictures?,
-    val menu: OpenMenu?,
+    val text: State<BridgePersonEditText?>,
+    val pictures: State<BridgePersonPictures?>,
+    val menu: State<OpenMenu?>,
 )
 
 /**
@@ -66,6 +71,9 @@ internal fun PersonEditScreen(
     var pickedLanguage by remember(id) { mutableStateOf<String?>(null) }
     var openField by remember(id) { mutableStateOf<EditField?>(null) }
     val reads = rememberEditReads(session, id, pickedLanguage, openField != null)
+    // Derived, so that a field runs again only when the menu opens or closes on it.
+    val menu =
+        remember(reads) { derivedStateOf { openField?.let { OpenMenu(it, reads.sourcesShown()) } } }
     when (val shown = task) {
         EditTask.BrowsingPictures -> {
             PersonPicturesScreen(session, id, onClose = { task = EditTask.None })
@@ -112,8 +120,8 @@ internal fun PersonEditScreen(
             PersonEditShown(
                 head = head,
                 text = reads.text,
-                pictures = reads.pictures.value,
-                menu = openField?.let { OpenMenu(it, reads.sourcesShown()) },
+                pictures = reads.picturesShown,
+                menu = menu,
             ),
         draft = draft,
         failure = reads.failure,
@@ -166,7 +174,7 @@ class PictureActions(
 fun PersonEditPage(
     shown: PersonEditShown,
     draft: PersonEditDraft,
-    failure: DisplayError?,
+    failure: State<DisplayError?>,
     onRetry: () -> Unit,
     actions: PersonEditActions,
     modifier: Modifier = Modifier,
@@ -185,11 +193,24 @@ fun PersonEditPage(
         },
         modifier = modifier.countsLayout("PersonEditPage"),
     ) {
-        if (failure != null) {
-            AndroidNotice(failure, look = NoticeLook.CENTERED, action = failure.retryAction(onClick = onRetry))
-        } else {
-            PersonEditBody(shown, draft, actions)
-        }
+        PersonEditContent(shown, draft, failure, onRetry, actions)
+    }
+}
+
+/** The editor's body, or the failure of a read in its place. */
+@Composable
+private fun PersonEditContent(
+    shown: PersonEditShown,
+    draft: PersonEditDraft,
+    failure: State<DisplayError?>,
+    onRetry: () -> Unit,
+    actions: PersonEditActions,
+) {
+    val failed = failure.value
+    if (failed != null) {
+        AndroidNotice(failed, look = NoticeLook.CENTERED, action = failed.retryAction(onClick = onRetry))
+    } else {
+        PersonEditBody(shown, draft, actions)
     }
 }
 
@@ -212,20 +233,13 @@ private fun PersonEditBody(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         Section(stringResource(R.string.person_pictures)) {
-            AndroidKeptPictures(shown.pictures?.pictures.orEmpty(), actions.pictures.onBrowse, actions.pictures.onAdd)
+            KeptPicturesSection(shown.pictures, actions)
         }
-        // Each field takes only what it shows, so that another read's answer or another field's change skips it.
-        NameField(shown.head, shown.text, draft.name, shown.menuOf(EditField.NAME), actions)
-        shown.text?.languages?.let { languages ->
-            AndroidEditSection(
-                languages = remember(languages) { languages.map { it.name } },
-                selected = languages.indexOfFirst { it.selected },
-                onSelect = { actions.onLanguage(languages[it].tag) },
-            )
-        }
-        val language = shown.text?.language
-        BioField(shown.text, language?.let { draft.bios[it] }, shown.menuOf(EditField.BIO), actions)
-        LinksField(shown.text, language?.let { draft.links[it] }, shown.menuOf(EditField.LINKS), actions)
+        // Each field reads only what it shows, so that another read's answer or another field's change skips it.
+        NameField(shown.head.name, shown.text, draft.name, shown.menuOf(EditField.NAME), actions)
+        LanguageSection(shown.text, actions)
+        BioField(shown.text, draft.bios, shown.menuOf(EditField.BIO), actions)
+        LinksField(shown.text, draft.links, shown.menuOf(EditField.LINKS), actions)
         Section(stringResource(R.string.person_edit_other_names)) {
             AndroidOtherNames(
                 names = draft.names(shown.head.alsoKnownAs.orEmpty()),
@@ -257,22 +271,51 @@ private fun Section(
     }
 }
 
-/** The open menu when it is [field]'s. */
-private fun PersonEditShown.menuOf(field: EditField): OpenMenu? = menu?.takeIf { it.field == field }
+/** The open menu when it is [field]'s, as a state that changes only when the menu opens or closes on [field]. */
+@Composable
+private fun PersonEditShown.menuOf(field: EditField): State<OpenMenu?> =
+    remember(menu, field) { derivedStateOf { menu.value?.takeIf { it.field == field } } }
+
+/** The kept pictures with Browse sources… and Add picture…, which run again only when the kept pictures change. */
+@Composable
+private fun KeptPicturesSection(
+    pictures: State<BridgePersonPictures?>,
+    actions: PersonEditActions,
+) {
+    val kept by remember(pictures) { derivedStateOf { pictures.value?.pictures.orEmpty() } }
+    AndroidKeptPictures(kept, actions.pictures.onBrowse, actions.pictures.onAdd)
+}
+
+/** The control that picks the language of the bio and links, once the text names the languages. */
+@Composable
+private fun LanguageSection(
+    text: State<BridgePersonEditText?>,
+    actions: PersonEditActions,
+) {
+    text.value?.languages?.let { languages ->
+        AndroidEditSection(
+            languages = remember(languages) { languages.map { it.name } },
+            selected = languages.indexOfFirst { it.selected },
+            onSelect = { actions.onLanguage(languages[it].tag) },
+        )
+    }
+}
 
 /** The person's name, with the source it came from, and the menu that picks another source's name. */
 @Composable
 private fun NameField(
-    head: BridgePersonHead,
-    text: BridgePersonEditText?,
+    headName: String,
+    textRead: State<BridgePersonEditText?>,
     picked: PickedText?,
-    menu: OpenMenu?,
+    menuRead: State<OpenMenu?>,
     actions: PersonEditActions,
 ) {
+    val text = textRead.value
+    val menu = menuRead.value
     val source = picked?.source ?: text?.nameSource
     AndroidSourceField(
         label = stringResource(R.string.artist_name),
-        value = picked?.text ?: head.name,
+        value = picked?.text ?: headName,
         source = source?.siteName(),
         expanded = menu != null,
         onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
@@ -290,11 +333,14 @@ private fun NameField(
 /** The bio of the language the editor shows, with its source and the menu that picks another's. */
 @Composable
 private fun BioField(
-    text: BridgePersonEditText?,
-    picked: PickedText?,
-    menu: OpenMenu?,
+    textRead: State<BridgePersonEditText?>,
+    drafts: Map<String, PickedText>,
+    menuRead: State<OpenMenu?>,
     actions: PersonEditActions,
 ) {
+    val text = textRead.value
+    val menu = menuRead.value
+    val picked = text?.language?.let { drafts[it] }
     val bioSource = picked?.source ?: text?.bio?.source
     AndroidSourceField(
         label = stringResource(R.string.person_edit_bio),
@@ -319,11 +365,14 @@ private fun BioField(
 /** The links of the language the editor shows, with their source and the menu that picks another's. */
 @Composable
 private fun LinksField(
-    text: BridgePersonEditText?,
-    picked: PickedLinks?,
-    menu: OpenMenu?,
+    textRead: State<BridgePersonEditText?>,
+    drafts: Map<String, PickedLinks>,
+    menuRead: State<OpenMenu?>,
     actions: PersonEditActions,
 ) {
+    val text = textRead.value
+    val menu = menuRead.value
+    val picked = text?.language?.let { drafts[it] }
     val linksSource = picked?.source ?: text?.linksSource
     val storedLinks = text?.links.orEmpty()
     val context = LocalContext.current

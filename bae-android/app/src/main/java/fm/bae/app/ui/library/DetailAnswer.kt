@@ -3,6 +3,7 @@ package fm.bae.app.ui.library
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -18,6 +19,19 @@ import fm.bae.app.ui.components.retryAction
  * A page as its read answers: the centred notice when the read failed, nothing until it answers, the plain
  * [notFound] line once no such item exists, else its [content].
  */
+@Composable
+internal fun <Detail : Any> DetailAnswer(
+    query: State<LiveQueryState<Detail?>>,
+    @StringRes loadFailed: Int,
+    @StringRes notFound: Int,
+    onRetry: () -> Unit,
+    content: @Composable (Detail) -> Unit,
+) {
+    // Reads the answer here, so that a screen that only shows it runs no more than once.
+    DetailAnswer(query.value, loadFailed, notFound, onRetry, content)
+}
+
+/** [DetailAnswer] of an answer already read. */
 @Composable
 internal fun <Detail : Any> DetailAnswer(
     query: LiveQueryState<Detail?>,

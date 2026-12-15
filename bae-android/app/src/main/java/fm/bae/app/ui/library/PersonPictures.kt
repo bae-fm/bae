@@ -14,10 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -97,12 +98,14 @@ internal fun PersonPicturesScreen(
     onClose: () -> Unit,
 ) {
     val read = rememberPersonRead(session, personId, "a person's pictures") { it.personPictures(personId) }
+    // Derived, so that the page runs again only when the answer changes, and the grid that shows it runs for it.
+    val pictures = remember(read) { derivedStateOf { read.value } }
     val sources =
         rememberPersonRead(session, personId, "a person's source pictures") { it.personSourcePictures(personId) }
     val add = rememberPictureAdder(session, personId)
-    var opened by remember(personId) { mutableStateOf<ViewedPicture?>(null) }
+    val opened = remember(personId) { mutableStateOf<ViewedPicture?>(null) }
     PersonPicturesPage(
-        pictures = read.value,
+        pictures = pictures,
         failure = { listOf(read.state, sources.state).firstNotNullOfOrNull { it as? LiveValue.Failed } },
         onRetry = {
             read.watch()
@@ -110,25 +113,35 @@ internal fun PersonPicturesScreen(
         },
         onClose = onClose,
         onAdd = add,
-        onOpen = { opened = ViewedPicture.Kept(it) },
+        onOpen = { opened.value = ViewedPicture.Kept(it) },
         sources = {
             sources.value?.let { shown ->
                 SourceSections(
                     shown = shown,
-                    onOpen = { source, picture -> opened = ViewedPicture.Source(source, picture.url) },
+                    onOpen = { source, picture -> opened.value = ViewedPicture.Source(source, picture.url) },
                 )
             }
         },
     )
-    opened?.let { viewed ->
+    OpenedPicture(session, personId, opened)
+}
+
+/** The viewer of the picture the person opened, while one is open. */
+@Composable
+private fun OpenedPicture(
+    session: OpenLibrary,
+    personId: String,
+    opened: MutableState<ViewedPicture?>,
+) {
+    opened.value?.let { viewed ->
         val kept = (viewed as? ViewedPicture.Source)?.let { rememberKeptRead(session, personId, it.address) }
         PersonPictureViewer(
             viewed = viewed,
             kept = { kept?.state },
             onRetryKept = { kept?.watch() },
-            onClose = { opened = null },
+            onClose = { opened.value = null },
             onAct = { act ->
-                if (act != PictureAct.KEEP) opened = null
+                if (act != PictureAct.KEEP) opened.value = null
                 session.messages.perform("${act.name} a picture of $personId") { act.run(session, personId, viewed) }
             },
         )
@@ -152,7 +165,7 @@ private fun rememberKeptRead(
  */
 @Composable
 fun PersonPicturesPage(
-    pictures: BridgePersonPictures?,
+    pictures: State<BridgePersonPictures?>,
     failure: () -> LiveValue.Failed?,
     onRetry: () -> Unit,
     onClose: () -> Unit,
@@ -191,12 +204,15 @@ fun PersonPicturesPage(
 /** The Kept heading with its count, over the kept pictures' tiles. */
 @Composable
 internal fun KeptPictureGrid(
-    pictures: BridgePersonPictures?,
+    pictures: State<BridgePersonPictures?>,
     onOpen: (BridgePersonPicture) -> Unit,
 ) {
-    AndroidSearchSection(title = stringResource(R.string.person_pictures_kept), count = pictures?.count?.toInt())
+    AndroidSearchSection(
+        title = stringResource(R.string.person_pictures_kept),
+        count = { pictures.value?.count?.toInt() },
+    )
     PictureGrid {
-        pictures?.pictures.orEmpty().forEach { picture ->
+        pictures.value?.pictures.orEmpty().forEach { picture ->
             PictureTile(
                 picture = picture.image,
                 size = PICTURE_TILE,

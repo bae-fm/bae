@@ -9,11 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,6 +35,7 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import uniffi.bae_bridge_people.BridgeCatalogArtistMatch
 import uniffi.bae_bridge_people.BridgeCatalogSays
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
@@ -51,21 +54,24 @@ internal fun PersonLinkScreen(
     modifier: Modifier = Modifier,
     onClose: () -> Unit,
 ) {
-    var name by remember(head.personId) { mutableStateOf(head.name) }
+    val name = remember(head.personId) { mutableStateOf(head.name) }
     var searched by remember(head.personId) { mutableStateOf(head.name) }
+    // The typed name goes to the field that shows it, and only the search that starts for it runs this screen.
     LaunchedEffect(name) {
-        delay(SEARCH_DEBOUNCE_MS)
-        searched = name
+        snapshotFlow { name.value }.collectLatest {
+            delay(SEARCH_DEBOUNCE_MS)
+            searched = it
+        }
     }
     val read = rememberCatalogSearch(session, head.personId, catalog, searched)
     // Derived, so that the screen runs again only when what it shows changes: it shows a search with no answer yet as
     // it shows one that searches.
-    val found by remember(read) { derivedStateOf { read.value ?: BridgeCatalogSearchState.Searching } }
-    val failure by remember(read) { derivedStateOf { read.state as? LiveValue.Failed } }
+    val found = remember(read) { derivedStateOf { read.value ?: BridgeCatalogSearchState.Searching } }
+    val failure = remember(read) { derivedStateOf { read.state as? LiveValue.Failed } }
     PersonLinkPage(
         catalog = catalog,
         name = name,
-        onNameChange = { name = it },
+        onNameChange = { name.value = it },
         state = found,
         failure = failure,
         onRetry = read::watch,
@@ -96,10 +102,10 @@ private fun rememberCatalogSearch(
 @Composable
 fun PersonLinkPage(
     catalog: BridgeLookupCatalog,
-    name: String,
+    name: State<String>,
     onNameChange: (String) -> Unit,
-    state: BridgeCatalogSearchState?,
-    failure: LiveValue.Failed?,
+    state: State<BridgeCatalogSearchState?>,
+    failure: State<LiveValue.Failed?>,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -110,19 +116,41 @@ fun PersonLinkPage(
         onBack = onBack,
         modifier = modifier.countsLayout("PersonLinkPage"),
     ) {
-        AndroidTextField(
-            value = name,
-            onValueChange = onNameChange,
-            label = stringResource(R.string.artist_name),
-            modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
-        )
+        NameInput(name, onNameChange)
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            if (failure != null) {
-                ReadFailure(error = failure.error, onRetry = onRetry)
-            } else {
-                SearchAnswer(catalog, state, onPick)
-            }
+            SearchResults(catalog, state, failure, onRetry, onPick)
         }
+    }
+}
+
+/** The field with the name to search for, which reads the typed name where it shows it. */
+@Composable
+private fun NameInput(
+    name: State<String>,
+    onNameChange: (String) -> Unit,
+) {
+    AndroidTextField(
+        value = name.value,
+        onValueChange = onNameChange,
+        label = stringResource(R.string.artist_name),
+        modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+    )
+}
+
+/** The search's failure, or what it answers, read where the list shows it. */
+@Composable
+private fun SearchResults(
+    catalog: BridgeLookupCatalog,
+    state: State<BridgeCatalogSearchState?>,
+    failure: State<LiveValue.Failed?>,
+    onRetry: () -> Unit,
+    onPick: (BridgeCatalogArtistMatch) -> Unit,
+) {
+    val failed = failure.value
+    if (failed != null) {
+        ReadFailure(error = failed.error, onRetry = onRetry)
+    } else {
+        SearchAnswer(catalog, state.value, onPick)
     }
 }
 

@@ -156,19 +156,24 @@ private fun PersonPageOf(
     val sections = rememberPersonRead(session, id, "a person's sections") { it.personSections(id) }
     val deviceLanguage = LocalConfiguration.current.locales[0].toLanguageTag()
     val text = rememberPersonRead(session, id, "a person's text") { it.personShownText(id, deviceLanguage) }
-    val failure = listOf(sections, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed }
-    if (failure != null) {
-        ReadFailure(error = failure.error, onRetry = {
+    // Derived, so that the page runs again only when a read fails: the answers go to the list, which reads them.
+    val failure by remember(sections, text) {
+        derivedStateOf { listOf(sections, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed } }
+    }
+    failure?.let { failed ->
+        ReadFailure(error = failed.error, onRetry = {
             listOf(sections, text).forEach { it.watch() }
         }, modifier = Modifier.countsLayout("PersonPageOf"))
         return
     }
     val shown = rememberSectionsShown(session, id, sections.value?.sections.orEmpty())
+    // What the page draws of its text, so that a text with neither a bio nor links runs nothing as it answers.
+    val bio = remember(text) { derivedStateOf { text.value?.bio } }
+    val links by remember(text) { derivedStateOf { text.value?.links } }
     PersonPageContent(
         head = head,
-        // What the page draws of its text, so that a text with neither a bio nor links lays nothing out as it answers.
-        bio = text.value?.bio,
-        links = text.value?.links,
+        bio = bio,
+        links = links,
         sections = shown,
         state = listState,
         opens = opens,

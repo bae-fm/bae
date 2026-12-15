@@ -7,8 +7,8 @@ package fm.bae.app.ui.work
 internal object WorkPageBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
-            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
-            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 3, RUNS_FOR_EACH_PERSON_READ),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
@@ -24,13 +24,11 @@ internal object WorkPageBudgets {
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
-            WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_PART_FROM_DETAILS, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, TITLE_SHOWS_ONCE_HEADER_LEAVES),
             WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
-            WorkBudgets.Exception("WorkDetailScreen", Interaction.OPEN_WORK_PART, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("WorkDetailContent", Interaction.SCROLL_WORK, Work.PLACEMENTS, 14, PLACED_TWICE_AS_SWIPE_STARTS),
         )
 
