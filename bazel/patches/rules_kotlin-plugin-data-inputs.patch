@@ -1,0 +1,56 @@
+diff --git a/kotlin/compiler/kapt.bzl b/kotlin/compiler/kapt.bzl
+index cf5290e..dfbe0cd 100755
+--- a/kotlin/compiler/kapt.bzl
++++ b/kotlin/compiler/kapt.bzl
+@@ -73,6 +73,7 @@ def _kapt_compiler_plugin_impl(ctx):
+         KtCompilerPluginInfo(
+             id = plugin_id,
+             classpath = depset(),
++            data = depset(),
+             options = [],
+             stubs = True,
+             compile = False,
+diff --git a/kotlin/internal/jvm/compile.bzl b/kotlin/internal/jvm/compile.bzl
+index 5a68619..7206b9a 100755
+--- a/kotlin/internal/jvm/compile.bzl
++++ b/kotlin/internal/jvm/compile.bzl
+@@ -229,6 +229,7 @@ def _new_plugins_from(targets):
+     for p in all_plugins.values():
+         plugin_classpath = [p.classpath]
+         plugin_options = list(p.options)
++        data.append(p.data)
+         if p.id in all_plugin_cfgs:
+             cfg = p.merge_cfgs(p, all_plugin_cfgs[p.id])
+             plugin_classpath.append(cfg.classpath)
+@@ -801,6 +802,7 @@ def _run_kt_builder_action(
+                 transitive_runtime_jars,
+                 deps_artifacts,
+                 plugins.classpath,
++                plugins.data,
+             ],
+         ),
+         tools = [
+diff --git a/kotlin/internal/jvm/impl.bzl b/kotlin/internal/jvm/impl.bzl
+index a4ba26e..3e03f71 100755
+--- a/kotlin/internal/jvm/impl.bzl
++++ b/kotlin/internal/jvm/impl.bzl
+@@ -636,6 +636,7 @@ def kt_compiler_plugin_impl(ctx):
+         _KtCompilerPluginInfo(
+             id = plugin_id,
+             classpath = classpath,
++            data = depset(ctx.files.data),
+             options = options,
+             stubs = ctx.attr.stubs_phase,
+             compile = ctx.attr.compile_phase,
+diff --git a/src/main/starlark/core/plugin/providers.bzl b/src/main/starlark/core/plugin/providers.bzl
+index 1b7b10a..879dd35 100755
+--- a/src/main/starlark/core/plugin/providers.bzl
++++ b/src/main/starlark/core/plugin/providers.bzl
+@@ -14,6 +14,7 @@ KtCompilerPluginInfo = provider(
+     fields = {
+         "classpath": "The kotlin compiler plugin classpath.",
+         "compile": "Run this plugin during koltinc compilation.",
++        "data": "depset of the files the plugin reads, which each compile takes as inputs.",
+         "id": "The id of the plugin.",
+         "merge_cfgs": "A Callable[[KtCompilerPluginInfo, List[KtPluginConfiguration]]] that merge multiple plugin configurations.",
+         "options": "List of plugin options, represented as KtCompilerPluginOption, to be passed to the compiler",

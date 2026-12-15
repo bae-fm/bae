@@ -259,11 +259,20 @@ define_kt_toolchain(
     jvm_target = "17",
 )
 
+# A filegroup, since kt_compiler_plugin's data takes no source file.
+filegroup(
+    name = "compose_stability",
+    srcs = ["compose_stability.conf"],
+)
+
 # The Compose compiler plugin of the toolchain's Kotlin, which every library of
-# composables names in its plugins.
+# composables names in its plugins. Its stability configuration file names the
+# types Compose treats as stable.
 kt_compiler_plugin(
     name = "compose_compiler_plugin",
+    data = [":compose_stability"],
     id = "androidx.compose.compiler.plugins.kotlin",
+    options = {"stabilityConfigurationPath": ["$(execpath :compose_stability)"]},
     target_embedded_compiler = True,
     visibility = ["//bae-android:__subpackages__"],
     deps = ["@bae_android_build_maven//:org_jetbrains_kotlin_kotlin_compose_compiler_plugin"],

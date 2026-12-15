@@ -7,3 +7,4 @@ generate_codable_conformance = true
 [bindings.kotlin]
 # The app's minSdk is 26. Use the JNA cleaner and avoid reachabilityFence.
 java_8_compatible = true
+generate_immutable_records = true

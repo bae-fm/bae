@@ -159,6 +159,11 @@ android {
     }
 }
 
+// The types Compose treats as stable, as Bazel's build names them (bazel/android).
+composeCompiler {
+    stabilityConfigurationFile = rootProject.layout.projectDirectory.file("../bazel/android/compose_stability.conf")
+}
+
 // The sheep and the word as vector drawables, still and floating, converted at build from
 // the design's own files (icon-source.svg and design/system/assets/Logos/bae-word.svg) by
 // buildSrc's writeLogoDrawables (bazel/android/logo/LogoDrawables.kt).

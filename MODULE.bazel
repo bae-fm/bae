@@ -822,6 +822,15 @@ single_version_override(
     version = "0.8.2",
 )
 bazel_dep(name = "rules_kotlin", version = "2.4.21")
+
+# rules_kotlin 2.4.21 gives a compile none of a compiler plugin's data files, so
+# the Compose compiler could not read its stability configuration file.
+single_version_override(
+    module_name = "rules_kotlin",
+    patch_strip = 1,
+    patches = ["//bazel/patches:rules_kotlin-plugin-data-inputs.patch"],
+    version = "2.4.21",
+)
 bazel_dep(name = "rules_jvm_external", version = "7.2")
 
 # Gazelle with Aspect's Kotlin extension, which writes the Android app's

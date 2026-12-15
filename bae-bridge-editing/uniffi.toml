@@ -5,3 +5,4 @@ generate_codable_conformance = true
 
 [bindings.kotlin]
 java_8_compatible = true
+generate_immutable_records = true

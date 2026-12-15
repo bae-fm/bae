@@ -36,6 +36,10 @@ lower = "{}.absoluteString"
 # JNA's cleaner on every phone: the cleaner it picks otherwise is one Android
 # Lint rejects below API 33 or one only API 34 and later has.
 java_8_compatible = true
+# Records have `val` fields, so that a record never changes after core answers it
+# and Compose may compare two by what they hold
+# (bazel/android/compose_stability.conf).
+generate_immutable_records = true
 
 # A catalog page address reaches Kotlin as Android's Uri, which an intent
 # opens.
