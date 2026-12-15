@@ -10,6 +10,7 @@ kt_jvm_library(
         "BaeApp.kt",
         "BaeCrashReporting.kt",
         "DiscoveredLibraries.kt",
+        "LibraryOpener.kt",
         "MemoryRelease.kt",
         "NowPlayingWidget.kt",
         "NowPlayingWidgetActions.kt",

@@ -13,13 +13,13 @@ import fm.bae.app.data.LibrarySetupProgress
 import fm.bae.app.during
 import fm.bae.app.failure
 import fm.bae.app.session.AppSessionHolder
+import fm.bae.app.session.LibraryOpener
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibraryState
@@ -54,43 +54,50 @@ class LibraryRemovalsCore(
     val finishRemovals: suspend () -> Unit,
 ) {
     companion object {
-        /** The core over the process's [host], following each call's steps in [scope]. */
+        /** The core over the process's host, following each call's steps in [scope]. */
         fun live(
-            host: BridgeHost,
+            libraries: LibraryOpener,
             scope: CoroutineScope,
             bugs: BugReports,
             waits: CoreWaits?,
         ) = LibraryRemovalsCore(
-            libraryStanding = { waits.during("libraryStanding") { host.libraryStanding(it) } },
+            libraryStanding = { waits.during("libraryStanding") { libraries.host.libraryStanding(it) } },
             unsentBeforeRemoval = { libraryId, onOpening ->
                 waits.during("unsentBeforeRemoval") {
-                    LibraryOpenProgress(host, scope, bugs).use { progress ->
+                    LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                         onOpening(progress.steps)
-                        host.unsentBeforeRemoval(libraryId, progress.opening)
+                        libraries.host.unsentBeforeRemoval(libraryId, progress.opening)
                     }
                 }
             },
             removeOpened = { libraryId, steps ->
                 waits.during("removeOpened") {
-                    LibraryClosingSteps(host, scope, bugs).use { closing ->
-                        LibraryOpenProgress(host, scope, bugs).use { progress ->
+                    LibraryClosingSteps(libraries.newClosing(), scope, bugs).use { closing ->
+                        LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                             steps.show(progress.steps, closing.steps)
-                            AppSessionHolder.removeClosedLibrary(host, libraryId, progress.opening, closing.closing)
+                            AppSessionHolder.removeClosedLibrary(
+                                libraries,
+                                libraryId,
+                                progress.opening,
+                                closing.closing,
+                            )
                         }
                     }
                 }
             },
             removeUnopenable = { libraryId, steps ->
                 waits.during("removeUnopenable") {
-                    LibraryClosingSteps(host, scope, bugs).use { closing ->
+                    LibraryClosingSteps(libraries.newClosing(), scope, bugs).use { closing ->
                         steps.show(null, closing.steps)
-                        host.removeUnopenableLibrary(libraryId, closing.closing)
+                        libraries.host.removeUnopenableLibrary(libraryId, closing.closing)
                     }
                 }
             },
             finishRemovals = {
                 waits.during("finishRemovals") {
-                    LibrarySetupProgress(host, scope, bugs).use { finishing -> host.finishRemovals(finishing.setup) }
+                    LibrarySetupProgress(libraries.newSetup(), scope, bugs).use { finishing ->
+                        libraries.host.finishRemovals(finishing.setup)
+                    }
                 }
             },
         )

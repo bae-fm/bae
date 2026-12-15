@@ -95,8 +95,8 @@ fun OnboardingScreen(
                     app.host,
                     { context.displayError(it) },
                     ::BridgeCancellation,
-                    { LibraryOpenProgress(app.host, scope, app.bugs) },
-                    { LibrarySetupStatus.of(app.host, scope, app.bugs) },
+                    { LibraryOpenProgress(app.libraries.newOpening(), scope, app.bugs) },
+                    { LibrarySetupStatus.of(app.libraries.newSetup(), scope, app.bugs) },
                 ),
                 oauthProvidersError,
                 restoreOver,
@@ -116,7 +116,7 @@ fun OnboardingScreen(
                         listLibraries = {
                             app.coreWaits?.reads.whileAnswering { app.host.listLibraries() }
                         },
-                        removals = LibraryRemovalsCore.live(app.host, scope, app.bugs, app.coreWaits),
+                        removals = LibraryRemovalsCore.live(app.libraries, scope, app.bugs, app.coreWaits),
                     ),
                     errorDisplay = { context.displayError(it) },
                     onFilesRemain = { actions?.onFilesRemain?.invoke(it) },

@@ -14,7 +14,6 @@ import fm.bae.app.LocaleErrorDisplays
 import fm.bae.app.RestorePlaybackPref
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
-import fm.bae.app.counting
 import fm.bae.app.creditLineText
 import fm.bae.app.data.LibraryClosingSteps
 import fm.bae.app.data.LibraryOpenProgress
@@ -28,9 +27,6 @@ import fm.bae.app.failure
 import fm.bae.app.playback.BaeCorePlayer
 import fm.bae.app.playback.PlaybackSystem
 import fm.bae.app.readsContext
-import fm.bae.app.uitest.UiTestLaunch
-import fm.bae.app.uitest.initialLibraries
-import fm.bae.app.uitest.openLibraryHandle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,13 +38,14 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
-import uniffi.bae_bridge.AppHandle
+import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeDiagnostics
-import uniffi.bae_bridge.BridgeHost
+import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryClosing
+import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
@@ -56,7 +53,6 @@ import uniffi.bae_bridge.BridgeScreen
 import uniffi.bae_bridge.BridgeTelemetryEvent
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.bridgeRecoveryLines
-import uniffi.bae_bridge.initApp
 import uniffi.bae_bridge_settings.BridgeStoreKeyState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeCancellation
@@ -119,20 +115,17 @@ object AppSessionHolder {
     fun currentSession(): OpenLibrary? = current
 
     /**
-     * List [host]'s local libraries, with the library [uiTestLaunch] creates
-     * when there are none, publish the listing to [libraries], and return its
-     * libraries. When the listing fails, this function publishes
-     * the failure to [libraries] and throws it, so callers can show the error
-     * instead of taking it for an empty device.
+     * List this device's local libraries as [list] answers, publish the listing to [libraries], and return its
+     * libraries. When the listing fails, this function publishes the failure to [libraries] and throws it, so callers
+     * can show the error instead of taking it for an empty device.
      */
     private suspend fun listLibraries(
-        host: BridgeHost,
         context: Context,
-        uiTestLaunch: UiTestLaunch? = null,
+        list: suspend () -> BridgeLibraryListing,
     ): List<BridgeLibrary> {
         val result =
             try {
-                initialLibraries(host, uiTestLaunch)
+                list()
             } catch (e: BridgeException) {
                 // A cancelled listing found nothing out, so the last one stands.
                 val shown = context.displayError(e)
@@ -183,7 +176,7 @@ object AppSessionHolder {
                     }
                     notice = context.displayError(unfinished.error)
                 }
-                listLibraries(host, context, app.uiTestLaunch)
+                listLibraries(context, app.libraries::initialLibraries)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BridgeException) {
@@ -245,19 +238,13 @@ object AppSessionHolder {
         val app = context.applicationContext as BaeApp
         try {
             val handle =
-                LibraryOpenProgress(app.host, appScope.counting(app), app.bugs).use { progress ->
+                LibraryOpenProgress(app.libraries.newOpening(), appScope.counting(app), app.bugs).use { progress ->
                     onScreen(AppScreen.Opening(progress.steps))
                     withContext(Dispatchers.IO) {
                         // The "Restore on launch" preference (default on): off
                         // starts with nothing in playback; the core keeps the
                         // resume row current either way.
-                        openLibraryHandle(
-                            libraryId,
-                            RestorePlaybackPref.load(context),
-                            app.host,
-                            progress.opening,
-                            app.uiTestLaunch,
-                        )
+                        app.libraries.open(libraryId, RestorePlaybackPref.load(context), progress.opening)
                     }
                 }
             val session = installSession(libraryId, handle, app.diagnostics, context, onScreen)
@@ -429,7 +416,7 @@ object AppSessionHolder {
     ): OpenLibrary {
         val handle =
             withContext(Dispatchers.IO) {
-                library.open(RestorePlaybackPref.load(context))
+                (context.applicationContext as BaeApp).libraries.open(library, RestorePlaybackPref.load(context))
             }
         return installSession(library.libraryId(), handle, diagnostics, context, onScreen)
     }
@@ -441,7 +428,7 @@ object AppSessionHolder {
         onScreen: (AppScreen) -> Unit,
     ) {
         val app = context.applicationContext as BaeApp
-        LibraryClosingSteps(app.host, appScope.counting(app), app.bugs).use { closing ->
+        LibraryClosingSteps(app.libraries.newClosing(), appScope.counting(app), app.bugs).use { closing ->
             onScreen(AppScreen.Closing(closing.steps, AppScreen.LoadingWork.CLOSING))
             open.dispose(closing.closing)
         }
@@ -548,7 +535,7 @@ object AppSessionHolder {
         val status = mutableStateOf<BridgeBootstrapStatus?>(null)
         onScreen(AppScreen.Resetting(status, steps = null))
         return try {
-            LibrarySetupStatus.of(app.host, appScope, app.bugs).use { setup ->
+            LibrarySetupStatus.of(app.libraries.newSetup(), appScope, app.bugs).use { setup ->
                 onScreen(AppScreen.Resetting(status, setup.steps))
                 coroutineScope {
                     val following =
@@ -622,17 +609,17 @@ object AppSessionHolder {
      * library on the device, and one whose files remain carries its own retry.
      */
     suspend fun removeClosedLibrary(
-        host: BridgeHost,
+        libraries: LibraryOpener,
         libraryId: String,
         opening: BridgeLibraryOpening,
         closing: BridgeLibraryClosing,
     ): BridgeLibraryRemoval {
         val handle =
             withContext(Dispatchers.IO) {
-                initApp(libraryId, false, host, opening)
+                libraries.open(libraryId, false, opening)
             }
         try {
-            return handle.removeLibrary(closing)
+            return handle.raw.removeLibrary(closing)
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { handle.close() }
         }
@@ -652,7 +639,7 @@ object AppSessionHolder {
         val app = context.applicationContext as BaeApp
         val removal =
             try {
-                LibraryClosingSteps(app.host, appScope.counting(app), app.bugs).use { removal ->
+                LibraryClosingSteps(app.libraries.newClosing(), appScope.counting(app), app.bugs).use { removal ->
                     onScreen(AppScreen.Closing(removal.steps, AppScreen.LoadingWork.REMOVING))
                     app.host.finishDeletion(libraryId, removal.closing)
                 }
@@ -687,7 +674,7 @@ object AppSessionHolder {
     ) {
         val app = context.applicationContext as BaeApp
         try {
-            LibrarySetupProgress(app.host, appScope.counting(app), app.bugs).use { finishing ->
+            LibrarySetupProgress(app.libraries.newSetup(), appScope.counting(app), app.bugs).use { finishing ->
                 onScreen(AppScreen.FinishingRemovals(finishing.steps))
                 app.host.finishRemovals(finishing.setup)
             }
@@ -703,11 +690,11 @@ object AppSessionHolder {
 
     /** List the libraries for the Libraries screen; a failure shows there, with Retry, as the listing's state. */
     private suspend fun refreshLibraries(
-        host: BridgeHost,
+        host: BridgeHostInterface,
         context: Context,
     ) {
         try {
-            listLibraries(host, context)
+            listLibraries(context, host::listLibraries)
         } catch (e: CancellationException) {
             throw e
         } catch (e: BridgeException) {
@@ -716,20 +703,20 @@ object AppSessionHolder {
     }
 
     /**
-     * Install [handle] as the open session in place of any other. A store whose keys this device's custody doesn't
+     * Install [opened] as the open session in place of any other. A store whose keys this device's custody doesn't
      * hold opens them from this member's sealed copy before anything reads the library. A debug build counts the
-     * session's calls on [handle] and its undelivered changes in the app's [fm.bae.app.CoreWaits], until the session
-     * closes [handle]; it counts no wait for a copy reset, which lasts while the library is open.
+     * session's calls on [opened] and its undelivered changes in the app's [fm.bae.app.CoreWaits], until the session
+     * closes its handle; it counts no wait for a copy reset, which lasts while the library is open.
      */
     private suspend fun installSession(
         libraryId: String,
-        handle: AppHandle,
+        opened: OpenedApp,
         diagnostics: BridgeDiagnostics,
         context: Context,
         onScreen: (AppScreen) -> Unit,
     ): OpenLibrary {
         val appContext = context.applicationContext as BaeApp
-        val counted = appContext.coreWaits.counting(handle)
+        val counted = opened.forSession()
         val started =
             try {
                 if (counted.settingsArea.storeKeyState() == BridgeStoreKeyState.LOCKED) {
@@ -775,7 +762,7 @@ object AppSessionHolder {
             )
         current = session
         session.wireUp(sessionScope, started)
-        waitForCopyReset(sessionScope, libraryId, handle) { reset ->
+        waitForCopyReset(sessionScope, libraryId, opened.raw) { reset ->
             resetCopyBehind(appContext, appContext.coreWaits, libraryId, reset, onScreen)
         }
         diagnostics.event(BridgeTelemetryEvent.ScreenOpened(BridgeScreen.LIBRARY))
@@ -808,7 +795,7 @@ object AppSessionHolder {
     private fun waitForCopyReset(
         sessionScope: CoroutineScope,
         libraryId: String,
-        handle: AppHandle,
+        handle: AppHandleInterface,
         onCopyBehind: suspend (BridgeCopyReset) -> Unit,
     ) {
         sessionScope.launch {

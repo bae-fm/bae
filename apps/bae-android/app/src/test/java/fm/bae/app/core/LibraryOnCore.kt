@@ -27,6 +27,7 @@ import uniffi.bae_bridge.BridgeBugReporter
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeDiagnosticsConfig
 import uniffi.bae_bridge.BridgeHost
+import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.configureDiagnostics
 import uniffi.bae_bridge.initAppOnFixture
 import uniffi.bae_bridge.setTemporaryDirectory
@@ -68,7 +69,7 @@ internal class LibraryOnCore(
         val fixtureFile = File(folder.root, "library.json").apply { writeText(fixture) }
         val bugs = BugReports()
         val handle =
-            LibraryOpenProgress(host, scope, bugs).use { progress ->
+            LibraryOpenProgress(BridgeLibraryOpening(host), scope, bugs).use { progress ->
                 initAppOnFixture(libraryId, false, fixtureFile.absolutePath, host, progress.opening)
             }
         val counted = wrapHandle(waits.counting(handle))

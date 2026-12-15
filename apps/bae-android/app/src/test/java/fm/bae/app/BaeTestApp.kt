@@ -3,6 +3,7 @@ package fm.bae.app
 import fm.bae.app.core.SharedLibraryStates
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
+import fm.bae.app.session.CoreLibraryOpener
 import fm.bae.app.uitest.UiTestLaunch
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -19,6 +20,9 @@ import java.io.File
  * browsing the build host's network.
  */
 open class BaeTestApp : BaeApp() {
+    /** The host over core, which the tests of this app that run on a real core use directly. */
+    val bridgeHost: BridgeHost get() = (libraries as CoreLibraryOpener).bridgeHost
+
     /** The libraries the device starts with: by default a copy of the run's library, alone. */
     protected open val startingLibraries: StartingLibraries
         get() = StartingLibraries.RunLibraryCopy
@@ -29,7 +33,7 @@ open class BaeTestApp : BaeApp() {
         super.onCreate()
         val starting = startingLibraries
         if (starting is StartingLibraries.RunLibraryCopy && startupError == null) {
-            SharedLibraryStates.restore(this, host)
+            SharedLibraryStates.restore(this, bridgeHost)
         }
     }
 
@@ -58,7 +62,7 @@ open class BaeTestApp : BaeApp() {
                 finishOnMain(scope, "closing the open library") { AppSessionHolder.closeForLibraries(this@BaeTestApp) {} }
                 scope.cancel()
             }
-            host.close()
+            bridgeHost.close()
         }
         diagnostics.close()
         super.onTerminate()

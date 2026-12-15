@@ -16,6 +16,7 @@ import io.crates.keyring.Keyring
 import uniffi.bae_bridge.BridgeAppDir
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
+import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.setTemporaryDirectory
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
@@ -34,14 +35,18 @@ open class BaeApp : Application() {
         private set
 
     /**
-     * The process-lifetime host registrations, built at startup and held for
-     * the whole app run. Every library open, restore, join, and OAuth sign-in
-     * requires it; they reach it the same way as [diagnostics]. Unset only when
-     * [startupError] stopped the launch first, and then nothing past the
-     * startup error screen runs.
+     * What opens the app's libraries on [host], made at startup and held for the whole app run. Every library open
+     * goes through it; they reach it the same way as [diagnostics]. Unset only when [startupError] stopped the launch
+     * first, and then nothing past the startup error screen runs.
      */
-    lateinit var host: BridgeHost
+    lateinit var libraries: LibraryOpener
         private set
+
+    /**
+     * The process-lifetime host registrations. Every library open, restore, join, and OAuth sign-in requires it; they
+     * reach it the same way as [diagnostics]. Unset only when [startupError] stopped the launch first.
+     */
+    val host: BridgeHostInterface get() = libraries.host
 
     /**
      * The process's audio focus, which the host hands every library's playback
@@ -78,6 +83,25 @@ open class BaeApp : Application() {
      */
     protected open val temporaryTables: File get() = cacheDir
 
+    /** The telemetry sink the app starts with, which core makes. */
+    protected open fun configureDiagnostics(): BridgeDiagnostics = BaeDiagnostics.configure()
+
+    /** What opens the app's libraries: the host over core, with the audio focus that its playback asks. */
+    protected open fun openLibraries(
+        diagnostics: BridgeDiagnostics,
+        audioFocus: AudioFocus,
+    ): LibraryOpener {
+        setTemporaryDirectory(temporaryTables.absolutePath)
+        return CoreLibraryOpener(
+            BridgeHost(diagnostics, BridgeAppDir(filesDir.absolutePath), audioFocus),
+            coreWaits,
+            uiTestLaunch,
+        )
+    }
+
+    /** The account sign-ins the app offers: those its edition ships. */
+    protected open fun loadProviders(): OAuthProviders? = loadOAuthProviders(this)
+
     /**
      * Gives core's Android code the JVM: coven's keystore, network watch, Block Store and certificate verifier reach
      * it through the NDK context.
@@ -91,7 +115,7 @@ open class BaeApp : Application() {
         // Telemetry first, from compiled-in values only, so the sink exists for
         // every later launch step (crash reporter, keyring, library open) and
         // any failure it reports.
-        diagnostics = BaeDiagnostics.configure()
+        diagnostics = configureDiagnostics()
         BaeCrashReporting.configure(this)
         logger.info("application launched")
         // Before any key or network operation.
@@ -105,9 +129,8 @@ open class BaeApp : Application() {
         // opens. Any of these failing stops the launch at the startup error,
         // titled by the step that failed.
         try {
-            setTemporaryDirectory(temporaryTables.absolutePath)
             audioFocus = AudioFocus(this)
-            host = BridgeHost(diagnostics, BridgeAppDir(filesDir.absolutePath), audioFocus)
+            libraries = openLibraries(diagnostics, audioFocus)
         } catch (error: BridgeException) {
             val step =
                 when ((error as? BridgeException.Diagnostic)?.category) {
@@ -124,7 +147,7 @@ open class BaeApp : Application() {
         // creds file is bundled (full) → providers that need a sign-in stay
         // unavailable.
         try {
-            oauthProviders = loadOAuthProviders(this)
+            oauthProviders = loadProviders()
             oauthProviders?.register(host)
         } catch (e: IllegalStateException) {
             oauthProvidersError = e.toString()

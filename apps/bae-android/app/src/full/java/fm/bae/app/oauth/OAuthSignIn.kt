@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
-import uniffi.bae_bridge.BridgeHost
+import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeOAuthClients
 import uniffi.bae_bridge.BridgeOAuthPresentationException
 import uniffi.bae_bridge.BridgeOAuthRedirects
@@ -48,7 +48,7 @@ class OAuthSignIn private constructor(
     private val redirects: BridgeOAuthRedirects,
 ) : OAuthProviders,
     OAuthPresenterCallback {
-    override fun register(host: BridgeHost) {
+    override fun register(host: BridgeHostInterface) {
         host.setOauthClients(clients)
         host.setOauthPresenter(redirects, this)
     }

@@ -30,7 +30,7 @@ class BusyOpenInteractionTest : InteractionOnCore() {
         val id = app.secondStoreDirectory().name
         compose.reachWelcome()
         compose.waitThrough(SECOND_LIBRARY)
-        val holder = initApp(id, false, app.host, BridgeLibraryOpening(app.host))
+        val holder = initApp(id, false, app.bridgeHost, BridgeLibraryOpening(app.bridgeHost))
         try {
             compose.tapLibrary()
             compose.waitThrough("The library did not open")

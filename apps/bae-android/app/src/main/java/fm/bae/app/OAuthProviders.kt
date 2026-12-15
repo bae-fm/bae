@@ -1,6 +1,6 @@
 package fm.bae.app
 
-import uniffi.bae_bridge.BridgeHost
+import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge_sync.BridgeStorageSetup
 import uniffi.bae_bridge_sync.BridgeStorageSetupRun
 import uniffi.bae_bridge_sync.BridgeSyncInterface
@@ -21,7 +21,7 @@ interface OAuthProviders {
      * Register the app's client ids, and the Custom Tab sign-in coven presents
      * when a provider needs the person to sign in, with [host]. Call at launch.
      */
-    fun register(host: BridgeHost)
+    fun register(host: BridgeHostInterface)
 
     /**
      * Sign in again to the open library's provider when its sync asks, with the

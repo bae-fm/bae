@@ -13,7 +13,6 @@ import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
@@ -53,15 +52,14 @@ class LibrarySetupStatus private constructor(
 
     companion object {
         /**
-         * A setup whose states and steps are pulled on [host]'s runtime, in
+         * [setup]'s states and steps, pulled on the runtime of the host that made it, in
          * [scope]; a failed pull is a bug, reported to [bugs].
          */
         fun of(
-            host: BridgeHost,
+            setup: BridgeLibrarySetup,
             scope: CoroutineScope,
             bugs: BugReports,
         ): LibrarySetupStatus {
-            val setup = BridgeLibrarySetup(host)
             val stream = LatestStream.bootstrapSteps()
             val feed = stream.feed(setup, scope) { bugs.report("read a setup's steps", it) }
             val states = setup.subscribeStates().let { pulled(it::next, it::cancel) }
