@@ -25,7 +25,8 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the alert opens and closes, the album is deleted and the grid closes the page",
                 [
-                    "AlbumDetailView": [.body: 4],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "AlbumDetailView": [.body: 4],
                     "MacAlbumGrid": [.body: 4],
                 ]
             ),

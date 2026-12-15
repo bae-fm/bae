@@ -16,18 +16,21 @@ extension WorkBudgets {
                 [
                     "MacButton": [.body: 17],
                     "MacCheckbox": [.body: 4],
-                    "MacIconButton": [.body: 7],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "MacIconButton": [.body: 7],
                     "MacMenuOpener": [.body: 11],
                     "MacSortCriteria": [.body: 4],
                     "MacSortPill": [.body: 4],
-                    "ModalHosted": [.body: 10],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "ModalHosted": [.body: 10],
                 ]
             ),
             (
                 "these views run their bodies again at each step as what plays changes, as the track loads and then plays, and the picks clear",
                 [
                     "AlbumDetailView": [.body: 3],
-                    "Artwork": [.body: 13],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "Artwork": [.body: 13],
                     "LinkedNamesText": [.body: 3],
                     "MacAlbumActions": [.body: 3],
                     "MacAlbumHeader": [.body: 3],

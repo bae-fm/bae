@@ -29,7 +29,8 @@ extension WorkBudgets {
                     "MacHeadingCount": [.body: 2],
                     "MacLibraryBack": [.body: 4],
                     "MacMoreMenu": [.body: 4],
-                    "MacPersonPage": [.body: 5],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "MacPersonPage": [.body: 5],
                     "MacPersonSection": [.body: 2],
                     "MacPersonSectionRows": [.body: 2],
                     "MacSectionHeader": [.body: 2],
@@ -40,7 +41,8 @@ extension WorkBudgets {
             (
                 "each cover shows its placeholder until its picture decodes, and the page shows many covers",
                 [
-                    "Artwork": [.body: 30]  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "Artwork": [.body: 30]
                 ]
             ),
             (

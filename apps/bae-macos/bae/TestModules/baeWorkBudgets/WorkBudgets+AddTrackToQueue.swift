@@ -19,7 +19,8 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 8],
                     "MacSortCriteria": [.body: 4],
                     "MacSortPill": [.body: 4],
-                    "ModalHosted": [.body: 10],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "ModalHosted": [.body: 10],
                 ]
             ),
             (

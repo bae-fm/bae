@@ -31,7 +31,8 @@ extension WorkBudgets {
             (
                 "each cover shows its placeholder until its picture decodes, and the page shows many covers",
                 [
-                    "Artwork": [.body: 30]  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "Artwork": [.body: 30]
                 ]
             ),
         ]

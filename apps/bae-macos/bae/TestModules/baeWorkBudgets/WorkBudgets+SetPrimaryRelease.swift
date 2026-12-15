@@ -14,7 +14,8 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 17],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "MacButton": [.body: 17],
                     "MacCheckbox": [.body: 4],
                     "MacMenuOpener": [.body: 11],
                     "MacSortCriteria": [.body: 4],
@@ -32,7 +33,8 @@ extension WorkBudgets {
                     "MacAlbumHeader": [.body: 3],
                     "MacAlbumHeaderContainer": [.body: 3],
                     "MacAlbumPanel": [.body: 3],
-                    "MacCloseButton": [.body: 3],  // a ceiling: the highest of the runs, whose counts differ
+                    // a ceiling: the highest of the runs, whose counts differ
+                    "MacCloseButton": [.body: 3],
                     "MacHeadArtists": [.body: 2],
                     "MacMoreMenu": [.body: 3],
                     "MacReleasePicker": [.body: 3],
