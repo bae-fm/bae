@@ -77,15 +77,6 @@ impl Membership {
         Ok(RestoreCodeShare::new(code.clone(), code))
     }
 
-    /// Replace this person's keys, as another of their devices does, and return
-    /// the restore code that carries the new ones. Only a debug build has the
-    /// call, for an app's test.
-    #[cfg(debug_assertions)]
-    pub async fn replace_member_keys(&self) -> Result<String, coven::SyncError> {
-        let code = self.store.replace_member_keys().await?;
-        Ok(code.as_str().to_string())
-    }
-
     /// Start a pairing for Add Device's sheet: its id and the codes to show,
     /// the code to type grouped in fours.
     pub async fn add_device(&self) -> Result<AddingDevice, coven::SyncError> {
