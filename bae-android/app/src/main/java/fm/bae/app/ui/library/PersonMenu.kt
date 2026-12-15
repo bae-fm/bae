@@ -81,7 +81,7 @@ fun PersonButton(
             Avatar(face = face, size = PERSON_PICTURE)
         }
         AndroidMenu(
-            expanded = state.isOpen(LibraryHeaderMenu.PERSON),
+            expanded = state.openState(LibraryHeaderMenu.PERSON),
             onDismissRequest = close,
         ) {
             PersonMenuItems(

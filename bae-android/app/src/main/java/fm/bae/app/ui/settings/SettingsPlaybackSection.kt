@@ -238,7 +238,7 @@ fun SidePauseCountdownPicker(
     onSelect: (BridgeSidePauseCountdown) -> Unit,
 ) {
     val context = LocalContext.current
-    var expanded by remember { mutableStateOf(false) }
+    val expanded = remember { mutableStateOf(false) }
     // The card sees this box, not the row in it, so the box is what joins the switch row's tile.
     Box(modifier = Modifier.joinsTileAbove().countsLayout("SidePauseCountdownPicker")) {
         AndroidRow(
@@ -246,14 +246,14 @@ fun SidePauseCountdownPicker(
             subtitle = context.sidePauseCountdownLabel(selected),
             nested = true,
             enabled = pauseBetweenSides,
-            onClick = { expanded = true },
+            onClick = { expanded.value = true },
         )
-        AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
             BridgeSidePauseCountdown.entries.forEach { choice ->
                 AndroidMenuEntry(
                     text = { Text(context.sidePauseCountdownLabel(choice)) },
                     onClick = {
-                        expanded = false
+                        expanded.value = false
                         onSelect(choice)
                     },
                 )

@@ -96,7 +96,7 @@ internal fun LibraryMoreMenu(
             stringResource(R.string.more_options),
             onClick = { state.open(LibraryHeaderMenu.MORE) },
         )
-        AndroidMenu(expanded = state.isOpen(LibraryHeaderMenu.MORE), onDismissRequest = close) {
+        AndroidMenu(expanded = state.openState(LibraryHeaderMenu.MORE), onDismissRequest = close) {
             LibraryMoreMenuItems(state = state, onShuffleLibrary = onShuffleLibrary, onLibraries = onLibraries)
         }
     }
@@ -147,8 +147,13 @@ private fun ViewSortItems(
                 label = { it.label() },
                 field = criterion.field,
                 direction = criterion.direction,
-                onChange = { field, direction ->
-                    state.sortCriterion = BridgeSortCriterion(field, direction)
+                onChoose = { field ->
+                    state.sortCriterion = BridgeSortCriterion(field, state.sortCriterion.direction)
+                    close()
+                },
+                onReverse = {
+                    val sorted = state.sortCriterion
+                    state.sortCriterion = BridgeSortCriterion(sorted.field, sorted.direction.reversed())
                     close()
                 },
             )
@@ -168,8 +173,13 @@ private fun ViewSortItems(
                 label = { it.label() },
                 field = criterion.field,
                 direction = criterion.direction,
-                onChange = { field, direction ->
-                    state.artistSortCriterion = BridgeArtistSortCriterion(field, direction)
+                onChoose = { field ->
+                    state.artistSortCriterion = BridgeArtistSortCriterion(field, state.artistSortCriterion.direction)
+                    close()
+                },
+                onReverse = {
+                    val sorted = state.artistSortCriterion
+                    state.artistSortCriterion = BridgeArtistSortCriterion(sorted.field, sorted.direction.reversed())
                     close()
                 },
             )
@@ -182,8 +192,13 @@ private fun ViewSortItems(
                 label = { it.label() },
                 field = criterion.field,
                 direction = criterion.direction,
-                onChange = { field, direction ->
-                    state.composerSortCriterion = BridgeComposerSortCriterion(field, direction)
+                onChoose = { field ->
+                    state.composerSortCriterion = BridgeComposerSortCriterion(field, state.composerSortCriterion.direction)
+                    close()
+                },
+                onReverse = {
+                    val sorted = state.composerSortCriterion
+                    state.composerSortCriterion = BridgeComposerSortCriterion(sorted.field, sorted.direction.reversed())
                     close()
                 },
             )
@@ -191,20 +206,25 @@ private fun ViewSortItems(
     }
 }
 
-/** A view's sort fields, the current one chosen, then the item that reverses the direction it names. */
+/**
+ * A view's sort fields, the current one chosen, then the item that reverses the direction it names. [onChoose] and
+ * [onReverse] read the view's sort when an item is tapped, so a change of the sort runs again only the items whose
+ * words or mark it changes.
+ */
 @Composable
 private fun <F> SortItems(
     fields: List<F>,
     label: (F) -> Int,
     field: F,
     direction: BridgeSortDirection,
-    onChange: (F, BridgeSortDirection) -> Unit,
+    onChoose: (F) -> Unit,
+    onReverse: () -> Unit,
 ) {
     fields.forEach { choice ->
         AndroidMenuItem(
             label = stringResource(label(choice)),
             selected = choice == field,
-            onClick = { onChange(choice, direction) },
+            onClick = { onChoose(choice) },
         )
     }
     val directionLabel =
@@ -214,7 +234,7 @@ private fun <F> SortItems(
         }
     AndroidMenuEntry(
         text = { Text(stringResource(directionLabel)) },
-        onClick = { onChange(field, direction.reversed()) },
+        onClick = onReverse,
     )
 }
 

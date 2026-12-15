@@ -17,6 +17,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -35,11 +36,12 @@ import fm.bae.app.ui.work.countsLayout
  * A dropdown menu as the design draws it: as wide as its widest item (its rows are [AndroidMenuEntry]s, which
  * have no least width), 4dp corners on the elevated colour and 8 dp above and below its items unless [shape],
  * [shadowElevation] and [verticalPadding] say a board draws it otherwise, its items' words medium 14 over a 20 line,
- * where Material's are regular 16.
+ * where Material's are regular 16. The menu reads [expanded] itself, so a composable that only has a menu does not
+ * run again when the menu opens or closes.
  */
 @Composable
 fun AndroidMenu(
-    expanded: Boolean,
+    expanded: State<Boolean>,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = AndroidMenuShape,
@@ -48,7 +50,7 @@ fun AndroidMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     DropdownMenu(
-        expanded = expanded,
+        expanded = expanded.value,
         onDismissRequest = onDismissRequest,
         modifier = modifier.trimmedEnds(AndroidMenuVerticalPadding - verticalPadding).countsLayout("AndroidMenu"),
         shape = shape,

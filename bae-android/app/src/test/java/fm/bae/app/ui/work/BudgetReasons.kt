@@ -21,16 +21,9 @@ internal const val CARD_FOR_EACH_SQUARE =
 /** Why a menu may run twice in one interaction. */
 internal const val MENU_OPENS_AND_CLOSES = "the menu opens and then closes, and runs once for each"
 
-/** Why the library's heading may run twice as it switches views. */
-internal const val MENU_CLOSES_ON_NEW_VIEW = "the heading runs as its menu opens and again as the view it names changes"
-
 /** Why a menu's items may run again after a choice. */
 internal const val ITEM_SHOWS_CHOICE =
     "each item runs as the menu opens, and an item that the choice changes runs again while the menu closes"
-
-/** Why menus may run three times as a track's menu opens its album. */
-internal const val TRACK_MENU_AND_PAGE_MENU =
-    "the track's menu closes, and the album page's menu runs with the page and again as the storage answers"
 
 /** Why a screen may run again for its read's answer. */
 internal const val OPENS_READ_THEN_ANSWER = "the screen runs as it opens its read and again for the read's answer"
@@ -53,7 +46,12 @@ internal const val HEADING_SHRINKS = "the heading shrinks into the slim bar over
 
 /** Why menus may run twice as History opens. */
 internal const val PERSON_MENU_AND_WHOSE_MENU =
-    "the person's menu closes, and History's menu of whose plays composes once the list's count answers"
+    "the person's menu runs as it opens, and History's menu of whose plays composes once the list's count answers"
+
+/** Why menus may run three times as History opens on a play. */
+internal const val PERSON_MENU_WHOSE_MENU_AND_ROW_MENU =
+    "the person's menu runs as it opens, History's menu of whose plays composes once the list's count " +
+        "answers, and the play's row composes its closed menu"
 
 /** Why the Playlists list may run again after it opens. */
 internal const val CAN_CREATE_ANSWERS =
@@ -101,6 +99,19 @@ internal const val SHEET_SLIDES_UP = "the sheet slides up, and each frame of the
 
 /** Why each row's menu may run in an interaction that opens none. */
 internal const val CLOSED_MENUS = "each row has a ⋮ menu, which runs closed and emits no node"
+
+/** Why menus may run twice as a row's menu asks to remove a library. */
+internal const val ROW_MENU_AND_MENU_AS_QUESTION_SHOWS =
+    "the row's ⋮ menu runs as it opens, and a ⋮ menu composes closed as the removal's question shows"
+
+/** Why menus may run three times as a track leaves the queue. */
+internal const val ROW_MENU_AND_QUEUE_ROW_MENU =
+    "the track's menu opens and closes, and a queue row composes its closed menu as the queue answers"
+
+/** Why the items of a track's open menu may run again. */
+internal const val OPEN_MENU_RUNS_WITH_ITS_ROW =
+    "the track rows run again while the menu is open, each building new menu actions, so the open menu's " +
+        "items run again"
 
 /** Why a removal's screens may work again. */
 internal const val REMOVAL_STEPS =

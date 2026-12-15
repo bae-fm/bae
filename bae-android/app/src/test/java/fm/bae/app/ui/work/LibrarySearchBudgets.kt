@@ -19,7 +19,13 @@ internal object LibrarySearchBudgets {
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_ANSWER),
             WorkBudgets.Exception("AlbumOptionsMenu", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_STORAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 2, RUNS_FOR_EACH_ANSWER),
-            WorkBudgets.Exception("AndroidMenu", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 3, TRACK_MENU_AND_PAGE_MENU),
+            WorkBudgets.Exception(
+                "AndroidMenu",
+                Interaction.GO_TO_SEARCH_TRACK_ALBUM,
+                Work.COMPOSITIONS,
+                3,
+                CLOSED_PAGE_MENUS_RUN_WITH_PAGE,
+            ),
             WorkBudgets.Exception(
                 "ReleaseDetailsBlock",
                 Interaction.GO_TO_SEARCH_TRACK_ALBUM,

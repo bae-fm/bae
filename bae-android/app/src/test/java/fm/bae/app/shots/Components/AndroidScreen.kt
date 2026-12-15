@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,7 +36,14 @@ class AndroidScreenShots : BaeBoardShot() {
                 title = "Storage",
                 onBack = {},
                 modifier = Modifier.height(360.dp),
-                actions = { WhoseMenu(menu = historyChoice(BridgeHistoryShown.Everyone), open = false, onOpen = {}, onChoose = {}) },
+                actions = {
+                    WhoseMenu(
+                        menu = historyChoice(BridgeHistoryShown.Everyone),
+                        open = remember { mutableStateOf(false) },
+                        onOpen = {},
+                        onChoose = {},
+                    )
+                },
             ) {
                 Text("The screen’s content", modifier = Modifier.padding(ThemeSpace.edge))
             }

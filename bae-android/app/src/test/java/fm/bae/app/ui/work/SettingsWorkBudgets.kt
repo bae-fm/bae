@@ -20,11 +20,9 @@ internal val settingsExceptions: List<WorkBudgets.Exception> =
         WorkBudgets.Exception("Subtitle", Interaction.OPEN_SETTINGS, Work.COMPOSITIONS, 7, SETTINGS_ROWS_ANSWER),
         WorkBudgets.Exception("SyncDialogs", Interaction.SAVE_S3_KEY, Work.COMPOSITIONS, 2, MEASURED),
         WorkBudgets.Exception("LoadedStorage", Interaction.SET_CACHE_LIMIT, Work.COMPOSITIONS, 2, MEASURED),
-        WorkBudgets.Exception("AndroidMenu", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 2, MEASURED),
-        WorkBudgets.Exception("CastTranscodeFormatPicker", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 3, MEASURED),
+        WorkBudgets.Exception("AndroidMenu", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
         WorkBudgets.Exception("ConcurrencyRow", Interaction.SET_PINS_AT_ONCE, Work.COMPOSITIONS, 3, MEASURED),
-        WorkBudgets.Exception("AndroidMenu", Interaction.SET_RESUME_COUNTDOWN, Work.COMPOSITIONS, 2, MEASURED),
-        WorkBudgets.Exception("SidePauseCountdownPicker", Interaction.SET_RESUME_COUNTDOWN, Work.COMPOSITIONS, 3, MEASURED),
+        WorkBudgets.Exception("AndroidMenu", Interaction.SET_RESUME_COUNTDOWN, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
         WorkBudgets.Exception("AppearancePicker", Interaction.SET_THEME, Work.COMPOSITIONS, 4, MEASURED),
         WorkBudgets.Exception("AppearancePicker", Interaction.SET_TONE, Work.COMPOSITIONS, 4, MEASURED),
     )

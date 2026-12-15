@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +75,7 @@ fun HistoryScreen(
 ) {
     var person by rememberSaveable { mutableStateOf<String?>(null) }
     val page = rememberHistoryPage(session, HistoryOf(person))
-    var menuOpen by remember { mutableStateOf(false) }
+    val menuOpen = remember { mutableStateOf(false) }
     val track = rememberTrackActions(session)
     // Read once here, so every row agrees on today and on the zone the times show in.
     val nowMs = LocalNowMs.current
@@ -91,9 +92,9 @@ fun HistoryScreen(
                 WhoseMenu(
                     menu = menu,
                     open = menuOpen,
-                    onOpen = { menuOpen = it },
+                    onOpen = { menuOpen.value = it },
                     onChoose = { chosen ->
-                        menuOpen = false
+                        menuOpen.value = false
                         person = chosen
                     },
                 )
@@ -124,7 +125,7 @@ private fun rememberHistoryPage(
 @Composable
 fun RowScope.WhoseMenu(
     menu: BridgeListCountExtra.History,
-    open: Boolean,
+    open: State<Boolean>,
     onOpen: (Boolean) -> Unit,
     onChoose: (String?) -> Unit,
 ) {

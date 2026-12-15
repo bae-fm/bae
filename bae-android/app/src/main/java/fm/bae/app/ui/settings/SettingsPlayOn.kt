@@ -3,10 +3,8 @@ package fm.bae.app.ui.settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -120,19 +118,19 @@ private fun CastTranscodeFormatPicker(
     selected: BridgeCastTranscodeFormat,
     onSelect: (BridgeCastTranscodeFormat) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    val expanded = remember { mutableStateOf(false) }
     Box(modifier = Modifier.countsLayout("CastTranscodeFormatPicker")) {
         AndroidRow(
             title = stringResource(R.string.settings_cast_transcode_format),
             subtitle = castTranscodeFormatLabel(selected),
-            onClick = { expanded = true },
+            onClick = { expanded.value = true },
         )
-        AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
             BridgeCastTranscodeFormat.entries.forEach { choice ->
                 AndroidMenuEntry(
                     text = { Text(castTranscodeFormatLabel(choice)) },
                     onClick = {
-                        expanded = false
+                        expanded.value = false
                         onSelect(choice)
                     },
                 )

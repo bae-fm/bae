@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -69,11 +68,11 @@ fun AlbumOptionsMenu(
     actions: AlbumMenuActions,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    val expanded = remember { mutableStateOf(false) }
     Box(modifier = modifier.countsLayout("AlbumOptionsMenu")) {
-        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.album_options), onClick = { expanded = true })
-        AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            AlbumMenuItems(actions, close = { expanded = false })
+        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.album_options), onClick = { expanded.value = true })
+        AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
+            AlbumMenuItems(actions, close = { expanded.value = false })
         }
     }
 }

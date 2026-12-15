@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumMenuActions
@@ -50,7 +51,14 @@ class AndroidTopBarShots : BaeBoardShot() {
             AndroidTopBar(
                 onBack = {},
                 title = "Storage",
-                actions = { WhoseMenu(menu = historyChoice(BridgeHistoryShown.Everyone), open = false, onOpen = {}, onChoose = {}) },
+                actions = {
+                    WhoseMenu(
+                        menu = historyChoice(BridgeHistoryShown.Everyone),
+                        open = remember { mutableStateOf(false) },
+                        onOpen = {},
+                        onChoose = {},
+                    )
+                },
             )
         }
 

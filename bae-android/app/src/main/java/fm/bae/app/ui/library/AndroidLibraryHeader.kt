@@ -257,7 +257,7 @@ private fun LibraryViewHeading(
             )
         }
         AndroidMenu(
-            expanded = state.isOpen(LibraryHeaderMenu.VIEWS),
+            expanded = state.openState(LibraryHeaderMenu.VIEWS),
             onDismissRequest = state::closeMenu,
         ) {
             LibraryViewMenuItems(state)

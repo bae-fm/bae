@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -176,7 +177,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
                 title = stringResource(R.string.history),
                 onBack = {},
                 backLabel = stringResource(R.string.back_to_library),
-                actions = { WhoseMenu(menu = historyChoice(shown), open = false, onOpen = {}, onChoose = {}) },
+                actions = { WhoseMenu(menu = historyChoice(shown), open = remember { mutableStateOf(false) }, onOpen = {}, onChoose = {}) },
             ) {
                 Box(modifier = Modifier.fillMaxSize()) { body() }
             }

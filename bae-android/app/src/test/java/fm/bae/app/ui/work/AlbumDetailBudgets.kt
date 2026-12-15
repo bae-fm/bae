@@ -26,7 +26,7 @@ internal object AlbumDetailBudgets {
             WorkBudgets.Exception("AlbumDetailPage", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("AlbumLoaded", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
-            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 4, MEASURED),
+            WorkBudgets.Exception("AlbumOptionsMenu", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("AndroidAlbumDetailContent", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("Byline", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 3, MEASURED),
             WorkBudgets.Exception("ArtistYearAndRating", Interaction.UNHEART_ALBUM, Work.COMPOSITIONS, 3, CHOICE_THEN_SAVED_RATING),

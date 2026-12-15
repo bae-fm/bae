@@ -2,10 +2,8 @@ package fm.bae.app.ui.library
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -38,11 +36,11 @@ fun ArtistOptionsMenu(
     onEdit: () -> Unit,
     onMerge: () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    val expanded = remember { mutableStateOf(false) }
     Box(modifier = Modifier.countsLayout("ArtistOptionsMenu")) {
-        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.artist_options), onClick = { expanded = true })
-        AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ArtistMenuItems(onEdit = onEdit, onMerge = onMerge, close = { expanded = false })
+        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.artist_options), onClick = { expanded.value = true })
+        AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
+            ArtistMenuItems(onEdit = onEdit, onMerge = onMerge, close = { expanded.value = false })
         }
     }
 }

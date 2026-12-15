@@ -16,7 +16,6 @@ internal object MemberChangesBudgets {
             WorkBudgets.Exception("PeopleHome", Interaction.APPROVE_JOIN_REQUEST, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_STATE),
             WorkBudgets.Exception("YouCard", Interaction.APPROVE_JOIN_REQUEST, Work.COMPOSITIONS, 5, RUNS_FOR_EACH_STATE),
             WorkBudgets.Exception("AndroidMenu", Interaction.ASK_TO_REMOVE_DEVICE, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-            WorkBudgets.Exception("AndroidMoreMenu", Interaction.ASK_TO_REMOVE_DEVICE, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("InviteDialogsShown", Interaction.CLOSE_JOIN_REQUEST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("LoadedPeoplePage", Interaction.CONFIRM_CUT_OFF_TOO_EARLY, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("MembersDialogsShown", Interaction.CONFIRM_CUT_OFF_TOO_EARLY, Work.COMPOSITIONS, 2, MEASURED),

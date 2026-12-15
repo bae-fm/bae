@@ -16,10 +16,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -160,7 +160,7 @@ fun AndroidTrackRow(
     reorderable: Boolean = false,
 ) {
     val menuOpen = remember { mutableStateOf(false) }
-    AndroidTrackRow(data, menu, menuOpen.value, { menuOpen.value = it }, modifier, onClick, dragging, reorderable)
+    AndroidTrackRow(data, menu, menuOpen, { menuOpen.value = it }, modifier, onClick, dragging, reorderable)
 }
 
 /**
@@ -171,7 +171,7 @@ fun AndroidTrackRow(
 fun AndroidTrackRow(
     data: TrackRowData,
     menu: TrackMenuActions?,
-    menuOpen: Boolean,
+    menuOpen: State<Boolean>,
     onMenuOpenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
@@ -185,13 +185,13 @@ fun AndroidTrackRow(
         Row(
             modifier =
                 Modifier
-                    .then(if (dragging && !menuOpen) Modifier.lifted() else Modifier)
+                    .then(if (dragging && !menuOpen.value) Modifier.lifted() else Modifier)
                     .then(modifier)
                     .fillMaxWidth()
                     // A group of its own, so the lead's traversal index puts it first within its row and not ahead of
                     // the page above the row.
                     .semantics { isTraversalGroup = true }
-                    .heldForMenu(menu, onClick, data.title, inset, menuOpen, onMenuOpenChange, reorderable)
+                    .heldForMenu(menu, onClick, data.title, inset, menuOpen.value, onMenuOpenChange, reorderable)
                     .padding(if (listed) LIST_ROW_PADDING else ALBUM_ROW_PADDING),
             horizontalArrangement = if (listed) Arrangement.spacedBy(ThemeSpace.group) else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,

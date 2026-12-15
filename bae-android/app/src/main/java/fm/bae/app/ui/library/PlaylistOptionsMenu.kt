@@ -2,10 +2,8 @@ package fm.bae.app.ui.library
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -37,19 +35,19 @@ fun PlaylistOptionsMenu(
     owner: PlaylistOwnerActions?,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    val expanded = remember { mutableStateOf(false) }
     Box(modifier = modifier.countsLayout("PlaylistOptionsMenu")) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             stringResource(R.string.playlist_options),
-            onClick = { expanded = true },
+            onClick = { expanded.value = true },
         )
-        AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            AndroidMenuAction(stringResource(R.string.shuffle), { expanded = false }, onShuffle)
+        AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
+            AndroidMenuAction(stringResource(R.string.shuffle), { expanded.value = false }, onShuffle)
             if (owner != null) {
                 AndroidDivider()
-                AndroidMenuAction(stringResource(R.string.playlist_edit_menu), { expanded = false }, owner.onEdit)
-                AndroidMenuAction(stringResource(R.string.playlist_delete_menu), { expanded = false }, owner.onDelete)
+                AndroidMenuAction(stringResource(R.string.playlist_edit_menu), { expanded.value = false }, owner.onEdit)
+                AndroidMenuAction(stringResource(R.string.playlist_delete_menu), { expanded.value = false }, owner.onDelete)
             }
         }
     }

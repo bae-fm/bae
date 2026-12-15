@@ -43,7 +43,7 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
 private val savedCodesWidth = 400.dp
 
 /** What the saved-code list asks of the screen showing it. */
-internal class SavedCodesCallbacks(
+internal data class SavedCodesCallbacks(
     val onOpen: (SavedRestoreCode) -> Unit,
     val onDelete: (SavedRestoreEntry) -> Unit,
 )
