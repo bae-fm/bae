@@ -23,7 +23,7 @@ struct SyncPassDidNotSync: Error, CustomStringConvertible {
     let outcome: String
 
     var description: String {
-        "the sync pass came to \(outcome), and the test counts only after a pass that synced"
+        "the sync pass came to \(outcome), and the test counts only after a pass that synced or where nothing syncs"
     }
 }
 
@@ -69,15 +69,20 @@ extension HostedScreen {
         }
     }
 
-    /// Returns once a sync pass has ended and the app shows that nothing
-    /// syncs. Opening a library starts a pass that nothing waits for, and the
-    /// answers it sends the screens arrive during an interaction in some
-    /// runs only, so a test that counts an interaction does this first
-    /// (spec §11.5).
+    /// Returns once a sync pass has ended, or at once where sync isn't
+    /// running and no pass follows, and the app shows that nothing syncs. It
+    /// fails when the pass failed or waits out a cool-down, since its answers
+    /// can still arrive. Opening a library starts a pass that nothing waits
+    /// for, and the answers it sends the screens arrive during an interaction
+    /// in some runs only, so a test that counts an interaction does this
+    /// first (spec §11.5).
     func untilNothingSyncs() async throws {
         guard let core else { return }
         let outcome = try await core.syncPassForTesting()
-        guard case .synced = outcome else {
+        switch outcome {
+        case .synced, .notSyncing:
+            break
+        case .failed, .coolingDown:
             let failure = SyncPassDidNotSync(outcome: "\(outcome)")
             XCTFail("\(failure)")
             throw failure
