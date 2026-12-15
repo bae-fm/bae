@@ -1,0 +1,36 @@
+import AppKit
+
+/// How the app shows a file panel and gets the person's answer. The app shows
+/// every open and save panel through `FilePanels.presenter`, so that a test
+/// can answer each one at once: macOS draws a real panel out of process, and
+/// the window's key and main changes that its arrival and its close cause
+/// land at different times on each run.
+@MainActor
+public protocol FilePanelPresenter {
+    /// Shows `panel` modally and returns how the person closed it.
+    func runModal(_ panel: NSSavePanel) -> NSApplication.ModalResponse
+
+    /// Shows `panel` without blocking the app, and returns how the person
+    /// closed it.
+    func begin(_ panel: NSSavePanel) async -> NSApplication.ModalResponse
+}
+
+@MainActor
+public enum FilePanels {
+    /// The presenter every file panel of the app goes through.
+    public static var presenter: any FilePanelPresenter = SystemFilePanels()
+}
+
+/// Shows each panel on screen, as macOS draws it.
+@MainActor
+struct SystemFilePanels: FilePanelPresenter {
+    func runModal(_ panel: NSSavePanel) -> NSApplication.ModalResponse {
+        panel.runModal()
+    }
+
+    func begin(_ panel: NSSavePanel) async -> NSApplication.ModalResponse {
+        await withCheckedContinuation { continuation in
+            panel.begin { continuation.resume(returning: $0) }
+        }
+    }
+}

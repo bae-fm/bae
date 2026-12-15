@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let saveTrackAsTurns = TurnException(
         interaction: .saveTrackAs,
-        turns: 11,
+        turns: 5,
         reason:
-            "the window lays out again at each step as the menu closes and the save panel opens and closes; some runs split the steps over two turns more"
+            "the window lays out again at each step as the menu closes and the app asks for a save place, which the test answers at once; some runs split the steps over a turn more"
     )
 
     static let saveTrackAsExceptions = exceptions(

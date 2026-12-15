@@ -63,12 +63,12 @@ struct AlbumPageTrackMenuTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
-            var name: String?
+            let asked = SystemPanel.cancelAtOnce(afterwards: run.afterwards)
             let over = try await run.overBudget(.saveTrackAs) {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Save as…")
-                name = try await SystemPanel.cancel().name
             }
+            let name = asked.shown?.name
             #expect(name?.contains(PageAlbum.track) == true, "\(name ?? "")")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

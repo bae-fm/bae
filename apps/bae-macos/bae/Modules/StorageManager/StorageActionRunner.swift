@@ -226,7 +226,8 @@ public final class StorageActionRunner {
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Move here")
-        guard panel.runModal() == .OK, let url = panel.url else {
+        guard FilePanels.presenter.runModal(panel) == .OK, let url = panel.url
+        else {
             return nil
         }
         return url

@@ -26,6 +26,7 @@ bae_swift_library(
         "FieldClickAwayMonitor.swift",
         "FieldColumn.swift",
         "FieldFocus.swift",
+        "FilePanels.swift",
         "FlashFill.swift",
         "FloatingRowLayer.swift",
         "FocusRingOutline.swift",

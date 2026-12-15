@@ -44,7 +44,8 @@ public enum OutputTarget {
     @MainActor
     public static func resolveExportDir() -> URL? {
         let panel = makeFolderPanel()
-        guard panel.runModal() == .OK, let url = panel.url else {
+        guard FilePanels.presenter.runModal(panel) == .OK, let url = panel.url
+        else {
             return nil
         }
         UserDefaults.standard.set(
@@ -74,9 +75,7 @@ public enum OutputTarget {
         )
         defer { picker.stop() }
         panel.accessoryView = MacSavePanelFormat(popup: picker.popup)
-        let response = await withCheckedContinuation { continuation in
-            panel.begin { continuation.resume(returning: $0) }
-        }
+        let response = await FilePanels.presenter.begin(panel)
         guard response == .OK, let url = panel.url else {
             return nil
         }

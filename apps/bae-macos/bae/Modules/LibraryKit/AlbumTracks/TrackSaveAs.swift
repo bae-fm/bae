@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import MacComponents
 import MacServices
 import OSLog
 
@@ -39,9 +40,7 @@ public struct TrackSaveAs {
             openFormats: openFormats
         )
         defer { panel.picker.stop() }
-        let response = await withCheckedContinuation { continuation in
-            panel.savePanel.begin { continuation.resume(returning: $0) }
-        }
+        let response = await FilePanels.presenter.begin(panel.savePanel)
         guard response == .OK else {
             return  // user cancelled the save panel
         }

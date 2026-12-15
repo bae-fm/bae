@@ -23,12 +23,12 @@ struct AlbumPageOutputTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let options = try run.pageControl("Album options")
-            var panel: SystemPanel.Shown?
+            let asked = SystemPanel.cancelAtOnce(afterwards: run.afterwards)
             let over = try await run.overBudget(.saveAlbumAs) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Save as…")
-                panel = try await SystemPanel.cancel()
             }
+            let panel = asked.shown
             #expect(panel?.prompt == "Export here")
             #expect(panel?.hasAccessory == true)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -40,14 +40,12 @@ struct AlbumPageOutputTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let options = try run.pageControl("Album options")
-            var panel: SystemPanel.Shown?
+            let asked = SystemPanel.cancelAtOnce(afterwards: run.afterwards)
             let over = try await run.overBudget(.exportRelease) {
                 try run.click(centerOf: options)
-                // Export…'s panel holds the line's press until it closes.
-                let cancelled = SystemPanel.cancelModal()
                 try await run.chooseInMenu("Export…")
-                panel = cancelled.shown
             }
+            let panel = asked.shown
             #expect(panel?.prompt == "Export here")
             #expect(panel?.hasAccessory == false)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

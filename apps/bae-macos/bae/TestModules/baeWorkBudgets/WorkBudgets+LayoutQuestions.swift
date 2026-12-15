@@ -81,7 +81,7 @@ extension WorkBudgets {
         .chooseRelease: 376,
         .clearPickedTracks: 40,
         .closeDetails: 2336,
-        .exportRelease: 4660,  // a ceiling: the highest of the runs, whose counts differ
+        .exportRelease: 2360,  // a ceiling: the highest of the runs, whose counts differ
         .manageStorage: 5010,  // a ceiling: the highest of the runs, whose counts differ
         .newPlaylistWithTrack: 5459,
         .openArtistFromAlbum: 2502,  // a ceiling: the highest of the runs, whose counts differ
@@ -91,8 +91,8 @@ extension WorkBudgets {
         .openWorkFromDetails: 3253,  // a ceiling: the highest of the runs, whose counts differ
         .pickTrack: 80,
         .pickTrackRange: 40,
-        .saveAlbumAs: 4660,  // a ceiling: the highest of the runs, whose counts differ
-        .saveTrackAs: 4660,
+        .saveAlbumAs: 2400,  // a ceiling: the highest of the runs, whose counts differ
+        .saveTrackAs: 2400,  // a ceiling: the highest of the runs, whose counts differ
         .showTrackCredits: 2808,
     ]
 }

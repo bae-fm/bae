@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import MacComponents
 import MacServices
 import SwiftUI
 import UniformTypeIdentifiers
@@ -46,7 +47,8 @@ public final class PictureWriter {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard FilePanels.presenter.runModal(panel) == .OK, let url = panel.url
+        else { return }
         write(writes, personId, uiStore) { writes, personId in
             onAdded(
                 try await writes.keepPicture(
