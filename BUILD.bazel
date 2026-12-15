@@ -158,6 +158,7 @@ SWIFT_GAZELLE_INPUTS = [
     "//bae-ios/bae:check_srcs_bazel",
     "//bae-macos/bae:check_srcs_bazel",
     "//bazel:crates.MODULE.bazel",
+    "//bazel:swift.MODULE.bazel",
 ] + [
     "//%s:check_srcs_%s" % (package, kind)
     for package, kinds in PACKAGES.items()
