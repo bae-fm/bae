@@ -1,0 +1,206 @@
+import AppKit
+import BaeKit
+import BaeKitServices
+import BaeKitViews
+import MacComponents
+import SwiftUI
+
+/// What the queue's table shows: the manual lane, the context lane under it
+/// while the queue plays from one, and the notice under the context lane
+/// when its read stopped.
+struct QueueTableContent {
+    let manual: QueueLane
+    let context: QueueLane?
+    let failure: (error: DisplayError, retry: () -> Void)?
+}
+
+/// What the person does in the table.
+struct QueueTableActions {
+    let onSkipTo: (String) -> Void
+    let onRemove: (String) -> Void
+    /// Move `entryId` to `position` among `lane`'s rows, answering whether it
+    /// moved: `false` when the queue changed first and nothing moved.
+    let onReorder:
+        @MainActor (
+            _ entryId: String, _ lane: BridgeQueueLane, _ position: UInt64
+        ) async throws -> Bool
+    /// Shows why a reorder failed.
+    let onReorderFailed: @MainActor (any Error) -> Void
+    let onInsertTracks: ([String], Int) -> Void
+    /// Shows that a drop's items failed to load.
+    let onDropFailed: @MainActor (DisplayError) -> Void
+}
+
+/// The queue's lanes as the rows of one `NSTableView`, which scrolls them. The
+/// table moves and removes rows on Core Animation, so a reorder or a removal
+/// lays out once; its drop destination takes a reorder, a context track
+/// dragged into the manual lane and tracks dragged from elsewhere in bae.
+struct QueueTable: NSViewRepresentable {
+    let content: QueueTableContent
+    let actions: QueueTableActions
+    let rowHover: QueueRowHover
+    /// Tells the upcoming list how tall the table is.
+    let fit: @MainActor (CGFloat) -> Void
+
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(\.listedTrackActions)
+    private var listedTrackActions
+    @Environment(BugReports.self)
+    private var bugReports
+
+    func makeCoordinator() -> QueueTableController {
+        QueueTableController()
+    }
+
+    func makeNSView(context: Context) -> QueueScrollView {
+        context.coordinator.scrollView
+    }
+
+    /// The table takes the room it is given and scrolls its rows: its fitting
+    /// size is as tall as every row of a lane that counts the library.
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        nsView _: QueueScrollView,
+        context _: Context
+    ) -> CGSize? {
+        CGSize(
+            width: proposal.width ?? 420,
+            height: proposal.height ?? 400
+        )
+    }
+
+    func updateNSView(_: QueueScrollView, context: Context) {
+        let hosted = context.environment.hostedEnvironment
+        let store = playbackStore
+        let listed = listedTrackActions
+        context.coordinator.update(
+            content: content,
+            actions: actions,
+            rowHover: rowHover,
+            bugReporter: bugReports,
+            fit: fit,
+            hosted: hosted,
+            install: { view in
+                hosted.install(
+                    on: AnyView(
+                        view
+                            .environment(store)
+                            .environment(\.listedTrackActions, listed)
+                    )
+                )
+            }
+        )
+    }
+}
+
+/// The scroll view of the queue's table, which tells its owner its height.
+final class QueueScrollView: NSScrollView {
+    var onHeight: ((CGFloat) -> Void)?
+    private var reportedHeight: CGFloat?
+
+    override func layout() {
+        super.layout()
+        let height = contentView.bounds.height
+        if height != reportedHeight {
+            reportedHeight = height
+            onHeight?(height)
+        }
+    }
+}
+
+/// The table, which tells its owner when a drag over it ends.
+final class QueueNSTableView: NSTableView {
+    var onDragEnd: (() -> Void)?
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        super.draggingExited(sender)
+        onDragEnd?()
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        super.draggingEnded(sender)
+        onDragEnd?()
+    }
+}
+
+extension NSPasteboard.PasteboardType {
+    /// A queue row dragged within the queue: its lane, entry, track and
+    /// index in the lane.
+    static let queueEntry = NSPasteboard.PasteboardType("fm.bae.queue-entry")
+}
+
+/// The hosting view of a row. It starts the drag of its row once the pointer
+/// has moved past the click's slop, so a SwiftUI row that takes the click
+/// still drags.
+final class QueueRowHostingView: NSHostingView<AnyView> {
+    var beginsDrag: ((NSEvent) -> Void)?
+    private var pressedAt: NSPoint?
+
+    /// How far the pointer moves before a press is a drag, as the lane's
+    /// reorder gesture always asked.
+    private static let slop: CGFloat = 4
+
+    override func mouseDown(with event: NSEvent) {
+        pressedAt = event.locationInWindow
+        super.mouseDown(with: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        super.mouseDragged(with: event)
+        guard let pressedAt else { return }
+        let now = event.locationInWindow
+        guard hypot(now.x - pressedAt.x, now.y - pressedAt.y) >= Self.slop
+        else { return }
+        self.pressedAt = nil
+        beginsDrag?(event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        pressedAt = nil
+        super.mouseUp(with: event)
+    }
+}
+
+/// A table cell that draws one row's SwiftUI content.
+final class QueueRowCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("QueueRowCell")
+
+    /// What the cell's content was last made from, so a change that leaves it
+    /// the same runs no body.
+    var shown: QueueRowShown?
+
+    let host: QueueRowHostingView = {
+        let view = QueueRowHostingView(rootView: AnyView(EmptyView()))
+        view.sizingOptions = []
+        view.safeAreaRegions = []
+        view.autoresizingMask = [.width, .height]
+        return view
+    }()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        identifier = Self.identifier
+        host.frame = bounds
+        addSubview(host)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError()
+    }
+}
+
+/// What a row's content is made from.
+struct QueueRowShown: Hashable {
+    let row: QueueTableRow
+    let item: BridgeQueueEntry?
+    let title: String?
+    let hasClear: Bool
+    let shuffled: Bool
+    let hasShuffle: Bool
+    let loadEpoch: LoadEpoch?
+    let failure: String?
+    /// Counts the changes of the host's values, which the content installs.
+    let hostGeneration: Int
+}

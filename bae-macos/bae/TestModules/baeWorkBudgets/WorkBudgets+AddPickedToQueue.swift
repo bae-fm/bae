@@ -28,8 +28,8 @@ extension WorkBudgets {
                     "Artwork": [.body: 6],
                     "MacIconButton": [.body: 4],
                     "MacQueueRow": [.body: 4],
+                    "QueueEntryRowView": [.body: 4],
                     "MacTrackRow": [.body: 4],
-                    "QueueSection": [.body: 2],
                     "QueueTabContainer": [.body: 2],
                     "QueueTabContent": [.body: 2],
                 ]

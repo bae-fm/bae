@@ -5,10 +5,7 @@ bae_swift_test_library(
     srcs = [
         "ImportCandidateCombineActionTests.swift",
         "NowPlayingVolumeTests.swift",
-        "QueueDragCoordinatorHoldTests.swift",
-        "QueueDragCoordinatorTests.swift",
-        "QueueDragObservationTests.swift",
-        "QueueDropLineTests.swift",
+        "QueueDropTests.swift",
         "UiStoreTests.swift",
     ],
     module_name = "PlaybackPanesTests",

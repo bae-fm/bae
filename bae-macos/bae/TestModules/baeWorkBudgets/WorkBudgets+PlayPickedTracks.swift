@@ -39,11 +39,11 @@ extension WorkBudgets {
                     "MacNowPlayingBar": [.body: 3],
                     "MacNowPlayingBarContainer": [.body: 3],
                     "MacQueueRow": [.body: 4],
+                    "QueueEntryRowView": [.body: 4],
                     "MacTrackColumns": [.body: 3],
                     "NowPlayingStrip": [.body: 2],
                     "PlaybackProgressView": [.body: 2],
                     "QueueAddBadge": [.body: 3],
-                    "QueueSection": [.body: 4],
                     "QueueTabContainer": [.body: 5],
                     "QueueTabContent": [.body: 3],
                 ]

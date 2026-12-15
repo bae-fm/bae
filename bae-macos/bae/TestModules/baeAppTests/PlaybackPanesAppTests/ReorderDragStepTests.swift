@@ -11,10 +11,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The person drags a row to reorder it, in the queue or in a playlist. The
-/// floating copy of the row moves in AppKit from the pointer: a step of the
-/// drag that leaves the drop gap where it is runs no body of the lane or the
-/// list.
+/// The person drags a row to reorder it in a playlist. The floating copy of
+/// the row moves in AppKit from the pointer: a step of the drag that leaves the
+/// drop gap where it is runs no body of the list.
 @MainActor
 @Suite("A reorder drag's steps")
 struct ReorderDragStepTests {
@@ -31,91 +30,6 @@ struct ReorderDragStepTests {
                 "\(type(of: current)) clips the floating copy"
             )
             ancestor = current.superview
-        }
-    }
-
-    /// A manual lane of `items` that `coordinator` drags.
-    private static func lane(
-        _ items: [BridgeQueueEntry],
-        _ coordinator: QueueDragCoordinator
-    ) -> QueueSection {
-        QueueSection(
-            title: nil,
-            shuffled: false,
-            count: items.count,
-            itemAt: { items[$0] },
-            loadEpoch: nil,
-            holdRow: nil,
-            acceptsExternalDrops: true,
-            laneId: .manual,
-            rowHover: QueueRowHover(),
-            coordinator: coordinator,
-            onClear: {},
-            onSkipTo: { _ in },
-            onRemove: { _ in },
-            onReorder: { _, _, _ in true },
-            onReorderFailed: { _ in },
-            onInsertTracks: { _, _ in },
-            onDropFailed: { _ in },
-            onSetShuffle: nil,
-        )
-    }
-
-    @Test("the queue's floating row follows the pointer with no body run")
-    func queueFloatingRowFollowsInAppKit() async throws {
-        let items = Array(PreviewData.queueEntries.prefix(5))
-        let coordinator = QueueDragCoordinator()
-        let recorder = try HostedResize.counter()
-        try await AppHostedWindow.with(
-            ScrollView {
-                Self.lane(items, coordinator)
-            }
-            .coordinateSpace(name: "queuePane")
-            .motionRecorder(recorder),
-            in: .stores,
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            // Grab the second row at a point of the pane's space, as the
-            // gesture does: only the distance the pointer moves from here
-            // counts.
-            let grab = CGPoint(x: 200, y: 300)
-            coordinator.begin(
-                lane: .manual,
-                item: items[1],
-                startSlot: 1,
-                location: grab
-            )
-            try await SnapshotTestSupport.settle(host)
-            let before = try recorder.viewWork.bodies(of: "QueueSection")
-            // Twenty points down keep the row over its own slot, so the drop
-            // gap stays where it is.
-            for step in 1...Self.steps {
-                coordinator.update(
-                    location: CGPoint(x: grab.x, y: grab.y + CGFloat(step))
-                )
-                try await HostedResize.rest(window)
-            }
-            let reruns =
-                try recorder.viewWork.bodies(of: "QueueSection") - before
-            #expect(
-                reruns == 0,
-                "the lane's body ran \(reruns) times for \(Self.steps) steps"
-            )
-            // The copy moved with the pointer, in AppKit: it started at the
-            // grabbed row's top, the second slot's.
-            let floating = try #require(
-                host.firstDescendant(ofType: FloatingRowNSView.self)
-            )
-            let copy = try #require(floating.subviews.first)
-            expectNoClipping(above: floating)
-            #expect(
-                abs(
-                    copy.frame.minY
-                        - (QueueSection.rowHeight + CGFloat(Self.steps))
-                ) < 0.5,
-                "the copy stands at \(copy.frame.minY)"
-            )
         }
     }
 

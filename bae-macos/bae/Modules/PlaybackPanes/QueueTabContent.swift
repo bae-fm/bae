@@ -34,7 +34,7 @@ extension QueueUpcoming {
             epoch: store.upcomingEpoch,
             holdRow: { await store.holdUpcoming(at: $0) },
             fit: {
-                store.fitUpcoming(height: $0, rowHeight: QueueSection.rowHeight)
+                store.fitUpcoming(height: $0, rowHeight: QueueRowMetrics.height)
             },
             failure: store.upcomingFailure,
             onRetry: {
@@ -57,8 +57,7 @@ struct QueueNowPlaying {
 }
 
 /// The side pane's Queue tab: the now-playing card when active, and the
-/// manual "Up next" and context lanes as `QueueSection`s sharing one drag
-/// coordinator, drawn from the values it is given. `QueueTabContainer`
+/// manual "Up next" and context lanes as one table, drawn from the values it is given. `QueueTabContainer`
 /// reads the stores for it.
 struct QueueTabContent: View {
     @CountsBody(QueueTabContent.self)
@@ -112,10 +111,6 @@ struct QueueTabContent: View {
         let shuffled: Bool
     }
 
-    // Shared because a context row can be dragged into the manual lane.
-    @State
-    private var dragCoordinator = QueueDragCoordinator()
-
     var body: some View {
         VStack(spacing: 0) {
             if let nowPlaying {
@@ -137,14 +132,12 @@ struct QueueTabContent: View {
                 }
             }
             else {
-                // No scroller: it only flashed as the pane animated in.
-                ScrollView {
-                    // Not lazy: `zIndex` has no effect in a lazy stack, and the
-                    // drag-source section must draw above the other.
-                    VStack(spacing: 0) {
+                QueueTable(
+                    content: QueueTableContent(
                         // The manual lane plays first, and only it accepts
                         // external track drops.
-                        QueueSection(
+                        manual: QueueLane(
+                            id: .manual,
                             // Labelled only when it has rows.
                             title: upNextCount == 0
                                 ? nil : String(localized: "Up next"),
@@ -157,70 +150,42 @@ struct QueueTabContent: View {
                             },
                             loadEpoch: nil,
                             holdRow: nil,
-                            acceptsExternalDrops: true,
-                            laneId: .manual,
-                            rowHover: rowHover,
-                            coordinator: dragCoordinator,
                             onClear: onClearUpNext,
-                            onSkipTo: onSkipTo,
-                            onRemove: onRemove,
-                            onReorder: onReorder,
-                            onReorderFailed: onReorderFailed,
-                            onInsertTracks: onInsertTracks,
-                            onDropFailed: onDropFailed,
-                            onSetShuffle: nil,
-                        )
-                        .zIndex(dragCoordinator.isDragSource(.manual) ? 1 : 0)
-
-                        if let context, upcoming.total > 0 {
-                            // Partly read: `itemAt` returns `nil` for rows
-                            // not yet read.
-                            QueueSection(
-                                title: context.heading,
-                                shuffled: shuffled,
-                                count: upcoming.total,
-                                itemAt: upcoming.itemAt,
-                                loadEpoch: upcoming.epoch,
-                                holdRow: upcoming.holdRow,
-                                acceptsExternalDrops: false,
-                                laneId: .context,
-                                rowHover: rowHover,
-                                coordinator: dragCoordinator,
-                                onClear: onClearPlayingFrom,
-                                onSkipTo: onSkipTo,
-                                onRemove: onRemove,
-                                onReorder: onReorder,
-                                onReorderFailed: onReorderFailed,
-                                onInsertTracks: onInsertTracks,
-                                onDropFailed: onDropFailed,
-                                onSetShuffle: onSetShuffle,
-                            )
-                            .zIndex(
-                                dragCoordinator.isDragSource(.context) ? 1 : 0
-                            )
-                            if let failure = upcoming.failure {
-                                UpcomingFailureRow(
-                                    failure: failure,
-                                    onRetry: upcoming.onRetry
-                                )
-                            }
+                            onSetShuffle: nil
+                        ),
+                        // Partly read: `itemAt` returns `nil` for rows not
+                        // yet read.
+                        context: context.flatMap { context in
+                            upcoming.total > 0
+                                ? QueueLane(
+                                    id: .context,
+                                    title: context.heading,
+                                    shuffled: shuffled,
+                                    count: upcoming.total,
+                                    itemAt: upcoming.itemAt,
+                                    loadEpoch: upcoming.epoch,
+                                    holdRow: upcoming.holdRow,
+                                    onClear: onClearPlayingFrom,
+                                    onSetShuffle: onSetShuffle
+                                ) : nil
+                        },
+                        failure: upcoming.failure.map {
+                            ($0, upcoming.onRetry)
                         }
-                    }
-                }
-                .coordinateSpace(name: "queuePane")
-                .scrollIndicators(.never)
-                // The upcoming list sizes its window from the rows the panel
-                // fits.
-                .onGeometryChange(for: CGFloat.self) { geometry in
-                    geometry.size.height
-                } action: { height in
-                    upcoming.fit(height)
-                }
-                .onChange(of: upNextCount, initial: true) {
-                    // The context section's cross-lane math needs core's
-                    // count of the manual lane.
-                    dragCoordinator.manualGapCount = Int(upNextCount)
-                }
+                    ),
+                    actions: QueueTableActions(
+                        onSkipTo: onSkipTo,
+                        onRemove: onRemove,
+                        onReorder: onReorder,
+                        onReorderFailed: onReorderFailed,
+                        onInsertTracks: onInsertTracks,
+                        onDropFailed: onDropFailed
+                    ),
+                    rowHover: rowHover,
+                    // The upcoming list sizes its window from the rows the
+                    // table fits.
+                    fit: upcoming.fit
+                )
             }
         }
         .readTask(
