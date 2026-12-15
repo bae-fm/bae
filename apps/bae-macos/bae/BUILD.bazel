@@ -6,7 +6,7 @@ load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
 load("//bazel/macos:python_step.bzl", "python_step")
-load("//bazel/macos:release.bzl", "release_app")
+load("//bazel/macos:release.bzl", "release_app", "release_files")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
 load("//bazel/macos:swift.bzl", "MACOS_ONLY", "SWIFT_COPTS")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
@@ -539,6 +539,19 @@ bae_mac_ui_test(
     deps = ["//apps/bae-macos/bae/TestModules/baeUITests"],
 )
 
+# The whole suites that only a release runs, which the macOS gate names
+# (.github/workflows/test-macos.yml). Each is `manual` and so is no part of
+# `//...`. The shots, and the bundles of one module that baeAppTests already
+# runs, are left out.
+test_suite(
+    name = "release_gate",
+    tags = ["manual"],
+    tests = [
+        ":baeTests",
+        ":baeUITests",
+    ],
+)
+
 # The shot scenes, which the shots harness draws in windows of the shot
 # display and writes as shots into the test's outputs, in the app like baeTests
 # so they reach its views. `builds shots take` runs it, passing the
@@ -649,6 +662,39 @@ mac_sh_test(
         ":localizable_strings_tool",
     ],
     tags = ["check", "compiles"],
+)
+
+# The strings that the compile of the baeium edition's modules found, as the
+# release builds that edition.
+release_files(
+    name = "baeium_localized_strings",
+    src = ":localized_strings",
+    edition = "baeium",
+    tags = ["manual"],
+)
+
+# The baeium edition compiles the other side of every edition condition. Its
+# compiled strings must exist and be translated, but the catalog also holds the
+# full edition's OAuth and CloudKit strings, which the full edition's check
+# owns.
+mac_sh_test(
+    name = "baeium_localizable_strings",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :localizable_strings_checker)",
+        "--allow-unreferenced-catalog-keys",
+        "--stringsdata",
+        "$(rootpaths :baeium_localized_strings)",
+        "--loc-gen",
+        "$(rootpath //tools/bae-loc:loc-gen)",
+    ],
+    data = [
+        "bae/Localizable.xcstrings",
+        ":baeium_localized_strings",
+        ":localizable_strings_checker",
+        "//tools/bae-loc:loc-gen",
+    ],
+    tags = ["check"],
 )
 
 py_binary(
