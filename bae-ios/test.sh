@@ -3,24 +3,25 @@
 # hosted tests (baeAppTests), which run inside the started app on the library
 # their bundle carries, of the UI tests (baeUITests), which launch the app as it
 # ships, and of BaeKit's view tests (baeKitTests), which launch no app. The
-# hosted tests run on this Mac and the others on an iOS simulator. With names,
+# hosted tests run on this Mac, or on an iOS simulator with
+# `--hosted-in-simulator`, and the others on an iOS simulator. With names,
 # only the named Swift test types (`Type` or `Type/test`) of one bundle,
 # baeUITests unless `--bundle` names another. Fails when a name ran no tests:
 # xcodebuild passes a filter that matches nothing, such as a file name.
 #
-# The hosted tests run only in the iPhone app on this Mac ("My Mac (Designed for
-# iPad)"), with no simulator: a hosted test takes tens to hundreds of
-# milliseconds there, and the run boots no device. The build signs the app with
-# the developer team that bae-macos/bae/Signing.local.xcconfig names, since this
-# Mac installs no unsigned iOS app, and with no entitlements, since the team's
-# wildcard profile signs no iCloud container and a hosted test's launch keeps its
-# keys in an in-memory keychain. On a Mac whose checkout names no such
+# The hosted tests run by default in the iPhone app on this Mac ("My Mac
+# (Designed for iPad)"), with no simulator: a hosted test takes tens to hundreds
+# of milliseconds there, and the run boots no device. The build signs the app
+# with the developer team that bae-macos/bae/Signing.local.xcconfig names, since
+# this Mac installs no unsigned iOS app, and with no entitlements, since the
+# team's wildcard profile signs no iCloud container and a hosted test's launch
+# keeps its keys in an in-memory keychain. On a Mac whose checkout names no such
 # team, a run that includes the hosted tests fails.
 #
-# A Mac that no profile lists, such as a GitHub runner, sets BAE_ASC_KEY_PATH,
-# BAE_ASC_KEY_ID and BAE_ASC_ISSUER_ID, the App Store Connect API key's file, id
-# and issuer. The build then registers the Mac with the team and makes the
-# development profile that lists it (test-ios.yml).
+# `--hosted-in-simulator` (the first flag, or after `--bridge-built`) runs the
+# hosted tests in the simulator instead, with no signing and no registered
+# device: the iOS release on GitHub (test-ios.yml) uses it, since a GitHub Mac
+# is on no development profile. Both builds of one run take the flag.
 #
 # `--build-only` compiles the app and its tests and runs nothing: with no
 # `--bundle`, the hosted tests for this Mac and the other bundles for the generic
@@ -45,7 +46,7 @@
 # declared under bae-ios/bae/TestModules/baeShots through `--run-only` (`.app-build`'s
 # `test ios:shots` line). No other scheme builds either.
 #
-# Usage: bae-ios/test.sh [--bridge-built] [--build-only | --run-only] [--bundle baeAppTests|baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-ios/test.sh [--bridge-built] [--hosted-in-simulator] [--build-only | --run-only] [--bundle baeAppTests|baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 # --bridge-built: the app build's bridge step built the bridge already
@@ -54,6 +55,12 @@ set -euo pipefail
 BRIDGE_BUILT=false
 if [[ "${1:-}" == "--bridge-built" ]]; then
     BRIDGE_BUILT=true
+    shift
+fi
+
+HOSTED_IN_SIMULATOR=false
+if [[ "${1:-}" == "--hosted-in-simulator" ]]; then
+    HOSTED_IN_SIMULATOR=true
     shift
 fi
 
@@ -95,9 +102,9 @@ baeShots) SCHEMES=(baeShots) ;;
 *) SCHEMES=(bae) ;;
 esac
 ON_MAC=false
-[[ " ${SCHEMES[*]} " == *" baeAppTests "* ]] && ON_MAC=true
+[[ " ${SCHEMES[*]} " == *" baeAppTests "* && "$HOSTED_IN_SIMULATOR" == false ]] && ON_MAC=true
 ON_SIMULATOR=false
-[[ "$BUNDLE_NAME" != baeAppTests ]] && ON_SIMULATOR=true
+[[ "$BUNDLE_NAME" != baeAppTests || "$HOSTED_IN_SIMULATOR" == true ]] && ON_SIMULATOR=true
 
 if [[ "$ACTION" != build-for-testing && "$ON_SIMULATOR" == true && -z "${BUILDS_SIMULATOR:-}" ]]; then
     echo "BUILDS_SIMULATOR names no simulator: set it to the id of a booted iOS" >&2
@@ -139,15 +146,9 @@ if [[ "$ON_MAC" == true ]]; then
         CODE_SIGN_STYLE=Automatic CODE_SIGN_ENTITLEMENTS="$ENTITLEMENTS"
         TARGETED_DEVICE_FAMILY=1 SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD=YES
     )
-    if [[ -n "${BAE_ASC_KEY_PATH:-}" ]]; then
-        MAC_BUILD_ARGS+=(
-            -allowProvisioningUpdates -allowProvisioningDeviceRegistration
-            -authenticationKeyPath "$BAE_ASC_KEY_PATH"
-            -authenticationKeyID "${BAE_ASC_KEY_ID:?BAE_ASC_KEY_ID names the API key}"
-            -authenticationKeyIssuerID "${BAE_ASC_ISSUER_ID:?BAE_ASC_ISSUER_ID names the issuer}"
-        )
-    fi
-else
+fi
+# A run that needs no device slice builds only the simulator's.
+if [[ "$ON_MAC" == false ]]; then
     export BAE_IOS_SIMULATOR_ONLY=YES
 fi
 # The xcframework's simulator slice is arm64 only (build-ios.sh), and a generic
@@ -175,7 +176,7 @@ if [[ "$ACTION" != test-without-building ]]; then
     (cd bae-ios/bae && xcodegen)
     xcode_resolve_packages bae-ios/bae/bae.xcodeproj "$XCODE_IOS_PACKAGES"
     for scheme in "${SCHEMES[@]}"; do
-        if [[ "$scheme" == baeAppTests ]]; then
+        if [[ "$scheme" == baeAppTests && "$ON_MAC" == true ]]; then
             build_args=("${MAC_BUILD_ARGS[@]}")
         else
             build_args=("${SIMULATOR_BUILD_ARGS[@]}")
@@ -194,6 +195,17 @@ if [[ "$ACTION" != test-without-building ]]; then
             "$HARNESS/ShotDisplaySerial.swift" "$HARNESS/NSScreen+ShotDisplayNumber.swift" \
             "$HARNESS/Wait.swift" "$HARNESS/HangGuard.swift"
     fi
+fi
+# SwiftUI builds a screen's accessibility elements, which baeAppTests read the
+# screens through, only while the device asks apps for them, as it does while
+# an assistive technology runs. No XCUITest drives the hosted run, so turn on
+# the simulator's setting for it first. Apple documents no such setting; the
+# rule against undocumented defaults (no-swizzling-or-monkeypatching) names
+# this one as its exception.
+if [[ "$ACTION" != build-for-testing && "$HOSTED_IN_SIMULATOR" == true && " ${SCHEMES[*]} " == *" baeAppTests "* ]]; then
+    xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
+    xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write com.apple.Accessibility \
+        ApplicationAccessibilityEnabled -bool true
 fi
 # The iPhone app on this Mac moves its window onto a virtual display that
 # bae-ios/hosted-tests-display.swift, built above, adds and keeps until this
@@ -220,7 +232,7 @@ if [[ "$ACTION" != build-for-testing ]]; then
         # plan, so it needs neither the generated project nor the bridge's
         # framework.
         bundle="$RESULTS/$scheme.xcresult"
-        if [[ "$scheme" == baeAppTests ]]; then
+        if [[ "$scheme" == baeAppTests && "$ON_MAC" == true ]]; then
             plan="$(xcode_ios_test_plan "$scheme" mac)"
             destination="$MAC_DESTINATION"
         else
