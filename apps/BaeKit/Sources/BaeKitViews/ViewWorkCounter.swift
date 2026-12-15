@@ -33,9 +33,9 @@ import BaeKit
         /// The view instances that have run their body in the interaction.
         private var ranBody: Set<Namespace.ID> = []
         /// The turns of the main run loop so far. The run loop's observer
-        /// adds to it from a plain closure, which makes no isolation check,
-        /// because the check (`MainActor.assumeIsolated`) read a bad pointer
-        /// in that closure and crashed the app.
+        /// adds to it from a plain closure that guards the count with a lock
+        /// and makes no isolation check, because `MainActor.assumeIsolated`
+        /// crashes in that closure.
         private nonisolated static let runLoopTurns = OSAllocatedUnfairLock(
             initialState: 0
         )
