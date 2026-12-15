@@ -2,8 +2,8 @@ package fm.bae.app.fakecore
 
 import fm.bae.app.BROWSE_ALBUMS
 import fm.bae.app.BROWSE_WORKS
-import fm.bae.app.BrowseAlbum
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BrowseAlbum
 import fm.bae.app.COLD_ARTIST
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.HARBOR_COMPOSER
@@ -53,7 +53,8 @@ internal object BrowseLibrary {
     fun personId(name: String): String = "person-$name"
 
     /** The id of the album titled [title]. */
-    fun albumId(title: String): String = albumId(BROWSE_ALBUMS.indexOfFirst { it.title == title })
+    fun albumId(title: String): String =
+        albumId(BROWSE_ALBUMS.indexOfFirst { it.title == title }.also { check(it >= 0) { "no browse album is titled $title" } })
 
     private fun albumId(index: Int): String = "album-%02d".format(index)
 
@@ -69,23 +70,32 @@ internal object BrowseLibrary {
     fun handle(): FakeAppHandle {
         val details = albums.mapIndexed { index, album -> index to album }.associate { (index, album) -> album.id to page(index, album) }
         return FakeAppHandle(
-                albumList = FakeAlbumList(albums.reversed()),
-                albumDetails = details,
-                searchResults = ::searchResults,
-                albumLists = ::listFor,
-                albumSections = ::sections,
-                personHeads = (artistNames + composerNames).associate { personId(it) to personHead(it) },
-                workHeads = BROWSE_WORKS.associate { workId(it.title) to workSummary(it.title, it.composer) },
-                workTracks = BROWSE_WORKS.associate { workId(it.title) to listOf(searchTrack(it.album, albumOf(it.album).artist, it.track)) },
-                workSections = BROWSE_WORKS.associate { workId(it.title) to BridgeWorkSections(childWorkCount = 0uL, releaseCount = 1uL, trackCount = 1uL) },
-                workReleases =
-                    BROWSE_WORKS.associate {
-                        workId(it.title) to
-                            listOf(
-                                BridgeFixtures.workRelease(releaseId(it.album), albumId(it.album), it.album),
-                            )
-                    },
-            )
+            albumList = FakeAlbumList(albums.reversed()),
+            albumDetails = details,
+            searchResults = ::searchResults,
+            albumLists = ::listFor,
+            albumSections = ::sections,
+            personHeads = (artistNames + composerNames).associate { personId(it) to personHead(it) },
+            workHeads = BROWSE_WORKS.associate { workId(it.title) to workSummary(it.title, it.composer) },
+            workTracks =
+                BROWSE_WORKS.associate {
+                    workId(
+                        it.title,
+                    ) to listOf(searchTrack(it.album, albumOf(it.album).artist, it.track))
+                },
+            workSections =
+                BROWSE_WORKS.associate {
+                    workId(it.title) to
+                        BridgeWorkSections(childWorkCount = 0uL, releaseCount = 1uL, trackCount = 1uL)
+                },
+            workReleases =
+                BROWSE_WORKS.associate {
+                    workId(it.title) to
+                        listOf(
+                            BridgeFixtures.workRelease(releaseId(it.album), albumId(it.album), it.album),
+                        )
+                },
+        )
     }
 
     /** The id of the work titled [title]. */
@@ -104,7 +114,13 @@ internal object BrowseLibrary {
         trackGroups =
             listOf(
                 PreviewData.trackGroup(
-                    BROWSE_ALBUMS[index].tracks.mapIndexed { place, title -> PreviewData.track("track-${album.id}-${place + 1}", title, place + 1) },
+                    BROWSE_ALBUMS[index].tracks.mapIndexed { place, title ->
+                        PreviewData.track(
+                            "track-${album.id}-${place + 1}",
+                            title,
+                            place + 1,
+                        )
+                    },
                 ),
             ),
     )
@@ -136,7 +152,17 @@ internal object BrowseLibrary {
                 val sorted =
                     artistNames.sortedWith(
                         directed(criterion.direction) { name ->
-                            if (criterion.field == BridgeArtistSortField.NAME) name else albumsByArtist.getValue(name).size.toString().padStart(4, '0')
+                            if (criterion.field ==
+                                BridgeArtistSortField.NAME
+                            ) {
+                                name
+                            } else {
+                                albumsByArtist
+                                    .getValue(name)
+                                    .size
+                                    .toString()
+                                    .padStart(4, '0')
+                            }
                         },
                     )
                 FakeArtistList(sorted.map(::artistSummary))
@@ -210,7 +236,10 @@ internal object BrowseLibrary {
         val album = BROWSE_ALBUMS.first { it.tracks.contains(HARBOR_TRACK) }
         val albumTitle = album.title
         return BridgeFixtures.searchResults(
-            albums = listOf(BridgeFixtures.albumSearchResult(albumId(albumTitle), albumTitle).copy(artistLine = creditLineNamed(album.artist))),
+            albums =
+                listOf(
+                    BridgeFixtures.albumSearchResult(albumId(albumTitle), albumTitle).copy(artistLine = creditLineNamed(album.artist)),
+                ),
             artists = listOf(artistSummary(HARBOR_ARTIST)),
             tracks = listOf(searchTrack(albumTitle, album.artist, HARBOR_TRACK)),
             composers = listOf(composerSummary(HARBOR_COMPOSER)),

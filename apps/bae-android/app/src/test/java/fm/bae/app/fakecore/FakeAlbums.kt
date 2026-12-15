@@ -47,8 +47,6 @@ internal class FakeAlbums(
     /** Each list the app subscribed to, in the order it did, whether its view or its count. */
     val listsOpened = mutableListOf<BridgeAlbumsList>()
 
-    /** The sorts the app asked the grouped grid's sections for, in order. */
-    val sectionsOpened = mutableListOf<List<BridgeSortCriterion>>()
     private val lists = mutableMapOf<BridgeAlbumsList, FakeList<*>>()
 
     private fun opened(list: BridgeAlbumsList): FakeList<*> {
@@ -62,6 +60,7 @@ internal class FakeAlbums(
                 }
         }
     }
+
     private val albumTrackLists = mutableMapOf<String, FakeList<BridgeListedTrack>>()
     val albumChoicesSubscriptions = mutableListOf<FakeAlbumReleaseChoicesSubscription>()
 
@@ -90,10 +89,8 @@ internal class FakeAlbums(
             is BridgeAlbumsPagedList.AlbumTracks -> albumTrackList(list.albumId)
         }
 
-    override fun subscribeAlbumSections(sortCriteria: List<BridgeSortCriterion>): AlbumSectionsSubscription {
-        sectionsOpened += sortCriteria
-        return FakeAlbumSectionsSubscription(sectionsFor(sortCriteria))
-    }
+    override fun subscribeAlbumSections(sortCriteria: List<BridgeSortCriterion>): AlbumSectionsSubscription =
+        FakeAlbumSectionsSubscription(sectionsFor(sortCriteria))
 
     override fun subscribeReleaseGallery(): ReleaseGallerySubscription = unfaked("subscribeReleaseGallery")
 

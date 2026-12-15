@@ -8219,7 +8219,10 @@ first pulled them, which it does on its main thread so that the order is the sam
 in every run, and the calls by name and arguments, then by arrival. The wait
 tells the work counter of each answer it hands on, so that the window may lay out
 once for each. A read that waits in the fake for its next value keeps the app
-from nothing. So an interaction counts the same work on every run.
+from nothing. So an interaction counts the same work on every run. A test may hold the calls of one name: the wait for the app to settle
+then hands none of their answers on, and the fake still owes them without the app
+counting that as work of its own, so the test can look at the screen while the call
+runs. The test hands on a held call's answer itself, the one that arrived first.
 
 A test that runs on the real core launches a debug build of the app on it, with
 the library's keys in memory, playing to no sound device. That device pulls no more of a track once three

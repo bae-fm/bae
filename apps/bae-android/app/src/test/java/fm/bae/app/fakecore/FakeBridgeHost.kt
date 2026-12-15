@@ -21,16 +21,5 @@ internal open class FakeBridgeHost(
         return BridgeLibraryListing(libraries = listed, hasLibraries = listed.isNotEmpty(), activeNeighbors = null)
     }
 
-    /** The libraries the app asked about unsent changes before it removed them, in order. The fake has none unsent. */
-    val askedUnsent = mutableListOf<String>()
-
-    override suspend fun unsentBeforeRemoval(
-        libraryId: String,
-        opening: BridgeLibraryOpening,
-    ): Boolean {
-        askedUnsent += libraryId
-        return false
-    }
-
     override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? = null
 }

@@ -83,18 +83,10 @@ internal class AnswerLine {
     }
 
     /** Hand on the answer of a held call [name] that arrived first, and return whether there was one. */
-    fun handOnHeld(name: String): Boolean {
-        val next =
-            synchronized(lock) {
-                owed.filter { it.place is Place.Call && it.place.name == name }.minByOrNull { it.arrival }?.also {
-                    owed -= it
-                    onItsWay += it
-                }
-            } ?: return false
-        next.resume()
-        if (next.takenWhenResumed) withdraw(next)
-        return true
-    }
+    fun handOnHeld(name: String): Boolean =
+        handOnFirst { owedNow ->
+            owedNow.filter { it.place is Place.Call && it.place.name == name }.minByOrNull { it.arrival }
+        }
 
     /**
      * How many calls the fake owes an answer to. A one-shot call of the app that waits for one of them stays counted
@@ -173,10 +165,16 @@ internal class AnswerLine {
      * Hand on the answer owed that comes first, and return whether there was one. The caller hands on only once the
      * app has taken every answer handed on and has nothing else under way.
      */
-    fun handOn(): Boolean {
+    fun handOn(): Boolean =
+        handOnFirst { owedNow ->
+            owedNow.filter { !it.isHeld() }.minWithOrNull(compareBy<Owed>({ it.place }, { it.arrival }))
+        }
+
+    /** Hand on the answer that [select] picks among those owed, and return whether it picked one. */
+    private fun handOnFirst(select: (List<Owed>) -> Owed?): Boolean {
         val next =
             synchronized(lock) {
-                owed.filter { !it.isHeld() }.minWithOrNull(compareBy<Owed>({ it.place }, { it.arrival }))?.also {
+                select(owed)?.also {
                     owed -= it
                     onItsWay += it
                 }
