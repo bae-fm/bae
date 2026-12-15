@@ -65,7 +65,7 @@ extension ShotScene {
                 let start = startMs
                 startMs += track.durationMs
                 return PreviewData.tableRow(
-                    release.values.tracks[index],
+                    release.tracks[index],
                     source: .sheetSlice(
                         start: BridgeDurationClock.length(ms: start)
                     ),

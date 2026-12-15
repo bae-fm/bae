@@ -28,9 +28,10 @@ extension ShotScene {
         releaseSummaryScene("mac.component.import-release-summary.no-title-yet")
         {
             releaseSummary(
-                PreviewData.blankDraft(files: []),
+                PreviewData.blankDraft(),
                 provenance: nil,
                 tracks: [],
+                trackEdits: [],
                 minutes: nil
             )
         },
@@ -73,7 +74,8 @@ extension ShotScene {
             releaseSummary(
                 longEdit(),
                 provenance: northboundRecord,
-                tracks: longTracks
+                tracks: longTracks,
+                trackEdits: longTrackEdits()
             )
         },
     ]
@@ -93,6 +95,7 @@ extension ShotScene {
         _ edit: BridgeRawReleaseEdit,
         provenance: BridgeMetadataProvenance?,
         tracks: [PreviewData.BoardTrack] = PreviewData.northboundTracks,
+        trackEdits: [BridgeRawTrackEdit] = PreviewData.northboundTrackEdits(),
         minutes: UInt64? = 18,
         audio: BridgeSourceAudioSummary? = flacAudio
     ) -> ImportReleaseSummary {
@@ -111,7 +114,7 @@ extension ShotScene {
                     images: [],
                     trackSides: PreviewData.boardTrackSides(
                         tracks,
-                        edit: edit,
+                        edits: trackEdits,
                         artist: .albumArtist
                     ),
                     files: [],
@@ -176,8 +179,14 @@ extension ShotScene {
                     media: PreviewData.media(.cd),
                     status: .official
                 )
-            ),
-            tracks: longTracks.enumerated()
+            )
+        )
+    }
+
+    /// The tracks of the draft under a long title.
+    private static func longTrackEdits() -> [BridgeRawTrackEdit] {
+        PreviewData.boardTrackEdits(
+            longTracks.enumerated()
                 .map {
                     PreviewData.BoardTrackRow(
                         id: "long-\($0.offset)",

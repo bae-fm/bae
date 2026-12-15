@@ -168,7 +168,10 @@ extension PreviewData {
 
     /// Editor seed for the confirming shots — the raw release edit the
     /// prefetch's seed projects into.
-    public static let confirmEditValues = editMetadataDraft(trackCount: 9)
+    public static let confirmEditValues = editMetadataDraft()
+
+    /// The tracks of `confirmEditValues`' form.
+    static let confirmEditTracks = editMetadataTracks(trackCount: 9)
 
     /// Per-track audio candidate (nine FLAC files) plus one cover image, two
     /// documents, and a sheet describing nothing yet — the file-per-track

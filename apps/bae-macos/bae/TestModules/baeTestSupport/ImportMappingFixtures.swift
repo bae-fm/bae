@@ -340,8 +340,7 @@ extension MappingFixtures {
                 country: nil,
                 media: PreviewData.media(.cd)
             )
-        ),
-        tracks: []
+        )
     )
 
     static let blankEdit = BridgeRawReleaseEdit(
@@ -353,8 +352,7 @@ extension MappingFixtures {
             labels: [],
             barcodes: [],
             facts: PreviewData.pressingFacts()
-        ),
-        tracks: []
+        )
     )
 
     /// The reads of one candidate, as the pane shows them together: its head

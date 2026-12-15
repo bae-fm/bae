@@ -33,12 +33,8 @@ extension PreviewData {
     )
 
     /// A raw release edit for metadata-editor shots: the album and
-    /// pressing fields plus `trackCount` tracks. Blank track artists
-    /// exercise the album-artist inheritance path.
-    static func editMetadataDraft(
-        trackCount: Int,
-        blankTrackArtists: Bool = true
-    ) -> BridgeRawReleaseEdit {
+    /// pressing fields.
+    static func editMetadataDraft() -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "Album Title",
             albumPersonAssignments: editMetadataAlbumArtists.credits.map(
@@ -71,22 +67,30 @@ extension PreviewData {
                     media: PreviewData.media(.cd)
                 )
             ),
-            tracks: (1...trackCount)
-                .map { n in
-                    BridgeRawTrackEdit(
-                        id: "t-\(n)",
-                        title: "Track Title \(n)",
-                        personAssignments: blankTrackArtists
-                            ? .albumPeople
-                            : .explicit(
-                                assignments: [
-                                    artistCredit("Track Artist \(n)")
-                                ]
-                            ),
-                        file: .standalone(fileId: "\(n).flac")
-                    )
-                }
         )
+    }
+
+    /// The tracks of the metadata editor's form: `trackCount` of them. Blank
+    /// track artists exercise the album-artist inheritance path.
+    static func editMetadataTracks(
+        trackCount: Int,
+        blankTrackArtists: Bool = true
+    ) -> [BridgeRawTrackEdit] {
+        (1...trackCount)
+            .map { n in
+                BridgeRawTrackEdit(
+                    id: "t-\(n)",
+                    title: "Track Title \(n)",
+                    personAssignments: blankTrackArtists
+                        ? .albumPeople
+                        : .explicit(
+                            assignments: [
+                                artistCredit("Track Artist \(n)")
+                            ]
+                        ),
+                    file: .standalone(fileId: "\(n).flac")
+                )
+            }
     }
 
     /// A compilation's worth of album artists as the editor's read answers
@@ -116,7 +120,8 @@ extension PreviewData {
 
     /// A release of `trackCount` tracks as its editor opens on it.
     public static func releaseEdit(trackCount: Int) -> PreviewReleaseEdit {
-        let edit = editMetadataDraft(trackCount: trackCount)
+        let edit = editMetadataDraft()
+        let tracks = editMetadataTracks(trackCount: trackCount)
         let format = BridgeAudioFormat(
             codec: "FLAC",
             sampleRateHz: 44_100,
@@ -139,7 +144,7 @@ extension PreviewData {
             sides: [
                 BridgeTrackTableSide(
                     side: .flat,
-                    runs: edit.tracks.enumerated()
+                    runs: tracks.enumerated()
                         .map { index, track in
                             .track(
                                 row: releaseEditRow(
@@ -169,7 +174,7 @@ extension PreviewData {
                 pressingOffers: pressingOffers
             )
         )
-        return PreviewReleaseEdit(values: edit, draft: draft)
+        return PreviewReleaseEdit(values: edit, tracks: tracks, draft: draft)
     }
 
     /// The release editor's row of the track `track`, the one at `index`,
@@ -263,6 +268,8 @@ extension PreviewData {
 /// values of the form the editor holds, and the parts beside them.
 public struct PreviewReleaseEdit: Sendable {
     public var values: BridgeRawReleaseEdit
+    /// The form's tracks, which the editor reads on the track table's sides.
+    public var tracks: [BridgeRawTrackEdit]
     public var draft: PreviewReleaseParts
     /// Whether a save deletes a track that has a rating, a play or a
     /// playlist entry, which core refuses unless the person accepted.
@@ -372,7 +379,7 @@ public actor PreviewReleaseLibrary {
         release.values.albumTitle = ""
         release.values.albumYear = ""
         release.values.albumPersonAssignments = []
-        release.values.tracks = release.values.tracks.map {
+        release.tracks = release.tracks.map {
             var track = $0
             track.title = ""
             track.personAssignments = .albumPeople
@@ -432,7 +439,7 @@ public actor PreviewReleaseLibrary {
             },
             setTrack: { track in
                 await session.change { release in
-                    release.values.tracks = release.values.tracks.map {
+                    release.tracks = release.tracks.map {
                         $0.id == track.id ? track : $0
                     }
                 }
@@ -616,7 +623,7 @@ extension PreviewReleaseLibrary {
         let length = PreviewData.northboundTracks.reduce(0) {
             $0 + $1.durationMs
         }
-        var track = release.values.tracks[0]
+        var track = release.tracks[0]
         track.id = played.fileId
         track.title = (played.name as NSString).deletingPathExtension
         release.draft.sides = [

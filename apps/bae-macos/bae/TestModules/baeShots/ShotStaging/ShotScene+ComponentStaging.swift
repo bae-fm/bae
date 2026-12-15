@@ -373,7 +373,7 @@ extension ShotScene {
 
     /// A draft that names nothing yet.
     public static func blankEdit() -> BridgeRawReleaseEdit {
-        PreviewData.blankDraft(files: [])
+        PreviewData.blankDraft()
     }
 
     /// Mara Quill as a credit the library has no artist for, as the

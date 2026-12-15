@@ -128,16 +128,27 @@ mirror_struct! {
     },
 }
 
-mirror_struct! {
-    BridgeRawReleaseEdit = bae_import::RawReleaseEdit,
-    from_core: pub fn,
-    fields: {
-        album_title,
-        album_person_assignments: (each BridgeCredited),
-        album_year,
-        pressing: (BridgeRawPressingEdit),
-        tracks: (each BridgeRawTrackEdit),
-    },
+/// Not a `mirror_struct`: the form's tracks reach the apps on the track
+/// table's sides, never inside the form's values, so the copy leaves them out.
+impl BridgeRawReleaseEdit {
+    pub fn from_core(value: bae_import::RawReleaseEdit) -> Self {
+        let bae_import::RawReleaseEdit {
+            album_title,
+            album_person_assignments,
+            album_year,
+            pressing,
+            tracks: _,
+        } = value;
+        Self {
+            album_title,
+            album_person_assignments: album_person_assignments
+                .into_iter()
+                .map(BridgeCredited::from_core)
+                .collect(),
+            album_year,
+            pressing: BridgeRawPressingEdit::from_core(pressing),
+        }
+    }
 }
 
 #[cfg(test)]

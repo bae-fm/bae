@@ -250,13 +250,26 @@ extension PreviewData {
         let fileId: String
     }
 
-    /// A draft of `title` by `artist` with `tracks`, each bound to its file.
+    /// `rows` as a draft's tracks, each bound to its file.
+    public static func boardTrackEdits(
+        _ rows: [BoardTrackRow]
+    ) -> [BridgeRawTrackEdit] {
+        rows.map {
+            BridgeRawTrackEdit(
+                id: $0.id,
+                title: $0.title,
+                personAssignments: .albumPeople,
+                file: .standalone(fileId: $0.fileId)
+            )
+        }
+    }
+
+    /// A draft of `title` by `artist`.
     public static func boardEdit(
         title: String,
         artist: String,
         year: String,
-        pressing: BridgeRawPressingEdit? = nil,
-        tracks: [BoardTrackRow]
+        pressing: BridgeRawPressingEdit? = nil
     ) -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: title,
@@ -268,15 +281,7 @@ extension PreviewData {
                     labels: [],
                     barcodes: [],
                     facts: pressingFacts()
-                ),
-            tracks: tracks.map {
-                BridgeRawTrackEdit(
-                    id: $0.id,
-                    title: $0.title,
-                    personAssignments: .albumPeople,
-                    file: .standalone(fileId: $0.fileId)
                 )
-            }
         )
     }
 
@@ -297,22 +302,28 @@ extension PreviewData {
                     media: media(.cd),
                     status: .official
                 )
-            ),
-            tracks: northboundTracks.enumerated()
-                .map {
-                    BoardTrackRow(
-                        id: "northbound-\($0.offset)",
-                        title: $0.element.title,
-                        fileId: $0.element.file
-                    )
-                }
+            )
         )
     }
 
-    /// `tracks`, each file the track `edit` puts on it, in one flat side.
+    /// Northbound's draft tracks.
+    static func northboundTrackEdits() -> [BridgeRawTrackEdit] {
+        boardTrackEdits(
+            northboundTracks.enumerated()
+                    .map {
+                        BoardTrackRow(
+                            id: "northbound-\($0.offset)",
+                            title: $0.element.title,
+                            fileId: $0.element.file
+                        )
+                    }
+        )
+    }
+
+    /// `tracks`, each file the track of `edits` puts on it, in one flat side.
     static func boardTrackSides(
         _ tracks: [BoardTrack],
-        edit: BridgeRawReleaseEdit,
+        edits: [BridgeRawTrackEdit],
         artist: BridgeTrackArtistDisplay
     ) -> [BridgeTrackTableSide] {
         [
@@ -322,7 +333,7 @@ extension PreviewData {
                     .map { index, track in
                         .track(
                             row: tableRow(
-                                edit.tracks[index],
+                                edits[index],
                                 source: .file(name: track.file),
                                 audition: wholeFile(track.file),
                                 position: "\(index + 1)",
@@ -344,7 +355,7 @@ extension PreviewData {
             images: images.gallery,
             trackSides: boardTrackSides(
                 northboundTracks,
-                edit: northboundEdit(),
+                edits: northboundTrackEdits(),
                 artist: .albumArtist
             ),
             files: carriedBoardFiles.map { .file(file: $0) },

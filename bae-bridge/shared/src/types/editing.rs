@@ -243,14 +243,14 @@ pub fn bridge_apply_pressing_fact(
 }
 
 /// Raw edit-metadata form values, exactly as the editor shows them — text
-/// as typed, not yet normalized. Mirrors `bae_import::RawReleaseEdit`.
+/// as typed, not yet normalized. Mirrors `bae_import::RawReleaseEdit` without
+/// its tracks, which the apps read from the track table.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeRawReleaseEdit {
     pub album_title: String,
     pub album_person_assignments: Vec<BridgeCredited>,
     pub album_year: String,
     pub pressing: BridgeRawPressingEdit,
-    pub tracks: Vec<BridgeRawTrackEdit>,
 }
 
 /// What a pressing's Add menus offer: the media and Discogs details its facts

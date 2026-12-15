@@ -63,8 +63,7 @@ extension ShotScene {
                     title:
                         "Low Tide Hours and Other Songs from the Harbor at Night",
                     artist: "Mara Quill",
-                    year: "1992",
-                    tracks: []
+                    year: "1992"
                 ),
                 artists: PreviewData.boardLibraryArtists("Mara Quill"),
                 album: .new,
@@ -109,8 +108,7 @@ extension ShotScene {
                     media: PreviewData.media(.cd),
                     status: .official
                 )
-            ),
-            tracks: []
+            )
         )
     }
 

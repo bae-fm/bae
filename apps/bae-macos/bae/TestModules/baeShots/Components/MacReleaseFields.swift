@@ -80,8 +80,7 @@ extension ShotScene {
             title: "Low Tide Hours",
             artist: "Mara Quill",
             year: "1992",
-            pressing: pressing,
-            tracks: []
+            pressing: pressing
         )
     }
 

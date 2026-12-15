@@ -49,7 +49,7 @@ struct ImportTableResizeTests {
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let title = try #require(release.values.tracks.first?.title)
+            let title = try #require(release.tracks.first?.title)
             let width = { () -> CGFloat in
                 SnapshotTestSupport.descendants(of: host)
                     .compactMap { $0 as? NSTextField }

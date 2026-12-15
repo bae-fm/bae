@@ -220,11 +220,11 @@ extension ShotScene {
         pressing.discogsDetailsAreEmpty = false
         release.values.pressing = pressing
         let artist = "Odile Fen"
-        release.values.tracks[1].personAssignments = .explicit(
+        release.tracks[1].personAssignments = .explicit(
             assignments: [PreviewData.boardArtist(artist)]
         )
         if case .track(var row)? = release.draft.sides?[0].runs[1] {
-            row.track = release.values.tracks[1]
+            row.track = release.tracks[1]
             row.artist = .own(field: PreviewData.boardLibraryArtists(artist))
             release.draft.sides?[0].runs[1] = .track(row: row)
         }

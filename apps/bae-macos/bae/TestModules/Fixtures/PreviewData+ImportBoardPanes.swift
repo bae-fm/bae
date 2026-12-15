@@ -84,7 +84,7 @@ extension PreviewData {
                 images: [cover],
                 trackSides: boardTrackSides(
                     northboundTracks,
-                    edit: edit,
+                    edits: longWeekendTrackEdits(),
                     artist: .albumArtist
                 ),
                 files: carriedBoardFiles.map { .file(file: $0) },
@@ -116,15 +116,21 @@ extension PreviewData {
                     media: media(.cd),
                     status: .official
                 )
-            ),
-            tracks: northboundTracks.enumerated()
-                .map {
-                    BoardTrackRow(
-                        id: "long-weekend-\($0.offset)",
-                        title: $0.element.title,
-                        fileId: $0.element.file
-                    )
-                }
+            )
+        )
+    }
+
+    /// Long Weekend's draft tracks.
+    static func longWeekendTrackEdits() -> [BridgeRawTrackEdit] {
+        boardTrackEdits(
+            northboundTracks.enumerated()
+                    .map {
+                        BoardTrackRow(
+                            id: "long-weekend-\($0.offset)",
+                            title: $0.element.title,
+                            fileId: $0.element.file
+                        )
+                    }
         )
     }
 
@@ -159,6 +165,7 @@ extension PreviewData {
         -> PreviewReleaseEdit
     {
         let edit = northboundEdit()
+        let tracks = northboundTrackEdits()
         let draft = PreviewReleaseParts(
             head: BridgeReleaseEditHead(
                 cover: cover,
@@ -178,7 +185,7 @@ extension PreviewData {
                         .map { index, track in
                             .track(
                                 row: tableRow(
-                                    edit.tracks[index],
+                                    tracks[index],
                                     source: .file(name: track.file),
                                     audition: .libraryTrack,
                                     position: "\(index + 1)",
@@ -204,7 +211,7 @@ extension PreviewData {
                 pressingOffers: pressingOffers
             )
         )
-        return PreviewReleaseEdit(values: edit, draft: draft)
+        return PreviewReleaseEdit(values: edit, tracks: tracks, draft: draft)
     }
 
     // MARK: - Low Tide Hours
@@ -259,15 +266,21 @@ extension PreviewData {
                     media: media(.cd),
                     status: .official
                 )
-            ),
-            tracks: lowTideHoursTracks.enumerated()
-                .map {
-                    BoardTrackRow(
-                        id: "low-tide-\($0.offset)",
-                        title: $0.element.title,
-                        fileId: $0.element.file
-                    )
-                }
+            )
+        )
+    }
+
+    /// Low Tide Hours' draft tracks.
+    static func lowTideHoursTrackEdits() -> [BridgeRawTrackEdit] {
+        boardTrackEdits(
+            lowTideHoursTracks.enumerated()
+                    .map {
+                        BoardTrackRow(
+                            id: "low-tide-\($0.offset)",
+                            title: $0.element.title,
+                            fileId: $0.element.file
+                        )
+                    }
         )
     }
 
@@ -329,7 +342,7 @@ extension PreviewData {
                 images: [cover],
                 trackSides: boardTrackSides(
                     tracks,
-                    edit: edit,
+                    edits: lowTideHoursTrackEdits(),
                     artist: .albumArtist
                 ),
                 files: lowTideHoursFiles.map { .file(file: $0) },
@@ -366,7 +379,7 @@ extension PreviewData {
     /// blank draft over its three files.
     @MainActor
     static func untitledCandidate() -> ImportPaneFixture {
-        let edit = blankDraft(files: untitledTracks.map(\.file))
+        let edit = blankDraft()
         let files = boardFolderFiles(
             tracks: untitledTracks,
             images: [],
@@ -380,7 +393,9 @@ extension PreviewData {
                 images: [],
                 trackSides: boardTrackSides(
                     untitledTracks,
-                    edit: edit,
+                    edits: blankDraftTracks(
+                        files: untitledTracks.map(\.file)
+                    ),
                     artist: .empty
                 ),
                 files: [],
@@ -452,7 +467,7 @@ extension PreviewData {
     /// The first sheet's entries as mapping rows, each slice starting where
     /// the one before it ends.
     static func fieldRecordingsMappings(
-        edit: BridgeRawReleaseEdit
+        edits: [BridgeRawTrackEdit]
     ) -> [BridgeTrackTableRow] {
         let container = fieldRecordingsContainer
         var startSample: UInt64 = 0
@@ -461,7 +476,7 @@ extension PreviewData {
                 let from = startSample
                 startSample += entry.seconds * 44_100
                 return tableRow(
-                    edit.tracks[index],
+                    edits[index],
                     source: .sheetSlice(
                         start: BridgeDurationClock.length(
                             ms: from * 1_000 / 44_100
@@ -503,21 +518,25 @@ extension PreviewData {
                     status: .official,
                     packaging: .jewelCase
                 )
-            ),
-            tracks: fieldRecordingsEntries.enumerated()
-                .map { index, entry in
-                    BridgeRawTrackEdit(
-                        id: "fr-\(index)",
-                        title: entry.title,
-                        personAssignments: .albumPeople,
-                        file: .sheetSlice(
-                            fileId: fieldRecordingsContainer.fileId,
-                            sheetId: "Field Recordings CD1.cue",
-                            index: UInt32(index)
-                        )
-                    )
-                }
+            )
         )
+    }
+
+    /// Field Recordings' draft tracks.
+    static func fieldRecordingsTrackEdits() -> [BridgeRawTrackEdit] {
+        fieldRecordingsEntries.enumerated()
+                    .map { index, entry in
+                        BridgeRawTrackEdit(
+                            id: "fr-\(index)",
+                            title: entry.title,
+                            personAssignments: .albumPeople,
+                            file: .sheetSlice(
+                                fileId: fieldRecordingsContainer.fileId,
+                                sheetId: "Field Recordings CD1.cue",
+                                index: UInt32(index)
+                            )
+                        )
+                    }
     }
 
     /// The catalog supplies the cover because the scanned folder has no image files.
@@ -581,7 +600,9 @@ extension PreviewData {
                         runs: [
                             .sheet(
                                 sheet: sheetOne,
-                                rows: fieldRecordingsMappings(edit: edit)
+                                rows: fieldRecordingsMappings(
+                                    edits: fieldRecordingsTrackEdits()
+                                )
                             ),
                             .sheet(sheet: sheetTwo, rows: []),
                         ]
@@ -647,15 +668,17 @@ extension PreviewData {
         let edit = boardEdit(
             title: found.album,
             artist: found.artist,
-            year: "",
-            tracks: notFoundTracks.enumerated()
-                .map {
-                    BoardTrackRow(
-                        id: "\(found.folder.path)-\($0.offset)",
-                        title: $0.element.title,
-                        fileId: $0.element.file
-                    )
-                }
+            year: ""
+        )
+        let notFoundTrackEdits = boardTrackEdits(
+            notFoundTracks.enumerated()
+                    .map {
+                        BoardTrackRow(
+                            id: "\(found.folder.path)-\($0.offset)",
+                            title: $0.element.title,
+                            fileId: $0.element.file
+                        )
+                    }
         )
         let files = boardFolderFiles(tracks: notFoundTracks, images: [image])
         return paneFixture(
@@ -667,7 +690,7 @@ extension PreviewData {
                 images: [image],
                 trackSides: boardTrackSides(
                     notFoundTracks,
-                    edit: edit,
+                    edits: notFoundTrackEdits,
                     artist: .albumArtist
                 ),
                 files: [],

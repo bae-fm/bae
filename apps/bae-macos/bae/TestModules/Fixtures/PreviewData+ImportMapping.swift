@@ -90,7 +90,7 @@ extension PreviewData {
         let lengthMs = UInt64(180_000 + index * 15000)
         return .track(
             row: tableRow(
-                confirmEditValues.tracks[index - 1],
+                confirmEditTracks[index - 1],
                 source: .file(name: name),
                 audition: wholeFile(name),
                 position: "\(index)",
@@ -164,11 +164,13 @@ extension PreviewData {
         )
     )
 
-    static let moreTracksEditValues: BridgeRawReleaseEdit = {
-        var edit = editMetadataDraft(trackCount: 1)
-        edit.tracks[0].file = .standalone(fileId: moreTracksAudio.file.name)
-        edit.tracks[0].title = moreTracksAudio.file.fileName
-        return edit
+    static let moreTracksEditValues = editMetadataDraft()
+
+    static let moreTracksEditTracks: [BridgeRawTrackEdit] = {
+        var tracks = editMetadataTracks(trackCount: 1)
+        tracks[0].file = .standalone(fileId: moreTracksAudio.file.name)
+        tracks[0].title = moreTracksAudio.file.fileName
+        return tracks
     }()
 
     private static let moreTracksReleaseDetail = PreviewPickedRelease(
@@ -187,7 +189,7 @@ extension PreviewData {
                 runs: [
                     .track(
                         row: tableRow(
-                            moreTracksEditValues.tracks[0],
+                            moreTracksEditTracks[0],
                             source: .file(name: moreTracksAudio.file.name),
                             audition: wholeFile(moreTracksAudio.file.name),
                             position: "1",
@@ -206,7 +208,7 @@ extension PreviewData {
         _ index: Int
     ) -> BridgeTrackTableRow {
         tableRow(
-            confirmEditValues.tracks[index],
+            confirmEditTracks[index],
             source: .sheetSlice(
                 start: BridgeDurationClock.length(ms: UInt64(index) * 1_000)
             ),
@@ -545,13 +547,10 @@ extension PreviewData {
 
     /// Direct entry starts with blank editable metadata while retaining the
     /// candidate's physical audio-to-track mapping.
-    private static let blankDraftValues = blankDraft(
-        files: (1...9).map { "Track \($0).flac" }
-    )
+    private static let blankDraftValues = blankDraft()
 
-    /// A draft with no metadata over `files`, each file the audio of an
-    /// untitled track.
-    static func blankDraft(files: [String]) -> BridgeRawReleaseEdit {
+    /// A draft with no metadata.
+    static func blankDraft() -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "",
             albumPersonAssignments: [],
@@ -562,16 +561,20 @@ extension PreviewData {
                 barcodes: [],
                 facts: PreviewData.pressingFacts()
             ),
-            tracks: files.enumerated()
-                .map { index, file in
-                    BridgeRawTrackEdit(
-                        id: "draft-track-\(index)",
-                        title: "",
-                        personAssignments: .albumPeople,
-                        file: .standalone(fileId: file)
-                    )
-                }
         )
+    }
+
+    /// The tracks of a draft with no metadata over `files`.
+    static func blankDraftTracks(files: [String]) -> [BridgeRawTrackEdit] {
+        files.enumerated()
+            .map { index, file in
+                BridgeRawTrackEdit(
+                    id: "draft-track-\(index)",
+                    title: "",
+                    personAssignments: .albumPeople,
+                    file: .standalone(fileId: file)
+                )
+            }
     }
 }
 

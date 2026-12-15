@@ -174,7 +174,7 @@ struct ReleaseEditorTests {
             try await SnapshotTestSupport.settle(host)
             let fields = SnapshotTestSupport.descendants(of: host)
                 .compactMap { $0 as? NSTextField }
-            return try release.values.tracks.map { track in
+            return try release.tracks.map { track in
                 let field = try #require(
                     fields.first { $0.stringValue == track.title }
                 )
@@ -195,7 +195,7 @@ struct ReleaseEditorTests {
                     "Disc 1/0\(index + 1) A source track with a long filename.flac"
                 )
         }
-        let rows = release.values.tracks.enumerated()
+        let rows = release.tracks.enumerated()
             .map { index, track in
                 PreviewData.releaseEditRow(
                     track,
