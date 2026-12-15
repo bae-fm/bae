@@ -52,7 +52,76 @@
             public override func `import`() -> BridgeImport {
                 UntouchedImport()
             }
+
+            /// A fake core has no extraction to hand an analyzer to.
+            public override func registerArtworkAnalyzer(
+                analyzer: ArtworkAnalyzerCallback
+            ) {}
+
+            public override func editing() -> BridgeEditing {
+                Self.unfaked("editing")
+            }
         #endif
+
+        /// A fake core has no store or runtime to close.
+        public override func closeLibrary(
+            closing: BridgeLibraryClosing?
+        ) throws {}
+
+        public override func removeLibrary(
+            closing: BridgeLibraryClosing?
+        ) async throws -> BridgeLibraryRemoval {
+            Self.unfaked("removeLibrary")
+        }
+
+        public override func search() -> BridgeSearch {
+            Self.unfaked("search")
+        }
+
+        public override func playlists() -> BridgePlaylists {
+            Self.unfaked("playlists")
+        }
+
+        public override func people() -> BridgePeople {
+            Self.unfaked("people")
+        }
+
+        public override func subscribeListView(
+            list: BridgeList,
+            first: UInt64,
+            last: UInt64
+        ) throws -> ListViewSubscription {
+            Self.unfaked("subscribeListView")
+        }
+
+        public override func subscribeListPage(
+            list: BridgePagedList,
+            offset: UInt64,
+            limit: UInt64
+        ) -> ListPageSubscription {
+            Self.unfaked("subscribeListPage")
+        }
+
+        public override func subscribeListPageCount(
+            list: BridgePagedList
+        ) -> ListCountSubscription {
+            Self.unfaked("subscribeListPageCount")
+        }
+
+        public override func subscribeListCount(
+            list: BridgeList
+        ) throws -> ListCountSubscription {
+            Self.unfaked("subscribeListCount")
+        }
+
+        /// Stops a test that reaches a call no area of the fake core answers,
+        /// with a message that names the call, before the generated binding
+        /// reaches for a Rust object the fake has none of.
+        private static func unfaked(_ call: String) -> Never {
+            preconditionFailure(
+                "a fake core reached AppHandle.\(call), which no fake answers"
+            )
+        }
 
         public override func transfers() -> BridgeTransfers {
             FakeTransfers(line: line)
