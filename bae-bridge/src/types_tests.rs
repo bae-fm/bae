@@ -11,6 +11,7 @@ mod conversion_roundtrip {
     /// each variant must cross as itself.
     /// A restore row shows which account a Dropbox or OneDrive library is in,
     /// so the label crosses to the app and back unchanged.
+    #[cfg(feature = "oauth-providers")]
     #[test]
     fn a_provider_account_crosses_the_bridge_both_ways() {
         let locations = [
@@ -46,6 +47,7 @@ mod conversion_roundtrip {
     /// The Sync page shows the folder's name and opens its web address, so
     /// both cross to the app as coven recorded them. Going back, the label is
     /// left to coven, which reads it at every connection.
+    #[cfg(feature = "oauth-providers")]
     #[test]
     fn a_folder_label_crosses_to_the_app() {
         let labelled = [
