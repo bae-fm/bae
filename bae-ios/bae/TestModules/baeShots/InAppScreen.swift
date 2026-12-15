@@ -36,8 +36,11 @@ enum InAppScreen {
     /// UIKit's private `_accessibilityAutomationType`, which the object
     /// answers. The numbers differ from `XCUIElement.ElementType`'s raw values
     /// for these kinds only, so each one used is named in `InAppTree`.
-    static func automationType(of object: NSObject) -> Int {
-        (object.value(forKey: automationTypeName) as? Int) ?? 0
+    static func automationType(of object: NSObject) throws -> Int {
+        guard let type = object.value(forKey: automationTypeName) as? Int else {
+            throw Missing(description: "\(automationTypeName) no longer answers an Int")
+        }
+        return type
     }
 
     private static let automationTypeName = "_accessibilityAutomationType"
@@ -56,10 +59,10 @@ enum InAppScreen {
     }
 
     /// Whether two captures of the screen draw the same pixels.
-    static func drawSame(_ first: UIImage, _ second: UIImage) -> Bool {
+    static func drawSame(_ first: UIImage, _ second: UIImage) throws -> Bool {
         guard let one = first.cgImage?.dataProvider?.data,
             let two = second.cgImage?.dataProvider?.data
-        else { return false }
+        else { throw Missing(description: "a capture of the screen has no pixel data") }
         return CFEqual(one, two)
     }
 

@@ -42,7 +42,8 @@ final class InAppShotsTests: XCTestCase {
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         )
         let listing = try await mark(ShotLaunch.listed, ShotLaunch.listingFailed, on: scene)
-        let ids = (listing.accessibilityLabel ?? "").split(separator: "\n").map(String.init)
+        let listed = try XCTUnwrap(listing.accessibilityLabel, "the host's listing has no label")
+        let ids = listed.split(separator: "\n").map(String.init)
         note("listed \(ids.count) scenes after \(clock.now - started)")
         ShotRunner.next()
         var failures: [String] = []
@@ -73,7 +74,6 @@ final class InAppShotsTests: XCTestCase {
 
     private func note(_ line: String) {
         report.append(line)
-        print("INAPP \(line)")
     }
 
     private func shoot(_ id: String, on scene: UIWindowScene, into out: URL) async throws {
@@ -115,7 +115,7 @@ final class InAppShotsTests: XCTestCase {
         while true {
             await InAppScreen.displayed(frames: 2)
             let next = try InAppScreen.capture()
-            let still = InAppScreen.drawSame(screen, next)
+            let still = try InAppScreen.drawSame(screen, next)
             screen = next
             if still { break }
             guard clock.now < end else { throw Failed(description: "the screen kept changing") }
@@ -134,7 +134,7 @@ final class InAppShotsTests: XCTestCase {
         }
         let elements = try ShotElementList.read(
             board: id,
-            host: InAppTree.app(of: window),
+            host: try InAppTree.app(of: window),
             frame: frame,
             marked: try ShotLaunch.frames(from: mark.accessibilityLabel ?? ""),
             scale: Int(screen.scale)
@@ -151,7 +151,7 @@ final class InAppShotsTests: XCTestCase {
     {
         let window = try screenWindow(on: scene)
         let frame = mark.convert(mark.bounds, to: nil)
-        let tree = InAppTree.app(of: window)
+        let tree = try InAppTree.app(of: window)
         let listed =
             try ShotElementList.elements(
                 board: id,
@@ -172,21 +172,33 @@ final class InAppShotsTests: XCTestCase {
         guard let object = target?.object else {
             throw Failed(description: "no object labelled “\(label)”")
         }
-        if object.accessibilityActivate() { return }
-        for menu in menus(below: window) {
-            var picked: UIMenuElement?
-            menu.updateVisibleMenu { shown in
-                picked = row(titled: label, in: shown)
-                return (picked as? UIMenu) ?? shown
-            }
-            if let leaf = picked as? UIMenuLeaf {
+        // A row of a shown menu takes no activation; any other element does.
+        if let (menu, row) = shownRow(titled: label, below: window) {
+            if let leaf = row as? UIMenuLeaf {
                 menu.dismissMenu()
                 leaf.performWithSender(nil, target: nil)
-                return
             }
-            if picked != nil { return }
+            return
         }
-        throw Failed(description: "“\(label)” took no activation")
+        guard object.accessibilityActivate() else {
+            throw Failed(description: "“\(label)” took no activation")
+        }
+    }
+
+    /// The row titled `title` of the menu a view below `view` shows, and
+    /// that menu's interaction.
+    private func shownRow(titled title: String, below view: UIView)
+        -> (UIContextMenuInteraction, UIMenuElement)?
+    {
+        for menu in menus(below: view) {
+            var picked: UIMenuElement?
+            menu.updateVisibleMenu { shown in
+                picked = row(titled: title, in: shown)
+                return (picked as? UIMenu) ?? shown
+            }
+            if let picked { return (menu, picked) }
+        }
+        return nil
     }
 
     private func nodes(below node: InAppNode) -> [InAppNode] {
@@ -248,7 +260,7 @@ final class InAppShotsTests: XCTestCase {
             // a lazy stack build its rows below the screen, and some scenes
             // wait for what those rows read.
             if let window = shownWindow(on: scene) {
-                _ = InAppTree.app(of: window)
+                _ = try InAppTree.app(of: window)
             }
             found = scene.windows
                 .filter { $0.windowLevel == .alert + 1 && !$0.isHidden }
@@ -265,10 +277,10 @@ final class InAppShotsTests: XCTestCase {
 
     /// Returns once `condition` holds, read at each idle of the main run
     /// loop, and fails after the harness's hang guard.
-    private func wait(for what: String, _ condition: () -> Bool) async throws {
+    private func wait(for what: String, _ condition: () throws -> Bool) async throws {
         let clock = ContinuousClock()
         let end = clock.now.advanced(by: .seconds(HangGuard.seconds))
-        while !condition() {
+        while try !condition() {
             guard clock.now < end else { throw Failed(description: "waited for \(what)") }
             await idle()
         }

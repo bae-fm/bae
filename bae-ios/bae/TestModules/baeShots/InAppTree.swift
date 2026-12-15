@@ -1,7 +1,7 @@
 import UIKit
 import XCTest
 
-/// Pilot: the app's accessibility tree, read inside the app, in the shape
+/// The app's accessibility tree, read inside the app, in the shape
 /// XCUITest's snapshot has, so that the harness's own element list reads it.
 final class InAppNode: NSObject, XCUIElementSnapshot, @unchecked Sendable {
     var identifier = ""
@@ -26,7 +26,7 @@ final class InAppNode: NSObject, XCUIElementSnapshot, @unchecked Sendable {
 enum InAppTree {
     /// The tree of `window`, under a node for the app, as a snapshot of the
     /// app has its windows.
-    static func app(of window: UIWindow) -> InAppNode {
+    static func app(of window: UIWindow) throws -> InAppNode {
         let root = InAppNode()
         root.elementType = .application
         let shown = InAppNode()
@@ -34,7 +34,7 @@ enum InAppTree {
         shown.elementType = .window
         shown.identifier = window.accessibilityIdentifier ?? ""
         shown.frame = window.frame
-        shown.children = contents(of: window).flatMap(nodes(at:))
+        shown.children = try contents(of: window).flatMap(nodes(at:))
         root.children = [shown]
         return root
     }
@@ -42,9 +42,11 @@ enum InAppTree {
     /// The kind XCUITest lists a container as when it is a sheet, an alert or
     /// a popover, which no trait tells: the checker compares a confirmation
     /// dialog drawn as a sheet, or a popover, differently from other
-    /// containers. UIKit's automation types of these three are 3, 6 and 18.
-    private static func kind(of object: NSObject) -> XCUIElement.ElementType? {
-        switch InAppScreen.automationType(of: object) {
+    /// containers, and a segmented control or an activity indicator that
+    /// SwiftUI draws. UIKit's automation types of these are 3 (sheet), 6
+    /// (alert), 18 (popover), 37 and 36.
+    private static func kind(of object: NSObject) throws -> XCUIElement.ElementType? {
+        switch try InAppScreen.automationType(of: object) {
         case 3: .sheet
         case 6: .alert
         case 37: .segmentedControl
@@ -54,20 +56,13 @@ enum InAppTree {
         }
     }
 
-    /// `objects` in the order of their frames down the screen: by the middle
-    /// of the frame for the elements a container lists, which the accessibility
-    /// server reads that way, and by the top edge for subviews; level frames
-    /// keep the top edge's order, and then the left's.
-    private static func inReadingOrder(_ objects: [NSObject], byMiddle: Bool = false) -> [NSObject]
-    {
+    /// `objects` ordered by `key` of their frames, which are the views' bounds
+    /// on the screen and the elements' accessibility frames. Objects with equal
+    /// keys keep their order.
+    private static func sorted(_ objects: [NSObject], by key: (CGRect) -> [Double]) -> [NSObject] {
         func frame(_ object: NSObject) -> CGRect {
             guard let view = object as? UIView else { return object.accessibilityFrame }
             return UIAccessibility.convertToScreenCoordinates(view.bounds, in: view)
-        }
-        func finite(_ value: CGFloat) -> Double { value.isFinite ? Double(value) : 0 }
-        func key(_ rect: CGRect) -> [Double] {
-            let main = byMiddle ? (finite(rect.midY) * 50).rounded() : finite(rect.minY)
-            return [main, finite(rect.minY), finite(rect.minX)]
         }
         let placed = objects.enumerated().map { ($0.offset, $0.element, key(frame($0.element))) }
         return
@@ -75,23 +70,19 @@ enum InAppTree {
             .map(\.1)
     }
 
+    private static func finite(_ value: CGFloat) -> Double { value.isFinite ? Double(value) : 0 }
+
+    /// `objects` in the order of their frames down the screen: by the top edge,
+    /// then the left.
+    private static func inReadingOrder(_ objects: [NSObject]) -> [NSObject] {
+        sorted(objects) { [finite($0.minY), finite($0.minY), finite($0.minX)] }
+    }
+
     /// `objects` row by row down the screen, left to right along a row: the
     /// order the accessibility server lists a container's elements in. Frames
     /// whose middles are within 3 pt of each other are in one row.
     private static func inRows(_ objects: [NSObject]) -> [NSObject] {
-        func frame(_ object: NSObject) -> CGRect {
-            guard let view = object as? UIView else { return object.accessibilityFrame }
-            return UIAccessibility.convertToScreenCoordinates(view.bounds, in: view)
-        }
-        func finite(_ value: CGFloat) -> Double { value.isFinite ? Double(value) : 0 }
-        let placed = objects.enumerated()
-            .map { index, object -> (Int, NSObject, [Double]) in
-                let rect = frame(object)
-                return (index, object, [(finite(rect.midY) / 3).rounded(), finite(rect.minX)])
-            }
-        return
-            placed.sorted { $0.2.lexicographicallyPrecedes($1.2) || ($0.2 == $1.2 && $0.0 < $1.0) }
-            .map(\.1)
+        sorted(objects) { [(finite($0.midY) / 3).rounded(), finite($0.minX)] }
     }
 
     private static func containerKind(of view: UIView) -> XCUIElement.ElementType {
@@ -105,13 +96,13 @@ enum InAppTree {
         }
     }
 
-    private static func nodes(at object: NSObject) -> [InAppNode] {
+    private static func nodes(at object: NSObject) throws -> [InAppNode] {
         if object.accessibilityElementsHidden { return [] }
         if let view = object as? UIView, view.isHidden || view.alpha == 0 {
             return []
         }
-        if object.isAccessibilityElement { return [element(object)] }
-        let held = contents(of: object).flatMap(nodes(at:))
+        if object.isAccessibilityElement { return [try element(object)] }
+        let held = try contents(of: object).flatMap(nodes(at:))
         guard let view = object as? UIView else {
             // A container SwiftUI makes, such as a mini player's.
             let frame = object.accessibilityFrame
@@ -119,7 +110,7 @@ enum InAppTree {
             let node = InAppNode()
             node.object = object
             node.frame = frame
-            node.elementType = kind(of: object) ?? .other
+            node.elementType = try kind(of: object) ?? .other
             node.label = object.accessibilityLabel ?? ""
             node.children = held
             return [node]
@@ -127,7 +118,7 @@ enum InAppTree {
         let node = InAppNode()
         node.object = view
         node.frame = UIAccessibility.convertToScreenCoordinates(view.bounds, in: view)
-        node.elementType = kind(of: view) ?? containerKind(of: view)
+        node.elementType = try kind(of: view) ?? containerKind(of: view)
         node.label = view.accessibilityLabel ?? ""
         node.children = held
         return [node]
@@ -140,7 +131,7 @@ enum InAppTree {
 
     /// What `object` contains for VoiceOver, without what a modal view
     /// among its subviews hides.
-    private static func contents(of object: NSObject) -> [NSObject] {
+    private static func contents(of object: NSObject) throws -> [NSObject] {
         if let elements = object.accessibilityElements, !elements.isEmpty {
             let listed = elements.compactMap { $0 as? NSObject }
             // XCUITest lists a container whose first element is a text field,
@@ -154,13 +145,13 @@ enum InAppTree {
         }
         let subviews = (object as? UIView)?.subviews ?? []
         let modals = subviews.filter { $0.accessibilityViewIsModal && !$0.isHidden }
-        if let modal = modals.last(where: { nodes(at: $0).contains(where: reachesAny) }) {
+        if let modal = try modals.last(where: { try nodes(at: $0).contains(where: reachesAny) }) {
             return [modal]
         }
         return inReadingOrder(subviews)
     }
 
-    private static func element(_ object: NSObject) -> InAppNode {
+    private static func element(_ object: NSObject) throws -> InAppNode {
         let node = InAppNode()
         let traits = object.accessibilityTraits
         node.object = object
@@ -174,7 +165,7 @@ enum InAppTree {
         }
         node.isEnabled = !traits.contains(.notEnabled)
         node.isSelected = traits.contains(.selected)
-        node.elementType = kind(of: object) ?? type(of: object, traits)
+        node.elementType = try kind(of: object) ?? type(of: object, traits)
         if node.elementType == .activityIndicator { node.value = nil }
         if let field = object as? UITextField {
             node.placeholderValue = field.placeholder
