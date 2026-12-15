@@ -114,7 +114,10 @@ parallel_swift_library(
     name = "WorkBudgetTable",
     target_compatible_with = APPLE_ONLY,
     testonly = True,
-    srcs = ["UITestSupport/WorkBudgetTable.swift"],
+    srcs = [
+        "UITestSupport/WorkBudgetBaseline.swift",
+        "UITestSupport/WorkBudgetTable.swift",
+    ],
     copts = [
         "-swift-version",
         "6",

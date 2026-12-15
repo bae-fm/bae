@@ -3,6 +3,7 @@ import BaeKitViews
 import Observation
 import SwiftUI
 import Testing
+import WorkBudgetTable
 
 @testable import baeWorkBudgets
 @testable import ShotsHarness
@@ -16,56 +17,25 @@ import Testing
 @MainActor
 @Suite("WorkBudgetBaseline")
 struct WorkBudgetBaselineTests {
-    @Observable
-    @MainActor
-    final class Words {
-        var text = "a"
-    }
+    typealias Words = WorkBudgetBaseline.Words
+    typealias Empty = WorkBudgetBaseline.Empty
+    typealias Label = WorkBudgetBaseline.Label
 
-    private struct Empty: View {
-        @CountsBody(Empty.self)
-        private var countsBody
+    enum Container: CaseIterable, Sendable {
+        case shared(WorkBudgetBaseline.Container)
+        case mainWindow
 
-        var body: some View {
-            Color.clear.countsLayout(countsBody)
+        static var allCases: [Container] {
+            WorkBudgetBaseline.Container.allCases.map { .shared($0) }
+                + [.mainWindow]
         }
-    }
-
-    private struct Label: View {
-        let words: Words
-
-        var body: some View { Text(words.text) }
-    }
-
-    enum Container: CaseIterable {
-        case stacks, scrollView, lazyGrid, mainWindow
     }
 
     @ViewBuilder
     private func content(of container: Container, _ words: Words) -> some View {
         switch container {
-        case .stacks:
-            VStack {
-                Label(words: words)
-                HStack {
-                    Empty()
-                    Color.clear
-                }
-            }
-        case .scrollView:
-            ScrollView {
-                VStack {
-                    Label(words: words)
-                    Empty().frame(height: 100)
-                }
-            }
-        case .lazyGrid:
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100))]) {
-                    Label(words: words)
-                    Empty().frame(height: 100)
-                }
-            }
+        case .shared(let shared):
+            WorkBudgetBaseline.content(of: shared, words)
         case .mainWindow:
             MacMainWindow(showSidePane: { true }) {
                 Empty().frame(height: 56)
@@ -117,20 +87,8 @@ struct WorkBudgetBaselineTests {
         _ counter: ViewWorkCounter,
         after change: String
     ) {
-        for (view, counts) in counter.allWork {
-            for work in ViewWork.allCases {
-                guard
-                    let budget = WorkBudgets.defaultBudget(
-                        of: work,
-                        for: counts,
-                        turns: counter.layoutTurns
-                    )
-                else { continue }
-                #expect(
-                    counts.count(of: work) <= budget,
-                    "after \(change), \(view) did \(counts.count(of: work)) \(work) over \(budget) in \(counter.layoutTurns) turns"
-                )
-            }
+        for over in WorkBudgets.overDefaultBudget(counter: counter) {
+            Issue.record("after \(change), \(over)")
         }
     }
 }

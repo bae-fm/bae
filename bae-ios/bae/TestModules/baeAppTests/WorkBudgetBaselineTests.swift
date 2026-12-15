@@ -1,6 +1,7 @@
 import BaeKitViews
 import Observation
 import SwiftUI
+import WorkBudgetTable
 import XCTest
 
 @testable import IosComponents
@@ -13,59 +14,29 @@ import XCTest
 final class WorkBudgetBaselineTests: XCTestCase {
     @Observable
     @MainActor
-    final class Words {
-        var text = "a"
+    final class Size {
         var height: CGFloat = 400
     }
 
-    private struct Empty: View {
-        @CountsBody(Empty.self)
-        private var countsBody
+    typealias Words = WorkBudgetBaseline.Words
+    typealias Empty = WorkBudgetBaseline.Empty
+    typealias Label = WorkBudgetBaseline.Label
 
-        var body: some View {
-            Color.clear.countsLayout(countsBody)
-        }
-    }
-
-    private struct Label: View {
-        let words: Words
-
-        var body: some View { Text(words.text) }
-    }
-
-    enum Container: CaseIterable {
-        case stacks, scrollView, lazyGrid, screen
+    enum Container {
+        case shared(WorkBudgetBaseline.Container)
+        case screen
     }
 
     private struct Content: View {
         let container: Container
         let words: Words
+        let size: Size
 
         var body: some View {
             Group {
                 switch container {
-                case .stacks:
-                    VStack {
-                        Label(words: words)
-                        HStack {
-                            Empty()
-                            Color.clear
-                        }
-                    }
-                case .scrollView:
-                    ScrollView {
-                        VStack {
-                            Label(words: words)
-                            Empty().frame(height: 100)
-                        }
-                    }
-                case .lazyGrid:
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100))]) {
-                            Label(words: words)
-                            Empty().frame(height: 100)
-                        }
-                    }
+                case .shared(let shared):
+                    WorkBudgetBaseline.content(of: shared, words)
                 case .screen:
                     IosScreen(Text("Title"), back: Text("Back")) {
                         VStack {
@@ -75,23 +46,23 @@ final class WorkBudgetBaselineTests: XCTestCase {
                     }
                 }
             }
-            .frame(height: words.height)
+            .frame(height: size.height)
         }
     }
 
     @MainActor
     func testAnEmptyViewInStacksStaysWithinTheDefaultBudget() async throws {
-        try await expectEmptyViewWithinBudget(in: .stacks)
+        try await expectEmptyViewWithinBudget(in: .shared(.stacks))
     }
 
     @MainActor
     func testAnEmptyViewInAScrollViewStaysWithinTheDefaultBudget() async throws {
-        try await expectEmptyViewWithinBudget(in: .scrollView)
+        try await expectEmptyViewWithinBudget(in: .shared(.scrollView))
     }
 
     @MainActor
     func testAnEmptyViewInALazyGridStaysWithinTheDefaultBudget() async throws {
-        try await expectEmptyViewWithinBudget(in: .lazyGrid)
+        try await expectEmptyViewWithinBudget(in: .shared(.lazyGrid))
     }
 
     @MainActor
@@ -102,8 +73,9 @@ final class WorkBudgetBaselineTests: XCTestCase {
     @MainActor
     private func expectEmptyViewWithinBudget(in container: Container) async throws {
         let words = Words()
+        let size = Size()
         let screen = try await HostedScreen.view(
-            Content(container: container, words: words),
+            Content(container: container, words: words, size: size),
             for: self
         )
         try await screen.untilSettled("the view to appear")
@@ -115,7 +87,7 @@ final class WorkBudgetBaselineTests: XCTestCase {
         expectDefaultBudget(screen.work, "a sibling's words change")
 
         screen.work.startInteraction()
-        words.height = 300
+        size.height = 300
         try await screen.untilSettled("the container's size to change")
         expectDefaultBudget(screen.work, "the container's size changes")
     }
@@ -127,21 +99,8 @@ final class WorkBudgetBaselineTests: XCTestCase {
             WorkBudgets.layoutTurns,
             "after \(change), the window laid out in \(counter.layoutTurns) turns"
         )
-        for (view, counts) in counter.allWork {
-            for work in ViewWork.allCases {
-                guard
-                    let budget = WorkBudgets.defaultBudget(
-                        of: work,
-                        for: counts,
-                        turns: counter.layoutTurns
-                    )
-                else { continue }
-                XCTAssertLessThanOrEqual(
-                    counts.count(of: work),
-                    budget,
-                    "after \(change), \(view) did \(counts.count(of: work)) \(work) over \(budget) in \(counter.layoutTurns) turns"
-                )
-            }
+        for over in WorkBudgets.overDefaultBudget(counter: counter) {
+            XCTFail("after \(change), \(over)")
         }
     }
 }

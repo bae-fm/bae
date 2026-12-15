@@ -20,12 +20,11 @@
             get
         }
         /// The default budget of `work` for a view type whose instances did
-        /// `counts` in an interaction in which the window laid out in `turns`
-        /// turns; `nil` for work the app limits for no view type on its own.
+        /// `counts` in an interaction; `nil` for work the app limits for no
+        /// view type on its own.
         static func defaultBudget(
             of work: ViewWork,
-            for counts: ViewCounts,
-            turns: Int
+            for counts: ViewCounts
         ) -> Int?
         /// The size, placement and alignment questions SwiftUI may ask all
         /// views together in `interaction`.
@@ -79,8 +78,7 @@
         /// together for each interaction.
         public static func defaultBudget(
             of work: ViewWork,
-            for counts: ViewCounts,
-            turns: Int
+            for counts: ViewCounts
         ) -> Int? {
             switch work {
             case .body: counts.instances
@@ -142,11 +140,7 @@
             ) {
                 let exceeded = ViewWork.allCases.compactMap { work -> String? in
                     guard
-                        let byDefault = defaultBudget(
-                            of: work,
-                            for: counts,
-                            turns: turns
-                        )
+                        let byDefault = defaultBudget(of: work, for: counts)
                     else { return nil }
                     let budget =
                         exceptions.first {
