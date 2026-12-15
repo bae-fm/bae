@@ -1,5 +1,5 @@
 {
-  "checksum": "ee7b068e9cd764b5f2db2526cba5b9f8050b29b15f73ad2bd47f21895a5b2f7c",
+  "checksum": "5005671ff4b086c2b93c00b5d122b1542944798c4fd2e24624ecd178987454c4",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -5979,7 +5979,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -6063,7 +6063,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -6155,7 +6155,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -6323,7 +6323,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -6340,6 +6340,49 @@
       "version": "0.1.0"
     },
     "coven-database 0.1.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "coven-database-base 0.1.0",
+            "target": "coven_database_base"
+          },
+          {
+            "id": "coven-database-domains 0.1.0",
+            "target": "coven_database_domains"
+          },
+          {
+            "id": "coven-database-owners 0.1.0",
+            "target": "coven_database_owners"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "coven_database",
+      "license": "Apache-2.0",
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "name": "coven-database",
+      "repository": {
+        "Git": {
+          "commitish": {
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
+          },
+          "remote": "https://github.com/bae-fm/coven",
+          "strip_prefix": "crates/coven-database"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "coven_database",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.0"
+    },
+    "coven-database-base 0.1.0": {
       "common_attrs": {
         "deps": [
           {
@@ -6361,10 +6404,6 @@
           {
             "id": "coven-schema 0.1.0",
             "target": "coven_schema"
-          },
-          {
-            "id": "futures-lite 2.6.1",
-            "target": "futures_lite"
           },
           {
             "id": "serde 1.0.230",
@@ -6405,25 +6444,199 @@
         ],
         "edition": "2021"
       },
-      "library_target_name": "coven_database",
+      "library_target_name": "coven_database_base",
       "license": "Apache-2.0",
       "license_ids": [
         "Apache-2.0"
       ],
-      "name": "coven-database",
+      "name": "coven-database-base",
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
-          "strip_prefix": "crates/coven-database"
+          "strip_prefix": "crates/coven-database/base"
         }
       },
       "targets": [
         {
           "Library": {
-            "crate_name": "coven_database",
+            "crate_name": "coven_database_base",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.0"
+    },
+    "coven-database-domains 0.1.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "coven-crypto 0.1.0",
+            "target": "coven_crypto"
+          },
+          {
+            "id": "coven-database-base 0.1.0",
+            "target": "coven_database_base"
+          },
+          {
+            "id": "coven-format 0.1.0",
+            "target": "coven_format"
+          },
+          {
+            "id": "coven-foundation 0.1.0",
+            "target": "coven_foundation"
+          },
+          {
+            "id": "coven-merge 0.1.0",
+            "target": "coven_merge"
+          },
+          {
+            "id": "coven-schema 0.1.0",
+            "target": "coven_schema"
+          },
+          {
+            "id": "serde 1.0.230",
+            "target": "serde"
+          },
+          {
+            "id": "serde_json 1.0.157",
+            "target": "serde_json"
+          },
+          {
+            "id": "sqlite3-parser 0.17.0",
+            "target": "sqlite3_parser"
+          },
+          {
+            "id": "sqlive 0.1.0",
+            "target": "sqlive"
+          },
+          {
+            "id": "sqlive-compose 0.1.0",
+            "target": "sqlive_compose"
+          },
+          {
+            "id": "thiserror 2.0.21",
+            "target": "thiserror"
+          },
+          {
+            "id": "tracing 0.1.44",
+            "target": "tracing"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "coven_database_domains",
+      "license": "Apache-2.0",
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "name": "coven-database-domains",
+      "repository": {
+        "Git": {
+          "commitish": {
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
+          },
+          "remote": "https://github.com/bae-fm/coven",
+          "strip_prefix": "crates/coven-database/domains"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "coven_database_domains",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.0"
+    },
+    "coven-database-owners 0.1.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "coven-crypto 0.1.0",
+            "target": "coven_crypto"
+          },
+          {
+            "id": "coven-database-base 0.1.0",
+            "target": "coven_database_base"
+          },
+          {
+            "id": "coven-database-domains 0.1.0",
+            "target": "coven_database_domains"
+          },
+          {
+            "id": "coven-format 0.1.0",
+            "target": "coven_format"
+          },
+          {
+            "id": "coven-foundation 0.1.0",
+            "target": "coven_foundation"
+          },
+          {
+            "id": "coven-merge 0.1.0",
+            "target": "coven_merge"
+          },
+          {
+            "id": "coven-schema 0.1.0",
+            "target": "coven_schema"
+          },
+          {
+            "id": "serde 1.0.230",
+            "target": "serde"
+          },
+          {
+            "id": "serde_json 1.0.157",
+            "target": "serde_json"
+          },
+          {
+            "id": "sqlive 0.1.0",
+            "target": "sqlive"
+          },
+          {
+            "id": "sqlive-compose 0.1.0",
+            "target": "sqlive_compose"
+          },
+          {
+            "id": "thiserror 2.0.21",
+            "target": "thiserror"
+          },
+          {
+            "id": "tokio 1.53.3",
+            "target": "tokio"
+          },
+          {
+            "id": "tracing 0.1.44",
+            "target": "tracing"
+          },
+          {
+            "id": "uuid 1.28.0",
+            "target": "uuid"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "coven_database_owners",
+      "license": "Apache-2.0",
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "name": "coven-database-owners",
+      "repository": {
+        "Git": {
+          "commitish": {
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
+          },
+          "remote": "https://github.com/bae-fm/coven",
+          "strip_prefix": "crates/coven-database/owners"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "coven_database_owners",
             "crate_root": "src/lib.rs"
           }
         }
@@ -6481,7 +6694,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -6626,7 +6839,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -6706,7 +6919,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -6749,7 +6962,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -6807,7 +7020,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -6982,7 +7195,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -7057,7 +7270,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -7150,7 +7363,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -7221,7 +7434,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -7296,7 +7509,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -7393,7 +7606,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -8107,6 +8320,21 @@
                 "alias": "coven_database_0_1_0",
                 "id": "coven-database 0.1.0",
                 "target": "coven_database"
+              },
+              {
+                "alias": "coven_database_base_0_1_0",
+                "id": "coven-database-base 0.1.0",
+                "target": "coven_database_base"
+              },
+              {
+                "alias": "coven_database_domains_0_1_0",
+                "id": "coven-database-domains 0.1.0",
+                "target": "coven_database_domains"
+              },
+              {
+                "alias": "coven_database_owners_0_1_0",
+                "id": "coven-database-owners 0.1.0",
+                "target": "coven_database_owners"
               },
               {
                 "alias": "coven_format_0_1_0",
@@ -10261,6 +10489,21 @@
                 "target": "coven_database"
               },
               {
+                "alias": "coven_database_base_0_1_0",
+                "id": "coven-database-base 0.1.0",
+                "target": "coven_database_base"
+              },
+              {
+                "alias": "coven_database_domains_0_1_0",
+                "id": "coven-database-domains 0.1.0",
+                "target": "coven_database_domains"
+              },
+              {
+                "alias": "coven_database_owners_0_1_0",
+                "id": "coven-database-owners 0.1.0",
+                "target": "coven_database_owners"
+              },
+              {
                 "alias": "coven_format_0_1_0",
                 "id": "coven-format 0.1.0",
                 "target": "coven_format"
@@ -12078,6 +12321,21 @@
                 "target": "coven_database"
               },
               {
+                "alias": "coven_database_base_0_1_0",
+                "id": "coven-database-base 0.1.0",
+                "target": "coven_database_base"
+              },
+              {
+                "alias": "coven_database_domains_0_1_0",
+                "id": "coven-database-domains 0.1.0",
+                "target": "coven_database_domains"
+              },
+              {
+                "alias": "coven_database_owners_0_1_0",
+                "id": "coven-database-owners 0.1.0",
+                "target": "coven_database_owners"
+              },
+              {
                 "alias": "coven_format_0_1_0",
                 "id": "coven-format 0.1.0",
                 "target": "coven_format"
@@ -13893,6 +14151,21 @@
                 "alias": "coven_database_0_1_0",
                 "id": "coven-database 0.1.0",
                 "target": "coven_database"
+              },
+              {
+                "alias": "coven_database_base_0_1_0",
+                "id": "coven-database-base 0.1.0",
+                "target": "coven_database_base"
+              },
+              {
+                "alias": "coven_database_domains_0_1_0",
+                "id": "coven-database-domains 0.1.0",
+                "target": "coven_database_domains"
+              },
+              {
+                "alias": "coven_database_owners_0_1_0",
+                "id": "coven-database-owners 0.1.0",
+                "target": "coven_database_owners"
               },
               {
                 "alias": "coven_format_0_1_0",
@@ -15720,6 +15993,21 @@
                 "alias": "coven_database_0_1_0",
                 "id": "coven-database 0.1.0",
                 "target": "coven_database"
+              },
+              {
+                "alias": "coven_database_base_0_1_0",
+                "id": "coven-database-base 0.1.0",
+                "target": "coven_database_base"
+              },
+              {
+                "alias": "coven_database_domains_0_1_0",
+                "id": "coven-database-domains 0.1.0",
+                "target": "coven_database_domains"
+              },
+              {
+                "alias": "coven_database_owners_0_1_0",
+                "id": "coven-database-owners 0.1.0",
+                "target": "coven_database_owners"
               },
               {
                 "alias": "coven_format_0_1_0",
@@ -29844,7 +30132,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -36292,7 +36580,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -36397,7 +36685,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -36444,7 +36732,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -36508,7 +36796,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -41514,7 +41802,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "2c990672865c69a4df91b97952d78bd30f9d194c"
+            "Rev": "645622a49b9d9bf1bd23dd6087d5bec6ca3f51f5"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -44599,6 +44887,9 @@
     "coven-builder 0.1.0",
     "coven-crypto 0.1.0",
     "coven-database 0.1.0",
+    "coven-database-base 0.1.0",
+    "coven-database-domains 0.1.0",
+    "coven-database-owners 0.1.0",
     "coven-format 0.1.0",
     "coven-foundation 0.1.0",
     "coven-handle 0.1.0",
