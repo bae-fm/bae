@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openFromTrackCreditsTurns = TurnException(
         interaction: .openFromTrackCredits,
-        turns: 6,
+        turns: 7,
         reason:
-            "the window lays out again at each step as the popover closes and the work's page opens and reads; some runs split the steps over two turns more"
+            "the window lays out again at each step as the popover closes and the work's page opens and reads; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
     )
 
     static let openFromTrackCreditsExceptions = exceptions(

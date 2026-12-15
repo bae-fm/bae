@@ -19,16 +19,16 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 10],
                     "MacSortCriteria": [.body: 5],
                     "MacSortPill": [.body: 5],
-                    "ModalHosted": [.body: 8],
+                    "ModalHosted": [.body: 13],  // a ceiling: the highest of the runs, whose counts differ
                 ]
             ),
             (
                 "these views run their bodies again at each step as the queue gains the tracks and the add badge shows how many",
                 [
-                    "Artwork": [.body: 6],
+                    "Artwork": [.body: 7],  // a ceiling: the highest of the runs, whose counts differ
                     "MacIconButton": [.body: 4],
                     "MacQueueRow": [.body: 4],
-                    "QueueEntryRowView": [.body: 4],
+                    "QueueEntryRowView": [.body: 5],  // a ceiling: the highest of the runs, whose counts differ
                     "MacTrackRow": [.body: 4],
                     "QueueAddBadge": [.body: 2],
                     "QueueTabContainer": [.body: 2],

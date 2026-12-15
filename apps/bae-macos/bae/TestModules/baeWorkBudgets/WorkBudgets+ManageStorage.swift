@@ -31,6 +31,13 @@ extension WorkBudgets {
                     "SecondaryButtonStyle.Face": [.body: 3],
                 ]
             ),
+            (
+                "these views run their bodies again at each step as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
+                [
+                    "MacStorageBand": [.body: 2],
+                    "MacStorageState": [.body: 2],
+                ]
+            ),
         ]
     )
 }

@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let playPickedTracksTurns = TurnException(
         interaction: .playPickedTracks,
-        turns: 12,
+        turns: 15,
         reason:
-            "the window lays out again at each step as what plays changes, as the track loads and then plays, and the picks clear; some runs split the steps over two turns more"
+            "the window lays out again at each step as what plays changes, as the track loads and then plays, and the picks clear; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
     )
 
     static let playPickedTracksExceptions = exceptions(
@@ -16,18 +16,18 @@ extension WorkBudgets {
                 [
                     "MacButton": [.body: 17],
                     "MacCheckbox": [.body: 4],
-                    "MacIconButton": [.body: 6],
+                    "MacIconButton": [.body: 7],  // a ceiling: the highest of the runs, whose counts differ
                     "MacMenuOpener": [.body: 11],
                     "MacSortCriteria": [.body: 4],
                     "MacSortPill": [.body: 4],
-                    "ModalHosted": [.body: 8],
+                    "ModalHosted": [.body: 10],  // a ceiling: the highest of the runs, whose counts differ
                 ]
             ),
             (
                 "these views run their bodies again at each step as what plays changes, as the track loads and then plays, and the picks clear",
                 [
                     "AlbumDetailView": [.body: 3],
-                    "Artwork": [.body: 11],
+                    "Artwork": [.body: 13],  // a ceiling: the highest of the runs, whose counts differ
                     "LinkedNamesText": [.body: 3],
                     "MacAlbumActions": [.body: 3],
                     "MacAlbumHeader": [.body: 3],

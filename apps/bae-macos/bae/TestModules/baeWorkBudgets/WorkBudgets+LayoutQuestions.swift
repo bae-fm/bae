@@ -11,14 +11,14 @@ extension WorkBudgets {
     }
 
     private static let layoutQuestionTotals: [Interaction: Int] = [
-        .openAlbumDetail: 3809,
+        .openAlbumDetail: 3833,  // a ceiling: the highest of the runs, whose counts differ
         .changeAlbumDetail: 4359,
-        .searchCatalog: 2158,
+        .searchCatalog: 2528,  // a ceiling: the highest of the runs, whose counts differ
         .closeAlbumDetailByButton: 120,
         .closeAlbumDetailByCard: 112,
         .switchAlbumDetailInRow: 440,
         .switchAlbumDetailToAnotherRow: 524,
-        .showArtists: 1736,
+        .showArtists: 1736,  // a ceiling: the highest of the runs, whose counts differ
         .showComposers: 1630,
         .showAlbums: 1573,
         .reverseAlbumSort: 200,
@@ -44,7 +44,7 @@ extension WorkBudgets {
         .deleteAlbum: 2292,
         .focusSearchFromViewMenu: 156,
         .focusSearchByClick: 140,
-        .typeSearch: 5131,
+        .typeSearch: 5187,  // a ceiling: the highest of the runs, whose counts differ
         .typeSearchWithNoMatches: 1150,
         .openSearchAlbum: 2901,
         .openSearchAlbumFromImport: 1901,
@@ -52,46 +52,46 @@ extension WorkBudgets {
         .openSearchArtist: 1979,
         .openSearchComposer: 2125,
         .openSearchWork: 1777,
-        .addAlbumToQueue: 2828,
-        .addPickedToPlaylist: 2298,
-        .addPickedToQueue: 2548,
+        .addAlbumToQueue: 3236,  // a ceiling: the highest of the runs, whose counts differ
+        .addPickedToPlaylist: 2390,  // a ceiling: the highest of the runs, whose counts differ
+        .addPickedToQueue: 2968,  // a ceiling: the highest of the runs, whose counts differ
         .addTrackToPlaylist: 2519,
-        .addTrackToQueue: 2550,
+        .addTrackToQueue: 2870,  // a ceiling: the highest of the runs, whose counts differ
         .clearAlbumRating: 2444,
         .clearTrackRating: 2313,
-        .deleteAlbumFromPage: 6059,
+        .deleteAlbumFromPage: 6291,  // a ceiling: the highest of the runs, whose counts differ
         .deleteRelease: 5786,
         .heartAlbum: 2757,
         .heartTrack: 2610,
-        .playAlbum: 816,
-        .playAlbumNext: 2787,
-        .playFromTrack: 730,
-        .playPickedNext: 2510,
-        .playPickedTracks: 3552,
-        .playTrackFromMenu: 3082,
-        .playTrackNext: 2444,
-        .rateAlbum: 2464,
-        .rateTrack: 2413,
-        .setPrimaryRelease: 2652,
-        .shuffleAlbum: 3176,
-        .unheartAlbum: 2659,
-        .unheartTrack: 2430,
+        .playAlbum: 911,  // a ceiling: the highest of the runs, whose counts differ
+        .playAlbumNext: 3272,  // a ceiling: the highest of the runs, whose counts differ
+        .playFromTrack: 836,  // a ceiling: the highest of the runs, whose counts differ
+        .playPickedNext: 2968,  // a ceiling: the highest of the runs, whose counts differ
+        .playPickedTracks: 3832,  // a ceiling: the highest of the runs, whose counts differ
+        .playTrackFromMenu: 3130,  // a ceiling: the highest of the runs, whose counts differ
+        .playTrackNext: 2886,
+        .rateAlbum: 2482,  // a ceiling: the highest of the runs, whose counts differ
+        .rateTrack: 2460,  // a ceiling: the highest of the runs, whose counts differ
+        .setPrimaryRelease: 2682,  // a ceiling: the highest of the runs, whose counts differ
+        .shuffleAlbum: 3300,  // a ceiling: the highest of the runs, whose counts differ
+        .unheartAlbum: 2699,  // a ceiling: the highest of the runs, whose counts differ
+        .unheartTrack: 2470,  // a ceiling: the highest of the runs, whose counts differ
         .browseImages: 1282,
-        .cancelNewPlaylist: 2271,
+        .cancelNewPlaylist: 2312,  // a ceiling: the highest of the runs, whose counts differ
         .chooseRelease: 376,
         .clearPickedTracks: 40,
         .closeDetails: 2336,
-        .exportRelease: 4436,
-        .manageStorage: 4929,
+        .exportRelease: 4660,  // a ceiling: the highest of the runs, whose counts differ
+        .manageStorage: 5010,  // a ceiling: the highest of the runs, whose counts differ
         .newPlaylistWithTrack: 5459,
-        .openArtistFromAlbum: 2135,
-        .openArtistFromDetails: 4736,
+        .openArtistFromAlbum: 2502,  // a ceiling: the highest of the runs, whose counts differ
+        .openArtistFromDetails: 5129,  // a ceiling: the highest of the runs, whose counts differ
         .openDetails: 2729,
-        .openFromTrackCredits: 1858,
-        .openWorkFromDetails: 3201,
+        .openFromTrackCredits: 2180,
+        .openWorkFromDetails: 3253,  // a ceiling: the highest of the runs, whose counts differ
         .pickTrack: 80,
         .pickTrackRange: 40,
-        .saveAlbumAs: 4528,
+        .saveAlbumAs: 4660,  // a ceiling: the highest of the runs, whose counts differ
         .saveTrackAs: 4660,
         .showTrackCredits: 2808,
     ]

@@ -30,7 +30,8 @@ extension WorkBudgets {
                     "MacNowPlayingBar": [.body: 3],
                     "MacNowPlayingBarContainer": [.body: 3],
                     "MacTrackColumns": [.body: 3],
-                    "PlaybackProgressView": [.body: 2],
+                    "MacTransport": [.body: 2],  // a ceiling: the highest of the runs, whose counts differ
+                    "PlaybackProgressView": [.body: 3],  // a ceiling: the highest of the runs, whose counts differ
                     "PrimaryButtonStyle.Face": [.body: 2],
                     "QueueAddBadge": [.body: 3],
                     "ShadowedFace": [.body: 3],

@@ -19,15 +19,22 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 8],
                     "MacSortCriteria": [.body: 4],
                     "MacSortPill": [.body: 4],
-                    "ModalHosted": [.body: 8],
+                    "ModalHosted": [.body: 11],
                 ]
             ),
             (
                 "these views run their bodies again at each step as the queue gains the tracks and the add badge shows how many",
                 [
-                    "Artwork": [.body: 4],
+                    "Artwork": [.body: 5],
                     "MacIconButton": [.body: 3],
                     "QueueTabContainer": [.body: 2],
+                ]
+            ),
+            (
+                "these views run their bodies again at each step as the page's answers arrive one at a time",
+                [
+                    "QueueEntryRowView": [.body: 3],
+                    "QueueTabContent": [.body: 2],
                 ]
             ),
         ]

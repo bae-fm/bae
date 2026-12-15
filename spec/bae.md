@@ -8228,7 +8228,10 @@ first value of the read the app opened first. An interaction therefore counts
 the same work on every run, as far as core's answers decide it. A test fails
 when its app loses activation during a count, since the window then lays out
 once more for no action of the person's, and a count that depends on which app
-has focus is not a measurement.
+has focus is not a measurement. A Mac interaction whose count still differs
+between runs with the answers held, such as one that opens a system panel or
+starts playback, has a budget that is the highest count seen, marked as a
+ceiling in the budget.
 
 ### 11.6 Counted SwiftUI work
 

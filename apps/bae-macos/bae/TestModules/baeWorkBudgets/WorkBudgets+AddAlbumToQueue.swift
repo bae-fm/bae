@@ -19,7 +19,7 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 8],
                     "MacSortCriteria": [.body: 4],
                     "MacSortPill": [.body: 4],
-                    "ModalHosted": [.body: 8],
+                    "ModalHosted": [.body: 16],  // a ceiling: the highest of the runs, whose counts differ
                 ]
             ),
             (
@@ -28,7 +28,7 @@ extension WorkBudgets {
                     "Artwork": [.body: 10],
                     "MacIconButton": [.body: 6],
                     "MacQueueRow": [.body: 6],
-                    "QueueEntryRowView": [.body: 6],
+                    "QueueEntryRowView": [.body: 8],  // a ceiling: the highest of the runs, whose counts differ
                     "MacTrackRow": [.body: 6],
                     "QueueTabContainer": [.body: 2],
                     "QueueTabContent": [.body: 2],

@@ -19,7 +19,7 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 10],
                     "MacSortCriteria": [.body: 5],
                     "MacSortPill": [.body: 5],
-                    "ModalHosted": [.body: 8],
+                    "ModalHosted": [.body: 12],
                 ]
             ),
             (

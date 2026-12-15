@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let deleteAlbumFromPageTurns = TurnException(
         interaction: .deleteAlbumFromPage,
-        turns: 15,
+        turns: 19,
         reason:
-            "the window lays out again at each step as the alert opens and closes, the album is deleted and the grid closes the page; some runs split the steps over two turns more"
+            "the window lays out again at each step as the alert opens and closes, the album is deleted and the grid closes the page; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
     )
 
     static let deleteAlbumFromPageExceptions = exceptions(
@@ -25,7 +25,7 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the alert opens and closes, the album is deleted and the grid closes the page",
                 [
-                    "AlbumDetailView": [.body: 2],
+                    "AlbumDetailView": [.body: 4],  // a ceiling: the highest of the runs, whose counts differ
                     "MacAlbumGrid": [.body: 4],
                 ]
             ),

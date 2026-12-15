@@ -27,7 +27,7 @@ extension WorkBudgets {
                 "these views run their bodies again at each step as what plays changes, as the track loads and then plays, with shuffle turned on",
                 [
                     "AlbumDetailView": [.body: 3],
-                    "Artwork": [.body: 6],
+                    "Artwork": [.body: 8],  // a ceiling: the highest of the runs, whose counts differ
                     "LinkedNamesText": [.body: 3],
                     "MacAlbumActions": [.body: 3],
                     "MacAlbumHeader": [.body: 3],

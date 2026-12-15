@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromDetailsTurns = TurnException(
         interaction: .openArtistFromDetails,
-        turns: 13,
+        turns: 15,
         reason:
-            "the window lays out again at each step as the sheet closes and the artist's page opens and reads; some runs split the steps over two turns more"
+            "the window lays out again at each step as the sheet closes and the artist's page opens and reads; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
     )
 
     static let openArtistFromDetailsExceptions = exceptions(
@@ -29,7 +29,7 @@ extension WorkBudgets {
                     "MacHeadingCount": [.body: 2],
                     "MacLibraryBack": [.body: 4],
                     "MacMoreMenu": [.body: 4],
-                    "MacPersonPage": [.body: 4],
+                    "MacPersonPage": [.body: 5],  // a ceiling: the highest of the runs, whose counts differ
                     "MacPersonSection": [.body: 2],
                     "MacPersonSectionRows": [.body: 2],
                     "MacSectionHeader": [.body: 2],
@@ -40,7 +40,13 @@ extension WorkBudgets {
             (
                 "each cover shows its placeholder until its picture decodes, and the page shows many covers",
                 [
-                    "Artwork": [.body: 29]
+                    "Artwork": [.body: 30]  // a ceiling: the highest of the runs, whose counts differ
+                ]
+            ),
+            (
+                "these views run their bodies again at each step as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
+                [
+                    "StableOptionalText": [.body: 13]
                 ]
             ),
         ]

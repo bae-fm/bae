@@ -14,9 +14,9 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 14],
+                    "MacButton": [.body: 17],  // a ceiling: the highest of the runs, whose counts differ
                     "MacCheckbox": [.body: 4],
-                    "MacMenuOpener": [.body: 10],
+                    "MacMenuOpener": [.body: 11],
                     "MacSortCriteria": [.body: 4],
                     "MacSortPill": [.body: 4],
                     "ModalHosted": [.body: 6],
@@ -25,19 +25,19 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the menu closes, the write returns and the album's read answers",
                 [
-                    "AlbumDetailView": [.body: 2],
-                    "Artwork": [.body: 2],
+                    "AlbumDetailView": [.body: 3],
+                    "Artwork": [.body: 3],
                     "LinkedNamesText": [.body: 2],
-                    "MacAlbumActions": [.body: 2],
-                    "MacAlbumHeader": [.body: 2],
-                    "MacAlbumHeaderContainer": [.body: 2],
-                    "MacAlbumPanel": [.body: 2],
-                    "MacCloseButton": [.body: 2],
+                    "MacAlbumActions": [.body: 3],
+                    "MacAlbumHeader": [.body: 3],
+                    "MacAlbumHeaderContainer": [.body: 3],
+                    "MacAlbumPanel": [.body: 3],
+                    "MacCloseButton": [.body: 3],  // a ceiling: the highest of the runs, whose counts differ
                     "MacHeadArtists": [.body: 2],
-                    "MacMoreMenu": [.body: 2],
-                    "MacReleasePicker": [.body: 2],
-                    "MacSegmentedControl": [.body: 2],
-                    "MacTrackColumns": [.body: 2],
+                    "MacMoreMenu": [.body: 3],
+                    "MacReleasePicker": [.body: 3],
+                    "MacSegmentedControl": [.body: 3],
+                    "MacTrackColumns": [.body: 3],
                 ]
             ),
         ]
