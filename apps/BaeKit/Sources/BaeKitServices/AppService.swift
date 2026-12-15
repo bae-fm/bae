@@ -344,14 +344,6 @@ open class AppService: @unchecked Sendable, Observable {
             syncActivityStore
         }
 
-        /// Runs a sync pass and returns once it ends: opening a library
-        /// starts one that nothing waits for, and its answers reach the
-        /// screens on their own schedule until it has ended.
-        public func syncPassForTesting() async throws -> BridgeSyncRetryOutcome
-        {
-            try await appHandle.sync().retryNow()
-        }
-
         /// How many changes of the library's live queries core has yet to
         /// hand the screen reads that pull them, with the changes playback
         /// has yet to write: each reaches its reads after the call that

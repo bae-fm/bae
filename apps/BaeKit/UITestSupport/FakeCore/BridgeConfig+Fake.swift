@@ -5,7 +5,8 @@
     extension BridgeConfig {
         /// The configuration of a freshly opened library: every setting at
         /// core's default, with both metadata catalogs asked.
-        public static func fake(libraryId: String = "library-1") -> BridgeConfig {
+        public static func fake(libraryId: String = "library-1") -> BridgeConfig
+        {
             BridgeConfig(
                 libraryId: libraryId,
                 libraryPath: "/libraries/\(libraryId)",
@@ -53,29 +54,5 @@
                 discogsUsable: false
             )
         }
-    }
-
-    extension LibrarySessionSeed {
-        /// What a freshly opened library starts its stores with: uploads
-        /// running, one save format and no recorded storage.
-        public static let fake: LibrarySessionSeed = {
-            let flac = BridgeSavePreset(
-                id: "flac",
-                name: "FLAC",
-                codec: .flac(bitDepth: .sameAsSource)
-            )
-            return LibrarySessionSeed(
-                uploadsPaused: false,
-                saving: BridgeSaving(
-                    savePresets: [flac],
-                    filenamePieces: [],
-                    filenamePatternError: nil,
-                    folderPieces: [],
-                    folderPatternError: nil,
-                    lastSavePreset: flac
-                ),
-                recordedStorage: BridgeRecordedStorage(location: nil, access: nil)
-            )
-        }()
     }
 #endif

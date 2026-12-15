@@ -8381,7 +8381,7 @@ windows are quiet and the fake owes an answer, the test's wait hands on the
 next one and reads the app again: reads' answers first, in the order the app
 made the reads, then calls' by name and arguments, one at a time. So an
 interaction counts the same work on every run, and the app keeps no holder of
-answers. A hosted test that still runs on the library its bundle carries adds
+answers. The smoke tests run on the library their bundle carries, and settle on
 core's side instead: core has answered every call and delivered every change of
 the library's live queries. A hosted test that counts an interaction fails when
 the app loses activation while it counts, since the person's input lands in the
@@ -8399,8 +8399,7 @@ shows the screen in a window of its own, with no library open. The test hands
 the fake's answers on one at a time as it waits for the app to settle (§11.7),
 and a call that no test fakes stops the test and names the call. The
 harness's own tests and the shot scene of the device reset's confirmation run
-on the fake host the same way. A test that has not moved onto the fake core
-runs on a library that its bundle carries. The run in the simulator turns on the
+on the fake host the same way. The smoke tests run on a library that their bundle carries. The run in the simulator turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
 moves the iPhone app's window onto a virtual display that the test script adds,

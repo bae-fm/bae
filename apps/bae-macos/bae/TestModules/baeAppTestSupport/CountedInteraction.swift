@@ -1,6 +1,7 @@
 import AppKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 
 @testable import BaeKitViews
 @testable import ShotsHarness
@@ -31,12 +32,12 @@ enum CountedInteraction {
         let held = core?.requiredHeldAnswers
         held?.hold()
         defer { held?.stopHolding() }
-        let activation = ActivationLoss()
-        defer { activation.stop() }
-        counter.startInteraction()
-        let result = try await body()
-        try activation.requireKept(during: interaction)
-        return result
+        return try await FakeCountedInteraction.run(
+            interaction,
+            watching: { ActivationLoss() },
+            start: { counter.startInteraction() },
+            body
+        )
     }
 }
 

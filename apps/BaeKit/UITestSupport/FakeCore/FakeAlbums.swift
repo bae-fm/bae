@@ -26,6 +26,22 @@
             preconditionFailure("a fake area is made by init(line:rows:)")
         }
 
+        /// The page its test gave for `albumId`. A missing page is a mistake
+        /// of the test's setup, so it stops the test and names the read.
+        private static func page(
+            of pages: [FakeAlbumPage],
+            albumId: String,
+            read: String
+        ) -> FakeAlbumPage {
+            guard let page = pages.first(where: { $0.album.id == albumId })
+            else {
+                preconditionFailure(
+                    "a fake core's \(read) read asked album \(albumId), which its test gave no album page"
+                )
+            }
+            return page
+        }
+
         public override func subscribeListView(
             list: BridgeAlbumsList,
             first: UInt64,
@@ -43,7 +59,7 @@
         public override func subscribeAlbumHead() -> AlbumHeadSubscription {
             let pages = pages
             return FakeAlbumHeadRead(line: line) { id in
-                pages.first { $0.album.id == id }?.head
+                Self.page(of: pages, albumId: id, read: "albumHead").page.head
             }
         }
 
@@ -52,21 +68,39 @@
         {
             let pages = pages
             return FakeAlbumReleaseChoicesRead(line: line) { request in
-                pages.first { $0.album.id == request.albumId }?.choices
+                Self.page(
+                    of: pages,
+                    albumId: request.albumId,
+                    read: "albumReleaseChoices"
+                )
+                .page.choices
             }
         }
 
-        public override func subscribeAlbumRelease() -> AlbumReleaseSubscription {
+        public override func subscribeAlbumRelease() -> AlbumReleaseSubscription
+        {
             let pages = pages
             return FakeAlbumReleaseRead(line: line) { request in
-                pages.first { $0.album.id == request.albumId }?.release
+                Self.page(
+                    of: pages,
+                    albumId: request.albumId,
+                    read: "albumRelease"
+                )
+                .page.release
             }
         }
 
-        public override func subscribeAlbumTrackList() -> AlbumTrackListSubscription {
+        public override func subscribeAlbumTrackList()
+            -> AlbumTrackListSubscription
+        {
             let pages = pages
             return FakeAlbumTrackListRead(line: line) { request in
-                pages.first { $0.album.id == request.albumId }?.trackList
+                Self.page(
+                    of: pages,
+                    albumId: request.albumId,
+                    read: "albumTrackList"
+                )
+                .page.trackList
             }
         }
 
@@ -75,20 +109,34 @@
         {
             let pages = pages
             return FakeReleaseStorageBandRead(line: line) { releaseId in
-                pages.first { $0.release.id == releaseId }?.storage
+                guard
+                    let page = pages.first(where: { $0.release.id == releaseId }
+                    )
+                else {
+                    preconditionFailure(
+                        "a fake core's releaseStorageBand read asked release \(releaseId), which its test gave no album page"
+                    )
+                }
+                return page.storage
             }
         }
     }
 
-    final class FakeAlbumsListView: AlbumsListViewSubscription, @unchecked Sendable
+    final class FakeAlbumsListView: AlbumsListViewSubscription,
+        @unchecked Sendable
     {
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeAlbumsListView>
 
         init(line: OwedAnswers, rows: [BridgeAlbumAppearance]) {
             self.line = line
-            deliveries = PullQueue(line: line, name: "AlbumsListViewSubscription")
-            deliveries.owe(BridgeAlbumsListView(start: 0, rows: .albums(rows: rows)))
+            deliveries = PullQueue(
+                line: line,
+                name: "AlbumsListViewSubscription"
+            )
+            deliveries.owe(
+                BridgeAlbumsListView(start: 0, rows: .albums(rows: rows))
+            )
             super.init(noHandle: AlbumsListViewSubscription.NoHandle())
         }
 

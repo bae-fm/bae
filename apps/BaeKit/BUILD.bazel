@@ -166,6 +166,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakeSync.swift",
         "UITestSupport/FakeCore/FakeTransfers.swift",
         "UITestSupport/FakeCore/FixedSubscription.swift",
+        "UITestSupport/FakeCore/LibrarySessionSeed+Fake.swift",
         "UITestSupport/FakeCore/OwedAnswers.swift",
         "UITestSupport/FakeCore/PullQueue.swift",
         "UITestSupport/FakeCore/Reads/FakeInvites.swift",

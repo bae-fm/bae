@@ -1,38 +1,42 @@
 #if DEBUG
     import BaeKit
+    import BaeKitStore
 
     /// What core answers the album page's reads for one album: the head, the
     /// choices among its releases, the release the page shows, that release's
     /// tracks and its storage.
     public struct FakeAlbumPage: Sendable {
-        public let album: BridgeAlbum
-        public let head: BridgeAlbumHead
-        public let choices: BridgeAlbumReleaseChoices
-        public let release: BridgeRelease
-        public let trackList: BridgeAlbumTrackList
+        public let page: AlbumPageValue
         public let storage: BridgeReleaseStorageBand
+
+        public var album: BridgeAlbum { page.head.album }
+        public var release: BridgeRelease { page.release }
 
         public init(
             album: BridgeAlbum,
             release: BridgeRelease,
-            trackGroups: [BridgeTrackGroup],
-            rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
-            storage: BridgeReleaseStorageBand = .fakeOnOneDevice
+            trackGroups: [BridgeTrackGroup]
         ) {
-            self.album = album
-            self.release = release
-            self.storage = storage
-            head = BridgeAlbumHead(album: album, rating: rating)
-            choices = BridgeAlbumReleaseChoices(
-                releases: [BridgeReleaseChoice(id: release.id, name: release.name)],
-                shownReleaseIndex: 0,
-                shownReleaseCanBecomePrimary: false,
-                showsReleaseChoices: false
+            page = AlbumPageValue(
+                head: BridgeAlbumHead(
+                    album: album,
+                    rating: .stars(mine: nil, raters: nil)
+                ),
+                choices: BridgeAlbumReleaseChoices(
+                    releases: [
+                        BridgeReleaseChoice(id: release.id, name: release.name)
+                    ],
+                    shownReleaseIndex: 0,
+                    shownReleaseCanBecomePrimary: false,
+                    showsReleaseChoices: false
+                ),
+                release: release,
+                trackList: BridgeAlbumTrackList(
+                    trackGroups: trackGroups,
+                    revealedItemIndex: nil
+                )
             )
-            trackList = BridgeAlbumTrackList(
-                trackGroups: trackGroups,
-                revealedItemIndex: nil
-            )
+            storage = .fakeOnOneDevice
         }
 
         /// The album's card in the library's grid, as core sends it.
