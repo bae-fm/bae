@@ -103,7 +103,18 @@ internal open class FakeAppHandle(
     override fun people(): FakePeople = people
 
     private val albums =
-        FakeAlbums(line, albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections, albumModels)
+        FakeAlbums(
+            line,
+            albumList,
+            albumDetails,
+            albumTracks,
+            releaseDetails,
+            releaseTracks,
+            pinning,
+            albumLists,
+            albumSections,
+            albumModels,
+        )
 
     override fun albums(): FakeAlbums = albums
 
