@@ -1,7 +1,6 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge_albums.AlbumsListCountSubscription
 import uniffi.bae_bridge_albums.AlbumsListPageSubscription
 import uniffi.bae_bridge_albums.AlbumsListViewSubscription
@@ -116,7 +115,7 @@ internal class FakeListViewSubscription(
     private val list: FakeList<*>,
     shown: IntRange,
 ) : AlbumsListViewSubscription(NoHandle) {
-    private val events = Channel<Result<BridgeAlbumsListView>>(Channel.UNLIMITED)
+    private val events = PullChannel<BridgeAlbumsListView>()
 
     /** Each range of rows on screen the handle reported, starting with the one it opened with. */
     val reported = mutableListOf(shown)
@@ -143,7 +142,7 @@ internal class FakeListViewSubscription(
         deliver()
     }
 
-    override suspend fun next(): BridgeAlbumsListView = events.receive().getOrThrow()
+    override suspend fun next(): BridgeAlbumsListView = events.next()
 
     override suspend fun cancel() {
         cancelled = true
@@ -160,12 +159,12 @@ internal class FakeListViewSubscription(
     }
 
     fun deliver() {
-        events.trySend(list.windowFailure?.let { Result.failure(it) } ?: Result.success(list.value(from, limit)))
+        list.windowFailure?.let(events::fail) ?: events.deliver(list.value(from, limit))
     }
 
     /** Deliver [value] as it is, whatever the list holds. */
     fun deliver(value: BridgeAlbumsListView) {
-        events.trySend(Result.success(value))
+        events.deliver(value)
     }
 }
 

@@ -23,11 +23,11 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.DisplayError
 import fm.bae.app.LocalBugReports
 import fm.bae.app.data.LiveValue
+import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakeDeviceStorageSubscription
+import fm.bae.app.fakecore.FakeSettings
 import fm.bae.app.formatFileSize
 import fm.bae.app.openTestLibrary
-import fm.bae.app.playback.FakeAppHandle
-import fm.bae.app.playback.FakeDeviceStorageSubscription
-import fm.bae.app.playback.FakeSettings
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.navigation.LibraryDestination

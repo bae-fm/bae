@@ -5,7 +5,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.Shown
-import fm.bae.app.playback.FakeSettings
+import fm.bae.app.fakecore.FakeSettings
 import fm.bae.app.ui.PreviewData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

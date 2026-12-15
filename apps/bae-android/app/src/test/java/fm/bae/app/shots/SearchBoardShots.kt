@@ -6,8 +6,8 @@ import androidx.compose.runtime.remember
 import builds.shots.ShotRequest
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.SEARCH_DEBOUNCE_MS
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.openTestLibrary
-import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.ui.library.AndroidLibraryScreen
 import fm.bae.app.ui.library.LibraryBrowserState
 import fm.bae.app.ui.library.SearchResultsScreen

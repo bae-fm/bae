@@ -6,6 +6,8 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.HANG_GUARD
 import fm.bae.app.HANG_GUARD_MS
+import fm.bae.app.fakecore.FakeAlbumList
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.ui.PreviewData
 import kotlinx.coroutines.Dispatchers

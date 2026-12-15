@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.NoErrorDisplays
+import fm.bae.app.fakecore.FakeBridgeCancellation
+import fm.bae.app.fakecore.NoJoinsHost
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule

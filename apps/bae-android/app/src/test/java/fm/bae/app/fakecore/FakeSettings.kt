@@ -1,4 +1,4 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import uniffi.bae_bridge_settings.AddDeviceStatusSubscription
 import uniffi.bae_bridge_settings.AdminChangesSubscription
@@ -175,7 +175,8 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
         unfaked("setSidePauseCountdown")
     }
 
-    override fun storeKeyState(): BridgeStoreKeyState = unfaked("storeKeyState")
+    /** This device holds the library's keys. */
+    override fun storeKeyState(): BridgeStoreKeyState = BridgeStoreKeyState.AVAILABLE
 
     override suspend fun unlockStoreKey() {
         unfaked("unlockStoreKey")

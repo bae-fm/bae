@@ -4,7 +4,7 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.data.Library
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.Shown
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.fakecore.FakeAppHandle
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

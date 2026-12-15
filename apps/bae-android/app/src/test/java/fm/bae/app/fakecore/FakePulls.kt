@@ -1,4 +1,4 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.NoHandle
@@ -53,9 +53,14 @@ import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 /**
  * What a test hands a pulled subscription in place of core: each value or
  * failure answers the next pull, and cancelling answers a waiting pull that
- * it was cancelled.
+ * it was cancelled. Over a fake core ([line]), a pull that has its value then
+ * waits until the test hands the answer on, in the place of the read's first
+ * pull.
  */
-internal class PullChannel<V> {
+internal class PullChannel<V>(
+    private val line: AnswerLine? = AnswerLine.ofTheRunningApp,
+) {
+    private var read: Long? = null
     private val answers = Channel<Result<V>>(Channel.UNLIMITED)
 
     var cancelled = false
@@ -69,7 +74,12 @@ internal class PullChannel<V> {
         answers.trySend(Result.failure(error))
     }
 
-    suspend fun next(): V = answers.receive().getOrThrow()
+    suspend fun next(): V {
+        val number = line?.let { read ?: it.numberRead().also { number -> read = number } }
+        val answer = answers.receive()
+        if (line != null && number != null) line.owedByRead(number)
+        return answer.getOrThrow()
+    }
 
     /** The first value delivered that no pull took, or null when pulls took every value. */
     fun untaken(): V? = answers.tryReceive().getOrNull()?.getOrNull()

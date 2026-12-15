@@ -1,4 +1,4 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.albumdetail.AlbumPage

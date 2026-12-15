@@ -1,0 +1,61 @@
+package fm.bae.app
+
+import fm.bae.app.fakecore.AnswerLine
+import fm.bae.app.fakecore.FakeBridgeDiagnostics
+import fm.bae.app.fakecore.FakeBridgeHost
+import fm.bae.app.fakecore.FakeCoreState
+import fm.bae.app.fakecore.FakeLibraryOpener
+import fm.bae.app.playback.AudioFocus
+import fm.bae.app.session.AppSessionHolder
+import fm.bae.app.session.BaeApp
+import fm.bae.app.session.LibraryOpener
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import uniffi.bae_bridge.BridgeDiagnostics
+
+/**
+ * The app as an interaction test launches it over a fake core, which the test names in
+ * `@Config(application = FakeCoreTestApp::class)`: [BaeApp]'s startup over [core], with no native library, no storage
+ * and no second device. The fake core answers only when the test hands an answer on ([answerLine]), one at a time
+ * (`FakeAnswered`). When the test ends, it closes the open library, as the end of the app's process would.
+ */
+open class FakeCoreTestApp : BaeApp() {
+    internal val answerLine = AnswerLine()
+
+    /** What the fake core answers: the device's libraries, and the library that opens. */
+    internal open val core: FakeCoreState get() = FakeCoreState.runLibrary()
+
+    override fun onCreate() {
+        AnswerLine.ofTheRunningApp = answerLine
+        super.onCreate()
+    }
+
+    override fun configureDiagnostics(): BridgeDiagnostics = FakeBridgeDiagnostics()
+
+    override fun openLibraries(
+        diagnostics: BridgeDiagnostics,
+        audioFocus: AudioFocus,
+    ): LibraryOpener {
+        val state = core
+        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine, state.openLibrary)
+    }
+
+    /** The fake core signs in to no account provider. */
+    override fun loadProviders(): OAuthProviders? = null
+
+    /** The app runs on the JVM of the test, which core needs no more of. */
+    override fun giveCoreTheJvm() = Unit
+
+    override fun onTerminate() {
+        // The close waits for the answers its calls owe, which no test hands on any more.
+        answerLine.release()
+        AnswerLine.ofTheRunningApp = null
+        if (startupError == null && AppSessionHolder.currentSession() != null) {
+            val scope = MainScope()
+            finishOnMain(scope, "closing the open library") { AppSessionHolder.closeForLibraries(this@FakeCoreTestApp) {} }
+            scope.cancel()
+        }
+        diagnostics.close()
+        super.onTerminate()
+    }
+}

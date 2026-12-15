@@ -8,6 +8,8 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.fakecore.FakeAlbumList
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

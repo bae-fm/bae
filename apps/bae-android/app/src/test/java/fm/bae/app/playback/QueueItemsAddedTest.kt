@@ -2,6 +2,7 @@ package fm.bae.app.playback
 
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineScope

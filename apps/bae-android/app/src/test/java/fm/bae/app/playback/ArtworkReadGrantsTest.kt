@@ -11,6 +11,7 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.testCoverRef
 import kotlinx.coroutines.CoroutineScope

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.NoErrorDisplays
+import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule

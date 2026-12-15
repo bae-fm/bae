@@ -1,4 +1,4 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import uniffi.bae_bridge_playback.AirPlayCodePromptCallback
 import uniffi.bae_bridge_playback.BridgeBrowsingFor

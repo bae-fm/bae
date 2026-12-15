@@ -1,7 +1,7 @@
 package fm.bae.app.data
 
 import fm.bae.app.BridgeFixtures
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.fakecore.FakeAppHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

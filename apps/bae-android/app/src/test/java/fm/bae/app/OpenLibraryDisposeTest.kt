@@ -1,6 +1,6 @@
 package fm.bae.app
 
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.session.OpenLibrary
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

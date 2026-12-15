@@ -6,8 +6,8 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.LiveValue
-import fm.bae.app.playback.FakeDeviceStorageSubscription
-import fm.bae.app.playback.FakeSettings
+import fm.bae.app.fakecore.FakeDeviceStorageSubscription
+import fm.bae.app.fakecore.FakeSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

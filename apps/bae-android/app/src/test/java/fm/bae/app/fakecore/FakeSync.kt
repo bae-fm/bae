@@ -1,4 +1,4 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge_shared.BridgeCancellation

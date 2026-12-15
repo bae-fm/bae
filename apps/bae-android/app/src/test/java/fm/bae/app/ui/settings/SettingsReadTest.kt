@@ -5,8 +5,8 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.LiveValue
-import fm.bae.app.playback.FakeLibraryNameSubscription
-import fm.bae.app.playback.FakeSettings
+import fm.bae.app.fakecore.FakeLibraryNameSubscription
+import fm.bae.app.fakecore.FakeSettings
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -4,6 +4,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Timeline
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.creditLineNamed
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.PlaybackService
 import fm.bae.app.testCoverRef

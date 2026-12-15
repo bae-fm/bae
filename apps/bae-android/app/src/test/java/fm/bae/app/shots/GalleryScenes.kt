@@ -11,7 +11,7 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.data.LocalPictureTileStore
 import fm.bae.app.data.PictureTileStore
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AndroidLightbox
 import fm.bae.app.ui.albumdetail.GalleryAccess

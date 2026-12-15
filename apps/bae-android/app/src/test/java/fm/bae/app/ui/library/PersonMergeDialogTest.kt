@@ -22,7 +22,7 @@ import fm.bae.app.core.assertWithinBudget
 import fm.bae.app.core.counting
 import fm.bae.app.core.requireShown
 import fm.bae.app.core.waitUntilShown
-import fm.bae.app.playback.FakeMergePreviewSubscription
+import fm.bae.app.fakecore.FakeMergePreviewSubscription
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.work.Interaction
 import kotlinx.coroutines.runBlocking

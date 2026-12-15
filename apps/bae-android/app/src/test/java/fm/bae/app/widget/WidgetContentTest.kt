@@ -1,10 +1,10 @@
 package fm.bae.app.widget
 
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.playback.BaeCorePlayer
-import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.PlaybackSystem
 import fm.bae.app.playback.applyPlaybackState
 import fm.bae.app.playback.artist

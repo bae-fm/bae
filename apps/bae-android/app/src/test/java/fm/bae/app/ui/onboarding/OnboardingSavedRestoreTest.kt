@@ -6,6 +6,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.R
+import fm.bae.app.fakecore.FakeBridgeCancellation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

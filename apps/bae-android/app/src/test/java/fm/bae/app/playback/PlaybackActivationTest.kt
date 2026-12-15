@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.media3.common.Player
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineScope

@@ -7,8 +7,8 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.diagnosticDetail
-import fm.bae.app.playback.FakeAlbumList
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.fakecore.FakeAlbumList
+import fm.bae.app.fakecore.FakeAppHandle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

@@ -8102,8 +8102,10 @@ tests' budget table names each exception to a default: the composable or the
 window, the interaction, the number and the reason, which says what the app's
 code does that takes more work.
 
-An interaction that starts playback has no budget: its test checks what the
-screen shows and no counts. Playback writes that the track loads and then that
+An interaction that starts playback has a budget like any other when its test
+runs on a fake core (§11.5), which hands on each playback state, so a play takes
+the same work on every run. A test of a play on the real core checks what the
+screen shows and no counts: playback writes that the track loads and then that
 it plays, and whether core reads the library between those two writes depends
 on the machine, so the work the same play takes differs from one run to the
 next.
@@ -8185,7 +8187,31 @@ work and the screen reads' work: while it is above zero, core will change what
 the app sees without the app doing anything. The second counts everything, and
 a test counts the app settled only when the second is zero.
 
-An interaction test launches a debug build of the app on the real core, with
+An Android interaction test on a fake core opens the app's own activity over a
+fake of the bridge's host and of each library's handle, built from the bridge's
+generated classes, with the state its test gives as the bridge's own records:
+the libraries the device lists, and for the open library its albums, tracks and
+settings. The test starts no storage, no second device and no native library. A
+join, a restore, a removal or a cut-off is a state the fake answers or a call it
+records, and a call that no test fakes fails the test naming it.
+
+The fake answers only when the test hands an answer on, one at a time. Each
+answer it owes waits in one line in the fake: a live read's first value, a
+read's next value after the test changes the state, and the answer of each
+suspending call. A blocking call answers at once. The test's wait for the app to
+settle hands on the answer that comes first once the app has settled: nothing to
+compose, lay out or animate, no answer that the fake handed on and the app has
+not taken (a read's answer is taken when the read resumes, a call's when its
+caller resumes), and no call or open of the app's own that waits for anything
+but the fake, such as a save of its appearance or the load of a picture. The
+fake hands on a read's answer before a call's, the reads in the order the app
+first pulled them, which it does on its main thread so that the order is the same
+in every run, and the calls by name and arguments, then by arrival. The wait
+tells the work counter of each answer it hands on, so that the window may lay out
+once for each. A read that waits in the fake for its next value keeps the app
+from nothing. So an interaction counts the same work on every run.
+
+A test that runs on the real core launches a debug build of the app on it, with
 the library's keys in memory, playing to no sound device. That device pulls no more of a track once three
 quarters of a second of it has played: the test library's tracks are a second
 long, so a play still counts (§5.3), no track ends by itself, and what a test
@@ -8201,13 +8227,14 @@ creates one, or two for a test of two libraries, and opens the one it created
 last, which holds the test's fixture. A test of joining or restoring on a new phone starts
 another device in its process that reaches the same storage and makes the invite
 or the restore code. A test of a restore that stopped starts a second host over
-the same storage and folder to stop the restore. No other Android or Mac test starts a
+the same storage and folder to stop the restore. No other test starts a
 second device: coven's tests cover what several devices do to a library, and an
 app test checks that the app makes the right calls on its own device. For that
-reason no Android test performs the interactions that need another person's or
-device's state in coven: a person's page with *Make admin*, *Make member* and
-*Remove from library…*, removing a device, the dialogs of a cut-off device, and
-approving or declining a join request. A test of a new phone's
+reason no Android test on the real core performs the interactions that need
+another person's or device's state in coven: a person's page with *Make admin*,
+*Make member* and *Remove from library…*, removing a device, the dialogs of a
+cut-off device, and approving or declining a join request; a test on the fake
+core gives the app that state. A test of a new phone's
 first screen launches with no library and no fixture. None of this is in an app that runs on a phone. Opening a
 library and writing to it start a sync pass that neither waits for, so before
 it counts, and after a write it counts, a test also waits for a sync pass to

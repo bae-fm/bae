@@ -12,8 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
-import fm.bae.app.playback.FakeAddDeviceStatusSubscription
-import fm.bae.app.playback.FakeSettings
+import fm.bae.app.fakecore.FakeAddDeviceStatusSubscription
+import fm.bae.app.fakecore.FakeSettings
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

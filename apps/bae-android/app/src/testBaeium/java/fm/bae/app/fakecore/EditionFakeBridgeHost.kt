@@ -1,4 +1,4 @@
-package fm.bae.app.ui.onboarding
+package fm.bae.app.fakecore
 
 import uniffi.bae_bridge.BridgeHostInterface
 

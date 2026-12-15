@@ -1,4 +1,4 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -122,156 +122,156 @@ internal class FakeCastReceiversSubscription : CastReceiversSubscription(Playbac
 
 /** A sync status a test hands the app a value at a time: each pull waits for the next. */
 internal class FakeSyncStatusSubscription : SyncStatusSubscription(SyncNoHandle) {
-    private val values = Channel<BridgeSyncStatusSnapshot>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgeSyncStatusSnapshot>()
 
     fun deliver(status: BridgeSyncStatusSnapshot) {
-        values.trySend(status)
+        values.deliver(status)
     }
 
-    override suspend fun next(): BridgeSyncStatusSnapshot = values.receive()
+    override suspend fun next(): BridgeSyncStatusSnapshot = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** What the activity indicator shows, which a test hands the app a value at a time: each pull waits for the next. */
 internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(SyncNoHandle) {
-    private val values = Channel<BridgeSyncIndicator>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgeSyncIndicator>()
 
     fun deliver(value: BridgeSyncIndicator) {
-        values.trySend(value)
+        values.deliver(value)
     }
 
-    override suspend fun next(): BridgeSyncIndicator = values.receive()
+    override suspend fun next(): BridgeSyncIndicator = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** Whether sync is syncing, which a test hands the app a value at a time. */
 internal class FakeSyncingSubscription : SyncingSubscription(SyncNoHandle) {
-    private val values = Channel<BridgeSyncing>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgeSyncing>()
 
     fun deliver(value: Boolean) {
-        values.trySend(BridgeSyncing(syncing = value))
+        values.deliver(BridgeSyncing(syncing = value))
     }
 
-    override suspend fun next(): BridgeSyncing = values.receive()
+    override suspend fun next(): BridgeSyncing = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** The Uploading line, which a test hands the app a value at a time. */
 internal class FakeUploadingLineSubscription : UploadingLineSubscription(SyncNoHandle) {
-    private val values = Channel<BridgeUploadQueueActivity?>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgeUploadQueueActivity?>()
 
     fun deliver(value: BridgeUploadQueueActivity?) {
-        values.trySend(value)
+        values.deliver(value)
     }
 
-    override suspend fun next(): BridgeUploadQueueActivity? = values.receive()
+    override suspend fun next(): BridgeUploadQueueActivity? = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** The Pinning line, which a test hands the app a value at a time. */
 internal class FakePinningLineSubscription : PinningLineSubscription(SyncNoHandle) {
-    private val values = Channel<BridgeDownloadQueueActivity?>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgeDownloadQueueActivity?>()
 
     fun deliver(value: BridgeDownloadQueueActivity?) {
-        values.trySend(value)
+        values.deliver(value)
     }
 
-    override suspend fun next(): BridgeDownloadQueueActivity? = values.receive()
+    override suspend fun next(): BridgeDownloadQueueActivity? = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** Admin changes a test hands the app a list at a time: each pull waits for the next. */
 internal class FakeAdminChangesSubscription : AdminChangesSubscription(SettingsNoHandle) {
-    private val values = Channel<BridgeAdminChanges>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgeAdminChanges>()
 
     fun deliver(changes: BridgeAdminChanges) {
-        values.trySend(changes)
+        values.deliver(changes)
     }
 
-    override suspend fun next(): BridgeAdminChanges = values.receive()
+    override suspend fun next(): BridgeAdminChanges = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** Open invites a test hands the app a list at a time: each pull waits for the next. */
 internal class FakeInvitesSubscription : InvitesSubscription(SettingsNoHandle) {
-    private val values = Channel<List<BridgeInviteEntry>>(Channel.UNLIMITED)
+    private val values = PullChannel<List<BridgeInviteEntry>>()
 
     fun deliver(
         invites: List<BridgeInvite>,
         refused: List<BridgeRefusedInvite> = emptyList(),
     ) {
-        values.trySend(invites.map { BridgeInviteEntry.Open(it) } + refused.map { BridgeInviteEntry.Refused(it) })
+        values.deliver(invites.map { BridgeInviteEntry.Open(it) } + refused.map { BridgeInviteEntry.Refused(it) })
     }
 
-    override suspend fun next(): List<BridgeInviteEntry> = values.receive()
+    override suspend fun next(): List<BridgeInviteEntry> = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** The settings: a pull waits until a test delivers or the app cancels. */
 internal class FakeConfigSubscription : ConfigSubscription(SettingsNoHandle) {
-    private val values = Channel<BridgeConfig>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgeConfig>()
 
     fun deliver(config: BridgeConfig) {
-        values.trySend(config)
+        values.deliver(config)
     }
 
-    override suspend fun next(): BridgeConfig = values.receive()
+    override suspend fun next(): BridgeConfig = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
@@ -290,68 +290,68 @@ internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(Set
 
 /** Playback values a test hands the app a value at a time: each pull waits for the next. */
 internal class FakePlaybackValuesSubscription : PlaybackValuesSubscription(PlaybackNoHandle) {
-    private val values = Channel<BridgePlaybackValues>(Channel.UNLIMITED)
+    private val values = PullChannel<BridgePlaybackValues>()
 
     fun deliver(playback: BridgePlaybackValues) {
-        values.trySend(playback)
+        values.deliver(playback)
     }
 
-    override suspend fun next(): BridgePlaybackValues = values.receive()
+    override suspend fun next(): BridgePlaybackValues = values.next()
 
     override suspend fun cancel() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 
     override fun close() {
-        values.close(BridgeException.Cancelled())
+        values.cancel()
     }
 }
 
 /** Timelines a test hands the app one at a time: each pull waits for the next, or answers a failure a test queued. */
 internal class FakePlaybackTimelineSubscription : PlaybackTimelineSubscription(PlaybackNoHandle) {
-    private val pulls = Channel<Result<BridgePlaybackTimeline>>(Channel.UNLIMITED)
+    private val pulls = PullChannel<BridgePlaybackTimeline>()
 
     fun deliver(timeline: BridgePlaybackTimeline) {
-        pulls.trySend(Result.success(timeline))
+        pulls.deliver(timeline)
     }
 
     /** The next pull fails with [error]; the pull after it waits again. */
     fun fail(error: BridgeException) {
-        pulls.trySend(Result.failure(error))
+        pulls.fail(error)
     }
 
-    override suspend fun next(): BridgePlaybackTimeline = pulls.receive().getOrThrow()
+    override suspend fun next(): BridgePlaybackTimeline = pulls.next()
 
     override suspend fun cancel() {
-        pulls.close(BridgeException.Cancelled())
+        pulls.cancel()
     }
 
     override fun close() {
-        pulls.close(BridgeException.Cancelled())
+        pulls.cancel()
     }
 }
 
 /** What the phone keeps, a value or a failed read at a time a test hands the app: each pull waits for the next. */
 internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(SettingsNoHandle) {
-    private val pulls = Channel<Result<BridgeDeviceStorage>>(Channel.UNLIMITED)
+    private val pulls = PullChannel<BridgeDeviceStorage>()
 
     fun deliver(storage: BridgeDeviceStorage) {
-        pulls.trySend(Result.success(storage))
+        pulls.deliver(storage)
     }
 
     /** The next pull fails with [error]; the pull after it waits again. */
     fun fail(error: BridgeException) {
-        pulls.trySend(Result.failure(error))
+        pulls.fail(error)
     }
 
-    override suspend fun next(): BridgeDeviceStorage = pulls.receive().getOrThrow()
+    override suspend fun next(): BridgeDeviceStorage = pulls.next()
 
     override suspend fun cancel() {
-        pulls.close(BridgeException.Cancelled())
+        pulls.cancel()
     }
 
     override fun close() {
-        pulls.close(BridgeException.Cancelled())
+        pulls.cancel()
     }
 }
 

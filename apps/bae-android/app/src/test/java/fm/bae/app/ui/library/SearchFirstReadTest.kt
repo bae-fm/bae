@@ -13,8 +13,8 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.data.SEARCH_DEBOUNCE_MS
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.openTestLibrary
-import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.ui.TestTheme
 import org.junit.Rule
 import org.junit.Test

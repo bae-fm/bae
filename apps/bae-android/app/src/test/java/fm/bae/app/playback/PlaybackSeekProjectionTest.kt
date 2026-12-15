@@ -3,6 +3,8 @@ package fm.bae.app.playback
 import android.os.Looper
 import android.os.SystemClock
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakePlayback
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.PlaybackService
 import kotlinx.coroutines.CoroutineExceptionHandler

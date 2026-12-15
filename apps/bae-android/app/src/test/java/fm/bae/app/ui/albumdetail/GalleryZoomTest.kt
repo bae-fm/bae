@@ -10,7 +10,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.data.PictureTileStore
 import fm.bae.app.data.TestImages
 import fm.bae.app.data.UndecodableTile
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.fakecore.FakeAppHandle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

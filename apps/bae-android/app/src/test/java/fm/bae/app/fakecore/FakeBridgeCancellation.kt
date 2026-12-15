@@ -1,6 +1,5 @@
-package fm.bae.app.ui.onboarding
+package fm.bae.app.fakecore
 
-import fm.bae.app.playback.unfaked
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.NoHandle
 

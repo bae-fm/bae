@@ -1,4 +1,4 @@
-package fm.bae.app.playback
+package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.albumdetail.AlbumPage
@@ -161,9 +161,8 @@ internal open class FakeAppHandle(
 
     // Every other call the bridge offers: a test that reaches one fakes it here first.
 
-    override fun closeLibrary(closing: BridgeLibraryClosing?) {
-        unfaked("closeLibrary")
-    }
+    /** Closing the fake closes no library, and writes no step. */
+    override fun closeLibrary(closing: BridgeLibraryClosing?) {}
 
     override suspend fun trackIdsBetween(
         list: BridgeTrackList,

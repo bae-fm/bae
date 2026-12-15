@@ -4,7 +4,7 @@ import android.os.Looper
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.data.SyncLine
 import fm.bae.app.data.SyncStatusStore
-import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.fakecore.FakeAppHandle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

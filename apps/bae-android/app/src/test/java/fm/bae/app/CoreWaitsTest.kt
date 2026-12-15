@@ -1,7 +1,7 @@
 package fm.bae.app
 
-import fm.bae.app.playback.FakeAppHandle
-import fm.bae.app.playback.FakePlaylists
+import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakePlaylists
 import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
