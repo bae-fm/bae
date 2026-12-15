@@ -233,7 +233,27 @@ TEST_RUSTC_FLAGS = [
 # A test reads the files of its own crate and of the member crates it uses,
 # from its runfiles, where CARGO_MANIFEST_DIR names its crate's folder.
 # Tests that read more name it here.
-TEST_DATA = {
+
+# The crates whose tests read fixtures through bae-util's test_files, which
+# finds the workspace's root by its Cargo.toml.
+_READS_FIXTURES = [
+    "bae-app-base",
+    "bae-audio",
+    "bae-bridge",
+    "bae-bridge-import",
+    "bae-import",
+    "bae-import-base",
+    "bae-import-list",
+    "bae-import-tables",
+    "bae-mcp",
+    "bae-playback",
+    "bae-store",
+    "bae-subsonic",
+    "bae-track-audio",
+    "bae-transfers",
+    "bae-util",
+]
+TEST_DATA = {name: ["//:Cargo.toml"] for name in _READS_FIXTURES} | {
     # The wiring tests read every crate's sources and schema files.
     "bae-fragments-build": ["//:schema_inputs"]
     + [f"//{name}:files" for name in sorted(_FEATURES) if name != "bae-fragments-build"],

@@ -58,10 +58,11 @@ exports_files([
 ])
 
 # What bae-fragments-build and bae-schema-manifest read from every crate: the
-# library's schema files and the domains' homes and tables.
+# workspace's Cargo.toml, which places each crate, the library's schema files
+# and the domains' homes and tables.
 filegroup(
     name = "schema_inputs",
-    srcs = ["owner-construction-check.toml"] + [
+    srcs = ["owner-construction-check.toml", "Cargo.toml"] + [
         "//bae-app-desktop:schema_files",
         "//bae-app-dir:schema_files",
         "//bae-audio:schema_files",

@@ -72,10 +72,40 @@ pub fn crate_folder() -> PathBuf {
     std::env::current_dir().expect("a test has a working folder").join(crate_folder)
 }
 
-/// The repo's top folder: the folder of [`crate_folder`], since every crate of
-/// the workspace is a top folder of the repo.
+/// The workspace's root, which is the repo's top folder: the nearest folder
+/// above [`crate_folder`] whose `Cargo.toml` has a `[workspace]` table, as cargo
+/// finds it, so a crate's tests find it in any folder of the workspace. Under
+/// Bazel a test's runfiles hold the root `Cargo.toml` when its target's data
+/// names it. Panics when no folder above the crate has one.
 pub fn repo_root() -> PathBuf {
-    crate_folder().parent().expect("a crate's folder is in the repo's top folder").to_path_buf()
+    let crate_folder = crate_folder();
+    workspace_root_above(&crate_folder).unwrap_or_else(|| {
+        panic!(
+            "no folder above {} has a Cargo.toml with a [workspace] table",
+            crate_folder.display()
+        )
+    })
+}
+
+/// The nearest folder above `folder` whose `Cargo.toml` has a `[workspace]`
+/// table.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a test looks for the workspace's manifest in the checkout, which no library holds"
+)]
+fn workspace_root_above(folder: &Path) -> Option<PathBuf> {
+    folder
+        .ancestors()
+        .skip(1)
+        .find(|above| {
+            std::fs::read_to_string(above.join("Cargo.toml")).is_ok_and(|manifest| {
+                manifest.lines().any(|line| {
+                    let table = line.trim();
+                    table == "[workspace]" || table.starts_with("[workspace.")
+                })
+            })
+        })
+        .map(Path::to_path_buf)
 }
 
 /// `path`, a file or folder committed to the repo, absolute or relative to

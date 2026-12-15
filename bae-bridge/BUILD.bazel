@@ -1037,6 +1037,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-app-desktop:files",
         "//bae-app-dir:files",
@@ -1230,6 +1231,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-app-desktop:files",
         "//bae-app-dir:files",

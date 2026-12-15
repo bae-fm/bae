@@ -1,6 +1,8 @@
+use std::path::Path;
+
 use super::{check_crate, foreign_reads, shipped, views_of};
 use crate::domains::Domains;
-use bae_schema_manifest::{ManifestError, Members};
+use bae_schema_manifest::{CrateFolders, ManifestError, Members};
 use sqlive_compose::compiler::{compile_crate, Input, Setup, Views};
 
 const POLICY: &str = r#"
@@ -10,13 +12,13 @@ capability = "SQLite"
 [[database.domains]]
 name = "records"
 owner = "bae_records::Records"
-homes = ["bae-music/src/records.rs"]
+homes = ["core/bae-music/src/records.rs"]
 tables = ["probe_books"]
 
 [[database.domains]]
 name = "people"
 owner = "bae_members::Profiles"
-homes = ["bae-music/src/people.rs"]
+homes = ["core/bae-music/src/people.rs"]
 tables = ["probe_reviews"]
 "#;
 
@@ -32,7 +34,7 @@ coven::fragment!(
 );
 "##;
 
-/// The refusals of the crate `bae-music`, whose records domain holds
+/// The refusals of the crate `bae-music`, which sits in `core/`, whose records domain holds
 /// [`RECORDS`] and whose people domain holds the source `people`.
 fn refusals(people: &str) -> Vec<String> {
     let compiled = compile_crate(Input {
@@ -54,7 +56,11 @@ fn refusals(people: &str) -> Vec<String> {
         cfgs: Default::default(),
     })
     .unwrap_or_else(|errors| panic!("{errors:?}"));
-    foreign_reads("bae-music", &Domains::from_policy(POLICY).unwrap(), &compiled.calls)
+    foreign_reads(
+        Path::new("core/bae-music"),
+        &Domains::from_policy(POLICY).unwrap(),
+        &compiled.calls,
+    )
 }
 
 #[test]
@@ -69,7 +75,7 @@ fn a_read_that_names_another_domains_table_is_refused_with_the_domain() {
     );
     assert_eq!(
         refused,
-        ["bae-music/src/people.rs:1: read! Rated reads probe_books, a table of the domain \"records\", \
+        ["core/bae-music/src/people.rs:1: read! Rated reads probe_books, a table of the domain \"records\", \
           whose homes don't hold this file; read it through a fragment of that domain"]
     );
 }
@@ -85,7 +91,7 @@ fn a_write_that_reads_another_domains_table_is_refused_with_the_domain() {
     );
     assert_eq!(
         refused,
-        ["bae-music/src/people.rs:1: write! RateEveryBook reads probe_books, a table of the domain \
+        ["core/bae-music/src/people.rs:1: write! RateEveryBook reads probe_books, a table of the domain \
           \"records\", whose homes don't hold this file; read it through a fragment of that domain"]
     );
 }
@@ -166,6 +172,7 @@ fn a_desktop_build_of_a_crate_no_phone_holds_ships_the_desktop_compile() {
 #[test]
 fn only_a_crate_the_schema_lists_keeps_its_fragments_as_views() {
     let members = Members {
+        folders: CrateFolders::default(),
         crates: vec!["bae-records".to_owned()],
         desktop_only: Vec::new(),
         desktop_readers: Vec::new(),
@@ -175,17 +182,22 @@ fn only_a_crate_the_schema_lists_keeps_its_fragments_as_views() {
 }
 
 /// The workspace of a library of two domains: `bae-both`, which every device
-/// holds, and `bae-desk`, whose table only a desktop's library has.
+/// holds, and `bae-desk`, whose table only a desktop's library has. Its
+/// crates sit in `core/` and `bae-app-base` in `apps/`.
 fn two_device_workspace(path: &std::path::Path) -> Result<String, ManifestError> {
     let text = match path.to_str().expect("the workspace's paths are text") {
         "owner-construction-check.toml" => "[database]\ncapability = \"SQLite\"\ndomains = []\n",
-        "bae-app-base/schema.toml" => {
+        "Cargo.toml" => {
+            "[workspace]\n[workspace.dependencies]\nbae-app-base = { path = \"apps/bae-app-base\" }\n\
+             bae-both = { path = \"core/bae-both\" }\nbae-desk = { path = \"core/bae-desk\" }\n"
+        }
+        "apps/bae-app-base/schema.toml" => {
             "crates = [\"bae-both\", \"bae-desk\"]\ndesktop_only = [\"bae-desk\"]\n"
         }
-        "bae-both/schema.toml" => "[[part]]\nsql = [\"both.sql\"]\n",
-        "bae-both/both.sql" => "CREATE TABLE both_books (id TEXT PRIMARY KEY NOT NULL) STRICT;",
-        "bae-desk/schema.toml" => "[[part]]\nsql = [\"desk.sql\"]\n",
-        "bae-desk/desk.sql" => "CREATE TABLE desk_scans (id TEXT PRIMARY KEY NOT NULL) STRICT;",
+        "core/bae-both/schema.toml" => "[[part]]\nsql = [\"both.sql\"]\n",
+        "core/bae-both/both.sql" => "CREATE TABLE both_books (id TEXT PRIMARY KEY NOT NULL) STRICT;",
+        "core/bae-desk/schema.toml" => "[[part]]\nsql = [\"desk.sql\"]\n",
+        "core/bae-desk/desk.sql" => "CREATE TABLE desk_scans (id TEXT PRIMARY KEY NOT NULL) STRICT;",
         other => panic!("the build reads no {other}"),
     };
     Ok(text.to_owned())
@@ -198,8 +210,15 @@ fn desktop_build_of(name: &str, lib: &str, manifests: &[String]) -> Result<Strin
         "src/lib.rs" => Ok(lib.to_owned()),
         _ => Err(std::io::ErrorKind::NotFound.into()),
     };
-    check_crate(name, true, &two_device_workspace, &sources, manifests)
-        .map(|checked| checked.output.manifest)
+    check_crate(
+        name,
+        &Path::new("core").join(name),
+        true,
+        &two_device_workspace,
+        &sources,
+        manifests,
+    )
+    .map(|checked| checked.output.manifest)
 }
 
 /// An interface that every device builds reads a desktop-only domain's table
@@ -241,6 +260,13 @@ coven::read!(
         .to_owned()),
         _ => Err(std::io::ErrorKind::NotFound.into()),
     };
-    let checked = check_crate("bae-interface", false, &two_device_workspace, &sources, &[]);
+    let checked = check_crate(
+        "bae-interface",
+        Path::new("core/bae-interface"),
+        false,
+        &two_device_workspace,
+        &sources,
+        &[],
+    );
     assert_eq!(checked.err(), None);
 }

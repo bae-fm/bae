@@ -36,7 +36,7 @@ def app_packages():
     return [
         package
         for package in PACKAGES
-        if package.split("/")[0] in _APP_FOLDERS
+        if any([package == folder or package.startswith(folder + "/") for folder in _APP_FOLDERS])
     ]
 
 def files_under(folder, kind):

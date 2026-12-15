@@ -19,7 +19,7 @@ mod workspace_check;
 
 pub use workspace_check::unnamed_sql_columns;
 
-use bae_schema_manifest::{members, migration, ManifestError, Members, Migration};
+use bae_schema_manifest::{members, migration, workspace_root, ManifestError, Members, Migration};
 use fingerprints::Compiled;
 use sqlive_compose::compiler::{
     compile_crate, CallKind, CompiledCall, Function, Input, Setup, Views,
@@ -95,11 +95,13 @@ struct Checked {
 /// phone build the phone's.
 /// The output is that of the device the build targets: a desktop's when
 /// `desktop_build`, else a phone's.
+/// `crate_folder` is the crate's folder from the workspace's root.
 /// `manifests` are the fragments of the crates it depends on. `workspace`
 /// reads a file by its path in the workspace, and `source_reader` one of the
 /// crate's by its path in the crate's folder.
 fn check_crate(
     crate_name: &str,
+    crate_folder: &Path,
     desktop_build: bool,
     workspace: &dyn Fn(&Path) -> Result<String, ManifestError>,
     source_reader: &dyn Fn(&str) -> std::io::Result<String>,
@@ -157,7 +159,7 @@ fn check_crate(
     let device = shipped(crate_name, desktop_build, desktop_output, phone_output)?;
     let fingerprints = fingerprints::files(crate_name, &device)?;
     let output = device.output;
-    let foreign = foreign_reads(crate_name, &domains, &output.calls);
+    let foreign = foreign_reads(crate_folder, &domains, &output.calls);
     if !foreign.is_empty() {
         return Err(foreign.join("\n"));
     }
@@ -201,7 +203,10 @@ fn run() -> Result<(), String> {
     let crate_name = std::env::var("CARGO_PKG_NAME").map_err(|error| error.to_string())?;
     let crate_dir = environment("CARGO_MANIFEST_DIR")?;
     let out_dir = environment("OUT_DIR")?;
-    let root = crate_dir.parent().ok_or("the crate is in the workspace")?.to_path_buf();
+    let root = workspace_root(&crate_dir, &|path| read_text(path).ok())
+        .map_err(|error| error.to_string())?;
+    let crate_folder =
+        crate_dir.strip_prefix(&root).map_err(|error| format!("the crate's folder: {error}"))?;
 
     let mut manifests = Vec::new();
     for (_, path) in fragment_manifest_variables() {
@@ -210,6 +215,7 @@ fn run() -> Result<(), String> {
     }
     let Checked { output, fingerprints, schema_files } = check_crate(
         &crate_name,
+        crate_folder,
         bae_desktop_cfg::is_desktop_build(),
         &|path| read_file(&root.join(path)),
         // The compiler tells a missing file from another failure by the error's kind.
@@ -265,10 +271,19 @@ pub(crate) fn coven_setup(migration: &Migration) -> Setup {
     coven_schema::compiler_setup(&host_tables)
 }
 
+/// The path of `file`, a file of the crate whose folder is `crate_folder`, from
+/// the workspace's root, as the policy writes it: with `/` between its parts.
+fn in_workspace(crate_folder: &Path, file: &str) -> String {
+    let mut parts: Vec<_> =
+        crate_folder.components().map(|part| part.as_os_str().to_string_lossy()).collect();
+    parts.push(file.into());
+    parts.join("/")
+}
+
 /// Each call of the crate that reads a table of a domain whose homes don't hold
 /// the call's file, as a line of text.
 fn foreign_reads(
-    crate_name: &str,
+    crate_folder: &Path,
     domains: &domains::Domains,
     calls: &[CompiledCall],
 ) -> Vec<String> {
@@ -279,7 +294,7 @@ fn foreign_reads(
             CallKind::Read => "read",
             CallKind::Write => "write",
         };
-        let file = format!("{crate_name}/{}", call.location.file);
+        let file = in_workspace(crate_folder, &call.location.file);
         for read in domains.foreign_reads(&file, call.reads.iter().cloned()) {
             lines.push(format!(
                 "{file}:{}: {macro_name}! {} reads {}, a table of the domain {:?}, whose homes \

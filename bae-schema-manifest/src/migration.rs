@@ -3,7 +3,7 @@
 //! SQL names. A build that checks SQL against the schema applies it to a
 //! database of its own, which has none of bae's crates linked.
 
-use crate::{parse, CrateFile, LibraryFile, ManifestError};
+use crate::{parse, CrateFile, CrateFolders, LibraryFile, ManifestError};
 use std::path::{Path, PathBuf};
 
 /// A SQL function a crate's `schema.toml` declares.
@@ -69,6 +69,8 @@ pub struct Migration {
 /// Which crates' parts make the library's migration.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Members {
+    /// Where the workspace keeps each crate.
+    pub folders: CrateFolders,
     /// Every crate of the migration, in order.
     pub crates: Vec<String>,
     /// The crates a phone's library leaves out.
@@ -94,14 +96,21 @@ impl Members {
 }
 
 /// How the migration's files are read: the text of the file at a path
-/// relative to the workspace.
+/// relative to the workspace's root.
 pub(crate) type Reader<'a> = &'a dyn Fn(&Path) -> Result<String, ManifestError>;
 
-/// The members of the library's migration, from bae-app-base's `schema.toml`.
+/// The workspace's manifest, whose `[workspace.dependencies]` table places
+/// every crate that another crate uses.
+const ROOT_MANIFEST: &str = "Cargo.toml";
+
+/// The members of the library's migration, from bae-app-base's `schema.toml`,
+/// which the root `Cargo.toml` places.
 pub fn members(reader: Reader<'_>) -> Result<Members, ManifestError> {
-    let file = PathBuf::from("bae-app-base/schema.toml");
-    let manifest: LibraryFile = parse("bae-app-base/schema.toml", &reader(&file)?)?;
+    let folders = CrateFolders::from_root_manifest(&reader(Path::new(ROOT_MANIFEST))?)?;
+    let file = folders.of("bae-app-base")?.join("schema.toml");
+    let manifest: LibraryFile = parse(&file.to_string_lossy(), &reader(&file)?)?;
     Ok(Members {
+        folders,
         crates: manifest.crates,
         desktop_only: manifest.desktop_only,
         desktop_readers: manifest.desktop_readers,
@@ -118,7 +127,10 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         functions: Vec::new(),
         collations: Vec::new(),
         host_tables: Vec::new(),
-        files: vec![PathBuf::from("bae-app-base/schema.toml")],
+        files: vec![
+            PathBuf::from(ROOT_MANIFEST),
+            members.folders.of("bae-app-base")?.join("schema.toml"),
+        ],
         parts: Vec::new(),
         test_parts: Vec::new(),
     };
@@ -132,7 +144,7 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         .collect::<Vec<_>>();
     let mut manifests = Vec::new();
     for name in &crates {
-        let toml_path = PathBuf::from(name).join("schema.toml");
+        let toml_path = members.folders.of(name)?.join("schema.toml");
         let text = reader(&toml_path)?;
         let manifest: CrateFile = parse(&toml_path.to_string_lossy(), &text)?;
         migration.files.push(toml_path);
@@ -143,13 +155,13 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         for (index, part) in manifest.parts.iter().enumerate() {
             let first = migration.sql.len();
             for file in &part.sql {
-                let path = PathBuf::from(name).join(file);
+                let path = members.folders.of(name)?.join(file);
                 migration.sql.push(reader(&path)?);
                 migration.files.push(path);
             }
             let first_host_table = migration.host_tables.len();
             for file in &part.host_tables {
-                let path = PathBuf::from(name).join(file);
+                let path = members.folders.of(name)?.join(file);
                 migration.host_tables.push(reader(&path)?);
                 migration.files.push(path);
             }
@@ -165,7 +177,7 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         for test_part in &manifest.test_parts {
             let mut sql = Vec::new();
             for file in &test_part.sql {
-                let path = PathBuf::from(name).join(file);
+                let path = members.folders.of(name)?.join(file);
                 sql.push(reader(&path)?);
                 migration.files.push(path);
             }

@@ -355,6 +355,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-audio-http:files",
         "//bae-audio:files",
@@ -470,6 +471,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-audio-http:files",
         "//bae-audio:files",

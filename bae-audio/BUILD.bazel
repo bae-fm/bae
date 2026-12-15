@@ -402,6 +402,7 @@ rust_test(
         "//conditions:default": {},
     }),
     data = [
+        "//:Cargo.toml",
         "//bae-types:files",
         "//bae-util:files",
         "//bazel/deps:ffmpeg",

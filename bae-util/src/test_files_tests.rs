@@ -65,3 +65,20 @@ fn a_fixture_folder_lists_from_the_repo() {
     let names = fixture_entries(crate_folder().join("src"));
     assert!(names.contains(&"test_files.rs".to_string()), "{names:?}");
 }
+
+#[test]
+fn the_root_is_the_nearest_folder_above_a_crate_whose_manifest_has_a_workspace_table() {
+    let folder = TestFolder::new();
+    folder.write("Cargo.toml", b"[workspace]\nmembers = []\n");
+    folder.write("core/Cargo.toml", b"[package]\nname = \"not-a-root\"\n");
+    folder.write("core/bae-a/Cargo.toml", b"[package]\nname = \"bae-a\"\n");
+    assert_eq!(workspace_root_above(&folder.join("core/bae-a")), Some(folder.join("")),);
+    folder.write("core/Cargo.toml", b"[workspace.dependencies]\n");
+    assert_eq!(workspace_root_above(&folder.join("core/bae-a")), Some(folder.join("core")));
+}
+
+#[test]
+fn a_crate_in_the_repo_finds_the_folder_of_the_workspace_manifest() {
+    assert!(crate_folder().starts_with(repo_root()));
+    assert!(read_fixture(repo_root().join("Cargo.toml")).starts_with(b"[workspace]"));
+}

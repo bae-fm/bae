@@ -14,6 +14,8 @@ use serde::Deserialize;
 
 mod migration;
 pub use migration::{members, migration, Members, Migration, MigrationPart};
+mod workspace;
+pub use workspace::{workspace_root, CrateFolders};
 
 /// Why a `schema.toml` produced no Rust.
 #[derive(Debug, PartialEq, Eq)]
