@@ -235,10 +235,11 @@ fn owner_key() -> coven::S3Credentials {
 /// Building it takes over a second: a library that sets up S3 storage and
 /// closes (about 0.5 s), the phone's restore from the code and its key
 /// replacement (about 0.6 s), and the laptop's sync until it learns of the
-/// replacement (about 0.2 s). Each of those is coven's real key, storage and
-/// store work, and a test that restores over this copy replaces it, so no two
-/// tests can share one. A test that builds it takes that time and the time of
-/// its own restores.
+/// replacement (about 0.2 s). A test process builds it once, and each test
+/// that starts from it gets its own copy of the closed library's files, its
+/// keychain and the storage's objects, so a restore over one copy changes no
+/// other test's.
+#[derive(Clone)]
 struct KeysReplacedElsewhere {
     store: coven::StoreId,
     /// This device's id in its copy.
@@ -249,7 +250,49 @@ struct KeysReplacedElsewhere {
     current_code: String,
 }
 
+/// What [`build_keys_replaced_elsewhere`] left, as plain data a test process
+/// builds once and every test that starts from it copies into its own
+/// installation and storage: the closed copy's files and keychain, the
+/// storage's objects, and the answers a test reads.
+struct KeysReplacedTemplate {
+    installation: coven::InstallationCopy,
+    storage: coven::MemoryLocationsCopy,
+    /// Where the storage is, so a copy of it is found at the same place.
+    config: coven::StorageConfig,
+    replaced: KeysReplacedElsewhere,
+}
+
+/// [`KeysReplacedElsewhere`] in `installation`, which is empty, and the
+/// storage it syncs with, each a copy of the state this process built once.
 async fn keys_replaced_elsewhere(
+    installation: &coven::Coven,
+) -> (std::sync::Arc<coven::MemoryStorage>, KeysReplacedElsewhere) {
+    static TEMPLATE: tokio::sync::OnceCell<KeysReplacedTemplate> =
+        tokio::sync::OnceCell::const_new();
+    let template = TEMPLATE
+        .get_or_init(|| async {
+            let app_dir = AppDir::temporary().unwrap();
+            let built = coven::Coven::in_memory(app_dir.coven_app_dir());
+            let locations = coven::MemoryLocations::new(std::sync::Arc::new(coven::SystemClock));
+            let config = coven::MemoryStorage::builder().build().unwrap().config();
+            let storage = std::sync::Arc::new(locations.storage(&config).unwrap());
+            let replaced = build_keys_replaced_elsewhere(&built, &storage).await;
+            KeysReplacedTemplate {
+                installation: built.copy().await.unwrap(),
+                storage: locations.copy().await,
+                config,
+                replaced,
+            }
+        })
+        .await;
+    installation.add_copy(&template.installation).unwrap();
+    let locations = coven::MemoryLocations::new(std::sync::Arc::new(coven::SystemClock));
+    locations.add_copy(&template.storage).unwrap();
+    let storage = std::sync::Arc::new(locations.storage(&template.config).unwrap());
+    (storage, template.replaced.clone())
+}
+
+async fn build_keys_replaced_elsewhere(
     installation: &coven::Coven,
     storage: &std::sync::Arc<coven::MemoryStorage>,
 ) -> KeysReplacedElsewhere {
@@ -318,9 +361,8 @@ fn a_failed_restore_over_this_devices_copy_leaves_it_to_open_or_retry() {
     bae_store::test_devices::on_device_runtime(async || {
         let app_dir = AppDir::temporary().unwrap();
         let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
-        let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
         let other_storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
-        let replaced = keys_replaced_elsewhere(&installation, &storage).await;
+        let (storage, replaced) = keys_replaced_elsewhere(&installation).await;
         let (_, _, other_code) =
             connected_library(&installation, &other_storage, "Elsewhere").await;
         let laptop = std::sync::Arc::new(storage.for_device());
@@ -396,8 +438,7 @@ fn restoring_with_the_current_code_leaves_the_restored_copy() {
     bae_store::test_devices::on_device_runtime(async || {
         let app_dir = AppDir::temporary().unwrap();
         let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
-        let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
-        let replaced = keys_replaced_elsewhere(&installation, &storage).await;
+        let (storage, replaced) = keys_replaced_elsewhere(&installation).await;
         let builder = || {
             bae_store::test_devices::test_builder(&installation)
                 .storage_connector(std::sync::Arc::new(storage.for_device()))
@@ -460,22 +501,41 @@ async fn stop_once<T, Stopped: std::future::Future<Output = bool>>(
     }
 }
 
+/// Whether a restore or a reset has reported that it registers the device.
+/// Coven records the replacement only after that report, so a test that
+/// stops the work at its record lists the installation's stores only from
+/// then on, not at each of the work's earlier steps.
+#[derive(Default)]
+struct RegisteringSeen(std::cell::Cell<bool>);
+
+impl RegisteringSeen {
+    /// The work's `on_status`.
+    fn watch(&self, status: coven::BootstrapStatus) {
+        if matches!(status, coven::BootstrapStatus::Registering) {
+            self.0.set(true);
+        }
+    }
+}
+
 /// Drop `replacing` at the first step after which coven lists its
-/// replacement as unfinished: its record.
+/// replacement as unfinished: its record. `registering` is the status
+/// watcher that `replacing` reports to.
 async fn stop_once_recorded<T>(
     installation: &coven::Coven,
+    registering: &RegisteringSeen,
     replacing: impl std::future::Future<Output = T>,
 ) {
     stop_once(replacing, || async {
-        installation.stores().await.unwrap().iter().any(|listed| {
-            matches!(
-                listed,
-                coven::ListedStore::Readable(coven::StoreInfo {
-                    unfinished: Some(coven::Unfinished::Replacement(_)),
-                    ..
-                })
-            )
-        })
+        registering.0.get()
+            && installation.stores().await.unwrap().iter().any(|listed| {
+                matches!(
+                    listed,
+                    coven::ListedStore::Readable(coven::StoreInfo {
+                        unfinished: Some(coven::Unfinished::Replacement(_)),
+                        ..
+                    })
+                )
+            })
     })
     .await;
 }
@@ -489,14 +549,15 @@ fn a_restore_stopped_after_its_record_is_listed_and_finished_by_restoring_again(
     bae_store::test_devices::on_device_runtime(async || {
         let app_dir = AppDir::temporary().unwrap();
         let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
-        let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
-        let replaced = keys_replaced_elsewhere(&installation, &storage).await;
+        let (storage, replaced) = keys_replaced_elsewhere(&installation).await;
         let builder = || {
             bae_store::test_devices::test_builder(&installation)
                 .storage_connector(std::sync::Arc::new(storage.for_device()))
         };
         let (_sender, cancel) = watch::channel(false);
         let store = replaced.store;
+        let registering = RegisteringSeen::default();
+        let registering = &registering;
         let restore = || {
             let cancel = cancel.clone();
             let code = replaced.current_code.clone();
@@ -507,7 +568,7 @@ fn a_restore_stopped_after_its_record_is_listed_and_finished_by_restoring_again(
                     &code,
                     Some(owner_key()),
                     "Laptop",
-                    |_| {},
+                    |status| registering.watch(status),
                     |_| {},
                     &cancel,
                     &bae_diagnostics::Diagnostics::noop(),
@@ -516,7 +577,7 @@ fn a_restore_stopped_after_its_record_is_listed_and_finished_by_restoring_again(
             }
         };
 
-        stop_once_recorded(&installation, restore()).await;
+        stop_once_recorded(&installation, registering, restore()).await;
 
         let libraries = app_dir
             .discover_libraries(&installation, coven::task::HeardBugs::shared().as_ref())
@@ -579,23 +640,24 @@ fn a_restore_stopped_after_its_record_finishes_without_the_code() {
     bae_store::test_devices::on_device_runtime(async || {
         let app_dir = AppDir::temporary().unwrap();
         let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
-        let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
-        let replaced = keys_replaced_elsewhere(&installation, &storage).await;
+        let (storage, replaced) = keys_replaced_elsewhere(&installation).await;
         let builder = || {
             bae_store::test_devices::test_builder(&installation)
                 .storage_connector(std::sync::Arc::new(storage.for_device()))
         };
         let (_sender, cancel) = watch::channel(false);
         let store = replaced.store;
+        let registering = RegisteringSeen::default();
         stop_once_recorded(
             &installation,
+            &registering,
             restore_replacing_device(
                 builder(),
                 store,
                 &replaced.current_code,
                 Some(owner_key()),
                 "Laptop",
-                |_| {},
+                |status| registering.watch(status),
                 |_| {},
                 &cancel,
                 &bae_diagnostics::Diagnostics::noop(),
@@ -648,13 +710,15 @@ fn a_reset_stopped_after_its_record_finishes_from_what_coven_kept() {
             bae_store::test_devices::test_builder(&installation)
                 .storage_connector(std::sync::Arc::new(storage.for_device()))
         };
+        let registering = RegisteringSeen::default();
         stop_once_recorded(
             &installation,
+            &registering,
             reset_device(
                 builder(),
                 store,
                 "Replacement",
-                |_| {},
+                |status| registering.watch(status),
                 &bae_diagnostics::Diagnostics::noop(),
             ),
         )
@@ -721,8 +785,7 @@ fn removing_a_library_whose_restore_stopped_after_its_record_deletes_both_copies
         let temp = bae_util::test_files::TestFolder::new();
         let app_dir = AppDir::at(temp.path()).unwrap();
         let installation = coven::Coven::in_memory(app_dir.coven_app_dir());
-        let storage = std::sync::Arc::new(coven::MemoryStorage::builder().build().unwrap());
-        let replaced = keys_replaced_elsewhere(&installation, &storage).await;
+        let (storage, replaced) = keys_replaced_elsewhere(&installation).await;
         let builder = || {
             bae_store::test_devices::test_builder(&installation)
                 .storage_connector(std::sync::Arc::new(storage.for_device()))
@@ -730,15 +793,17 @@ fn removing_a_library_whose_restore_stopped_after_its_record_deletes_both_copies
         let store = replaced.store;
         app_dir.save_active_library(store).unwrap();
         let (_sender, cancel) = watch::channel(false);
+        let registering = RegisteringSeen::default();
         stop_once_recorded(
             &installation,
+            &registering,
             restore_replacing_device(
                 builder(),
                 store,
                 &replaced.current_code,
                 Some(owner_key()),
                 "Laptop",
-                |_| {},
+                |status| registering.watch(status),
                 |_| {},
                 &cancel,
                 &bae_diagnostics::Diagnostics::noop(),
