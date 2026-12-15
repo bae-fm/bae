@@ -1,6 +1,6 @@
 """rust_test as the crates' BUILD files call it (build_gen_config.py's
-RUST_TEST_LOAD). A target that SHARDS names runs in that many shards, each a
-one-core action that runs its part of the tests. libtest has no sharding of its
+RUST_TEST_LOAD). A target that SHARDS names runs in that many shards, each an
+action of the target's cores that runs its part of the tests. libtest has no sharding of its
 own, so such a target runs its binary through rust_test_shard.sh. The binary is
 the target <name>_binary, which builds and lints with the rest and which
 `bazel test` leaves out (.bazelrc)."""
@@ -8,9 +8,14 @@ the target <name>_binary, which builds and lints with the rest and which
 load("@rules_rust//rust:defs.bzl", _rust_test = "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
-# The test targets whose whole run takes longer than their time limit on one
-# core.
-SHARDS = {"bae-app-base:test_integration": 16}
+# The test targets whose whole run takes longer than their time limit on the
+# cores they ask for. Each test opens its own library, so the time of a run grows
+# with the number of tests.
+SHARDS = {
+    "bae-app-base:test_integration": 16,
+    "bae-app-base:unit_tests": 8,
+    "bae-import:unit_tests": 6,
+}
 
 def rust_test(name, **kwargs):
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))
