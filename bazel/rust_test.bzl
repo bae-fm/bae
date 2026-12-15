@@ -2,8 +2,8 @@
 RUST_TEST_LOAD). A target that SHARDS names runs in that many shards, each an
 action of the target's cores that runs its part of the tests. libtest has no sharding of its
 own, so such a target runs its binary through rust_test_shard.sh. The binary is
-the target <name>_binary, which builds and lints with the rest and which
-`bazel test` leaves out (.bazelrc)."""
+the target <name>_binary, which is manual: it builds as the data of the target
+and no run of `bazel test //...` runs it whole."""
 
 load("@rules_rust//rust:defs.bzl", _rust_test = "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
@@ -24,7 +24,7 @@ def rust_test(name, **kwargs):
         return
 
     binary = name + "_binary"
-    _rust_test(name = binary, tags = kwargs.get("tags", []) + ["shard-binary"], **{
+    _rust_test(name = binary, tags = kwargs.get("tags", []) + ["manual"], **{
         key: value
         for key, value in kwargs.items()
         if key != "tags"

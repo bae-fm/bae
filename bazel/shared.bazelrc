@@ -80,9 +80,6 @@ build --strategy=FindProvisioningProfile=local
 build --modify_execution_info=^(BundleTreeApp|ImportedDynamicFrameworkProcessor|ProcessAndSign|SignBinary)$=-no-remote
 
 test --test_output=errors
-# The binary of a sharded Rust test target, which the target runs shard by shard
-# (bazel/rust_test.bzl): `bazel test` builds it and does not run it whole.
-test --test_tag_filters=-shard-binary
 # clippy over every crate's library and binaries with the features an app
 # release turns on and debug assertions off, where code that only tests or debug
 # assertions use is dead. Run as `bazel build --config=check --config=app-lint
