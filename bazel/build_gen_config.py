@@ -245,11 +245,48 @@ TEST_RUSTC_FLAGS = [
 # from its runfiles, where CARGO_MANIFEST_DIR names its crate's folder.
 # Tests that read more name it here.
 
+def _forwards_test_utils(name):
+    """The crates whose `test-utils` feature `name`'s turns on, `name` included."""
+    reached = {name}
+    pending = [name]
+    while pending:
+        for entry in _FEATURES[pending.pop()].get("test-utils", []):
+            crate, _, feature = entry.partition("/")
+            if feature == "test-utils" and crate in _MANIFESTS and crate not in reached:
+                reached.add(crate)
+                pending.append(crate)
+    return reached
+
+
+def _fixture_data(crate):
+    """The files of the fixture crate that a test of `crate` reaches through the
+    `test-utils` features of the crates it uses, which the test's data does not
+    already name for the crate's direct dependencies."""
+    manifest = _MANIFESTS[crate][1]
+    direct = {
+        name
+        for section in ("dependencies", "dev-dependencies", "build-dependencies")
+        for name in manifest.get(section, {})
+    }
+    reached = set()
+    for name in direct & _MANIFESTS.keys():
+        reached |= _forwards_test_utils(name)
+    return [
+        f"//{_MANIFESTS[name][0]}:files"
+        for name in sorted(reached - direct - {crate})
+        if name in FIXTURE_CRATES
+    ]
+
+
+# The crates whose own folder holds fixture files that the tests of the crates
+# above them read through the fixtures' test-utils.
+FIXTURE_CRATES = {"bae-import-base"}
+
 TEST_DATA = {
     # The wiring tests read every crate's sources and schema files.
     "bae-fragments-build": ["//:schema_inputs"]
     + [f"//{folder}:files" for name, (folder, _) in sorted(_MANIFESTS.items()) if name != "bae-fragments-build"],
-}
+} | {name: _fixture_data(name) for name in _MANIFESTS if name != "bae-fragments-build" and _fixture_data(name)}
 
 # Targets of a crate's BUILD file that no manifest names.
 EXTRA = {

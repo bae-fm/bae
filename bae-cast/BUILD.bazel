@@ -698,6 +698,7 @@ rust_test(
         "//bae-audio-http:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
+        "//bae-import-base:files",
         "//bae-import:files",
         "//bae-local-cache:files",
         "//bae-members:files",

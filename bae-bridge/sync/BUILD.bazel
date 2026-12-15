@@ -420,6 +420,7 @@ rust_test(
         "//bae-bridge/shared:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
+        "//bae-import-base:files",
         "//bae-mirror:files",
         "//bae-records:files",
         "//bae-store:files",

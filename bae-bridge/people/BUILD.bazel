@@ -380,6 +380,7 @@ rust_test(
         "//bae-bridge/shared:files",
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
+        "//bae-import-base:files",
         "//bae-import:files",
         "//bae-local-cache:files",
         "//bae-members:files",

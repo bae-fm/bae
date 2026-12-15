@@ -556,6 +556,7 @@ rust_test(
         "//bae-catalogs:files",
         "//bae-diagnostics:files",
         "//bae-identify:files",
+        "//bae-import-base:files",
         "//bae-import:files",
         "//bae-members:files",
         "//bae-mirror:files",

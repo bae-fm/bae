@@ -309,6 +309,7 @@ rust_test(
         "//bae-app-base:files",
         "//bae-bridge/shared:files",
         "//bae-catalogs:files",
+        "//bae-import-base:files",
         "//bae-members:files",
         "//bae-mirror:files",
         "//bae-playback:files",

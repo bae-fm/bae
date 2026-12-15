@@ -210,6 +210,7 @@ rust_test(
         "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-bridge/shared:files",
+        "//bae-import-base:files",
         "//bae-import:files",
         "//bae-mirror:files",
         "//bazel/deps:ffmpeg",

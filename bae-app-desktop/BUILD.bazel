@@ -182,6 +182,7 @@ rust_test(
         "//bae-app-base:files",
         "//bae-app-dir:files",
         "//bae-diagnostics:files",
+        "//bae-import-base:files",
         "//bae-mcp:files",
         "//bae-preferences:files",
         "//bae-store:files",

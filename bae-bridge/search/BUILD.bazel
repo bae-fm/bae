@@ -275,6 +275,7 @@ rust_test(
         "//:Cargo.toml",
         "//bae-app-base:files",
         "//bae-bridge/shared:files",
+        "//bae-import-base:files",
         "//bae-records:files",
         "//bae-store:files",
         "//bae-types:files",
