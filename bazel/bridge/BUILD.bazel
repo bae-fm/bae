@@ -78,13 +78,33 @@ bridge_library(
 # (build-android-host.sh, debug): the libbae_bridge that those tests load. It
 # builds for the platform of the test run, the Mac or, under --config=box,
 # Linux, with that platform's crates.
+# On the Mac it builds in the Mac app's configuration (macos_staticlib's Apple
+# options and platform), so that the third-party and coven crates, which the
+# bridge configuration does not change, compile once for the app and for the
+# Android shots.
 bridge_library(
     name = "phone_host_shared",
+    apple_arch = select({
+        "@platforms//os:linux": "",
+        "//conditions:default": "arm64",
+    }),
+    apple_platform_type = select({
+        "@platforms//os:linux": "",
+        "//conditions:default": "macos",
+    }),
     config = select({
         "@platforms//os:linux": "phone_host_linux",
         "//conditions:default": "phone_host",
     }),
     library = "//bae-bridge:bae_bridge_shared",
+    minimum_os = select({
+        "@platforms//os:linux": "",
+        "//conditions:default": "15.0",
+    }),
+    platform = select({
+        "@platforms//os:linux": None,
+        "//conditions:default": "@apple_support//platforms:macos_arm64",
+    }),
 )
 
 # --- The generator's configs ------------------------------------------------
