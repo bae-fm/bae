@@ -22,15 +22,17 @@ public struct FlashFill: NSViewRepresentable {
     }
 
     public func updateNSView(_ view: NSView, context: Context) {
-        (view as! FlashFillNSView)
-            .show(
-                color: NSColor(
-                    context.environment.accentChoice.color(
-                        in: context.environment.colorScheme
-                    )
+        guard let fill = view as? FlashFillNSView else {
+            preconditionFailure("FlashFill makes only FlashFillNSView")
+        }
+        fill.show(
+            color: NSColor(
+                context.environment.accentChoice.color(
+                    in: context.environment.colorScheme
                 )
-                .cgColor
             )
+            .cgColor
+        )
     }
 }
 

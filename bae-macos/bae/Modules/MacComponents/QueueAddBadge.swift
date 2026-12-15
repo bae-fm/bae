@@ -84,8 +84,12 @@ private struct QueueAddBadgeLayer: NSViewRepresentable {
                 .transformEnvironment(\.self) { $0 = context.environment }
         )
         renderer.scale = context.environment.displayScale
+        guard let image = renderer.nsImage else {
+            view.hide()
+            return
+        }
         view.show(
-            renderer.nsImage!,
+            image,
             scale: renderer.scale,
             count: count.formatted(
                 .number.locale(context.environment.locale)
@@ -179,6 +183,13 @@ private final class QueueAddBadgeNSView: NSView {
         }
     }
 
+    /// One animation of the pop: the property it animates and its two ends.
+    private struct Pop {
+        let key: String
+        let from: CGFloat
+        let to: CGFloat
+    }
+
     /// Fades the picture to `opacity`, 0 or 1, growing it to its size as it
     /// appears and shrinking it as it goes.
     private func pop(
@@ -186,11 +197,16 @@ private final class QueueAddBadgeNSView: NSView {
         animating: (String) -> CABasicAnimation
     ) {
         let small = Self.smallest
-        let ends: [(key: String, from: CGFloat, to: CGFloat)] = [
-            ("opacity", CGFloat(1 - opacity), CGFloat(opacity)),
-            (
-                "transform.scale", opacity == 1 ? small : 1,
-                opacity == 1 ? 1 : small
+        let ends = [
+            Pop(
+                key: "opacity",
+                from: CGFloat(1 - opacity),
+                to: CGFloat(opacity)
+            ),
+            Pop(
+                key: "transform.scale",
+                from: opacity == 1 ? small : 1,
+                to: opacity == 1 ? 1 : small
             ),
         ]
         picture.opacity = opacity

@@ -188,56 +188,6 @@ final class InAppShotsTests: XCTestCase {
         leaf.performWithSender(nil, target: nil)
     }
 
-    /// Whether `object` is drawn by a system menu's list, which UIKit gives no
-    /// public class: the object or a view or container above it is one.
-    private func isMenuRow(_ object: NSObject) -> Bool {
-        var next: NSObject? = object
-        while let current = next {
-            if String(describing: type(of: current)) == "_UIContextMenuListView" { return true }
-            next =
-                (current as? UIView)?.superview ?? (current as? UIAccessibilityElement)?
-                .accessibilityContainer as? NSObject
-        }
-        return false
-    }
-
-    /// The row titled `title` of the menu a view below `view` shows, and
-    /// that menu's interaction.
-    private func shownRow(titled title: String, below view: UIView)
-        -> (UIContextMenuInteraction, UIMenuElement)?
-    {
-        for menu in menus(below: view) {
-            var picked: UIMenuElement?
-            menu.updateVisibleMenu { shown in
-                picked = row(titled: title, in: shown)
-                return (picked as? UIMenu) ?? shown
-            }
-            if let picked { return (menu, picked) }
-        }
-        return nil
-    }
-
-    private func nodes(below node: InAppNode) -> [InAppNode] {
-        [node] + node.children.compactMap { $0 as? InAppNode }.flatMap(nodes(below:))
-    }
-
-    private func menus(below view: UIView) -> [UIContextMenuInteraction] {
-        view.interactions.compactMap { $0 as? UIContextMenuInteraction }
-            + view.subviews.flatMap(menus(below:))
-    }
-
-    private func row(titled title: String, in menu: UIMenu) -> UIMenuElement? {
-        for child in menu.children {
-            if let section = child as? UIMenu, section.options.contains(.displayInline) {
-                if let found = row(titled: title, in: section) { return found }
-            }
-            else if child.title == title || child.accessibilityLabel == title {
-                return child
-            }
-        }
-        return nil
-    }
-
     /// Whether a layer below `layer`, itself included, runs an animation
     /// that ends.
     private func isMoving(_ layer: CALayer) -> Bool {
@@ -312,6 +262,59 @@ final class InAppShotsTests: XCTestCase {
             ) { _, _ in continuation.resume() }
             CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
         }
+    }
+}
+
+/// How the shots test finds a shown menu's rows.
+extension InAppShotsTests {
+    /// Whether `object` is drawn by a system menu's list, which UIKit gives no
+    /// public class: the object or a view or container above it is one.
+    private func isMenuRow(_ object: NSObject) -> Bool {
+        var next: NSObject? = object
+        while let current = next {
+            if String(describing: type(of: current)) == "_UIContextMenuListView" { return true }
+            next =
+                (current as? UIView)?.superview ?? (current as? UIAccessibilityElement)?
+                .accessibilityContainer as? NSObject
+        }
+        return false
+    }
+
+    /// The row titled `title` of the menu a view below `view` shows, and
+    /// that menu's interaction.
+    private func shownRow(titled title: String, below view: UIView)
+        -> (UIContextMenuInteraction, UIMenuElement)?
+    {
+        for menu in menus(below: view) {
+            var picked: UIMenuElement?
+            menu.updateVisibleMenu { shown in
+                picked = row(titled: title, in: shown)
+                return (picked as? UIMenu) ?? shown
+            }
+            if let picked { return (menu, picked) }
+        }
+        return nil
+    }
+
+    private func nodes(below node: InAppNode) -> [InAppNode] {
+        [node] + node.children.compactMap { $0 as? InAppNode }.flatMap(nodes(below:))
+    }
+
+    private func menus(below view: UIView) -> [UIContextMenuInteraction] {
+        view.interactions.compactMap { $0 as? UIContextMenuInteraction }
+            + view.subviews.flatMap(menus(below:))
+    }
+
+    private func row(titled title: String, in menu: UIMenu) -> UIMenuElement? {
+        for child in menu.children {
+            if let section = child as? UIMenu, section.options.contains(.displayInline) {
+                if let found = row(titled: title, in: section) { return found }
+            }
+            else if child.title == title || child.accessibilityLabel == title {
+                return child
+            }
+        }
+        return nil
     }
 }
 

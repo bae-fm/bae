@@ -2,90 +2,97 @@
 /// together in each interaction, as many as it asks on the run's fixture.
 extension WorkBudgets {
     static func layoutQuestions(in interaction: Interaction) -> Int {
-        switch interaction {
-        case .openAlbumDetail: 3809
-        case .changeAlbumDetail: 4359
-        case .searchCatalog: 2158
-        case .closeAlbumDetailByButton: 120
-        case .closeAlbumDetailByCard: 112
-        case .switchAlbumDetailInRow: 440
-        case .switchAlbumDetailToAnotherRow: 524
-        case .showArtists: 1736
-        case .showComposers: 1630
-        case .showAlbums: 1573
-        case .reverseAlbumSort: 200
-        case .addAlbumSortCriterion: 1549
-        case .changeAlbumSortField: 1565
-        case .removeAlbumSortCriterion: 388
-        case .reverseArtistSort: 190
-        case .changeArtistSortField: 1546
-        case .reverseComposerSort: 163
-        case .groupAlbumsByArtist: 318
-        case .ungroupAlbums: 240
-        case .scrollAlbumGrid: 52
-        case .scrollGroupedAlbumGrid: 75
-        case .openArtistFromGridHeading: 2727
-        case .openArtistFromPinnedStrip: 2198
-        case .pickAlbumCard: 110
-        case .unpickAlbumCard: 116
-        case .pickAlbumCardRange: 116
-        case .playAlbumFromCardMenu: 369
-        case .addAlbumToQueueFromCardMenu: 32
-        case .addAlbumNextFromCardMenu: 32
-        case .askToDeleteAlbumFromCardMenu: 2032
-        case .deleteAlbum: 2292
-        case .focusSearchFromViewMenu: 156
-        case .focusSearchByClick: 140
-        case .typeSearch: 5131
-        case .typeSearchWithNoMatches: 1150
-        case .openSearchAlbum: 2901
-        case .openSearchAlbumFromImport: 1901
-        case .openSearchTrack: 3008
-        case .openSearchArtist: 1979
-        case .openSearchComposer: 2125
-        case .openSearchWork: 1777
-        case .addAlbumToQueue: 2828
-        case .addPickedToPlaylist: 2298
-        case .addPickedToQueue: 2548
-        case .addTrackToPlaylist: 2519
-        case .addTrackToQueue: 2550
-        case .clearAlbumRating: 2444
-        case .clearTrackRating: 2313
-        case .deleteAlbumFromPage: 6059
-        case .deleteRelease: 5786
-        case .heartAlbum: 2757
-        case .heartTrack: 2610
-        case .playAlbum: 816
-        case .playAlbumNext: 2787
-        case .playFromTrack: 730
-        case .playPickedNext: 2510
-        case .playPickedTracks: 3552
-        case .playTrackFromMenu: 3082
-        case .playTrackNext: 2444
-        case .rateAlbum: 2464
-        case .rateTrack: 2413
-        case .setPrimaryRelease: 2652
-        case .shuffleAlbum: 3176
-        case .unheartAlbum: 2659
-        case .unheartTrack: 2430
-        case .browseImages: 1282
-        case .cancelNewPlaylist: 2271
-        case .chooseRelease: 376
-        case .clearPickedTracks: 40
-        case .closeDetails: 2336
-        case .exportRelease: 4436
-        case .manageStorage: 4929
-        case .newPlaylistWithTrack: 5459
-        case .openArtistFromAlbum: 2135
-        case .openArtistFromDetails: 4736
-        case .openDetails: 2729
-        case .openFromTrackCredits: 1858
-        case .openWorkFromDetails: 3201
-        case .pickTrack: 80
-        case .pickTrackRange: 40
-        case .saveAlbumAs: 4528
-        case .saveTrackAs: 4660
-        case .showTrackCredits: 2808
+        guard let questions = layoutQuestionTotals[interaction] else {
+            preconditionFailure(
+                "no layout questions are counted for \(interaction)"
+            )
         }
+        return questions
     }
+
+    private static let layoutQuestionTotals: [Interaction: Int] = [
+        .openAlbumDetail: 3809,
+        .changeAlbumDetail: 4359,
+        .searchCatalog: 2158,
+        .closeAlbumDetailByButton: 120,
+        .closeAlbumDetailByCard: 112,
+        .switchAlbumDetailInRow: 440,
+        .switchAlbumDetailToAnotherRow: 524,
+        .showArtists: 1736,
+        .showComposers: 1630,
+        .showAlbums: 1573,
+        .reverseAlbumSort: 200,
+        .addAlbumSortCriterion: 1549,
+        .changeAlbumSortField: 1565,
+        .removeAlbumSortCriterion: 388,
+        .reverseArtistSort: 190,
+        .changeArtistSortField: 1546,
+        .reverseComposerSort: 163,
+        .groupAlbumsByArtist: 318,
+        .ungroupAlbums: 240,
+        .scrollAlbumGrid: 52,
+        .scrollGroupedAlbumGrid: 75,
+        .openArtistFromGridHeading: 2727,
+        .openArtistFromPinnedStrip: 2198,
+        .pickAlbumCard: 110,
+        .unpickAlbumCard: 116,
+        .pickAlbumCardRange: 116,
+        .playAlbumFromCardMenu: 369,
+        .addAlbumToQueueFromCardMenu: 32,
+        .addAlbumNextFromCardMenu: 32,
+        .askToDeleteAlbumFromCardMenu: 2032,
+        .deleteAlbum: 2292,
+        .focusSearchFromViewMenu: 156,
+        .focusSearchByClick: 140,
+        .typeSearch: 5131,
+        .typeSearchWithNoMatches: 1150,
+        .openSearchAlbum: 2901,
+        .openSearchAlbumFromImport: 1901,
+        .openSearchTrack: 3008,
+        .openSearchArtist: 1979,
+        .openSearchComposer: 2125,
+        .openSearchWork: 1777,
+        .addAlbumToQueue: 2828,
+        .addPickedToPlaylist: 2298,
+        .addPickedToQueue: 2548,
+        .addTrackToPlaylist: 2519,
+        .addTrackToQueue: 2550,
+        .clearAlbumRating: 2444,
+        .clearTrackRating: 2313,
+        .deleteAlbumFromPage: 6059,
+        .deleteRelease: 5786,
+        .heartAlbum: 2757,
+        .heartTrack: 2610,
+        .playAlbum: 816,
+        .playAlbumNext: 2787,
+        .playFromTrack: 730,
+        .playPickedNext: 2510,
+        .playPickedTracks: 3552,
+        .playTrackFromMenu: 3082,
+        .playTrackNext: 2444,
+        .rateAlbum: 2464,
+        .rateTrack: 2413,
+        .setPrimaryRelease: 2652,
+        .shuffleAlbum: 3176,
+        .unheartAlbum: 2659,
+        .unheartTrack: 2430,
+        .browseImages: 1282,
+        .cancelNewPlaylist: 2271,
+        .chooseRelease: 376,
+        .clearPickedTracks: 40,
+        .closeDetails: 2336,
+        .exportRelease: 4436,
+        .manageStorage: 4929,
+        .newPlaylistWithTrack: 5459,
+        .openArtistFromAlbum: 2135,
+        .openArtistFromDetails: 4736,
+        .openDetails: 2729,
+        .openFromTrackCredits: 1858,
+        .openWorkFromDetails: 3201,
+        .pickTrack: 80,
+        .pickTrackRange: 40,
+        .saveAlbumAs: 4528,
+        .saveTrackAs: 4660,
+        .showTrackCredits: 2808,
+    ]
 }
