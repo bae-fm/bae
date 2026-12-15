@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import SwiftUI
 import Testing
 

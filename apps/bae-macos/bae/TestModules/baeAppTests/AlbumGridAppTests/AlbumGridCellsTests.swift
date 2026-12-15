@@ -17,12 +17,16 @@ struct AlbumGridCellsTests {
     @MainActor
     @Test("each grouped card reads its title, other artists and year together")
     func groupedCardCredits() async throws {
+        let handle = FakeAppHandle(albumRows: groupedCreditRows)
         let library = Library(
-            handle: FakeAppHandle(albumRows: groupedCreditRows),
+            handle: handle,
             holding: nil
         )
         let read = try library.albumList([], true).view(0, 1).values
-        let delivery = try await read.next()
+        let pulled = Task { try await read.next() }
+        try await Wait.until { handle.line.owed == 1 }
+        handle.line.handOnNext()
+        let delivery = try await pulled.value
         try await read.cancel()
         let section = BridgeLibraryBrowseSection.fixture(
             "artist-a",

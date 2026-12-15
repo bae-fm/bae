@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Testing
 
 @testable import MacComponents

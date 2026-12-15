@@ -75,7 +75,12 @@ struct FakeAppHandleTests {
                 first: 0,
                 last: 0
             )
-        let view = try await read.next()
+        let pulled = Task { try await read.next() }
+        try await Wait.until { handle.line.owed == 1 }
+        #expect(handle.line.onTheirWay == 0)
+
+        handle.line.handOnNext()
+        let view = try await pulled.value
         try await read.cancel()
 
         #expect(view.start == 0)

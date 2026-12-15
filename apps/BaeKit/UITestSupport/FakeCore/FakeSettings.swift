@@ -1,0 +1,114 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+    import Foundation
+
+    /// The settings of `FakeAppHandle`: silent reads, and the membership and
+    /// invite reads it records.
+    public final class FakeSettings: BridgeSettings, @unchecked Sendable {
+        private let line: OwedAnswers
+        private let invites: FakeInvites
+        private let subscribedNames = CallLog<String>()
+        private let waitingReads =
+            CallLog<(closed: [String], read: FakeOpenInvite)>()
+        private let inviteReadList =
+            CallLog<(inviteId: String, read: FakeOpenInvite)>()
+
+        /// The membership and library-name reads opened so far, in order.
+        public var subscribed: [String] { subscribedNames.all }
+        /// How many times an invites read has been ended.
+        public var invitesCancels: Int { invites.cancels }
+
+        /// The reads of the waiting join request opened so far, each with the
+        /// invites it leaves out, in order.
+        public var waitingRequestReads: [(closed: [String], read: FakeOpenInvite)] {
+            waitingReads.all
+        }
+
+        /// The reads of one invite opened so far, each with its invite id, in
+        /// order.
+        public var inviteReads: [(inviteId: String, read: FakeOpenInvite)] {
+            inviteReadList.all
+        }
+
+        private func record(_ name: String) {
+            subscribedNames.record(name)
+        }
+
+        public init(line: OwedAnswers) {
+            self.line = line
+            invites = FakeInvites(line: line)
+            super.init(noHandle: BridgeSettings.NoHandle())
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake area is made by init(line:)")
+        }
+
+        public override func subscribeConfig() -> ConfigSubscription {
+            SilentConfig(line: line)
+        }
+
+        public override func subscribeSaving() -> SavingSubscription {
+            SilentSaving(line: line)
+        }
+
+        public override func subscribeRecordedStorage() -> RecordedStorageSubscription {
+            SilentRecordedStorage(line: line)
+        }
+
+        public override func subscribeLibraryName() -> LibraryNameSubscription {
+            record("libraryName")
+            return SilentLibraryName(line: line)
+        }
+
+        public override func subscribeMembers() -> MembersSubscription {
+            record("members")
+            return SilentMembers(line: line)
+        }
+
+        public override func subscribeMembersView() -> MembersViewSubscription {
+            record("membersView")
+            return SilentPeople(line: line)
+        }
+
+        public override func subscribeInvites() -> InvitesSubscription {
+            record("invites")
+            invites.subscriptionMade()
+            return invites
+        }
+
+        public override func subscribeAdminChanges(place: BridgeAdminChangePlace)
+            throws -> AdminChangesSubscription
+        {
+            record("adminChanges \(place)")
+            return SilentAdminChanges(line: line)
+        }
+
+        public override func subscribeInvite(invite: String) throws
+            -> OpenInviteSubscription
+        {
+            let read = FakeOpenInvite(line: line)
+            inviteReadList.record((invite, read))
+            return read
+        }
+
+        public override func subscribeWaitingJoinRequest(closed: [String]) throws
+            -> OpenInviteSubscription
+        {
+            let read = FakeOpenInvite(line: line)
+            waitingReads.record((closed.sorted(), read))
+            return read
+        }
+
+        public func deliverInvites(
+            _ value: [BridgeInvite],
+            refused: [BridgeRefusedInvite] = []
+        ) {
+            invites.values.deliver(
+                value.map { .open(invite: $0) }
+                    + refused.map { .refused(refused: $0) }
+            )
+        }
+    }
+#endif

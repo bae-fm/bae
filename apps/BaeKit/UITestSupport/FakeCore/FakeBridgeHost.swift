@@ -54,7 +54,7 @@
 
         /// The steps of an open, which no call writes into.
         public func openProgress(
-            bugReporter: any BridgeBugReporter = FakeBugReporter()
+            bugReporter: any BridgeBugReporter = RecordingBugReporter()
         ) -> LibraryOpenProgress {
             LibraryOpenProgress(
                 opening: FakeLibraryOpening(line: line),
@@ -64,7 +64,7 @@
 
         /// The steps of a close, which no call writes into.
         public func closingSteps(
-            bugReporter: any BridgeBugReporter = FakeBugReporter()
+            bugReporter: any BridgeBugReporter = RecordingBugReporter()
         ) -> LibraryClosingSteps {
             LibraryClosingSteps(
                 closing: FakeLibraryClosing(line: line),
@@ -74,7 +74,7 @@
 
         /// The steps of a setup call, which no call writes into.
         public func setupSteps(
-            bugReporter: any BridgeBugReporter = FakeBugReporter()
+            bugReporter: any BridgeBugReporter = RecordingBugReporter()
         ) -> LibrarySetupSteps {
             LibrarySetupSteps(
                 setup: FakeLibrarySetup(line: line),
@@ -87,7 +87,7 @@
         @MainActor
         public func bootstrap(
             deviceName: String,
-            bugReporter: any BridgeBugReporter = FakeBugReporter()
+            bugReporter: any BridgeBugReporter = RecordingBugReporter()
         ) -> LibraryBootstrap {
             let line = line
             return LibraryBootstrap(
@@ -97,21 +97,6 @@
                 makeSetup: { FakeLibrarySetup(line: line) },
                 makeOpening: { FakeLibraryOpening(line: line) }
             )
-        }
-    }
-
-    /// A bug reporter that keeps what it is told, for the steps a test follows
-    /// when it reads none of the bugs they report.
-    public final class FakeBugReporter: BridgeBugReporter, Sendable {
-        private let reports = CallLog<String>()
-
-        public init() {}
-
-        /// The bugs reported so far, as `operation: detail`.
-        public var reported: [String] { reports.all }
-
-        public func report(operation: String, detail: String) {
-            reports.record("\(operation): \(detail)")
         }
     }
 

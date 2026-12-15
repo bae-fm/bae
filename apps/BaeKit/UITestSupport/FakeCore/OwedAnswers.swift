@@ -164,12 +164,6 @@
             return handed != nil
         }
 
-        /// How many calls named `name` wait for their answer, held ones
-        /// included.
-        public func waiting(call name: String) -> Int {
-            locking { parked.filter { $0.name == name }.count }
-        }
-
         /// A suspending call reached the fake: records it, waits for its turn,
         /// and returns `answer`, whose thrown error is the bridge error the
         /// call answers. The call counts as on its way until this returns.

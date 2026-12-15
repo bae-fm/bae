@@ -45,7 +45,7 @@
                     "a fake core reached the albums area, which its test gave no album rows"
                 )
             }
-            return FakeAlbums(rows: albumRows)
+            return FakeAlbums(line: line, rows: albumRows)
         }
 
         #if os(macOS)

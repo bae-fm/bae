@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import Foundation
 
 /// The host a test hands the bridge a setup or an opening over: a fresh bae
