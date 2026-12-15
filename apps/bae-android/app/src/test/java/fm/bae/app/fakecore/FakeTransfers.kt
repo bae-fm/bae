@@ -20,16 +20,25 @@ import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 /** The transfers area of a [FakeAppHandle], which delivers the download counts a test hands it. */
 internal open class FakeTransfers(
     private val downloadCounts: FakeDownloadCountsSubscription = FakeDownloadCountsSubscription(),
+    private val pinning: FakePinning? = null,
 ) : BridgeTransfers(TransfersNoHandle) {
     override fun close() {}
+
+    private fun pins(): FakePinning = checkNotNull(pinning) { "the test reached a pin call, which its fake has no pin state for" }
 
     override fun subscribeListView(
         list: BridgeTransfersList,
         first: ULong,
         last: ULong,
-    ): TransfersListViewSubscription = unfaked("subscribeListView")
+    ): TransfersListViewSubscription = downloadList(list).openView()
 
-    override fun subscribeListCount(list: BridgeTransfersList): TransfersListCountSubscription = unfaked("subscribeListCount")
+    override fun subscribeListCount(list: BridgeTransfersList): TransfersListCountSubscription = downloadList(list).openCount()
+
+    /** The queue's list, the one transfers list that the pin state answers. */
+    private fun downloadList(list: BridgeTransfersList): FakeDownloadList {
+        if (list != BridgeTransfersList.Downloads) unfaked("the transfers list $list")
+        return checkNotNull(pinning) { "the test reached the download queue, which its fake has no pin state for" }.openList()
+    }
 
     override fun subscribeDownloadCounts(): DownloadCountsSubscription = downloadCounts
 
@@ -69,17 +78,17 @@ internal open class FakeTransfers(
 
     override fun subscribeStorageOutputQueue(): StorageOutputQueueSubscription = unfaked("subscribeStorageOutputQueue")
 
-    override suspend fun cancelDownload(releaseId: String): Unit = unfaked("cancelDownload")
+    override suspend fun cancelDownload(releaseId: String) = pins().cancelDownload(releaseId)
 
-    override suspend fun queuePinReleases(releaseIds: List<String>): Unit = unfaked("queuePinReleases")
+    override suspend fun queuePinReleases(releaseIds: List<String>) = pins().queuePins(releaseIds)
 
-    override suspend fun retryDownload(releaseId: String): Unit = unfaked("retryDownload")
+    override suspend fun retryDownload(releaseId: String) = pins().retryDownload(releaseId)
 
-    override suspend fun retryDownloads(): Unit = unfaked("retryDownloads")
+    override suspend fun retryDownloads() = pins().retryDownloads()
 
-    override suspend fun setDownloadsPaused(paused: Boolean): Unit = unfaked("setDownloadsPaused")
+    override suspend fun setDownloadsPaused(paused: Boolean) = pins().setPaused(paused)
 
-    override suspend fun unpinReleases(releaseIds: List<String>): Unit = unfaked("unpinReleases")
+    override suspend fun unpinReleases(releaseIds: List<String>) = pins().unpin(releaseIds)
 
     override suspend fun uploadReleases(releaseIds: List<String>): BridgeUploadReleasesOutcome = unfaked("uploadReleases")
 }

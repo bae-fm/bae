@@ -259,9 +259,16 @@ internal class FakeInvitesSubscription : InvitesSubscription(SettingsNoHandle) {
 /** The settings: a pull waits until a test delivers or the app cancels. */
 internal class FakeConfigSubscription : ConfigSubscription(SettingsNoHandle) {
     private val values = PullChannel<BridgeConfig>()
+    private var latest: BridgeConfig? = null
 
     fun deliver(config: BridgeConfig) {
+        latest = config
         values.deliver(config)
+    }
+
+    /** Owe the settings as they stand with [write] applied, as core's live read does once a write changes them. */
+    fun change(write: (BridgeConfig) -> BridgeConfig) {
+        deliver(write(checkNotNull(latest) { "the settings were changed before they were first delivered" }))
     }
 
     override suspend fun next(): BridgeConfig = values.next()

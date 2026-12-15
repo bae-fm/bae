@@ -8195,6 +8195,16 @@ settings. The test starts no storage, no second device and no native library. A
 join, a restore, a removal or a cut-off is a state the fake answers or a call it
 records, and a call that no test fakes fails the test naming it.
 
+The fake answers the pin state of each release a test offers to pin: not
+pinned, queued, failed, or pinned. It also answers the download queue's counts
+and rows, the Activity sheet's Pinning line and the sync indicator, from that
+state. A pin call changes the state as core would: while the queue is paused a
+queued pin waits, and otherwise it pins the release at once, or fails with the
+reason the test set. The reads then owe the new values, each only when it
+differs from the last one it owed. The fake records each pin call with its
+arguments, so a pin test checks what the screen draws and which call each
+action made, and no test makes a cache folder read-only to fail a pin.
+
 The fake answers only when the test hands an answer on, one at a time. Each
 answer it owes waits in one line in the fake: a live read's first value, a
 read's next value after the test changes the state, and the answer of each

@@ -132,12 +132,22 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
 
     override suspend fun setCacheLimit(choice: BridgeCacheLimitChoice): Unit = unfaked("setCacheLimit")
 
+    /** The values of "Ask before unpinning" the app has set, in order. */
+    val askBeforeUnpinningCalls: List<Boolean> get() = synchronized(askBeforeUnpinning) { askBeforeUnpinning.toList() }
+    private val askBeforeUnpinning = mutableListOf<Boolean>()
+
+    /** The counts of pins at once the app has set, in order. */
+    val maxConcurrentDownloadsCalls: List<UInt> get() = synchronized(maxConcurrentDownloads) { maxConcurrentDownloads.toList() }
+    private val maxConcurrentDownloads = mutableListOf<UInt>()
+
     override suspend fun setAskBeforeUnpinning(enabled: Boolean) {
-        unfaked("setAskBeforeUnpinning")
+        synchronized(askBeforeUnpinning) { askBeforeUnpinning += enabled }
+        config.change { it.copy(askBeforeUnpinning = enabled) }
     }
 
     override suspend fun setMaxConcurrentDownloads(n: UInt) {
-        unfaked("setMaxConcurrentDownloads")
+        synchronized(maxConcurrentDownloads) { maxConcurrentDownloads += n }
+        config.change { it.copy(maxConcurrentDownloads = n) }
     }
 
     override suspend fun setMaxConcurrentUploads(n: UInt) {

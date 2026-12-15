@@ -6,6 +6,7 @@ import fm.bae.app.FakeAnswered
 import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.ui.work.Interaction
 import org.junit.Rule
 
@@ -18,12 +19,16 @@ abstract class InteractionOnFake {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    private val app get() = compose.activity.application as FakeCoreTestApp
+
+    /** The open library's fake handle: its state a test changes, and the calls the app made to it. */
+    internal val handle: FakeAppHandle get() = checkNotNull(app.openedHandle) { "the app has opened no library" }
+
     /**
      * Has the app open its library, which takes the fake's answers one at a time, and waits until the app shows the
      * run fixture's album.
      */
     protected fun openLibrary() {
-        val app = compose.activity.application as FakeCoreTestApp
         compose.registerIdlingResource(FakeAnswered(app.answerLine, checkNotNull(app.coreWaits)))
         compose.waitForIdle()
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertExists()

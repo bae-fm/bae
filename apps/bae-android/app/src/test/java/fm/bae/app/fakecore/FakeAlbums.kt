@@ -35,6 +35,7 @@ internal class FakeAlbums(
     private val albumTracks: Map<String, List<BridgeListedTrack>>,
     private val releaseDetails: Map<String, BridgeRelease>,
     private val releaseTracks: Map<String, List<BridgeTrack>>,
+    private val pinning: FakePinning,
 ) : BridgeAlbums(AlbumsNoHandle) {
     private val composerList = FakeComposerList()
     private val albumTrackLists = mutableMapOf<String, FakeList<BridgeListedTrack>>()
@@ -94,7 +95,8 @@ internal class FakeAlbums(
 
     override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead { null })
 
-    override fun subscribeReleaseStorageBand(): ReleaseStorageBandSubscription = FakeReleaseStorageBandSubscription(FakeDetailRead { null })
+    override fun subscribeReleaseStorageBand(): ReleaseStorageBandSubscription =
+        FakeReleaseStorageBandSubscription(FakeDetailRead(pinning::storageBand)).also(pinning::watch)
 
     override fun subscribeTrackCredits(): TrackCreditsSubscription = FakeTrackCreditsSubscription(FakeDetailRead { null })
 

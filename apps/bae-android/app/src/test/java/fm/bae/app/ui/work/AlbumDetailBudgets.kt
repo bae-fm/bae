@@ -42,6 +42,7 @@ internal object AlbumDetailBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_TO_DELETE_ALBUM, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.ASK_TO_UNPIN, 3, MEASURED),
+            WorkBudgets.FrameException(Interaction.CANCEL_FAILED_ALBUM_PIN, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.HEART_ALBUM, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_ALBUM_OPTIONS, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_GALLERY, 6, MEASURED),
@@ -51,6 +52,5 @@ internal object AlbumDetailBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_TRACK_MENU, 3, MEASURED),
             WorkBudgets.FrameException(Interaction.PICK_GALLERY_THUMBNAIL, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.UNHEART_ALBUM, 5, MEASURED),
-            WorkBudgets.FrameException(Interaction.UNPIN_ALBUM_WITHOUT_ASKING, 3, MEASURED),
         )
 }

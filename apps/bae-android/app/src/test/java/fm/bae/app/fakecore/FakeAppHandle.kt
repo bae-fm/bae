@@ -65,15 +65,23 @@ internal open class FakeAppHandle(
 
     override fun playback(): BridgePlayback = playback
 
+    private val syncCalls = FakeSync()
+
+    /** The download counts the transfers area answers, which a test delivers to. */
+    val downloadCounts = FakeDownloadCountsSubscription()
+
+    /** Which releases the library offers to pin, and the pin calls the app makes, as the handle's reads answer them. */
+    val pinning = FakePinning(downloadCounts, syncCalls.syncIndicator, syncCalls.pinningLine)
+
     private val people = FakePeople(composerDetailRows, workChildren)
 
     override fun people(): FakePeople = people
 
-    private val albums = FakeAlbums(albumList, albumDetails, albumTracks, releaseDetails, releaseTracks)
+    private val albums = FakeAlbums(albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning)
 
     override fun albums(): FakeAlbums = albums
 
-    private val transfers by lazy { FakeTransfers(downloadCounts) }
+    private val transfers by lazy { FakeTransfers(downloadCounts, pinning) }
 
     override fun transfers(): FakeTransfers = transfers
 
@@ -82,8 +90,6 @@ internal open class FakeAppHandle(
 
     /** Closing the fake releases nothing. */
     override fun close() {}
-
-    private val syncCalls = FakeSync()
 
     override fun sync(): BridgeSync = syncCalls
 
@@ -96,9 +102,6 @@ internal open class FakeAppHandle(
 
     /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
     val unmeteredOnly: FakeUnmeteredOnlySubscription get() = syncCalls.unmeteredOnly
-
-    /** The download counts the transfers area answers, which a test delivers to. */
-    val downloadCounts = FakeDownloadCountsSubscription()
 
     override fun feedActivityBars(): FastValueStream = FakeFastValueStream()
 

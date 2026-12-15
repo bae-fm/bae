@@ -1,143 +1,127 @@
 package fm.bae.app.core
 
-import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.HANG_GUARD_MS
+import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.activity.MainActivity
-import fm.bae.app.data.ListPageState
-import fm.bae.app.data.LiveValue
-import fm.bae.app.finishOnMain
-import fm.bae.app.session.AppSessionHolder
-import fm.bae.app.session.BaeApp
+import fm.bae.app.fakecore.PinCall
 import fm.bae.app.ui.work.Interaction
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.cancel
-import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** Each interaction with the Pinning screen and its rows, in the app's own activity on the real core. */
+/**
+ * Each interaction with the Pinning screen and its rows, in the app's own activity over a fake core that answers the
+ * download queue and records each pin call.
+ */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class DownloadsInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class DownloadsInteractionTest : InteractionOnFake() {
+    private val release = "rel-run-album"
+    private val pinning get() = handle.pinning
 
-    /**
-     * Pauses pinning, so a queued pin stays in the queue, then pins the run's album from its page and goes back to
-     * the library, whose Activity button then shows the queue.
-     */
+    /** Opens the library with the run's album queued to pin while the queue is paused, so the Activity button shows it. */
     private fun queueAPausedPin() {
-        compose.startOnTheLibrary()
-        val handle = checkNotNull(AppSessionHolder.currentSession()) { "the app has opened no library" }.appHandle
-        val scope = MainScope()
-        finishOnMain(scope, "pausing pinning") { handle.transfersArea.setDownloadsPaused(true) }
-        scope.cancel()
-        compose.clickText(TWELVE_DISC_ALBUM)
-        compose.onNodeWithContentDescription("Album options").performClick()
+        openLibrary()
+        pinning.offer(release, TWELVE_DISC_ALBUM)
+        pinning.queued(release)
+        pinning.pause(true)
         compose.waitForIdle()
-        compose.clickText("Pin")
-        compose.onNodeWithContentDescription("Back to library").performClick()
+    }
+
+    /** Clicks the control described as [description], and waits for the app to settle. */
+    private fun clickDescribed(description: String) {
+        compose.onNodeWithContentDescription(description).performClick()
         compose.waitForIdle()
     }
 
     private fun openPinning() {
         queueAPausedPin()
-        compose.onNodeWithContentDescription("Activity").performClick()
-        compose.waitForIdle()
+        clickDescribed("Activity")
         compose.clickText("Pinning")
         compose.waitForText("Queued to pin")
     }
 
+    private fun assertCalls(vararg calls: PinCall) = assertEquals(calls.toList(), pinning.calls)
+
     @Test
     fun thePinningLineOpensTheQueue() {
         queueAPausedPin()
-        compose.onNodeWithContentDescription("Activity").performClick()
-        compose.waitForIdle()
+        clickDescribed("Activity")
 
-        val counter =
-            compose.counting {
-                compose.clickText("Pinning")
-                compose.waitForText("Queued to pin")
-            }
+        perform(
+            Interaction.OPEN_PINNING,
+            action = { compose.clickText("Pinning") },
+            shows = { compose.waitForText("Queued to pin") },
+        )
 
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertIsDisplayed()
         compose.onNodeWithText("Resume").assertIsDisplayed()
-        assertWithinBudget(Interaction.OPEN_PINNING, counter)
+        assertCalls()
     }
 
     @Test
     fun resumePinsTheQueuedRelease() {
         openPinning()
 
-        val counter =
-            compose.counting {
-                compose.clickText("Resume")
-                compose.waitForText("Nothing to pin")
-            }
+        perform(
+            Interaction.RESUME_PINNING,
+            action = { compose.clickText("Resume") },
+            shows = { compose.waitForText("Nothing to pin") },
+        )
 
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertDoesNotExist()
-        assertWithinBudget(Interaction.RESUME_PINNING, counter)
+        assertCalls(PinCall.SetDownloadsPaused(false))
     }
 
     @Test
     fun cancelTakesThePinOutOfTheQueue() {
         openPinning()
-        val session = checkNotNull(AppSessionHolder.currentSession()) { "the app has opened no library" }
-        val waits = checkNotNull((compose.activity.application as BaeApp).coreWaits)
 
-        // Core sends the queue's counts and the rows' count in either order. The clock stands still until both have
-        // arrived and been handed on, so one frame shows both and the screen's work does not depend on which came first.
-        val counter =
-            compose.counting {
-                compose.mainClock.autoAdvance = false
-                compose.onNodeWithContentDescription("Cancel").performClick()
-                compose.waitUntil(HANG_GUARD_MS) {
-                    waits.releaseHeld()
-                    shadowOf(Looper.getMainLooper()).idle()
-                    (session.downloadStore.state.value as? LiveValue.Current)?.value?.hasEntries == false &&
-                        session.browserPages.downloads.state == ListPageState.Counted(0)
-                }
-                compose.mainClock.autoAdvance = true
-                compose.waitForText("Nothing to pin")
-            }
+        perform(
+            Interaction.CANCEL_PIN,
+            action = { clickDescribed("Cancel") },
+            shows = { compose.waitForText("Nothing to pin") },
+        )
 
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertDoesNotExist()
-        assertWithinBudget(Interaction.CANCEL_PIN, counter)
+        assertCalls(PinCall.CancelDownload(release))
     }
 
     @Test
     fun pinsAtOnceSelectsTheCountTapped() {
         openPinning()
 
-        val counter = compose.counting { compose.clickText("1") }
+        perform(
+            Interaction.SET_PINS_AT_ONCE_ON_PINNING,
+            action = { compose.clickText("1") },
+            shows = { compose.onNodeWithText("1").assertIsSelected() },
+        )
 
-        compose.onNodeWithText("1").assertIsSelected()
-        assertWithinBudget(Interaction.SET_PINS_AT_ONCE_ON_PINNING, counter)
+        assertEquals(listOf(1u), handle.settings.maxConcurrentDownloadsCalls)
+        assertCalls()
     }
 
     @Test
     fun backShowsTheLibraryAgain() {
         openPinning()
 
-        val counter =
-            compose.counting {
-                compose.onNodeWithContentDescription("Back").performClick()
+        perform(
+            Interaction.BACK_FROM_PINNING,
+            action = {
+                clickDescribed("Back")
                 compose.waitForText(TWELVE_DISC_ALBUM)
-            }
-
-        compose.onNodeWithText("Nothing to pin").assertDoesNotExist()
-        compose.onNodeWithContentDescription("More options").assertIsDisplayed()
-        assertWithinBudget(Interaction.BACK_FROM_PINNING, counter)
+            },
+            shows = {
+                compose.onNodeWithText("Nothing to pin").assertDoesNotExist()
+                compose.onNodeWithContentDescription("More options").assertIsDisplayed()
+            },
+        )
+        assertCalls()
     }
 }

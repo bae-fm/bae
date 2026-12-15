@@ -1,6 +1,7 @@
 package fm.bae.app
 
 import fm.bae.app.fakecore.AnswerLine
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.FakeBridgeDiagnostics
 import fm.bae.app.fakecore.FakeBridgeHost
 import fm.bae.app.fakecore.FakeCoreState
@@ -22,6 +23,10 @@ import uniffi.bae_bridge.BridgeDiagnostics
 open class FakeCoreTestApp : BaeApp() {
     internal val answerLine = AnswerLine()
 
+    /** The handle of the library the app has opened, which a test changes the state of and reads the calls of. */
+    @Volatile
+    internal var openedHandle: FakeAppHandle? = null
+
     /** What the fake core answers: the device's libraries, and the library that opens. */
     internal open val core: FakeCoreState get() = FakeCoreState.runLibrary()
 
@@ -37,7 +42,7 @@ open class FakeCoreTestApp : BaeApp() {
         audioFocus: AudioFocus,
     ): LibraryOpener {
         val state = core
-        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine, state.openLibrary)
+        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine) { id -> state.openLibrary(id).also { openedHandle = it } }
     }
 
     /** The fake core signs in to no account provider. */
