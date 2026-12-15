@@ -111,8 +111,10 @@ jobs:
         mkdir -p "$HOME/.local/bin"
         ln -sf "$RUNNER_TEMP/builds/bin/builds" "$HOME/.local/bin/builds"
 
-    - name: Build every target with the lints
-      run: bae-bazel build --config=check --keep_going -- $MAC_TARGETS
+    - name: Lint every Rust target
+      # Only the lints' outputs: the Swift and the app's builds belong to the
+      # other jobs, and building them here too took hours.
+      run: bae-bazel build --config=check --output_groups=clippy_checks,rustfmt_checks --keep_going -- $MAC_TARGETS
 
     - name: Run the checks
       if: ${{ !cancelled() }}
