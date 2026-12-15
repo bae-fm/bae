@@ -153,7 +153,10 @@ apple_bundle_version(
                 ":" + name,
                 ":bundled_libraries_checker",
             ],
-            tags = ["check"],
+            tags = [
+                "check",
+                "manual",  # CI leaves out the release builds: the release workflow names them.
+            ],
         ),
     ]
     for name, edition, product, bundle_id, plist in [
