@@ -24,8 +24,8 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 
 /**
- * A screen: its bar, with the [title], the way back named by [backLabel] (a Close ✕ for a screen that [closes] a task),
- * and the screen's own [actions] at the end, over [content] in a column of [modifier]'s shape.
+ * A screen: its bar, with the [title], the way back named by [backLabel] (a Close ✕ for a screen that [closes] a
+ * task), and the screen's own [actions] at the end, over [content] in a column of [modifier]'s shape.
  */
 @Composable
 fun AndroidScreen(

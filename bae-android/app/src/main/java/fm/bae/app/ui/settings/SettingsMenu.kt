@@ -132,10 +132,21 @@ internal fun rememberSettingsSummaries(
     val appearance = LocalAppearanceStore.current.preferences.collectAsState()
     val restoresOnLaunch = remember(context) { RestorePlaybackPref.load(context) }
     val version = installedVersion()
-    return remember(context, resources, config, libraryName, line, deviceStorage, appearance, restoresOnLaunch, version) {
+    return remember(
+        context,
+        resources,
+        config,
+        libraryName,
+        line,
+        deviceStorage,
+        appearance,
+        restoresOnLaunch,
+        version,
+    ) {
         derivedStateOf {
             val separator = context.factSeparator()
-            val appearanceWords = listOf(appearance.value.mode.label, appearance.value.tone.label, appearance.value.accent.label)
+            val appearanceWords =
+                listOf(appearance.value.mode.label, appearance.value.tone.label, appearance.value.accent.label)
             val playbackWords =
                 listOfNotNull(
                     R.string.settings_summary_pauses_between_sides.takeIf { config.value.pauseBetweenSides },

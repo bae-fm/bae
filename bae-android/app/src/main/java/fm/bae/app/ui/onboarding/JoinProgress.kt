@@ -37,7 +37,10 @@ internal fun JoinProgress(
     }
 }
 
-/** What the join shows under its bar; it reads the approval wait here, so the screen above runs no more when it comes. */
+/**
+ * What the join shows under its bar; it reads the approval wait here, so the screen above runs no more when it
+ * comes.
+ */
 @Composable
 private fun ColumnScope.JoinSteps(
     step: OnboardingStep.Running,

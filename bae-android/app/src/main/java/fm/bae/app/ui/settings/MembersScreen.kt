@@ -414,9 +414,19 @@ internal fun InviteRow(
         tag = stringResource(R.string.members_invited),
         subtitle =
             when {
-                held != null -> context.coreString(held.reason.key)
-                shown is BridgeInviteShown.Granting && offline() -> stringResource(R.string.members_invite_shares_access)
-                else -> null
+                held != null -> {
+                    context.coreString(held.reason.key)
+                }
+
+                shown is BridgeInviteShown.Granting && offline() -> {
+                    stringResource(
+                        R.string.members_invite_shares_access,
+                    )
+                }
+
+                else -> {
+                    null
+                }
             },
         tone = if (held != null) StatusTone.DANGER else null,
         icon = RowIcon.CHEVRON,

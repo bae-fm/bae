@@ -87,9 +87,10 @@ fun playMenuActions(
     }
 
 /**
- * The album's menu at the end of the page's bar, for the release [releaseId] of the album [albumId]. It offers Pin or Unpin once the release's
- * [storage] has been read; the menu reads [storage] and [unpin] only while it draws its items, so their answers run
- * nothing else. It takes the parts of the page it uses, so an answer that changes none of them leaves it alone.
+ * The album's menu at the end of the page's bar, for the release [releaseId] of the album [albumId]. It offers Pin or
+ * Unpin once the release's [storage] has been read; the menu reads [storage] and [unpin] only while it draws its
+ * items, so their answers run nothing else. It takes the parts of the page it uses, so an answer that changes none
+ * of them leaves it alone.
  */
 @Composable
 internal fun AlbumBarActions(
@@ -143,7 +144,10 @@ internal fun AlbumBarActions(
     AlbumOptionsMenu(actions, modifier = Modifier.countsLayout("AlbumBarActions"))
 }
 
-/** The menu's Pin or Unpin item for the release [releaseId], from its [storage]: core lists Pin or Unpin only while it can take it. */
+/**
+ * The menu's Pin or Unpin item for the release [releaseId], from its [storage]: core lists Pin or Unpin only while it
+ * can take it.
+ */
 private fun pinMenuItem(
     session: OpenLibrary,
     releaseId: String,

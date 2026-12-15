@@ -134,7 +134,9 @@ fun renameParts(
     return DialogParts(
         title = stringResource(target.titleRes),
         content = {
-            Column(verticalArrangement = if (target.spaced) Arrangement.spacedBy(ThemeSpace.edge) else Arrangement.Top) {
+            Column(
+                verticalArrangement = if (target.spaced) Arrangement.spacedBy(ThemeSpace.edge) else Arrangement.Top,
+            ) {
                 AndroidTextField(
                     value = draft(),
                     onValueChange = onDraftChange,

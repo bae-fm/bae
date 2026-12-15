@@ -47,7 +47,11 @@ fun PlaylistOptionsMenu(
             if (owner != null) {
                 AndroidDivider()
                 AndroidMenuAction(stringResource(R.string.playlist_edit_menu), { expanded.value = false }, owner.onEdit)
-                AndroidMenuAction(stringResource(R.string.playlist_delete_menu), { expanded.value = false }, owner.onDelete)
+                AndroidMenuAction(
+                    stringResource(R.string.playlist_delete_menu),
+                    { expanded.value = false },
+                    owner.onDelete,
+                )
             }
         }
     }

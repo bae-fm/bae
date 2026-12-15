@@ -60,7 +60,10 @@ class LibraryBrowserState {
     val artistListState = LazyListState()
     val composerListState = LazyListState()
 
-    /** Whether [menu] is the header's open menu, as a state for its [AndroidMenu][fm.bae.app.ui.components.AndroidMenu]. */
+    /**
+     * Whether [menu] is the header's open menu, as a state for its
+     * [AndroidMenu][fm.bae.app.ui.components.AndroidMenu].
+     */
     fun openState(menu: LibraryHeaderMenu): State<Boolean> = menusOpen.getValue(menu)
 
     /** Opens [menu], which closes any other. */

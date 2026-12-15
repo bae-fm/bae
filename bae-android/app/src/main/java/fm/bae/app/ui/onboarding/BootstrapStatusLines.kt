@@ -151,7 +151,10 @@ fun ResettingScreen(
     }
 }
 
-/** The spinner, unless a counted step shows its own bar; it reads [counting] here, so only this runs when that changes. */
+/**
+ * The spinner, unless a counted step shows its own bar; it reads [counting] here, so only this runs when that
+ * changes.
+ */
 @Composable
 internal fun SpinnerUnlessCounting(
     counting: State<Boolean>,

@@ -34,7 +34,9 @@ fun WelcomeLibrariesScene() {
 fun WelcomeRemovingScene() {
     AndroidWelcomeHome(
         libraries =
-            WelcomeLibrariesView(listed = { true }) { onAdd -> WelcomeLibrariesSceneContent(onAdd, sceneLeavingRemoval()) },
+            WelcomeLibrariesView(
+                listed = { true },
+            ) { onAdd -> WelcomeLibrariesSceneContent(onAdd, sceneLeavingRemoval()) },
         modifier = Modifier.countsLayout("WelcomeRemovingScene"),
     )
 }

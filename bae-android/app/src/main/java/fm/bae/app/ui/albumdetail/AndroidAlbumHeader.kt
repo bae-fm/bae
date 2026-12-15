@@ -103,7 +103,14 @@ fun AndroidAlbumHeader(
             )
         },
         byline = {
-            Byline(detail.album.artistLine, detail.album.year, detail.shownRelease.name, detail.choices, shownRating, onSelectRelease)
+            Byline(
+                detail.album.artistLine,
+                detail.album.year,
+                detail.shownRelease.name,
+                detail.choices,
+                shownRating,
+                onSelectRelease,
+            )
         },
         modifier = modifier.countsLayout("AndroidAlbumHeader"),
     ) {

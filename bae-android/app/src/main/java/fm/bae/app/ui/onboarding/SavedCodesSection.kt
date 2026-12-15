@@ -66,7 +66,8 @@ internal fun SavedCodesSection(
 
 /**
  * The saved codes, from the first read of them on: it reads the list here, so the section above runs no more when it
- * or a delete changes, and shows nothing until there is a list or a code to list, so the content's first run has something to show.
+ * or a delete changes, and shows nothing until there is a list or a code to list, so the content's first run has
+ * something to show.
  */
 @Composable
 private fun ReadSavedCodes(

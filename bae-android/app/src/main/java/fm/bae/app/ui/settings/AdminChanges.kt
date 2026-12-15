@@ -93,7 +93,10 @@ private fun AdminChangeRow(
                 }
             }
             if (change.state != BridgeAdminChangeState.Waiting) {
-                AndroidButton(kind = ButtonKind.TEXT, onClick = { onDismiss(change) }) { Text(stringResource(R.string.dismiss)) }
+                AndroidButton(
+                    kind = ButtonKind.TEXT,
+                    onClick = { onDismiss(change) },
+                ) { Text(stringResource(R.string.dismiss)) }
             }
         },
         modifier = Modifier.countsLayout("AdminChangeRow"),

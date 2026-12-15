@@ -64,7 +64,8 @@ sealed interface SavedRestoreEntry {
 }
 
 /** Whether the section has nothing to draw: the read has not answered, or it answered with no code. */
-internal fun SavedCodesList.showsNothing(): Boolean = this == SavedCodesList.Loading || (this is SavedCodesList.Loaded && !hasEntries)
+internal fun SavedCodesList.showsNothing(): Boolean =
+    this == SavedCodesList.Loading || (this is SavedCodesList.Loaded && !hasEntries)
 
 /** The saved codes as last read, or why they couldn't be read. */
 sealed interface SavedCodesList {

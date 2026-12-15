@@ -193,7 +193,12 @@ private fun PlaylistEntry(
 ) {
     val context = LocalContext.current
     // Derived, so the entry runs again only when its track starts or stops being the playing one.
-    val current by remember(entry.track.trackId, currentTrackId) { derivedStateOf { entry.track.trackId == currentTrackId() } }
+    val current by remember(entry.track.trackId, currentTrackId) {
+        derivedStateOf {
+            entry.track.trackId ==
+                currentTrackId()
+        }
+    }
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
     val play = { actions.onPlay(entry.positionId) }
@@ -205,7 +210,8 @@ private fun PlaylistEntry(
         }
     AndroidTrackRow(
         data = context.listedTrackRow(entry.track, current = current),
-        // Play plays the playlist from the entry, and Remove from playlist is there when the playlist is the person's own.
+        // Play plays the playlist from the entry, and Remove from playlist is there when the playlist is the
+        // person's own.
         menu =
             actions.track.menu(
                 track = entry.track,

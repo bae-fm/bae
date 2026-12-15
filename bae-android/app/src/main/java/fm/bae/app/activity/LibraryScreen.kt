@@ -136,7 +136,10 @@ private fun ActivityDismissalsPruned(
     state: LibraryBrowserState,
 ) {
     LaunchedEffect(store, app) {
-        combine(store.indicator, store.error) { indicator, error -> activityProblems(app, indicator, error, emptySet()).listed }
+        combine(
+            store.indicator,
+            store.error,
+        ) { indicator, error -> activityProblems(app, indicator, error, emptySet()).listed }
             .distinctUntilChanged()
             .collect { listed -> state.activityDismissed = state.activityDismissed.intersect(listed.toSet()) }
     }

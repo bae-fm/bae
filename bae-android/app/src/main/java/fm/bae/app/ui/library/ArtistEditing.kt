@@ -38,7 +38,10 @@ fun ArtistOptionsMenu(
 ) {
     val expanded = remember { mutableStateOf(false) }
     Box(modifier = Modifier.countsLayout("ArtistOptionsMenu")) {
-        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.artist_options), onClick = { expanded.value = true })
+        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.artist_options), onClick = {
+            expanded.value =
+                true
+        })
         AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
             ArtistMenuItems(onEdit = onEdit, onMerge = onMerge, close = { expanded.value = false })
         }

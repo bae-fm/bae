@@ -12,3 +12,10 @@ ktlint_function_naming_ignore_when_annotated_with = Composable,Preview
 # plus Shots, so the filename rule would flag every capture file.
 [app/src/test/java/fm/bae/app/shots/Components/*.kt]
 ktlint_standard_filename = disabled
+
+# detekt checks the main sources of each module (tools/lint) with its default
+# MaxLineLength of 120, so the formatter wraps those files at the same limit
+# (ktlint's own default is 140). Tests and other source sets are not linted by
+# detekt and keep ktlint's default.
+[{app,fastvalues,screensubscription}/src/main/java/**.kt]
+max_line_length = 120

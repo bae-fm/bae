@@ -71,7 +71,10 @@ abstract class ListBrowserPageStore<Parameter, Row>(
 
     private var lastFailed: Pair<BridgeException, ListPageState.Failed>? = null
 
-    /** The page state for [failure], the same instance while the same failure stands, since a [PageError] compares by instance. */
+    /**
+     * The page state for [failure], the same instance while the same failure stands, since a [PageError] compares by
+     * instance.
+     */
     private fun failedFor(failure: BridgeException): ListPageState.Failed {
         lastFailed?.let { (known, state) -> if (known === failure) return state }
         val state = ListPageState.Failed(PageError(appContext.getString(loadFailed), failure, errors, ::retry))

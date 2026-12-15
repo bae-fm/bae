@@ -24,7 +24,8 @@ class PictureTileStore(
      * The levels of the tiles a viewer zooms [source] from, 0 being the picture's own size. Core cuts the picture
      * into tiles the first time, and stops the cut when the call is cancelled and no other call wants the picture.
      */
-    suspend fun levels(source: BridgeCoverImageSource) = reads.whileAnswering { withContext(dispatcher) { handle.pictureTiles(source) } }
+    suspend fun levels(source: BridgeCoverImageSource) =
+        reads.whileAnswering { withContext(dispatcher) { handle.pictureTiles(source) } }
 
     /** One tile of [source]: column [x] and row [y] of level [level], decoded at its own size. */
     suspend fun tile(

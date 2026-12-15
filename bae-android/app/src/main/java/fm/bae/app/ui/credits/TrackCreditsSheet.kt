@@ -54,7 +54,12 @@ fun TrackCreditsSheet(
         // The credits answer after the sheet opens: the sheet's body reads them for the number and its content for
         // the credits, so the answer does not run this function.
         laterNote = {
-            (query.value as? LiveQueryState.Answered)?.value?.let { context.getString(R.string.track_one, it.positionText) }
+            (query.value as? LiveQueryState.Answered)?.value?.let {
+                context.getString(
+                    R.string.track_one,
+                    it.positionText,
+                )
+            }
         },
         modifier = Modifier.countsLayout("TrackCreditsSheet"),
     ) {

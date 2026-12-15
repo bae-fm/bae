@@ -71,7 +71,10 @@ fun AlbumOptionsMenu(
 ) {
     val expanded = remember { mutableStateOf(false) }
     Box(modifier = modifier.countsLayout("AlbumOptionsMenu")) {
-        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.album_options), onClick = { expanded.value = true })
+        AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.album_options), onClick = {
+            expanded.value =
+                true
+        })
         AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
             AlbumMenuItems(actions, close = { expanded.value = false })
         }

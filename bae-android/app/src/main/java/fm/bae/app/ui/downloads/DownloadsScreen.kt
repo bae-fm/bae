@@ -237,7 +237,12 @@ private fun QueueSummary(summary: State<String>) {
         text = text,
         style = ThemeText.detail.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related).countsLayout("QueueSummary"),
+        modifier =
+            Modifier
+                .padding(
+                    horizontal = ThemeSpace.edge,
+                    vertical = ThemeSpace.related,
+                ).countsLayout("QueueSummary"),
     )
 }
 

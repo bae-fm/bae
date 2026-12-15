@@ -106,7 +106,9 @@ internal fun PersonPage(
     // Derived, so that a change of role or of name runs neither the devices nor the former devices.
     val devices = remember(member) { derivedStateOf { member().activeDevices } }
     val former =
-        remember(member) { derivedStateOf { member().let { FormerDevicesShown(it.formerDevices, it.formerDeviceCount) } } }
+        remember(
+            member,
+        ) { derivedStateOf { member().let { FormerDevicesShown(it.formerDevices, it.formerDeviceCount) } } }
     // Only whether there is a change runs the page; each change's state runs its row.
     val hasChanges by rememberAnyChange(adminChanges)
     LazyColumn(

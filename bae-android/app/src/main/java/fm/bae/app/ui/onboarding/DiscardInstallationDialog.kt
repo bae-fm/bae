@@ -54,7 +54,8 @@ internal fun welcomeLibrariesView(
 ): WelcomeLibrariesView =
     WelcomeLibrariesView(
         listed = {
-            flow.unreadable.libraryId != null || (model.list as? WelcomeLibrariesList.Loaded)?.listsAnything(null) == true
+            flow.unreadable.libraryId != null ||
+                (model.list as? WelcomeLibrariesList.Loaded)?.listsAnything(null) == true
         },
     ) { onAdd ->
         AndroidWelcomeLibrariesContainer(
