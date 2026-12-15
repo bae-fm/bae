@@ -75,7 +75,7 @@ enum InAppTree {
     /// `objects` in the order of their frames down the screen: by the top edge,
     /// then the left.
     private static func inReadingOrder(_ objects: [NSObject]) -> [NSObject] {
-        sorted(objects) { [finite($0.minY), finite($0.minY), finite($0.minX)] }
+        sorted(objects) { [finite($0.minY), finite($0.minX)] }
     }
 
     /// `objects` row by row down the screen, left to right along a row: the
