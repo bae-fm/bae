@@ -32,7 +32,7 @@ class LibrarySearchInteractionTest : InteractionOnFake() {
     }
 
     /** The queries the app set on its one live search, in order; null is a query that clears it. */
-    private fun queries() = library.searchSubscriptions.single().queries
+    private fun queries() = handle.searchSubscriptions.single().queries
 
     @Test
     fun typingShowsEachKindOfResult() {
@@ -96,7 +96,7 @@ class LibrarySearchInteractionTest : InteractionOnFake() {
             shows = {
                 compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
                 compose.onNode(hasSetTextAction()).assertDoesNotExist()
-                assertEquals(true, library.searchSubscriptions.single().cancelled)
+                assertEquals(true, handle.searchSubscriptions.single().cancelled)
             },
         )
     }
@@ -111,7 +111,7 @@ class LibrarySearchInteractionTest : InteractionOnFake() {
             shows = {
                 compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
                 compose.onNode(hasSetTextAction()).assertDoesNotExist()
-                assertEquals(true, library.searchSubscriptions.single().cancelled)
+                assertEquals(true, handle.searchSubscriptions.single().cancelled)
             },
         )
     }

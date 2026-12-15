@@ -26,7 +26,7 @@ import uniffi.bae_bridge_albums.BridgeAlbumsList
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BrowseFakeApp::class, qualifiers = "w411dp-h914dp")
 class LibraryHeaderInteractionTest : InteractionOnFake() {
-    private fun listsOpened() = library.albums().listsOpened
+    private fun listsOpened() = handle.albums().listsOpened
 
     @Test
     fun theHeadingsMenuShowsTheArtists() {

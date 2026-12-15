@@ -33,7 +33,7 @@ import uniffi.bae_bridge_shared.BridgeSortField
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BrowseFakeApp::class, qualifiers = "w411dp-h914dp")
 class LibraryMoreMenuInteractionTest : InteractionOnFake() {
-    private fun lastList() = library.albums().listsOpened.last()
+    private fun lastList() = handle.albums().listsOpened.last()
 
     private fun lastGrid() = lastList() as BridgeAlbumsList.AlbumGrid
 
@@ -152,7 +152,7 @@ class LibraryMoreMenuInteractionTest : InteractionOnFake() {
                 compose.waitForIdle()
                 compose.onNodeWithText("Settings").assertDoesNotExist()
                 compose.clickText("Shuffle library")
-                library.playback.playbackValues.deliver(
+                handle.playback.playbackValues.deliver(
                     playbackValues(
                         playingState(
                             trackId = BrowseLibrary.trackId(NEWEST_ALBUM),
@@ -166,7 +166,7 @@ class LibraryMoreMenuInteractionTest : InteractionOnFake() {
             },
             shows = {
                 compose.onNode(hasContentDescription("Now playing, $song", substring = true)).assertIsDisplayed()
-                assertEquals(1, library.playback.libraryShuffledCount)
+                assertEquals(1, handle.playback.libraryShuffledCount)
             },
         )
     }

@@ -21,5 +21,11 @@ internal open class FakeBridgeHost(
         return BridgeLibraryListing(libraries = listed, hasLibraries = listed.isNotEmpty(), activeNeighbors = null)
     }
 
+    /** The fake has no unsent changes in any library it lists. */
+    override suspend fun unsentBeforeRemoval(
+        libraryId: String,
+        opening: BridgeLibraryOpening,
+    ): Boolean = false
+
     override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? = null
 }

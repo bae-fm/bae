@@ -32,7 +32,12 @@ class LibraryGridShowsAlbumsTest : InteractionOnFake() {
         compose.assertReadsBefore(NEWEST_ALBUM, SECOND_NEWEST_ALBUM)
 
         // The grid starts newest first, flat, and asks for no other list.
-        val grid = library.albums().listsOpened.filterIsInstance<BridgeAlbumsList.AlbumGrid>().first()
+        val grid =
+            handle
+                .albums()
+                .listsOpened
+                .filterIsInstance<BridgeAlbumsList.AlbumGrid>()
+                .first()
         assertEquals(BridgeSortField.DATE_ADDED, grid.sort.first().field)
         assertEquals(BridgeSortDirection.DESCENDING, grid.sort.first().direction)
         assertEquals(false, grid.groupByArtist)

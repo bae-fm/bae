@@ -265,7 +265,11 @@ internal class FakeAlbumList(
         wrap = { held ->
             BridgeAlbumsListRows.Albums(
                 held.map {
-                    BridgeAlbumAppearance(album = it, displayArtistLine = it.artistLine.takeUnless { grouped }, primaryReleaseUnplayable = false)
+                    BridgeAlbumAppearance(
+                        album = it,
+                        displayArtistLine = it.artistLine.takeUnless { grouped },
+                        primaryReleaseUnplayable = false,
+                    )
                 },
             )
         },

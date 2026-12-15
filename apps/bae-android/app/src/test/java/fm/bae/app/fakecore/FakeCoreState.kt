@@ -45,14 +45,13 @@ internal class FakeCoreState(
          * A handle over [albums], each shown by its page, with the values an open library's start waits for and the
          * sync reads of a library that has synced.
          */
-        fun openedHandle(albums: List<AlbumPage>): FakeAppHandle {
-            return withStartValues(
+        fun openedHandle(albums: List<AlbumPage>): FakeAppHandle =
+            withStartValues(
                 FakeAppHandle(
                     albumList = FakeAlbumList(albums.map { it.album }),
                     albumDetails = albums.associateBy { it.album.id },
                 ),
             )
-        }
 
         /** [handle] with the values an open library's start waits for and the sync reads of a library that has synced. */
         fun withStartValues(handle: FakeAppHandle): FakeAppHandle {

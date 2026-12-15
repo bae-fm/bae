@@ -12,8 +12,8 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.height
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BrowseFakeApp
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.BrowseFakeApp
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.NEWEST_ALBUM
@@ -68,7 +68,7 @@ class LibraryGridInteractionTest : InteractionOnFake() {
             shows = {
                 compose.assertOnAPage()
                 compose.onNodeWithText(HARBOR_ARTIST).assertIsDisplayed()
-                assertEquals(BrowseLibrary.personId(HARBOR_ARTIST), library.people().personHeadsRead.last())
+                assertEquals(BrowseLibrary.personId(HARBOR_ARTIST), handle.people().personHeadsRead.last())
             },
         )
     }
@@ -87,7 +87,7 @@ class LibraryGridInteractionTest : InteractionOnFake() {
             shows = {
                 compose.assertOnAPage()
                 compose.onNodeWithText(HARBOR_ARTIST).assertIsDisplayed()
-                assertEquals(BrowseLibrary.personId(HARBOR_ARTIST), library.people().personHeadsRead.last())
+                assertEquals(BrowseLibrary.personId(HARBOR_ARTIST), handle.people().personHeadsRead.last())
             },
         )
     }
@@ -103,17 +103,21 @@ class LibraryGridInteractionTest : InteractionOnFake() {
             Interaction.PULL_TO_RETRY_SYNC,
             action = {
                 compose.list().performTouchInput { swipeDown() }
-                library.sync().syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCING, "core.sync.syncing", BridgeSyncTone.NEUTRAL))
+                handle.sync().syncStatus.deliver(
+                    BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCING, "core.sync.syncing", BridgeSyncTone.NEUTRAL),
+                )
                 compose.waitForIdle()
                 compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodes(retrying).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText(syncLine()).assertIsDisplayed()
-                library.sync().syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
+                handle.sync().syncStatus.deliver(
+                    BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS),
+                )
                 answers.handOnHeld("retryNow")
             },
             shows = {
                 compose.onNode(retrying).assertDoesNotExist()
                 compose.onNodeWithText(NEWEST_ALBUM).assertIsDisplayed()
-                assertEquals(1, library.sync().retriedNow)
+                assertEquals(1, handle.sync().retriedNow)
             },
         )
     }

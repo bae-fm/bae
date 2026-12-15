@@ -84,7 +84,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
             Interaction.OPEN_SEARCH_ARTIST,
             { row(HARBOR_ARTIST, "3 albums").performClick() },
             listOf(HARBOR_ARTIST),
-            asked = { assertEquals(BrowseLibrary.personId(HARBOR_ARTIST), library.people().personHeadsRead.last()) },
+            asked = { assertEquals(BrowseLibrary.personId(HARBOR_ARTIST), handle.people().personHeadsRead.last()) },
         )
     }
 
@@ -96,7 +96,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
             Interaction.OPEN_SEARCH_COMPOSER,
             { row(HARBOR_COMPOSER, "2 works").performClick() },
             listOf(HARBOR_COMPOSER),
-            asked = { assertEquals(BrowseLibrary.personId(HARBOR_COMPOSER), library.people().personHeadsRead.last()) },
+            asked = { assertEquals(BrowseLibrary.personId(HARBOR_COMPOSER), handle.people().personHeadsRead.last()) },
         )
     }
 
@@ -108,7 +108,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
             Interaction.OPEN_SEARCH_WORK,
             { row(HARBOR_WORK, HARBOR_COMPOSER).performClick() },
             listOf(HARBOR_ALBUM),
-            asked = { assertEquals(BrowseLibrary.workId(HARBOR_WORK), library.people().workHeadsRead.last()) },
+            asked = { assertEquals(BrowseLibrary.workId(HARBOR_WORK), handle.people().workHeadsRead.last()) },
         )
     }
 
@@ -147,7 +147,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
             Interaction.PLAY_SEARCH_TRACK,
             action = {
                 compose.onNodeWithText("Play").performClick()
-                library.playback.playbackValues.deliver(
+                handle.playback.playbackValues.deliver(
                     playbackValues(
                         playingState(
                             trackId = BrowseLibrary.trackId(HARBOR_ALBUM),
@@ -161,7 +161,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
             },
             shows = {
                 compose.onNode(hasContentDescription("Now playing, $HARBOR_TRACK", substring = true)).assertIsDisplayed()
-                val (releaseId, startTrackId) = library.playback.playReleaseCalls.single()
+                val (releaseId, startTrackId) = handle.playback.playReleaseCalls.single()
                 assertEquals(BrowseLibrary.releaseId(HARBOR_ALBUM), releaseId)
                 assertEquals(BrowseLibrary.trackId(HARBOR_ALBUM), startTrackId)
             },

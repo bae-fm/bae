@@ -105,7 +105,7 @@ internal open class FakeAppHandle(
     /** Closing the fake releases nothing. */
     override fun close() {}
 
-    override fun sync(): BridgeSync = syncCalls
+    override fun sync(): FakeSync = syncCalls
 
     /** The sync status the handle answers, which a test delivers to. */
     val syncStatus: FakeSyncStatusSubscription get() = syncCalls.syncStatus
