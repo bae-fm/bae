@@ -172,17 +172,33 @@ final class InAppShotsTests: XCTestCase {
         guard let object = target?.object else {
             throw Failed(description: "no object labelled “\(label)”")
         }
-        // A row of a shown menu takes no activation; any other element does.
-        if let (menu, row) = shownRow(titled: label, below: window) {
-            if let leaf = row as? UIMenuLeaf {
-                menu.dismissMenu()
-                leaf.performWithSender(nil, target: nil)
+        guard isMenuRow(object) else {
+            guard object.accessibilityActivate() else {
+                throw Failed(description: "“\(label)” took no activation")
             }
             return
         }
-        guard object.accessibilityActivate() else {
-            throw Failed(description: "“\(label)” took no activation")
+        // A row of a shown menu takes no activation: run what a tap on it runs.
+        guard let (menu, row) = shownRow(titled: label, below: window),
+            let leaf = row as? UIMenuLeaf
+        else {
+            throw Failed(description: "no menu row titled “\(label)”")
         }
+        menu.dismissMenu()
+        leaf.performWithSender(nil, target: nil)
+    }
+
+    /// Whether `object` is drawn by a system menu's list, which UIKit gives no
+    /// public class: the object or a view or container above it is one.
+    private func isMenuRow(_ object: NSObject) -> Bool {
+        var next: NSObject? = object
+        while let current = next {
+            if String(describing: type(of: current)) == "_UIContextMenuListView" { return true }
+            next =
+                (current as? UIView)?.superview ?? (current as? UIAccessibilityElement)?
+                .accessibilityContainer as? NSObject
+        }
+        return false
     }
 
     /// The row titled `title` of the menu a view below `view` shows, and
