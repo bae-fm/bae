@@ -95,8 +95,10 @@ internal class FakeTrackBufferedStream : TrackBufferedStream(PlaybackNoHandle) {
 }
 
 /** Whether the cast picker lists nothing, which nothing delivers: each pull waits until cancelled. */
-internal class FakeCastPickerListsNothingSubscription : CastPickerListsNothingSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<Boolean>()
+internal class FakeCastPickerListsNothingSubscription(
+    line: AnswerLine? = null,
+) : CastPickerListsNothingSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<Boolean>(line)
 
     override suspend fun next(): Boolean = pulls.next()
 
@@ -121,8 +123,10 @@ internal class FakeCastReceiversSubscription : CastReceiversSubscription(Playbac
 }
 
 /** A sync status a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeSyncStatusSubscription : SyncStatusSubscription(SyncNoHandle) {
-    private val values = PullChannel<BridgeSyncStatusSnapshot>()
+internal class FakeSyncStatusSubscription(
+    line: AnswerLine? = null,
+) : SyncStatusSubscription(SyncNoHandle) {
+    private val values = PullChannel<BridgeSyncStatusSnapshot>(line)
 
     fun deliver(status: BridgeSyncStatusSnapshot) {
         values.deliver(status)
@@ -140,8 +144,10 @@ internal class FakeSyncStatusSubscription : SyncStatusSubscription(SyncNoHandle)
 }
 
 /** What the activity indicator shows, which a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(SyncNoHandle) {
-    private val values = PullChannel<BridgeSyncIndicator>()
+internal class FakeSyncIndicatorSubscription(
+    line: AnswerLine? = null,
+) : SyncIndicatorSubscription(SyncNoHandle) {
+    private val values = PullChannel<BridgeSyncIndicator>(line)
 
     fun deliver(value: BridgeSyncIndicator) {
         values.deliver(value)
@@ -159,8 +165,10 @@ internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(SyncNoH
 }
 
 /** Whether sync is syncing, which a test hands the app a value at a time. */
-internal class FakeSyncingSubscription : SyncingSubscription(SyncNoHandle) {
-    private val values = PullChannel<BridgeSyncing>()
+internal class FakeSyncingSubscription(
+    line: AnswerLine? = null,
+) : SyncingSubscription(SyncNoHandle) {
+    private val values = PullChannel<BridgeSyncing>(line)
 
     fun deliver(value: Boolean) {
         values.deliver(BridgeSyncing(syncing = value))
@@ -178,8 +186,10 @@ internal class FakeSyncingSubscription : SyncingSubscription(SyncNoHandle) {
 }
 
 /** The Uploading line, which a test hands the app a value at a time. */
-internal class FakeUploadingLineSubscription : UploadingLineSubscription(SyncNoHandle) {
-    private val values = PullChannel<BridgeUploadQueueActivity?>()
+internal class FakeUploadingLineSubscription(
+    line: AnswerLine? = null,
+) : UploadingLineSubscription(SyncNoHandle) {
+    private val values = PullChannel<BridgeUploadQueueActivity?>(line)
 
     fun deliver(value: BridgeUploadQueueActivity?) {
         values.deliver(value)
@@ -197,8 +207,10 @@ internal class FakeUploadingLineSubscription : UploadingLineSubscription(SyncNoH
 }
 
 /** The Pinning line, which a test hands the app a value at a time. */
-internal class FakePinningLineSubscription : PinningLineSubscription(SyncNoHandle) {
-    private val values = PullChannel<BridgeDownloadQueueActivity?>()
+internal class FakePinningLineSubscription(
+    line: AnswerLine? = null,
+) : PinningLineSubscription(SyncNoHandle) {
+    private val values = PullChannel<BridgeDownloadQueueActivity?>(line)
 
     fun deliver(value: BridgeDownloadQueueActivity?) {
         values.deliver(value)
@@ -216,8 +228,10 @@ internal class FakePinningLineSubscription : PinningLineSubscription(SyncNoHandl
 }
 
 /** Admin changes a test hands the app a list at a time: each pull waits for the next. */
-internal class FakeAdminChangesSubscription : AdminChangesSubscription(SettingsNoHandle) {
-    private val values = PullChannel<BridgeAdminChanges>()
+internal class FakeAdminChangesSubscription(
+    line: AnswerLine? = null,
+) : AdminChangesSubscription(SettingsNoHandle) {
+    private val values = PullChannel<BridgeAdminChanges>(line)
 
     fun deliver(changes: BridgeAdminChanges) {
         values.deliver(changes)
@@ -235,8 +249,10 @@ internal class FakeAdminChangesSubscription : AdminChangesSubscription(SettingsN
 }
 
 /** Open invites a test hands the app a list at a time: each pull waits for the next. */
-internal class FakeInvitesSubscription : InvitesSubscription(SettingsNoHandle) {
-    private val values = PullChannel<List<BridgeInviteEntry>>()
+internal class FakeInvitesSubscription(
+    line: AnswerLine? = null,
+) : InvitesSubscription(SettingsNoHandle) {
+    private val values = PullChannel<List<BridgeInviteEntry>>(line)
 
     fun deliver(
         invites: List<BridgeInvite>,
@@ -257,8 +273,10 @@ internal class FakeInvitesSubscription : InvitesSubscription(SettingsNoHandle) {
 }
 
 /** The settings: a pull waits until a test delivers or the app cancels. */
-internal class FakeConfigSubscription : ConfigSubscription(SettingsNoHandle) {
-    private val values = PullChannel<BridgeConfig>()
+internal class FakeConfigSubscription(
+    line: AnswerLine? = null,
+) : ConfigSubscription(SettingsNoHandle) {
+    private val values = PullChannel<BridgeConfig>(line)
     private var latest: BridgeConfig? = null
 
     fun deliver(config: BridgeConfig) {
@@ -283,8 +301,10 @@ internal class FakeConfigSubscription : ConfigSubscription(SettingsNoHandle) {
 }
 
 /** The recorded storage: a pull waits until a test delivers or the app cancels. */
-internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(SettingsNoHandle) {
-    private val pulls = PullChannel<BridgeRecordedStorage>()
+internal class FakeRecordedStorageSubscription(
+    line: AnswerLine? = null,
+) : RecordedStorageSubscription(SettingsNoHandle) {
+    private val pulls = PullChannel<BridgeRecordedStorage>(line)
 
     fun deliver(recordedStorage: BridgeRecordedStorage) = pulls.deliver(recordedStorage)
 
@@ -296,8 +316,10 @@ internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(Set
 }
 
 /** Playback values a test hands the app a value at a time: each pull waits for the next. */
-internal class FakePlaybackValuesSubscription : PlaybackValuesSubscription(PlaybackNoHandle) {
-    private val values = PullChannel<BridgePlaybackValues>()
+internal class FakePlaybackValuesSubscription(
+    line: AnswerLine? = null,
+) : PlaybackValuesSubscription(PlaybackNoHandle) {
+    private val values = PullChannel<BridgePlaybackValues>(line)
 
     fun deliver(playback: BridgePlaybackValues) {
         values.deliver(playback)
@@ -315,8 +337,10 @@ internal class FakePlaybackValuesSubscription : PlaybackValuesSubscription(Playb
 }
 
 /** Timelines a test hands the app one at a time: each pull waits for the next, or answers a failure a test queued. */
-internal class FakePlaybackTimelineSubscription : PlaybackTimelineSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<BridgePlaybackTimeline>()
+internal class FakePlaybackTimelineSubscription(
+    line: AnswerLine? = null,
+) : PlaybackTimelineSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<BridgePlaybackTimeline>(line)
 
     fun deliver(timeline: BridgePlaybackTimeline) {
         pulls.deliver(timeline)
@@ -339,8 +363,10 @@ internal class FakePlaybackTimelineSubscription : PlaybackTimelineSubscription(P
 }
 
 /** What the phone keeps, a value or a failed read at a time a test hands the app: each pull waits for the next. */
-internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(SettingsNoHandle) {
-    private val pulls = PullChannel<BridgeDeviceStorage>()
+internal class FakeDeviceStorageSubscription(
+    line: AnswerLine? = null,
+) : DeviceStorageSubscription(SettingsNoHandle) {
+    private val pulls = PullChannel<BridgeDeviceStorage>(line)
 
     fun deliver(storage: BridgeDeviceStorage) {
         pulls.deliver(storage)
@@ -363,8 +389,10 @@ internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(Setting
 }
 
 /** The list of playlists, which a test hands the app a value at a time: each pull waits for the next. */
-internal class FakePlaylistsSubscription : PlaylistsSubscription(PlaylistsNoHandle) {
-    private val pulls = PullChannel<List<BridgePlaylistListRow>>()
+internal class FakePlaylistsSubscription(
+    line: AnswerLine? = null,
+) : PlaylistsSubscription(PlaylistsNoHandle) {
+    private val pulls = PullChannel<List<BridgePlaylistListRow>>(line)
 
     fun deliver(rows: List<BridgePlaylistListRow>) = pulls.deliver(rows)
 
@@ -376,8 +404,10 @@ internal class FakePlaylistsSubscription : PlaylistsSubscription(PlaylistsNoHand
 }
 
 /** The person's own playlists, which a test hands the app a list at a time: each pull waits for the next. */
-internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscription(PlaylistsNoHandle) {
-    private val pulls = PullChannel<List<BridgePlaylistCard>>()
+internal class FakePlaylistAddTargetsSubscription(
+    line: AnswerLine? = null,
+) : PlaylistAddTargetsSubscription(PlaylistsNoHandle) {
+    private val pulls = PullChannel<List<BridgePlaylistCard>>(line)
 
     fun deliver(cards: List<BridgePlaylistCard>) = pulls.deliver(cards)
 
@@ -389,8 +419,10 @@ internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscripti
 }
 
 /** How many playlists there are, which a test hands the app a value at a time: each pull waits for the next. */
-internal class FakePlaylistCountSubscription : PlaylistCountSubscription(PlaylistsNoHandle) {
-    private val pulls = PullChannel<ULong>()
+internal class FakePlaylistCountSubscription(
+    line: AnswerLine? = null,
+) : PlaylistCountSubscription(PlaylistsNoHandle) {
+    private val pulls = PullChannel<ULong>(line)
 
     fun deliver(count: ULong) = pulls.deliver(count)
 
@@ -402,8 +434,10 @@ internal class FakePlaylistCountSubscription : PlaylistCountSubscription(Playlis
 }
 
 /** Whether the person can make a playlist, which a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeCanCreatePlaylistSubscription : CanCreatePlaylistSubscription(PlaylistsNoHandle) {
-    private val pulls = PullChannel<BridgeCanCreatePlaylist>()
+internal class FakeCanCreatePlaylistSubscription(
+    line: AnswerLine? = null,
+) : CanCreatePlaylistSubscription(PlaylistsNoHandle) {
+    private val pulls = PullChannel<BridgeCanCreatePlaylist>(line)
 
     fun deliver(value: BridgeCanCreatePlaylist) = pulls.deliver(value)
 

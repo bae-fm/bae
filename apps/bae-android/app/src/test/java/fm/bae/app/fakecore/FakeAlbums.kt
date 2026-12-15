@@ -31,6 +31,7 @@ import uniffi.bae_bridge_albums.NoHandle as AlbumsNoHandle
 
 /** Album reads the media browser and album page tests open on their library. */
 internal class FakeAlbums(
+    private val line: AnswerLine?,
     private val albumList: FakeAlbumList,
     private val albumDetails: Map<String, AlbumPage>,
     private val albumTracks: Map<String, List<BridgeListedTrack>>,
@@ -42,7 +43,7 @@ internal class FakeAlbums(
     /** The sections a test gives the grid grouped by artist under a sort. */
     private val sectionsFor: (List<BridgeSortCriterion>) -> List<BridgeLibraryBrowseSection> = { emptyList() },
 ) : BridgeAlbums(AlbumsNoHandle) {
-    private val composerList = FakeComposerList()
+    private val composerList = FakeComposerList(line)
 
     /** Each list the app subscribed to, in the order it did, whether its view or its count. */
     val listsOpened = mutableListOf<BridgeAlbumsList>()
@@ -90,28 +91,28 @@ internal class FakeAlbums(
         }
 
     override fun subscribeAlbumSections(sortCriteria: List<BridgeSortCriterion>): AlbumSectionsSubscription =
-        FakeAlbumSectionsSubscription(sectionsFor(sortCriteria))
+        FakeAlbumSectionsSubscription(line, sectionsFor(sortCriteria))
 
     override fun subscribeReleaseGallery(): ReleaseGallerySubscription = unfaked("subscribeReleaseGallery")
 
-    override fun subscribeAlbumHead(): AlbumHeadSubscription = FakeAlbumHeadSubscription(FakeDetailRead { albumDetails[it]?.head })
+    override fun subscribeAlbumHead(): AlbumHeadSubscription = FakeAlbumHeadSubscription(FakeDetailRead(line) { albumDetails[it]?.head })
 
     override fun subscribeAlbumReleaseChoices(): AlbumReleaseChoicesSubscription =
-        FakeAlbumReleaseChoicesSubscription(FakeDetailRead { albumDetails[it.albumId]?.choices })
+        FakeAlbumReleaseChoicesSubscription(FakeDetailRead(line) { albumDetails[it.albumId]?.choices })
             .also(albumChoicesSubscriptions::add)
 
     override fun subscribeAlbumRelease(): AlbumReleaseSubscription =
-        FakeAlbumReleaseSubscription(FakeDetailRead { albumDetails[it.albumId]?.release })
+        FakeAlbumReleaseSubscription(FakeDetailRead(line) { albumDetails[it.albumId]?.release })
 
     override fun subscribeAlbumTrackList(): AlbumTrackListSubscription =
-        FakeAlbumTrackListSubscription(FakeDetailRead { albumDetails[it.albumId]?.trackList })
+        FakeAlbumTrackListSubscription(FakeDetailRead(line) { albumDetails[it.albumId]?.trackList })
 
-    override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead { null })
+    override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead(line) { null })
 
     override fun subscribeReleaseStorageBand(): ReleaseStorageBandSubscription =
-        FakeReleaseStorageBandSubscription(FakeDetailRead(pinning::storageBand)).also(pinning::watch)
+        FakeReleaseStorageBandSubscription(FakeDetailRead(line, pinning::storageBand)).also(pinning::watch)
 
-    override fun subscribeTrackCredits(): TrackCreditsSubscription = FakeTrackCreditsSubscription(FakeDetailRead { null })
+    override fun subscribeTrackCredits(): TrackCreditsSubscription = FakeTrackCreditsSubscription(FakeDetailRead(line) { null })
 
     override suspend fun readReleaseTrack(
         releaseId: String,
@@ -169,6 +170,6 @@ internal class FakeAlbums(
     /** The album [albumId]'s tracks as the bridge lists them, which a test changes and delivers. */
     fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> =
         albumTrackLists.getOrPut(albumId) {
-            FakeList(albumTracks[albumId].orEmpty(), { it.trackId }, { BridgeAlbumsListRows.AlbumTracks(it) })
+            FakeList(albumTracks[albumId].orEmpty(), { it.trackId }, { BridgeAlbumsListRows.AlbumTracks(it) }, line = line)
         }
 }

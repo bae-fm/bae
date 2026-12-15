@@ -42,6 +42,7 @@ internal typealias FakePeoplePages<Row> = FakeListPaging<Row, BridgePeopleListRo
  * counts. Person-page reads return empty details or wait for a value. [unfaked] fails calls that have no fixture.
  */
 internal class FakePeople(
+    private val line: AnswerLine?,
     private val composerRows: Map<String, List<BridgeComposerDetailRow>>,
     private val workChildren: Map<String, List<BridgeWorkChild>>,
     private val personHeads: Map<String, BridgePersonHead> = emptyMap(),
@@ -58,30 +59,30 @@ internal class FakePeople(
 
     override fun subscribePersonHead(): PersonHeadSubscription =
         FakePersonHeadSubscription(
-            FakeDetailRead {
+            FakeDetailRead(line) {
                 personHeadsRead += it
                 personHeads[it]
             },
         )
 
-    override fun subscribePersonPictures(personId: String): PersonPicturesSubscription = FakePersonPicturesSubscription()
+    override fun subscribePersonPictures(personId: String): PersonPicturesSubscription = FakePersonPicturesSubscription(line)
 
     override fun subscribePersonPicture(
         personId: String,
         pictureId: String,
-    ): PersonPictureSubscription = FakePersonPictureSubscription()
+    ): PersonPictureSubscription = FakePersonPictureSubscription(line)
 
     override fun subscribeMergePreview(
         firstId: String,
         secondId: String,
-    ): MergePreviewSubscription = FakeMergePreviewSubscription()
+    ): MergePreviewSubscription = FakeMergePreviewSubscription(line)
 
-    override fun subscribePersonEditText(): PersonEditTextSubscription = FakePersonEditTextSubscription(FakeDetailRead { null })
+    override fun subscribePersonEditText(): PersonEditTextSubscription = FakePersonEditTextSubscription(FakeDetailRead(line) { null })
 
     override fun subscribePersonShownText(
         personId: String,
         deviceLanguage: String,
-    ): PersonShownTextSubscription = FakePersonShownTextSubscription()
+    ): PersonShownTextSubscription = FakePersonShownTextSubscription(line)
 
     override suspend fun linkPersonCatalogRecord(
         personId: String,
@@ -97,27 +98,27 @@ internal class FakePeople(
     override fun subscribePersonSections(
         personId: String,
         tilesPerRow: ULong,
-    ): PersonSectionsSubscription = FakePersonSectionsSubscription()
+    ): PersonSectionsSubscription = FakePersonSectionsSubscription(line)
 
     override suspend fun subscribePersonSourceMenus(
         personId: String,
         language: String?,
-    ): PersonSourceMenusSubscription = FakePersonSourceMenusSubscription()
+    ): PersonSourceMenusSubscription = FakePersonSourceMenusSubscription(line)
 
     override suspend fun subscribePersonSourcePictures(personId: String): PersonSourcePicturesSubscription =
-        FakePersonSourcePicturesSubscription()
+        FakePersonSourcePicturesSubscription(line)
 
     override suspend fun sourcePictureBytes(url: String): ByteArray = unfaked("sourcePictureBytes")
 
     override fun subscribeSourcePictureKept(
         personId: String,
         url: String,
-    ): SourcePictureKeptSubscription = FakeSourcePictureKeptSubscription()
+    ): SourcePictureKeptSubscription = FakeSourcePictureKeptSubscription(line)
 
     override suspend fun subscribeCatalogArtistSearch(
         catalog: BridgeLookupCatalog,
         name: String,
-    ): CatalogArtistSearchSubscription = FakeCatalogArtistSearchSubscription()
+    ): CatalogArtistSearchSubscription = FakeCatalogArtistSearchSubscription(line)
 
     override suspend fun subscribeCatalogPeople(name: String): CatalogPeopleSubscription = unfaked("subscribeCatalogPeople")
 
@@ -144,7 +145,7 @@ internal class FakePeople(
 
     override fun subscribeWorkHead(): WorkHeadSubscription =
         FakeWorkHeadSubscription(
-            FakeDetailRead {
+            FakeDetailRead(line) {
                 workHeadsRead += it
                 workHeads[it]
             },
@@ -152,13 +153,13 @@ internal class FakePeople(
 
     // A work with a head has no parts of its own.
     override fun subscribeWorkParts(): WorkPartsSubscription =
-        FakeWorkPartsSubscription(FakeDetailRead { if (it in workHeads) emptyList() else null })
+        FakeWorkPartsSubscription(FakeDetailRead(line) { if (it in workHeads) emptyList() else null })
 
-    override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead { workReleases[it] })
+    override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead(line) { workReleases[it] })
 
-    override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead { workTracks[it] })
+    override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead(line) { workTracks[it] })
 
-    override fun subscribeWorkSections(): WorkSectionsSubscription = FakeWorkSectionsSubscription(FakeDetailRead { workSections[it] })
+    override fun subscribeWorkSections(): WorkSectionsSubscription = FakeWorkSectionsSubscription(FakeDetailRead(line) { workSections[it] })
 
     override suspend fun readWorkItem(workId: String): BridgeWorkSummary? = null
 
@@ -175,12 +176,12 @@ internal class FakePeople(
 
     fun composerPages(personId: String): FakePeoplePages<BridgeComposerDetailRow> =
         composerPages.getOrPut(personId) {
-            FakeListPaging(composerRows[personId].orEmpty(), { BridgePeopleListRows.ComposerPage(it) }, ::peopleCount)
+            FakeListPaging(composerRows[personId].orEmpty(), { BridgePeopleListRows.ComposerPage(it) }, ::peopleCount, line = line)
         }
 
     private fun workPages(workId: String): FakePeoplePages<BridgeWorkChild> =
         workPages.getOrPut(workId) {
-            FakeListPaging(workChildren[workId].orEmpty(), { BridgePeopleListRows.WorkChildren(it) }, ::peopleCount)
+            FakeListPaging(workChildren[workId].orEmpty(), { BridgePeopleListRows.WorkChildren(it) }, ::peopleCount, line = line)
         }
 
     private fun pages(list: BridgePeoplePagedList): FakePeoplePages<*> =

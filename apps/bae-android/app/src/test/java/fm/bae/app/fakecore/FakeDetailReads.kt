@@ -57,9 +57,10 @@ import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
  * every id and whether it was cancelled.
  */
 internal class FakeDetailRead<Id, Value>(
+    line: AnswerLine? = null,
     private val lookup: (Id) -> Value?,
 ) {
-    private val events = PullChannel<Pair<Id?, Value?>>()
+    private val events = PullChannel<Pair<Id?, Value?>>(line)
     val requestedIds = mutableListOf<Id>()
     var cancelled = false
     private val owed = OweOnChange<Pair<Id?, Value?>> { events.deliver(it) }
@@ -263,9 +264,10 @@ internal class FakeWorkSectionsSubscription(
  * any value a test emits for the query it holds now.
  */
 internal class FakeLibrarySearchSubscription(
+    line: AnswerLine?,
     private val answer: (String) -> Result<BridgeSearchResults>?,
 ) : LibrarySearchSubscription(SearchNoHandle) {
-    private val events = PullChannel<BridgeLibrarySearchSnapshot>()
+    private val events = PullChannel<BridgeLibrarySearchSnapshot>(line)
     private var query: String? = null
     private var revision = 0uL
 

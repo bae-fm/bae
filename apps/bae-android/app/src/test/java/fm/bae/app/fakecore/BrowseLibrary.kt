@@ -67,13 +67,14 @@ internal object BrowseLibrary {
     private val albumsByArtist: Map<String, List<BrowseAlbum>> = BROWSE_ALBUMS.groupBy { it.artist }
 
     /** A handle over the library: each album's page, and the lists, search and pages the tests open, with no start values. */
-    fun handle(): FakeAppHandle {
+    fun handle(line: AnswerLine): FakeAppHandle {
         val details = albums.mapIndexed { index, album -> index to album }.associate { (index, album) -> album.id to page(index, album) }
         return FakeAppHandle(
-            albumList = FakeAlbumList(albums.reversed()),
+            line,
+            albumList = FakeAlbumList(albums.reversed(), line = line),
             albumDetails = details,
             searchResults = ::searchResults,
-            albumLists = ::listFor,
+            albumLists = { listFor(line, it) },
             albumSections = ::sections,
             personHeads = (artistNames + composerNames).associate { personId(it) to personHead(it) },
             workHeads = BROWSE_WORKS.associate { workId(it.title) to workSummary(it.title, it.composer) },
@@ -140,11 +141,14 @@ internal object BrowseLibrary {
         composer: String,
     ): BridgeWorkSummary = BridgeFixtures.workSummary(workId(title), title).copy(composerNames = composer)
 
-    private fun listFor(list: BridgeAlbumsList): FakeList<*> =
+    private fun listFor(
+        line: AnswerLine,
+        list: BridgeAlbumsList,
+    ): FakeList<*> =
         when (list) {
             is BridgeAlbumsList.AlbumGrid -> {
                 val rows = if (list.groupByArtist) groupedAlbums(list.sort) else sortedAlbums(list.sort)
-                if (list.groupByArtist) FakeAlbumList(rows, grouped = true) else FakeAlbumList(rows)
+                if (list.groupByArtist) FakeAlbumList(rows, grouped = true, line = line) else FakeAlbumList(rows, line = line)
             }
 
             is BridgeAlbumsList.Artists -> {
@@ -165,7 +169,7 @@ internal object BrowseLibrary {
                             }
                         },
                     )
-                FakeArtistList(sorted.map(::artistSummary))
+                FakeArtistList(line, sorted.map(::artistSummary))
             }
 
             is BridgeAlbumsList.Composers -> {
@@ -176,7 +180,7 @@ internal object BrowseLibrary {
                             if (criterion.field == BridgeComposerSortField.NAME) name else workCount(name).toString().padStart(4, '0')
                         },
                     )
-                FakeComposerList(sorted.map(::composerSummary))
+                FakeComposerList(line, sorted.map(::composerSummary))
             }
         }
 

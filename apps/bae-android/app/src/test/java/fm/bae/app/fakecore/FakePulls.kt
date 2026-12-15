@@ -58,7 +58,7 @@ import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
  * pull.
  */
 internal class PullChannel<V>(
-    private val line: AnswerLine? = AnswerLine.ofTheRunningApp,
+    private val line: AnswerLine? = null,
 ) {
     private var read: Long? = null
     private val answers = Channel<Result<V>>(Channel.UNLIMITED)
@@ -120,8 +120,10 @@ internal class OweOnChange<V>(
 }
 
 /** The library's name a test hands the app. */
-internal class FakeLibraryNameSubscription : LibraryNameSubscription(SettingsNoHandle) {
-    val pulls = PullChannel<String>()
+internal class FakeLibraryNameSubscription(
+    line: AnswerLine? = null,
+) : LibraryNameSubscription(SettingsNoHandle) {
+    val pulls = PullChannel<String>(line)
 
     override suspend fun next(): String = pulls.next()
 
@@ -131,8 +133,10 @@ internal class FakeLibraryNameSubscription : LibraryNameSubscription(SettingsNoH
 }
 
 /** A person page's sections a test hands the app. */
-internal class FakePersonSectionsSubscription : PersonSectionsSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgePersonSections>()
+internal class FakePersonSectionsSubscription(
+    line: AnswerLine? = null,
+) : PersonSectionsSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonSections>(line)
 
     override suspend fun next(): BridgePersonSections = pulls.next()
 
@@ -142,8 +146,10 @@ internal class FakePersonSectionsSubscription : PersonSectionsSubscription(Peopl
 }
 
 /** The pictures kept for a person, which a test hands the app. */
-internal class FakePersonPicturesSubscription : PersonPicturesSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgePersonPictures>()
+internal class FakePersonPicturesSubscription(
+    line: AnswerLine? = null,
+) : PersonPicturesSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonPictures>(line)
 
     override suspend fun next(): BridgePersonPictures = pulls.next()
 
@@ -153,8 +159,10 @@ internal class FakePersonPicturesSubscription : PersonPicturesSubscription(Peopl
 }
 
 /** One picture kept for a person, which a test hands the app. */
-internal class FakePersonPictureSubscription : PersonPictureSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgePersonPicture?>()
+internal class FakePersonPictureSubscription(
+    line: AnswerLine? = null,
+) : PersonPictureSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonPicture?>(line)
 
     override suspend fun next(): BridgePersonPicture? = pulls.next()
 
@@ -164,8 +172,10 @@ internal class FakePersonPictureSubscription : PersonPictureSubscription(PeopleN
 }
 
 /** The bio and links a person's page shows, which a test hands the app. */
-internal class FakePersonShownTextSubscription : PersonShownTextSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgePersonShownText>()
+internal class FakePersonShownTextSubscription(
+    line: AnswerLine? = null,
+) : PersonShownTextSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonShownText>(line)
 
     override suspend fun next(): BridgePersonShownText = pulls.next()
 
@@ -175,8 +185,10 @@ internal class FakePersonShownTextSubscription : PersonShownTextSubscription(Peo
 }
 
 /** The source menus of a person's editor, which a test hands the app. */
-internal class FakePersonSourceMenusSubscription : PersonSourceMenusSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgePersonSourceMenus>()
+internal class FakePersonSourceMenusSubscription(
+    line: AnswerLine? = null,
+) : PersonSourceMenusSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonSourceMenus>(line)
 
     override suspend fun next(): BridgePersonSourceMenus = pulls.next()
 
@@ -186,8 +198,10 @@ internal class FakePersonSourceMenusSubscription : PersonSourceMenusSubscription
 }
 
 /** The pictures the sources of a person show, which a test hands the app. */
-internal class FakePersonSourcePicturesSubscription : PersonSourcePicturesSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgePersonSourcePictures>()
+internal class FakePersonSourcePicturesSubscription(
+    line: AnswerLine? = null,
+) : PersonSourcePicturesSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgePersonSourcePictures>(line)
 
     override suspend fun next(): BridgePersonSourcePictures = pulls.next()
 
@@ -197,8 +211,10 @@ internal class FakePersonSourcePicturesSubscription : PersonSourcePicturesSubscr
 }
 
 /** Where a search of a catalog's artists stands, which a test hands the app. */
-internal class FakeCatalogArtistSearchSubscription : CatalogArtistSearchSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgeCatalogSearchState>()
+internal class FakeCatalogArtistSearchSubscription(
+    line: AnswerLine? = null,
+) : CatalogArtistSearchSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgeCatalogSearchState>(line)
 
     override suspend fun next(): BridgeCatalogSearchState = pulls.next()
 
@@ -208,8 +224,10 @@ internal class FakeCatalogArtistSearchSubscription : CatalogArtistSearchSubscrip
 }
 
 /** What merging two people shows, which a test hands the app. */
-internal class FakeMergePreviewSubscription : MergePreviewSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<BridgeMergePreview?>()
+internal class FakeMergePreviewSubscription(
+    line: AnswerLine? = null,
+) : MergePreviewSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<BridgeMergePreview?>(line)
 
     override suspend fun next(): BridgeMergePreview? = pulls.next()
 
@@ -219,8 +237,10 @@ internal class FakeMergePreviewSubscription : MergePreviewSubscription(PeopleNoH
 }
 
 /** The library's people a test hands the app. */
-internal class FakePeopleSubscription : MembersViewSubscription(SettingsNoHandle) {
-    val pulls = PullChannel<BridgeMembersView>()
+internal class FakePeopleSubscription(
+    line: AnswerLine? = null,
+) : MembersViewSubscription(SettingsNoHandle) {
+    val pulls = PullChannel<BridgeMembersView>(line)
 
     override suspend fun next(): BridgeMembersView = pulls.next()
 
@@ -230,8 +250,10 @@ internal class FakePeopleSubscription : MembersViewSubscription(SettingsNoHandle
 }
 
 /** The library's members a test hands the app: a pull waits until a test delivers or the app cancels. */
-internal class FakeMembersSubscription : MembersSubscription(SettingsNoHandle) {
-    val pulls = PullChannel<BridgeMembership>()
+internal class FakeMembersSubscription(
+    line: AnswerLine? = null,
+) : MembersSubscription(SettingsNoHandle) {
+    val pulls = PullChannel<BridgeMembership>(line)
 
     override suspend fun next(): BridgeMembership = pulls.next()
 
@@ -241,8 +263,10 @@ internal class FakeMembersSubscription : MembersSubscription(SettingsNoHandle) {
 }
 
 /** One person's page a test hands the app: the person, or null once they have left the library. */
-internal class FakePersonSubscription : MemberSubscription(SettingsNoHandle) {
-    val pulls = PullChannel<BridgeLibraryMember?>()
+internal class FakePersonSubscription(
+    line: AnswerLine? = null,
+) : MemberSubscription(SettingsNoHandle) {
+    val pulls = PullChannel<BridgeLibraryMember?>(line)
 
     override suspend fun next(): BridgeLibraryMember? = pulls.next()
 
@@ -252,8 +276,10 @@ internal class FakePersonSubscription : MemberSubscription(SettingsNoHandle) {
 }
 
 /** One open invite, or none, as a test hands it to the app. */
-internal class FakeOpenInviteSubscription : OpenInviteSubscription(SettingsNoHandle) {
-    val pulls = PullChannel<BridgeInvite?>()
+internal class FakeOpenInviteSubscription(
+    line: AnswerLine? = null,
+) : OpenInviteSubscription(SettingsNoHandle) {
+    val pulls = PullChannel<BridgeInvite?>(line)
 
     override suspend fun next(): BridgeInvite? = pulls.next()
 
@@ -263,8 +289,10 @@ internal class FakeOpenInviteSubscription : OpenInviteSubscription(SettingsNoHan
 }
 
 /** The pairing statuses a test hands the app. */
-internal class FakeAddDeviceStatusSubscription : AddDeviceStatusSubscription(SettingsNoHandle) {
-    val pulls = PullChannel<BridgeAddDeviceStatus>()
+internal class FakeAddDeviceStatusSubscription(
+    line: AnswerLine? = null,
+) : AddDeviceStatusSubscription(SettingsNoHandle) {
+    val pulls = PullChannel<BridgeAddDeviceStatus>(line)
 
     override suspend fun next(): BridgeAddDeviceStatus = pulls.next()
 
@@ -274,8 +302,10 @@ internal class FakeAddDeviceStatusSubscription : AddDeviceStatusSubscription(Set
 }
 
 /** A queue status a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeQueueStatusSubscription : QueueStatusSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<BridgeQueueStatus>()
+internal class FakeQueueStatusSubscription(
+    line: AnswerLine? = null,
+) : QueueStatusSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<BridgeQueueStatus>(line)
 
     /** Answer the next pull with [value]. */
     fun deliver(value: BridgeQueueStatus) = pulls.deliver(value)
@@ -288,8 +318,10 @@ internal class FakeQueueStatusSubscription : QueueStatusSubscription(PlaybackNoH
 }
 
 /** What the media controls show, which nothing delivers: each pull waits until cancelled. */
-internal class FakeMediaControlSubscription : MediaControlSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<BridgeMediaControlPlayback>()
+internal class FakeMediaControlSubscription(
+    line: AnswerLine? = null,
+) : MediaControlSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<BridgeMediaControlPlayback>(line)
 
     override suspend fun next(): BridgeMediaControlPlayback = pulls.next()
 
@@ -299,8 +331,10 @@ internal class FakeMediaControlSubscription : MediaControlSubscription(PlaybackN
 }
 
 /** What the preview player holds, which nothing delivers: each pull waits until cancelled. */
-internal class FakePreviewSubscription : PreviewSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<BridgePreviewState>()
+internal class FakePreviewSubscription(
+    line: AnswerLine? = null,
+) : PreviewSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<BridgePreviewState>(line)
 
     override suspend fun next(): BridgePreviewState = pulls.next()
 
@@ -310,8 +344,10 @@ internal class FakePreviewSubscription : PreviewSubscription(PlaybackNoHandle) {
 }
 
 /** An Up Next list a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeUpNextSubscription : UpNextSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<List<BridgeQueueEntry>>()
+internal class FakeUpNextSubscription(
+    line: AnswerLine? = null,
+) : UpNextSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<List<BridgeQueueEntry>>(line)
 
     /** Answer the next pull with [value]. */
     fun deliver(value: List<BridgeQueueEntry>) = pulls.deliver(value)
@@ -324,8 +360,10 @@ internal class FakeUpNextSubscription : UpNextSubscription(PlaybackNoHandle) {
 }
 
 /** A session up-next list a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeSessionUpNextSubscription : SessionUpNextSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<List<BridgeQueueEntry>>()
+internal class FakeSessionUpNextSubscription(
+    line: AnswerLine? = null,
+) : SessionUpNextSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<List<BridgeQueueEntry>>(line)
 
     /** Answer the next pull with [value]. */
     fun deliver(value: List<BridgeQueueEntry>) = pulls.deliver(value)
@@ -338,8 +376,10 @@ internal class FakeSessionUpNextSubscription : SessionUpNextSubscription(Playbac
 }
 
 /** The download counts: a pull waits until a test delivers or the app cancels. */
-internal class FakeDownloadCountsSubscription : DownloadCountsSubscription(TransfersNoHandle) {
-    val pulls = PullChannel<BridgeDownloadCounts>()
+internal class FakeDownloadCountsSubscription(
+    line: AnswerLine? = null,
+) : DownloadCountsSubscription(TransfersNoHandle) {
+    val pulls = PullChannel<BridgeDownloadCounts>(line)
 
     override suspend fun next(): BridgeDownloadCounts = pulls.next()
 
@@ -349,8 +389,10 @@ internal class FakeDownloadCountsSubscription : DownloadCountsSubscription(Trans
 }
 
 /** Whether files move only on unmetered networks: a pull waits until a test delivers or the app cancels. */
-internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(SyncNoHandle) {
-    val pulls = PullChannel<Boolean>()
+internal class FakeUnmeteredOnlySubscription(
+    line: AnswerLine? = null,
+) : UnmeteredOnlySubscription(SyncNoHandle) {
+    val pulls = PullChannel<Boolean>(line)
 
     override suspend fun next(): Boolean = pulls.next()
 
@@ -360,8 +402,10 @@ internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(SyncNoH
 }
 
 /** Whether uploads are paused, which nothing delivers: each pull waits until cancelled. */
-internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(SyncNoHandle) {
-    private val pulls = PullChannel<Boolean>()
+internal class FakeUploadsPausedSubscription(
+    line: AnswerLine? = null,
+) : UploadsPausedSubscription(SyncNoHandle) {
+    private val pulls = PullChannel<Boolean>(line)
 
     override suspend fun next(): Boolean = pulls.next()
 
@@ -371,8 +415,10 @@ internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(SyncNoH
 }
 
 /** Whether the library keeps a copy of a source picture, which a test hands the app. */
-internal class FakeSourcePictureKeptSubscription : SourcePictureKeptSubscription(PeopleNoHandle) {
-    val pulls = PullChannel<Boolean>()
+internal class FakeSourcePictureKeptSubscription(
+    line: AnswerLine? = null,
+) : SourcePictureKeptSubscription(PeopleNoHandle) {
+    val pulls = PullChannel<Boolean>(line)
 
     override suspend fun next(): Boolean = pulls.next()
 

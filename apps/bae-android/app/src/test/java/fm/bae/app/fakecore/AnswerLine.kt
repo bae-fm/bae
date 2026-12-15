@@ -18,12 +18,6 @@ import kotlin.coroutines.resume
  * threads in an order that varies.
  */
 internal class AnswerLine {
-    companion object {
-        /** The line of the fake core that the running test's app boots over, or null when it boots over none. */
-        @Volatile
-        var ofTheRunningApp: AnswerLine? = null
-    }
-
     /** Where an answer comes among the answers owed together. */
     private sealed interface Place : Comparable<Place> {
         /** The answer of the read pulled as number [number]. */
@@ -51,6 +45,7 @@ internal class AnswerLine {
         val place: Place,
         val arrival: Long,
         val takenWhenResumed: Boolean,
+        val whileAnswering: Boolean,
         val resume: () -> Unit,
     ) {
         override fun toString(): String =
@@ -89,11 +84,12 @@ internal class AnswerLine {
         }
 
     /**
-     * How many calls the fake owes an answer to. A one-shot call of the app that waits for one of them stays counted
-     * in the app's waits ([fm.bae.app.CoreWaits]) until the answer is handed on, which the test's wait does not take
-     * for work of the app's own.
+     * How many calls the fake owes an answer to that the app made inside a one-shot call it counts
+     * ([fm.bae.screensubscription.whileAnswering]). Such a one-shot call stays counted in the app's waits
+     * ([fm.bae.app.CoreWaits]) until the answer is handed on, which the test's wait does not take for work of the
+     * app's own. A call the app makes outside one is counted nowhere in those waits, so it is not counted here.
      */
-    val owedCalls: Int get() = synchronized(lock) { owed.count { it.place is Place.Call } }
+    val owedWhileAnswering: Int get() = synchronized(lock) { owed.count { it.place is Place.Call && it.whileAnswering } }
 
     /** Whether the fake handed on an answer that the app has not taken. */
     val hasAnswerOnItsWay: Boolean get() = synchronized(lock) { onItsWay.isNotEmpty() }
@@ -118,7 +114,7 @@ internal class AnswerLine {
         var waiting: Owed? = null
         try {
             suspendCancellableCoroutine { answer ->
-                waiting = owe(Place.Read(number), takenWhenResumed = false) { answer.resume(Unit) }
+                waiting = owe(Place.Read(number), takenWhenResumed = false, whileAnswering = false) { answer.resume(Unit) }
             }
         } finally {
             // The app took the answer once this coroutine resumed, or gave the read up.
@@ -128,25 +124,28 @@ internal class AnswerLine {
 
     /**
      * Owe the answer of the call [name] made with [arguments]: [resume] gives it to the app once the test hands it
-     * on, and the app has taken it once [resume] returns.
+     * on, and the app has taken it once [resume] returns. [whileAnswering] says whether the app made the call inside
+     * a one-shot call that its waits count.
      */
     fun owedByCall(
         name: String,
         arguments: List<Any?>,
+        whileAnswering: Boolean,
         resume: () -> Unit,
     ) {
-        owe(Place.Call(name, arguments.joinToString(", ")), takenWhenResumed = true, resume)
+        owe(Place.Call(name, arguments.joinToString(", ")), takenWhenResumed = true, whileAnswering, resume)
     }
 
     private fun owe(
         place: Place,
         takenWhenResumed: Boolean,
+        whileAnswering: Boolean,
         resume: () -> Unit,
     ): Owed {
         val now: Owed
         val releasedNow: Boolean
         synchronized(lock) {
-            now = Owed(place, ++arrivals, takenWhenResumed, resume)
+            now = Owed(place, ++arrivals, takenWhenResumed, whileAnswering, resume)
             releasedNow = released
             if (!releasedNow) owed += now
         }

@@ -51,7 +51,9 @@ internal fun unfaked(method: String): Nothing = throw AssertionError("the test r
  * fails with [unfaked].
  */
 internal open class FakeAppHandle(
-    val albumList: FakeAlbumList = FakeAlbumList(),
+    /** The line that the handle's reads and calls owe their answers to, or none when the test hands them on itself. */
+    private val line: AnswerLine? = null,
+    val albumList: FakeAlbumList = FakeAlbumList(line = line),
     albumDetails: Map<String, AlbumPage> = emptyMap(),
     private val composerDetailRows: Map<String, List<BridgeComposerDetailRow>> = emptyMap(),
     private val workChildren: Map<String, List<BridgeWorkChild>> = emptyMap(),
@@ -59,13 +61,13 @@ internal open class FakeAppHandle(
     releaseDetails: Map<String, BridgeRelease> = emptyMap(),
     releaseTracks: Map<String, List<BridgeTrack>> = emptyMap(),
     /** The handle's playback calls, which a test reads or replaces. */
-    val playback: FakePlayback = FakePlayback(),
+    val playback: FakePlayback = FakePlayback(line),
     private val searchResults: (query: String) -> BridgeSearchResults = { BridgeFixtures.searchResults() },
     private val searchTopPlayable: (query: String) -> BridgeTopPlayable? = { null },
     private val initialSearchError: (query: String) -> uniffi.bae_bridge_shared.BridgeException? = { null },
     var deliverSearchResultsImmediately: Boolean = true,
     /** The settings calls, which a test that fakes one passes its own. */
-    val settings: FakeSettings = FakeSettings(),
+    val settings: FakeSettings = FakeSettings(line),
     /** The lists the albums area answers, by request; see [FakeAlbums]. */
     albumLists: (BridgeAlbumsList) -> FakeList<*>? = { null },
     albumSections: (List<BridgeSortCriterion>) -> List<BridgeLibraryBrowseSection> = { emptyList() },
@@ -76,7 +78,7 @@ internal open class FakeAppHandle(
     workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
     workSections: Map<String, BridgeWorkSections> = emptyMap(),
     /** The playlists calls, which a test that fakes the playlists passes its own. */
-    playlists: FakePlaylists = FakePlaylists(),
+    playlists: FakePlaylists = FakePlaylists(line),
     /** The plays History lists, or null when no test fakes History. */
     private val history: FakeHistory? = null,
 ) : PlaylistFakeAppHandle(playlists) {
@@ -84,19 +86,19 @@ internal open class FakeAppHandle(
 
     override fun playback(): BridgePlayback = playback
 
-    private val syncCalls = FakeSync()
+    private val syncCalls = FakeSync(line)
 
     /** The download counts the transfers area answers, which a test delivers to. */
-    val downloadCounts = FakeDownloadCountsSubscription()
+    val downloadCounts = FakeDownloadCountsSubscription(line)
 
     /** Which releases the library offers to pin, and the pin calls the app makes, as the handle's reads answer them. */
-    val pinning = FakePinning(downloadCounts, syncCalls.syncIndicator, syncCalls.pinningLine)
+    val pinning = FakePinning(line, downloadCounts, syncCalls.syncIndicator, syncCalls.pinningLine)
 
-    private val people = FakePeople(composerDetailRows, workChildren, personHeads, workHeads, workReleases, workTracks, workSections)
+    private val people = FakePeople(line, composerDetailRows, workChildren, personHeads, workHeads, workReleases, workTracks, workSections)
 
     override fun people(): FakePeople = people
 
-    private val albums = FakeAlbums(albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections)
+    private val albums = FakeAlbums(line, albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections)
 
     override fun albums(): FakeAlbums = albums
 
@@ -173,7 +175,7 @@ internal open class FakeAppHandle(
     private val searchAlbumLists = mutableMapOf<String, FakeListPaging<BridgeAlbumSearchResult, BridgeListRows, BridgeListCount>>()
 
     override fun search(): BridgeSearch =
-        FakeSearch(searchResults, searchTopPlayable, initialSearchError, { deliverSearchResultsImmediately }, searchSubscriptions::add)
+        FakeSearch(line, searchResults, searchTopPlayable, initialSearchError, { deliverSearchResultsImmediately }, searchSubscriptions::add)
 
     fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> = albums.albumTrackList(albumId)
 
@@ -189,6 +191,7 @@ internal open class FakeAppHandle(
                 { size -> BridgeListCount(size.toULong(), size.toULong(), BridgeListCountExtra.None) },
                 deliverImmediately = deliverSearchResultsImmediately,
                 countFailure = initialSearchError(query),
+                line = line,
             )
         }
 

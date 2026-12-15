@@ -23,7 +23,9 @@ internal abstract class PlaylistFakeAppHandle(
 }
 
 /** The bridge's playlist calls: the list of playlists sends nothing, and no test fakes the rest. */
-internal open class FakePlaylists : BridgePlaylists(NoHandle) {
+internal open class FakePlaylists(
+    private val line: AnswerLine? = null,
+) : BridgePlaylists(NoHandle) {
     override suspend fun appendPickedToPlaylist(
         playlist: String,
         list: BridgeTrackList,
@@ -96,11 +98,11 @@ internal open class FakePlaylists : BridgePlaylists(NoHandle) {
 
     override fun subscribePlaylistEntries(): PlaylistEntriesSubscription = unfaked("subscribePlaylistEntries")
 
-    override fun subscribePlaylistAddTargets(): PlaylistAddTargetsSubscription = FakePlaylistAddTargetsSubscription()
+    override fun subscribePlaylistAddTargets(): PlaylistAddTargetsSubscription = FakePlaylistAddTargetsSubscription(line)
 
-    override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription = FakeCanCreatePlaylistSubscription()
+    override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription = FakeCanCreatePlaylistSubscription(line)
 
-    override fun subscribePlaylists(): PlaylistsSubscription = FakePlaylistsSubscription()
+    override fun subscribePlaylists(): PlaylistsSubscription = FakePlaylistsSubscription(line)
 
-    override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription = FakePlaylistCountSubscription()
+    override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription = FakePlaylistCountSubscription(line)
 }

@@ -12,25 +12,27 @@ import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 import uniffi.bae_bridge_sync.MovingToThisDeviceLineSubscription
 
 /** The bridge handle's sync calls, over the values a test delivers to. */
-internal class FakeSync : EditionFakeSync() {
+internal class FakeSync(
+    private val line: AnswerLine? = null,
+) : EditionFakeSync() {
     /** The sync status the handle answers, which a test delivers to. */
-    val syncStatus = FakeSyncStatusSubscription()
+    val syncStatus = FakeSyncStatusSubscription(line)
 
-    val syncIndicator = FakeSyncIndicatorSubscription()
+    val syncIndicator = FakeSyncIndicatorSubscription(line)
 
-    val uploadingLine = FakeUploadingLineSubscription()
+    val uploadingLine = FakeUploadingLineSubscription(line)
 
     /** The Pinning line of the Activity sheet, which the handle answers and a test or the pin state delivers to. */
-    val pinningLine = FakePinningLineSubscription()
+    val pinningLine = FakePinningLineSubscription(line)
 
     /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
-    val unmeteredOnly = FakeUnmeteredOnlySubscription()
+    val unmeteredOnly = FakeUnmeteredOnlySubscription(line)
 
     override fun subscribeSyncStatus() = syncStatus
 
     override fun subscribeSyncIndicator() = syncIndicator
 
-    override fun subscribeSyncing() = FakeSyncingSubscription()
+    override fun subscribeSyncing() = FakeSyncingSubscription(line)
 
     override fun subscribeUploadingLine() = uploadingLine
 
@@ -38,7 +40,7 @@ internal class FakeSync : EditionFakeSync() {
 
     override fun subscribeMovingToThisDeviceLine(): MovingToThisDeviceLineSubscription = unfaked("subscribeMovingToThisDeviceLine")
 
-    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
+    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription(line)
 
     override fun subscribeUnmeteredOnly() = unmeteredOnly
 

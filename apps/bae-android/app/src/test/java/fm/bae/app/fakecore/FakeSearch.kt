@@ -8,6 +8,7 @@ import uniffi.bae_bridge_search.NoHandle
 import uniffi.bae_bridge_shared.BridgeException
 
 internal class FakeSearch(
+    private val line: AnswerLine?,
     private val results: (String) -> BridgeSearchResults,
     private val topPlayable: (String) -> BridgeTopPlayable?,
     private val initialError: (String) -> BridgeException?,
@@ -15,7 +16,7 @@ internal class FakeSearch(
     private val onSubscribe: (FakeLibrarySearchSubscription) -> Unit,
 ) : BridgeSearch(NoHandle) {
     override fun subscribeLibrarySearch(): LibrarySearchSubscription =
-        FakeLibrarySearchSubscription { query ->
+        FakeLibrarySearchSubscription(line) { query ->
             if (!deliverImmediately()) {
                 null
             } else {

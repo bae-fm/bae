@@ -1,6 +1,7 @@
 package fm.bae.screensubscription
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
@@ -153,8 +154,20 @@ suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
     val wait = ReadAnswerWait(this, isCall = true)
     wait.ask()
     try {
-        return call().also { wait.turn(opening) }
+        val answer = if (this == null) call() else withContext(Answering) { call() }
+        return answer.also { wait.turn(opening) }
     } finally {
         wait.answer()
     }
 }
+
+/** Marks the coroutines of a [whileAnswering] call that these reads count. */
+private object Answering : AbstractCoroutineContextElement(Key) {
+    object Key : CoroutineContext.Key<Answering>
+}
+
+/**
+ * Whether a call made in this context runs inside a [whileAnswering] that these reads count, such as an interaction
+ * test's fake core asks of a call it owes the answer to.
+ */
+val CoroutineContext.isAnswering: Boolean get() = this[Answering.Key] != null

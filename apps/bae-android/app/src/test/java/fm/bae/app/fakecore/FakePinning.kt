@@ -55,6 +55,7 @@ internal sealed interface PinCall {
  * core's live queries do. Every call is recorded in [calls].
  */
 internal class FakePinning(
+    private val line: AnswerLine?,
     private val downloadCounts: FakeDownloadCountsSubscription,
     private val syncIndicator: FakeSyncIndicatorSubscription,
     private val pinningLine: FakePinningLineSubscription,
@@ -251,7 +252,7 @@ internal class FakePinning(
 
     /** The Downloads list's view and count of the queue, which open when the Pinning screen shows. */
     fun openList(): FakeDownloadList =
-        FakeDownloadList(::rows).also {
+        FakeDownloadList(::rows, line).also {
             synchronized(lock) { lists += it }
         }
 
@@ -276,13 +277,14 @@ internal class FakePinning(
  */
 internal class FakeDownloadList(
     private val rows: () -> List<BridgeDownloadOp>,
+    private val line: AnswerLine?,
 ) {
     private val windows = mutableListOf<FakeDownloadWindow>()
     private val counts = mutableListOf<FakeDownloadCount>()
 
-    fun openView(): TransfersListViewSubscription = FakeDownloadWindow().also { windows += it }.also { it.deliver(rows()) }
+    fun openView(): TransfersListViewSubscription = FakeDownloadWindow(line).also { windows += it }.also { it.deliver(rows()) }
 
-    fun openCount(): TransfersListCountSubscription = FakeDownloadCount().also { counts += it }.also { it.deliver(rows().size) }
+    fun openCount(): TransfersListCountSubscription = FakeDownloadCount(line).also { counts += it }.also { it.deliver(rows().size) }
 
     fun changed() {
         val now = rows()
@@ -291,8 +293,10 @@ internal class FakeDownloadList(
     }
 }
 
-internal class FakeDownloadWindow : TransfersListViewSubscription(TransfersNoHandle) {
-    private val pulls = PullChannel<BridgeTransfersListView>()
+internal class FakeDownloadWindow(
+    line: AnswerLine? = null,
+) : TransfersListViewSubscription(TransfersNoHandle) {
+    private val pulls = PullChannel<BridgeTransfersListView>(line)
     private val owed =
         OweOnChange<List<BridgeDownloadOp>> { pulls.deliver(BridgeTransfersListView(0UL, BridgeTransfersListRows.Downloads(it))) }
 
@@ -312,8 +316,10 @@ internal class FakeDownloadWindow : TransfersListViewSubscription(TransfersNoHan
     override fun close() = pulls.cancel()
 }
 
-internal class FakeDownloadCount : TransfersListCountSubscription(TransfersNoHandle) {
-    private val pulls = PullChannel<BridgeTransfersListCount>()
+internal class FakeDownloadCount(
+    line: AnswerLine? = null,
+) : TransfersListCountSubscription(TransfersNoHandle) {
+    private val pulls = PullChannel<BridgeTransfersListCount>(line)
     private val owed =
         OweOnChange<Int> { pulls.deliver(BridgeTransfersListCount(it.toULong(), it.toULong(), BridgeTransfersListCountExtra.None)) }
 

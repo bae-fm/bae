@@ -19,7 +19,9 @@ import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 
 /** The bridge handle's playback calls: what the tests record, the reads they deliver to, and no other call. */
-internal open class FakePlayback : BridgePlayback(PlaybackNoHandle) {
+internal open class FakePlayback(
+    private val line: AnswerLine? = null,
+) : BridgePlayback(PlaybackNoHandle) {
     var pauseCount = 0
     var resumeCount = 0
     var playbackFailureDismissals = 0
@@ -28,12 +30,12 @@ internal open class FakePlayback : BridgePlayback(PlaybackNoHandle) {
     val playTracksCalls = mutableListOf<Pair<List<String>, UInt>>()
 
     /** The playback values the player answers, which a test delivers to. */
-    val playbackValues = FakePlaybackValuesSubscription()
+    val playbackValues = FakePlaybackValuesSubscription(line)
 
     override fun subscribePlaybackValues(): PlaybackValuesSubscription = playbackValues
 
     /** The playback timeline the player answers, which a test delivers to. */
-    val playbackTimeline = FakePlaybackTimelineSubscription()
+    val playbackTimeline = FakePlaybackTimelineSubscription(line)
 
     override fun subscribePlaybackTimeline(): PlaybackTimelineSubscription = playbackTimeline
 
@@ -49,19 +51,19 @@ internal open class FakePlayback : BridgePlayback(PlaybackNoHandle) {
 
     override fun feedTrackBuffered(): TrackBufferedStream = FakeTrackBufferedStream()
 
-    override fun subscribeCastPickerListsNothing(): CastPickerListsNothingSubscription = FakeCastPickerListsNothingSubscription()
+    override fun subscribeCastPickerListsNothing(): CastPickerListsNothingSubscription = FakeCastPickerListsNothingSubscription(line)
 
     override fun subscribeCastReceivers() = FakeCastReceiversSubscription()
 
-    override fun subscribeQueueStatus() = FakeQueueStatusSubscription()
+    override fun subscribeQueueStatus() = FakeQueueStatusSubscription(line)
 
-    override fun subscribeMediaControl() = FakeMediaControlSubscription()
+    override fun subscribeMediaControl() = FakeMediaControlSubscription(line)
 
-    override fun subscribePreview() = FakePreviewSubscription()
+    override fun subscribePreview() = FakePreviewSubscription(line)
 
-    override fun subscribeUpNext() = FakeUpNextSubscription()
+    override fun subscribeUpNext() = FakeUpNextSubscription(line)
 
-    override fun subscribeSessionUpNext(limit: UInt) = FakeSessionUpNextSubscription()
+    override fun subscribeSessionUpNext(limit: UInt) = FakeSessionUpNextSubscription(line)
 
     override suspend fun playRelease(
         releaseId: String,

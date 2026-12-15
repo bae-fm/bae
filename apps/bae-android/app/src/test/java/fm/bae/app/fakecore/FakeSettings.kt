@@ -54,8 +54,10 @@ import uniffi.bae_bridge_shared.BridgeStars
  * The settings calls of the test library: the settings and members a test delivers to. A call no test fakes fails with
  * [unfaked].
  */
-internal open class FakeSettings : BridgeSettings(NoHandle) {
-    val recordedStorage = FakeRecordedStorageSubscription()
+internal open class FakeSettings(
+    private val line: AnswerLine? = null,
+) : BridgeSettings(NoHandle) {
+    val recordedStorage = FakeRecordedStorageSubscription(line)
 
     override fun subscribeRecordedStorage(): RecordedStorageSubscription = recordedStorage
 
@@ -68,7 +70,7 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
     override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
 
     /** The settings the handle answers, which a test delivers to. */
-    val config = FakeConfigSubscription()
+    val config = FakeConfigSubscription(line)
 
     override fun subscribeConfig(): ConfigSubscription = config
 
@@ -236,7 +238,7 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
     var membership: BridgeMembership? = null
 
     override fun subscribeMembersView(): MembersViewSubscription =
-        FakePeopleSubscription().also {
+        FakePeopleSubscription(line).also {
             peopleReads += it
             membersView?.let(it.pulls::deliver)
         }
@@ -244,7 +246,7 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
     /** The person subscriptions that `subscribeMember` opened, which a test delivers to. */
     val persons = mutableListOf<Pair<String, FakePersonSubscription>>()
 
-    override fun subscribeMember(member: String): MemberSubscription = FakePersonSubscription().also { persons += member to it }
+    override fun subscribeMember(member: String): MemberSubscription = FakePersonSubscription(line).also { persons += member to it }
 
     override suspend fun removeDevice(device: ULong): BridgeDeviceRemoval = unfaked("removeDevice")
 
@@ -262,7 +264,7 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
     }
 
     /** This device's open invites the handle answers, which a test delivers to. */
-    val invites = FakeInvitesSubscription()
+    val invites = FakeInvitesSubscription(line)
 
     override fun subscribeInvites(): InvitesSubscription = invites
 
@@ -270,15 +272,19 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
     val waitingRequests = mutableListOf<Pair<List<String>, FakeOpenInviteSubscription>>()
 
     override fun subscribeWaitingJoinRequest(closed: List<String>): OpenInviteSubscription =
-        FakeOpenInviteSubscription().also { waitingRequests += closed to it }
+        FakeOpenInviteSubscription(line).also { waitingRequests += closed to it }
 
     /** The reads of one invite the app opened, each with its invite id, newest last. */
     val inviteReads = mutableListOf<Pair<String, FakeOpenInviteSubscription>>()
 
-    override fun subscribeInvite(invite: String): OpenInviteSubscription = FakeOpenInviteSubscription().also { inviteReads += invite to it }
+    override fun subscribeInvite(invite: String): OpenInviteSubscription =
+        FakeOpenInviteSubscription(line).also {
+            inviteReads +=
+                invite to it
+        }
 
     /** The admin changes the handle answers, which a test delivers to. */
-    val adminChanges = FakeAdminChangesSubscription()
+    val adminChanges = FakeAdminChangesSubscription(line)
 
     /** The places whose admin changes the app read, in order. */
     val adminChangePlaces = mutableListOf<BridgeAdminChangePlace>()
@@ -294,7 +300,7 @@ internal open class FakeSettings : BridgeSettings(NoHandle) {
         unfaked("acknowledgeAdminChange")
     }
 
-    override fun subscribeMembers(): MembersSubscription = FakeMembersSubscription().also { read -> membership?.let(read.pulls::deliver) }
+    override fun subscribeMembers(): MembersSubscription = FakeMembersSubscription(line).also { read -> membership?.let(read.pulls::deliver) }
 
     override fun followAddDevice(pairing: String): AddDeviceStatusSubscription = unfaked("followAddDevice")
 

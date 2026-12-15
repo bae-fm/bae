@@ -17,27 +17,29 @@ import uniffi.bae_bridge.NoHandle
  * screen; its count says how many there are and who the list shows. History's plays do not change while a test runs.
  */
 internal class FakeHistory(
+    private val line: AnswerLine?,
     private val plays: List<BridgeHistoryPlay>,
     private val members: List<BridgeHistoryMember>,
 ) {
     private fun playsOf(member: String?) = plays.filter { member == null || it.member.member == member }
 
-    fun openView(member: String?): ListViewSubscription = FakeHistoryView(BridgeListView(0uL, BridgeListRows.History(playsOf(member))))
+    fun openView(member: String?): ListViewSubscription = FakeHistoryView(line, BridgeListView(0uL, BridgeListRows.History(playsOf(member))))
 
     fun openCount(member: String?): ListCountSubscription {
         val shown =
             members.firstOrNull { it.member == member }?.let { BridgeHistoryShown.Member(it.name) } ?: BridgeHistoryShown.Everyone
         val menu = members.map { it.copy(chosen = it.member == member) }
         val rows = playsOf(member).size.toULong()
-        return FakeHistoryCount(BridgeListCount(rows, rows, BridgeListCountExtra.History(menu, shown)))
+        return FakeHistoryCount(line, BridgeListCount(rows, rows, BridgeListCountExtra.History(menu, shown)))
     }
 }
 
 /** A window over History's plays, which answers once. */
 private class FakeHistoryView(
+    line: AnswerLine?,
     view: BridgeListView,
 ) : ListViewSubscription(NoHandle) {
-    private val pulls = PullChannel<BridgeListView>().also { it.deliver(view) }
+    private val pulls = PullChannel<BridgeListView>(line).also { it.deliver(view) }
 
     override fun setVisible(
         first: ULong,
@@ -53,9 +55,10 @@ private class FakeHistoryView(
 
 /** How many plays History lists and whose they are, which answers once. */
 private class FakeHistoryCount(
+    line: AnswerLine?,
     count: BridgeListCount,
 ) : ListCountSubscription(NoHandle) {
-    private val pulls = PullChannel<BridgeListCount>().also { it.deliver(count) }
+    private val pulls = PullChannel<BridgeListCount>(line).also { it.deliver(count) }
 
     override suspend fun next(): BridgeListCount = pulls.next()
 

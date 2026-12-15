@@ -28,7 +28,9 @@ import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
  * The queue is one context: the tracks a play started with, the playing one among them, and the tracks after it as the
  * queue's tail. Up Next holds nothing.
  */
-internal class FakePlayer : FakePlayback() {
+internal class FakePlayer(
+    private val line: AnswerLine? = null,
+) : FakePlayback(line) {
     private val lock = Any()
     private var kind = BridgePlaybackSourceKind.RELEASE
     private var tracks: List<BridgeListedTrack> = emptyList()
@@ -52,16 +54,16 @@ internal class FakePlayer : FakePlayback() {
     }
 
     override fun subscribeQueueStatus(): FakeQueueStatusSubscription =
-        synchronized(lock) { FakeQueueStatusSubscription().also { statusRead.add(it::deliver) } }
+        synchronized(lock) { FakeQueueStatusSubscription(line).also { statusRead.add(it::deliver) } }
 
     override fun subscribeUpNext(): FakeUpNextSubscription =
-        synchronized(lock) { FakeUpNextSubscription().also { it.deliver(emptyList()) } }
+        synchronized(lock) { FakeUpNextSubscription(line).also { it.deliver(emptyList()) } }
 
     override fun subscribeSessionUpNext(limit: UInt): FakeSessionUpNextSubscription =
-        synchronized(lock) { FakeSessionUpNextSubscription().also { sessionRead.add(it::deliver) } }
+        synchronized(lock) { FakeSessionUpNextSubscription(line).also { sessionRead.add(it::deliver) } }
 
     override fun subscribeUpcomingCount(shuffled: Boolean): UpcomingCountSubscription =
-        synchronized(lock) { FakeUpcomingCountSubscription().also { countRead.add(it::deliver) } }
+        synchronized(lock) { FakeUpcomingCountSubscription(line).also { countRead.add(it::deliver) } }
 
     override fun subscribeUpcomingView(
         shuffled: Boolean,
@@ -69,7 +71,7 @@ internal class FakePlayer : FakePlayback() {
         last: ULong,
     ): UpcomingViewSubscription =
         synchronized(lock) {
-            FakeUpcomingViewSubscription(first.toInt()..last.toInt()).also {
+            FakeUpcomingViewSubscription(line, first.toInt()..last.toInt()).also {
                 viewReads += it
                 it.deliver(tail())
             }
@@ -244,8 +246,10 @@ internal class FakePlayer : FakePlayback() {
 }
 
 /** How many tracks come after the playing one, a value at a time a test hands the app. */
-internal class FakeUpcomingCountSubscription : UpcomingCountSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<ULong>()
+internal class FakeUpcomingCountSubscription(
+    line: AnswerLine?,
+) : UpcomingCountSubscription(PlaybackNoHandle) {
+    private val pulls = PullChannel<ULong>(line)
 
     fun deliver(count: ULong) = pulls.deliver(count)
 
@@ -258,9 +262,10 @@ internal class FakeUpcomingCountSubscription : UpcomingCountSubscription(Playbac
 
 /** The queue's tail through a window around the rows the app reports on screen. */
 internal class FakeUpcomingViewSubscription(
+    line: AnswerLine?,
     shown: IntRange,
 ) : UpcomingViewSubscription(PlaybackNoHandle) {
-    private val pulls = PullChannel<BridgeUpcomingView>()
+    private val pulls = PullChannel<BridgeUpcomingView>(line)
     private val window = FakePlayer.UpcomingWindow(shown)
     private var tail: List<BridgeQueueEntry> = emptyList()
     private var delivered: BridgeUpcomingView? = null

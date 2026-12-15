@@ -24,23 +24,23 @@ import java.util.TimeZone
 /**
  * What a fake core answers for a device, as the bridge's own records: the libraries the device lists and, for the
  * library the app opens, the handle that answers its reads. [openLibrary] makes a handle for each open, with its
- * first values in place.
+ * first values in place, whose reads and calls owe their answers to the line it is given.
  */
 internal class FakeCoreState(
     val libraries: List<BridgeLibrary>,
-    val openLibrary: (libraryId: String) -> FakeAppHandle,
+    val openLibrary: (libraryId: String, line: AnswerLine) -> FakeAppHandle,
 ) {
     companion object {
         /** A device with the run library alone, which has no storage. */
         fun runLibrary(plays: List<BridgeHistoryPlay> = emptyList()): FakeCoreState =
-            FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { openedHandle(runAlbums(), plays) }
+            FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { _, line -> openedHandle(runAlbums(), line, plays) }
 
         /**
          * A device with the library of the browse and search tests ([BrowseLibrary]): twelve albums by three artists
          * and three works by two composers.
          */
         fun browseLibrary(): FakeCoreState =
-            FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { withStartValues(BrowseLibrary.handle()) }
+            FakeCoreState(listOf(deviceLibrary("run-library", RUN_LIBRARY))) { _, line -> withStartValues(BrowseLibrary.handle(line)) }
 
         /** The library the device lists under [id]: a library that opens, stored on the device alone. */
         fun deviceLibrary(
@@ -57,16 +57,18 @@ internal class FakeCoreState(
          */
         fun openedHandle(
             albums: List<AlbumPage>,
+            line: AnswerLine,
             plays: List<BridgeHistoryPlay> = emptyList(),
         ): FakeAppHandle {
-            val player = FakePlayer()
+            val player = FakePlayer(line)
             val handle =
                 FakeAppHandle(
-                    albumList = FakeAlbumList(albums.map { it.album }),
+                    line,
+                    albumList = FakeAlbumList(albums.map { it.album }, line = line),
                     albumDetails = albums.associateBy { it.album.id },
                     playback = player,
-                    playlists = FakePlaylistLibrary(listOf(RunLibrary.longPlaylist(), RunLibrary.shortPlaylist()), player),
-                    history = FakeHistory(plays, listOf(BridgeHistoryMember(member = MEMBER.member, name = MEMBER.name, chosen = false))),
+                    playlists = FakePlaylistLibrary(line, listOf(RunLibrary.longPlaylist(), RunLibrary.shortPlaylist()), player),
+                    history = FakeHistory(line, plays, listOf(BridgeHistoryMember(member = MEMBER.member, name = MEMBER.name, chosen = false))),
                 )
             handle.settings.membersView = BridgeMembersView(own = PreviewData.person(), others = emptyList(), members = 1uL, devices = 1uL)
             handle.settings.membership = BridgeMembership(members = listOf(PreviewData.member()), selfIsAdmin = true)

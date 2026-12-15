@@ -33,11 +33,6 @@ open class FakeCoreTestApp : BaeApp() {
     /** The clock stands at [FakeCoreState.NOW_MS], the moment the fake's plays began. */
     override val nowMs: () -> Long get() = { FakeCoreState.NOW_MS }
 
-    override fun onCreate() {
-        AnswerLine.ofTheRunningApp = answerLine
-        super.onCreate()
-    }
-
     override fun configureDiagnostics(): BridgeDiagnostics = FakeBridgeDiagnostics()
 
     override fun openLibraries(
@@ -45,7 +40,12 @@ open class FakeCoreTestApp : BaeApp() {
         audioFocus: AudioFocus,
     ): LibraryOpener {
         val state = core
-        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine) { id -> state.openLibrary(id).also { openedHandle = it } }
+        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine) { id ->
+            state.openLibrary(id, answerLine).also {
+                openedHandle =
+                    it
+            }
+        }
     }
 
     /** The fake core signs in to no account provider. */
@@ -57,7 +57,6 @@ open class FakeCoreTestApp : BaeApp() {
     override fun onTerminate() {
         // The close waits for the answers its calls owe, which no test hands on any more.
         answerLine.release()
-        AnswerLine.ofTheRunningApp = null
         if (startupError == null && AppSessionHolder.currentSession() != null) {
             val scope = MainScope()
             finishOnMain(scope, "closing the open library") { AppSessionHolder.closeForLibraries(this@FakeCoreTestApp) {} }

@@ -72,9 +72,10 @@ internal sealed interface PlaylistCall {
  * A play starts [player].
  */
 internal class FakePlaylistLibrary(
+    private val line: AnswerLine?,
     initial: List<PlaylistRecord>,
     private val player: FakePlayer,
-) : FakePlaylists() {
+) : FakePlaylists(line) {
     private val lock = Any()
     private var playlists = initial
     private var created = 0
@@ -134,25 +135,25 @@ internal class FakePlaylistLibrary(
     }
 
     override fun subscribePlaylists(): PlaylistsSubscription =
-        synchronized(lock) { FakePlaylistsSubscription().also { rowsRead.add(it::deliver) } }
+        synchronized(lock) { FakePlaylistsSubscription(line).also { rowsRead.add(it::deliver) } }
 
     override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription =
-        synchronized(lock) { FakePlaylistCountSubscription().also { countRead.add(it::deliver) } }
+        synchronized(lock) { FakePlaylistCountSubscription(line).also { countRead.add(it::deliver) } }
 
     override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription =
-        FakeCanCreatePlaylistSubscription().also { it.deliver(BridgeCanCreatePlaylist(canCreate = true)) }
+        FakeCanCreatePlaylistSubscription(line).also { it.deliver(BridgeCanCreatePlaylist(canCreate = true)) }
 
     override fun subscribePlaylistAddTargets(): PlaylistAddTargetsSubscription =
-        FakePlaylistAddTargetsSubscription().also { it.deliver(synchronized(lock) { playlists.map(::card) }) }
+        FakePlaylistAddTargetsSubscription(line).also { it.deliver(synchronized(lock) { playlists.map(::card) }) }
 
     override fun subscribePlaylistHead(): PlaylistHeadSubscription =
         synchronized(lock) {
-            FakePlaylistHeadRead(FakeDetailRead { id -> synchronized(lock) { record(id)?.let(::head) } }).also { headReads += it }
+            FakePlaylistHeadRead(FakeDetailRead(line) { id -> synchronized(lock) { record(id)?.let(::head) } }).also { headReads += it }
         }
 
     override fun subscribePlaylistEntries(): PlaylistEntriesSubscription =
         synchronized(lock) {
-            FakePlaylistEntriesRead(FakeDetailRead { id -> synchronized(lock) { record(id)?.let(::entries) } }).also { entryReads += it }
+            FakePlaylistEntriesRead(FakeDetailRead(line) { id -> synchronized(lock) { record(id)?.let(::entries) } }).also { entryReads += it }
         }
 
     override suspend fun playPlaylist(

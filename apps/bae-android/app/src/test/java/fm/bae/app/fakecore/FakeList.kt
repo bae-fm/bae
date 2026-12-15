@@ -32,6 +32,7 @@ internal open class FakeList<Row>(
     windowFailure: BridgeException? = null,
     /** The failure each count answers with instead of the number of rows. */
     countFailure: BridgeException? = null,
+    private val line: AnswerLine? = null,
 ) {
     private val paging =
         FakeListPaging(
@@ -41,6 +42,7 @@ internal open class FakeList<Row>(
             deliverImmediately,
             windowFailure,
             countFailure,
+            line,
         )
     var rows by paging::rows
     var deliverImmediately by paging::deliverImmediately
@@ -88,7 +90,7 @@ internal open class FakeList<Row>(
         first: ULong,
         last: ULong,
     ): FakeListViewSubscription =
-        FakeListViewSubscription(this, first.toInt()..last.toInt()).also {
+        FakeListViewSubscription(this, first.toInt()..last.toInt(), line).also {
             views += it
             firstView.complete(it)
             if (deliverImmediately) it.deliver()
@@ -119,8 +121,9 @@ internal open class FakeList<Row>(
 internal class FakeListViewSubscription(
     private val list: FakeList<*>,
     shown: IntRange,
+    line: AnswerLine?,
 ) : AlbumsListViewSubscription(NoHandle) {
-    private val events = PullChannel<BridgeAlbumsListView>()
+    private val events = PullChannel<BridgeAlbumsListView>(line)
 
     /** Each range of rows on screen the handle reported, starting with the one it opened with. */
     val reported = mutableListOf(shown)
@@ -184,6 +187,7 @@ internal class FakeListPaging<Row, Page, Count>(
     var deliverImmediately: Boolean = true,
     var pageFailure: BridgeException? = null,
     var countFailure: BridgeException? = null,
+    private val line: AnswerLine? = null,
 ) {
     val pages = mutableListOf<FakeListPage<Page>>()
     val counts = mutableListOf<FakeListRead<Count>>()
@@ -200,6 +204,7 @@ internal class FakeListPaging<Row, Page, Count>(
             places = start until start + size,
             value = { pageValue(rows.drop(start).take(size)) },
             failure = { pageFailure },
+            line = line,
         ).also {
             pages += it
             firstPage.complete(it)
@@ -208,7 +213,7 @@ internal class FakeListPaging<Row, Page, Count>(
     }
 
     fun openCount(): FakeListRead<Count> =
-        FakeListRead(value = { countValue(rows.size) }, failure = { countFailure }).also {
+        FakeListRead(value = { countValue(rows.size) }, failure = { countFailure }, line = line).also {
             counts += it
             firstCount.complete(it)
             if (deliverImmediately) it.deliver()
@@ -228,8 +233,9 @@ internal class FakeListPaging<Row, Page, Count>(
 internal open class FakeListRead<Value>(
     private val value: () -> Value,
     private val failure: () -> BridgeException?,
+    line: AnswerLine? = null,
 ) {
-    private val pulls = PullChannel<Value>()
+    private val pulls = PullChannel<Value>(line)
     val cancelled get() = pulls.cancelled
     val cancelledSignal = CompletableDeferred<Unit>()
 
@@ -250,7 +256,8 @@ internal class FakeListPage<Value>(
     val places: IntRange,
     value: () -> Value,
     failure: () -> BridgeException?,
-) : FakeListRead<Value>(value, failure)
+    line: AnswerLine? = null,
+) : FakeListRead<Value>(value, failure, line)
 
 /** The album grid as the bridge lists it, over [albums] in the order of their ids. */
 internal class FakeAlbumList(
@@ -259,6 +266,7 @@ internal class FakeAlbumList(
     windowFailure: BridgeException? = null,
     /** Whether the grid groups its albums by artist, so that its cards show no artist line of their own. */
     grouped: Boolean = false,
+    line: AnswerLine? = null,
 ) : FakeList<BridgeAlbum>(
         albums,
         idOf = { it.id },
@@ -276,6 +284,7 @@ internal class FakeAlbumList(
         extra = { BridgeAlbumsListCountExtra.AlbumGrid(it > 0, grouped = grouped, everyCardShowsArtistLine = !grouped) },
         deliverImmediately = deliverImmediately,
         windowFailure = windowFailure,
+        line = line,
     ) {
     var albums: List<BridgeAlbum>
         get() = rows
@@ -286,9 +295,11 @@ internal class FakeAlbumList(
 
 /** The composer list as the bridge lists it, over [composers] in the order a test gives them. */
 internal class FakeComposerList(
+    line: AnswerLine?,
     composers: List<BridgeComposerSummary> = emptyList(),
 ) : FakeList<BridgeComposerSummary>(
         composers,
         idOf = { it.personId },
         wrap = { BridgeAlbumsListRows.Composers(it) },
+        line = line,
     )
