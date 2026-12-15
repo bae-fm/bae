@@ -67,6 +67,48 @@ jobs:
 
     - uses: ./.github/actions/setup-ios-ffmpeg
 
+    # The hosted tests run in the iPhone app on this Mac, which a development
+    # profile must list. Each run's Mac is new, so the build registers it with
+    # the team through the App Store Connect API key (Apple allows a team 100
+    # Macs a year, and a removed one frees its place only when the membership
+    # renews), and Xcode makes the profile that lists it. The app is signed with
+    # the team's Apple Development certificate, which release-macos.yml's
+    # Developer ID certificate cannot replace: that one signs Mac apps only.
+    - name: Prepare signing for the hosted tests
+      env:
+        APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        APPLE_DEVELOPMENT_CERTIFICATE: ${{ secrets.APPLE_DEVELOPMENT_CERTIFICATE }}
+        APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD }}
+        ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      run: |
+        for name in APPLE_TEAM_ID APPLE_DEVELOPMENT_CERTIFICATE APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID; do
+          if [ -z "${!name}" ]; then
+            echo "The repo secret $name is not set: the hosted tests need it to sign the iPhone app." >&2
+            exit 1
+          fi
+        done
+        echo "DEVELOPMENT_TEAM = $APPLE_TEAM_ID" > bae-macos/bae/Signing.local.xcconfig
+
+        KEYCHAIN_PATH=$RUNNER_TEMP/test-signing.keychain-db
+        KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
+        security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+        security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+        security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+        echo "$APPLE_DEVELOPMENT_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/development.p12"
+        security import "$RUNNER_TEMP/development.p12" -P "$APPLE_DEVELOPMENT_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+        security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+        security list-keychain -d user -s "$KEYCHAIN_PATH"
+        rm "$RUNNER_TEMP/development.p12"
+
+        echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+        {
+          echo "BAE_ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+          echo "BAE_ASC_KEY_ID=$ASC_KEY_ID"
+          echo "BAE_ASC_ISSUER_ID=$ASC_ISSUER_ID"
+        } >> "$GITHUB_ENV"
+
     - name: Build the app and its tests
       run: |
         brew install xcodegen

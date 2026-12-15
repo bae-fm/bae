@@ -42,6 +42,7 @@ jobs:
     uses: ./.github/workflows/test-ios.yml
     with:
       ref: ${{ inputs.commit || github.sha }}
+    secrets: inherit
 
   build:
     name: Build iOS (${{ matrix.edition }})

@@ -17,6 +17,11 @@
 # keys in an in-memory keychain. On a Mac whose checkout names no such
 # team, a run that includes the hosted tests fails.
 #
+# A Mac that no profile lists, such as a GitHub runner, sets BAE_ASC_KEY_PATH,
+# BAE_ASC_KEY_ID and BAE_ASC_ISSUER_ID, the App Store Connect API key's file, id
+# and issuer. The build then registers the Mac with the team and makes the
+# development profile that lists it (test-ios.yml).
+#
 # `--build-only` compiles the app and its tests and runs nothing: with no
 # `--bundle`, the hosted tests for this Mac and the other bundles for the generic
 # simulator destination (`.app-build`'s `ios-tests` step), and with `--bundle
@@ -134,6 +139,14 @@ if [[ "$ON_MAC" == true ]]; then
         CODE_SIGN_STYLE=Automatic CODE_SIGN_ENTITLEMENTS="$ENTITLEMENTS"
         TARGETED_DEVICE_FAMILY=1 SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD=YES
     )
+    if [[ -n "${BAE_ASC_KEY_PATH:-}" ]]; then
+        MAC_BUILD_ARGS+=(
+            -allowProvisioningUpdates -allowProvisioningDeviceRegistration
+            -authenticationKeyPath "$BAE_ASC_KEY_PATH"
+            -authenticationKeyID "${BAE_ASC_KEY_ID:?BAE_ASC_KEY_ID names the API key}"
+            -authenticationKeyIssuerID "${BAE_ASC_ISSUER_ID:?BAE_ASC_ISSUER_ID names the issuer}"
+        )
+    fi
 else
     export BAE_IOS_SIMULATOR_ONLY=YES
 fi

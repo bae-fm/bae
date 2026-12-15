@@ -8310,7 +8310,7 @@ The iOS app's hosted tests run inside the iPhone app on a Mac ("My Mac
 carries: a hosted test takes tens to hundreds of milliseconds there, and the run
 boots no device. The run
 moves the iPhone app's window onto a virtual display that the test script adds,
-so the run never shows on the person's displays. The library names its audio
+so the run never shows on the person's displays. The iOS release runs them on GitHub's Mac: each run registers that Mac with the developer team through the App Store Connect API, and Xcode makes the development profile that lists it. The library names its audio
 files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its
