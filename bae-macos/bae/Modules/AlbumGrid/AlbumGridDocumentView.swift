@@ -74,8 +74,6 @@ struct AlbumGridSlotContent {
         /// How many details the grid has opened where none stood, which the
         /// detail's view is named by.
         let openCount: Int
-        /// The track the detail reveals, if any.
-        let revealedTrackId: String?
         let reader: ObjectIdentifier
     }
 

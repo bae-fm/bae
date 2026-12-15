@@ -68,8 +68,8 @@ struct AlbumGridRevealTests {
     struct TrackRows: View {
         @Environment(UiStore.self)
         private var uiStore
-        @Environment(\.revealedTrackId)
-        private var revealedTrackId
+        @Environment(\.revealedTrack)
+        private var revealedTrack
         let albumId: String
         let stage: Stage
 
@@ -87,7 +87,7 @@ struct AlbumGridRevealTests {
                 }
             }
             .coordinateSpace(name: Self.detailSpace)
-            .onChange(of: revealedTrackId, initial: true) { _, trackId in
+            .onChange(of: revealedTrack?.id, initial: true) { _, trackId in
                 stage.revealing = trackId
             }
         }

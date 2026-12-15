@@ -1,3 +1,4 @@
+import MacServices
 import SwiftUI
 
 /// The row of the track a reveal names, as that row reports itself to the
@@ -19,11 +20,23 @@ struct RevealedTrackRowKey: PreferenceKey {
     }
 }
 
+/// The reveal the album grid shows. The grid changes it as its reveal starts
+/// and ends, and the rows that read its track draw again, where the detail's
+/// slot keeps the view it was built with.
+@MainActor
+@Observable
+final class RevealedTrack {
+    var reveal: AlbumReveal?
+
+    /// The track whose row the reveal names, if any.
+    var id: String? { reveal?.trackId }
+}
+
 extension EnvironmentValues {
-    /// The track whose row the album grid is revealing, which the grid sets
-    /// on the album detail it lays out.
+    /// The album grid's revealed track, which the grid sets on the album
+    /// detail it lays out; outside a grid, no track.
     @Entry
-    var revealedTrackId: String?
+    var revealedTrack: RevealedTrack?
 }
 
 extension View {
@@ -35,12 +48,12 @@ extension View {
 }
 
 private struct RevealsAsTrackRow: ViewModifier {
-    @Environment(\.revealedTrackId)
-    private var revealedTrackId
+    @Environment(\.revealedTrack)
+    private var revealedTrack
     let trackId: String
 
     func body(content: Content) -> some View {
-        let revealed = revealedTrackId == trackId
+        let revealed = revealedTrack?.id == trackId
         content.anchorPreference(
             key: RevealedTrackRowKey.self,
             value: .bounds

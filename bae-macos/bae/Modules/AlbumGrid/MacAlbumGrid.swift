@@ -46,7 +46,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     /// places with its rows; none by default.
     var heading: LibraryHeadingContent?
     /// The open album's detail. The detail's slot keeps the view this gave
-    /// it until the slot shows another album or reveals another track, so
+    /// it until the slot shows another album, so
     /// what the view shows that changes, it reads from observable stores.
     let expansionContent: (String, AlbumPageReader) -> ExpansionContent
 
@@ -85,8 +85,14 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     /// once the grid has shown the card or flashed the row, or sooner when
     /// the grid holds no card of the album, cannot read where the card is,
     /// or the person scrolls, clicks a card or opens another album.
+    private var reveal: AlbumReveal? {
+        get { revealedTrack.reveal }
+        nonmutating set { revealedTrack.reveal = newValue }
+    }
+    /// Holds `reveal`, which the detail's rows read for their track, so that
+    /// the detail's slot is not built again as the reveal starts or ends.
     @State
-    private var reveal: AlbumReveal?
+    private var revealedTrack = RevealedTrack()
 
     private var held: AlbumGridState { state ?? ownState }
     private var viewport: AlbumGridViewport { held.viewport }
@@ -515,7 +521,6 @@ extension MacAlbumGrid {
             else { return nil }
             shows.detail = AlbumGridSlotContent.Detail(
                 openCount: openCount,
-                revealedTrackId: reveal?.trackId,
                 reader: ObjectIdentifier(page.reader)
             )
             return AlbumGridSlotContent(shows: shows) {
@@ -547,7 +552,7 @@ extension MacAlbumGrid {
             detailReported(albumId, height: height)
         }
         .id(openCount)
-        .environment(\.revealedTrackId, reveal?.trackId)
+        .environment(\.revealedTrack, revealedTrack)
         // The row's place as each layout leaves it. An onChange of it acts
         // at most once a frame and loses a later place laid out in the same
         // frame, which the reveal measures the row at.
