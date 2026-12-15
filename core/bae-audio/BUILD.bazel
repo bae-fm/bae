@@ -70,6 +70,9 @@ cargo_build_script(
         "//bazel/config:android": [
             "default",
         ],
+        "//bazel/config:android_opt": [
+            "default",
+        ],
         "//bazel/config:phone_host": [
             "default",
         ],
@@ -118,6 +121,9 @@ cargo_build_script(
         "//bazel/config:android": [
             "@crates_bridge//:ffmpeg-sys-next-8.1.0",
         ],
+        "//bazel/config:android_opt": [
+            "@crates_bridge//:ffmpeg-sys-next-8.1.0",
+        ],
         "//bazel/config:phone_host": [
             "@crates//:ffmpeg-sys-next-8.1.0",
         ],
@@ -140,6 +146,7 @@ cargo_build_script(
         "//bazel/config:ios": {},
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
+        "//bazel/config:android_opt": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
@@ -156,6 +163,7 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -192,6 +200,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -238,6 +247,9 @@ rust_library(
             "default",
         ],
         "//bazel/config:android": [
+            "default",
+        ],
+        "//bazel/config:android_opt": [
             "default",
         ],
         "//bazel/config:phone_host": [
@@ -380,6 +392,20 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:android": [
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:ffmpeg-next-8.1.0",
+            "@crates_bridge//:ffmpeg-sys-next-8.1.0",
+            "@crates_bridge//:futures-util-0.3.34",
+            "@crates_bridge//:lofty-0.25.4",
+            "@crates_bridge//:rtrb-0.3.5",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:android_opt": [
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates_bridge//:bytes-1.12.1",

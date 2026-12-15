@@ -79,6 +79,10 @@ cargo_build_script(
             "default",
             "oauth-providers",
         ],
+        "//bazel/config:android_opt": [
+            "default",
+            "oauth-providers",
+        ],
         "//bazel/config:phone_host": [
             "default",
             "oauth-providers",
@@ -122,6 +126,7 @@ cargo_build_script(
         "//bazel/config:ios": {},
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
+        "//bazel/config:android_opt": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
@@ -138,6 +143,7 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -173,6 +179,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -227,6 +234,10 @@ rust_library(
             "oauth-providers",
         ],
         "//bazel/config:android": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:android_opt": [
             "default",
             "oauth-providers",
         ],
@@ -373,6 +384,20 @@ rust_library(
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android": [
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mirror:bae-mirror",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-sync-status:bae-sync-status",
+            "//core/bae-transfers:bae-transfers",
+            "//core/bae-views:bae-views",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android_opt": [
             "//bae-bridge/shared:bae-bridge-shared",
             "//core/bae-app-base:bae-app-base",
             "//core/bae-diagnostics:bae-diagnostics",

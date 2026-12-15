@@ -45,6 +45,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -94,6 +95,9 @@ rust_library(
             "default",
         ],
         "//bazel/config:android": [
+            "default",
+        ],
+        "//bazel/config:android_opt": [
             "default",
         ],
         "//bazel/config:phone_host": [
@@ -196,6 +200,15 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:android": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:tempfile-3.27.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uuid-1.28.0",
+        ],
+        "//bazel/config:android_opt": [
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-util:bae-util",
             "@crates_bridge//:coven-0.1.0",

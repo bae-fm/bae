@@ -45,6 +45,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -176,6 +177,19 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:android": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-track-audio:bae-track-audio",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:axum-0.8.9",
+            "@crates_bridge//:bytes-1.12.1",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:android_opt": [
             "//core/bae-audio:bae-audio",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-track-audio:bae-track-audio",

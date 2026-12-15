@@ -29,7 +29,8 @@ use_repo(crate, "crates")
 # and of bae-bridge/build-macos.sh, release;
 # and of bae-bridge/build-ios.sh, debug;
 # and of bae-bridge/build-ios.sh, release;
-# and of bae-bridge/build-android.sh, debug.
+# and of bae-bridge/build-android.sh, debug;
+# and of bae-bridge/build-android.sh, release.
 crate.from_cargo(
     name = "crates_bridge",
     cargo_lockfile = "//bazel/bridge-crates:Cargo.lock",

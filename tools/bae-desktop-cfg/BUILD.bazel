@@ -45,6 +45,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",

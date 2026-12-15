@@ -61,7 +61,7 @@ def _bridge_transition_impl(settings, attr):
     out[_HYBRID_MODE] = False
     if attr.platform:
         out["//command_line_option:platforms"] = [str(attr.platform)]
-    if attr.config == "android":
+    if attr.config in ("android", "android_opt"):
         # The APK, the unit tests and a direct build of the Kotlin bindings all
         # reach this library. Setting the APK's values gives all of them one
         # configuration, so Bazel compiles the bridge once.

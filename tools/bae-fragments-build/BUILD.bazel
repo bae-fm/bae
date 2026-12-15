@@ -45,6 +45,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -131,6 +132,14 @@ rust_library(
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:android": [
+            "//tools/bae-desktop-cfg:bae-desktop-cfg",
+            "//tools/bae-schema-manifest:bae-schema-manifest",
+            "@crates_bridge//:coven-schema-0.1.0",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:sqlive-compose-0.1.0",
+            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:android_opt": [
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
             "//tools/bae-schema-manifest:bae-schema-manifest",
             "@crates_bridge//:coven-schema-0.1.0",
@@ -188,6 +197,7 @@ rust_binary(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -283,6 +293,15 @@ rust_binary(
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:android": [
+            "//tools/bae-desktop-cfg:bae-desktop-cfg",
+            "//tools/bae-schema-manifest:bae-schema-manifest",
+            ":bae-fragments-build",
+            "@crates_bridge//:coven-schema-0.1.0",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:sqlive-compose-0.1.0",
+            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:android_opt": [
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
             "//tools/bae-schema-manifest:bae-schema-manifest",
             ":bae-fragments-build",

@@ -59,20 +59,27 @@ bridge_library(
     platform = "@apple_support//platforms:ios_sim_arm64",
 )
 
-# The Android app's libbae_bridge.so for each ABI (build-android.sh, debug),
+# The Android app's libbae_bridge.so for each ABI (build-android.sh, debug, or
+# --release under `-c opt`),
 # unstripped. It loads FFmpeg's and libvips' shared libraries
 # (//bazel/deps:ffmpeg_android_<arch>, //bazel/deps:libvips_android_<arch>) from
 # beside it.
 bridge_library(
     name = "android_arm64_shared",
-    config = "android",
+    config = select({
+        "//bazel:optimized": "android_opt",
+        "//conditions:default": "android",
+    }),
     library = "//bae-bridge:bae_bridge_shared",
     platform = "//bazel/platforms:android_arm64",
 )
 
 bridge_library(
     name = "android_x86_64_shared",
-    config = "android",
+    config = select({
+        "//bazel:optimized": "android_opt",
+        "//conditions:default": "android",
+    }),
     library = "//bae-bridge:bae_bridge_shared",
     platform = "//bazel/platforms:android_x86_64",
 )

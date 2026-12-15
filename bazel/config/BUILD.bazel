@@ -21,6 +21,7 @@ string_flag(
         "ios",
         "ios_opt",
         "android",
+        "android_opt",
         "phone_host",
         "phone_host_linux",
         "app_lint",
@@ -85,6 +86,12 @@ config_setting(
 config_setting(
     name = "android",
     flag_values = {":bridge": "android"},
+)
+
+# bae-bridge/build-android.sh, release
+config_setting(
+    name = "android_opt",
+    flag_values = {":bridge": "android_opt"},
 )
 
 # bae-bridge/build-android-host.sh, debug

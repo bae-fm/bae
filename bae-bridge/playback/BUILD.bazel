@@ -77,6 +77,10 @@ cargo_build_script(
             "cast",
             "default",
         ],
+        "//bazel/config:android_opt": [
+            "cast",
+            "default",
+        ],
         "//bazel/config:phone_host": [
             "cast",
             "default",
@@ -118,6 +122,7 @@ cargo_build_script(
         "//bazel/config:ios": {},
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
+        "//bazel/config:android_opt": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
@@ -134,6 +139,7 @@ cargo_build_script(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -169,6 +175,7 @@ rust_library(
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -221,6 +228,10 @@ rust_library(
             "default",
         ],
         "//bazel/config:android": [
+            "cast",
+            "default",
+        ],
+        "//bazel/config:android_opt": [
             "cast",
             "default",
         ],
@@ -376,6 +387,21 @@ rust_library(
             "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:android": [
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mirror:bae-mirror",
+            "//core/bae-playback:bae-playback",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:time-0.3.47",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android_opt": [
             "//bae-bridge/shared:bae-bridge-shared",
             "//core/bae-app-base:bae-app-base",
             "//core/bae-diagnostics:bae-diagnostics",

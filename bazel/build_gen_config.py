@@ -143,6 +143,7 @@ CONFIGS = [
         **_SHIPPING,
     ),
     _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast,test-hooks", "build-android.sh", **_SHIPPING),
+    _bridge("android_opt", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh", "release", **_SHIPPING),
     # The Android app's host tests load this one and no app ships it, so it
     # takes its third-party crates from `crates`, where coven has `test-utils`:
     # its libraries keep their storage in memory. The shipping bridges' crates

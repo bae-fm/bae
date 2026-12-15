@@ -9,6 +9,7 @@ BRIDGE_FEATURES = {
     "ios": "oauth-providers,cloudkit,cast,test-keyring,test-hooks",
     "ios_opt": "oauth-providers,cloudkit,cast",
     "android": "oauth-providers,cast,test-hooks",
+    "android_opt": "oauth-providers,cast",
     "phone_host": "oauth-providers,cast,memory-storage,test-hooks",
     "phone_host_linux": "oauth-providers,cast,memory-storage,test-hooks",
 }
