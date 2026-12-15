@@ -68,7 +68,7 @@ struct SyncPageTests {
             try await codes.next()
         }
         let libraryId = try await GridHost.service().libraryId
-        let diagnostics = GridHost.delegate.requiredApplicationServices
+        let diagnostics = AppHost.delegate.requiredApplicationServices
             .diagnostics
         let second = TestHost.makeSharingMemoryStorage(diagnostics)
 

@@ -42,12 +42,12 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) {
                 deadline.woken = true
             }
-            while !RunningApp.libraryIsOpen() {
+            while !RunningApp.host.libraryIsOpen {
                 // The app's delegate is observable: wait for the change of
                 // the state the check reads.
                 let changed = Wake()
                 withObservationTracking {
-                    _ = RunningApp.libraryIsOpen()
+                    _ = RunningApp.host.libraryIsOpen
                 } onChange: {
                     DispatchQueue.main.async { changed.woken = true }
                 }

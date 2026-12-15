@@ -10,6 +10,7 @@ bae_swift_test_library(
     visibility = ["//visibility:public"],
     deps = [
         "//BaeKit/Sources/BaeKit",
+        "//BaeKit/Sources/BaeKitServices",
         "//BaeKit/Sources/BaeKitViews",
         "//bae-macos/bae:ShotsHarness",
         "//bae-macos/bae/Modules/bae",

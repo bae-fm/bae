@@ -19,7 +19,7 @@ enum GridHost {
     }
 
     /// Whether the app has opened its library and started its services.
-    static var libraryIsOpen: Bool { RunningApp.libraryIsOpen() }
+    static var libraryIsOpen: Bool { RunningApp.host.libraryIsOpen }
 
     private static var libraryFailure: String?
 
@@ -35,11 +35,11 @@ enum GridHost {
         }
         catch {
             let reason =
-                "\(error); \(RunningApp.state()); the app's log ends:\n\(appLogEnd(4_000))"
+                "\(error); \(RunningApp.host.state); the app's log ends:\n\(appLogEnd(4_000))"
             libraryFailure = reason
             throw LibraryNotOpen(reason: reason)
         }
-        guard let core = RunningApp.core() else {
+        guard let core = RunningApp.host.core else {
             preconditionFailure("the library closed while a test began")
         }
         return core

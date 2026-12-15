@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
@@ -8,21 +9,28 @@ import SwiftUI
 @testable import baeAppTestSupport
 
 /// The started bae, which the test support reaches through `RunningApp` and
-/// the tests of the app's own module through `GridHost`'s members here.
+/// the tests of the app's own module through `AppHost.delegate` and the
+/// `GridHost` members here.
 @MainActor
 enum AppHost {
     /// Gives the test support what it reads of the app. A bundle's principal
     /// class calls it before the first test.
     static func register() {
-        RunningApp.libraryIsOpen = { libraryIsOpen }
-        RunningApp.state = {
-            "the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError))"
-        }
-        RunningApp.core = { delegate.appService }
-        RunningApp.installer = Installer()
+        RunningApp.host = Host()
     }
 
-    private struct Installer: AppEnvironmentInstaller {
+    private struct Host: RunningAppHost {
+        var libraryIsOpen: Bool {
+            guard case .home = AppHost.delegate.screen else { return false }
+            return AppHost.delegate.appService?.mainAppMenuTarget != nil
+        }
+
+        var state: String {
+            "the screen is \(AppHost.delegate.screen), the load error \(String(describing: AppHost.delegate.loadError))"
+        }
+
+        var core: BaeKitServices.AppService? { AppHost.delegate.appService }
+
         func install(
             _ view: some View,
             in surroundings: AppHostedWindow.Surroundings
@@ -39,11 +47,6 @@ enum AppHost {
             preconditionFailure("the test host is not bae")
         }
         return delegate
-    }
-
-    private static var libraryIsOpen: Bool {
-        guard case .home = delegate.screen else { return false }
-        return delegate.appService?.mainAppMenuTarget != nil
     }
 
     /// `view` inside `surroundings` over the stores of `service`.
@@ -75,9 +78,6 @@ enum AppHost {
 }
 
 extension GridHost {
-    /// The app's delegate.
-    static var delegate: AppDelegate { AppHost.delegate }
-
     /// The open library's menu target, once the app has opened it.
     static func library() async throws -> MainAppMenuTarget {
         try await service().mainAppMenuTarget
@@ -91,17 +91,6 @@ extension GridHost {
             preconditionFailure("the library closed while a test began")
         }
         return service
-    }
-}
-
-extension AppHostedWindow {
-    /// `view` inside `surroundings` over the stores of `service`.
-    static func installed(
-        _ view: some View,
-        in surroundings: Surroundings,
-        over service: bae.AppService
-    ) -> AnyView {
-        AppHost.installed(view, in: surroundings, over: service)
     }
 }
 

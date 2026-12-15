@@ -17,13 +17,13 @@ struct SheetCancelInteractionTests {
     @Test("A cancelled Rename Library sheet stays closed")
     func renameLibraryStaysClosed() async throws {
         try await GridWindow.open(.landscape) { run in
-            run.afterwards { GridHost.delegate.renameLibrarySheet = nil }
-            GridHost.delegate.presentRenameLibrary()
+            run.afterwards { AppHost.delegate.renameLibrarySheet = nil }
+            AppHost.delegate.presentRenameLibrary()
             try await run.typeAndCancelNameSheet()
 
             try await run.focusSearchField()
             try await run.settled()
-            #expect(GridHost.delegate.renameLibrarySheet == nil)
+            #expect(AppHost.delegate.renameLibrarySheet == nil)
             #expect(run.window.attachedSheet == nil)
         }
     }

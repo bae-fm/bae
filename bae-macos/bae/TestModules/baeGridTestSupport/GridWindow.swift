@@ -74,7 +74,7 @@ final class GridWindow {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let recorder = try MotionRecorder(folder: folder)
-        let delegate = GridHost.delegate
+        let delegate = AppHost.delegate
         let controller = MainWindowController(
             appDelegate: delegate,
             library: { [unowned delegate] in

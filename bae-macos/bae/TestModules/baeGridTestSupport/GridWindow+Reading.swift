@@ -27,7 +27,7 @@ extension GridWindow {
         try await Wait.untilSettled(
             what(),
             window: window,
-            core: GridHost.delegate.appService,
+            core: AppHost.delegate.appService,
             within: seconds,
             file: file,
             line: line,

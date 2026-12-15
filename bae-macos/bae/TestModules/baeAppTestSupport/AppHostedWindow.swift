@@ -54,7 +54,7 @@ enum AppHostedWindow {
         _ view: some View,
         in surroundings: Surroundings
     ) -> AnyView {
-        RunningApp.installer.install(view, in: surroundings)
+        RunningApp.host.install(view, in: surroundings)
     }
 
     /// Moves `window` onto the virtual display, whose frames a wait for the

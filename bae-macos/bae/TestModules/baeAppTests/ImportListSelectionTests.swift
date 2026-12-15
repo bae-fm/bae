@@ -427,7 +427,7 @@ struct AppImportList {
         _ body: (NSWindow, NSHostingView<AnyView>) async throws -> Value
     ) async throws -> Value {
         try await SnapshotTestSupport.withHostedWindow(
-            AppHostedWindow.installed(view, in: .mainWindow, over: service),
+            AppHost.installed(view, in: .mainWindow, over: service),
             size: size,
             body
         )

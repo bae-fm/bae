@@ -26,7 +26,7 @@ extension AppearanceSettingsTabTests {
     ) async throws {
         let service = try await GridHost.service()
         let checkForUpdates =
-            GridHost.delegate.requiredApplicationServices
+            AppHost.delegate.requiredApplicationServices
             .checkForUpdatesViewModel
         let settings = MacSettingsWindow(
             checkForUpdatesViewModel: checkForUpdates,

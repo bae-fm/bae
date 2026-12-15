@@ -8,7 +8,7 @@ bae_swift_test_library(
         "CoverLightboxTests.swift",
         "CoverLightboxTests+Keyboard.swift",
         "CoverPickerTests.swift",
-        "FirstRelease.swift",
+        "AppHostedWindow+FirstRelease.swift",
         "FindOnlinePaneTests.swift",
         "FindOnlineSearchingTests.swift",
         "ImportMappingPaneTests.swift",
