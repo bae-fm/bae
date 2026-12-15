@@ -9,16 +9,20 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.CatalogTestApp
+import fm.bae.app.HARBOR_ARTIST
+import fm.bae.app.PeopleFakeApp
+import fm.bae.app.fakecore.PersonCall
+import fm.bae.app.fakecore.PersonPages
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The person's interactions with a source's picture on the pictures screen, on the real core. */
+/** The person's interactions with a source's picture on the pictures screen, over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = CatalogTestApp::class, qualifiers = "w411dp-h914dp")
+@Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
 class PersonSourcePictureInteractionTest : CatalogInteraction() {
     @Before
     fun openThePictures() {
@@ -51,7 +55,10 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
                 compose.onNodeWithText("Keep").performClick()
                 compose.waitUntilGone(hasText("Keep"))
             },
-            shows = { compose.onNode(hasText("Kept") and hasClickAction()).assertIsNotEnabled() },
+            shows = {
+                compose.onNode(hasText("Kept") and hasClickAction()).assertIsNotEnabled()
+                assertEquals(PersonCall.KeepSource(personId(HARBOR_ARTIST), PersonPages.SOURCE_PICTURE), peoplePages.calls.single())
+            },
         )
     }
 }

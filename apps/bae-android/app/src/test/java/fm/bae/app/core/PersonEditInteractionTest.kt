@@ -12,18 +12,20 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BrowseTestApp
 import fm.bae.app.HARBOR_ARTIST
+import fm.bae.app.PeopleFakeApp
+import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The person's interactions with a person's page menu and editor, in the app's own activity on the real core. */
+/** The person's interactions with a person's page menu and editor, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
-class PersonEditInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
+class PersonEditInteractionTest : PersonInteraction() {
     private companion object {
         const val OTHER_NAME = "H. K. Choir"
         const val RENAMED = "The Harbor Choir"
@@ -31,13 +33,13 @@ class PersonEditInteractionTest : InteractionOnCore() {
 
     @Before
     fun openTheLibrary() {
-        compose.startOnTheBrowser()
+        openBrowseLibrary()
     }
 
     private fun openEditor() = compose.openArtistEditor(HARBOR_ARTIST)
 
     private fun openEditorWithAnOtherName() {
-        compose.describeArtist(HARBOR_ARTIST, otherNames = listOf(OTHER_NAME))
+        peoplePages.describe(personId(HARBOR_ARTIST), listOf(OTHER_NAME), bio = null, links = emptyList())
         openEditor()
         compose.onNodeWithText("+ Add").performScrollTo()
         compose.waitForIdle()
@@ -136,13 +138,16 @@ class PersonEditInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText("Save").assertDoesNotExist()
                 compose.onNodeWithText("Also known as $OTHER_NAME").assertIsDisplayed()
+                val call = peoplePages.calls.single() as PersonCall.Edit
+                assertEquals(personId(HARBOR_ARTIST), call.id)
+                assertEquals(listOf(OTHER_NAME), call.edit.addedNames)
             },
         )
     }
 
     @Test
     fun aLanguageShowsItsOwnFields() {
-        compose.setLibraryLanguages("en", "sv")
+        peoplePages.offersSwedish = true
         openEditor()
         compose.onNodeWithText("Svenska").performScrollTo()
         compose.waitForIdle()

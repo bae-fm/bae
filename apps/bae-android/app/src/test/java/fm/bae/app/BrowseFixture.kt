@@ -1,39 +1,21 @@
 package fm.bae.app
 
-import org.json.JSONArray
-import org.json.JSONObject
-
-/**
- * [BaeTestApp] over a library of many albums, which the interaction tests of the library's browser and search open:
- * twelve albums by three artists, enough for the grid to scroll, and three works by two composers. "harbor" finds one
- * of each kind: an album, an artist, a track, a composer and a work.
- */
-open class BrowseTestApp : BaeTestApp() {
-    override val startingLibraries: StartingLibraries get() = StartingLibraries.BuiltAtLaunch(fixture = ::fixture)
-
-    private fun fixture(): JSONObject =
-        JSONObject()
-            .put("albums", JSONArray(BROWSE_ALBUMS.map { it.json() }))
-            .put("playlists", JSONArray())
-            .put("works", JSONArray(BROWSE_WORKS.map { it.json() }))
-}
-
-/** The artist of three of [BrowseTestApp]'s albums, first by name. */
+/** The artist of three of the browse fixture's albums, first by name. */
 const val HARBOR_ARTIST = "Harbor Kettle Choir"
 
-/** The artist of five of [BrowseTestApp]'s albums, second by name. */
+/** The artist of five of the browse fixture's albums, second by name. */
 const val MARA_ARTIST = "Mara Quill"
 
-/** The artist of four of [BrowseTestApp]'s albums, last by name. */
+/** The artist of four of the browse fixture's albums, last by name. */
 const val COLD_ARTIST = "The Cold Teaspoons"
 
-/** The composer of two of [BrowseTestApp]'s works, first by name. */
+/** The composer of two of the browse fixture's works, first by name. */
 const val HARBOR_COMPOSER = "Ada Harborne"
 
-/** The composer of one of [BrowseTestApp]'s works, last by name. */
+/** The composer of one of the browse fixture's works, last by name. */
 const val VALE_COMPOSER = "Bertram Vale"
 
-/** The album of [BrowseTestApp] that "harbor" finds. */
+/** The album of the browse fixture that "harbor" finds. */
 const val HARBOR_ALBUM = "Harbor Glassworks"
 
 /** The track of [HARBOR_ALBUM] that "harbor" finds. */
@@ -62,13 +44,7 @@ internal class BrowseAlbum(
     val title: String,
     val artist: String,
     val tracks: List<String> = listOf("$title Song 1", "$title Song 2"),
-) {
-    fun json(): JSONObject =
-        JSONObject()
-            .put("title", title)
-            .put("artists", JSONArray(listOf(artist)))
-            .put("tracks", JSONArray(tracks))
-}
+)
 
 /** The albums in the order they were added, the oldest first. */
 internal val BROWSE_ALBUMS =
@@ -93,13 +69,7 @@ internal class BrowseWork(
     val composer: String,
     val album: String,
     val track: String,
-) {
-    fun json(): JSONObject =
-        JSONObject()
-            .put("title", title)
-            .put("composers", JSONArray(listOf(composer)))
-            .put("tracks", JSONArray(listOf(JSONObject().put("album", album).put("track", track))))
-}
+)
 
 /** The works of the browse library, in the order they were added. */
 internal val BROWSE_WORKS =

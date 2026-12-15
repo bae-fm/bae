@@ -13,20 +13,24 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BrowseTestApp
 import fm.bae.app.COLD_ARTIST
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.MARA_ARTIST
+import fm.bae.app.PeopleFakeApp
+import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_people.BridgeKeptName
+import uniffi.bae_bridge_people.BridgePeopleList
 
-/** The person's interactions with merging [HARBOR_ARTIST] with [MARA_ARTIST], in the app's own activity on the real core. */
+/** The person's interactions with merging [HARBOR_ARTIST] with [MARA_ARTIST], in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
-class PersonMergeInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
+class PersonMergeInteractionTest : PersonInteraction() {
     private companion object {
         const val TITLE = "Merge $HARBOR_ARTIST with"
         const val QUESTION = "Which name does the page keep?"
@@ -37,7 +41,7 @@ class PersonMergeInteractionTest : InteractionOnCore() {
 
     @Before
     fun openThePage() {
-        compose.startOnTheBrowser()
+        openBrowseLibrary()
         compose.openArtist(HARBOR_ARTIST)
     }
 
@@ -79,6 +83,7 @@ class PersonMergeInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText(MARA_ARTIST).assertIsDisplayed()
                 compose.onNodeWithText(COLD_ARTIST).assertDoesNotExist()
+                assertEquals(BridgePeopleList.PersonMerge(personId(HARBOR_ARTIST), "Mara"), peoplePages.mergeQueries.last())
             },
         )
     }
@@ -107,6 +112,10 @@ class PersonMergeInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(QUESTION).assertIsDisplayed()
                 // The preview's merged card counts the albums of both: three of one and five of the other.
                 compose.onNodeWithText("8").assertIsDisplayed()
+                assertEquals(
+                    PersonCall.MergePreview(personId(HARBOR_ARTIST), personId(MARA_ARTIST)),
+                    peoplePages.calls.first(),
+                )
             },
         )
     }
@@ -146,6 +155,10 @@ class PersonMergeInteractionTest : InteractionOnCore() {
                 // The merged page goes by the kept name and counts the albums of both: three of one and five of the other.
                 compose.onNode(hasText(HARBOR_ARTIST) and !hasClickAction()).assertIsDisplayed()
                 compose.onNodeWithText("8").assertIsDisplayed()
+                assertEquals(
+                    PersonCall.Merge(personId(HARBOR_ARTIST), personId(MARA_ARTIST), BridgeKeptName.THIS),
+                    peoplePages.calls.last(),
+                )
             },
         )
     }

@@ -12,19 +12,22 @@ import fm.bae.app.BAND_SITE
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CATALOG_BIO
 import fm.bae.app.CATALOG_NAME
-import fm.bae.app.CatalogTestApp
+import fm.bae.app.HARBOR_ARTIST
+import fm.bae.app.PeopleFakeApp
 import fm.bae.app.WIKIPEDIA_BIO
+import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The person's interactions with the source menus of the editor's name, bio and links, on the real core. The record's
+ * The person's interactions with the source menus of the editor's name, bio and links, over the fake core. The record's
  * link gave the person Wikipedia's bio, so a pick of MusicBrainz' changes the field.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = CatalogTestApp::class, qualifiers = "w411dp-h914dp")
+@Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
 class PersonSourceMenuInteractionTest : CatalogInteraction() {
     /** The editor's fields with a source menu, in the order of their source buttons. */
     private enum class Field { NAME, BIO, LINKS }
@@ -52,10 +55,11 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
         openEditorAt(Field.NAME)
         perform(
             Interaction.OPEN_NAME_MENU,
-            action = { asks(hasText(CATALOG_NAME)) { sourceButton(Field.NAME).performClick() } },
+            action = { sourceButton(Field.NAME).performClick() },
             shows = {
                 compose.onNodeWithText(CATALOG_NAME).assertIsDisplayed()
                 compose.onNodeWithText("No name").assertIsDisplayed()
+                assertEquals(personId(HARBOR_ARTIST), (peoplePages.calls.single() as PersonCall.SourceMenus).id)
             },
         )
     }
@@ -65,7 +69,7 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
         openEditorAt(Field.BIO)
         perform(
             Interaction.OPEN_BIO_MENU,
-            action = { asks(hasText(CATALOG_BIO)) { sourceButton(Field.BIO).performClick() } },
+            action = { sourceButton(Field.BIO).performClick() },
             shows = {
                 compose.onNodeWithText(CATALOG_BIO).assertIsDisplayed()
                 // The field's own text and the text of Wikipedia's row.
@@ -79,7 +83,7 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
         openEditorAt(Field.LINKS)
         perform(
             Interaction.OPEN_LINKS_MENU,
-            action = { asks(hasText(BAND_SITE, substring = true)) { sourceButton(Field.LINKS).performClick() } },
+            action = { sourceButton(Field.LINKS).performClick() },
             shows = {
                 compose.onNodeWithText(BAND_SITE, substring = true).assertIsDisplayed()
                 compose.onNodeWithText("en.wikipedia.org", substring = true).assertIsDisplayed()

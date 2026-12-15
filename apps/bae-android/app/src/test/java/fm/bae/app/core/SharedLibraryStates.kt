@@ -6,6 +6,7 @@ import fm.bae.app.playback.AudioFocus
 import fm.bae.app.runFixture
 import org.junit.Assert.assertEquals
 import uniffi.bae_bridge.BridgeAppDir
+import uniffi.bae_bridge.BridgeBugReporter
 import uniffi.bae_bridge.BridgeDiagnosticsConfig
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibraryOpening
@@ -60,5 +61,17 @@ internal object SharedLibraryStates {
             }
         assertEquals(emptyList<String>(), bugs)
         return built
+    }
+}
+
+/** Keeps each bug core reports in [bugs]. */
+internal class RecordingBugReporter(
+    private val bugs: MutableList<String>,
+) : BridgeBugReporter {
+    override fun report(
+        operation: String,
+        detail: String,
+    ) {
+        synchronized(bugs) { bugs += "$operation: $detail" }
     }
 }

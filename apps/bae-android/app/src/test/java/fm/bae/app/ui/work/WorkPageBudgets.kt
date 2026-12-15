@@ -13,21 +13,17 @@ internal object WorkPageBudgets {
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AndroidMenu", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 7, CLOSED_PAGE_MENUS_RUN_WITH_PAGE),
-            WorkBudgets.Exception(
-                "BarSubjectTitle",
-                Interaction.GO_TO_RECORDING_ALBUM,
-                Work.COMPOSITIONS,
-                2,
-                TITLE_SHOWS_ONCE_HEADER_LEAVES,
-            ),
-            WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-            WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-            WorkBudgets.Exception("BarSubjectTitle", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, TITLE_SHOWS_ONCE_HEADER_LEAVES),
-            WorkBudgets.Exception("ReleaseDetailsBlock", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_DETAILS_ANSWER),
+            WorkBudgets.Exception(
+                "AndroidTrackRow",
+                Interaction.PLAY_RECORDING,
+                Work.COMPOSITIONS,
+                2,
+                "The selected recording gains its playing mark.",
+            ),
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_RECORDING_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("WorkDetailContent", Interaction.SCROLL_WORK, Work.PLACEMENTS, 14, PLACED_TWICE_AS_SWIPE_STARTS),
         )
@@ -37,8 +33,6 @@ internal object WorkPageBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_ADD_RECORDING_TO_PLAYLIST, 37, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_CREDITS, 36, SHEET_SLIDES_UP),
             WorkBudgets.FrameException(Interaction.OPEN_RECORDING_MENU, 2, MEASURED),
-            WorkBudgets.FrameException(Interaction.PLAY_RECORDING_NEXT, 5, MENU_THEN_SNACKBAR),
-            WorkBudgets.FrameException(Interaction.QUEUE_RECORDING, 5, MENU_THEN_SNACKBAR),
             WorkBudgets.FrameException(Interaction.SCROLL_WORK, 13, FLING_FRAMES),
         )
 }

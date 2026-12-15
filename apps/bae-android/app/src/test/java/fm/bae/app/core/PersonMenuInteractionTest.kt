@@ -5,23 +5,21 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.SettingsFakeApp
+import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.ui.work.Interaction
-import org.junit.Before
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
  * The person's menu in the library's header, and its choices that add a device or invite someone, in the app's own
- * activity on the real core. The tests of the screens its other choices open perform those.
+ * activity over the fake core. The tests of the screens its other choices open perform those.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class PersonMenuInteractionTest : InteractionOnCore() {
-    @Before
-    fun openTheLibrary() = openLibrary()
-
+@Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
+class PersonMenuInteractionTest : SettingsInteraction() {
     private fun openMenu() {
         compose.onNodeWithContentDescription("Your menu").performClick()
         compose.waitForIdle()
@@ -47,6 +45,7 @@ class PersonMenuInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText("Add a device").assertIsDisplayed()
                 compose.onNodeWithText("Scan or enter the code on the new device.").assertIsDisplayed()
+                assertEquals(listOf(SettingsCall.AddDevice), settings.calls)
             },
         )
     }

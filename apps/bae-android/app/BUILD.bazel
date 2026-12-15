@@ -266,8 +266,8 @@ sh_binary(
     ],
 )
 
-# The tests in the core folder drive the app over the real core and load the
-# host bridge. RobolectricRunnerGuardTest reads the module's test sources. The
+# The interaction tests drive the app activity. The host bridge supplies the
+# real core tests and stateless bridge helpers that the activity uses. The
 # shots test runs every class of the shots package, which draw each board's
 # real composable with the shots harness and write its shots into the test's
 # outputs; `builds shots take` runs it, passing the BUILDS_SHOTS_* variables

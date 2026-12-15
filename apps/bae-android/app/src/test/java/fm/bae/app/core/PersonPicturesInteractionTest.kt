@@ -11,10 +11,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BrowseTestApp
 import fm.bae.app.HARBOR_ARTIST
+import fm.bae.app.PeopleFakeApp
 import fm.bae.app.data.TestImages
+import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -24,22 +26,22 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 
 /**
- * The person's interactions with a person's kept pictures, from the editor, in the app's own activity on the real core.
+ * The person's interactions with a person's kept pictures, from the editor, in the app's own activity over the fake core.
  * The person links no catalog record, so no source shows a picture.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
-class PersonPicturesInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
+class PersonPicturesInteractionTest : PersonInteraction() {
     @Before
     fun openTheLibrary() {
-        compose.startOnTheBrowser()
+        openBrowseLibrary()
     }
 
     private fun openEditor() = compose.openArtistEditor(HARBOR_ARTIST)
 
     /** Opens the pictures screen of an artist with two kept pictures, once both show. */
     private fun openTwoPictures() {
-        compose.keepPictures(HARBOR_ARTIST, 2)
+        peoplePages.seedPictures(personId(HARBOR_ARTIST), 2)
         openEditor()
         compose.clickText("Browse sources…")
         compose.onAllNodes(pictureTile).assertCountEquals(2)
@@ -87,8 +89,9 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
     @Test
     fun addPictureKeepsThePickedImage() {
         val uri = Uri.parse("content://fm.bae.app.test/picked.jpg")
+        val picked = TestImages.jpeg(64)
         shadowOf(compose.activity.contentResolver)
-            .registerInputStreamSupplier(uri) { ByteArrayInputStream(TestImages.jpeg(64)) }
+            .registerInputStreamSupplier(uri) { ByteArrayInputStream(picked) }
         openEditor()
         compose.clickText("Browse sources…")
         perform(
@@ -104,6 +107,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText("Main").assertIsDisplayed()
                 compose.onAllNodes(pictureTile).assertCountEquals(1)
+                assertEquals(PersonCall.KeepPicture(personId(HARBOR_ARTIST), picked.toList(), null), peoplePages.calls.single())
             },
         )
     }
@@ -148,6 +152,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText("Kept in your library").assertDoesNotExist()
                 assertTrue(mainChipLeft() > before)
+                assertEquals(PersonCall.MainPicture(personId(HARBOR_ARTIST), "person-picture-2"), peoplePages.calls.single())
             },
         )
         compose.onAllNodes(pictureTile)[1].performClick()
@@ -166,6 +171,7 @@ class PersonPicturesInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText("Kept in your library").assertDoesNotExist()
                 compose.onAllNodes(pictureTile).assertCountEquals(1)
                 compose.onNodeWithText("1").assertIsDisplayed()
+                assertEquals(PersonCall.RemovePicture(personId(HARBOR_ARTIST), "person-picture-2"), peoplePages.calls.single())
             },
         )
     }

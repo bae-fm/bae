@@ -25,11 +25,11 @@ import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
  * the change reaches to the app, once, when the read's value differs from the one it last delivered, as core's live
  * queries do. The calls the base fake records stay recorded.
  *
- * The queue is one context: the tracks a play started with, the playing one among them, and the tracks after it as the
- * queue's tail. Up Next holds nothing.
+ * The queue lists Up Next separately from the tracks after the playing one in its context.
  */
 internal class FakePlayer(
     private val line: AnswerLine? = null,
+    private val libraryTracks: List<BridgeListedTrack> = RunLibrary.tracks,
 ) : FakePlayback(line) {
     private val lock = Any()
     private var kind = BridgePlaybackSourceKind.RELEASE
@@ -43,6 +43,9 @@ internal class FakePlayer(
 
     private val valuesRead = Delivery<BridgePlaybackValues>().also { it.add(playbackValues::deliver) }
     private val statusRead = Delivery<BridgeQueueStatus>()
+    private val upNextRead = Delivery<List<BridgeQueueEntry>>()
+    private var upNext = emptyList<BridgeQueueEntry>()
+    private var nextEntry = 0
     private val sessionRead = Delivery<List<BridgeQueueEntry>>()
     private val countRead = Delivery<ULong>()
 
@@ -57,7 +60,7 @@ internal class FakePlayer(
         synchronized(lock) { FakeQueueStatusSubscription(line).also { statusRead.add(it::deliver) } }
 
     override fun subscribeUpNext(): FakeUpNextSubscription =
-        synchronized(lock) { FakeUpNextSubscription(line).also { it.deliver(emptyList()) } }
+        synchronized(lock) { FakeUpNextSubscription(line).also { upNextRead.add(it::deliver) } }
 
     override fun subscribeSessionUpNext(limit: UInt): FakeSessionUpNextSubscription =
         synchronized(lock) { FakeSessionUpNextSubscription(line).also { sessionRead.add(it::deliver) } }
@@ -99,7 +102,7 @@ internal class FakePlayer(
         shuffle: Boolean,
     ): BridgePlayOutcome {
         super.playRelease(releaseId, startTrackId, shuffle)
-        val release = RunLibrary.tracks.filter { it.display.releaseId == releaseId }
+        val release = libraryTracks.filter { it.display.releaseId == releaseId }
         val start =
             if (startTrackId == null) {
                 0
@@ -122,12 +125,35 @@ internal class FakePlayer(
         play(
             BridgePlaybackSourceKind.TRACKS,
             trackIds.map { id ->
-                checkNotNull(RunLibrary.tracks.firstOrNull { it.trackId == id }) { "no track $id" }
+                track(id)
             },
             startIndex.toInt(),
             false,
         )
         return BridgePlayOutcome.Playing
+    }
+
+    private fun track(id: String) = libraryTracks.single { it.trackId == id }
+
+    override suspend fun addNext(trackIds: List<String>): UInt {
+        val count = super.addNext(trackIds)
+        enqueue(trackIds, atFront = true)
+        return count
+    }
+
+    override suspend fun addToQueue(trackIds: List<String>): UInt {
+        val count = super.addToQueue(trackIds)
+        enqueue(trackIds, atFront = false)
+        return count
+    }
+
+    private fun enqueue(
+        trackIds: List<String>,
+        atFront: Boolean,
+    ) = synchronized(lock) {
+        val added = trackIds.map { BridgeQueueEntry("next-${++nextEntry}", track(it)) }
+        upNext = if (atFront) added + upNext else upNext + added
+        publish()
     }
 
     override fun pause() {
@@ -215,11 +241,12 @@ internal class FakePlayer(
                 repeatMode = BridgeRepeatMode.OFF,
                 hasNext = tail.isNotEmpty(),
                 hasPrevious = playing && index > 0,
-                upNextCount = 0u,
-                isEmpty = tail.isEmpty(),
+                upNextCount = upNext.size.toUInt(),
+                isEmpty = tail.isEmpty() && upNext.isEmpty(),
             )
         statusRead.publish(status)
-        sessionRead.publish(tail.take(SESSION_UP_NEXT_LIMIT))
+        upNextRead.publish(upNext)
+        sessionRead.publish((upNext + tail).take(SESSION_UP_NEXT_LIMIT))
         countRead.publish(tail.size.toULong())
         viewReads.forEach { it.deliver(tail) }
     }

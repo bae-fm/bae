@@ -8217,6 +8217,12 @@ checks what the screen draws and which call each action made. A play's test
 hands the app the playback state that the play starts, so a play counts the same
 work on every run.
 
+Android's people and works tests give the fake person pages, catalog results,
+pictures, works and recordings. They check the rows, dialogs and picture
+actions the screen shows, and the bridge calls that open or change them. A
+merge preview can fail on its first read and return the preview when the person
+retries. A recording's play and queue actions use the fake's playback state.
+
 The Android settings tests give the fake a library's settings, profile, devices,
 invites, storage and sync status. They check the changes shown on the screen
 and the bridge calls that requested them. The fake returns a result for replacing

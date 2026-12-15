@@ -9,16 +9,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import fm.bae.app.BaeTestApp
-import fm.bae.app.NEWEST_ALBUM
 import fm.bae.app.data.SEARCH_DEBOUNCE_MS
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 import uniffi.bae_bridge.BridgeList
 import java.time.Duration
-
-/** Waits until the app has opened [fm.bae.app.BrowseTestApp]'s library and shows its newest album, then settles. */
-internal fun InAppRule.startOnTheBrowser() = launched(activity.application as BaeTestApp, NEWEST_ALBUM)
 
 /** Chooses [item] in the menu of the views, under the heading that names the view [current]. */
 internal fun InAppRule.chooseView(

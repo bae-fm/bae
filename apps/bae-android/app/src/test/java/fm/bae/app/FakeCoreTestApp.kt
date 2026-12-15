@@ -6,7 +6,9 @@ import fm.bae.app.fakecore.FakeBridgeDiagnostics
 import fm.bae.app.fakecore.FakeBridgeHost
 import fm.bae.app.fakecore.FakeCoreState
 import fm.bae.app.fakecore.FakeLibraryOpener
+import fm.bae.app.fakecore.PeopleLibrary
 import fm.bae.app.fakecore.SettingsLibrary
+import fm.bae.app.fakecore.WorksLibrary
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
@@ -89,4 +91,19 @@ class SettingsFakeApp : FakeCoreTestApp() {
     override val core: FakeCoreState get() = SettingsLibrary.device()
 
     override val appearanceIoDispatcher get() = Dispatchers.Main.immediate
+}
+
+/** The app over the artist and composer pages the people tests exercise. */
+class PeopleFakeApp : FakeCoreTestApp() {
+    override val core: FakeCoreState get() = PeopleLibrary.device()
+}
+
+/** The band's page lists its members and their pages link back to the band. */
+class BandFakeApp : FakeCoreTestApp() {
+    override val core: FakeCoreState get() = PeopleLibrary.device(bandMembers = true)
+}
+
+/** The app over the suite, its parts, and the albums and tracks that perform them. */
+class WorksFakeApp : FakeCoreTestApp() {
+    override val core: FakeCoreState get() = WorksLibrary.device()
 }

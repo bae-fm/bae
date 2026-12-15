@@ -1,12 +1,16 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -14,13 +18,15 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BrowseTestApp
 import fm.bae.app.HARBOR_ALBUM
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.HARBOR_COMPOSER
 import fm.bae.app.HARBOR_TRACK
 import fm.bae.app.HARBOR_WORK
 import fm.bae.app.MARA_ARTIST
+import fm.bae.app.PeopleFakeApp
+import fm.bae.app.fakecore.BrowseLibrary
+import fm.bae.app.ui.components.BAR_SUBJECT_TAG
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,14 +34,16 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_people.BridgePeopleList
+import uniffi.bae_bridge_people.BridgePersonSectionKind
 
 /**
- * The person's interactions with an artist's or a composer's page and its See all screens, in the app's own activity on
- * the real core. [HARBOR_ARTIST] has three albums, one more than a phone's page lists before See all.
+ * The person's interactions with an artist's or a composer's page and its See all screens over the fake core.
+ * [HARBOR_ARTIST] has three albums. The phone lists two on the artist's page and three on See all.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BrowseTestApp::class, qualifiers = "w411dp-h914dp")
-class PersonPageInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
+class PersonPageInteractionTest : PersonInteraction() {
     private companion object {
         /** The third of [HARBOR_ARTIST]'s albums by title, which only the See all screen lists. */
         const val UNLISTED_ALBUM = "Stone Ladle Garden"
@@ -51,13 +59,13 @@ class PersonPageInteractionTest : InteractionOnCore() {
 
     @Before
     fun openTheLibrary() {
-        compose.startOnTheBrowser()
+        openBrowseLibrary()
     }
 
     private fun openDescribedArtist() {
-        compose.describeArtist(
-            HARBOR_ARTIST,
-            otherNames = listOf(OTHER_NAME),
+        peoplePages.describe(
+            personId(HARBOR_ARTIST),
+            names = listOf(OTHER_NAME),
             bio = BIO,
             links = listOf(WIKIPEDIA_LINK, OTHER_LINK),
         )
@@ -76,6 +84,11 @@ class PersonPageInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(UNLISTED_ALBUM).assertDoesNotExist()
                 compose.onNodeWithText("See all").assertIsDisplayed()
                 compose.onNodeWithContentDescription("Back to artists").assertIsDisplayed()
+                assertEquals(personId(HARBOR_ARTIST), people.personHeadsRead.last())
+                assertEquals(
+                    BridgePeopleList.PersonSection(personId(HARBOR_ARTIST), BridgePersonSectionKind.Albums),
+                    peoplePages.sectionReads.last(),
+                )
             },
         )
     }
@@ -95,9 +108,9 @@ class PersonPageInteractionTest : InteractionOnCore() {
 
     @Test
     fun aScrollPastTheHeaderShowsTheArtistInTheBar() {
-        compose.describeArtist(
-            HARBOR_ARTIST,
-            otherNames = listOf(OTHER_NAME),
+        peoplePages.describe(
+            personId(HARBOR_ARTIST),
+            names = listOf(OTHER_NAME),
             bio = BIO,
             links = (1..12).map { "$OTHER_LINK/$it" },
         )
@@ -106,9 +119,11 @@ class PersonPageInteractionTest : InteractionOnCore() {
             Interaction.SCROLL_PERSON,
             action = { compose.list().performTouchInput { swipeUp() } },
             shows = {
-                compose.onNodeWithText("Also known as $OTHER_NAME").assertDoesNotExist()
-                // The albums' rows name the artist too; only the header's name and the bar's take no tap.
-                compose.onNode(hasText(HARBOR_ARTIST) and !hasClickAction()).assertIsDisplayed()
+                compose.onNodeWithText("Also known as $OTHER_NAME").assertIsNotDisplayed()
+                compose
+                    .onNodeWithTag(BAR_SUBJECT_TAG)
+                    .assertIsDisplayed()
+                    .assert(!SemanticsMatcher.keyIsDefined(SemanticsProperties.InvisibleToUser))
             },
         )
     }
@@ -260,6 +275,7 @@ class PersonPageInteractionTest : InteractionOnCore() {
             shows = {
                 compose.onNodeWithText(HARBOR_ALBUM).assertIsDisplayed()
                 compose.onNodeWithText("Tide Ledger Studies").assertDoesNotExist()
+                assertEquals(BrowseLibrary.workId(HARBOR_WORK), people.workHeadsRead.last())
             },
         )
     }

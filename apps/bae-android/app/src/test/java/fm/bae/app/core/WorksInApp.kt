@@ -4,13 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import fm.bae.app.BaeTestApp
-import fm.bae.app.NEWEST_WORKS_ALBUM
 import fm.bae.app.PARTS_COMPOSER
 import fm.bae.app.SUITE
-
-/** Waits until the app has opened [fm.bae.app.WorksTestApp]'s library and shows its newest album, then settles. */
-internal fun InAppRule.startOnTheWorks() = launched(activity.application as BaeTestApp, NEWEST_WORKS_ALBUM)
 
 /** Opens the page of [SUITE] from the page of [PARTS_COMPOSER]. */
 internal fun InAppRule.openSuite() {

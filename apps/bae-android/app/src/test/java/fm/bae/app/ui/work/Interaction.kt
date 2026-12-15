@@ -777,7 +777,7 @@ enum class Interaction(
     OPEN_RECORDING_MENU,
 
     /** Play in a recording's menu plays it. It counts no work, as a play. */
-    PLAY_RECORDING(countsWork = false),
+    PLAY_RECORDING,
 
     /** Play next in a recording's menu puts it at the front of Up next. */
     PLAY_RECORDING_NEXT,

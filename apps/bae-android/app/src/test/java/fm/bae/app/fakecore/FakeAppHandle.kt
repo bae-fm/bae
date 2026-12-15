@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.data.TestImages
 import fm.bae.app.ui.albumdetail.AlbumPage
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeLibraryClosing
@@ -35,6 +36,7 @@ import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeLibraryImageType
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
@@ -152,7 +154,7 @@ internal open class FakeAppHandle(
     override suspend fun fetchLibraryImageBytes(
         image: BridgeImageRef,
         pixels: UInt?,
-    ): ByteArray? = null
+    ): ByteArray? = if (image.imageType == BridgeLibraryImageType.PERSON_PICTURE) TestImages.jpeg(64) else null
 
     override fun subscribeListView(
         list: BridgeList,

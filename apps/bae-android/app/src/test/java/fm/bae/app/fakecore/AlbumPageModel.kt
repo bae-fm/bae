@@ -27,6 +27,7 @@ internal class ModelRelease(
     val trackGroups: List<BridgeTrackGroup>,
     val pictures: List<String> = emptyList(),
     val details: BridgeReleaseDetails? = null,
+    val credits: Map<String, BridgeTrackCredits> = emptyMap(),
 ) {
     val tracks get() = trackGroups.flatMap { it.tracks }
 }
@@ -121,7 +122,7 @@ internal class AlbumPageModel(
 
     /** The credits of the track [trackId], with no credit but its place, or none when no release has the track. */
     fun credits(trackId: String): BridgeTrackCredits? =
-        releases.flatMap { it.tracks }.firstOrNull { it.id == trackId }?.let {
+        releases.firstNotNullOfOrNull { it.credits[trackId] } ?: releases.flatMap { it.tracks }.firstOrNull { it.id == trackId }?.let {
             BridgeTrackCredits(trackId = it.id, title = it.title, positionText = it.positionText, sections = emptyList())
         }
 

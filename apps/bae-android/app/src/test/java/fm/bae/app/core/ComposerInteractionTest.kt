@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,39 +14,34 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.height
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.CoreAnswered
 import fm.bae.app.FIRST_PART
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LAST_COMPOSER
+import fm.bae.app.NEWEST_WORKS_ALBUM
 import fm.bae.app.PARTS_COMPOSER
 import fm.bae.app.SECOND_PART
 import fm.bae.app.SUITE
 import fm.bae.app.UNLISTED_WORK
-import fm.bae.app.WorksTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.WorksFakeApp
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.ui.settings.syncLineText
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
  * The person's interactions with the composer list and with what a composer's page shows only for a composer, in the
- * app's own activity on the real core. [PersonPageInteractionTest] tests what every person's page does.
+ * app's own activity over the fake core. [PersonPageInteractionTest] tests what every person's page does.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = WorksTestApp::class, qualifiers = "w411dp-h914dp")
-class ComposerInteractionTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
-    private fun showComposers(): CoreAnswered {
-        val answered = compose.startOnTheWorks()
+@Config(sdk = [35], application = WorksFakeApp::class, qualifiers = "w411dp-h914dp")
+class ComposerInteractionTest : InteractionOnFake() {
+    private fun showComposers() {
+        openLibrary(NEWEST_WORKS_ALBUM)
         compose.chooseView("Albums", "Composers")
-        return answered
     }
 
     @Test
@@ -96,22 +90,22 @@ class ComposerInteractionTest {
 
     @Test
     fun aPullOnTheComposersShowsTheRetryUntilItsPassHasAnswered() {
-        val answered = showComposers()
+        showComposers()
+        answers.hold("retryNow")
         val retrying = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
         val counter =
             compose.counting {
-                // The retry's answer stays held while the wait for core is off, so the spinner stays to be looked at.
-                compose.unregisterIdlingResource(answered)
                 compose.list().performTouchInput { swipeDown() }
                 compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodes(retrying).fetchSemanticsNodes().isNotEmpty() }
                 val session = checkNotNull(AppSessionHolder.currentSession())
                 val line = checkNotNull(syncLineText(compose.activity, session.syncStatusStore.line.value))
                 compose.onNodeWithText(line).assertIsDisplayed()
-                compose.registerIdlingResource(answered)
+                assertTrue(answers.handOnHeld("retryNow"))
             }
 
         compose.onNode(retrying).assertDoesNotExist()
+        assertEquals(1, handle.retriedNow)
         compose.onNodeWithText(PARTS_COMPOSER).assertIsDisplayed()
         assertWithinBudget(Interaction.PULL_TO_RETRY_SYNC_ON_COMPOSERS, counter)
     }

@@ -11,20 +11,22 @@ import androidx.compose.ui.test.performTextReplacement
 import fm.bae.app.BAND_RECORD
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CATALOG_NAME
-import fm.bae.app.CatalogTestApp
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.MATCH_NOTE
 import fm.bae.app.OTHER_MATCH
 import fm.bae.app.OTHER_SEARCH
+import fm.bae.app.PeopleFakeApp
+import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
-/** The person's interactions that link a person to a catalog's record from the editor, on the real core. */
+/** The person's interactions that link a person to a catalog's record from the editor, over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = CatalogTestApp::class, qualifiers = "w411dp-h914dp")
+@Config(sdk = [35], application = PeopleFakeApp::class, qualifiers = "w411dp-h914dp")
 class PersonLinkInteractionTest : CatalogInteraction() {
     private val link = "Link MusicBrainz…"
 
@@ -46,11 +48,12 @@ class PersonLinkInteractionTest : CatalogInteraction() {
         scrollTo(link)
         perform(
             Interaction.OPEN_PERSON_LINK,
-            action = { asks(hasText(CATALOG_NAME)) { compose.onNodeWithText(link).performClick() } },
+            action = { compose.onNodeWithText(link).performClick() },
             shows = {
                 compose.onNodeWithText("Link MusicBrainz").assertIsDisplayed()
                 compose.onNode(hasSetTextAction() and hasText(HARBOR_ARTIST)).assertIsDisplayed()
                 compose.onNodeWithText(MATCH_NOTE).assertIsDisplayed()
+                assertEquals(listOf(PersonCall.CatalogSearch(BridgeLookupCatalog.MUSIC_BRAINZ, HARBOR_ARTIST)), peoplePages.calls)
             },
         )
     }
@@ -61,15 +64,13 @@ class PersonLinkInteractionTest : CatalogInteraction() {
         perform(
             Interaction.SEARCH_PERSON_LINK,
             action = {
-                asks(hasText(OTHER_MATCH)) {
-                    compose.onNode(hasSetTextAction()).performTextReplacement(OTHER_SEARCH)
-                    compose.waitForIdle()
-                    finishTypingPause()
-                }
+                compose.onNode(hasSetTextAction()).performTextReplacement(OTHER_SEARCH)
+                compose.waitUntilShows(hasText(OTHER_MATCH))
             },
             shows = {
                 compose.onNodeWithText(OTHER_MATCH).assertIsDisplayed()
                 compose.onNodeWithText(CATALOG_NAME).assertDoesNotExist()
+                assertEquals(PersonCall.CatalogSearch(BridgeLookupCatalog.MUSIC_BRAINZ, OTHER_SEARCH), peoplePages.calls.last())
             },
         )
     }
@@ -86,6 +87,10 @@ class PersonLinkInteractionTest : CatalogInteraction() {
             shows = {
                 compose.onNodeWithText("Save").assertIsDisplayed()
                 compose.onNodeWithText(BAND_RECORD).assertExists()
+                assertEquals(
+                    PersonCall.Link(personId(HARBOR_ARTIST), BridgeLookupCatalog.MUSIC_BRAINZ, BAND_RECORD),
+                    peoplePages.calls.last(),
+                )
                 compose.onNodeWithText(link).assertDoesNotExist()
             },
         )
