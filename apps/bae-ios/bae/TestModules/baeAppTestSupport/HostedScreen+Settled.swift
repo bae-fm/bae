@@ -8,17 +8,6 @@ import XCTest
 @testable import IosServices
 @testable import ShotsHarness
 
-/// What a hosted test failed to wait for: the app did not settle in time.
-struct Unsettled: Error, CustomStringConvertible {
-    let what: String
-    let seconds: Double
-    let busy: String
-
-    var description: String {
-        "waited \(seconds) s for \(what); at the end, \(busy)"
-    }
-}
-
 extension HostedScreen {
     /// The one wait for what an interaction did: returns once the app has
     /// settled (`Settled`) and `condition` holds, or fails naming `what` and
@@ -36,28 +25,22 @@ extension HostedScreen {
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
-        let seconds = 5.0
-        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
-        var calm = 0
-        var busy = "the app had not been read"
-        while true {
-            if ContinuousClock.now >= end {
-                let failure = Unsettled(what: what(), seconds: seconds, busy: busy)
-                XCTFail("\(failure)", file: file, line: line)
-                throw failure
-            }
-            await DisplayFrames.wait()
-            try await Wait.nextIdle(before: end, file: file, line: line)
-            window.layoutIfNeeded()
-            if let running = unsettledReading {
-                busy = running
-                calm = 0
-                continue
-            }
-            calm += 1
-            guard calm >= 2 else { continue }
-            if try autoreleasepool(invoking: condition) { return }
-            busy = "the app had settled, and the condition did not hold"
+        do {
+            try await FakeSettling.wait(
+                what(),
+                readings: 2,
+                nextReading: { end in
+                    await DisplayFrames.wait()
+                    try await Wait.nextIdle(before: end, file: file, line: line)
+                    window.layoutIfNeeded()
+                },
+                unsettled: { unsettledReading },
+                until: condition
+            )
+        }
+        catch let failure as SettleTimedOut {
+            XCTFail("\(failure)", file: file, line: line)
+            throw failure
         }
     }
 

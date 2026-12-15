@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKitStore
+    import Foundation
 
     /// What the fake core adds to a settle wait, on either Apple app: the
     /// answers it owes and the answers it handed on that the app has not taken.
@@ -24,16 +25,63 @@
             if let windowWork { return windowWork }
             let onTheirWay = line.onTheirWay
             if onTheirWay > 0 {
-                return "\(onTheirWay) answers the fake handed on wait for the app to take them"
+                return
+                    "\(onTheirWay) answers the fake handed on wait for the app to take them"
             }
             let unanswered = UnansweredCount.unanswered
             if unanswered > line.readersWaiting {
-                return "\(unanswered - line.readersWaiting) reads wait for an answer that is not in the fake"
+                return
+                    "\(unanswered - line.readersWaiting) reads wait for an answer that is not in the fake"
             }
             if line.handOnNext() {
                 return "the fake handed on an answer"
             }
             return nil
+        }
+
+        /// The one wait of the hosted tests on either Apple app: returns once
+        /// `readings` consecutive readings find the app settled and `condition`
+        /// holds, or throws `SettleTimedOut` naming `what` and what still ran when
+        /// `seconds` have passed first.
+        ///
+        /// `nextReading` waits for the platform's next display frame and the next
+        /// idle of the main run loop, and throws when `end` passes first. The
+        /// wait reads the app after each: a Core Animation animation runs, and
+        /// the fake hands a change to its reads, off the main thread, with
+        /// nothing that wakes the main run loop, so a frame wakes it. `unsettled`
+        /// is the platform's reading: the windows' work, and the fake's own
+        /// answers (`unsettled(line:windowWork:)`) where the screen reads a fake.
+        @MainActor
+        public static func wait(
+            _ what: @autoclosure () -> String,
+            within seconds: Double = 5,
+            readings: Int = 1,
+            nextReading: (ContinuousClock.Instant) async throws -> Void,
+            unsettled reading: () -> String?,
+            until condition: () throws -> Bool
+        ) async throws {
+            let end = ContinuousClock.now.advanced(by: .seconds(seconds))
+            var calm = 0
+            var busy = "the app had not been read"
+            while true {
+                if ContinuousClock.now >= end {
+                    throw SettleTimedOut(
+                        what: what(),
+                        seconds: seconds,
+                        busy: busy
+                    )
+                }
+                try await nextReading(end)
+                if let running = reading() {
+                    busy = running
+                    calm = 0
+                    continue
+                }
+                calm += 1
+                guard calm >= readings else { continue }
+                if try autoreleasepool(invoking: condition) { return }
+                busy = "the app had settled, and the condition did not hold"
+            }
         }
     }
 #endif
