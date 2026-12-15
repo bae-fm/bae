@@ -3,6 +3,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import Combine
 import MacComponents
 import MacServices
 import SwiftUI
@@ -53,6 +54,10 @@ public struct SyncSetupWizard: View {
     /// The height of the window the sheet hangs from, once the sheet has one.
     @State
     private var parentHeight: CGFloat?
+    /// Sends before each change of step, so the sheet fades from the step it
+    /// showed to the next.
+    @State
+    private var stepChanges = PassthroughSubject<Void, Never>()
 
     /// The tallest the sheet grows: its window's height less where the sheet
     /// hangs. A taller step scrolls its form. Nothing limits the sheet
@@ -104,6 +109,12 @@ public struct SyncSetupWizard: View {
         }
         .frame(maxHeight: allowedHeight)
         .background(ParentWindowHeight(height: $parentHeight))
+        .background {
+            WindowCrossfade(
+                changes: stepChanges.eraseToAnyPublisher(),
+                duration: 0.15
+            )
+        }
         .environment(run)
         .countsLayout(countsBody)
     }
@@ -127,9 +138,13 @@ public struct SyncSetupWizard: View {
             onDone()
             return
         }
-        withCountedAnimation(.easeInOut(duration: 0.15)) {
-            step = .selectProvider
-        }
+        show(.selectProvider)
+    }
+
+    /// Fades the sheet from the step it shows to `next`.
+    private func show(_ next: WizardStep) {
+        stepChanges.send()
+        step = next
     }
 
     private var headerTitle: String {
@@ -170,9 +185,7 @@ public struct SyncSetupWizard: View {
             MacSheetFooter {
                 MacButton("Cancel") { onDone() }
                 MacButton("Continue", kind: .primary) {
-                    withCountedAnimation(.easeInOut(duration: 0.15)) {
-                        step = .configure(choice)
-                    }
+                    show(.configure(choice))
                 }
                 .keyboardShortcut(.defaultAction)
             }
@@ -241,9 +254,7 @@ public struct SyncSetupWizard: View {
     /// The storage is connected: show the restore code before the sheet
     /// closes, whether or not the Mac's keychain carries it anywhere else.
     private func connected(_ setup: BridgeStorageSetup) {
-        withCountedAnimation(.easeInOut(duration: 0.15)) {
-            step = .restoreCode(choice, stored: setup.location)
-        }
+        show(.restoreCode(choice, stored: setup.location))
     }
 }
 
