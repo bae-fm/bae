@@ -4,7 +4,7 @@ load("@rules_apple//apple:macos.bzl", "macos_application")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel:mac.bzl", "mac_sh_test")
+load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
 load("//bazel/macos:python_step.bzl", "python_step")
 load("//bazel/macos:release.bzl", "release_app")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
@@ -621,6 +621,11 @@ py_binary(
     main = "//scripts:check_localizable_strings.py",
 )
 
+mac_test_tool(
+    name = "localizable_strings_tool",
+    tool = "//tools/bae-loc:loc-gen",
+)
+
 # The strings that the compile of the full edition's modules found, against the
 # catalog and the locales bae ships (scripts/check_localizable_strings.py).
 mac_sh_test(
@@ -631,13 +636,13 @@ mac_sh_test(
         "--stringsdata",
         "$(rootpaths :localized_strings)",
         "--loc-gen",
-        "$(rootpath //tools/bae-loc:loc-gen)",
+        "$(rootpath :localizable_strings_tool)",
     ],
     data = [
         "bae/Localizable.xcstrings",
         ":localizable_strings_checker",
         ":localized_strings",
-        "//tools/bae-loc:loc-gen",
+        ":localizable_strings_tool",
     ],
     tags = ["check"],
 )

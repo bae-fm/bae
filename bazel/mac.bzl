@@ -26,6 +26,19 @@ _ON_A_MAC = {"test": [Label("@platforms//os:macos")]}
 def mac_sh_test(name, **kwargs):
     _mac_sh_test(name = name, exec_group_compatible_with = _ON_A_MAC, **kwargs)
 
+def _mac_test_tool_impl(ctx):
+    return [DefaultInfo(
+        files = depset([ctx.executable.tool]),
+        runfiles = ctx.attr.tool[DefaultInfo].default_runfiles,
+    )]
+
+mac_test_tool = rule(
+    doc = "Makes a build tool available in a Mac test's runfiles.",
+    implementation = _mac_test_tool_impl,
+    attrs = {"tool": attr.label(cfg = config.exec("mac"), executable = True, mandatory = True)},
+    exec_groups = {"mac": exec_group(exec_compatible_with = ["@platforms//os:macos"])},
+)
+
 # A program that `bazel run` starts on this Mac, such as the formatter, with the
 # Mac's Rust toolchain for the cargo and rustc it calls. Every command takes the
 # box's config (.bazelrc), so the program says itself that it builds for the Mac,
