@@ -148,7 +148,7 @@ def crate_check(name, main, args = []):
     checker = checker_program(name, main)
     for crate, targets in RUST_TARGETS.items():
         _run(
-            "%s/%s" % (name, crate),
+            "%s/%s" % (name, crate.replace("/", "+")),
             checker,
             [argument.format(crate = crate) for argument in args] + [
                 ("--test-target=" if test_target else "--target=") + path

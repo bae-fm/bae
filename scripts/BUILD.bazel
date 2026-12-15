@@ -195,7 +195,7 @@ check_sh_test(
 # workspace's manifest says what each inherited dependency is.
 [
     mac_sh_test(
-        name = "machete/" + crate,
+        name = "machete/" + crate.replace("/", "+"),
         srcs = ["run-check.sh"],
         args = [
             "$(rootpath @cargo_machete//:cargo-machete)",
