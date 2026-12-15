@@ -353,7 +353,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "2d6b30a71b281a4b79a70840b91260d100bf8e14",
+    commit = "2dd10c6219994a44efb1cebc079309dbd31e241f",
     patch_strip = 1,
     patches = ["//bazel/patches:coven-member-rustc-flags.patch"],
     remote = "https://github.com/bae-fm/coven",
