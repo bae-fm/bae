@@ -1,5 +1,7 @@
 import UIKit
 
+@testable import ShotsRunner
+
 /// What the shots test asks of the simulator's system from inside the app's
 /// own process, which only Apple's private functions give. Each private
 /// function is behind one wrapper here, so that an Xcode that changes or
@@ -70,36 +72,6 @@ enum InAppScreen {
     /// `frames` of the display's frames.
     static func displayed(frames: Int = 2) async {
         CATransaction.flush()
-        let ticks = Ticks(frames)
-        await withCheckedContinuation { continuation in
-            ticks.start(continuation)
-        }
-    }
-
-    private final class Ticks: NSObject {
-        private var left: Int
-        private var link: CADisplayLink?
-        private var continuation: CheckedContinuation<Void, Never>?
-
-        init(_ frames: Int) {
-            left = frames
-        }
-
-        @MainActor
-        func start(_ continuation: CheckedContinuation<Void, Never>) {
-            self.continuation = continuation
-            let link = CADisplayLink(target: self, selector: #selector(tick))
-            self.link = link
-            link.add(to: .main, forMode: .common)
-        }
-
-        @objc
-        private func tick() {
-            left -= 1
-            guard left <= 0 else { return }
-            link?.invalidate()
-            continuation?.resume()
-            continuation = nil
-        }
+        await DisplayFrames.wait(frames)
     }
 }

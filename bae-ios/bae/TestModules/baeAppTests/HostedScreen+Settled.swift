@@ -45,7 +45,7 @@ extension HostedScreen {
                 XCTFail("\(failure)", file: file, line: line)
                 throw failure
             }
-            await nextFrame()
+            await DisplayFrames.wait()
             try await Wait.nextIdle(before: end, file: file, line: line)
             window.layoutIfNeeded()
             if let running = Settled.unsettled(windows: shownWindows, core: core) {
@@ -73,33 +73,5 @@ extension HostedScreen {
             return service
         }
         return nil
-    }
-
-    /// Returns at the next display frame of the window.
-    private func nextFrame() async {
-        let tick = FrameTick()
-        await withCheckedContinuation { continuation in
-            tick.start(continuation)
-        }
-    }
-}
-
-/// A display link that resumes one continuation at its first frame.
-@MainActor
-private final class FrameTick {
-    private var pending: (link: CADisplayLink, continuation: CheckedContinuation<Void, Never>)?
-
-    func start(_ continuation: CheckedContinuation<Void, Never>) {
-        let link = CADisplayLink(target: self, selector: #selector(frame))
-        link.add(to: .main, forMode: .common)
-        pending = (link, continuation)
-    }
-
-    @objc
-    private func frame() {
-        guard let (link, continuation) = pending else { return }
-        link.invalidate()
-        pending = nil
-        continuation.resume()
     }
 }
