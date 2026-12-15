@@ -72,6 +72,7 @@ GAZELLE_INPUTS = [
     "//:BUILD.bazel",
     "//:MODULE.bazel",
     "//bazel:crates.MODULE.bazel",
+    "//bazel:swift.MODULE.bazel",
     "//bazel/android:maven_install.json",
     ":check_srcs_bazel",
 ] + [
