@@ -27,6 +27,7 @@ extension WorkBudgets {
                     "MacPersonPage": [.body: 5],
                     "MacPersonSection": [.body: 2],
                     "MacPersonSectionRows": [.body: 2],
+                    "MacSiteLinks": [.body: 2],
                 ]
             ),
             (

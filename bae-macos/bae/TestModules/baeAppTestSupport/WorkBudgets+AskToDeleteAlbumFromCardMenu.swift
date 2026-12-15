@@ -20,15 +20,6 @@ extension WorkBudgets {
                     "ModalHosted": [.body: 6]
                 ]
             ),
-            (
-                "the window places its root views again as the question's sheet attaches to it",
-                [
-                    "MacMainWindow": [.placement: 5],
-                    "MacMainWindowContainer": [.placement: 5],
-                    "MainWindowChrome": [.placement: 5],
-                    "MainWindowRoot": [.placement: 5],
-                ]
-            ),
         ]
     )
 }

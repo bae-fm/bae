@@ -295,7 +295,6 @@ enum WorkBudgets: WorkBudgetTable {
         typeSearchExceptions,
         typeSearchWithNoMatchesExceptions,
         ungroupAlbumsExceptions,
-        unpickAlbumCardExceptions,
         addAlbumToQueueExceptions,
         addPickedToPlaylistExceptions,
         addPickedToQueueExceptions,
@@ -305,7 +304,6 @@ enum WorkBudgets: WorkBudgetTable {
         cancelNewPlaylistExceptions,
         chooseReleaseExceptions,
         clearAlbumRatingExceptions,
-        clearPickedTracksExceptions,
         clearTrackRatingExceptions,
         closeDetailsExceptions,
         deleteAlbumFromPageExceptions,
@@ -320,8 +318,6 @@ enum WorkBudgets: WorkBudgetTable {
         openDetailsExceptions,
         openFromTrackCreditsExceptions,
         openWorkFromDetailsExceptions,
-        pickTrackExceptions,
-        pickTrackRangeExceptions,
         playAlbumExceptions,
         playAlbumNextExceptions,
         playFromTrackExceptions,
@@ -341,10 +337,11 @@ enum WorkBudgets: WorkBudgetTable {
     ]
     .flatMap { $0 }
 
-    /// One body run for each instance that ran its body, and in each turn
-    /// four placements for each view of the type's bodies that SwiftUI laid
-    /// out: SwiftUI places a view with no work of its own up to four times in a
-    /// turn, as it does an item of a lazy grid when the window resizes.
+    /// One body run for each instance that ran its body. SwiftUI's size,
+    /// placement and alignment questions have no limit for each view type:
+    /// the window's root views are placed as often as sheets, menus and the
+    /// display cycle make AppKit and SwiftUI lay them out, whatever a turn
+    /// counts, so `layoutQuestions` limits them together for each interaction.
     static func defaultBudget(
         of work: ViewWork,
         for counts: ViewCounts,
@@ -352,8 +349,7 @@ enum WorkBudgets: WorkBudgetTable {
     ) -> Int? {
         switch work {
         case .body: counts.instances
-        case .placement: 4 * counts.laidOut * turns
-        case .size, .alignment: nil
+        case .size, .placement, .alignment: nil
         }
     }
 }

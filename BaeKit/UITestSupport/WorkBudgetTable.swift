@@ -134,12 +134,13 @@
                 )
             }
             let questions = counter.allWork.values.reduce(0) {
-                $0 + $1.sizes + $1.count(of: .alignment)
+                $0 + $1.sizes + $1.count(of: .placement)
+                    + $1.count(of: .alignment)
             }
             if let budget = layoutQuestions(in: interaction), questions > budget
             {
                 over.append(
-                    "SwiftUI asked the views \(questions) size and alignment questions, over the budget of \(budget)"
+                    "SwiftUI asked the views \(questions) size, placement and alignment questions, over the budget of \(budget)"
                 )
             }
             for (view, counts) in counter.allWork.sorted(by: { $0.key < $1.key }

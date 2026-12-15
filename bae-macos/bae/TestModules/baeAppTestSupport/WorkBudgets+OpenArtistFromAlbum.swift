@@ -14,7 +14,6 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the artist's page opens and reads",
                 [
-                    "Artwork": [.body: 7],
                     "MacArtistAlbumGrid": [.body: 2],
                     "MacBackButton": [.body: 4],
                     "MacButton": [.body: 7],
@@ -30,30 +29,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "SwiftUI's hosting transactions and AppKit's display cycle each measure and place the window roots and ask for their alignment guides, in each turn in which the window lays out as the artist's page opens and reads; some runs lay out in a few passes more than others, and the numbers allow three",
+                "each cover shows its placeholder until its picture decodes, and the page shows many covers",
                 [
-                    "MacMainWindow": [
-                        .size: 54, .placement: 27, .alignment: 81,
-                    ],
-                    "MacMainWindowContainer": [
-                        .size: 27, .placement: 27, .alignment: 54,
-                    ],
-                    "MainWindowChrome": [
-                        .size: 27, .placement: 27, .alignment: 54,
-                    ],
-                    "MainWindowRoot": [.size: 27, .placement: 27],
-                ]
-            ),
-            (
-                "SwiftUI's stacks ask these views their sizes, places and alignment guides several times while they work out their own, in each turn in which the window lays out as the artist's page opens and reads; some runs lay out in a few passes more than others, and the numbers allow three",
-                [
-                    "LibraryView": [.placement: 18, .alignment: 36],
-                    "MacIconButton": [.alignment: 61],
-                    "MacLibraryPage": [.placement: 14, .alignment: 27],
-                    "MacMenuOpener": [.alignment: 61],
-                    "MacMoreMenu": [.alignment: 81],
-                    "MacPersonPage": [.size: 54, .placement: 14],
-                    "MacSiteLinks": [.alignment: 85],
+                    "Artwork": [.body: 29]
                 ]
             ),
         ]

@@ -35,58 +35,6 @@ extension WorkBudgets {
                     "SecondaryButtonStyle.Face": [.body: 2],
                 ]
             ),
-            (
-                "SwiftUI's hosting transactions and AppKit's display cycle each measure and place the window roots and ask for their alignment guides as the New playlist sheet closes; some runs lay out in a few passes more than others, and the numbers allow for them",
-                [
-                    "MacMainWindow": [
-                        .size: 28, .placement: 14, .alignment: 42,
-                    ],
-                    "MacMainWindowContainer": [
-                        .size: 14, .placement: 14, .alignment: 28,
-                    ],
-                    "MainWindowChrome": [
-                        .size: 14, .placement: 14, .alignment: 28,
-                    ],
-                    "MainWindowRoot": [.size: 14, .placement: 14],
-                ]
-            ),
-            (
-                "SwiftUI's stacks ask these views their sizes, places and alignment guides several times while they work out their own, as the New playlist sheet closes; some runs lay out in a few passes more than others, and the numbers allow for them",
-                [
-                    "BoxedField": [.alignment: 10],
-                    "IconHoverButtonStyle.Hovering": [
-                        .size: 499, .alignment: 376,
-                    ],
-                    "LibraryView": [.size: 9, .placement: 9, .alignment: 17],
-                    "MacActivityButton": [.size: 62, .alignment: 54],
-                    "MacAlbumGrid": [.size: 9, .placement: 9, .alignment: 17],
-                    "MacAvatarButton": [.size: 12, .alignment: 54],
-                    "MacButton": [.size: 12, .alignment: 54],
-                    "MacFormField": [.alignment: 14],
-                    "MacIconButton": [.size: 437, .alignment: 322],
-                    "MacMenuOpener": [.size: 12, .alignment: 54],
-                    "MacNowPlayingBar": [
-                        .size: 12, .placement: 6, .alignment: 14,
-                    ],
-                    "MacNowPlayingBarContainer": [
-                        .size: 9, .placement: 6, .alignment: 12,
-                    ],
-                    "MacPlayPause": [.size: 84, .alignment: 42],
-                    "MacSearchField": [.alignment: 54],
-                    "MacSectionTabs": [
-                        .size: 23, .placement: 9, .alignment: 54,
-                    ],
-                    "MacSegmentedControl": [.alignment: 7],
-                    "MacShuffleButton": [.size: 84, .alignment: 42],
-                    "MacTitleBar": [.size: 12, .placement: 9, .alignment: 20],
-                    "MacTransport": [.size: 23, .alignment: 26],
-                    "MacVolumeSlider": [.size: 45, .alignment: 73],
-                    "PlayPauseControl": [.size: 84, .alignment: 42],
-                    "PlaybackProgressView": [.alignment: 14],
-                    "PlaylistFields": [.alignment: 7],
-                    "VolumeSliderTrack": [.alignment: 112],
-                ]
-            ),
         ]
     )
 }

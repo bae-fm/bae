@@ -35,19 +35,6 @@ extension WorkBudgets {
                     "QueueTabContent": [.body: 2],
                 ]
             ),
-            (
-                "SwiftUI's hosting transactions and AppKit's display cycle each measure and place the window roots and ask for their alignment guides, on every frame of the spring of the add badge",
-                [
-                    "MacMainWindow": [
-                        .size: 388, .placement: 194, .alignment: 582,
-                    ],
-                    "MacMainWindowContainer": [
-                        .placement: 194, .alignment: 388,
-                    ],
-                    "MainWindowChrome": [.placement: 194, .alignment: 388],
-                    "MainWindowRoot": [.placement: 194],
-                ]
-            ),
         ]
     )
 }
