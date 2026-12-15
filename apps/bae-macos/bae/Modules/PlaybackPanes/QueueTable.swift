@@ -272,17 +272,11 @@ struct QueueRowShown: Hashable {
         case failure(line: String?)
     }
 
+    // periphery:ignore - compared by the synthesized Hashable to tell a changed
+    // row, never read.
     let content: Content
+    // periphery:ignore - compared by the synthesized Hashable to tell a changed
+    // row, never read.
     /// Counts the changes of the host's values, which the content installs.
     let hostGeneration: Int
-
-    static func == (left: Self, right: Self) -> Bool {
-        left.content == right.content
-            && left.hostGeneration == right.hostGeneration
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(content)
-        hasher.combine(hostGeneration)
-    }
 }

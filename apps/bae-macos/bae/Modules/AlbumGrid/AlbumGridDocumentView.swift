@@ -65,24 +65,22 @@ struct AlbumGridSlotContent {
     /// The values the view is built from.
     struct Shows: Equatable {
         let cell: AlbumGridCell
+        // periphery:ignore - compared by the synthesized Equatable to tell a
+        // changed slot, never read.
         /// What only the detail's view is built from; nil for any other cell.
         var detail: Detail?
-
-        static func == (left: Shows, right: Shows) -> Bool {
-            left.cell == right.cell && left.detail == right.detail
-        }
     }
 
     /// The values of the detail's view beside its cell.
     struct Detail: Equatable {
+        // periphery:ignore - compared by the synthesized Equatable to tell a
+        // changed slot, never read.
         /// How many details the grid has opened where none stood, which the
         /// detail's view is named by.
         let openCount: Int
+        // periphery:ignore - compared by the synthesized Equatable to tell a
+        // changed slot, never read.
         let reader: ObjectIdentifier
-
-        static func == (left: Detail, right: Detail) -> Bool {
-            left.openCount == right.openCount && left.reader == right.reader
-        }
     }
 
     let shows: Shows

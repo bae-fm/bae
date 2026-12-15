@@ -6,17 +6,11 @@ import SwiftUI
 @MainActor
 final class QueueRowMeasurer {
     private struct Key: Hashable {
+        // periphery:ignore - the synthesized Hashable keys the cache on both
+        // fields, which nothing reads.
         let shown: QueueRowShown
+        // periphery:ignore - see `shown`.
         let width: Int
-
-        static func == (left: Self, right: Self) -> Bool {
-            left.shown == right.shown && left.width == right.width
-        }
-
-        func hash(into hasher: inout Hasher) {
-            hasher.combine(shown)
-            hasher.combine(width)
-        }
     }
 
     private var heights: [Key: CGFloat] = [:]
