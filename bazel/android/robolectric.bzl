@@ -95,7 +95,10 @@ def _android_class_test_impl(ctx):
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, "\n".join(lines) + "\n", is_executable = True)
     runfiles = ctx.runfiles(files = ctx.files.data + ctx.files.native_libs).merge(runner.default_runfiles)
-    return [DefaultInfo(executable = script, runfiles = runfiles)]
+    return [
+        DefaultInfo(executable = script, runfiles = runfiles),
+        RunEnvironmentInfo(inherited_environment = ctx.attr.env_inherit),
+    ]
 
 android_class_test = rule(
     implementation = _android_class_test_impl,
@@ -110,6 +113,7 @@ android_class_test = rule(
             doc = "The module's android_local_test, whose stub runs the class.",
         ),
         "test_class": attr.string(mandatory = True),
+        "env_inherit": attr.string_list(doc = "The variables of the Bazel client's environment that the test takes."),
         "jvm_flags": attr.string_list(doc = "$(rootpath) expands, from the runfiles' _main folder, where the test runs."),
         "data": attr.label_list(allow_files = True),
         "native_libs": attr.label_list(

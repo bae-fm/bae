@@ -5,7 +5,7 @@ load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
 load("@rules_android//rules:rules.bzl", "aar_import", "android_binary", "android_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel:shots.bzl", "shots_properties", "shots_tags")
+load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
 
 # The manifest's placeholders and versions, as build.gradle.kts sets them for
@@ -308,7 +308,8 @@ android_unit_tests(
                 for qualified_name in qualified_names.split(" ")
                 if qualified_name.startswith("fm.bae.app.shots.")
             ],
-            "exec_properties": shots_properties({}),
+            "env_inherit": shots_env_inherit("android"),
+            "exec_properties": shots_properties("android", {}),
             "native_libs": ["//bazel/android:host_bridge"],
             "on_the_mac": True,
             "size": "large",

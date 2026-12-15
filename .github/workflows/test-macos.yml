@@ -216,9 +216,9 @@ jobs:
         brew install xcodegen
         export TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
         mkdir -p "$TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR"
-        TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app mac --windows)"
-        export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES
-        export TEST_RUNNER_BUILDS_SHOTS_WINDOWS=1
+        TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_MAC="$(builds shots board-sizes --app mac --windows)"
+        export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_MAC
+        export TEST_RUNNER_BUILDS_SHOTS_WINDOWS_MAC=1
         apps/bae-macos/test.sh --bundle baeShots
         ls "$RUNNER_TEMP/shots-taken"
 

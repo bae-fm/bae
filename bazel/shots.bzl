@@ -12,9 +12,20 @@ def shots_tags(platform):
     """
     return ["shots-" + platform, "manual"]
 
-def shots_properties(properties):
-    """`properties`, with what the test action asks for a shots run's environment."""
+def shots_env_inherit(platform):
+    """The variables that the shots test of `platform` takes from the client.
+
+    `builds shots take` and CI's runs set them per platform, so one Bazel
+    command can run the shots tests of every app, and a change to one app's
+    selection reruns only that app's shots test (`env_inherit` is part of
+    each test's own key, as `--test_env` is part of every test's).
+    """
+    names = ["SELECT", "BOARD_SIZES", "ENVIRONMENT"] + (["WINDOWS"] if platform == "mac" else [])
+    return ["BUILDS_SHOTS_%s_%s" % (name, platform.upper()) for name in names]
+
+def shots_properties(platform, properties):
+    """`properties`, with what the test action of `platform`'s shots asks for a shots run's environment."""
     return properties | {
         "test." + name: value
-        for name, value in SHOTS_PROPERTIES.items()
+        for name, value in SHOTS_PROPERTIES[platform].items()
     }

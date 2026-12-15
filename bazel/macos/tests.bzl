@@ -5,7 +5,7 @@ load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
 load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
-load("//bazel:shots.bzl", "shots_properties", "shots_tags")
+load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load(":python_step.bzl", "python_step")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
@@ -154,7 +154,8 @@ def bae_mac_test(
             name = name,
             args = host_args + ["--xcodebuild_args=-only-testing:%s/%s" % (_XCTESTRUN_TARGET, shots)],
             env = env,
-            exec_properties = shots_properties(_display(opens_windows)),
+            env_inherit = shots_env_inherit("mac"),
+            exec_properties = shots_properties("mac", _display(opens_windows)),
             infoplists = infoplists,
             minimum_os_version = "15.0",
             runner = name + "_runner",

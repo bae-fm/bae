@@ -1,4 +1,4 @@
-load("//bazel:shots.bzl", "shots_properties", "shots_tags")
+load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
@@ -306,13 +306,14 @@ parallel_swift_library(
 
 # The shots' test, which runs inside the shots host app: it shows every scene
 # the run names in the leased simulator and writes each scene's picture and
-# element list into the test's outputs. It runs only with the BUILDS_SHOTS_*
+# element list into the test's outputs. It runs only with the BUILDS_SHOTS_*_IOS
 # variables, which `builds shots take` sets, and fails loud without them, so
 # no `bazel test` of a package runs it.
 ios_unit_test(
     name = "baeShots",
     env = SIMULATOR_ENV,
-    exec_properties = shots_properties(SIMULATOR),
+    env_inherit = shots_env_inherit("ios"),
+    exec_properties = shots_properties("ios", SIMULATOR),
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
     tags = shots_tags("ios") + ["simulator"],
