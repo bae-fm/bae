@@ -8217,6 +8217,17 @@ compose, lay out or animate. A motion that repeats while it shows, such as the
 spinner, a looping drawing or a playing seek bar, never keeps the test waiting.
 An optimized build counts nothing.
 
+The Android app's `CoreWiringSmokeTest` runs four tests on the real core, in the
+app's own activity: the grid shows the
+albums that core reads, a rating chosen on an album's page shows there from
+core's live read, Play on an album's page starts playback and the now playing
+bar shows its track, and a device with no library gets one from the host's
+calls, which the app opens. Each test waits for its result on the screen with
+its target's timeout as the limit, counts no work, and has the app hold none of
+core's answers. The welcome on a phone creates no library, so the fourth test
+has the launch make the host's create-and-open calls that the Mac's welcome
+makes.
+
 Every app's interaction test hands the app core's answers one at a time, as
 the paragraphs above say for Android. Each screen read goes on pulling its
 values from core while a test counts, and each value waits in the holder until
