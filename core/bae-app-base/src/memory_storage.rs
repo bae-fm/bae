@@ -31,11 +31,6 @@ impl MemoryStorage {
         Self { locations, libraries }
     }
 
-    /// Every library's storage, over `locations`.
-    pub fn of_every_library(locations: Arc<coven::MemoryLocations>) -> Self {
-        Self { locations, libraries: Libraries::Every }
-    }
-
     /// Keep `store`'s storage in memory from now on, and connect `builder`,
     /// `store`'s, to it.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]

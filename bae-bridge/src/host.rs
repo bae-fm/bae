@@ -28,11 +28,6 @@ pub struct BridgeHost {
     /// The libraries this host keeps in in-memory storage.
     #[cfg(feature = "memory-storage")]
     memory_storage: Arc<MemoryStorage>,
-    /// This host's sign-in to the Dropbox folder of `memory_storage`'s
-    /// locations, once `use_test_dropbox` has made one: the libraries the host
-    /// builds from then on reach that folder as this sign-in's account.
-    #[cfg(bae_phone)]
-    dropbox_device: std::sync::OnceLock<bae_app_base::MemoryDropboxDevice>,
     /// The installation's places for open files, which every library this
     /// host opens shares.
     files: coven::FileBudget,
@@ -298,12 +293,6 @@ impl BridgeHost {
     fn builder(&self, store: Option<coven::StoreId>) -> coven::CovenBuilder {
         let builder = bae_store::store_builder(&self.coven, self.clock.clone(), self.ids.clone())
             .oauth_clients(self.oauth_clients.lock().expect(HOST_LOCK).clone());
-        // A test's Dropbox sign-in takes the place of the host's storage,
-        // sign-in clients and presenter.
-        #[cfg(bae_phone)]
-        if let Some(dropbox) = self.dropbox_device.get() {
-            return dropbox.configure(builder);
-        }
         #[cfg(feature = "memory-storage")]
         let builder = self.memory_storage.connect(builder, store);
         #[cfg(not(feature = "memory-storage"))]
@@ -349,8 +338,6 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
-            #[cfg(bae_phone)]
-            dropbox_device: std::sync::OnceLock::new(),
             files,
             runtime: Some(runtime),
             oauth_clients: Mutex::new(coven::OAuthClients::new(None, None)),
@@ -382,30 +369,6 @@ impl BridgeHost {
             app_dir,
             bae_playback::AudioFocus::Unshared,
             #[cfg(feature = "memory-storage")]
-            memory_storage,
-        )
-    }
-}
-
-/// A second device that a test makes: its keys stay in an in-memory keychain,
-/// as [`BridgeHost::with_test_keyring`]'s do, and every library it restores,
-/// joins or creates keeps its storage in the memory that `diagnostics` holds,
-/// so it reaches the storage of the libraries that the hosts over the same
-/// diagnostics keep there.
-#[cfg(all(any(test, feature = "test-keyring"), feature = "memory-storage", desktop))]
-#[uniffi::export]
-impl BridgeHost {
-    #[uniffi::constructor]
-    pub fn with_memory_storage(
-        diagnostics: Arc<BridgeDiagnostics>,
-        app_dir: Arc<BridgeAppDir>,
-    ) -> Result<Arc<Self>, BridgeError> {
-        let memory_storage =
-            Arc::new(MemoryStorage::of_every_library(diagnostics.memory_locations()));
-        Self::start_with_test_keyring(
-            diagnostics,
-            app_dir,
-            bae_playback::AudioFocus::Unshared,
             memory_storage,
         )
     }
@@ -976,10 +939,6 @@ mod steps;
 mod test_state;
 #[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
 pub use test_state::BridgeTestState;
-// An Android interaction test's sign-in to a Dropbox folder in memory, which
-// the Android app's debug build exports too, as it does `test_state`.
-#[cfg(all(debug_assertions, any(target_os = "android", bae_phone)))]
-mod test_dropbox;
 
 #[cfg(test)]
 #[path = "host_tests.rs"]

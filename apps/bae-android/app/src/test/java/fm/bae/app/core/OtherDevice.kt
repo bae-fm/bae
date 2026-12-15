@@ -11,7 +11,6 @@ import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.initApp
-import uniffi.bae_bridge_settings.BridgeMemberRole
 
 /**
  * Another device in the test's process, with its own host and its library on S3 in memory, which a new phone joins.
@@ -51,7 +50,7 @@ internal class OtherDevice(
         }
 
     /** The code of an invite to this device's library, which carries the S3 key. */
-    fun inviteCode(): String = inviteCodeOf(handle.settings(), BridgeMemberRole.MEMBER)
+    fun inviteCode(): String = inviteCodeOf(handle.settings())
 
     /** This device's person's restore code to type, which carries no S3 key. */
     fun restoreCode(): String = waiting { handle.settings().generateRestoreCode().code }

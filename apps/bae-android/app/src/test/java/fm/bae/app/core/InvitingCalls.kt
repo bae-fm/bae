@@ -18,16 +18,17 @@ import uniffi.bae_bridge_sync.BridgeSyncInterface
 internal fun <T> waiting(wait: suspend () -> T): T = runBlocking { withTimeout(HANG_GUARD_MS) { wait() } }
 
 /**
- * The code of an invite to the library of [settings] for a person who joins in [role] and reaches its storage through
- * [access]: by default with the test libraries' S3 key, which the code carries.
+ * The code of an invite to the library of [settings] for a person who joins as a member and reaches its storage with
+ * the test libraries' S3 key, which the code carries.
  */
-internal fun inviteCodeOf(
-    settings: BridgeSettingsInterface,
-    role: BridgeMemberRole,
-    access: BridgeInviteAccess = BridgeInviteAccess.S3AccessKey(TEST_ACCESS_KEY, TEST_SECRET_KEY),
-): String =
+internal fun inviteCodeOf(settings: BridgeSettingsInterface): String =
     waiting {
-        val invite = settings.inviteMember(role, access, BridgeInviteLifetime.SEVEN_DAYS)
+        val invite =
+            settings.inviteMember(
+                BridgeMemberRole.MEMBER,
+                BridgeInviteAccess.S3AccessKey(TEST_ACCESS_KEY, TEST_SECRET_KEY),
+                BridgeInviteLifetime.SEVEN_DAYS,
+            )
         val reads = settings.subscribeInvite(invite)
         try {
             var code: String? = null

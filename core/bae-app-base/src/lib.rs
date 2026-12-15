@@ -13,7 +13,6 @@ mod library_standing;
 mod local_lifecycle;
 pub mod manager;
 #[cfg(any(test, bae_phone))]
-mod memory_dropbox;
 #[cfg(feature = "memory-storage")]
 mod memory_storage;
 mod open_library;
@@ -29,6 +28,8 @@ pub use activity_bars::{
 #[cfg(any(test, feature = "test-utils"))]
 pub use assembly::ServicesStartError;
 pub use assembly::{open_library_manager, start_library_services, PlaybackOutput};
+#[cfg(any(test, bae_phone))]
+pub use bae_store::StorageSetupSteps;
 pub use bootstrap::{
     create_library, discard_unfinished_installation, finish_reset_signed_in, join_cancellable,
     join_with_invite, join_with_pairing, replacement_cancellable, reset_device, restore_from_code,
@@ -40,10 +41,6 @@ pub use closing_step::ClosingStep;
 #[cfg(any(test, bae_phone))]
 pub use device_copy::{DeviceCopy, DeviceCopyError};
 pub use library_standing::{closed_library_standing, LibraryStanding, StandingState};
-#[cfg(any(test, bae_phone))]
-pub use memory_dropbox::MemoryDropboxDevice;
-
-pub use bae_store::StorageSetupSteps;
 pub use local_lifecycle::{
     finish_deletion, finish_removals, remove_unopenable_library, unsent_before_removal,
     LibraryRemovalError, UnfinishedRemoval,

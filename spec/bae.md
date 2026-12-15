@@ -8198,11 +8198,12 @@ new app before the app lists its libraries, and the app opens that library. A
 test that needs a state of its own, such as two libraries or a library of other
 albums, builds it at launch instead: when the device has no library, the launch
 creates one, or two for a test of two libraries, and opens the one it created
-last, which holds the test's fixture. A test of joining a new phone starts another device
-in its process that reaches the same storage and makes the invite. No other test
-starts a second device: coven's tests cover what several devices do to a library,
-and an app test checks that the app makes the right calls on its own device. A test of a new phone's first screen launches with no library
-and no fixture. None of this is in an app that runs on a phone. Opening a
+last, which holds the test's fixture. A test of joining or restoring on a new phone starts
+another device in its process that reaches the same storage and makes the invite
+or the restore code. No other Android or Mac test starts a second device:
+coven's tests cover what several devices do to a library, and an app test checks
+that the app makes the right calls on its own device. A test of a new phone's
+first screen launches with no library and no fixture. None of this is in an app that runs on a phone. Opening a
 library and writing to it start a sync pass that neither waits for, so before
 it counts, and after a write it counts, a test also waits for a sync pass to
 end and for the app to show that nothing syncs. The test counts the app settled
