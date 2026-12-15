@@ -98,7 +98,8 @@ internal open class FakeAppHandle(
 
     override fun people(): FakePeople = people
 
-    private val albums = FakeAlbums(line, albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections)
+    private val albums =
+        FakeAlbums(line, albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections)
 
     override fun albums(): FakeAlbums = albums
 
@@ -175,7 +176,14 @@ internal open class FakeAppHandle(
     private val searchAlbumLists = mutableMapOf<String, FakeListPaging<BridgeAlbumSearchResult, BridgeListRows, BridgeListCount>>()
 
     override fun search(): BridgeSearch =
-        FakeSearch(line, searchResults, searchTopPlayable, initialSearchError, { deliverSearchResultsImmediately }, searchSubscriptions::add)
+        FakeSearch(
+            line,
+            searchResults,
+            searchTopPlayable,
+            initialSearchError,
+            { deliverSearchResultsImmediately },
+            searchSubscriptions::add,
+        )
 
     fun albumTrackList(albumId: String): FakeList<BridgeListedTrack> = albums.albumTrackList(albumId)
 

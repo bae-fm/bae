@@ -300,7 +300,8 @@ internal open class FakeSettings(
         unfaked("acknowledgeAdminChange")
     }
 
-    override fun subscribeMembers(): MembersSubscription = FakeMembersSubscription(line).also { read -> membership?.let(read.pulls::deliver) }
+    override fun subscribeMembers(): MembersSubscription =
+        FakeMembersSubscription(line).also { read -> membership?.let(read.pulls::deliver) }
 
     override fun followAddDevice(pairing: String): AddDeviceStatusSubscription = unfaked("followAddDevice")
 

@@ -23,7 +23,8 @@ internal class FakeHistory(
 ) {
     private fun playsOf(member: String?) = plays.filter { member == null || it.member.member == member }
 
-    fun openView(member: String?): ListViewSubscription = FakeHistoryView(line, BridgeListView(0uL, BridgeListRows.History(playsOf(member))))
+    fun openView(member: String?): ListViewSubscription =
+        FakeHistoryView(line, BridgeListView(0uL, BridgeListRows.History(playsOf(member))))
 
     fun openCount(member: String?): ListCountSubscription {
         val shown =

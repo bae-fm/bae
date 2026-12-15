@@ -153,7 +153,10 @@ internal class FakePlaylistLibrary(
 
     override fun subscribePlaylistEntries(): PlaylistEntriesSubscription =
         synchronized(lock) {
-            FakePlaylistEntriesRead(FakeDetailRead(line) { id -> synchronized(lock) { record(id)?.let(::entries) } }).also { entryReads += it }
+            FakePlaylistEntriesRead(FakeDetailRead(line) { id -> synchronized(lock) { record(id)?.let(::entries) } }).also {
+                entryReads +=
+                    it
+            }
         }
 
     override suspend fun playPlaylist(

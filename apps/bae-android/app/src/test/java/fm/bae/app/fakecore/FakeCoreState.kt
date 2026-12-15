@@ -68,7 +68,12 @@ internal class FakeCoreState(
                     albumDetails = albums.associateBy { it.album.id },
                     playback = player,
                     playlists = FakePlaylistLibrary(line, listOf(RunLibrary.longPlaylist(), RunLibrary.shortPlaylist()), player),
-                    history = FakeHistory(line, plays, listOf(BridgeHistoryMember(member = MEMBER.member, name = MEMBER.name, chosen = false))),
+                    history =
+                        FakeHistory(
+                            line,
+                            plays,
+                            listOf(BridgeHistoryMember(member = MEMBER.member, name = MEMBER.name, chosen = false)),
+                        ),
                 )
             handle.settings.membersView = BridgeMembersView(own = PreviewData.person(), others = emptyList(), members = 1uL, devices = 1uL)
             handle.settings.membership = BridgeMembership(members = listOf(PreviewData.member()), selfIsAdmin = true)

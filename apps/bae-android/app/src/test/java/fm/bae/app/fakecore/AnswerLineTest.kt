@@ -73,14 +73,14 @@ class AnswerLineTest {
     @Test
     fun aHeldCallIsHandedOnOnlyWhenTheTestSaysSo() {
         line.hold("retry")
-        line.owedByCall("retry", emptyList()) { taken += "retry" }
-        line.owedByCall("fetch", listOf("a")) { taken += "fetch a" }
+        line.owedByCall("retry", emptyList(), whileAnswering = true) { taken += "retry" }
+        line.owedByCall("fetch", listOf("a"), whileAnswering = true) { taken += "fetch a" }
 
         while (line.handOn()) Unit
 
         assertEquals(listOf("fetch a"), taken)
         assertFalse(line.isOwing)
-        assertEquals(1, line.owedCalls)
+        assertEquals(1, line.owedWhileAnswering)
 
         assertTrue(line.handOnHeld("retry"))
 
