@@ -121,9 +121,6 @@ internal const val ROW_MENU_AND_QUEUE_ROW_MENU =
 internal const val REMOVAL_STEPS =
     "core counts what a removal loses and then removes the library in steps, and what shows each step runs again"
 
-/** Why the details sheet may run again. */
-internal const val STANDING_ANSWERS = "the sheet opens before core says how the library stands, and runs again to show the answer"
-
 /** Why the add-device dialog's body may run again. */
 internal const val SPINNER_THEN_CODE = "the body shows its spinner, and runs again once core answers with the code"
 
@@ -165,20 +162,22 @@ internal const val MENU_THEN_DIALOG = "the menu opens over two frames, and then 
 internal const val MENU_THEN_STORED_CHOICE =
     "the tap lays out the row, the menu opens and closes over several frames, and then the stored choice shows"
 
-/** Why the reset's screen may run again. */
+/** Why the part that shows a spinner or a step's bar may run again. */
 internal const val SPINNER_GIVES_WAY_TO_STEPS =
-    "the screen runs as the reset's steps arrive, and again as a counted step starts or ends, which swaps " +
-        "its spinner for the step's bar"
+    "a counted step starting or ending swaps the spinner for the step's bar, and each swap runs the part that decides"
 
-/** Why a running restore or join may run again. */
-internal const val CANCEL_ARRIVES =
-    "runs as the call starts, and again as core says whether it can be cancelled or that it waits for " +
-        "approval"
+/** Why Back's cancel may run again. */
+internal const val BACK_CANCELS_WHILE_ALLOWED =
+    "core says the join can be cancelled and then that it can't, which turns Back's cancel on and off"
 
-/** Why a progress may run again. */
-internal const val PROGRESS_FORMS_AND_STEPS =
-    "the progress has two forms under one name, one calling the other, and both count; they run again as " +
-        "a counted step starts or ends"
+/** Why the saved codes' list may run again after a delete. */
+internal const val DELETE_DISABLES_ROWS =
+    "a delete disables the saved codes' rows while it runs, and the list loses the code when it ends"
+
+/** Why the welcome's list of libraries may run again as the first read answers. */
+internal const val WELCOME_GAINS_LIST =
+    "the welcome's layout changes from no list to a list as the first read answers, which composes the list's " +
+        "container again in the list's place"
 
 /** Why a call may lay the window out in more frames. */
 internal const val SCREENS_OF_A_CALL =

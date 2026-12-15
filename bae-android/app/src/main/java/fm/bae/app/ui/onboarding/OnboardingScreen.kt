@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import fm.bae.app.DisplayError
@@ -139,11 +141,10 @@ fun OnboardingScreen(
 
 /**
  * The list of this device's libraries the welcome shows, drawn by [content]
- * with what Add library does, and whether it [listed] any: the welcome's layout
- * depends on it.
+ * with what Add library does, and whether it [listed] any, which the welcome's layout reads where it draws.
  */
 class WelcomeLibrariesView(
-    val listed: Boolean,
+    val listed: () -> Boolean,
     val content: @Composable (onAdd: () -> Unit) -> Unit,
 )
 
@@ -258,8 +259,7 @@ private fun RunningStep(
     step: OnboardingStep.Running,
     modifier: Modifier = Modifier,
 ) {
-    val cancellable by step.cancellable
-    BackHandler(enabled = cancellable) { flow.cancel() }
+    CancelOnBack(step.cancellable, onCancel = flow::cancel)
     // The join checks for approval every few seconds while this screen
     // is started (core holds that exactly as long as it says so).
     LifecycleStartEffect(flow) {
@@ -269,10 +269,19 @@ private fun RunningStep(
     val backs = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     OnboardingProgress(
         step = step,
-        onCancel = flow::cancel.takeIf { cancellable },
+        onCancel = flow::cancel,
         onBack = { checkNotNull(backs).onBackPressed() },
         modifier = modifier.countsLayout("RunningStep"),
     )
+}
+
+/** Back cancels the call while core says it can be cancelled; it reads that here, so the screen above runs no more. */
+@Composable
+private fun CancelOnBack(
+    cancellable: State<Boolean>,
+    onCancel: () -> Unit,
+) {
+    BackHandler(enabled = cancellable.value, onBack = onCancel)
 }
 
 /**
@@ -338,7 +347,7 @@ private fun runningTitle(from: OnboardingStep.Attempt): String? =
 @Composable
 fun OnboardingProgress(
     step: OnboardingStep.Running,
-    onCancel: (() -> Unit)?,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
@@ -366,10 +375,7 @@ fun OnboardingProgress(
     val title = runningTitle(step.from)
     OnboardingContainer(modifier = modifier.countsLayout("OnboardingProgress")) {
         RunningLines(step, title = title)
-        onCancel?.let {
-            Spacer(modifier = Modifier.height(ThemeSpace.section + ThemeSpace.edge))
-            CancelButton(it)
-        }
+        CancelWhileAllowed(step.cancellable, onCancel, gap = ThemeSpace.section + ThemeSpace.edge)
     }
 }
 
@@ -385,34 +391,58 @@ internal fun RunningLines(
 ) {
     // While the restore's open runs a step, its line stands in for the
     // spinner and the status, which it has moved past.
-    var stepping by remember(step.openSteps) { mutableStateOf(false) }
+    val stepping = remember(step.openSteps) { mutableStateOf(false) }
     // A counted step's own bar stands in for the spinner.
-    var counting by remember(step.steps) { mutableStateOf(false) }
+    val counting = remember(step.steps) { mutableStateOf(false) }
     AndroidProgress(
         steps = step.openSteps,
         modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
-        onStepping = { stepping = it },
+        onStepping = { stepping.value = it },
     ) {
-        if (!counting) {
-            AndroidSpinner()
-            Spacer(modifier = Modifier.height(ThemeSpace.section))
-        }
+        SpinnerUnlessCounting(counting, gap = ThemeSpace.section)
     }
     title?.let {
-        if (stepping) Spacer(modifier = Modifier.height(ThemeSpace.section))
+        GapWhileStepping(stepping)
         Text(text = it, style = ThemeText.heading.style, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(ThemeSpace.related))
     }
-    if (!stepping) {
+    StatusUnlessStepping(stepping) {
         BootstrapStepLine(
             steps = step.steps,
             modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
-            onStepping = { counting = it },
+            onStepping = { counting.value = it },
         ) {
             // Read here, so a new report runs only the lines it changes.
             StatusLines(step.state.value?.status)
         }
     }
+}
+
+/** The space over the title while the open's step shows; it reads [stepping] here. */
+@Composable
+private fun GapWhileStepping(stepping: State<Boolean>) {
+    if (stepping.value) Spacer(modifier = Modifier.height(ThemeSpace.section))
+}
+
+/** [content], unless the open's step shows in its place; it reads [stepping] here. */
+@Composable
+private fun StatusUnlessStepping(
+    stepping: State<Boolean>,
+    content: @Composable () -> Unit,
+) {
+    if (!stepping.value) content()
+}
+
+/** Cancel, under a [gap], while core says the call can be cancelled; it reads that here, so only this runs when it changes. */
+@Composable
+internal fun CancelWhileAllowed(
+    cancellable: State<Boolean>,
+    onCancel: () -> Unit,
+    gap: Dp = 0.dp,
+) {
+    if (!cancellable.value) return
+    if (gap > 0.dp) Spacer(modifier = Modifier.height(gap))
+    CancelButton(onCancel)
 }
 
 @Composable

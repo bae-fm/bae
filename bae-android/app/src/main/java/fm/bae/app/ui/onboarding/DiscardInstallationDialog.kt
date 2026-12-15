@@ -52,10 +52,12 @@ internal fun welcomeLibrariesView(
     flow: OnboardingFlow,
     onOpen: (BridgeLibrary) -> Unit,
 ): WelcomeLibrariesView {
-    val listed =
-        (model.list as? WelcomeLibrariesList.Loaded)?.libraries?.isNotEmpty() == true ||
-            flow.unreadable.libraryId != null
-    return WelcomeLibrariesView(listed = listed) { onAdd ->
+    return WelcomeLibrariesView(
+        listed = {
+            (model.list as? WelcomeLibrariesList.Loaded)?.libraries?.isNotEmpty() == true ||
+                flow.unreadable.libraryId != null
+        },
+    ) { onAdd ->
         AndroidWelcomeLibrariesContainer(
             model,
             onOpen = onOpen,

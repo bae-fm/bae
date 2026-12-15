@@ -79,7 +79,7 @@ class OnboardingProgressTest {
             )
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            TestTheme { OnboardingProgress(waiting, onCancel = null, onBack = {}) }
+            TestTheme { OnboardingProgress(waiting, onCancel = {}, onBack = {}) }
         }
 
         compose.onNodeWithText("Join library").assertIsDisplayed()

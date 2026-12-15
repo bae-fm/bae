@@ -133,7 +133,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
                                     activeNeighbors = null,
                                 ),
                             ),
-                        running = null,
+                        running = { null },
                         rows = LibrariesRowActions(onSwitch = {}, onDetails = {}, onRemove = {}),
                         onReloadLibraries = {},
                     )

@@ -11,15 +11,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -128,15 +127,12 @@ fun ResettingScreen(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // A counted step's own bar stands in for the spinner.
-            var counting by remember(steps) { mutableStateOf(false) }
-            if (!counting) {
-                AndroidSpinner()
-                Spacer(modifier = Modifier.height(ThemeSpace.related))
-            }
+            val counting = remember(steps) { mutableStateOf(false) }
+            SpinnerUnlessCounting(counting)
             BootstrapStepLine(
                 steps = steps,
                 modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
-                onStepping = { counting = it },
+                onStepping = { counting.value = it },
             ) {
                 // Read here, so a new report runs only the line it changes.
                 val reported = status.value
@@ -153,4 +149,15 @@ fun ResettingScreen(
             }
         }
     }
+}
+
+/** The spinner, unless a counted step shows its own bar; it reads [counting] here, so only this runs when that changes. */
+@Composable
+internal fun SpinnerUnlessCounting(
+    counting: State<Boolean>,
+    gap: Dp = ThemeSpace.related,
+) {
+    if (counting.value) return
+    AndroidSpinner()
+    Spacer(modifier = Modifier.height(gap))
 }

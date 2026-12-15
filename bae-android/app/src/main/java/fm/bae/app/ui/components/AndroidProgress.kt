@@ -15,10 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,9 +62,9 @@ fun <Step : Any> AndroidProgress(
     onStepping: (Boolean) -> Unit = {},
     idle: @Composable () -> Unit,
 ) {
-    var stepping by remember(steps) { mutableStateOf(false) }
+    val stepping = remember(steps) { mutableStateOf(false) }
     Column(modifier = modifier.countsLayout("AndroidProgress"), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!stepping || steps == null) idle()
+        IdleBetweenSteps(stepping, followsSteps = steps != null, idle)
         if (steps != null) {
             val accent = MaterialTheme.colorScheme.primary
             val text = textColor.toArgb()
@@ -84,7 +83,7 @@ fun <Step : Any> AndroidProgress(
                     view.describe(stepKey, title, fraction)
                     view.showsBar = bar
                     view.onStepping = { started ->
-                        stepping = started
+                        stepping.value = started
                         onStepping(started)
                     }
                     view.follow(steps)
@@ -93,6 +92,16 @@ fun <Step : Any> AndroidProgress(
             )
         }
     }
+}
+
+/** The idle content, unless a step runs; it reads [stepping] here, so a step starting or ending runs only this. */
+@Composable
+private fun IdleBetweenSteps(
+    stepping: State<Boolean>,
+    followsSteps: Boolean,
+    idle: @Composable () -> Unit,
+) {
+    if (!stepping.value || !followsSteps) idle()
 }
 
 /** A library open's [steps], each named as core words its key, over a bar of its share done; the rest as above. */

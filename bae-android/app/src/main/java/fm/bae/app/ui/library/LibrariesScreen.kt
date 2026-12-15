@@ -84,7 +84,7 @@ fun LibrariesScreen(
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             LibrariesList(
                 listing = listing,
-                running = removals.running,
+                running = { removals.running },
                 rows =
                     LibrariesRowActions(
                         onSwitch = actions.switchLibrary,
@@ -126,7 +126,7 @@ class LibrariesRowActions(
 @Composable
 fun LibrariesList(
     listing: LibraryListing,
-    running: RunningRemoval?,
+    running: () -> RunningRemoval?,
     rows: LibrariesRowActions,
     onReloadLibraries: () -> Unit,
 ) {
@@ -141,8 +141,7 @@ fun LibrariesList(
                 listing.listing.libraries.forEach { library ->
                     LibraryRow(
                         library = library,
-                        busy = running != null,
-                        running = running?.takeIf { it.libraryId == library.id },
+                        running = running,
                         rows = rows,
                     )
                 }
@@ -173,12 +172,14 @@ fun LibrariesList(
 @Composable
 private fun LibraryRow(
     library: BridgeLibrary,
-    busy: Boolean,
-    running: RunningRemoval?,
+    running: () -> RunningRemoval?,
     rows: LibrariesRowActions,
 ) {
-    if (running != null) {
-        RunningLibraryRow(library, running, modifier = Modifier.countsLayout("LibraryRow"))
+    val removal = running()
+    val busy = removal != null
+    val runningHere = removal?.takeIf { it.libraryId == library.id }
+    if (runningHere != null) {
+        RunningLibraryRow(library, runningHere, modifier = Modifier.countsLayout("LibraryRow"))
         return
     }
     val detail = libraryDetail(library)

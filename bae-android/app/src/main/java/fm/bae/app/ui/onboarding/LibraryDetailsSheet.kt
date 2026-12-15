@@ -24,6 +24,7 @@ import fm.bae.app.ui.settings.statusTone
 import fm.bae.app.ui.settings.syncLastSyncedText
 import fm.bae.app.ui.settings.syncStatusText
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge_shared.BridgeStandingState
 import uniffi.bae_bridge_shared.BridgeStorageLocation
@@ -35,25 +36,35 @@ import java.time.Instant
  */
 @Composable
 internal fun LibraryDetailsSheet(
-    details: LibraryDetails,
+    library: BridgeLibrary,
+    standing: () -> StandingRead,
     onDismiss: () -> Unit,
 ) {
     AndroidSheet(
-        heading = AndroidSheetHeading(details.library.title()),
+        heading = AndroidSheetHeading(library.title()),
         onDismiss = onDismiss,
         modifier = Modifier.countsLayout("LibraryDetailsSheet"),
     ) {
-        val storage = (details.library.state as? BridgeLibraryState.Openable)?.storage
+        val storage = (library.state as? BridgeLibraryState.Openable)?.storage
         if (storage == null) {
             val bugs = LocalBugReports.current
-            LaunchedEffect(details.library.id) {
+            LaunchedEffect(library.id) {
                 bugs.reportShownInPlace("show a library's details", LibraryWithoutStorage())
             }
             SomethingWentWrongNotice()
         } else {
-            LibraryDetailsRows(storage, details.standing)
+            StandingRows(storage, standing)
         }
     }
+}
+
+/** The details' rows; it reads how the library stands here, so the answer to the read runs only this. */
+@Composable
+private fun StandingRows(
+    storage: BridgeStorageLocation,
+    standing: () -> StandingRead,
+) {
+    LibraryDetailsRows(storage, standing())
 }
 
 /**

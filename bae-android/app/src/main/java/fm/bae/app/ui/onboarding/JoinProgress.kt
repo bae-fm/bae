@@ -1,9 +1,9 @@
 package fm.bae.app.ui.onboarding
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,34 +24,43 @@ import uniffi.bae_bridge.BridgeInviteInfo
 internal fun JoinProgress(
     step: OnboardingStep.Running,
     invite: BridgeInviteInfo,
-    onCancel: (() -> Unit)?,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    val approval by step.approvalWait
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
         modifier = modifier.fillMaxSize().countsLayout("JoinProgress"),
     ) {
-        val waiting = approval
-        if (waiting != null) {
-            AndroidStep(
-                title = stringResource(R.string.onboarding_tell_code, invite.inviter),
-                modifier = Modifier.weight(1f),
-            ) {
-                AndroidMatchCode(
-                    waiting.confirmation,
-                    waiting = stringResource(R.string.onboarding_waiting_for_inviter, invite.inviter),
-                )
+        JoinSteps(step, invite, onCancel)
+    }
+}
+
+/** What the join shows under its bar; it reads the approval wait here, so the screen above runs no more when it comes. */
+@Composable
+private fun ColumnScope.JoinSteps(
+    step: OnboardingStep.Running,
+    invite: BridgeInviteInfo,
+    onCancel: () -> Unit,
+) {
+    val waiting = step.approvalWait.value
+    if (waiting != null) {
+        AndroidStep(
+            title = stringResource(R.string.onboarding_tell_code, invite.inviter),
+            modifier = Modifier.weight(1f),
+        ) {
+            AndroidMatchCode(
+                waiting.confirmation,
+                waiting = stringResource(R.string.onboarding_waiting_for_inviter, invite.inviter),
+            )
+        }
+    } else {
+        AndroidStep(title = invite.libraryName, modifier = Modifier.weight(1f)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                RunningLines(step)
             }
-        } else {
-            AndroidStep(title = invite.libraryName, modifier = Modifier.weight(1f)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    RunningLines(step)
-                }
-                onCancel?.let { CancelButton(it) }
-            }
+            CancelWhileAllowed(step.cancellable, onCancel)
         }
     }
 }

@@ -173,7 +173,7 @@ private fun CodeScreenContent(
         }
     } else {
         WelcomeColumn(
-            listed = libraries?.listed == true,
+            listed = libraries?.listed?.invoke() == true,
             callbacks = callbacks,
             error = error,
             savedCodes = savedCodes,

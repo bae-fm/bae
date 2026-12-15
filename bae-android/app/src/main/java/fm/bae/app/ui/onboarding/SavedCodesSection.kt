@@ -60,13 +60,34 @@ internal fun SavedCodesSection(
     onOpen: (SavedRestoreCode) -> Unit,
 ) {
     LaunchedEffect(codes) { codes.load() }
+    ReadSavedCodes(codes, onOpen, modifier = Modifier.countsLayout("SavedCodesSection"))
+    PendingDeleteHost(codes)
+}
+
+/**
+ * The saved codes, from the first read of them on: it reads the list here, so the section above runs no more when it
+ * or a delete changes, and shows nothing until there is a list or a code to list, so the content's first run has something to show.
+ */
+@Composable
+private fun ReadSavedCodes(
+    codes: SavedRestoreCodes,
+    onOpen: (SavedRestoreCode) -> Unit,
+    modifier: Modifier,
+) {
+    val list = codes.list
+    if (list == SavedCodesList.Loading || (list is SavedCodesList.Loaded && list.entries.isEmpty())) return
     SavedCodesContent(
-        list = codes.list,
+        list = list,
         deletingLibraryId = codes.deletingLibraryId,
         deleteError = codes.deleteError,
         callbacks = SavedCodesCallbacks(onOpen = onOpen, onDelete = codes::askToDelete),
-        modifier = Modifier.countsLayout("SavedCodesSection"),
+        modifier = modifier,
     )
+}
+
+/** The delete's confirmation; it reads [SavedRestoreCodes.pendingDelete] here, so only this runs when it changes. */
+@Composable
+private fun PendingDeleteHost(codes: SavedRestoreCodes) {
     codes.pendingDelete?.let { pending ->
         DeleteSavedCodeDialog(
             entry = pending,
@@ -263,7 +284,7 @@ val sceneSavedEntries =
 @Composable
 fun WelcomeSavedCodesScene() {
     AndroidWelcomeHome(
-        libraries = WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
+        libraries = WelcomeLibrariesView(listed = { true }) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
         savedCodes = {
             SavedCodesContent(
                 list = SavedCodesList.Loaded(sceneSavedEntries),

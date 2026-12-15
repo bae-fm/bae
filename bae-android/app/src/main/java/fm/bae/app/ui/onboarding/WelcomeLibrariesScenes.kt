@@ -20,7 +20,7 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
 @Composable
 fun WelcomeLibrariesScene() {
     AndroidWelcomeHome(
-        libraries = WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
+        libraries = WelcomeLibrariesView(listed = { true }) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
         modifier = Modifier.countsLayout("WelcomeLibrariesScene"),
     )
 }
@@ -33,7 +33,7 @@ fun WelcomeLibrariesScene() {
 fun WelcomeRemovingScene() {
     AndroidWelcomeHome(
         libraries =
-            WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd, sceneLeavingRemoval()) },
+            WelcomeLibrariesView(listed = { true }) { onAdd -> WelcomeLibrariesSceneContent(onAdd, sceneLeavingRemoval()) },
         modifier = Modifier.countsLayout("WelcomeRemovingScene"),
     )
 }
@@ -65,7 +65,7 @@ const val SCENE_UNREADABLE_JOIN = "3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81"
 fun WelcomeDamagedJoinScene() {
     AndroidWelcomeHome(
         libraries =
-            WelcomeLibrariesView(listed = true) { onAdd ->
+            WelcomeLibrariesView(listed = { true }) { onAdd ->
                 WelcomeLibrariesSceneContent(onAdd, unreadableInstallation = SCENE_UNREADABLE_JOIN)
             },
         modifier = Modifier.countsLayout("WelcomeDamagedJoinScene"),
@@ -108,7 +108,7 @@ fun WelcomeLibrariesSceneContent(
                     PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
                 ) + extra,
             ),
-        running = running,
+        running = { running },
         callbacks =
             WelcomeLibrariesCallbacks(
                 onOpen = {},

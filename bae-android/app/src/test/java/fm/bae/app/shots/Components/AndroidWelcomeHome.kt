@@ -23,7 +23,7 @@ class AndroidWelcomeHomeShots : BaeBoardShot() {
         shot("android.component.welcome-home.children") {
             ScreenScene {
                 AndroidWelcomeHome(
-                    libraries = WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
+                    libraries = WelcomeLibrariesView(listed = { true }) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
                     savedCodes = { PreviewSlot("Content", style = ThemeText.body.style) },
                 )
             }
@@ -40,7 +40,7 @@ class AndroidWelcomeHomeShots : BaeBoardShot() {
                 AndroidWelcomeHome(
                     libraries =
                         WelcomeLibrariesView(
-                            listed = true,
+                            listed = { true },
                         ) { onAdd -> WelcomeLibrariesSceneContent(onAdd, extra = listOf(nameUnreadable)) },
                 )
             }

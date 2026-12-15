@@ -183,7 +183,7 @@ class WelcomeLibrariesTest {
                 OnboardingSteps(
                     flow,
                     libraries =
-                        WelcomeLibrariesView(listed = fake.libraries.isNotEmpty()) { onAdd ->
+                        WelcomeLibrariesView(listed = { fake.libraries.isNotEmpty() }) { onAdd ->
                             AndroidWelcomeLibrariesContainer(model, onOpen = {}, onAdd = onAdd)
                         },
                 )
@@ -228,7 +228,7 @@ class WelcomeLibrariesTest {
             TestTheme {
                 AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(listOf(nameUnreadable)),
-                    running = null,
+                    running = { null },
                     callbacks =
                         WelcomeLibrariesCallbacks(
                             onOpen = {},
@@ -253,7 +253,7 @@ class WelcomeLibrariesTest {
             TestTheme {
                 AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(fake.libraries),
-                    running = RunningRemoval(synced.id, removing = false, opening = null, closing = null),
+                    running = { RunningRemoval(synced.id, removing = false, opening = null, closing = null) },
                     callbacks =
                         WelcomeLibrariesCallbacks(
                             onOpen = { fake.calls += "open ${it.id}" },
@@ -497,7 +497,7 @@ class WelcomeLibrariesTest {
             TestTheme {
                 AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(fake.libraries),
-                    running = null,
+                    running = { null },
                     callbacks =
                         WelcomeLibrariesCallbacks(
                             onOpen = {},
@@ -525,7 +525,7 @@ class WelcomeLibrariesTest {
             TestTheme {
                 AndroidWelcomeLibraries(
                     list = WelcomeLibrariesList.Loaded(emptyList()),
-                    running = null,
+                    running = { null },
                     callbacks = WelcomeLibrariesCallbacks(onOpen = {}, onDetails = {}, onRemove = {}, onAdd = {}),
                     unreadableInstallation = "3b9e07d4-51a2",
                 )

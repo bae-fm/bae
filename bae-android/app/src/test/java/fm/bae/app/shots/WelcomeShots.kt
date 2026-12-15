@@ -418,7 +418,7 @@ class WelcomeShots : BaeBoardShot() {
                                 ),
                             steps = LatestStream.bootstrapSteps().only,
                         ),
-                    onCancel = null,
+                    onCancel = {},
                     onBack = {},
                 )
             }

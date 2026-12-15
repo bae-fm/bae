@@ -11,6 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -72,9 +75,37 @@ fun AndroidWelcomeLibrariesContainer(
         libraries.askRequested()
     }
     val removals = libraries.removals
+    ListedLibraries(
+        libraries = libraries,
+        onOpen = onOpen,
+        onAdd = onAdd,
+        unreadableInstallation = unreadableInstallation,
+        onDiscardInstallation = onDiscardInstallation,
+        modifier = Modifier.countsLayout("AndroidWelcomeLibrariesContainer"),
+    )
+    LibraryRemovalDialogs(removals)
+}
+
+/**
+ * The list, from the first read of the libraries on: it reads the list here, so the screen above runs no more when
+ * it changes, and shows nothing until there is a library or an unreadable installation to list, so the list's own first run has something to show.
+ */
+@Composable
+private fun ListedLibraries(
+    libraries: WelcomeLibraries,
+    onOpen: (BridgeLibrary) -> Unit,
+    onAdd: () -> Unit,
+    unreadableInstallation: String?,
+    onDiscardInstallation: (String) -> Unit,
+    modifier: Modifier,
+) {
+    val list = libraries.list
+    if (list == WelcomeLibrariesList.Loading) return
+    if (list is WelcomeLibrariesList.Loaded && list.libraries.isEmpty() && unreadableInstallation == null) return
+    val removals = libraries.removals
     AndroidWelcomeLibraries(
-        list = libraries.list,
-        running = removals.running,
+        list = list,
+        running = { removals.running },
         callbacks =
             WelcomeLibrariesCallbacks(
                 onOpen = onOpen,
@@ -84,14 +115,21 @@ fun AndroidWelcomeLibrariesContainer(
                 onDiscardInstallation = onDiscardInstallation,
             ),
         unreadableInstallation = unreadableInstallation,
-        modifier = Modifier.countsLayout("AndroidWelcomeLibrariesContainer"),
+        modifier = modifier,
     )
-    LibraryRemovalDialogs(removals)
 }
 
 /** The details sheet, the removal's confirmation and its failure, each while [removals] has one to show. */
 @Composable
 fun LibraryRemovalDialogs(removals: LibraryRemovals) {
+    FailedRemovalHost(removals)
+    DetailsSheetHost(removals)
+    PendingRemovalHost(removals)
+}
+
+/** The failure's dialog; it reads [LibraryRemovals.failed] here, so only this runs when it changes. */
+@Composable
+private fun FailedRemovalHost(removals: LibraryRemovals) {
     removals.failed?.let { failure ->
         RemovalFailedDialog(
             library = failure.library,
@@ -100,7 +138,27 @@ fun LibraryRemovalDialogs(removals: LibraryRemovals) {
             onCancel = removals::dismissFailure,
         )
     }
-    removals.details?.let { LibraryDetailsSheet(it, onDismiss = removals::closeDetails) }
+}
+
+/**
+ * The details sheet. It follows which library shows, and the sheet reads how the library stands where it draws that,
+ * so the answer to the read runs only the rows.
+ */
+@Composable
+private fun DetailsSheetHost(removals: LibraryRemovals) {
+    val library by remember(removals) { derivedStateOf { removals.details?.library } }
+    library?.let { shown ->
+        LibraryDetailsSheet(
+            library = shown,
+            standing = { removals.details?.standing ?: StandingRead.Loading },
+            onDismiss = removals::closeDetails,
+        )
+    }
+}
+
+/** The removal's confirmation; it reads [LibraryRemovals.pending] here, so only this runs when it changes. */
+@Composable
+private fun PendingRemovalHost(removals: LibraryRemovals) {
     removals.pending?.let { pending ->
         RemoveLibraryDialog(
             library = pending.library,
@@ -119,7 +177,7 @@ fun LibraryRemovalDialogs(removals: LibraryRemovals) {
 @Composable
 fun AndroidWelcomeLibraries(
     list: WelcomeLibrariesList,
-    running: RunningRemoval?,
+    running: () -> RunningRemoval?,
     callbacks: WelcomeLibrariesCallbacks,
     modifier: Modifier = Modifier,
     unreadableInstallation: String? = null,
@@ -131,43 +189,28 @@ fun AndroidWelcomeLibraries(
             // The heading's own top padding counts on a gap above it.
             .padding(top = ThemeSpace.related)
             .countsLayout("AndroidWelcomeLibraries")
-    when (list) {
+    when (val shown = list) {
         WelcomeLibrariesList.Loading -> {}
 
         is WelcomeLibrariesList.Failed -> {
             Column(modifier = column, verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline)) {
                 Text(text = stringResource(R.string.settings_libraries_load_failed), style = ThemeText.heading.style)
-                AndroidNotice(list.error)
+                AndroidNotice(shown.error)
             }
         }
 
         is WelcomeLibrariesList.Loaded -> {
-            if (list.libraries.isEmpty() && unreadableInstallation == null) return
+            if (shown.libraries.isEmpty() && unreadableInstallation == null) return
             Column(modifier = column, verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
                 AndroidSection(stringResource(R.string.onboarding_libraries_title))
                 AndroidCard {
-                    list.libraries.forEach { library ->
-                        WelcomeLibraryRow(
-                            library = library,
-                            busy = running != null,
-                            running = running?.takeIf { it.libraryId == library.id },
-                            callbacks = callbacks,
-                        )
+                    shown.libraries.forEach { library ->
+                        WelcomeLibraryRow(library = library, running = running, callbacks = callbacks)
                     }
                     unreadableInstallation?.let {
-                        UnreadableInstallationRow(
-                            it,
-                            busy = running != null,
-                            onDiscard = callbacks.onDiscardInstallation,
-                        )
+                        UnreadableInstallationRow(it, running = running, onDiscard = callbacks.onDiscardInstallation)
                     }
-                    AndroidRow(
-                        title = stringResource(R.string.welcome_add_library),
-                        action = true,
-                        leadingIcon = SymbolIcons.Add,
-                        enabled = running == null,
-                        onClick = callbacks.onAdd,
-                    )
+                    AddLibraryRow(running = running, onAdd = callbacks.onAdd)
                 }
             }
         }
@@ -184,12 +227,14 @@ fun AndroidWelcomeLibraries(
 @Composable
 private fun WelcomeLibraryRow(
     library: BridgeLibrary,
-    busy: Boolean,
-    running: RunningRemoval?,
+    running: () -> RunningRemoval?,
     callbacks: WelcomeLibrariesCallbacks,
 ) {
-    if (running != null) {
-        RunningLibraryRow(library, running, modifier = Modifier.countsLayout("WelcomeLibraryRow"))
+    val removal = running()
+    val busy = removal != null
+    val runningHere = removal?.takeIf { it.libraryId == library.id }
+    if (runningHere != null) {
+        RunningLibraryRow(library, runningHere, modifier = Modifier.countsLayout("WelcomeLibraryRow"))
         return
     }
     val problem =
@@ -245,9 +290,10 @@ fun LibraryRowEnd(
 @Composable
 private fun UnreadableInstallationRow(
     libraryId: String,
-    busy: Boolean,
+    running: () -> RunningRemoval?,
     onDiscard: (String) -> Unit,
 ) {
+    val busy = running() != null
     AndroidRow(
         title = stringResource(R.string.onboarding_unreadable_join_title),
         subtitle = libraryId,
@@ -258,6 +304,21 @@ private fun UnreadableInstallationRow(
             Text(stringResource(R.string.onboarding_unreadable_join_discard))
         }
     }
+}
+
+/** The row that adds a library, dimmed and disabled while a library is counted or removed. */
+@Composable
+private fun AddLibraryRow(
+    running: () -> RunningRemoval?,
+    onAdd: () -> Unit,
+) {
+    AndroidRow(
+        title = stringResource(R.string.welcome_add_library),
+        action = true,
+        leadingIcon = SymbolIcons.Add,
+        enabled = running() == null,
+        onClick = onAdd,
+    )
 }
 
 /** The row's ⋮ menu: its details, for a library that opens, then ending it. */
