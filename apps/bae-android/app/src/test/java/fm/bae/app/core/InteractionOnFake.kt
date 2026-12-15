@@ -37,6 +37,18 @@ abstract class InteractionOnFake {
         compose.onNodeWithText(album).assertExists()
     }
 
+    /** Opens the album titled [title], by default the run fixture's, from its card in the library, and waits for the app to settle. */
+    protected fun openAlbum(title: String = TWELVE_DISC_ALBUM) {
+        openLibrary(title)
+        compose.clickText(title)
+    }
+
+    /** The person's back gesture, once the app has settled. */
+    protected fun goBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
     /** The fake core's line of answers, for a test that holds one back to look at the screen while a call runs. */
     internal val answers: AnswerLine get() = app.answerLine
 

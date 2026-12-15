@@ -20,8 +20,11 @@ import fm.bae.app.FIRST_PICTURE
 import fm.bae.app.SECOND_PICTURE
 import fm.bae.app.SECOND_RELEASE_TRACKS
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.TwoReleasesTestApp
+import fm.bae.app.TwoReleasesFakeApp
+import fm.bae.app.fakecore.ReleaseGalleryPictures
+import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,17 +32,17 @@ import org.robolectric.annotation.Config
 
 /**
  * The person's interactions with the gallery of a release's pictures, which the album's cover opens, in the app's
- * own activity over the real core.
+ * own activity over a fake core that answers the gallery of the release and records the picture each turn focuses.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = TwoReleasesTestApp::class, qualifiers = "w411dp-h914dp")
-class AlbumGalleryInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = TwoReleasesFakeApp::class, qualifiers = "w411dp-h914dp")
+class AlbumGalleryInteractionTest : InteractionOnFake() {
     /** The picture on the stage, which its thumbnail, a button of the same name, is not. */
     private val isPicture = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image)
 
     @Before
     fun showTheReleaseWithPictures() {
-        compose.openAlbum()
+        openAlbum()
         compose.onNodeWithContentDescription("Release").performClick()
         compose.waitForIdle()
         compose.clickText("Release 2")
@@ -63,6 +66,18 @@ class AlbumGalleryInteractionTest : InteractionOnCore() {
         compose.waitUntilGone(isDialog())
         compose.onNodeWithText(SECOND_RELEASE_TRACKS.first()).assertIsDisplayed()
     }
+
+    /** The pictures the app asked the gallery to show, in order, with none for the picture the gallery opens on. */
+    private fun focusedPictures() =
+        handle
+            .albums()
+            .galleryReads
+            .last()
+            .requests
+            .map { (release, focus) ->
+                assertEquals(RunLibrary.SECOND_RELEASE_ID, release)
+                focus
+            }
 
     @Test
     fun aTapOnTheCoverOpensTheGallery() =
@@ -115,6 +130,7 @@ class AlbumGalleryInteractionTest : InteractionOnCore() {
             action = { compose.onNode(isDialog()).performTouchInput { swipeLeft() } },
             shows = { showsPicture(SECOND_PICTURE) },
         )
+        assertEquals(listOf(null, ReleaseGalleryPictures.key(SECOND_PICTURE)), focusedPictures())
     }
 
     @Test
@@ -125,6 +141,7 @@ class AlbumGalleryInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithContentDescription(SECOND_PICTURE).performClick() },
             shows = { showsPicture(SECOND_PICTURE) },
         )
+        assertEquals(listOf(null, ReleaseGalleryPictures.key(SECOND_PICTURE)), focusedPictures())
     }
 
     @Test
@@ -141,5 +158,6 @@ class AlbumGalleryInteractionTest : InteractionOnCore() {
                 showsPicture(FIRST_PICTURE)
             },
         )
+        assertEquals(listOf<Any?>(null), focusedPictures())
     }
 }

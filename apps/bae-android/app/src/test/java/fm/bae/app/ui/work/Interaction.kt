@@ -617,8 +617,8 @@ enum class Interaction(
     /** Remove from queue in a queued track's menu takes the track out of the queue. */
     REMOVE_FROM_QUEUE,
 
-    /** Play on an album's page plays the album. It counts no work, as a play. */
-    PLAY_ALBUM(countsWork = false),
+    /** Play on an album's page plays the album. */
+    PLAY_ALBUM,
 
     /** A tap on the playing track's row pauses it. */
     PAUSE_ON_TRACK_ROW,
@@ -629,8 +629,8 @@ enum class Interaction(
     /** The ⋮ on an album's page opens the album's menu. */
     OPEN_ALBUM_OPTIONS,
 
-    /** Shuffle in the album's menu plays the album shuffled. It counts no work, as a play. */
-    SHUFFLE_ALBUM(countsWork = false),
+    /** Shuffle in the album's menu plays the album shuffled. */
+    SHUFFLE_ALBUM,
 
     /** Play next in the album's menu queues the album. */
     PLAY_ALBUM_NEXT,
@@ -644,8 +644,8 @@ enum class Interaction(
     /** A long press on a track of an album opens its menu. */
     OPEN_TRACK_MENU,
 
-    /** Play in an album track's menu plays it. It counts no work, as a play. */
-    PLAY_TRACK_FROM_MENU(countsWork = false),
+    /** Play in an album track's menu plays it. */
+    PLAY_TRACK_FROM_MENU,
 
     /** Play next in an album track's menu queues it. */
     PLAY_TRACK_NEXT,

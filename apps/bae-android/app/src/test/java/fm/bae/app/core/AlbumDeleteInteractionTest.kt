@@ -6,25 +6,29 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.fakecore.AlbumCall
+import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The person's interactions with deleting the album from its ⋮ menu, in the app's own activity over the real core.
+ * The person's interactions with deleting the album from its ⋮ menu, in the app's own activity over a fake core that
+ * records the delete call and then lists no album.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class AlbumDeleteInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class AlbumDeleteInteractionTest : InteractionOnFake() {
     private val first = twelveDiscTrack(1, 1)
 
     @Before
-    fun openTheAlbumsPage() = compose.openAlbum()
+    fun openTheAlbumsPage() = openAlbum()
 
     @Test
     fun deleteAlbumAsksFirst() {
@@ -37,6 +41,7 @@ class AlbumDeleteInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText("Cancel").assertIsDisplayed()
             },
         )
+        assertEquals(emptyList<AlbumCall>(), handle.albums().calls)
     }
 
     @Test
@@ -50,6 +55,7 @@ class AlbumDeleteInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(first).assertIsDisplayed()
             },
         )
+        assertEquals(emptyList<AlbumCall>(), handle.albums().calls)
     }
 
     @Test
@@ -64,5 +70,6 @@ class AlbumDeleteInteractionTest : InteractionOnCore() {
                 compose.onNodeWithContentDescription("More options").assertIsDisplayed()
             },
         )
+        assertEquals(listOf(AlbumCall.DeleteAlbum(RunLibrary.ALBUM_ID)), handle.albums().calls)
     }
 }

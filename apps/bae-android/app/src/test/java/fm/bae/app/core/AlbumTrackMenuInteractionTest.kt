@@ -8,28 +8,29 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.FakeCoreTestApp
+import fm.bae.app.fakecore.QueueCall
+import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The person's interactions with a track's menu on the album's page, in the app's own activity over the real core.
- * [AddToPlaylistInteractionTest] tests the menu's Add to playlist….
+ * The person's interactions with a track's menu on the album's page, in the app's own activity over a fake core that
+ * records each play and queue call. [AddToPlaylistInteractionTest] tests the menu's Add to playlist….
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class AlbumTrackMenuInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class AlbumTrackMenuInteractionTest : InteractionOnFake() {
     private val track = twelveDiscTrack(1, 2)
+    private val trackId = RunLibrary.trackId(1, 2)
 
     @Before
-    fun openTheAlbumsPage() {
-        compose.openAlbum()
-        compose.repeatThePlayingTrack()
-    }
+    fun openTheAlbumsPage() = openAlbum()
 
     private fun longPressTheTrack() {
         compose.onNode(trackRow(track)).performTouchInput { longClick() }
@@ -57,6 +58,7 @@ class AlbumTrackMenuInteractionTest : InteractionOnCore() {
             action = { compose.onAllNodesWithText("Play")[1].performClick() },
             shows = { compose.waitUntilTheBarPlays(track) },
         )
+        assertEquals(listOf(Triple(RunLibrary.RELEASE_ID, trackId, false)), handle.playback.playReleaseCalls)
     }
 
     @Test
@@ -67,6 +69,7 @@ class AlbumTrackMenuInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithText("Play next").performClick() },
             shows = { compose.waitForText("Added 1 track to queue") },
         )
+        assertEquals(listOf(QueueCall.AddNext(listOf(trackId))), handle.playback.queueCalls)
     }
 
     @Test
@@ -77,6 +80,7 @@ class AlbumTrackMenuInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithText("Add to queue").performClick() },
             shows = { compose.waitForText("Added 1 track to queue") },
         )
+        assertEquals(listOf(QueueCall.AddToQueue(listOf(trackId))), handle.playback.queueCalls)
     }
 
     @Test

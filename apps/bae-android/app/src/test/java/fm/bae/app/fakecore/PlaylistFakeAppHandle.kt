@@ -3,6 +3,7 @@ package fm.bae.app.fakecore
 import fm.bae.app.OpenLibraryHandle
 import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgeInsertPlace
+import uniffi.bae_bridge_playlists.BridgePlaylistCard
 import uniffi.bae_bridge_playlists.BridgePlaylists
 import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription

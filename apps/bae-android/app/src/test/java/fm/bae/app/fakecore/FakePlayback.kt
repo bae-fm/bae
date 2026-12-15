@@ -18,6 +18,25 @@ import uniffi.bae_bridge_shared.BridgePreviewTarget
 import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 
+/** A queue write the app made to the fake core, with its arguments. */
+internal sealed interface QueueCall {
+    data class AddReleaseNext(
+        val releaseId: String,
+    ) : QueueCall
+
+    data class AddReleaseToQueue(
+        val releaseId: String,
+    ) : QueueCall
+
+    data class AddNext(
+        val trackIds: List<String>,
+    ) : QueueCall
+
+    data class AddToQueue(
+        val trackIds: List<String>,
+    ) : QueueCall
+}
+
 /** The bridge handle's playback calls: what the tests record, the reads they deliver to, and no other call. */
 internal open class FakePlayback(
     private val line: AnswerLine? = null,
@@ -27,6 +46,19 @@ internal open class FakePlayback(
     var playbackFailureDismissals = 0
 
     val playReleaseCalls = mutableListOf<Triple<String, String?, Boolean>>()
+
+    private val recordedQueueCalls = mutableListOf<QueueCall>()
+
+    /** The queue writes the app made, in the order they reached the fake. */
+    val queueCalls: List<QueueCall> get() = synchronized(recordedQueueCalls) { recordedQueueCalls.toList() }
+
+    /** How many tracks the release [releaseId] has, which the queue writes of a whole release answer with. */
+    var tracksInRelease: (releaseId: String) -> UInt = { 0u }
+
+    private fun queued(call: QueueCall) {
+        synchronized(recordedQueueCalls) { recordedQueueCalls += call }
+    }
+
     val playTracksCalls = mutableListOf<Pair<List<String>, UInt>>()
 
     /** The playback values the player answers, which a test delivers to. */
@@ -83,7 +115,8 @@ internal open class FakePlayback(
     }
 
     override suspend fun addNext(trackIds: List<String>): UInt {
-        unfaked("addNext")
+        queued(QueueCall.AddNext(trackIds))
+        return trackIds.size.toUInt()
     }
 
     override suspend fun addPickedNext(
@@ -101,15 +134,18 @@ internal open class FakePlayback(
     }
 
     override suspend fun addReleaseNext(releaseId: String): UInt {
-        unfaked("addReleaseNext")
+        queued(QueueCall.AddReleaseNext(releaseId))
+        return tracksInRelease(releaseId)
     }
 
     override suspend fun addReleaseToQueue(releaseId: String): UInt {
-        unfaked("addReleaseToQueue")
+        queued(QueueCall.AddReleaseToQueue(releaseId))
+        return tracksInRelease(releaseId)
     }
 
     override suspend fun addToQueue(trackIds: List<String>): UInt {
-        unfaked("addToQueue")
+        queued(QueueCall.AddToQueue(trackIds))
+        return trackIds.size.toUInt()
     }
 
     override fun cancelSidePauseCountdown() {

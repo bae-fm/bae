@@ -2,18 +2,20 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.LONG_PLAYLIST
 import fm.bae.app.SHORT_PLAYLIST
-import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.fakecore.FakePlaylistLibrary
+import fm.bae.app.fakecore.PlaylistCall
+import fm.bae.app.fakecore.RunLibrary
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,30 +23,21 @@ import org.robolectric.annotation.Config
 
 /**
  * The person's interactions with the Add to playlist sheet, which a track's menu on the album's page opens, in the
- * app's own activity over the real core.
+ * app's own activity over a fake core that lists the person's two playlists and records the track added to one.
  */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class AddToPlaylistInteractionTest : InteractionOnCore() {
+@Config(sdk = [35], application = FakeCoreTestApp::class, qualifiers = "w411dp-h914dp")
+class AddToPlaylistInteractionTest : InteractionOnFake() {
     private val track = twelveDiscTrack(1, 1)
+    private val playlists get() = handle.playlists() as FakePlaylistLibrary
 
     @Before
-    fun openTheAlbum() {
-        openLibrary()
-        compose.onNodeWithText(TWELVE_DISC_ALBUM).performClick()
-        compose.waitForIdle()
-    }
+    fun openTheAlbum() = openAlbum()
 
     private fun openTheSheet() {
         compose.onNodeWithText(track).performTouchInput { longClick() }
         compose.onNodeWithText("Add to playlist…").performClick()
         compose.waitForIdle()
-    }
-
-    /** Leaves the album's page and the library for the Playlists list. */
-    private fun openPlaylistsList() {
-        goBack()
-        chooseFromPersonMenu("Playlists")
     }
 
     @Test
@@ -60,6 +53,7 @@ class AddToPlaylistInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText(SHORT_PLAYLIST).assertIsDisplayed()
             },
         )
+        assertEquals(emptyList<PlaylistCall>(), playlists.calls)
     }
 
     @Test
@@ -73,6 +67,7 @@ class AddToPlaylistInteractionTest : InteractionOnCore() {
                 compose.onNodeWithText("Create").assertIsNotEnabled()
             },
         )
+        assertEquals(emptyList<PlaylistCall>(), playlists.calls)
     }
 
     @Test
@@ -83,7 +78,9 @@ class AddToPlaylistInteractionTest : InteractionOnCore() {
             action = { compose.onNodeWithText(SHORT_PLAYLIST).performClick() },
             shows = { compose.onNodeWithText("New playlist…").assertDoesNotExist() },
         )
-        openPlaylistsList()
-        compose.onNode(hasText(SHORT_PLAYLIST) and hasText("2 tracks", substring = true)).assertIsDisplayed()
+        assertEquals(
+            listOf(PlaylistCall.AppendEntry(RunLibrary.shortPlaylist().id, RunLibrary.trackId(1, 1))),
+            playlists.calls,
+        )
     }
 }

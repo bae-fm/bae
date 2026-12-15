@@ -77,6 +77,9 @@ internal open class FakeAppHandle(
     workReleases: Map<String, List<BridgeWorkReleaseSummary>> = emptyMap(),
     workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
     workSections: Map<String, BridgeWorkSections> = emptyMap(),
+    workParts: Map<String, List<BridgeWorkSummary>> = emptyMap(),
+    /** The albums whose pages a test changes, by album id: each answers its page from its model. */
+    albumModels: Map<String, AlbumPageModel> = emptyMap(),
     /** The playlists calls, which a test that fakes the playlists passes its own. */
     playlists: FakePlaylists = FakePlaylists(line),
     /** The plays History lists, or null when no test fakes History. */
@@ -94,14 +97,20 @@ internal open class FakeAppHandle(
     /** Which releases the library offers to pin, and the pin calls the app makes, as the handle's reads answer them. */
     val pinning = FakePinning(line, downloadCounts, syncCalls.syncIndicator, syncCalls.pinningLine)
 
-    private val people = FakePeople(line, composerDetailRows, workChildren, personHeads, workHeads, workReleases, workTracks, workSections)
+    private val people =
+        FakePeople(line, composerDetailRows, workChildren, personHeads, workHeads, workReleases, workTracks, workSections, workParts)
 
     override fun people(): FakePeople = people
 
     private val albums =
-        FakeAlbums(line, albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections)
+        FakeAlbums(line, albumList, albumDetails, albumTracks, releaseDetails, releaseTracks, pinning, albumLists, albumSections, albumModels)
 
     override fun albums(): FakeAlbums = albums
+
+    init {
+        settings.albums = albums
+        playback.tracksInRelease = { releaseId -> albumModels.values.first { model -> model.hasRelease(releaseId) }.trackCount(releaseId) }
+    }
 
     private val transfers by lazy { FakeTransfers(downloadCounts, pinning) }
 
@@ -229,16 +238,21 @@ internal open class FakeAppHandle(
         releaseId: String,
         source: BridgeGallerySource,
         pixels: UInt,
-    ): ByteArray = unfaked("fetchReleaseImageBytes")
+    ): ByteArray = ReleaseGalleryPictures.bytes(pictureNamed(source))
 
-    override suspend fun pictureTiles(source: BridgeCoverImageSource): BridgePictureTiles = unfaked("pictureTiles")
+    override suspend fun pictureTiles(source: BridgeCoverImageSource): BridgePictureTiles =
+        ReleaseGalleryPictures.tiles(pictureNamed((source as BridgeCoverImageSource.ReleaseImage).source))
 
     override suspend fun pictureTile(
         source: BridgeCoverImageSource,
         level: UInt,
         x: UInt,
         y: UInt,
-    ): ByteArray = unfaked("pictureTile")
+    ): ByteArray = ReleaseGalleryPictures.bytes(pictureNamed((source as BridgeCoverImageSource.ReleaseImage).source))
+
+    /** The file name of the picture a gallery source names, which a fake release's gallery lists by file name. */
+    private fun pictureNamed(source: BridgeGallerySource): String =
+        (source as? BridgeGallerySource.ReleaseFile)?.fileId ?: unfaked("a picture that is no image file of a release: $source")
 
     override suspend fun removeLibrary(closing: BridgeLibraryClosing?): BridgeLibraryRemoval = unfaked("removeLibrary")
 

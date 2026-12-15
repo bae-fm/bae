@@ -71,3 +71,13 @@ open class FakeCoreTestApp : BaeApp() {
 class BrowseFakeApp : FakeCoreTestApp() {
     override val core: FakeCoreState get() = FakeCoreState.browseLibrary()
 }
+
+/** [FakeCoreTestApp] over the run library whose album has a second release with two pictures in its gallery. */
+class TwoReleasesFakeApp : FakeCoreTestApp() {
+    override val core: FakeCoreState get() = FakeCoreState.twoReleasesLibrary()
+}
+
+/** [FakeCoreTestApp] over the library of the details and works tests: one album that performs a suite's parts. */
+class SuiteFakeApp : FakeCoreTestApp() {
+    override val core: FakeCoreState get() = FakeCoreState.suiteLibrary()
+}

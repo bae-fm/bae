@@ -58,6 +58,11 @@ internal sealed interface PlaylistCall {
         val id: String,
     ) : PlaylistCall
 
+    data class AppendEntry(
+        val playlist: String,
+        val track: String,
+    ) : PlaylistCall
+
     data class Create(
         val name: String,
         val sharing: BridgeSharing,
@@ -217,6 +222,17 @@ internal class FakePlaylistLibrary(
     }
 
     override suspend fun deletePlaylist(id: String) = change(PlaylistCall.Delete(id)) { all -> all.filter { it.id != id } }
+
+    override suspend fun appendPlaylistEntry(
+        playlist: String,
+        track: String,
+    ): String {
+        val added = checkNotNull(RunLibrary.tracks.firstOrNull { it.trackId == track }) { "no track $track" }
+        change(PlaylistCall.AppendEntry(playlist, track)) { all ->
+            all.map { if (it.id == playlist) it.copy(tracks = it.tracks + added) else it }
+        }
+        return positionId(checkNotNull(synchronized(lock) { record(playlist) }) { "no playlist $playlist" }, added)
+    }
 
     override suspend fun createPlaylist(
         name: String,

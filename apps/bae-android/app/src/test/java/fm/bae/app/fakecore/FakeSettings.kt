@@ -50,6 +50,19 @@ import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStars
 
+/** A rating write the app made to the fake core, with its arguments. */
+internal sealed interface RatingCall {
+    data class Rate(
+        val albumId: String,
+        val stars: BridgeStars?,
+    ) : RatingCall
+
+    data class Heart(
+        val albumId: String,
+        val hearted: Boolean,
+    ) : RatingCall
+}
+
 /**
  * The settings calls of the test library: the settings and members a test delivers to. A call no test fakes fails with
  * [unfaked].
@@ -321,11 +334,26 @@ internal open class FakeSettings(
         unfaked("setHistorySharing")
     }
 
+    private val recordedRatings = mutableListOf<RatingCall>()
+
+    /** The rating writes the app made, in the order they reached the fake. */
+    val ratingCalls: List<RatingCall> get() = synchronized(recordedRatings) { recordedRatings.toList() }
+
+    /** The albums area, whose album pages a rating write changes. */
+    internal var albums: FakeAlbums? = null
+
+    private fun albumOf(target: BridgeRatingTarget): String =
+        (target as? BridgeRatingTarget.Album)?.id ?: unfaked("a rating write of $target, which is no album's")
+
     override suspend fun setRating(
         target: BridgeRatingTarget,
         stars: BridgeStars?,
     ) {
-        unfaked("setRating")
+        val albumId = albumOf(target)
+        synchronized(recordedRatings) { recordedRatings += RatingCall.Rate(albumId, stars) }
+        val pages = checkNotNull(albums) { "the fake settings have no albums to rate" }
+        pages.model(albumId).rate(stars)
+        pages.changed()
     }
 
     override fun subscribeLibraryName(): LibraryNameSubscription = unfaked("subscribeLibraryName")
@@ -336,7 +364,11 @@ internal open class FakeSettings(
         target: BridgeRatingTarget,
         hearted: Boolean,
     ) {
-        unfaked("setHearted")
+        val albumId = albumOf(target)
+        synchronized(recordedRatings) { recordedRatings += RatingCall.Heart(albumId, hearted) }
+        val pages = checkNotNull(albums) { "the fake settings have no albums to heart" }
+        pages.model(albumId).heart(hearted)
+        pages.changed()
     }
 
     override suspend fun setRatingSystem(

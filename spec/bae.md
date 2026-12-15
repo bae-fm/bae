@@ -8205,6 +8205,18 @@ differs from the last one it owed. The fake records each pin call with its
 arguments, so a pin test checks what the screen draws and which call each
 action made, and no test makes a cache folder read-only to fail a pin.
 
+The fake answers each album's page from the state its test gives: the album's
+releases with their tracks and gallery pictures, which release is the primary
+release, and the album's rating under stars or hearts. A write the app makes
+changes that state as core would, and the page's reads then owe the new values:
+a rating or a heart changes the album's rating, a new primary release changes
+the release the page opens on, and a delete takes the album from the grid and
+from the page's reads. The fake records each delete, rating, heart, primary
+release, play, queue and playlist call with its arguments, so an album page test
+checks what the screen draws and which call each action made. A play's test
+hands the app the playback state that the play starts, so a play counts the same
+work on every run.
+
 The fake answers only when the test hands an answer on, one at a time. Each
 answer it owes waits in one line in the fake: a live read's first value, a
 read's next value after the test changes the state, and the answer of each

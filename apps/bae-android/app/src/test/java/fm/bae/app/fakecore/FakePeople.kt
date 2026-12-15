@@ -50,6 +50,7 @@ internal class FakePeople(
     private val workReleases: Map<String, List<BridgeWorkReleaseSummary>> = emptyMap(),
     private val workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
     private val workSections: Map<String, BridgeWorkSections> = emptyMap(),
+    private val workParts: Map<String, List<BridgeWorkSummary>> = emptyMap(),
 ) : BridgePeople(NoHandle) {
     /** The people whose page the app asked the head of, in order. */
     val personHeadsRead = mutableListOf<String>()
@@ -151,9 +152,9 @@ internal class FakePeople(
             },
         )
 
-    // A work with a head has no parts of its own.
+    // A work with a head has the parts a test gives it, or none.
     override fun subscribeWorkParts(): WorkPartsSubscription =
-        FakeWorkPartsSubscription(FakeDetailRead(line) { if (it in workHeads) emptyList() else null })
+        FakeWorkPartsSubscription(FakeDetailRead(line) { if (it in workHeads) workParts[it].orEmpty() else null })
 
     override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead(line) { workReleases[it] })
 

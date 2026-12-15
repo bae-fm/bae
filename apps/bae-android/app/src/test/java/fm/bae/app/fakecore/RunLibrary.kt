@@ -1,32 +1,50 @@
 package fm.bae.app.fakecore
 
+import fm.bae.app.BridgeFixtures
+import fm.bae.app.FIRST_PICTURE
 import fm.bae.app.LONG_PLAYLIST
+import fm.bae.app.SECOND_PICTURE
+import fm.bae.app.SECOND_RELEASE_TRACKS
 import fm.bae.app.SHORT_PLAYLIST
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.creditLineNamed
 import fm.bae.app.twelveDiscTrack
 import fm.bae.app.ui.PreviewData
+import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeReleaseName
+import uniffi.bae_bridge_shared.BridgeSideHeading
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 
-/** The tracks and playlists of the run library, as the bridge's own records. */
+/**
+ * The tracks and playlists of the run library, as the bridge's own records, and the handle that answers for it: the
+ * album of twelve discs, 147 tracks in all, each title 19 characters long, and two playlists of the person's own. With
+ * a second release, the album has a second release of three tracks whose gallery lists two pictures.
+ */
 internal object RunLibrary {
     const val ALBUM_ID = "run-album"
 
     /** The release the album plays: [fm.bae.app.BridgeFixtures.album] names it after the album. */
     const val RELEASE_ID = "rel-$ALBUM_ID"
 
+    /** The album's second release, when the library has one. */
+    const val SECOND_RELEASE_ID = "rel-$ALBUM_ID-2"
+
     /** How many tracks each disc of the album holds, in the order of the discs. */
     val DISCS = listOf(16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13)
 
     private const val TRACK_DURATION_MS = 214_000uL
 
+    /** The id of the track [number] of the disc [disc] of the first release. */
     fun trackId(
         disc: Int,
         number: Int,
     ): String = "run-track-$disc-$number"
+
+    /** The id of the track [number] of the second release. */
+    fun secondReleaseTrackId(number: Int): String = "run-other-track-$number"
 
     /** The track of the album on [disc] at [number], as a list of tracks shows it. */
     fun track(
@@ -59,4 +77,48 @@ internal object RunLibrary {
 
     /** The playlist of [SHORT_PLAYLIST]: the album's first track. */
     fun shortPlaylist(): PlaylistRecord = PlaylistRecord("run-playlist-short", SHORT_PLAYLIST, BridgeSharing.PRIVATE, listOf(track(1, 1)))
+
+    private fun album() = BridgeFixtures.album(ALBUM_ID, TWELVE_DISC_ALBUM).copy(artistLine = creditLineNamed("Artist"))
+
+    private fun firstRelease(): ModelRelease {
+        val groups =
+            DISCS.mapIndexed { disc, count ->
+                PreviewData
+                    .trackGroup(
+                        (1..count).map { number ->
+                            PreviewData.track(trackId(disc + 1, number), twelveDiscTrack(disc + 1, number), number)
+                        },
+                    ).copy(heading = BridgeSideHeading.Disc((disc + 1).toUInt()))
+            }
+        return ModelRelease(BridgeFixtures.release(RELEASE_ID, ALBUM_ID), groups)
+    }
+
+    private fun secondRelease() =
+        ModelRelease(
+            release = BridgeFixtures.release(SECOND_RELEASE_ID, ALBUM_ID, galleryItemCount = 2u).copy(name = BridgeReleaseName.Numbered(2)),
+            trackGroups =
+                listOf(
+                    PreviewData.trackGroup(
+                        SECOND_RELEASE_TRACKS.mapIndexed { place, title ->
+                            PreviewData.track(secondReleaseTrackId(place + 1), title, place + 1)
+                        },
+                    ),
+                ),
+            pictures = listOf(FIRST_PICTURE, SECOND_PICTURE),
+        )
+
+    /**
+     * A handle over the run library, whose album answers its page from a model a test changes, with the values an open
+     * library's start waits for. Its playlists are the two of the person's own, its player plays the album's tracks
+     * and its History lists [plays].
+     */
+    fun handle(
+        line: AnswerLine,
+        plays: List<BridgeHistoryPlay> = emptyList(),
+        withSecondRelease: Boolean = false,
+    ): FakeAppHandle {
+        val album = album()
+        val releases = if (withSecondRelease) listOf(firstRelease(), secondRelease()) else listOf(firstRelease())
+        return FakeCoreState.openedHandle(line, listOf(album), mapOf(ALBUM_ID to AlbumPageModel(album, releases)), plays)
+    }
 }
