@@ -96,7 +96,7 @@ release_info_plist(
         "CFBundleDisplayName": "bae",
         "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast.xml",
     },
-    visibility = ["//bae-macos/bae:__pkg__"],
+    visibility = ["//apps/bae-macos/bae:__pkg__"],
 )
 
 release_info_plist(
@@ -107,7 +107,7 @@ release_info_plist(
         "CFBundleDisplayName": "baeium",
         "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast-baeium.xml",
     },
-    visibility = ["//bae-macos/bae:__pkg__"],
+    visibility = ["//apps/bae-macos/bae:__pkg__"],
 )
 
 py_binary(

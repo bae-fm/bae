@@ -3,7 +3,7 @@
 A release target is a Mac app, or a file made from one, built in the release's
 configuration: the edition (`bae` or `baeium`), the kind `release` and the
 compiler settings of a shipped build. A rule here sets them on the whole graph
-of its target with a transition, so that `bazel build //bae-macos/bae:bae_release`
+of its target with a transition, so that `bazel build //apps/bae-macos/bae:bae_release`
 builds what the release ships with no flag.
 """
 
