@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import Combine
 import MacComponents
 import MacServices
 import SwiftUI
@@ -14,9 +15,9 @@ struct MacSectionTabs: View {
     let selection: MainSection
     let onSelect: (MainSection) -> Void
 
-    /// The section switches the person made on these tabs.
+    /// Sends each section switch the person makes on these tabs.
     @State
-    private var switches = 0
+    private var switches = PassthroughSubject<Void, Never>()
 
     static let tabs: [TabStripTab<MainSection>] = [
         TabStripTab(tab: .library, name: String(localized: "Library")),
@@ -28,14 +29,19 @@ struct MacSectionTabs: View {
             tabs: Self.tabs,
             selection: selection,
             onSelect: { section in
-                if section != selection { switches += 1 }
+                if section != selection { switches.send() }
                 onSelect(section)
             },
             selectionFade: 0.15
         ) { model in
             SectionPills(model: model)
         }
-        .background { WindowCrossfade(changes: switches, duration: 0.2) }
+        .background {
+            WindowCrossfade(
+                changes: switches.eraseToAnyPublisher(),
+                duration: 0.2
+            )
+        }
         .countsLayout(countsBody)
     }
 }

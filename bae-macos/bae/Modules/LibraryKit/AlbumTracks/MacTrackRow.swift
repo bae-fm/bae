@@ -86,9 +86,9 @@ public struct MacTrackRow: View {
     /// Whether the row is among the tracks picked together: it sits on the
     /// soft accent, and VoiceOver reads its texts as selected.
     var picked = false
-    /// The jump's flashes the row has had, each of which fills it with the
-    /// accent and fades out.
-    var flashes = 0
+    /// Sends each flash the row has, each of which fills it with the accent
+    /// and fades out; `nil` for a row that never flashes.
+    var flashes: AnyPublisher<Void, Never>?
     /// The person's rating of the track under the library's rating system,
     /// in the slot after the row: stars, one heart for a hearted track, or
     /// no slot at all. The slot stays empty for a track with nothing to show
@@ -125,7 +125,7 @@ public struct MacTrackRow: View {
         isPlaying: Bool,
         hover: Bool = false,
         picked: Bool = false,
-        flashes: Int = 0,
+        flashes: AnyPublisher<Void, Never>? = nil,
         rating: BridgeTrackRating
     ) {
         self.lead = lead
@@ -255,8 +255,7 @@ public struct MacTrackRow: View {
                 .opacity(lift == .dragging ? 1 : 0)
                 RoundedRectangle(cornerRadius: ThemeRadius.control)
                     .fill(fill)
-                // A row that no jump has arrived at needs no flash layer.
-                if flashes > 0 {
+                if let flashes {
                     FlashFill(
                         flashes: flashes,
                         cornerRadius: ThemeRadius.control
@@ -287,7 +286,7 @@ extension MacTrackRow {
         isPlaying: Bool,
         hover: Bool = false,
         picked: Bool = false,
-        flashes: Int = 0,
+        flashes: AnyPublisher<Void, Never>? = nil,
         rating: BridgeTrackRating,
         onPlay: @escaping () -> Void,
         onTogglePlayPause: @escaping () -> Void

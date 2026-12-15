@@ -1,27 +1,29 @@
 import AppKit
 import BaeKit
+import Combine
 import SwiftUI
 
 /// The accent fill that flashes over a row a jump arrives at: it shows at the
 /// strong tint and fades out over three seconds, again from each flash.
 public struct FlashFill: NSViewRepresentable {
-    /// The flashes the row has had. Each new number flashes once.
-    private let flashes: Int
+    /// Sends once for each flash the row has.
+    private let flashes: AnyPublisher<Void, Never>
     private let cornerRadius: CGFloat
 
-    public init(flashes: Int, cornerRadius: CGFloat) {
+    public init(flashes: AnyPublisher<Void, Never>, cornerRadius: CGFloat) {
         self.flashes = flashes
         self.cornerRadius = cornerRadius
     }
 
     public func makeNSView(context _: Context) -> NSView {
-        FlashFillNSView(cornerRadius: cornerRadius)
+        let view = FlashFillNSView(cornerRadius: cornerRadius)
+        view.listen(to: flashes)
+        return view
     }
 
     public func updateNSView(_ view: NSView, context: Context) {
         (view as! FlashFillNSView)
             .show(
-                flashes: flashes,
                 color: NSColor(
                     context.environment.accentChoice.color(
                         in: context.environment.colorScheme
@@ -39,7 +41,7 @@ private final class FlashFillNSView: NSView {
     private static let fadeKey = "fade"
 
     private let fill: CALayer = StillLayer.make()
-    private var shownFlashes = 0
+    private var subscription: AnyCancellable?
     /// Whether a flash waits for the view to stand in a window, where an
     /// animation runs.
     private var flashWaits = false
@@ -71,12 +73,15 @@ private final class FlashFillNSView: NSView {
         flashIfWaiting()
     }
 
-    func show(flashes: Int, color: CGColor) {
+    func listen(to flashes: AnyPublisher<Void, Never>) {
+        subscription = flashes.sink { [weak self] in
+            self?.flashWaits = true
+            self?.flashIfWaiting()
+        }
+    }
+
+    func show(color: CGColor) {
         fill.backgroundColor = color
-        guard flashes != shownFlashes else { return }
-        shownFlashes = flashes
-        flashWaits = true
-        flashIfWaiting()
     }
 
     private func flashIfWaiting() {

@@ -52,9 +52,6 @@ struct TrackRowView: View, @MainActor Equatable {
     private var isHovered = false
     @State
     private var hoverWorkItem: DispatchWorkItem?
-    /// The jumps that have arrived at the track since the row appeared.
-    @State
-    private var flashes = 0
     /// The heart the person chose for the track, until its write returns.
     @State
     private var pendingHeart = PendingHeart()
@@ -63,6 +60,10 @@ struct TrackRowView: View, @MainActor Equatable {
         // The body reads the pick once, and the tap handler gets the value
         // the row draws, so the handler never reads the picks it writes.
         let picked = isPicked
+        let flashes = uiStore.trackFlashes
+            .filter { [id = track.id] in $0 == id }
+            .map { _ in }
+            .eraseToAnyPublisher()
         MacTrackRow(
             track: track,
             artist: artist,
@@ -77,10 +78,6 @@ struct TrackRowView: View, @MainActor Equatable {
             onTogglePlayPause: onTogglePlayPause
         )
         .revealsAsTrackRow(track.id)
-        .onReceive(uiStore.trackFlashes) { trackId in
-            guard trackId == track.id else { return }
-            flashes += 1
-        }
         .onTapGesture(count: 2) {
             onPlay()
         }

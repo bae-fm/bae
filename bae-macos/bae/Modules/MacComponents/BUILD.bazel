@@ -17,7 +17,7 @@ bae_swift_library(
         "CatalogApplyStepLine.swift",
         "CommittedTextField.swift",
         "ContentSizedScrollView.swift",
-        "Crossfade.swift",
+        "WindowCrossfade.swift",
         "DisclosureChevron.swift",
         "DropInfo+PlainText.swift",
         "EditingTextField.swift",
