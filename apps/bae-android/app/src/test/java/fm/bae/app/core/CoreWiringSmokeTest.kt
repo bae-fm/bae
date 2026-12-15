@@ -53,6 +53,8 @@ class CoreWiringSmokeTest {
     @Test
     fun playOnTheAlbumsPageShowsTheTrackInTheNowPlayingBar() {
         compose.openTheAlbum()
+        // The run's tracks last a second, so the first track stays current only while it repeats.
+        compose.repeatThePlayingTrack()
         compose.onNodeWithText("Play").performClick()
         compose.waitUntilTheBarPlays(twelveDiscTrack(1, 1))
     }
