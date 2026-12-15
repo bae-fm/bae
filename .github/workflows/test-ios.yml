@@ -101,8 +101,8 @@ jobs:
         ./apps/bae-ios/test.sh --build-only --bundle baeShots
         export TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
         mkdir -p "$TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR"
-        TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app ios)"
-        export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES
+        TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_IOS="$(builds shots board-sizes --app ios)"
+        export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_IOS
         ./apps/bae-ios/test.sh --run-only --bundle baeShots
         ls "$RUNNER_TEMP/shots-taken"
 

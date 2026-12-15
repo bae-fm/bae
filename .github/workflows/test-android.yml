@@ -67,8 +67,8 @@ jobs:
         if [ "${{ matrix.edition }}" = "full" ]; then
           export TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
           mkdir -p "$TEST_UNDECLARED_OUTPUTS_DIR"
-          BUILDS_SHOTS_BOARD_SIZES="$(builds shots board-sizes --app android)"
-          export BUILDS_SHOTS_BOARD_SIZES
+          BUILDS_SHOTS_BOARD_SIZES_ANDROID="$(builds shots board-sizes --app android)"
+          export BUILDS_SHOTS_BOARD_SIZES_ANDROID
         fi
         cd apps/bae-android
         ./gradlew "test${GRADLE_FLAVOR}DebugUnitTest" :fastvalues:testDebugUnitTest \
