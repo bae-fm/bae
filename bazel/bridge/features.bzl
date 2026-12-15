@@ -13,14 +13,22 @@ _SWIFT_CONDITIONS = {
 
 def platform_condition_copts(platform):
     """The swiftc flags of a platform's bridge features, which are fewer in an
-    optimized build.
+    optimized build and in the Mac's release builds.
 
     Args:
         platform: the bridge's configuration in BRIDGE_FEATURES: macos or ios.
 
     Returns:
-        A select of swift_condition_copts() over the compilation mode.
+        A select of swift_condition_copts() over the build's kind and edition
+        (//bazel/macos:release_bae) and compilation mode.
     """
+    if platform == "macos":
+        return select({
+            "//bazel/macos:release_bae": swift_condition_copts(BRIDGE_FEATURES["macos_release"]),
+            "//bazel/macos:release_baeium": swift_condition_copts(BRIDGE_FEATURES["macos_baeium_release"]),
+            "//bazel/macos:dev_optimized": swift_condition_copts(BRIDGE_FEATURES["macos_opt"]),
+            "//conditions:default": swift_condition_copts(BRIDGE_FEATURES["macos"]),
+        })
     return select({
         "//bazel:optimized": swift_condition_copts(BRIDGE_FEATURES[platform + "_opt"]),
         "//conditions:default": swift_condition_copts(BRIDGE_FEATURES[platform]),

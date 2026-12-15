@@ -8995,11 +8995,12 @@ and offers *Check for updates…* on the Mac. The logo on About floats on
 each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.
 
-A Mac build is a *release build* or a *dev build*. The release build is the
-notarized release that GitHub's release workflow builds, and a dev build is every
-other build. Debug and Release say how the compiler builds the app, not which
-kind of build it is: a Release build made on a developer's Mac is a dev build. The release build
-updates itself and accepts no `--dev-reset`. A dev build accepts
+A Mac build is a *release build* or a *dev build*. A release build is a build of
+the release targets (`bae_release` and `baeium_release`), the apps as the release
+ships them, and a dev build is every other build. Only GitHub's release workflow
+signs, notarizes and publishes a release build. Debug and Release say how the
+compiler builds the app, not which kind of build it is: an optimized build of
+the dev app on a developer's Mac is a dev build. A release build updates itself and accepts no `--dev-reset`. A dev build accepts
 `--dev-reset <profile>`, which `scripts/reset-bae.py` passes, and never
 checks for or installs an update: its *Check for updates…* is disabled, in the
 app menu and in About, and Sync's *Update…* (§6.4) opens no updater. The

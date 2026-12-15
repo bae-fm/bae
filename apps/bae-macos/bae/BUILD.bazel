@@ -1,10 +1,12 @@
 load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
+load("@rules_apple//apple:versioning.bzl", "apple_bundle_version")
 load("@rules_apple//apple:macos.bzl", "macos_application")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel/macos:python_step.bzl", "python_step")
+load("//bazel/macos:release.bzl", "release_app")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
 load("//bazel/macos:swift.bzl", "MACOS_ONLY", "SWIFT_COPTS")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
@@ -95,6 +97,69 @@ macos_application(
     visibility = ["//apps/bae-macos:__pkg__"],
     deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
 )
+
+# The version of a release app, from `--embed_label=<version>_<build number>`
+# (a build with `--stamp`): CFBundleShortVersionString is the version, and
+# CFBundleVersion the build number, which orders the builds for Sparkle. A build
+# with no label is a development build.
+apple_bundle_version(
+    name = "release_version",
+    build_label_pattern = "{version}_{build}",
+    build_version = "{build}",
+    capture_groups = {
+        "build": "[0-9]+",
+        "version": "[0-9]+(\\.[0-9]+)*(-[a-z]+)?",
+    },
+    fallback_build_label = "0.0-dev_1",
+    short_version_string = "{version}",
+)
+
+# The apps the release ships, one for each edition (spec §1.2): the full
+# edition's and baeium's, built as the release builds them (release_app) and
+# unsigned, which the release's build job signs, as Sparkle's nested helpers
+# need signing inside out with Developer ID and rules_apple does not.
+[
+    [
+        macos_application(
+            name = name + "_app",
+            additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
+            app_icons = glob(["bae/AppIcon.icon/**"]),
+            bundle_id = bundle_id,
+            bundle_name = product,
+            infoplists = ["//bazel/macos:%s" % plist],
+            minimum_os_version = "15.0",
+            resources = [":app_resources"],
+            tags = ["manual"],
+            version = ":release_version",
+            deps = ["//bae-macos/bae/Modules/bae:bae"],
+        ),
+        release_app(
+            name = name,
+            app = ":%s_app" % name,
+            edition = edition,
+            tags = ["manual"],
+            visibility = ["//bae-macos:__pkg__"],
+        ),
+        mac_sh_test(
+            name = name + "_bundle_test",
+            srcs = ["//scripts:run-check.sh"],
+            args = [
+                "python3",
+                "$(rootpath //scripts:check-bundled-libraries.py)",
+                "$(execpath :%s)" % name,
+            ],
+            data = [
+                ":" + name,
+                "//scripts:check-bundled-libraries.py",
+            ],
+            tags = ["check"],
+        ),
+    ]
+    for name, edition, product, bundle_id, plist in [
+        ("bae_release", "bae", "bae", "fm.bae.desktop", "release_info_plist"),
+        ("baeium_release", "baeium", "baeium", "fm.bae.desktop.baeium", "baeium_release_info_plist"),
+    ]
+]
 
 # What the test bundles read from their bundle: the board artwork, the app's
 # Swift files and the app's string catalog as JSON.

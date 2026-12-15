@@ -113,3 +113,16 @@ bridge_library = rule(
         ),
     },
 )
+
+def generator_config(crate_roots, kind, features):
+    """The command that writes a Swift generator's configuration.
+
+    Args:
+        crate_roots: the shell command that appends the generator's crate roots.
+        kind: the bindings' kind, desktop or mobile.
+        features: the bridge's cargo features, comma-separated.
+
+    Returns:
+        The genrule command, which runs //bazel/bridge:swift_cancellable.
+    """
+    return "$(execpath //bazel/bridge:swift_cancellable) %s %s $@ && %s" % (kind, features, crate_roots)

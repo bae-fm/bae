@@ -1,11 +1,15 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("@rules_swift//swift:swift_interop_hint.bzl", "swift_interop_hint")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:mac.bzl", "mac_sh_test")
 load(":native_libraries.bzl", "native_libraries")
+load(":release.bzl", "release_files", "release_info_plist")
 
 exports_files([
     "Info.plist",
+    "workspace_status.sh",
     "test_results.py",
     "ui_test_runner.template.sh",
 ])
@@ -26,6 +30,123 @@ genrule(
         "//conditions:default": SIGNED_INFO_PLIST % ("Debug", "Debug"),
     }),
     visibility = ["//apps/bae-macos/bae:__pkg__"],
+)
+
+# --- The release's variants ---------------------------------------------------
+
+# Which app a build makes and for whom: the edition (spec §1.2), and whether it
+# is the release build or a dev build (spec Appendix C). The release targets'
+# transition sets both (release.bzl); every other build is a dev build of the
+# full edition.
+string_flag(
+    name = "edition",
+    build_setting_default = "bae",
+    values = [
+        "bae",
+        "baeium",
+    ],
+)
+
+string_flag(
+    name = "kind",
+    build_setting_default = "dev",
+    values = [
+        "dev",
+        "release",
+    ],
+)
+
+config_setting(
+    name = "release_bae",
+    flag_values = {
+        ":edition": "bae",
+        ":kind": "release",
+    },
+)
+
+config_setting(
+    name = "release_baeium",
+    flag_values = {
+        ":edition": "baeium",
+        ":kind": "release",
+    },
+)
+
+# A dev build with `-c opt`. A release build is optimized too, so the release's
+# own settings stand apart from this one.
+config_setting(
+    name = "dev_optimized",
+    flag_values = {":kind": "dev"},
+    values = {"compilation_mode": "opt"},
+)
+
+# The release app's Info.plist for each edition: the person's app's, with the
+# edition's name and Sparkle feed, the release's log levels and the stamps.
+# The version is the app's `version`, and the entitlements are the signing's.
+_RELEASE_LOG_LEVELS = {
+    "$(BAE_LOG_ENABLE_LEVEL)": "Info",
+    "$(BAE_LOG_PERSIST_LEVEL)": "Default",
+}
+
+release_info_plist(
+    name = "release_info_plist",
+    replacements = _RELEASE_LOG_LEVELS,
+    template = "Info-signed.plist",
+    values = {
+        "CFBundleDisplayName": "bae",
+        "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast.xml",
+    },
+    visibility = ["//bae-macos/bae:__pkg__"],
+)
+
+release_info_plist(
+    name = "baeium_release_info_plist",
+    replacements = _RELEASE_LOG_LEVELS,
+    template = "Info-signed.plist",
+    values = {
+        "CFBundleDisplayName": "baeium",
+        "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast-baeium.xml",
+    },
+    visibility = ["//bae-macos/bae:__pkg__"],
+)
+
+py_binary(
+    name = "stamp_info_plist",
+    srcs = ["stamp_info_plist.py"],
+    main = "stamp_info_plist.py",
+)
+
+# The Swift bindings of each release edition, which release_exports_test reads.
+[
+    release_files(
+        name = "%s_bindings" % edition,
+        src = "//bazel/bridge:swift_bindings",
+        edition = edition,
+        tags = ["manual"],
+    )
+    for edition in ["bae", "baeium"]
+]
+
+mac_sh_test(
+    name = "release_exports_test",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "python3",
+        "$(rootpath release_exports_test.py)",
+        "--dev",
+        "$(locations //bazel/bridge:swift_bindings)",
+        "--bae",
+        "$(locations :bae_bindings)",
+        "--baeium",
+        "$(locations :baeium_bindings)",
+    ],
+    data = [
+        "release_exports_test.py",
+        ":bae_bindings",
+        ":baeium_bindings",
+        "//bazel/bridge:swift_bindings",
+    ],
+    tags = ["check"],
 )
 
 # --- The Mac bridge, which BaeKit's BaeBridge compiles against ---------------
