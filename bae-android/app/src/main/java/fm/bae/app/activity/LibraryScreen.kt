@@ -4,11 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -27,13 +26,15 @@ import fm.bae.app.ui.navigation.PersonOrigin
 import fm.bae.app.ui.sync.activityProblems
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun LibraryScreen(
     session: OpenLibrary,
     libraries: StateFlow<LibraryListing>,
     launchProblems: List<AppProblem>,
-    openSearch: Boolean,
+    openSearch: () -> Boolean,
     onSearchOpened: () -> Unit,
     actions: SessionActions,
     modifier: Modifier = Modifier,
@@ -47,13 +48,15 @@ fun LibraryScreen(
     }
     // The Search shortcut lands on the searchable browser wherever the user last
     // was: unwind any pushed destination (only the browser root hosts the search
-    // field), then open search. Keyed on the request so it fires once and re-arms
-    // only when a new Search shortcut sets it.
-    LaunchedEffect(openSearch) {
-        if (openSearch) {
-            while (navigator.entries.isNotEmpty()) popEntry()
-            browserState.searchOpen = true
-            onSearchOpened()
+    // field), then open search. The request is read in the effect, never in this
+    // composable, so that it fires once for each Search shortcut and runs nothing else.
+    LaunchedEffect(Unit) {
+        snapshotFlow(openSearch).collect { requested ->
+            if (requested) {
+                while (navigator.entries.isNotEmpty()) popEntry()
+                browserState.searchOpen = true
+                onSearchOpened()
+            }
         }
     }
     BackHandler(enabled = navigator.entries.isNotEmpty()) { popEntry() }
@@ -127,8 +130,8 @@ private fun LibraryScreenContent(
 
 /**
  * Keeps the Activity sheet's dismissals to the problems still listed, so a problem that leaves the
- * list and comes back shows again. It reads the store itself, so a change to the activity
- * recomposes this alone.
+ * list and comes back shows again. It collects the store's reads in an effect, so a change to the
+ * activity runs no composition.
  */
 @Composable
 private fun ActivityDismissalsPruned(
@@ -136,10 +139,11 @@ private fun ActivityDismissalsPruned(
     app: List<AppProblem>,
     state: LibraryBrowserState,
 ) {
-    val indicator by store.indicator.collectAsState()
-    val error by store.error.collectAsState()
-    val listed = activityProblems(app, indicator, error, emptySet()).listed
-    LaunchedEffect(listed) { state.activityDismissed = state.activityDismissed.intersect(listed.toSet()) }
+    LaunchedEffect(store, app) {
+        combine(store.indicator, store.error) { indicator, error -> activityProblems(app, indicator, error, emptySet()).listed }
+            .distinctUntilChanged()
+            .collect { listed -> state.activityDismissed = state.activityDismissed.intersect(listed.toSet()) }
+    }
 }
 
 /** The words of the Back button of the screen over the library list: they name the list the screen opened from. */

@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -65,7 +66,7 @@ fun ContentView(
     oauthProvidersError: String?,
     startupFailure: ScreenFailure?,
     bugs: BugReports,
-    shortcutAction: ShortcutAction?,
+    shortcutAction: () -> ShortcutAction?,
     onShortcutHandled: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -151,7 +152,7 @@ private fun AppScreenRouter(
     oauthProviders: OAuthProviders?,
     oauthProvidersError: String?,
     launchProblems: List<AppProblem>,
-    shortcutAction: ShortcutAction?,
+    shortcutAction: () -> ShortcutAction?,
     onShortcutHandled: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -412,7 +413,7 @@ private fun LibraryOpenScreen(
     session: OpenLibrary,
     libraries: StateFlow<LibraryListing>,
     launchProblems: List<AppProblem>,
-    shortcutAction: ShortcutAction?,
+    shortcutAction: () -> ShortcutAction?,
     onShortcutHandled: () -> Unit,
     snackbarHostState: SnackbarHostState,
     actions: SessionActions,
@@ -449,10 +450,12 @@ private fun LibraryOpenScreen(
         )
     }
     // The Resume shortcut plays the queue that opening the library restored paused.
-    LaunchedEffect(session, shortcutAction) {
-        if (shortcutAction == ShortcutAction.RESUME) {
-            session.appHandle.playbackArea.resume()
-            onShortcutHandled()
+    LaunchedEffect(session) {
+        snapshotFlow(shortcutAction).collect { action ->
+            if (action == ShortcutAction.RESUME) {
+                session.appHandle.playbackArea.resume()
+                onShortcutHandled()
+            }
         }
     }
     SessionPictures(session) {
@@ -461,7 +464,7 @@ private fun LibraryOpenScreen(
             session = session,
             libraries = libraries,
             launchProblems = launchProblems,
-            openSearch = shortcutAction == ShortcutAction.SEARCH,
+            openSearch = { shortcutAction() == ShortcutAction.SEARCH },
             onSearchOpened = onShortcutHandled,
             actions = actions,
         )

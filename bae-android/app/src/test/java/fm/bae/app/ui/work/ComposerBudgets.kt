@@ -22,7 +22,6 @@ internal object ComposerBudgets {
                 2,
                 RETRY_STARTS_AND_ENDS,
             ),
-            WorkBudgets.Exception("AndroidLibraryScreen", Interaction.SCROLL_COMPOSERS, Work.COMPOSITIONS, 2, MEASURED),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

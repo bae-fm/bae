@@ -1,6 +1,6 @@
 package fm.bae.app.ui.library
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,10 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +57,7 @@ import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidMenuItem
 import fm.bae.app.ui.work.countsLayout
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
 
 /** The header's menus; one is open at a time. */
@@ -107,14 +109,16 @@ private fun rememberHeadingCollapse(
     firstOffset: () -> Int,
 ): State<Float> {
     val distance = with(LocalDensity.current) { COLLAPSE_DISTANCE.toPx() }
-    val target by remember(scroll, distance) {
-        derivedStateOf { headingCollapse(firstIndex(), firstOffset(), distance, scroll.isScrollInProgress) }
+    val target =
+        remember(scroll, distance) {
+            { headingCollapse(firstIndex(), firstOffset(), distance, scroll.isScrollInProgress) }
+        }
+    // The animation follows the target from an effect, never by a read of it here, so that a scroll runs no composable.
+    val collapse = remember(scroll, distance) { Animatable(Snapshot.withoutReadObservation(target)) }
+    LaunchedEffect(collapse) {
+        snapshotFlow(target).collectLatest { collapse.animateTo(it, tween(COLLAPSE_ANIMATION_MILLIS)) }
     }
-    return animateFloatAsState(
-        targetValue = target,
-        animationSpec = tween(COLLAPSE_ANIMATION_MILLIS),
-        label = "heading collapse",
-    )
+    return collapse.asState()
 }
 
 /**

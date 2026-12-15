@@ -138,10 +138,6 @@ internal const val PICK_THEN_STORED =
 /** Why what shows a picture may run again. */
 internal const val PICTURE_ARRIVES = "the picture's bytes arrive after the page, and its slot runs again to show them"
 
-/** Why the library's person menu may run twice as a library opens. */
-internal const val VARIES_WITH_THE_PERSONS_READ =
-    "the person's read answers on its own time; the count when its answer takes a frame of its own"
-
 /** Why opening a dialog from a menu takes more frames. */
 internal const val MENU_THEN_DIALOG = "the menu opens over two frames, and then the dialog shows over two"
 
@@ -240,3 +236,18 @@ internal const val ADDED_NAME_BUTTONS =
 /** Why a field may run again as a name is added. */
 internal const val ADDED_NAME_FIELDS =
     "the added name's field composes, and the field that adds one runs again to show it is empty"
+
+/** Why the Activity button may run again. */
+internal const val ACTIVITY_LOOK_CHANGES =
+    "AndroidActivityButton runs for each change of what it shows: whether bytes move, whether a queue is held and " +
+        "whether a problem waits"
+
+/** Why the library's person menu runs twice as a library opens. */
+internal const val DRAWS_AFTER_ADMIN_READ =
+    "PersonMenu draws nothing until its read of whether the person is an admin answers, so it runs for the " +
+        "empty read and again for the answer"
+
+/** Why the playlists' page content may run again as the list returns. */
+internal const val LIST_RETURNS_WITH_CAN_CREATE_READ =
+    "the list opens again on return and passes LibraryPageContent a new message, action and rows when its read of " +
+        "whether the person can make a playlist answers; the cause of a third run is not found"

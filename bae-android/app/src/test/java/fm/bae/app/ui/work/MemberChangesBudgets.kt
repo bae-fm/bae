@@ -60,7 +60,6 @@ internal object MemberChangesBudgets {
             WorkBudgets.Exception("LoadedPeoplePage", Interaction.REMOVE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("PictureRows", Interaction.REMOVE_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("InviteDialogsShown", Interaction.REOPEN_JOIN_REQUEST, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("ActivityDismissalsPruned", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidRow", Interaction.SET_PICTURE, Work.COMPOSITIONS, 5, PICTURE_ROWS_SAVE),
             WorkBudgets.Exception("Avatar", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, AVATAR_NEW_PICTURE),
             WorkBudgets.Exception("ImageSlot", Interaction.SET_PICTURE, Work.COMPOSITIONS, 2, PICTURE_ARRIVES),

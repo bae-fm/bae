@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,17 +74,25 @@ fun AndroidActivityButton(
     onOpenDownloads: () -> Unit,
     onSetDownloadsPaused: (Boolean) -> Unit,
 ) {
-    val indicator by store.indicator.collectAsState()
-    val error by store.error.collectAsState()
-    val problems = activityProblems(app, indicator, error, dismissed)
-    val moving = indicator?.moving == true
-    val held = indicator?.held == true
+    // The button reads only what it shows, so a change to the indicator or the error that shows the same runs it no more.
+    val indicator = store.indicator.collectAsState()
+    val error = store.error.collectAsState()
+    val look by remember(app, dismissed) {
+        derivedStateOf {
+            ActivityLook(
+                moving = indicator.value?.moving == true,
+                held = indicator.value?.held == true,
+                needsAttention = activityProblems(app, indicator.value, error.value, dismissed).needsAttention,
+            )
+        }
+    }
+    val (moving, held, needsAttention) = look
     var listShown by rememberSaveable { mutableStateOf(false) }
     var details by remember { mutableStateOf<ErrorDetails?>(null) }
-    if (moving || held || problems.needsAttention) {
+    if (moving || held || needsAttention) {
         val label = LocalContext.current.coreString("core.activity.title")
         val warning = StatusTone.WARNING.glyph(StatusGlyphSet.MATERIAL)
-        val onlyAttention = problems.needsAttention && !moving && !held
+        val onlyAttention = needsAttention && !moving && !held
         if (onlyAttention && warning != null) {
             AndroidIconButton(
                 icon = warning,
@@ -98,16 +107,15 @@ fun AndroidActivityButton(
                 onClick = { listShown = true },
                 modifier = Modifier.semantics { contentDescription = label }.countsLayout("AndroidActivityButton"),
             ) {
-                ActivityGlyph(moving = moving, held = held, needsAttention = problems.needsAttention)
+                ActivityGlyph(moving = moving, held = held, needsAttention = needsAttention)
             }
         }
     }
     if (listShown) {
         ActivitySheet(
-            problems = problems,
             app = app,
+            dismissed = dismissed,
             store = store,
-            error = error,
             onDismiss = { listShown = false },
             onDismissProblem = onDismissProblem,
             onOpenDetails = {
@@ -128,6 +136,13 @@ fun AndroidActivityButton(
     // Outside the sheet: a dialog opened from inside it would close with it.
     details?.let { shown -> ErrorDetailsDialog(shown, onDismiss = { details = null }) }
 }
+
+/** What the Activity button shows: whether bytes move, whether a queue is held and whether a problem waits. */
+private data class ActivityLook(
+    val moving: Boolean,
+    val held: Boolean,
+    val needsAttention: Boolean,
+)
 
 /**
  * The spinner or the pause symbol, the warning, or both. Core never holds a queue while bytes move, so
@@ -158,10 +173,9 @@ private fun ActivityGlyph(
 
 @Composable
 private fun ActivitySheet(
-    problems: ActivityProblems,
     app: List<AppProblem>,
+    dismissed: Set<ActivityProblemId>,
     store: SyncActivityStore,
-    error: DisplayError?,
     onDismiss: () -> Unit,
     onDismissProblem: (ActivityProblemId) -> Unit,
     onOpenDetails: (ErrorDetails) -> Unit,
@@ -171,6 +185,8 @@ private fun ActivitySheet(
 ) {
     // Each line is its own read, collected here and not by the button, so a change to a line redraws only the sheet.
     val indicator by store.indicator.collectAsState()
+    val error by store.error.collectAsState()
+    val problems = activityProblems(app, indicator, error, dismissed)
     val syncing by store.syncing.collectAsState()
     val uploads by store.uploads.collectAsState()
     val pins by store.pins.collectAsState()

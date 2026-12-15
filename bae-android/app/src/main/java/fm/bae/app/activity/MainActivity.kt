@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
                         oauthProvidersError = app.oauthProvidersError,
                         startupFailure = startupFailure,
                         bugs = app.bugs,
-                        shortcutAction = pendingShortcut,
+                        shortcutAction = { pendingShortcut },
                         onShortcutHandled = { pendingShortcut = null },
                     )
                 }

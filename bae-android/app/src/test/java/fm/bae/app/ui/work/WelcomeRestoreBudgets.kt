@@ -10,12 +10,12 @@ internal object WelcomeRestoreBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception("OnboardingProgress", Interaction.ADD_DEVICE_WITH_RESTORE_CODE, Work.COMPOSITIONS, 2, CANCEL_ARRIVES),
-            WorkBudgets.Exception("PersonMenu", Interaction.ADD_DEVICE_WITH_RESTORE_CODE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("PersonMenu", Interaction.ADD_DEVICE_WITH_RESTORE_CODE, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception("RunningStep", Interaction.ADD_DEVICE_WITH_RESTORE_CODE, Work.COMPOSITIONS, 2, CANCEL_ARRIVES),
             WorkBudgets.Exception("SavedCodesSection", Interaction.DELETE_SAVED_CODE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
             WorkBudgets.Exception("AndroidMenu", Interaction.DELETE_SAVED_CODE_ASKED, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
             WorkBudgets.Exception("OnboardingProgress", Interaction.RESTORE_SAVED_CODE, Work.COMPOSITIONS, 2, CANCEL_ARRIVES),
-            WorkBudgets.Exception("PersonMenu", Interaction.RESTORE_SAVED_CODE, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
+            WorkBudgets.Exception("PersonMenu", Interaction.RESTORE_SAVED_CODE, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception("RunningStep", Interaction.RESTORE_SAVED_CODE, Work.COMPOSITIONS, 2, CANCEL_ARRIVES),
         )
 

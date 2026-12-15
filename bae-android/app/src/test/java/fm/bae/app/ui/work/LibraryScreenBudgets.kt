@@ -68,7 +68,7 @@ internal object LibraryScreenBudgets {
             WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 2, CLOSED_MENUS),
             WorkBudgets.Exception("LibraryDetailsSheet", Interaction.OPEN_LIBRARY_DETAILS, Work.COMPOSITIONS, 2, STANDING_ANSWERS),
             WorkBudgets.Exception("LibraryRemovalDialogs", Interaction.OPEN_LIBRARY_DETAILS, Work.COMPOSITIONS, 2, MEASURED_OVER_DEFAULT),
-            WorkBudgets.Exception("PersonMenu", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 2, VARIES_WITH_THE_PERSONS_READ),
+            WorkBudgets.Exception("PersonMenu", Interaction.SWITCH_LIBRARY, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =
