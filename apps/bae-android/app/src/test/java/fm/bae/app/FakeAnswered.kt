@@ -11,7 +11,11 @@ import fm.bae.screensubscription.UnansweredReads
 internal class FakeCoreWaits : OneShotWaits {
     val core = CoreWaits(reads = UnansweredReads(this))
     private val waiting = mutableListOf<AnsweringCall>()
-    val unansweredCalls: List<AnsweringCall> @Synchronized get() = waiting.toList()
+
+    val waitingCallerCount: Int @Synchronized get() = waiting.size
+
+    @Synchronized
+    fun hasCallerWaitingOutside(owed: Set<AnsweringCall>): Boolean = waiting.any { it !in owed }
 
     @Synchronized
     override fun started(call: AnsweringCall) {
@@ -41,7 +45,7 @@ internal class FakeAnswered(
 ) : IdlingResource {
     override val isIdleNow: Boolean
         get() {
-            if (line.hasAnswerOnItsWay || !line.owedAnsweringCalls.containsAll(waits.unansweredCalls)) return false
+            if (line.hasAnswerOnItsWay || waits.hasCallerWaitingOutside(line.owedAnsweringCalls)) return false
             if (line.isOwing) {
                 line.handOn()
                 WorkCounter.running?.handedOnValue()
@@ -52,6 +56,6 @@ internal class FakeAnswered(
         }
 
     override fun getDiagnosticMessageIfBusy(): String =
-        "the app waits for the fake core: $line, one-shot calls: ${waits.unansweredCalls.size}, " +
+        "the app waits for the fake core: $line, one-shot callers: ${waits.waitingCallerCount}, " +
             "opens and closes: ${waits.core.lifecycle.running}"
 }

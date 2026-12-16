@@ -8147,7 +8147,8 @@ An interaction test also tracks each save of appearance preferences until the
 file is written, the welcome's listing and saved restore code reads until each
 answers, and each pull's retry until it answers. The test tracks each picture
 load and each load of a level or tile in the picture viewer until the caller
-receives the picture. The app decodes pictures after core answers.
+receives the picture. When callers share a picture fetch, the test counts each
+caller until it receives the picture. The app decodes pictures after core answers.
 
 A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts, in each open library, what is still on its way to
@@ -8253,18 +8254,16 @@ to give its outcome. A successful join or restore returns a library for the
 app to open. The tests check what the welcome, recovery screen and open library
 show after those calls.
 
-The fake answers only when the test hands an answer on, one at a time. Each
-answer it owes waits in one line in the fake: a live read's first value, a
-read's next value after the test changes the state, and the answer of each
-suspending call. A blocking call answers at once. The test's wait for the app to
-settle hands on the answer that comes first once the app has settled: nothing to
-compose, lay out or animate, no answer that the fake handed on and the app has
-not taken (a read's answer is taken when the read resumes, a call's when its
-caller resumes), and no call or open of the app's own that waits for anything
-but the fake, such as a save of its appearance or the load of a picture. The
-fake hands on a read's answer before a call's, the reads in the order the app
-first pulled them, which it does on its main thread so that the order is the same
-in every run, and the calls by name and arguments, then by arrival. The wait
+The fake answers when the test hands an answer on, one at a time. The app
+processes each answer as it arrives. The fake queues a live read's first value,
+its next value after the test changes the state, and the answer to a suspending
+call. A blocking call answers at once. The test hands on the next answer when
+the app finishes composing, laying out and animating, takes the previous answer,
+and finishes work outside the fake that a caller waits for, such as saving the
+app's appearance or decoding a picture. The app takes a read's answer when the
+read resumes and a call's answer when its caller resumes. The fake sends reads'
+answers before calls'. It orders reads by their first pull on the app's main
+thread and calls by name and arguments, then by arrival. The wait
 tells the work counter of each answer it hands on, so that the window may lay out
 once for each. A read that waits in the fake for its next value keeps the app
 from nothing. So an interaction counts the same work on every run. A test may hold the calls of one name: the wait for the app to settle
@@ -8287,10 +8286,9 @@ albums that core reads, a rating chosen on an album's page shows there from
 core's live read, Play on an album's page starts playback and the now playing
 bar shows its track, and a device with no library gets one from the host's
 calls, which the app opens. Each test waits for its result on the screen with
-its target's timeout as the limit, counts no work, and has the app hold none of
-core's answers. The welcome on a phone creates no library, so the fourth test
-has the launch make the host's create-and-open calls that the Mac's welcome
-makes.
+its target's timeout as the limit and counts no work. The welcome on a phone
+creates no library, so the fourth test has the launch make the host's
+create-and-open calls that the Mac's welcome makes.
 
 ### 11.6 Counted SwiftUI work
 

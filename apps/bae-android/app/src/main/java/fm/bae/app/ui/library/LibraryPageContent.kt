@@ -60,7 +60,6 @@ internal fun LibraryPageContent(
 ) {
     var refreshing by remember { mutableStateOf(false) }
     val refreshScope = rememberScreenScope()
-    // A debug build holds the retry's answer for an interaction test as it holds a read's (spec 11.5).
     val answers = refreshScope.coroutineContext[UnansweredReads]
     val onRefresh: () -> Unit = {
         refreshing = true

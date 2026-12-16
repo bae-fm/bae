@@ -87,12 +87,12 @@ class ImageStoreTest {
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
 
             val load = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
-            assertEquals("the load waits for its bytes", 1, waits.unansweredCalls.size)
+            assertEquals("the load waits for its bytes", 1, waits.waitingCallerCount)
 
             bytes.complete(TestImages.png(128))
             load.await().orFail("the load")
 
-            assertTrue(waits.unansweredCalls.isEmpty())
+            assertEquals(0, waits.waitingCallerCount)
         }
 
     @Test
@@ -123,15 +123,17 @@ class ImageStoreTest {
                 val second = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
                 val save = async(start = CoroutineStart.UNDISPATCHED) { reads.whileAnswering { saved.await() } }
 
+                assertEquals("two image callers and one save caller wait", 3, waits.waitingCallerCount)
                 assertFalse(idle.isIdleNow)
                 assertTrue("the fake waits for the app's save", line.isOwing)
                 saved.complete(Unit)
                 save.await()
 
-                assertEquals("two requests wait for the image", 2, waits.unansweredCalls.size)
+                assertEquals("two requests wait for the image", 2, waits.waitingCallerCount)
                 assertFalse(idle.isIdleNow)
                 assertFalse("the fake handed on the shared fetch", line.isOwing)
                 assertSame(first.await().orFail("the first request"), second.await())
+                assertEquals(0, waits.waitingCallerCount)
                 assertTrue(idle.isIdleNow)
             } finally {
                 line.release()
