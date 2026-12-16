@@ -19,7 +19,6 @@ extension WorkBudgets {
                     "MacIconButton": [.body: 2],
                     "MacLibraryBack": [.body: 4],
                     "MacMenuOpener": [.body: 5],
-                    "MacMoreMenu": [.body: 3],
                     "MacPersonPage": [.body: 5],
                     "MacSegmentedControl": [.body: 2],
                 ]

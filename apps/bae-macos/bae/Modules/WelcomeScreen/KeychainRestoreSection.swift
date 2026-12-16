@@ -167,7 +167,7 @@ private struct SavedCodeRow: View {
                 if case .readable(let saved) = entry {
                     MacButton("Restore") { onRestore(saved) }
                 }
-                MacMoreMenu {
+                MacIconButton.more {
                     MacMenuItem("Delete…", action: onDelete)
                 }
             }

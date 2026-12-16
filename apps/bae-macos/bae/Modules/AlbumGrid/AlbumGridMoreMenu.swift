@@ -55,8 +55,7 @@ final class AlbumGridMoreMenu {
             set: { [weak self] in self?.menuOpened($0) }
         )
         button.rootView = hosted.installed(
-            on: MacMoreMenu(
-                look: .overlay,
+            on: MacMoreMenu.overCover(
                 label: Text("Album options"),
                 isOpen: isOpen
             ) { [weak self] in

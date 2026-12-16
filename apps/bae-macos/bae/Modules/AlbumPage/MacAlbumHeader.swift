@@ -277,8 +277,7 @@ private struct MacAlbumActions: View {
             LeadingRow(spacing: ThemeSpace.related) {
                 playOrWhy
                 MacButton("Details", action: onShowDetails)
-                MacMoreMenu(
-                    look: .boxed,
+                MacMoreMenu.boxed(
                     label: Text("Album options"),
                     items: menu
                 )

@@ -144,10 +144,9 @@ public struct MacPersonPage: View {
                                 }
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        MacMoreMenu(
-                            items: PersonMenu(reader: reader, uiStore: uiStore)
-                        )
-                        .equatable()
+                        MacIconButton.more {
+                            PersonMenu(reader: reader, uiStore: uiStore)
+                        }
                         .offset(y: -6)
                         .accessibilitySortPriority(1)
                     }

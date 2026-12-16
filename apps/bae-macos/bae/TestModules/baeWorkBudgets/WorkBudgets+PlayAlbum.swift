@@ -26,7 +26,6 @@ extension WorkBudgets {
                     "MacHeadArtists": [.body: 3],
                     "MacIconButton": [.body: 5],
                     "MacMenuOpener": [.body: 3],
-                    "MacMoreMenu": [.body: 3],
                     "MacNowPlayingBar": [.body: 3],
                     "MacNowPlayingBarContainer": [.body: 3],
                     "MacTrackColumns": [.body: 3],

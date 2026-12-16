@@ -27,7 +27,6 @@ extension WorkBudgets {
                     "MacBackButton": [.body: 4],
                     "MacHeadingCount": [.body: 2],
                     "MacLibraryBack": [.body: 4],
-                    "MacMoreMenu": [.body: 4],
                     // a ceiling: the highest of the runs, whose counts differ
                     "MacPersonPage": [.body: 5],
                     "MacSegmentedControl": [.body: 2],

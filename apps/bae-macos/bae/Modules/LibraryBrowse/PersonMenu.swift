@@ -4,13 +4,9 @@ import MacServices
 import SwiftUI
 
 /// The person page's menu: edit the person, or merge them with another.
-struct PersonMenu: MacMenuPart, Equatable {
+struct PersonMenu: MacMenuPart {
     let reader: PersonPageReader
     let uiStore: UiStore
-
-    static func == (first: Self, second: Self) -> Bool {
-        first.reader === second.reader && first.uiStore === second.uiStore
-    }
 
     @MacMenuBuilder
     var entries: [MacMenuEntry] {

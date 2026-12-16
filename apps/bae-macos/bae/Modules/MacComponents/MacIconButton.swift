@@ -122,6 +122,13 @@ public struct MacIconButton: View {
         )
     }
 
+    public static func more(
+        @MacMenuBuilder items: @escaping () -> [MacMenuEntry]
+    ) -> some View {
+        menu(symbol: "ellipsis", label: "More", iconSize: .medium, items: items)
+            .fixedSize()
+    }
+
     public static func remove(
         _ name: String,
         inRow: Bool = false,

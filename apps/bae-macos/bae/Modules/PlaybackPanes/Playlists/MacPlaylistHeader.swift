@@ -35,7 +35,7 @@ struct MacPlaylistHeader: View {
                     MacButton("Play", kind: .primary) {
                         playback.playPlaylist(summary.card.id, nil, false)
                     }
-                    MacMoreMenu(look: .boxed, label: Text("Playlist options")) {
+                    MacMoreMenu.boxed(label: Text("Playlist options")) {
                         PlaylistOptionsMenu(
                             onShuffle: {
                                 playback.playPlaylist(

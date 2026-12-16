@@ -21,7 +21,6 @@ extension WorkBudgets {
                     "MacIconButton": [.body: 3],
                     "MacItem": [.body: 3],
                     "MacMenuOpener": [.body: 3],
-                    "MacMoreMenu": [.body: 3],
                     "MacSection": [.body: 3],
                     "SettingsFormSection": [.body: 15],
                 ]

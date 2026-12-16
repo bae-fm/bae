@@ -211,7 +211,7 @@ public struct MacCastRow: View {
                     .accent()
                 }
             case .page:
-                MacMoreMenu {
+                MacIconButton.more {
                     MacMenuItem("Details…") { showsDetails = true }
                     if case .casting(let onDisconnect) = role {
                         MacMenuItem("Disconnect", action: onDisconnect)

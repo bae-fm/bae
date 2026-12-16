@@ -36,7 +36,6 @@ extension WorkBudgets {
                     // a ceiling: the highest of the runs, whose counts differ
                     "MacCloseButton": [.body: 3],
                     "MacHeadArtists": [.body: 2],
-                    "MacMoreMenu": [.body: 3],
                     "MacReleasePicker": [.body: 3],
                     "MacSegmentedControl": [.body: 3],
                     "MacTrackColumns": [.body: 3],
