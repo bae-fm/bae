@@ -102,6 +102,7 @@ bae_ios_swift_library(
         "PlaylistPicture.swift",
         "ReleaseGalleryPictures.swift",
         "SettingsReadFailure.swift",
+        "SheetDismissal.swift",
         "SheetEnvironment.swift",
         "SiteMark.swift",
         "UIApplication+KeyWindow.swift",

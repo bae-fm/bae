@@ -30,7 +30,7 @@ extension GridWindow {
                 what(),
                 window: window,
                 fake: fake.line,
-                within: seconds,
+                before: ContinuousClock.now.advanced(by: .seconds(seconds)),
                 file: file,
                 line: line,
                 condition

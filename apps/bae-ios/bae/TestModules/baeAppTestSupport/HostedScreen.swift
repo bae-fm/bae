@@ -20,6 +20,7 @@ final class HostedScreen {
     let window: UIWindow
     /// What the screen's views count of their SwiftUI work.
     let work = ViewWorkCounter()
+    let pendingWork = WindowPendingWork()
     /// The windows the app had before this one, which show its own screens.
     private let appWindows: [UIWindow]
     /// What AppKit shows of the screen, when the iPhone app runs on a Mac.
@@ -51,6 +52,7 @@ final class HostedScreen {
         window.windowLevel = .normal + 1
         window.rootViewController = UIHostingController(
             rootView: installed(AnyView(root.environment(\.viewWorkCounter, work)))
+                .environment(\.windowPendingWork, pendingWork)
         )
         window.makeKeyAndVisible()
     }
@@ -138,9 +140,9 @@ final class HostedScreen {
     /// screen, over a fake host that owes nothing; closed when `test` ends.
     static func viewOnFakeHost(
         _ root: some View,
+        over host: FakeBridgeHost = FakeBridgeHost(),
         for test: XCTestCase
     ) -> HostedScreen {
-        let host = FakeBridgeHost()
         return shown(
             root,
             fake: host.line,
@@ -149,12 +151,10 @@ final class HostedScreen {
         )
     }
 
-    /// The welcome, as the app shows it while no library is open, with no
-    /// camera for Scan code, since a Mac's camera asks for a permission that
-    /// no test answers; closed when `test` ends.
+    /// The welcome with a local library listed by the fake host and no camera.
     static func welcome(for test: XCTestCase) async throws -> HostedScreen {
-        _ = try await HostedApp.library()
-        return shown(
+        let host = FakeBridgeHost(libraries: [.fake(id: "welcome-library", name: "Practice")])
+        let screen = viewOnFakeHost(
             WelcomeScreen(
                 takeRemovalRequest: { nil },
                 onLibraryReady: { _, _ in },
@@ -162,8 +162,11 @@ final class HostedScreen {
                 onFilesRemain: { _ in },
                 findCamera: { nil }
             ),
+            over: host,
             for: test
         )
+        try await screen.untilSettled("the welcome to list its library")
+        return screen
     }
 
     /// `root` alone, with what the app's root view installs over every

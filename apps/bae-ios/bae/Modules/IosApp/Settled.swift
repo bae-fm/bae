@@ -1,10 +1,5 @@
 #if DEBUG
-import BaeKit
-import BaeKitServices
-import BaeKitStore
 import BaeKitViews
-import IosComponents
-import IosServices
 import UIKit
 
 /// Whether the app has settled after an interaction, for a hosted test
@@ -14,33 +9,12 @@ import UIKit
 /// the gallery strip's pulse, never keep the app from settling.
 @MainActor
 enum Settled {
-    /// What keeps the app from settling, in words a test's failure
-    /// shows; nil once it has settled. `windows` are the windows the test
-    /// acts in, and `core` the open library's service, nil where the
-    /// windows read fixtures.
-    static func unsettled(windows: [UIWindow], core: BaeKitServices.AppService?) -> String? {
-        if let work = windowWork(windows) { return work }
-        if UnansweredCount.unanswered > 0 {
-            return "\(UnansweredCount.unanswered) reads wait for an answer"
-        }
-        if let changes = core?.undeliveredChanges, changes > 0 {
-            return "core has \(changes) changes to hand its reads"
-        }
-        return nil
-    }
-
-    /// What the windows still have to lay out, animate or start reading.
+    /// What the windows still have to lay out, animate or hand off.
     /// A test on the fake core reads this and the fake's own answers.
-    static func windowWork(_ windows: [UIWindow]) -> String? {
-        if SheetDismissal.pendingCount > 0 {
-            return "a sheet dismissal has a completion to run"
-        }
+    static func windowWork(_ windows: [UIWindow], pending: WindowPendingWork) -> String? {
+        if let work = pending.waiting { return work }
         if let view = windows.lazy.compactMap(awaitingLayout).first {
             return "\(type(of: view)) waits to lay out"
-        }
-        let scheduled = ScreenReads.scheduledCount
-        if scheduled > 0 {
-            return "\(scheduled) scheduled reads wait to start"
         }
         if RunningAnimations.count > 0 {
             return "\(RunningAnimations.count) SwiftUI animations run"

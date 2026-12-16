@@ -26,10 +26,21 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
     ) {
         frameAutosave = framePlacement?.autosave
         self.onClose = onClose
-        let hosting = NSHostingController(rootView: content)
+        #if DEBUG
+            let pendingWork = WindowPendingWork()
+            let root = content.layerEnvironment {
+                $0.environment(\.windowPendingWork, pendingWork)
+            }
+        #else
+            let root = content
+        #endif
+        let hosting = NSHostingController(rootView: root)
         hosting.sizingOptions = sizing
         hosting.sceneBridgingOptions = bridging
         let window = NSWindow(contentViewController: hosting)
+        #if DEBUG
+            window.pendingViewWork = pendingWork
+        #endif
         configureWindow(window)
         if window.styleMask.contains(.fullSizeContentView) {
             // The view draws under the buttons and needs no title bar inset.

@@ -10,14 +10,14 @@ final class WelcomeScreenTests: XCTestCase {
     private func openEnterCode() async throws -> HostedScreen {
         let screen = try await HostedScreen.welcome(for: self)
         try await screen.tap(.button("Add library"))
-        try await screen.tap(.button("Enter code"))
+        try await screen.settledTap(.button("Enter code"))
         return screen
     }
 
     @MainActor
     func testContinueIsOffUntilTheCodeFieldHoldsText() async throws {
         let screen = try await openEnterCode()
-        let continueShown = try await screen.element(.button("Continue"))
+        let continueShown = try XCTUnwrap(screen.find(.button("Continue")))
         XCTAssertFalse(continueShown.isEnabled)
         try await screen.type("ABCD")
         try await screen.wait(for: "Continue to turn on") {
@@ -29,13 +29,13 @@ final class WelcomeScreenTests: XCTestCase {
     func testScanCodeOpensTheScannerAndCancelReturns() async throws {
         let screen = try await HostedScreen.welcome(for: self)
         try await screen.tap(.button("Add library"))
-        try await screen.tap(.button("Scan code"))
+        try await screen.settledTap(.button("Scan code"))
         let instructions = HostedQuery.text(
             "Scan a restore code shown in bae on one of your devices, or an invite."
         )
-        _ = try await screen.element(instructions)
-        try await screen.tap(.button("Cancel"))
-        _ = try await screen.element(.button("Add library"))
+        XCTAssertNotNil(screen.find(instructions))
+        try await screen.settledTap(.button("Cancel"))
+        XCTAssertNotNil(screen.find(.button("Add library")))
         XCTAssertNil(screen.find(instructions))
     }
 

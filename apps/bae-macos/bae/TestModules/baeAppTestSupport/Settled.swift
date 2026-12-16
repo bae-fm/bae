@@ -39,9 +39,14 @@ import BaeKitViews
         }
 
         /// What the window, with its sheets and child windows, still has to
-        /// lay out or animate, in words; nil when nothing.
+        /// lay out, animate or hand off, in words; nil when nothing.
         static func windowWork(_ window: NSWindow) -> String? {
             let windows = shown(from: window)
+            if let pending = windows.lazy
+                .compactMap({ $0.pendingViewWork?.waiting }).first
+            {
+                return pending
+            }
             if let view = windows.lazy.compactMap(awaitingLayout).first {
                 return "\(type(of: view)) waits to lay out"
             }

@@ -1,0 +1,87 @@
+#if DEBUG
+    import Foundation
+    import SwiftUI
+
+    /// Work the window requested that SwiftUI has yet to start or complete.
+    public final class WindowPendingWork: @unchecked Sendable {
+        public enum Kind: CaseIterable, Hashable, Sendable {
+            case scheduledRead
+            case sheetDismissal
+
+            fileprivate var waiting: String {
+                switch self {
+                case .scheduledRead: "scheduled reads wait to start"
+                case .sheetDismissal: "sheet dismissal completions wait to run"
+                }
+            }
+        }
+
+        private let lock = NSLock()
+        private var counts: [Kind: Int] = [:]
+
+        public init() {}
+
+        public var waiting: String? {
+            lock.withLock {
+                for kind in Kind.allCases {
+                    if let count = counts[kind], count > 0 {
+                        return "\(count) \(kind.waiting)"
+                    }
+                }
+                return nil
+            }
+        }
+
+        public func begin(_ kind: Kind) -> Token {
+            lock.withLock { counts[kind, default: 0] += 1 }
+            return Token(owner: self, kind: kind)
+        }
+
+        /// The pending work counts for the lifetime of this token.
+        public final class Token: Sendable {
+            private let owner: WindowPendingWork
+            private let kind: Kind
+
+            fileprivate init(owner: WindowPendingWork, kind: Kind) {
+                self.owner = owner
+                self.kind = kind
+            }
+
+            deinit {
+                owner.lock.withLock { owner.counts[kind, default: 0] -= 1 }
+            }
+        }
+    }
+
+    extension EnvironmentValues {
+        @Entry
+        public var windowPendingWork: WindowPendingWork?
+    }
+
+    #if os(macOS)
+        import AppKit
+        import ObjectiveC
+
+        extension NSWindow {
+            @MainActor
+            private static var pendingViewWorkKey: UInt8 = 0
+
+            /// The same work that the window's host installs over its views.
+            @MainActor
+            public var pendingViewWork: WindowPendingWork? {
+                get {
+                    objc_getAssociatedObject(self, &NSWindow.pendingViewWorkKey)
+                        as? WindowPendingWork
+                }
+                set {
+                    objc_setAssociatedObject(
+                        self,
+                        &NSWindow.pendingViewWorkKey,
+                        newValue,
+                        .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+                    )
+                }
+            }
+        }
+    #endif
+#endif

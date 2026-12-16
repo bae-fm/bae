@@ -90,15 +90,19 @@ struct SyncPageTests {
                 restoreCode: restoreCode
             ) { app in
                 let counter = ViewWorkCounter()
+                let pendingWork = WindowPendingWork()
                 app.handle.deliverSyncStatus(.fakeSynced())
                 try await SnapshotTestSupport.withHostedWindow(
                     AppHost.installed(
-                        pane.environment(\.viewWorkCounter, counter),
+                        pane
+                            .environment(\.viewWorkCounter, counter)
+                            .environment(\.windowPendingWork, pendingWork),
                         in: .stores,
                         over: app.service
                     ),
                     size: size
                 ) { window, _ in
+                    window.pendingViewWork = pendingWork
                     try await AppHostedWindow.putOnDisplay(window)
                     try await Wait.untilSettled(
                         "the Library pane to request the restore code and show its Sync row",

@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import BaeKitViews
 import FakeCore
 import SwiftUI
 import Testing
@@ -137,7 +138,11 @@ struct HostedAlbumGrid {
         uiStore: UiStore
     ) -> HostedAlbumGrid {
         let frame = NSRect(x: 0, y: 0, width: 1180, height: 720)
-        let host = NSHostingView(rootView: view)
+        let pendingWork = WindowPendingWork()
+        let root = view.layerEnvironment {
+            $0.environment(\.windowPendingWork, pendingWork)
+        }
+        let host = NSHostingView(rootView: root)
         host.frame = frame
         let window = NSWindow(
             contentRect: frame,
@@ -148,6 +153,7 @@ struct HostedAlbumGrid {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         window.contentView = host
+        window.pendingViewWork = pendingWork
         window.orderFront(nil)
         return HostedAlbumGrid(
             window: window,

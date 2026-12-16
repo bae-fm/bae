@@ -1,4 +1,3 @@
-import BaeKitStore
 import SwiftUI
 
 extension View {
@@ -100,15 +99,21 @@ private struct ReadsOnce: Equatable, Sendable {}
 
         @State
         private var scheduling = Scheduling<ID>()
+        @Environment(\.windowPendingWork)
+        private var work
 
         func body(content: Content) -> some View {
             // The scheduling is a reference that holds no state SwiftUI
             // reads, so the body changes it without a new run.
-            scheduling.schedule(id, reads: reads)
-            return content.task(id: id) { [scheduling, id] in
-                scheduling.started(id)
-                await action()
-            }
+            scheduling.schedule(id, in: work, reads: reads)
+            return
+                content
+                .task(id: id) { [scheduling, id] in
+                    guard !Task.isCancelled else { return }
+                    scheduling.started(id)
+                    await action()
+                }
+                .onDisappear { scheduling.left() }
         }
     }
 
@@ -118,18 +123,23 @@ private struct ReadsOnce: Equatable, Sendable {}
 
         @State
         private var scheduling = Scheduling<ID>()
+        @Environment(\.windowPendingWork)
+        private var work
 
         func body(content: Content) -> some View {
             content
-                // Runs as the view appears, and each time `id` changes while
-                // it shows.
-                .onChange(of: id, initial: true) { [scheduling] _, new in
-                    scheduling.schedule(new)
+                .onAppear {
+                    scheduling.appeared(id, in: work)
+                }
+                .onChange(of: id) { _, new in
+                    scheduling.changedWhileAppeared(new, in: work)
                 }
                 .task(id: id) { [scheduling, id] in
+                    guard !Task.isCancelled else { return }
                     scheduling.started(id)
                     await action()
                 }
+                .onDisappear { scheduling.left() }
         }
     }
 
@@ -138,9 +148,11 @@ private struct ReadsOnce: Equatable, Sendable {}
 
         @State
         private var scheduling = Scheduling<ReadsOnce>()
+        @Environment(\.windowPendingWork)
+        private var work
 
         func body(content: Content) -> some View {
-            scheduling.schedule(ReadsOnce())
+            scheduling.schedule(ReadsOnce(), in: work)
             return content.onAppear { [scheduling] in
                 scheduling.started(ReadsOnce())
                 action()
@@ -155,10 +167,12 @@ private struct ReadsOnce: Equatable, Sendable {}
 
         @State
         private var scheduling = Scheduling<Value>()
+        @Environment(\.windowPendingWork)
+        private var work
 
         func body(content: Content) -> some View {
             // `onChange` runs no action for the first value unless `initial`.
-            scheduling.schedule(value, counts: initial)
+            scheduling.schedule(value, in: work, counts: initial)
             return content.onChange(of: value, initial: initial) {
                 [scheduling] old, new in
                 scheduling.started(new)
@@ -168,8 +182,8 @@ private struct ReadsOnce: Equatable, Sendable {}
     }
 
     /// The id the view's last task or action ran for, and the wait of the
-    /// read its latest body scheduled, which counts as a read owed its first
-    /// answer from that body until the task or action starts. A body whose
+    /// read its latest body scheduled, which counts until the task or action
+    /// starts. A body whose
     /// id is back at the one that last ran schedules nothing: SwiftUI starts
     /// no task or action for it.
     private final class Scheduling<ID: Equatable>: @unchecked Sendable {
@@ -177,40 +191,68 @@ private struct ReadsOnce: Equatable, Sendable {}
             let id: ID
         }
 
+        private struct Waiting {
+            let id: ID
+            let token: WindowPendingWork.Token
+        }
+
         private let lock = NSLock()
         private var ran: Ran?
-        private var waiting: ScreenReads.FirstValue?
+        private var waiting: Waiting?
+        private var isAppeared = false
 
         /// A body with `id`: a read is scheduled when the task or action
         /// last ran for another id, unless `counts` is false, which records
         /// `id` as the one that ran.
-        func schedule(_ id: ID, counts: Bool = true, reads: Bool = true) {
-            lock.lock()
-            defer { lock.unlock() }
-            guard reads else {
-                waiting?.answered()
+        func schedule(
+            _ id: ID,
+            in work: WindowPendingWork?,
+            counts: Bool = true,
+            reads: Bool = true
+        ) {
+            lock.withLock {
+                if !counts, ran == nil { ran = Ran(id: id) }
+                update(id, in: reads ? work : nil)
+            }
+        }
+
+        func appeared(_ id: ID, in work: WindowPendingWork?) {
+            lock.withLock {
+                isAppeared = true
+                update(id, in: work)
+            }
+        }
+
+        func changedWhileAppeared(_ id: ID, in work: WindowPendingWork?) {
+            lock.withLock {
+                if isAppeared { update(id, in: work) }
+            }
+        }
+
+        func left() {
+            lock.withLock {
+                isAppeared = false
+                ran = nil
+                waiting = nil
+            }
+        }
+
+        private func update(_ id: ID, in work: WindowPendingWork?) {
+            guard let work, ran?.id != id else {
                 waiting = nil
                 return
             }
-            if !counts, ran == nil {
-                ran = Ran(id: id)
-            }
-            if ran?.id == id {
-                waiting?.answered()
-                waiting = nil
-            }
-            else if waiting == nil {
-                waiting = ScreenReads.scheduled()
+            if waiting?.id != id {
+                waiting = Waiting(id: id, token: work.begin(.scheduledRead))
             }
         }
 
         /// The task or action started for `id`.
         func started(_ id: ID) {
-            lock.lock()
-            defer { lock.unlock() }
-            ran = Ran(id: id)
-            waiting?.answered()
-            waiting = nil
+            lock.withLock {
+                ran = Ran(id: id)
+                if waiting?.id == id { waiting = nil }
+            }
         }
     }
 #endif

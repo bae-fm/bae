@@ -86,6 +86,7 @@ baekit_swift_library(
         "View+SheetFace.swift",
         "View+StoppingAlignmentQuestions.swift",
         "ViewWorkCounter.swift",
+        "WindowPendingWork.swift",
     ],
     module_name = "BaeKitViews",
     visibility = ["//visibility:public"],

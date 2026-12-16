@@ -60,11 +60,18 @@ extension Wait {
     /// What the app was doing when a wait for it to settle ran out.
     struct Unsettled: Error, CustomStringConvertible {
         let what: String
-        let seconds: Double
         let busy: String
 
         var description: String {
-            "waited \(seconds) s for \(what); at the end, \(busy)"
+            "The wait for \(what) timed out. At the end, \(busy)."
+        }
+    }
+
+    private struct SettledWithoutResult: Error, CustomStringConvertible {
+        let what: String
+
+        var description: String {
+            "The app settled before \(what)."
         }
     }
 
@@ -92,8 +99,67 @@ extension Wait {
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
-        var busy = "the app had not been read"
+        try await waitForSettlement(
+            what,
+            window: window,
+            before: ContinuousClock.now.advanced(by: .seconds(seconds)),
+            source: (file, line)
+        ) {
+            if let running = Settled.unsettled(window: window, core: core) {
+                // Each held answer takes its turn once the window and core
+                // have finished the work they can do before releasing it.
+                if Settled.windowWork(window) == nil,
+                    core?.coreWorks ?? 0 == 0,
+                    core?.undeliveredChanges ?? 0 == 0
+                {
+                    core?.requiredHeldAnswers.release()
+                }
+                return running
+            }
+            if try autoreleasepool(invoking: condition) { return nil }
+            return "the app had settled, and the condition did not hold"
+        }
+    }
+
+    /// Hands on the fake's answers until the app settles, then checks
+    /// `condition` once.
+    @MainActor
+    static func untilSettled(
+        _ what: @autoclosure () -> String = "the app to settle",
+        window: NSWindow,
+        fake lineOfAnswers: OwedAnswers,
+        before end: ContinuousClock.Instant = ContinuousClock.now.advanced(
+            by: .seconds(5)
+        ),
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () throws -> Bool = { true }
+    ) async throws {
+        try await waitForSettlement(
+            what,
+            window: window,
+            before: end,
+            source: (file, line)
+        ) {
+            FakeSettling.unsettled(
+                line: lineOfAnswers,
+                windowWork: Settled.windowWork(window)
+            )
+        }
+        guard try autoreleasepool(invoking: condition) else {
+            throw SettledWithoutResult(what: what())
+        }
+    }
+
+    @MainActor
+    private static func waitForSettlement(
+        _ what: () -> String,
+        window: NSWindow,
+        before end: ContinuousClock.Instant,
+        source: (file: StaticString, line: UInt),
+        reading: @MainActor () throws -> String?
+    ) async throws {
+        var busy = "the wait had yet to read the app"
         do {
             while true {
                 if let view = window.contentView {
@@ -101,78 +167,22 @@ extension Wait {
                         1,
                         of: view,
                         by: end,
-                        file: file,
-                        line: line
+                        file: source.file,
+                        line: source.line
                     )
                 }
-                try await nextIdle(before: end, file: file, line: line)
-                if let running = Settled.unsettled(window: window, core: core) {
-                    busy = running
-                    // Each held answer takes its turn once the window has
-                    // nothing to lay out or animate and core has nothing
-                    // left to hand its reads (`HeldAnswers`).
-                    if Settled.windowWork(window) == nil,
-                        core?.coreWorks ?? 0 == 0,
-                        core?.undeliveredChanges ?? 0 == 0
-                    {
-                        core?.requiredHeldAnswers.release()
-                    }
-                    continue
-                }
-                if try autoreleasepool(invoking: condition) { return }
-                busy = "the app had settled, and the condition did not hold"
+                try await nextIdle(
+                    before: end,
+                    file: source.file,
+                    line: source.line
+                )
+                guard let running = try reading() else { return }
+                busy = running
             }
         }
         catch is TimedOut {
-            throw Unsettled(what: what(), seconds: seconds, busy: busy)
+            throw Unsettled(what: what(), busy: busy)
         }
-    }
-}
-
-extension Wait {
-    /// The wait of a test over a fake core: returns once the app has settled
-    /// and `condition` holds, as `untilSettled(_:window:core:within:file:line:_:)`
-    /// does, and hands on the answers the fake owes one turn at a time
-    /// (`FakeSettling`), each once the window has nothing to lay out or animate.
-    /// Throws `Unsettled` naming `what` and what still ran when `seconds`
-    /// have passed first.
-    @MainActor
-    static func untilSettled(
-        _ what: @autoclosure () -> String = "the app to settle",
-        window: NSWindow,
-        fake line: OwedAnswers,
-        within seconds: Double = 5,
-        file: StaticString = #filePath,
-        line sourceLine: UInt = #line,
-        _ condition: @MainActor () throws -> Bool = { true }
-    ) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
-        var busy = "the app had not been read"
-        do {
-            while ContinuousClock.now < end {
-                if let view = window.contentView {
-                    try await frames(
-                        1,
-                        of: view,
-                        by: end,
-                        file: file,
-                        line: sourceLine
-                    )
-                }
-                try await nextIdle(before: end, file: file, line: sourceLine)
-                if let running = FakeSettling.unsettled(
-                    line: line,
-                    windowWork: Settled.windowWork(window)
-                ) {
-                    busy = running
-                    continue
-                }
-                if try autoreleasepool(invoking: condition) { return }
-                busy = "the app had settled, and the condition did not hold"
-            }
-        }
-        catch is TimedOut {}
-        throw Unsettled(what: what(), seconds: seconds, busy: busy)
     }
 }
 

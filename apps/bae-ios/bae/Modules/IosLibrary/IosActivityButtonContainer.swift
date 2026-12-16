@@ -21,7 +21,6 @@ struct IosActivityButtonContainer: View {
     private var dismissed: Set<ActivityProblemID> = []
     @State
     private var isSheetShown = false
-    @State
     private var sheetDismissal = SheetDismissal()
 
     /// The Activity sheet's height, as the board draws it.
@@ -50,8 +49,7 @@ struct IosActivityButtonContainer: View {
     }
 
     private func closeSheet(then action: @escaping () -> Void) {
-        sheetDismissal.afterDismissal(action)
-        isSheetShown = false
+        sheetDismissal.close(dismissing: { isSheetShown = false }, then: action)
     }
 
     private var problems: ActivityProblems {

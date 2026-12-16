@@ -1,11 +1,8 @@
-import BaeKit
-import BaeKitServices
 import FakeCore
 import UIKit
 import XCTest
 
 @testable import IosApp
-@testable import IosServices
 @testable import ShotsHarness
 
 extension HostedScreen {
@@ -17,42 +14,37 @@ extension HostedScreen {
     /// when the deadline passed. The caller checks what the interaction did.
     ///
     /// The wait reads the app after each display frame, at the next idle of
-    /// the main run loop: a Core Animation animation runs, and core hands a
-    /// change to its reads, off the main thread, with nothing that wakes the
-    /// main run loop, so a frame wakes it. A fake call can return before its
-    /// caller resumes on the main actor. The frame and idle give that caller
-    /// its turn, and scheduled reads count from the view's body. The wait
-    /// takes two quiet readings at the same layout turn between fake answers.
+    /// the main run loop. The frame and idle give a caller that has taken a
+    /// fake answer its turn on the main actor. Window work counts until its
+    /// task or completion runs.
     func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         file: StaticString = #filePath,
         line: UInt = #line,
         handingOnAnswers: Bool = true
     ) async throws {
+        guard let fake else {
+            preconditionFailure("A hosted settle wait needs a fake core.")
+        }
         let seconds = 5
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         var busy = "the test was waiting for its first reading"
-        var quietTurn: Int?
         do {
             while ContinuousClock.now < end {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
-                if let running = unsettledReading {
-                    quietTurn = nil
+                window.layoutIfNeeded()
+                let windowWork =
+                    isTransitioning
+                    ? "a view controller is in transition"
+                    : Settled.windowWork(shownWindows, pending: pendingWork)
+                let running =
+                    handingOnAnswers
+                    ? FakeSettling.unsettled(line: fake, windowWork: windowWork)
+                    : FakeSettling.pendingWork(line: fake, windowWork: windowWork)
+                if let running {
                     busy = running
                     continue
-                }
-                if let fake {
-                    guard quietTurn == work.layoutTurns else {
-                        quietTurn = work.layoutTurns
-                        busy = "the wait has one quiet reading"
-                        continue
-                    }
-                    if handingOnAnswers, fake.handOnNext() {
-                        quietTurn = nil
-                        busy = "the fake handed on an answer"
-                        continue
-                    }
                 }
                 return
             }
@@ -119,19 +111,6 @@ extension HostedScreen {
         return false
     }
 
-    /// What keeps the app from settling now. On the fake core, the windows'
-    /// work and the fake's answers in flight. The started library adds core's counts.
-    private var unsettledReading: String? {
-        if isTransitioning { return "a view controller is in transition" }
-        if let fake {
-            return FakeSettling.pendingWork(
-                line: fake,
-                windowWork: Settled.windowWork(shownWindows)
-            )
-        }
-        return Settled.unsettled(windows: shownWindows, core: core)
-    }
-
     /// Waits for setup to settle, then counts the views' work while `body`
     /// performs the interaction. Fails if the app loses activation during
     /// the count. `body` waits for the interaction to settle before it returns.
@@ -156,11 +135,4 @@ extension HostedScreen {
             .filter { !$0.isHidden && $0.windowLevel >= window.windowLevel }
     }
 
-    /// The open library's service, nil where the screen reads fixtures.
-    private var core: IosServices.AppService? {
-        if case .libraryOpen(let service) = HostedApp.holder.screen {
-            return service
-        }
-        return nil
-    }
 }

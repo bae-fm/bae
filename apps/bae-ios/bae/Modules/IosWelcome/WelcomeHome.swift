@@ -54,12 +54,7 @@ struct WelcomeHome: View {
     private var details: BridgeLibrary?
     @State
     private var addingLibrary = false
-    /// The row the person chose on the Add library sheet, which opens what
-    /// it names once the sheet has closed: Enter code's field, which takes
-    /// the focus as its sheet opens, loses it when its sheet opens while
-    /// this one still closes.
-    @State
-    private var addLibraryChoice: AddLibraryChoice?
+    private var addLibraryDismissal = SheetDismissal()
     /// The unreadable unfinished join the person is asked to discard.
     @State
     private var discarding: String?
@@ -80,13 +75,13 @@ struct WelcomeHome: View {
         .environmentSheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
         }
-        .environmentSheet(isPresented: $addingLibrary, onDismiss: openAddLibraryChoice) {
+        .environmentSheet(isPresented: $addingLibrary, onDismiss: addLibraryDismissal.didDismiss) {
             IosSheet(
                 Text("Add library"),
                 end: .cancel,
                 height: IosSheetHeight(points: Self.addLibraryHeight)
             ) {
-                actions
+                actions(onSheet: true)
                     .padding(.vertical, ThemeSpace.section)
             }
         }
@@ -109,7 +104,7 @@ struct WelcomeHome: View {
                 "It did not finish, and this iPhone cannot read what it saved. Discarding removes it from this iPhone. The library in the cloud is not touched."
             )
         }
-        .task {
+        .readTask {
             await listings.load(from: setup)
             askRequested()
         }
@@ -130,34 +125,21 @@ struct WelcomeHome: View {
     /// The Add library sheet's height, as the board draws it.
     private static var addLibraryHeight: CGFloat { 240 }
 
-    private var actions: IosWelcomeActions {
+    private func actions(onSheet: Bool) -> IosWelcomeActions {
         IosWelcomeActions(
-            onScanCode: { choose(.scanCode) },
-            onEnterCode: { choose(.enterCode) },
+            onScanCode: { openCode(onScanCode, fromSheet: onSheet) },
+            onEnterCode: { openCode(onEnterCode, fromSheet: onSheet) },
             off: removals.isBusy
         )
     }
 
-    private enum AddLibraryChoice {
-        case scanCode
-        case enterCode
-    }
-
-    /// Closes the Add library sheet, which then opens `choice`.
-    private func choose(_ choice: AddLibraryChoice) {
-        addLibraryChoice = choice
-        addingLibrary = false
-    }
-
-    /// Opens what the person chose on the Add library sheet, now that it has
-    /// closed; Cancel chose nothing.
-    private func openAddLibraryChoice() {
-        let choice = addLibraryChoice
-        addLibraryChoice = nil
-        switch choice {
-        case .scanCode: onScanCode()
-        case .enterCode: onEnterCode()
-        case nil: break
+    /// The next sheet, which can take focus once Add library has closed.
+    private func openCode(_ action: @escaping () -> Void, fromSheet: Bool) {
+        if fromSheet {
+            addLibraryDismissal.close(dismissing: { addingLibrary = false }, then: action)
+        }
+        else {
+            action()
         }
     }
 
@@ -169,7 +151,7 @@ struct WelcomeHome: View {
         case .loaded(let libraries)
         where libraries.isEmpty && unreadableInstallation == nil
             && resumeError == nil && savedCodesShown == false:
-            IosWelcomeHome(empty: actions)
+            IosWelcomeHome(empty: actions(onSheet: false))
         case .loaded, .failed:
             IosWelcomeHome {
                 if let resumeError {
