@@ -5,6 +5,10 @@
 #   bazel --noworkspace_rc --bazelrc=bazel/standalone.bazelrc build //apps/bae-android/app:app
 import %workspace%/bazel/shared.bazelrc
 
+# No bazel-* links in the checkout, as .bazelrc has none: the links would add
+# the build's files to the checkout's root package, which bae's checks read.
+common --experimental_convenience_symlinks=ignore
+
 # rules_android's debug key, which comes with the rules.
 build --//bazel/android:debug_keystore=@rules_android//tools/android:debug_keystore
 

@@ -190,14 +190,13 @@ jobs:
     - uses: ./.github/actions/install-builds
 
     - name: Take the shots
-      # The shots test reads its board sizes and its window setting from the
-      # environment, as `builds shots take` gives them.
+      # The test host receives only the variables that `--test_env` names with
+      # a value, as `builds shots take` passes them.
       run: |
-        BUILDS_SHOTS_BOARD_SIZES_MAC="$(builds shots board-sizes --app mac --windows)"
-        export BUILDS_SHOTS_BOARD_SIZES_MAC
-        export BUILDS_SHOTS_WINDOWS_MAC=1
+        sizes="$(builds shots board-sizes --app mac --windows)"
         bae-bazel test //apps/bae-macos/bae:baeShots --nozip_undeclared_test_outputs \
-          --test_summary=detailed --test_output=errors
+          --test_summary=detailed --test_output=errors \
+          "--test_env=BUILDS_SHOTS_BOARD_SIZES_MAC=$sizes" --test_env=BUILDS_SHOTS_WINDOWS_MAC=1
         taken="$(bae-bazel info bazel-testlogs)/apps/bae-macos/bae/baeShots/test.outputs"
         ls "$taken"
         echo "SHOTS_TAKEN=$taken" >> "$GITHUB_ENV"
