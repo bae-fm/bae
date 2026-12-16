@@ -43,14 +43,14 @@ struct SavePresetEditor: View {
 
     init(
         preset: BridgeSavePreset,
-        presets: [BridgeSavePreset],
+        changeFormat: @escaping (BridgeSaveFormat) -> Void,
         update: @escaping (BridgeSavePreset) -> Void,
         rename:
             @escaping @MainActor (BridgeSavePreset) async throws
             -> BridgeSavePresetWrite
     ) {
         self.preset = preset
-        self.presets = presets
+        self.changeFormat = changeFormat
         self.update = update
         self.rename = rename
         _nameDraft = State(initialValue: preset.name)
@@ -168,26 +168,6 @@ struct SavePresetEditor: View {
         ) {
             Self.formatOptions
         }
-    }
-
-    private func changeFormat(_ format: BridgeSaveFormat) {
-        var changed = preset
-        changed.codec = preset.codec.switched(to: format)
-        // A name that is still a format's prefill follows the format.
-        do {
-            changed.name = try bridgeSaveNameAfterFormatChange(
-                name: preset.name,
-                from: preset.codec.format,
-                to: format,
-                taken: otherNames,
-                zeroDigit: Outputs.zeroDigit
-            )
-        }
-        catch {
-            uiStore.showError(error)
-            return
-        }
-        update(changed)
     }
 
     private func commitName() {
