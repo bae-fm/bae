@@ -15,6 +15,7 @@ extension WorkBudgets {
                     "IosTrackMenuItems": [.body: 9],
                     "IosTrackRow": [.body: 9],
                     "TrackRow": [.body: 9],
+                    "TrackRowIndicators": [.body: 6],
                 ]
             )
         ]

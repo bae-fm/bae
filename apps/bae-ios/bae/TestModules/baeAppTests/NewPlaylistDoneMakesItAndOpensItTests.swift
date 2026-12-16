@@ -1,5 +1,4 @@
 import FakeCore
-import UIKit
 import XCTest
 
 @testable import baeAppTestSupport
@@ -18,9 +17,9 @@ final class NewPlaylistDoneMakesItAndOpensItTests: XCTestCase {
         library.line.hold(call: create)
         let screen = try await HostedScreen.playlists(over: library, for: self)
         try await screen.settledTap(.button("New playlist"))
-        XCTAssertFalse(screen.views(of: UITextField.self).contains { $0.isFirstResponder })
+        XCTAssertFalse(screen.hasFocusedTextField)
         try await screen.replaceText(in: .field("Name"), with: "Made Playlist")
-        XCTAssertTrue(screen.views(of: UITextField.self).contains { $0.isFirstResponder })
+        XCTAssertTrue(screen.hasFocusedTextField)
         try await screen.wait(for: "Done to turn on") {
             screen.find(.button("Done"))?.isEnabled == true
         }
@@ -28,7 +27,7 @@ final class NewPlaylistDoneMakesItAndOpensItTests: XCTestCase {
         try await screen.untilSettled("the playlist write to reach core") {
             library.calls(startingWith: create).count == 1
         }
-        XCTAssertFalse(screen.views(of: UITextField.self).contains { $0.isFirstResponder })
+        XCTAssertFalse(screen.hasFocusedTextField)
         let cancel = try await screen.element(.button("Cancel"))
         XCTAssertFalse(cancel.isEnabled)
         let done = try await screen.element(.button("Done"))

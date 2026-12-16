@@ -169,6 +169,7 @@ private struct IosQueueSheet: View {
     @ViewBuilder
     private var playingFrom: some View {
         if let context = playbackStore.queueContext, playbackStore.upcomingTotal > 0 {
+            let onMove: (IndexSet, Int) -> Void = { move(in: .context, from: $0, to: $1) }
             Section {
                 ForEach(0..<playbackStore.upcomingTotal, id: \.self) { index in
                     let source = upcomingSource(of: index)
@@ -187,7 +188,7 @@ private struct IosQueueSheet: View {
                         await playbackStore.holdUpcoming(at: source)
                     }
                 }
-                .onMove { from, to in move(in: .context, from: from, to: to) }
+                .onMove(perform: onMove)
                 if let readFailure = playbackStore.upcomingFailure {
                     UpcomingFailureNotice(error: readFailure) {
                         retryRead.replace {
@@ -205,6 +206,9 @@ private struct IosQueueSheet: View {
                     ),
                     shuffle: (playbackStore.shuffled, { queue.setShuffle($0) })
                 )
+                #if DEBUG
+                .background { IosListDropInput(move: onMove).accessibilityHidden(true) }
+                #endif
                 .queueListRow()
             }
         }

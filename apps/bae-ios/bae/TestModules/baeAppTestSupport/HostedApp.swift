@@ -16,20 +16,31 @@ import XCTest
 @MainActor
 enum HostedApp {
     /// What the started app shows, which its delegate made as it launched.
-    static var holder: AppSessionHolder {
+    static var launchedSession: AppSessionHolder? {
         // The application's delegate is SwiftUI's, which passes on the
         // messages the app's own delegate answers.
+        let selector = #selector(AppDelegate.sessionHolder)
         guard let delegate = UIApplication.shared.delegate as? NSObject,
-            let answer = delegate.perform(#selector(AppDelegate.sessionHolder)),
-            let holder = answer.takeUnretainedValue() as? AppSessionHolder
+            delegate.responds(to: selector)
         else {
-            preconditionFailure("the started bae's delegate gives its session holder")
+            preconditionFailure("The app delegate must provide its launch session.")
+        }
+        guard let answer = delegate.perform(selector) else { return nil }
+        guard let holder = answer.takeUnretainedValue() as? AppSessionHolder else {
+            preconditionFailure("The app delegate returned an invalid launch session.")
+        }
+        return holder
+    }
+
+    private static var holder: AppSessionHolder {
+        guard let holder = launchedSession else {
+            preconditionFailure("The smoke tests require a fixture-backed app session.")
         }
         return holder
     }
 
     /// Whether the launch has opened its library.
-    static var isLibraryOpen: Bool {
+    static func isLibraryOpen(_ holder: AppSessionHolder) -> Bool {
         if case .libraryOpen = holder.screen { return true }
         return false
     }
@@ -44,7 +55,8 @@ enum HostedApp {
 
     /// The open library, once the launch has opened it.
     static func library() async throws -> IosServices.AppService {
-        try await Wait.until { isLibraryOpen }
+        let holder = holder
+        try await Wait.until { isLibraryOpen(holder) }
         guard case .libraryOpen(let service) = holder.screen else {
             preconditionFailure("the library closed while a test began")
         }

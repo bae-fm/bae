@@ -1,9 +1,7 @@
 import HostForeground
+import Observation
 import UIKit
 import XCTest
-
-@testable import IosApp
-@testable import ShotsHarness
 
 /// Readies the started bae for the run as the test bundle loads: it turns
 /// UIKit's animations off, on a Mac it moves the app's window onto the run's
@@ -40,20 +38,16 @@ final class HostedTestRun: NSObject, XCTestObservation {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)
                 }
             }
-            guard
-                !AppRuntime.hostsFakeInteractions(
-                    environment: ProcessInfo.processInfo.environment
-                )
-            else { return }
+            guard let holder = HostedApp.launchedSession else { return }
             let deadline = Wake()
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) {
                 deadline.woken = true
             }
-            while !HostedApp.isLibraryOpen {
+            while !HostedApp.isLibraryOpen(holder) {
                 // The holder is observable: wait for a change of its screen.
                 let changed = Wake()
                 withObservationTracking {
-                    _ = HostedApp.isLibraryOpen
+                    _ = HostedApp.isLibraryOpen(holder)
                 } onChange: {
                     DispatchQueue.main.async { changed.woken = true }
                 }

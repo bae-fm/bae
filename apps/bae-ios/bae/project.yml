@@ -21,6 +21,7 @@ packages:
 targets:
   bae:
     type: application
+    transitivelyLinkDependencies: true
     platform: iOS
     # Config.xcconfig pulls in the Features.xcconfig build-ios.sh generates, so the
     # #if conditions match the bridge's feature set.
@@ -28,11 +29,10 @@ targets:
       Debug: Config.xcconfig
       Release: Config.xcconfig
     sources:
-      # A stale gitignored bae/bae_bridge.swift from before BaeKit existed would
-      # collide with the BaeBridge module.
+      - Modules/bae
       - path: bae
         excludes:
-          - bae_bridge.swift
+          - "**/*.swift"
     preBuildScripts:
       - name: Build Rust Bridge
         basedOnDependencyAnalysis: false
@@ -146,6 +146,8 @@ targets:
           ./bae-bridge/ios-host-cargo.sh run -q --target-dir target-ios -p bae-theme --bin theme-gen -- \
             emit --target apple --out-dir apps/BaeKit/Sources/BaeKit/Generated
     dependencies:
+      - target: IosApp
+      - target: IosServices
       - package: BaeKit
     settings:
       base:
@@ -192,33 +194,186 @@ targets:
         Release:
           BAE_LOG_ENABLE_LEVEL: Info
           BAE_LOG_PERSIST_LEVEL: Default
-  # One launch and window scene for the fake interaction cases.
+  IosServices:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosServices
+        includes: ["*.swift"]
+  IosComponents:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosComponents
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosServices
+  IosWelcome:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosWelcome
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosServices
+  IosLibrary:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosLibrary
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosServices
+      - target: IosWelcome
+  IosStorage:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosStorage
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosLibrary
+      - target: IosServices
+  IosSettings:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosSettings
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosServices
+      - target: IosStorage
+  IosAddDevice:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosSettings/IosAddDevice
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+  IosPeople:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosSettings/IosPeople
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosServices
+  IosSync:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosSettings/IosSync
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosServices
+      - target: IosWelcome
+  IosPlayback:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosPlayback
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosLibrary
+      - target: IosServices
+  IosSession:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosSession
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosComponents
+      - target: IosLibrary
+      - target: IosPlayback
+      - target: IosServices
+      - target: IosSettings
+      - target: IosPeople
+      - target: IosSync
+      - target: IosStorage
+  IosApp:
+    templates: [AppModule]
+    sources:
+      - path: Modules/IosApp
+        includes: ["*.swift"]
+    dependencies:
+      - target: IosServices
+      - target: IosSession
+      - target: IosWelcome
+  baeAppTestSupport:
+    templates: [SwiftModule]
+    sources: [TestModules/baeAppTestSupport]
+    dependencies:
+      - target: bae
+        link: false
+      - target: FakeCore
+      - target: HostForeground
+      - target: MenuActivation
+      - target: ShotsHarness
   baeAppTests:
     templates: [HostedTests]
-    sources:
-      - TestModules/baeAppTests
-  # Separate launches with the fixture for the real core cases.
-  baeAppLibraryTests:
-    templates: [HostedTests, FixtureLibrary]
-    sources:
-      - TestModules/baeAppLibraryTests
+    sources: [TestModules/baeAppTests]
+    dependencies:
+      - target: WorkBudgetTable
   baeAppSmokeTests:
-    templates: [HostedTests, FixtureLibrary]
+    templates: [HostedTests]
+    sources: [TestModules/baeAppSmokeTests]
+    preBuildScripts:
+      - name: Write the smoke tests' library
+        script: |
+          python3 "$SRCROOT/../hosted-tests-library.py" \
+            "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Library"
+        inputFiles:
+          - $(SRCROOT)/../hosted-tests-library.py
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Library/library.json
+  FakeCore:
+    templates: [SwiftModule]
+    sources: [../../BaeKit/UITestSupport/FakeCore]
+    dependencies:
+      - package: BaeKit
+  WorkBudgetTable:
+    templates: [SwiftModule]
     sources:
-      - TestModules/baeAppSmokeTests
+      - ../../BaeKit/UITestSupport/WorkBudgetBaseline.swift
+      - ../../BaeKit/UITestSupport/WorkBudgetTable.swift
+    dependencies:
+      - package: BaeKit
+  SilentCDAudio:
+    templates: [SwiftModule]
+    sources: [../../BaeKit/UITestSupport/SilentCDAudio.swift]
+  HostForeground:
+    templates: [SwiftModule]
+    sources: [../../BaeKit/UITestSupport/HostForeground.swift]
+  MenuActivation:
+    templates: [SwiftModule]
+    sources: [TestModules/MenuActivation/MenuActivation.swift]
+  BoardScan:
+    templates: [SwiftModule]
+    sources: [../../BaeKit/UITestSupport/BoardScan.swift]
+  ShotsHarness:
+    templates: [SwiftModule]
+    sources:
+      - TestSupport
+      - path: shots-harness/host
+        optional: true
+      - path: shots-harness/shared
+        optional: true
+  ShotsRunner:
+    templates: [SwiftModule]
+    sources:
+      - TestSupport/DisplayFrames.swift
+      - path: shots-harness/tests
+        optional: true
+      - path: shots-harness/shared
+        optional: true
   # UI tests: they launch the app as it ships and read what its screen shows,
   # for what the hosted tests cannot reach: a launch, and which recognizer
   # takes a real touch. apps/bae-ios/test.sh builds and runs them.
   baeUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources:
-      - baeUITests
-      # The silent audio a fixture's playing album plays, shared with the
-      # Mac's UI tests.
-      - path: ../../BaeKit/UITestSupport
+    sources: [TestModules/baeUITests]
     dependencies:
       - target: bae
+      - target: SilentCDAudio
     settings:
       base:
         SWIFT_VERSION: "6.2"
@@ -229,8 +384,7 @@ targets:
   baeKitTests:
     type: bundle.unit-test
     platform: iOS
-    sources:
-      - baeKitTests
+    sources: [TestModules/baeKitTests]
     dependencies:
       - package: BaeKit
     settings:
@@ -249,59 +403,53 @@ targets:
           - -framework AudioToolbox
           - -framework AVFoundation
           - -framework AVFAudio
-  # The app's Swift but its @main and the delegate that only @main uses, as a
-  # module of its own for the shots host app, which imports it as the Mac's
-  # shots import the Mac app: the capture files share the names of the
-  # components they shoot, which one module cannot hold twice.
-  baeViews:
-    type: library.static
-    platform: iOS
+  ShotScenes:
+    templates: [SwiftModule]
     sources:
-      - path: bae
-        includes:
-          - "**/*.swift"
-        excludes:
-          - App/baeApp.swift
-          - App/AppDelegate.swift
-          - bae_bridge.swift
+      - path: TestModules/baeShotsHost/ShotScenes
+        excludes: [Components]
     dependencies:
+      - target: IosApp
+      - target: IosSettings
+      - target: IosPeople
+      - target: IosSync
+      - target: IosStorage
+      - target: IosComponents
+      - target: IosPlayback
+      - target: IosWelcome
+      - target: IosLibrary
+      - target: IosSession
+      - target: IosServices
+      - target: FakeCore
+      - target: BoardScan
+      - target: ShotsHarness
       - package: BaeKit
-    settings:
-      base:
-        SWIFT_VERSION: "6.2"
-        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
-  # The shots host app, built only for the shots: it compiles the scenes and bae's look in baeShots and the host half
-  # of builds' shots harness over the app's views (baeViews), and shows one
-  # scene each launch. It never builds the shipping app.
+  IosComponentShots:
+    templates: [SwiftModule]
+    sources: [TestModules/baeShotsHost/ShotScenes/Components]
+    dependencies:
+      - target: ShotScenes
+      - target: IosComponents
+      - target: IosLibrary
+      - target: IosSync
+      - target: ShotsHarness
+      - package: BaeKit
   baeShotsHost:
     type: application
     platform: iOS
+    transitivelyLinkDependencies: true
     sources:
-      - path: baeShots
-        excludes:
-          - CaptureSceneTests.swift
-      # `builds shots harness ios` writes the harness (test.sh); a build of the
-      # app alone needs none of it.
-      - path: shots-harness/host
-        optional: true
-      - path: shots-harness/shared
-        optional: true
-      # The mapping from a scan's name to its picture, shared with the Mac's
-      # shots.
-      - path: ../../BaeKit/UITestSupport
-        includes:
-          - BoardScan.swift
-      # The covers and pictures the boards draw by name (BoardArtwork).
+      - path: TestModules/baeShotsHost
+        excludes: [ShotScenes]
       - path: "../../../design/system/assets/Artwork"
         type: folder
         buildPhase: resources
-      # The app's strings. baeViews is a static library, which carries no
-      # resources, so without the catalog the host shows each key as written,
-      # such as "1 devices" for the count key's one form.
       - path: bae/Localizable.xcstrings
         buildPhase: resources
     dependencies:
-      - target: baeViews
+      - target: ShotScenes
+      - target: IosComponentShots
+      - target: ShotsHarness
       - package: BaeKit
     settings:
       base:
@@ -326,58 +474,54 @@ targets:
           - -framework AudioToolbox
           - -framework AVFoundation
           - -framework AVFAudio
-  # The shots' UI test: CaptureSceneTests launches baeShotsHost once for each
-  # scene and writes its shot with the tests half of builds' shots harness.
   baeShots:
-    type: bundle.ui-testing
+    type: bundle.unit-test
     platform: iOS
-    sources:
-      - baeShots/CaptureSceneTests.swift
-      - path: shots-harness/tests
-        optional: true
-      - path: shots-harness/shared
-        optional: true
+    sources: [TestModules/baeShots]
     dependencies:
       - target: baeShotsHost
+      - target: MenuActivation
+      - target: ShotsRunner
     settings:
       base:
         SWIFT_VERSION: "6.2"
-        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
         GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/baeShotsHost.app/baeShotsHost
+        BUNDLE_LOADER: $(TEST_HOST)
 targetTemplates:
+  SwiftModule:
+    type: library.static
+    platform: iOS
+    settings:
+      base:
+        SWIFT_VERSION: "6.2"
+        DEFINES_MODULE: YES
+  AppModule:
+    templates: [SwiftModule]
+    configFiles:
+      Debug: Config.xcconfig
+      Release: Config.xcconfig
+    dependencies:
+      - package: BaeKit
   HostedTests:
     type: bundle.unit-test
     platform: iOS
-    sources:
-      # The waits, which read a hosted view tree at each idle of the main run
-      # loop, and the walk of what VoiceOver reaches in a window (`builds
-      # shots harness ios` writes the folder).
-      - path: shots-harness
-        optional: true
-        includes:
-          - host/Wait.swift
-          - host/ShotVoiceOver.swift
-          - shared/HangGuard.swift
     dependencies:
       - target: bae
+      - target: baeAppTestSupport
+        link: false
+      - target: FakeCore
+      - target: HostForeground
+      - target: MenuActivation
+      - target: ShotsHarness
     settings:
       base:
         SWIFT_VERSION: "6.2"
-        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/bae.app/bae
         BUNDLE_LOADER: $(TEST_HOST)
         INFOPLIST_KEY_NSPrincipalClass: HostedTestRun
-  FixtureLibrary:
-    preBuildScripts:
-      - name: Write the hosted tests' library
-        script: |
-          python3 "$SRCROOT/../hosted-tests-library.py" \
-            "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Library"
-        inputFiles:
-          - $(SRCROOT)/../hosted-tests-library.py
-        outputFiles:
-          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Library/library.json
+        OTHER_LDFLAGS: "$(inherited) -force_load $(BUILT_PRODUCTS_DIR)/libbaeAppTestSupport.a"
 
 # Explicit scheme so `xcodebuild -scheme bae test` runs the test bundles;
 # xcodegen's autogenerated per-target schemes carry no test action.
@@ -401,53 +545,25 @@ schemes:
       config: Debug
     archive:
       config: Release
-  baeAppTests:
+  baeHostedTests:
     build:
       targets:
-        bae: all
+        bae: [test]
     test:
       config: Debug
       targets:
         - name: baeAppTests
           parallelizable: false
-      environmentVariables:
-        BAE_UI_TESTING: "1"
-        BAE_UI_TESTING_LOG: hosted-tests.log
-        BAE_HOSTED_FAKE_INTERACTIONS: "1"
-  baeAppLibraryTests:
-    build:
-      targets:
-        bae: all
-    test:
-      config: Debug
-      targets:
-        - name: baeAppLibraryTests
-          parallelizable: false
-      environmentVariables:
-        BAE_UI_TESTING: "1"
-        BAE_UI_TESTING_LOG: hosted-tests.log
-        BAE_UI_TESTING_CREATE_LIBRARY: "1"
-        BAE_UI_TESTING_LIBRARY_FIXTURE: PlugIns/baeAppLibraryTests.xctest/Library/library.json
-  baeAppSmokeTests:
-    build:
-      targets:
-        bae: all
-    test:
-      config: Debug
-      targets:
         - name: baeAppSmokeTests
           parallelizable: false
       environmentVariables:
         BAE_UI_TESTING: "1"
         BAE_UI_TESTING_LOG: hosted-tests.log
-        BAE_UI_TESTING_CREATE_LIBRARY: "1"
-        BAE_UI_TESTING_LIBRARY_FIXTURE: PlugIns/baeAppSmokeTests.xctest/Library/library.json
   # The shots' scheme, which runs with the shots checker's variables; run
   # without them, the capture fails loud.
   baeShots:
     build:
       targets:
-        baeViews: all
         baeShotsHost: all
         baeShots: [test]
     test:

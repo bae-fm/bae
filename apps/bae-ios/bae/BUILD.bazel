@@ -161,7 +161,7 @@ ios_ui_test(
     target_compatible_with = ON_SIMULATOR,
 )
 
-# The fixture that the library and smoke bundles carry in Library/ and the
+# The fixture that the smoke bundle carries in Library/ and the
 # app opens through BAE_UI_TESTING_LIBRARY_FIXTURE.
 genrule(
     name = "hosted_tests_library",
@@ -222,8 +222,6 @@ HOSTED_TEST_ENV = {
     "BAE_UI_TESTING_LOG": "hosted-tests.log",
 }
 
-FIXTURE_TEST_ENV = HOSTED_TEST_ENV | {"BAE_UI_TESTING_CREATE_LIBRARY": "1"}
-
 SERIAL_HOSTED_TEST_ARGS = [
     "--xcodebuild_args=-parallel-testing-enabled",
     "--xcodebuild_args=NO",
@@ -251,38 +249,12 @@ ios_unit_test(
     deps = ["//apps/bae-ios/bae/TestModules/baeAppTests"],
 )
 
-# Playback, scrolling and Settings cases that use the app's real library.
-ios_unit_test(
-    name = "baeAppLibraryTests",
-    args = SERIAL_HOSTED_TEST_ARGS,
-    env = FIXTURE_TEST_ENV | {
-        "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppLibraryTests.xctest/Library/library.json",
-    },
-    bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
-    bundle_exec_properties = SIGNING,
-    exec_properties = HOSTED_TEST_PROPERTIES,
-    infoplists = [":app_tests_info_plist"],
-    ios_device_build = True,
-    minimum_os_version = MINIMUM_OS,
-    provisioning_profile = "//bazel/ios:team_provisioning_profile",
-    runner = "//bazel/ios:hosted_tests_runner",
-    tags = [
-        "display",
-        "manual",
-    ],
-    test_host = ":bae_on_mac",
-    timeout = "moderate",
-    deps = [
-        ":hosted_tests_resources_lib",
-        "//apps/bae-ios/bae/TestModules/baeAppLibraryTests",
-    ],
-)
-
 # The smoke tests run in their own launch with their fixture.
 ios_unit_test(
     name = "baeAppSmokeTests",
     args = SERIAL_HOSTED_TEST_ARGS,
-    env = FIXTURE_TEST_ENV | {
+    env = HOSTED_TEST_ENV | {
+        "BAE_UI_TESTING_CREATE_LIBRARY": "1",
         "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppSmokeTests.xctest/Library/library.json",
     },
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,

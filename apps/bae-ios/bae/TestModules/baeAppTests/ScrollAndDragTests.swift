@@ -1,7 +1,12 @@
+import BaeKit
+import FakeCore
+import SwiftUI
 import XCTest
 
 @testable import baeAppTestSupport
 @testable import IosComponents
+@testable import IosLibrary
+@testable import IosServices
 
 /// The scrolls and drags that move a screen's parts on every frame. UIKit
 /// reads each one, or SwiftUI reads it only where it changes a threshold, so
@@ -19,11 +24,48 @@ final class ScrollAndDragTests: XCTestCase {
     /// that artist's tiles runs no artist section's body.
     @MainActor
     func testScrollingUnderAPinnedHeadingRunsNoSectionBody() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("More"))
-        try await screen.tap(.button("Group by artist"))
-        // The artists come in name order, so Ivo Dane's heading is first.
-        _ = try await screen.element(.button(starting: "Ivo Dane"))
+        let artist = "Wilder Fenn"
+        let rows = (1...16)
+            .map { number in
+                BridgeAlbumAppearance(
+                    album: BridgeAlbum(
+                        id: "grid-album-\(number)",
+                        title: "Grid Album \(number)",
+                        year: 2001,
+                        isCompilation: false,
+                        artistLine: .named(artist),
+                        primaryReleaseId: "grid-release-\(number)",
+                        cover: nil
+                    ),
+                    primaryReleaseUnplayable: false,
+                    displayArtistLine: nil
+                )
+            }
+        let library = FakeLibrary(
+            handle: FakeAppHandle(
+                albumRows: rows,
+                albumSections: [
+                    BridgeLibraryBrowseSection(
+                        id: "wilder-fenn",
+                        title: artist,
+                        image: nil,
+                        firstPosition: 0,
+                        albumCount: UInt64(rows.count),
+                        artistLines: rows.map { _ in false }
+                    )
+                ]
+            )
+        )
+        let browse = LibraryBrowse()
+        browse.groupByArtist = true
+        let screen = try await HostedScreen.fakeView(
+            IosLibraryScreenContainer(browse: browse).environment(PlaybackScreens()),
+            in: library,
+            for: self
+        )
+        try await screen.untilSettled("the grouped grid to show") {
+            screen.find(.button(artist)) != nil
+        }
 
         // The first drag pins the first heading, which is one change of
         // what its section shows.
@@ -42,8 +84,7 @@ final class ScrollAndDragTests: XCTestCase {
     /// runs no body of the full player.
     @MainActor
     func testPullingTheFullPlayerRunsNoBody() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.openFullPlayer()
+        let screen = try await PlayerFixture.open(for: self, fullPlayer: true).screen
         let before = try await screen.settledBodies(of: "IosFullPlayerScreen")
 
         try await screen.pullFullPlayer(screen.window.bounds.height * 0.04)
@@ -59,8 +100,7 @@ final class ScrollAndDragTests: XCTestCase {
     /// A long pull on the full player's card closes it.
     @MainActor
     func testALongPullClosesTheFullPlayer() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.openFullPlayer()
+        let screen = try await PlayerFixture.open(for: self, fullPlayer: true).screen
 
         try await screen.pullFullPlayer(screen.window.bounds.height * 0.65)
 
@@ -71,13 +111,8 @@ final class ScrollAndDragTests: XCTestCase {
     /// it closes, runs no body of the swipe back.
     @MainActor
     func testSwipingBackRunsNoBody() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Low Tide Hours, Mara Quill"))
-        let track = HostedQuery.button(containing: "Harbor Lights")
-        _ = try await screen.element(track)
-        // The page's storage line comes from a read of its own, which lands
-        // after the tracks and runs the page's body again.
-        _ = try await screen.element(.text("Queued to upload"))
+        let track = HostedQuery.button(containing: AlbumPageFixture.trackTitle)
+        let screen = try await albumPage(showing: track)
         let before = try await screen.settledBodies(of: "IosSwipeBack")
 
         try await screen.swipeBack(screen.window.bounds.width * 0.2)
@@ -91,14 +126,19 @@ final class ScrollAndDragTests: XCTestCase {
     /// title, which fades in as the header goes.
     @MainActor
     func testScrollingAPersonPageRunsNoBarTitleBody() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Albums"))
-        try await screen.tap(.button("Artists"))
-        try await screen.tap(.button(starting: "Mara Quill"))
-        _ = try await screen.element(.text("Mara Quill"))
-        // The page lists its first two albums, and grows as its reads land:
-        // the drag starts once the second row shows.
-        _ = try await screen.element(.button("Album 10"))
+        let person = PersonPageFixture.artistWithAlbums
+        let library = FakeLibrary(
+            handle: FakeAppHandle(
+                albumRows: PersonPageFixture.listedAlbums,
+                people: FakePeopleState(persons: [person])
+            )
+        )
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .artist(id: PersonPageFixture.artistId),
+            showing: .button(starting: "Twelve Discs"),
+            for: self
+        )
         let before = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
 
         // The page is shorter than the screen, so the drag stretches it, and
@@ -111,10 +151,11 @@ final class ScrollAndDragTests: XCTestCase {
         try await screen.scroll(drag(screen))
         XCTAssertEqual(title.alpha, 1, "the bar shows the person's name")
         XCTAssertTrue(title.isAccessibilityElement, "VoiceOver reads the bar's title")
-        XCTAssertEqual(title.accessibilityLabel, "Mara Quill")
+        XCTAssertEqual(title.accessibilityLabel, PersonPageFixture.artist)
 
         let after = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
         XCTAssertEqual(after, before)
+        try await screen.settledTap(.button("Albums"))
     }
 
     /// Scrolls the page under the bar, whose title shows `name` once the
@@ -144,10 +185,8 @@ final class ScrollAndDragTests: XCTestCase {
     /// scrolled away, and nothing at the top.
     @MainActor
     func testAnAlbumPageShowsTheAlbumInTheBarOnceItsHeaderIsGone() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Low Tide Hours, Mara Quill"))
-        _ = try await screen.element(.button(containing: "Harbor Lights"))
-        try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: "Low Tide Hours")
+        let screen = try await albumPage(showing: .button(containing: AlbumPageFixture.trackTitle))
+        try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: AlbumPageFixture.album.title)
     }
 
     /// A work's page, opened from its composer's, shows the work in the bar
@@ -155,14 +194,20 @@ final class ScrollAndDragTests: XCTestCase {
     /// back brings the header into view.
     @MainActor
     func testAWorksPageShowsTheWorkInTheBarOnlyWhileItsHeaderIsGone() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Albums"))
-        try await screen.tap(.button("Composers"))
-        try await screen.tap(.button(starting: "Wren Calloway"))
-        try await screen.tap(.button(starting: "Salt Meadow Suite"))
-        _ = try await screen.element(.button(containing: "Movement 1"))
+        let work = AlbumPageFixture.work
+        let tracks = (1...12)
+            .map { number in
+                FakePlaylistState.listedTrack(id: "movement-\(number)", title: "Movement \(number)")
+            }
+        let library = FakeLibrary(works: [FakeWorkPage(work: work, tracks: tracks)])
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .work(id: work.workId),
+            showing: .button(containing: "Movement 1"),
+            for: self
+        )
 
-        try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: "Salt Meadow Suite")
+        try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: work.title)
         for _ in 0..<4 {
             try await screen.scroll(-drag(screen), step: -8)
         }
@@ -176,11 +221,22 @@ final class ScrollAndDragTests: XCTestCase {
     /// scrolled away, and nothing at the top.
     @MainActor
     func testAPlaylistPageShowsThePlaylistInTheBarOnceItsHeaderIsGone() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Your menu"))
-        try await screen.tap(.button("Playlists"))
-        try await screen.tap(.button(starting: "Night Drive"))
-        _ = try await screen.element(.button("Playlist options"))
+        let screen = try await HostedScreen.playlistPage(
+            FakePlaylistState.nightDriveId,
+            over: .withPlaylists(),
+            for: self
+        )
         try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: "Night Drive")
+    }
+
+    @MainActor
+    private func albumPage(showing track: HostedQuery) async throws -> HostedScreen {
+        let page = AlbumPageFixture.page(extended: true)
+        return try await HostedScreen.fakeLibrary(
+            FakeLibrary(albums: [page]),
+            opening: .album(id: page.album.id),
+            showing: track,
+            for: self
+        )
     }
 }

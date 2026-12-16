@@ -2,7 +2,7 @@ import FakeCore
 import XCTest
 
 @testable import baeAppTestSupport
-@testable import IosLibrary
+@testable import IosComponents
 
 /// The playlist receives a drop below the second entry. Core moves the first
 /// entry and the page shows the new order within its SwiftUI work budget.
@@ -27,7 +27,7 @@ final class PlaylistEntryDragMovesItTests: XCTestCase {
             return top.frame.minY < below.frame.minY
         }
         let before = try await screen.element(first).frame.minY
-        let drop = try XCTUnwrap(screen.views(of: PlaylistEntries.DropTarget.self).first?.move)
+        let drop = try screen.listDropAction()
         let over = try await screen.performing(
             .moveEntryByDrag,
             settling: "the drop to reach core",

@@ -72,21 +72,14 @@ extension HostedScreen {
         XCTAssertTrue(shown(), "After settling, \(what) did not show.", file: file, line: line)
     }
 
-    /// How many times the screen's views named `view` (`ViewWorkCounter`)
-    /// ran their bodies, once no push, pop or presentation runs and the
-    /// count reads the same at two idles of the main run loop in a row: the
-    /// runs that what came before started have all come.
+    /// How many times the screen's views named `view` ran their bodies
+    /// at the first settled reading.
     func settledBodies(
         of view: String,
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws -> Int {
-        try await wait(for: "the screen's transitions to end", file: file, line: line) {
-            !isTransitioning
-        }
-        try await Wait.untilSteady(file: file, line: line) {
-            self.work.work(of: view)?.bodies
-        }
+        try await untilSettled("the work of \(view) to settle", file: file, line: line)
         return try XCTUnwrap(
             work.work(of: view),
             "no view named \(view) ran its body in the window",

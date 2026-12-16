@@ -1,28 +1,9 @@
 #!/usr/bin/env python3
-"""Writes the iPhone library and smoke test fixture into the named folder.
-The test environment names library.json inside the bundle. The JSON names its
-audio files by relative path, so the app can open them within its sandbox.
-The tests read it, and each test that changes it changes only what no other
-test reads:
+"""Writes the real-core smoke test fixture into the named folder.
 
-- 16 albums by each of Ivo Dane and Mara Quill, enough to scroll the grouped
-  grid under Ivo Dane's heading, added first, so the newest-first grid shows
-  the others on top;
-- Salt Meadow Sessions, whose twelve tracks perform Wren Calloway's Salt Meadow
-  Suite, a work page long enough to scroll its header out of view;
-- Paper Lanterns and Low Tide Hours, which the grid, Search and the album page
-  read;
-- Ines Harrow's Tidewater Suite in two parts, which Paper Lanterns' tracks
-  perform, one part each;
-- Album To Delete, which the album page's test deletes;
-- Twelve Discs, 147 tracks on twelve discs, which the album detail's budget
-  test opens;
-- the playlists Night Drive, whose entries a test moves, and Playlist To Edit,
-  which a test renames and deletes;
-- the playing album, added last, five tracks of 20 s of silence paused at the
-  start of the first, whose queue's last three tracks a test changes.
-
-Usage: hosted-tests-library.py <folder>
+The bundle includes library.json and the audio files it names by relative path.
+The smoke tests read the albums and play the five-track album. One test changes
+the rating of Paper Lanterns, which the other tests read without its rating.
 """
 
 import json

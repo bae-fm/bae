@@ -46,9 +46,10 @@ final class OpenLibrarySmokeTests: XCTestCase {
         )
         try await screen.tap(.button("Play"))
         _ = try await screen.element(.button("Pause"))
-        let first = FixturePlaying.tracks[0]
         _ = try await screen.element(
-            .button(starting: "Now playing, \(first) by \(FixturePlaying.artist)")
+            .button(
+                starting: "Now playing, \(FixturePlaying.firstTrack) by \(FixturePlaying.artist)"
+            )
         )
     }
 }

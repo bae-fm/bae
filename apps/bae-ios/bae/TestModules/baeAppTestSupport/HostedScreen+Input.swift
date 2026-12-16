@@ -68,6 +68,10 @@ extension HostedScreen {
         textInputs().first { $0.isFirstResponder }
     }
 
+    var hasFocusedTextField: Bool {
+        focusedField() is UITextField
+    }
+
     /// Every text field and text view in this screen's window.
     private func textInputs() -> [any UIView & UITextInput] {
         views(of: UIView.self).filter { $0 is UITextField || $0 is UITextView }
@@ -170,25 +174,9 @@ extension HostedScreen {
         }
     }
 
-    /// Moves the list row `query` matches to the place of the row `target`
-    /// matches, as a drag of the lifted row and a drop there do: the list's
-    /// collection view moves it, and the list's move action runs.
-    func moveRow(_ query: HostedQuery, to target: HostedQuery) async throws {
-        let row = try await element(query)
-        let place = try await element(target)
-        guard let list = view(of: UICollectionView.self, at: row.frame) else {
-            throw NothingToDrive(description: "\(query) is in no list")
-        }
-        let from = list.convert(CGPoint(x: row.frame.midX, y: row.frame.midY), from: nil)
-        let to = list.convert(CGPoint(x: place.frame.midX, y: place.frame.midY), from: nil)
-        guard let lifted = list.indexPathForItem(at: from),
-            list.beginInteractiveMovementForItem(at: lifted)
-        else {
-            throw NothingToDrive(description: "the list does not lift \(query)")
-        }
-        list.updateInteractiveMovementTargetPosition(to)
-        try await nextFrame()
-        list.endInteractiveMovement()
+    /// The action the list runs when the person drops a row.
+    func listDropAction() throws -> (IndexSet, Int) -> Void {
+        try XCTUnwrap(views(of: IosListDropInput.Target.self).first?.move)
     }
 
     /// Returns at the next idle of the main run loop, once it has run

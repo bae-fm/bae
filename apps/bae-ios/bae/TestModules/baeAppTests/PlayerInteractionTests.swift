@@ -32,6 +32,7 @@ final class PlayerInteractionTests: XCTestCase {
         _ = try await player.screen.element(.button("Play"))
         _ = try await player.screen.element(.button("Previous"))
         _ = try await player.screen.element(.button("Next"))
+        XCTAssertNil(player.screen.find(.button("Play on…")))
     }
 
     func testTappingTheMiniPlayersPlayResumesPlaybackAndItShowsPause() async throws {
@@ -262,7 +263,11 @@ struct PlayerFixture {
         library.handle.deliverPlayback(playing ? .fakePlaying(track) : .fakePaused(track))
         library.handle.deliverTimeline(FakePlaybackState.timeline(of: track, positionMs: 30_000))
         library.handle.deliverQueueStatus(
-            .fake(upNextCount: UInt32(upNext.count), hasContext: !playingFrom.isEmpty)
+            .fake(
+                upNextCount: UInt32(upNext.count),
+                hasContext: !playingFrom.isEmpty,
+                sourceTitle: playingFrom.isEmpty ? nil : FakePlaybackState.album
+            )
         )
         library.handle.deliverUpNext(upNext)
         try await screen.untilSettled("the mini player to show \(title)") {
@@ -293,11 +298,13 @@ final class QueueInteractionTests: XCTestCase {
         )
     }
 
-    private func playerWithQueue() async throws -> PlayerFixture {
+    private func playerWithQueue(
+        upNext: [BridgeQueueEntry] = [FakePlaybackState.entry("Second Song")]
+    ) async throws -> PlayerFixture {
         try await PlayerFixture.open(
             for: self,
             fullPlayer: true,
-            upNext: [FakePlaybackState.entry("Second Song")],
+            upNext: upNext,
             playingFrom: [
                 FakePlaybackState.entry("Third Song"),
                 FakePlaybackState.entry("Fourth Song"),
@@ -306,8 +313,10 @@ final class QueueInteractionTests: XCTestCase {
         )
     }
 
-    private func openQueue() async throws -> PlayerFixture {
-        let player = try await playerWithQueue()
+    private func openQueue(
+        upNext: [BridgeQueueEntry] = [FakePlaybackState.entry("Second Song")]
+    ) async throws -> PlayerFixture {
+        let player = try await playerWithQueue(upNext: upNext)
         try await player.screen.settledTap(HostedScreen.fullPlayerQueue)
         try expandQueue(player.screen)
         return player
@@ -340,6 +349,7 @@ final class QueueInteractionTests: XCTestCase {
         )
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await player.screen.element(.text("Up next"))
+        _ = try await player.screen.element(.text("Playing from · \(FakePlaybackState.album)"))
         _ = try await player.screen.element(queueRow("Second Song"))
         try expandQueue(player.screen)
         _ = try await player.screen.element(queueRow("Fifth Song"))
@@ -394,24 +404,33 @@ final class QueueInteractionTests: XCTestCase {
     }
 
     func testLiftingAQueueRowMovesItToAnotherRowsPlace() async throws {
-        let player = try await openQueue()
+        let player = try await openQueue(upNext: [])
         let fifth = queueRow("Fifth Song")
         let third = queueRow("Third Song")
-        _ = try await player.screen.element(fifth)
-        _ = try await player.screen.element(third)
+        let fifthBefore = try await player.screen.element(fifth).frame.minY
+        let thirdBefore = try await player.screen.element(third).frame.minY
+        XCTAssertGreaterThan(fifthBefore, thirdBefore)
+        let drop = try player.screen.listDropAction()
         let over = try await player.screen.performing(
             .moveQueueRow,
             settling: "the call to reach the core",
             until: { player.calls.contains { $0.hasPrefix("reorderEntry") } }
         ) {
-            try await player.screen.moveRow(fifth, to: third)
+            drop(IndexSet(integer: 2), 0)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertTrue(
-            player.calls.contains {
-                $0.hasPrefix("reorderEntry(\(FakePlaybackState.entry("Fifth Song").entryId)")
-            },
-            "\(player.calls)"
+        let entry = FakePlaybackState.entry("Fifth Song")
+        XCTAssertEqual(
+            player.library.calls(startingWith: "reorderEntry"),
+            [RecordedCall("reorderEntry", "\(entry.entryId), context, 0")]
         )
+        player.library.handle.deliverUpcoming(
+            ["Fifth Song", "Third Song", "Fourth Song"].map { FakePlaybackState.entry($0) }
+        )
+        try await player.screen.untilSettled("Fifth Song to move above Third Song") {
+            guard let moved = player.screen.find(fifth), let other = player.screen.find(third)
+            else { return false }
+            return moved.frame.minY < other.frame.minY
+        }
     }
 }

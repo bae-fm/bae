@@ -12,7 +12,15 @@ let package = Package(
     name: "BaeKit",
     defaultLocalization: "en",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: [.library(name: "BaeKit", targets: ["BaeKit", "BaeBridge"])],
+    products: [
+        .library(
+            name: "BaeKit",
+            targets: [
+                "BaeKit", "BaeBridge", "BaeKitConcurrency", "BaeKitServices",
+                "BaeKitStore", "BaeKitViews",
+            ]
+        )
+    ],
     dependencies: [
         .package(
             url: "https://github.com/getsentry/sentry-cocoa",
@@ -32,6 +40,18 @@ let package = Package(
                 .product(name: "Sentry", package: "sentry-cocoa"),
             ],
             resources: [.process("Resources")]
+        ),
+        .target(name: "BaeKitConcurrency", dependencies: ["BaeKit"]),
+        .target(name: "BaeKitStore", dependencies: ["BaeKit"]),
+        .target(
+            name: "BaeKitServices",
+            dependencies: [
+                "BaeBridge", "BaeKit", "BaeKitConcurrency", "BaeKitStore",
+            ]
+        ),
+        .target(
+            name: "BaeKitViews",
+            dependencies: ["BaeKit", "BaeKitServices", "BaeKitStore"]
         ),
     ]
 )

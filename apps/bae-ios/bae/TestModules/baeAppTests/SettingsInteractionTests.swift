@@ -29,7 +29,33 @@ final class SettingsInteractionTests: XCTestCase {
             try await screen.tap(.button("Settings"))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        _ = try await screen.element(.button(containing: "on this iPhone"))
+        try assertListsSettingsPages(screen)
+        XCTAssertNotNil(screen.find(.button(containing: "on this iPhone")))
+    }
+
+    func testThePersonsMenuOpensSettings() async throws {
+        let person = BridgeMemberRef(
+            member: "member-1",
+            name: "Lena Torvell",
+            initials: "LT",
+            avatarVersion: nil
+        )
+        let settings = try await SettingsFixture.open(
+            for: self,
+            page: nil,
+            open: false,
+            people: .fakeAlone(person)
+        )
+        let screen = settings.screen
+        try await screen.tap(.button("Your menu"))
+        try await screen.settledTap(.button("Settings"))
+        try assertListsSettingsPages(screen)
+    }
+
+    private func assertListsSettingsPages(_ screen: HostedScreen) throws {
+        for page in ["Appearance", "Library", "Playback", "Transfers", "Storage", "About"] {
+            _ = try XCTUnwrap(screen.find(.button(starting: page)))
+        }
     }
 
     func testTappingAboutShowsTheVersion() async throws {
@@ -64,6 +90,10 @@ final class SettingsInteractionTests: XCTestCase {
             try await screen.tap(.button(chosen))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        try await screen.settledTap(.button("Appearance"))
+        XCTAssertNotNil(screen.find(.button("Tone, \(chosen)")))
+        try await screen.settledTap(.button("Settings"))
+        XCTAssertNotNil(screen.find(.button(containing: " · \(chosen) · ")))
     }
 
     func testTappingLibraryShowsItsNameAndSyncAndRatings() async throws {
@@ -242,18 +272,28 @@ final class SettingsInteractionTests: XCTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertNotNil(screen.find(.button("8")))
         XCTAssertTrue(settings.calls.contains("setMaxConcurrentDownloads(5)"), "\(settings.calls)")
+        try await screen.settledTap(.button("Transfers"))
+        XCTAssertNotNil(screen.find(.button(starting: "Pins at once, 5")))
     }
+}
 
+extension SettingsInteractionTests {
     func testChoosingTenGigabytesForKeepUpToChecksItAndSetsTheLimit() async throws {
         let settings = try await SettingsFixture.open(for: self, page: "Storage")
         let screen = settings.screen
+        XCTAssertNotNil(screen.find(.any(containing: "on this iPhone")))
+        XCTAssertNotNil(screen.find(.any(starting: "Clear cache")))
         let keep = try await screen.element(.button(starting: "Keep up to"))
         let over = try await screen.performing(
             .chooseKeepUpTo,
             settling: "the call to reach the core",
             until: { settings.calls.contains("setCacheLimit(gb10)") }
         ) {
-            try keep.activate(menus: screen.menus)
+            try await screen.activate(keep)
+            try await screen.untilSettled("the cache limits to show")
+            for choice in ["1 GB", "5 GB", "10 GB", "20 GB", "50 GB"] {
+                XCTAssertNotNil(screen.find(.button(choice)))
+            }
             try await screen.tap(.button("10 GB"))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
@@ -292,9 +332,11 @@ struct SettingsFixture {
         page: String?,
         storage: Bool = false,
         open: Bool = true,
-        config: BridgeConfig = .fake()
+        config: BridgeConfig = .fake(),
+        people: BridgeMembersView? = nil
     ) async throws -> SettingsFixture {
         let library = FakeLibrary(
+            people: people,
             recordedStorage: storage ? .fakeS3() : nil,
             restoreCode: .fake,
             config: config

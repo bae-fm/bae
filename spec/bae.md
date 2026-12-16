@@ -8488,9 +8488,8 @@ on the same fixture. The test uses those counts as its budget and records
 layout turns in its trace. The fake stops the test and names the call when the
 test supplies no answer for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
-fake host. The `baeAppLibraryTests` bundle carries the fixture for the
-playback, scroll and Settings cases that use the real core. The app opens
-that fixture at the start of their launch. The simulator run turns on the
+fake host. The playback, scroll and Settings cases run in the fake interaction
+bundle. The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
 moves the iPhone app's window onto a virtual display that the test script adds,
@@ -8519,8 +8518,8 @@ UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.
 
 Four smoke tests run the real core in a separate app launch. Their
-`baeAppSmokeTests` bundle carries the same fixture and the tests count no
-work. The startup UI tests launch the app separately. Each hosted smoke
+`baeAppSmokeTests` bundle carries the fixture library. The app opens the
+fixture at the start of that launch. The smoke tests count no work. The startup UI tests launch the app separately. Each hosted smoke
 test waits for its result on the screen. The grid shows the fixture's albums.
 A rating chosen on an album's page shows there once core's live read answers.
 Play on the fixture's playing album puts its first track in the now playing
@@ -8633,13 +8632,13 @@ The iPhone app is split the same way, into the folders in
 | bae | the app: its entry and its delegate |
 
 The iPhone app's tests and shots are split into the folders in
-`apps/bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
-`baeAppSmokeTests`, `baeKitTests` and `baeUITests`, one for each test bundle,
-`baeAppTestSupport`, which both hosted bundles link and which contains the
-window, the element reads and the input that a hosted test uses, and the shots.
-The hosted test support and the shots runner use `MenuActivation` to open UIKit
-submenus and choose actions in visible menus.
-The shots host's folder, `baeShotsHost`, contains the host's entry and the list of
+`apps/bae-ios/bae/TestModules`. The test bundles use the `baeAppTests`,
+`baeAppSmokeTests`, `baeKitTests` and `baeUITests` modules. The fake
+interaction and smoke bundles link `baeAppTestSupport` for the launch
+observer, windows, element reads and input. The hosted test support and the
+shots runner use `MenuActivation` to open UIKit submenus and choose actions
+in visible menus. The shots host's folder, `baeShotsHost`, contains the host's
+entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and
 `ShotScenes/Components` contains the scenes of the components. `baeShots`

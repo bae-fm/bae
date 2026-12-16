@@ -1,6 +1,5 @@
 import BaeKit
 import FakeCore
-import UIKit
 import XCTest
 
 @testable import baeAppTestSupport
@@ -330,7 +329,7 @@ extension PersonPageTests {
         try await screen.tap(Self.options)
         try await screen.checkWork(.openPersonMerge, activating: .button("Merge…"))
         XCTAssertNotNil(screen.find(.any(starting: "Merge " + Fixture.artist)))
-        XCTAssertTrue(screen.views(of: UITextField.self).contains { $0.isFirstResponder })
+        XCTAssertTrue(screen.hasFocusedTextField)
         let list = BridgePeopleList.personMerge(personId: Fixture.artistId, text: "")
         assertCall("people.subscribeListCount", "\(list)", in: library)
         assertCall("people.subscribeListView", "\(list), 0, 0", in: library)

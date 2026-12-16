@@ -48,9 +48,9 @@ struct BaeApp: App {
             logger.info("application will terminate")
             BaeLogger.flushLaunchLog()
         }
-        let pid = ProcessInfo.processInfo.processIdentifier
         #if DEBUG
         if AppRuntime.hostsFakeInteractions(environment: environment) {
+            let pid = ProcessInfo.processInfo.processIdentifier
             logger.info("application launched, pid \(pid), hosting fake interactions")
             return .hostedFakeInteractions
         }
