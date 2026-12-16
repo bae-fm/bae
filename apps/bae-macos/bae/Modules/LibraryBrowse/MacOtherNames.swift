@@ -14,8 +14,7 @@ struct MacOtherNames: View {
     private var countsBody
 
     let names: [BridgeOtherName]
-    @Bindable
-    var draft: PersonEditDraft
+    let draft: PersonEditDraft
     @State
     private var typed = ""
 
@@ -26,16 +25,22 @@ struct MacOtherNames: View {
                     row(
                         text: Binding(
                             get: { draft.renamed[name.key] ?? name.name },
-                            set: { draft.renamed[name.key] = $0 }
+                            set: { draft.rename(name.key, to: $0) }
                         ),
-                        remove: { draft.removed.insert(name.key) }
+                        remove: { draft.remove(name.key) }
                     )
                 }
             }
-            ForEach($draft.added) { $added in
+            ForEach(draft.added) { added in
                 row(
-                    text: $added.text,
-                    remove: { draft.added.removeAll { $0.id == added.id } }
+                    text: Binding(
+                        get: {
+                            draft.added.first { $0.id == added.id }?.text
+                                ?? added.text
+                        },
+                        set: { draft.renameAdded(added.id, to: $0) }
+                    ),
+                    remove: { draft.removeAdded(added.id) }
                 )
             }
             HStack(spacing: ThemeSpace.related) {
@@ -64,7 +69,7 @@ struct MacOtherNames: View {
     }
 
     private func add() {
-        draft.added.append(AddedName(text: trimmed))
+        draft.add(trimmed)
         typed = ""
     }
 }

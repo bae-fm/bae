@@ -91,6 +91,8 @@ field_menu_types!(BridgeLinksMenu, BridgeLinksMenuRow, BridgeLinksRowState, Vec<
 /// for the library language it shows.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonSourceMenus {
+    /// The library language these rows answer for.
+    pub language: String,
     pub name: BridgeTextMenu,
     pub bio: BridgeTextMenu,
     pub links: BridgeLinksMenu,
@@ -99,6 +101,7 @@ pub struct BridgePersonSourceMenus {
 impl BridgePersonSourceMenus {
     pub(crate) fn from_core(menus: crate::SourceMenus) -> Self {
         Self {
+            language: menus.language,
             name: BridgeTextMenu::from_core(menus.name),
             bio: BridgeTextMenu::from_core(menus.bio),
             links: BridgeLinksMenu::from_core(menus.links),

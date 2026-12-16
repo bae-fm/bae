@@ -4,21 +4,102 @@ import BaeKitViews
 import MacServices
 import SwiftUI
 
-/// One field of a person's editor: its label, its value under it as text the
-/// person can't type into, and a pop-up beside the value that names the source the value
-/// came from. Opening the pop-up asks every linked source for its value as it
-/// is now. Picking a source fills the field with its value.
-struct MacSourceField: View {
+/// One source-backed field of the person editor.
+struct MacSourceField<PopUp: View>: View {
     @CountsBody(MacSourceField.self)
     private var countsBody
 
     let field: PersonField
-    let personId: String
-    let language: String
     let value: String
-    /// The source the value came from, when it is known: the pop-up names
-    /// it, and the menu checks it.
+    let popUp: PopUp
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+            Text(field.label)
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+            HStack(alignment: .top, spacing: ThemeSpace.group) {
+                Text(verbatim: value)
+                    .themeText(.detail, line: .body)
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.top, ThemeSpace.compact)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                popUp
+            }
+        }
+        .popUpMenusOpenUnder()
+        .countsLayout(countsBody)
+    }
+}
+
+/// The menu of a source field, from loading through the sources' answers.
+struct MacSourceFieldMenu: View {
+    @CountsBody(MacSourceFieldMenu.self)
+    private var countsBody
+
+    let field: PersonField
     let checked: BridgePersonSource?
+    let model: SourceMenuModel?
+    @Binding
+    var isOpen: Bool
+
+    var body: some View {
+        MacPopUpButton(
+            label: Text("Source"),
+            selection: checked,
+            select: { _ in },
+            placeholder: checked?.name ?? String(localized: "Source"),
+            isOpen: $isOpen,
+            listsSources: true,
+            options: {
+                SourceMenuModel.popUpEntries(
+                    model,
+                    offline: field.offline,
+                    none: field.none
+                )
+            }
+        )
+        .countsLayout(countsBody)
+    }
+}
+
+/// Reads the source rows only while the field's menu is open.
+struct MacSourceFieldContainer: View {
+    @CountsBody(MacSourceFieldContainer.self)
+    private var countsBody
+
+    let field: PersonField
+    let value: String
+    let checked: BridgePersonSource?
+    let request: BridgePersonEditTextRequest
+    let displayedLanguage: String
+    let menu: (BridgePersonSourceMenus) -> SourceMenuModel
+
+    var body: some View {
+        MacSourceField(
+            field: field,
+            value: value,
+            popUp: SourceFieldMenuReader(
+                field: field,
+                checked: checked,
+                request: request,
+                displayedLanguage: displayedLanguage,
+                menu: menu
+            )
+        )
+        .countsLayout(countsBody)
+    }
+}
+
+private struct SourceFieldMenuReader: View {
+    @CountsBody(SourceFieldMenuReader.self)
+    private var countsBody
+
+    let field: PersonField
+    let checked: BridgePersonSource?
+    let request: BridgePersonEditTextRequest
+    let displayedLanguage: String
     let menu: (BridgePersonSourceMenus) -> SourceMenuModel
 
     @Environment(PersonSources.self)
@@ -30,78 +111,37 @@ struct MacSourceField: View {
     @State
     private var reader = AsyncSubscriptionReader<BridgePersonSourceMenus>()
 
-    init(
-        field: PersonField,
-        personId: String,
-        language: String,
-        value: String,
-        checked: BridgePersonSource?,
-        menu: @escaping (BridgePersonSourceMenus) -> SourceMenuModel
-    ) {
-        self.field = field
-        self.personId = personId
-        self.language = language
-        self.value = value
-        self.checked = checked
-        self.menu = menu
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-            Text(field.label)
-                .themeText(.detail)
-                .foregroundStyle(Theme.textSecondary)
-            HStack(alignment: .top, spacing: ThemeSpace.group) {
-                Text(verbatim: value)
-                    // The board sets the value's lines at the body's line
-                    // height in the form's detail type.
-                    .themeText(.detail, line: .body)
-                    .foregroundStyle(Theme.textPrimary)
-                    .padding(.top, ThemeSpace.compact)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
-                popUp
-            }
-        }
-        // The board opens the menu under the whole field, its right edge on
-        // the pop-up's.
-        .popUpMenusOpenUnder()
-        .readTask(id: isOpen ? language : nil) {
+        MacSourceFieldMenu(
+            field: field,
+            checked: checked,
+            model: model,
+            isOpen: $isOpen
+        )
+        .readTask(id: isOpen ? request : nil, reads: isOpen) {
+            guard !Task.isCancelled else { return }
+            reader.close()
             if isOpen {
-                let (sources, personId, language) = (
-                    sources, personId, language
-                )
+                let (sources, request) = (sources, request)
                 reader.open(
-                    { try await sources.menus(personId, language) },
+                    {
+                        try await sources.menus(
+                            request.personId,
+                            request.language
+                        )
+                    },
                     onError: { [uiStore] in uiStore.showError($0) }
                 )
-            }
-            else {
-                reader.close()
             }
         }
         .onDisappear { reader.close() }
         .countsLayout(countsBody)
     }
 
-    private var popUp: some View {
-        // The pop-up lists what the sources answer while it is open, and
-        // a spinner until core has answered.
-        let model = isOpen ? reader.value.map(menu) : nil
-        return MacPopUpButton(
-            label: Text("Source"),
-            // Each option runs its own row's choice.
-            selection: checked,
-            // The closed pop-up names the source the value came from.
-            placeholder: checked?.name ?? String(localized: "Source"),
-            isOpen: $isOpen,
-            listsSources: true
-        ) {
-            SourceMenuModel.popUpEntries(
-                model,
-                offline: field.offline,
-                none: field.none
-            )
-        }
+    private var model: SourceMenuModel? {
+        guard isOpen, let menus = reader.value,
+            menus.language == displayedLanguage
+        else { return nil }
+        return menu(menus)
     }
 }

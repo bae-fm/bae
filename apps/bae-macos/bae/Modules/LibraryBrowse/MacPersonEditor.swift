@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitViews
 import MacComponents
 import MacServices
+import OSLog
 import PictureGallery
 import SwiftUI
 
@@ -51,7 +52,7 @@ struct MacPersonEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MacModalHeader(title: "Edit", subtitle: headReader.value?.name) {}
+            PersonEditorHeader(headReader: headReader)
             ScrollView {
                 // The boards end the form with its buttons, which scroll
                 // with it.
@@ -66,8 +67,7 @@ struct MacPersonEditor: View {
                             .keyboardShortcut(.defaultAction)
                             .transformEnvironment(\.isEnabled) { enabled in
                                 enabled =
-                                    enabled && headReader.value != nil
-                                    && reader.text != nil && !write.isSaving
+                                    enabled && isReady && !write.isSaving
                             }
                     }
                 }
@@ -97,18 +97,12 @@ struct MacPersonEditor: View {
             personId: personId,
             onBrowse: { browse(head.name) }
         )
-        EditTextsReader(reader: reader) { text in
-            texts(head, text)
-        }
+        EditTextsReader(personName: head.name, reader: reader, draft: draft)
+            .equatable()
         MacEditSection("Other names")
         MacOtherNames(names: head.alsoKnownAs ?? [], draft: draft)
         MacEditSection("Linked to")
-        MacLinkedRecords(
-            personId: personId,
-            personName: head.name,
-            records: head.linked,
-            unlinked: head.unlinked
-        )
+        MacLinkedRecords(personId: personId, head: head)
     }
 
     /// Opens the pictures sheet, hung from the editor's sheet.
@@ -124,53 +118,31 @@ struct MacPersonEditor: View {
         }
     }
 
-    /// A field with its source menu.
-    private func field(
-        _ field: PersonField,
-        language: String,
-        value: String,
-        checked: BridgePersonSource?,
-        menu: @escaping (BridgePersonSourceMenus) -> SourceMenuModel
-    ) -> some View {
-        MacSourceField(
-            field: field,
-            personId: personId,
-            language: language,
-            value: value,
-            checked: checked,
-            menu: menu
-        )
-    }
-
-    /// The control that lists the library's languages, each by its own
-    /// name, and switches the fields that differ per language.
-    @ViewBuilder
-    private func languageControl(_ text: BridgePersonEditText) -> some View {
-        if let languages = text.languages {
-            MacSegmentedControl(
-                selection: Binding(
-                    get: { text.language },
-                    set: { reader.showLanguage($0, personId: personId) }
-                ),
-                options: languages.map { (tag: $0.tag, label: $0.name) }
-            )
-            .accessibilityLabel(Text("Language"))
-        }
+    private var isReady: Bool {
+        headReader.value != nil && reader.text != nil
     }
 
     private func save() {
-        guard headReader.value != nil, reader.text != nil, !write.isSaving
-        else { return }
-        guard let edit = draft.edit else {
-            onClose()
-            return
-        }
-        let (writes, personId) = (writes, personId)
+        guard isReady else { return }
         write.save(
-            { try await writes.edit(personId, edit) },
+            draft.edit,
+            personId: personId,
+            using: writes,
             onDone: onClose,
             onError: { [uiStore] in uiStore.showError($0) }
         )
+    }
+}
+
+private struct PersonEditorHeader: View {
+    @CountsBody(PersonEditorHeader.self)
+    private var countsBody
+
+    let headReader: PersonHeadReader
+
+    var body: some View {
+        MacModalHeader(title: "Edit", subtitle: headReader.value?.name) {}
+            .countsLayout(countsBody)
     }
 }
 
@@ -183,22 +155,33 @@ private final class PersonEditWrite {
     var isSaving: Bool { task != nil }
 
     func save(
-        _ work: @escaping @MainActor () async throws -> Void,
+        _ edit: BridgePersonEdit?,
+        personId: String,
+        using writes: PersonWrites,
         onDone: @escaping () -> Void,
         onError: @escaping (any Error) -> Void
     ) {
+        guard task == nil else { return }
+        guard let edit else {
+            onDone()
+            return
+        }
         task = Task { [weak self] in
             do {
-                try await work()
                 try Task.checkCancellation()
+                try await writes.edit(personId, edit)
+                try Task.checkCancellation()
+                self?.task = nil
                 onDone()
-            }
-            catch is CancellationError {
-                return
             }
             catch {
                 guard !Task.isCancelled else { return }
                 self?.task = nil
+                guard !(error is CancellationError) else { return }
+                Logger.bae("PersonEditWrite")
+                    .error(
+                        "Could not save person edit: \(String(reflecting: error))"
+                    )
                 onError(error)
             }
         }
@@ -207,52 +190,6 @@ private final class PersonEditWrite {
     func cancel() {
         task?.cancel()
         task = nil
-    }
-}
-
-extension MacPersonEditor {
-    /// The fields the edit text fills: the name, the language control, the
-    /// bio and the links.
-    @ViewBuilder
-    private func texts(_ head: BridgePersonHead, _ text: BridgePersonEditText)
-        -> some View
-    {
-        let language = text.language
-        field(
-            .name,
-            language: language,
-            value: draft.name?.name ?? head.name,
-            checked: draft.name?.source ?? text.nameSource
-        ) { menus in
-            SourceMenuModel(menus.name) { source, name in
-                draft.name = BridgeNameEdit(name: name, source: source)
-            }
-        }
-        MacEditSection(title: nil) { languageControl(text) }
-        field(
-            .bio,
-            language: language,
-            value: draft.bios[language]?.text ?? text.bio?.text ?? "",
-            checked: draft.bios[language]?.picked ?? text.bio?.source
-        ) { menus in
-            SourceMenuModel(menus.bio) { source, bio in
-                draft.bios[language] = BridgeBioEdit(text: bio, picked: source)
-            }
-        }
-        field(
-            .links,
-            language: language,
-            value: draft.links[language]?.urls.commaLine
-                ?? text.links.map(\.site.name).commaLine,
-            checked: draft.links[language]?.source ?? text.linksSource
-        ) { menus in
-            SourceMenuModel(menus.links) { source, urls in
-                draft.links[language] = BridgeLinksEdit(
-                    urls: urls,
-                    source: source
-                )
-            }
-        }
     }
 }
 
@@ -286,20 +223,107 @@ private struct PersonPicturesReader: View {
 
 /// The edit text of the library language the fields show, read here so a new
 /// text redraws only the fields it fills.
-private struct EditTextsReader<Content: View>: View {
+private struct EditTextsReader: View, Equatable {
     @CountsBody(EditTextsReader.self)
     private var countsBody
 
+    let personName: String
     let reader: PersonEditReader
-    @ViewBuilder
-    let content: (BridgePersonEditText) -> Content
+    let draft: PersonEditDraft
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.personName == rhs.personName && lhs.reader === rhs.reader
+            && lhs.draft === rhs.draft
+    }
 
     var body: some View {
         Group {
-            if let text = reader.text {
-                content(text)
+            if let answer = reader.answer {
+                texts(answer)
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The fields the edit text fills: the name, the language control, the
+    /// bio and the links.
+    @ViewBuilder
+    private func texts(_ answer: PersonEditReader.Answer) -> some View {
+        let text = answer.text
+        let language = text.language
+        field(
+            .name,
+            answer: answer,
+            value: draft.name?.name ?? personName,
+            checked: draft.name?.source ?? text.nameSource
+        ) { menus in
+            SourceMenuModel(menus.name) { source, name in
+                draft.name = BridgeNameEdit(name: name, source: source)
+            }
+        }
+        MacEditSection(title: nil) {
+            languageControl(text, personId: answer.request.personId)
+        }
+        field(
+            .bio,
+            answer: answer,
+            value: draft.bios[language]?.text ?? text.bio?.text ?? "",
+            checked: draft.bios[language]?.picked ?? text.bio?.source
+        ) { menus in
+            SourceMenuModel(menus.bio) { source, bio in
+                draft.bios[language] = BridgeBioEdit(text: bio, picked: source)
+            }
+        }
+        field(
+            .links,
+            answer: answer,
+            value: draft.links[language]?.urls.commaLine
+                ?? text.links.map(\.site.name).commaLine,
+            checked: draft.links[language]?.source ?? text.linksSource
+        ) { menus in
+            SourceMenuModel(menus.links) { source, urls in
+                draft.links[language] = BridgeLinksEdit(
+                    urls: urls,
+                    source: source
+                )
+            }
+        }
+    }
+
+    /// A field with its source menu.
+    private func field(
+        _ field: PersonField,
+        answer: PersonEditReader.Answer,
+        value: String,
+        checked: BridgePersonSource?,
+        menu: @escaping (BridgePersonSourceMenus) -> SourceMenuModel
+    ) -> some View {
+        MacSourceFieldContainer(
+            field: field,
+            value: value,
+            checked: checked,
+            request: answer.request,
+            displayedLanguage: answer.text.language,
+            menu: menu
+        )
+    }
+
+    /// The control that lists the library's languages, each by its own
+    /// name, and switches the fields that differ per language.
+    @ViewBuilder
+    private func languageControl(
+        _ text: BridgePersonEditText,
+        personId: String
+    ) -> some View {
+        if let languages = text.languages {
+            MacSegmentedControl(
+                selection: Binding(
+                    get: { text.language },
+                    set: { reader.showLanguage($0, personId: personId) }
+                ),
+                options: languages.map { (tag: $0.tag, label: $0.name) }
+            )
+            .accessibilityLabel(Text("Language"))
+        }
     }
 }

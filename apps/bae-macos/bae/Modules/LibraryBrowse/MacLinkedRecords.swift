@@ -14,10 +14,7 @@ struct MacLinkedRecords: View {
     private var countsBody
 
     let personId: String
-    let personName: String
-    let records: [BridgeLinkedRecord]
-    /// The catalogs the person links no record in, which offer Link.
-    let unlinked: [BridgeLookupCatalog]
+    let head: BridgePersonHead
 
     @Environment(UiStore.self)
     private var uiStore
@@ -28,22 +25,10 @@ struct MacLinkedRecords: View {
 
     private let logger = Logger.bae("MacLinkedRecords")
 
-    init(
-        personId: String,
-        personName: String,
-        records: [BridgeLinkedRecord],
-        unlinked: [BridgeLookupCatalog]
-    ) {
-        self.personId = personId
-        self.personName = personName
-        self.records = records
-        self.unlinked = unlinked
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             HStack(spacing: ThemeSpace.related) {
-                ForEach(records, id: \.url) { record in
+                ForEach(head.linked, id: \.url) { record in
                     Button {
                         open(record)
                     } label: {
@@ -59,7 +44,7 @@ struct MacLinkedRecords: View {
                     .accessibilityAddTraits(.isLink)
                     .accessibilityRemoveTraits(.isButton)
                 }
-                ForEach(unlinked, id: \.self) { catalog in
+                ForEach(head.unlinked, id: \.self) { catalog in
                     Button {
                         linking = catalog
                     } label: {
@@ -88,7 +73,7 @@ struct MacLinkedRecords: View {
             if let catalog = linking {
                 MacLinkCatalogSheet(
                     personId: personId,
-                    personName: personName,
+                    personName: head.name,
                     catalog: catalog,
                     onClose: { linking = nil }
                 )

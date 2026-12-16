@@ -74,11 +74,34 @@ public final class PersonEditDraft {
     /// source they came from.
     public var links: [String: BridgeLinksEdit] = [:]
     /// The new text of each renamed name, by its key.
-    public var renamed: [String: String] = [:]
-    public var removed: Set<String> = []
-    public var added: [AddedName] = []
+    public private(set) var renamed: [String: String] = [:]
+    public private(set) var removed: Set<String> = []
+    public private(set) var added: [AddedName] = []
 
     public init() {}
+
+    public func rename(_ key: String, to name: String) {
+        renamed[key] = name
+    }
+
+    public func remove(_ key: String) {
+        removed.insert(key)
+    }
+
+    public func add(_ name: String) {
+        added.append(AddedName(text: name))
+    }
+
+    public func renameAdded(_ id: UUID, to name: String) {
+        guard let index = added.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        added[index].text = name
+    }
+
+    public func removeAdded(_ id: UUID) {
+        added.removeAll { $0.id == id }
+    }
 
     /// The edit that saves the draft, or `nil` when the person changed
     /// nothing. Fields go as the person picked or typed them: core decides

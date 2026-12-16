@@ -147,6 +147,7 @@ extension ShotScene {
             let rows = sources.map { BridgeTextMenuRow(source: $0, state: .asking) }
             let links = sources.map { BridgeLinksMenuRow(source: $0, state: .asking) }
             return BridgePersonSourceMenus(
+                language: "en",
                 name: BridgeTextMenu(rows: rows, unreachable: nil),
                 bio: BridgeTextMenu(rows: rows, unreachable: nil),
                 links: BridgeLinksMenu(rows: links, unreachable: nil)
@@ -154,6 +155,7 @@ extension ShotScene {
         case .offline:
             let text = BridgeTextMenu(rows: [], unreachable: [.wikipedia, .discogs])
             return BridgePersonSourceMenus(
+                language: "en",
                 name: text,
                 bio: text,
                 links: BridgeLinksMenu(rows: [], unreachable: [.wikipedia, .discogs])
@@ -161,6 +163,7 @@ extension ShotScene {
         case .loaded:
             let none = BridgeTextMenu(rows: [], unreachable: nil)
             return BridgePersonSourceMenus(
+                language: "en",
                 name: none,
                 bio: BridgeTextMenu(
                     rows: [

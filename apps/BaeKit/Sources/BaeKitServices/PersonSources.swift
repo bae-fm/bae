@@ -7,10 +7,10 @@ import Observation
 /// artists a catalog lists under a name, and the people the catalogs find for
 /// a name typed into an artist picker.
 public final class PersonSources: Sendable, Observable {
-    /// The source menus of the editor of an artist for a library language,
+    /// The source menus of the editor of an artist for a library language or the library’s first when nil,
     /// each source's row as it answers.
     public let menus:
-        @Sendable (_ personId: String, _ language: String) async throws
+        @Sendable (_ personId: String, _ language: String?) async throws
             -> PulledValues<BridgePersonSourceMenus>
     /// The pictures the sources of an artist's linked records show, each
     /// section as its source answers.
@@ -34,7 +34,7 @@ public final class PersonSources: Sendable, Observable {
 
     public init(
         menus:
-            @escaping @Sendable (String, String) async throws -> PulledValues<
+            @escaping @Sendable (String, String?) async throws -> PulledValues<
                 BridgePersonSourceMenus
             > = { _, _ in fatalError("Person sources are not installed") },
         pictures:

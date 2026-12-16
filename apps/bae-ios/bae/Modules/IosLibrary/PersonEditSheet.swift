@@ -234,9 +234,9 @@ struct PersonEditSheet: View {
                     id: name.key,
                     text: Binding(
                         get: { draft.renamed[name.key] ?? name.name },
-                        set: { draft.renamed[name.key] = $0 }
+                        set: { draft.rename(name.key, to: $0) }
                     ),
-                    remove: { draft.removed.insert(name.key) }
+                    remove: { draft.remove(name.key) }
                 )
             }
             + draft.added.map { added in
@@ -244,22 +244,16 @@ struct PersonEditSheet: View {
                     id: added.id.uuidString,
                     text: Binding(
                         get: { draft.added.first { $0.id == added.id }?.text ?? added.text },
-                        set: { text in
-                            if let at = draft.added.firstIndex(where: { $0.id == added.id }) {
-                                draft.added[at].text = text
-                            }
-                        }
+                        set: { draft.renameAdded(added.id, to: $0) }
                     ),
-                    remove: { draft.added.removeAll { $0.id == added.id } }
+                    remove: { draft.removeAdded(added.id) }
                 )
             }
         return IosOtherNames(
             names: listed,
             typed: $typed,
             add: {
-                draft.added.append(
-                    AddedName(text: typed.trimmingCharacters(in: .whitespacesAndNewlines))
-                )
+                draft.add(typed.trimmingCharacters(in: .whitespacesAndNewlines))
                 typed = ""
             }
         )

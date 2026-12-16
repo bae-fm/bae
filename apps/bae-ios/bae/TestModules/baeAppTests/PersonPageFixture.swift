@@ -203,6 +203,7 @@ extension PersonPageFixture {
         unreachable: nil
     )
     static let menus = BridgePersonSourceMenus(
+        language: "en",
         name: BridgeTextMenu(
             rows: [
                 BridgeTextMenuRow(source: .musicBrainz, state: .gives(value: revisedName))

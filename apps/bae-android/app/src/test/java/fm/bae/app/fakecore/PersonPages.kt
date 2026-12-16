@@ -469,7 +469,7 @@ internal class PersonPages(
                 ),
                 null,
             )
-        FakePersonSourceMenusSubscription(line).also { it.pulls.deliver(BridgePersonSourceMenus(name, bio, links)) }
+        FakePersonSourceMenusSubscription(line).also { it.pulls.deliver(BridgePersonSourceMenus(language ?: "en", name, bio, links)) }
     }
 
     fun sourcePictures(id: String) =

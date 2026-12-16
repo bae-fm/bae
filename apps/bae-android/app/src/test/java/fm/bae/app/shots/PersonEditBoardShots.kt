@@ -225,6 +225,7 @@ private fun bioMenu(
     rows: List<BridgeTextMenuRow>,
     unreachable: List<BridgePersonSource>? = null,
 ) = BridgePersonSourceMenus(
+    language = "en",
     name = BridgeTextMenu(emptyList(), null),
     bio = BridgeTextMenu(rows, unreachable),
     links = BridgeLinksMenu(emptyList(), null),

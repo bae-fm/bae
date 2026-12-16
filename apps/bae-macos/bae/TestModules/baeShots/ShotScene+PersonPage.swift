@@ -215,12 +215,6 @@ extension ShotScene {
         let bytes: @Sendable (String) throws -> Data = { _ in
             try BoardArtwork.data(named: "Low Tide Hours")
         }
-        let none = BridgeTextMenu(rows: [], unreachable: nil)
-        var menus = BridgePersonSourceMenus(
-            name: none,
-            bio: none,
-            links: BridgeLinksMenu(rows: [], unreachable: nil)
-        )
         var pictures = BridgePersonSourcePictures(
             sections: [],
             asking: nil,
@@ -235,10 +229,10 @@ extension ShotScene {
                 matches: catalogMatches,
                 selectedRecordId: "7d1c0e52"
             )
-        default: menus = sourceMenus(modal?.editorShot ?? .plain)
+        default: break
         }
         return PersonSources.fixed(
-            menus: menus,
+            menus: sourceMenus(modal?.editorShot ?? .plain),
             pictures: pictures,
             search: search,
             bytes: bytes
@@ -344,7 +338,12 @@ extension ShotScene {
             rows: rows.map { BridgeLinksMenuRow(source: $0, state: .asking) },
             unreachable: unreachable
         )
-        return BridgePersonSourceMenus(name: text, bio: text, links: links)
+        return BridgePersonSourceMenus(
+            language: "en",
+            name: text,
+            bio: text,
+            links: links
+        )
     }
 
     /// What core hands the editor's source menus in a state.
@@ -363,6 +362,7 @@ extension ShotScene {
             BridgeTextMenu(rows: rows, unreachable: nil)
         }
         return BridgePersonSourceMenus(
+            language: "en",
             name: menu([
                 row(.wikipedia, .nothing),
                 row(.discogs, .gives(value: "Juno Vale")),

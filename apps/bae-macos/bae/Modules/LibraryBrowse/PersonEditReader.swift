@@ -6,8 +6,14 @@ import SwiftUI
 @MainActor
 @Observable
 final class PersonEditReader {
-    /// The text of the language core shows; it carries that language.
-    private(set) var text: BridgePersonEditText?
+    struct Answer {
+        let request: BridgePersonEditTextRequest
+        let text: BridgePersonEditText
+    }
+
+    /// The editor's request and the text core chose for it.
+    private(set) var answer: Answer?
+    var text: BridgePersonEditText? { answer?.text }
     @ObservationIgnored
     private var textReader:
         KeyedDetailReader<BridgePersonEditText, BridgePersonEditTextRequest>?
@@ -24,7 +30,9 @@ final class PersonEditReader {
             BridgePersonEditText, BridgePersonEditTextRequest
         >(
             open: reads.editText,
-            onValue: { [weak self] _, text in self?.text = text },
+            onValue: { [weak self] request, text in
+                self?.answer = text.map { Answer(request: request, text: $0) }
+            },
             onError: { _, error in onError(error) }
         )
         textReader.show(
@@ -48,6 +56,6 @@ final class PersonEditReader {
     func close() {
         textReader?.close()
         textReader = nil
-        text = nil
+        if answer != nil { answer = nil }
     }
 }

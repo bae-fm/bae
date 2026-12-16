@@ -13,7 +13,7 @@ struct PersonEditDraftTests {
     @Test("a rename goes by its key, as typed")
     func renameGoesByKey() throws {
         let draft = PersonEditDraft()
-        draft.renamed["key-1"] = "M. Quill"
+        draft.rename("key-1", to: "M. Quill")
         let edit = try #require(draft.edit)
         #expect(edit.name == nil)
         #expect(edit.texts.isEmpty)
@@ -27,8 +27,8 @@ struct PersonEditDraftTests {
     @Test("a removed name is removed even when it was renamed first")
     func removeWinsOverRename() throws {
         let draft = PersonEditDraft()
-        draft.renamed["key-1"] = "M. Quill"
-        draft.removed.insert("key-1")
+        draft.rename("key-1", to: "M. Quill")
+        draft.remove("key-1")
         let edit = try #require(draft.edit)
         guard case .remove = edit.nameChanges["key-1"] else {
             Issue.record("expected a removal")
@@ -39,7 +39,7 @@ struct PersonEditDraftTests {
     @Test("an added name goes in the same write")
     func addedNameGoesAlong() throws {
         let draft = PersonEditDraft()
-        draft.added = [AddedName(text: "Mara Q.")]
+        draft.add("Mara Q.")
         let edit = try #require(draft.edit)
         #expect(edit.addedNames == ["Mara Q."])
         let includingPendingName = try #require(draft.edit(adding: "Quill"))
