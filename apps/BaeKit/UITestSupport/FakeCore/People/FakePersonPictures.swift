@@ -36,7 +36,7 @@
             line.record("subscribePersonPictures", personId)
             let read = FakePersonPicturesRead(
                 line: line,
-                value: pictures(for: personId)
+                result: Result { try pictures(for: personId) }
             )
             picturesReads.record((personId, read))
             return read
@@ -49,9 +49,13 @@
             -> PersonPictureSubscription
         {
             line.record("subscribePersonPicture", "\(personId), \(pictureId)")
-            let picture = pictures(for: personId).pictures
-                .first { $0.pictureId == pictureId }
-            return FakePersonPictureRead(line: line, value: picture)
+            return FakePersonPictureRead(
+                line: line,
+                result: Result {
+                    try pictures(for: personId).pictures
+                        .first { $0.pictureId == pictureId }
+                }
+            )
         }
 
         func subscribeSourcePictureKept(
@@ -63,27 +67,27 @@
             line.record("subscribeSourcePictureKept", "\(personId), \(url)")
             let read = FakeSourcePictureKeptRead(
                 line: line,
-                value: pictures(for: personId).pictures
-                    .contains { $0.originUrl == url }
+                result: Result {
+                    try pictures(for: personId).pictures
+                        .contains { $0.originUrl == url }
+                }
             )
             keptReads.record(KeptRead(personId: personId, url: url, read: read))
             return read
         }
 
-        private func pictures(for id: String) -> BridgePersonPictures {
-            changedPictures.value[id] ?? initialPictures(for: id)
-        }
-
-        private func initialPictures(for id: String) -> BridgePersonPictures {
-            let person = state.person(id, read: "personPictures")
-            return editor?.pictures ?? person.pictures
+        private func pictures(for id: String) throws -> BridgePersonPictures {
+            try changedPictures.value[id]
+                ?? state.person(id, read: "personPictures", line: line).pictures
         }
 
         private func updatePictures(
             for id: String,
             change: (inout [BridgePersonPicture]) -> Void
-        ) {
-            let initial = initialPictures(for: id)
+        ) throws {
+            let initial =
+                try state.person(id, read: "personPictures", line: line)
+                .pictures
             let (previous, updated) = changedPictures.change { states in
                 let previous = states[id] ?? initial
                 var items = previous.pictures
@@ -120,7 +124,7 @@
                 "\(personId), \(url)"
             ) { [self] in
                 let id = "copied-source-picture"
-                updatePictures(for: personId) { pictures in
+                try updatePictures(for: personId) { pictures in
                     pictures.append(
                         BridgePersonPicture(
                             pictureId: id,
@@ -144,7 +148,7 @@
                 "removePersonPicture",
                 "\(personId), \(pictureId)"
             ) { [self] in
-                updatePictures(for: personId) { pictures in
+                try updatePictures(for: personId) { pictures in
                     pictures.removeAll { $0.pictureId == pictureId }
                     if !pictures.contains(where: \.isMain), !pictures.isEmpty {
                         pictures[0].isMain = true
@@ -163,7 +167,7 @@
                 "setMainPersonPicture",
                 "\(personId), \(pictureId)"
             ) { [self] in
-                updatePictures(for: personId) { pictures in
+                try updatePictures(for: personId) { pictures in
                     for index in pictures.indices {
                         pictures[index].isMain =
                             pictures[index].pictureId == pictureId
@@ -186,14 +190,18 @@
         func subscribePersonSourcePictures(personId: String)
             async throws -> PersonSourcePicturesSubscription
         {
-            let person = state.person(personId, read: "personSourcePictures")
             return try await line.callOnMainActor(
                 "subscribePersonSourcePictures",
                 personId
             ) {
-                FakePersonSourcePicturesRead(
+                let person = try state.person(
+                    personId,
+                    read: "personSourcePictures",
+                    line: line
+                )
+                return FakePersonSourcePicturesRead(
                     line: line,
-                    value: editor?.sourcePictures ?? person.sourcePictures
+                    value: person.sourcePictures
                 )
             }
         }

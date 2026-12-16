@@ -27,7 +27,8 @@
         public let fakePlayback: FakePlayback
         public let albumArea: FakeAlbums?
         private let searchResults: [String: BridgeSearchResults]
-        private let peopleArea: FakePeople?
+        private let peopleArea: FakePeople
+        private let hasPeople: Bool
         private let pictures: FakeImages
         private let albumTrackIds: [String]?
         let history: FakeHistory?
@@ -83,14 +84,13 @@
             self.libraryId = libraryId
             self.removed = removed
             self.searchResults = searchResults
-            peopleArea = people.map {
-                FakePeople(
-                    line: line,
-                    state: $0,
-                    mergeAnswers: mergeCandidates,
-                    editor: personEditor
-                )
-            }
+            hasPeople = people != nil
+            peopleArea = FakePeople(
+                line: line,
+                state: people ?? FakePeopleState(),
+                mergeAnswers: mergeCandidates,
+                editor: personEditor
+            )
             self.albumTrackIds = albumTrackIds
             pictures = FakeImages(
                 line: line,
@@ -236,9 +236,9 @@
         }
 
         public override func people() -> BridgePeople {
-            guard let peopleArea else {
-                preconditionFailure(
-                    "a fake core reached the people area, which its test gave no people"
+            if !hasPeople {
+                line.fail(
+                    "The app requested the people area, but the test gave no people"
                 )
             }
             return peopleArea

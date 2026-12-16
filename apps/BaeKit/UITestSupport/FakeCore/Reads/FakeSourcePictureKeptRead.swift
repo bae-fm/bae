@@ -7,17 +7,17 @@
     {
         private let values: PullQueue<Bool>
 
-        init(line: OwedAnswers, value: Bool) {
+        init(line: OwedAnswers, result: Result<Bool, any Error>) {
             values = PullQueue(
                 line: line,
                 name: "SourcePictureKeptSubscription"
             )
             super.init(noHandle: SourcePictureKeptSubscription.NoHandle())
-            owe(value)
+            values.owe(result)
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:value:)")
+            preconditionFailure("a fake read is made by init(line:result:)")
         }
 
         override func next() async throws -> Bool { try await values.next() }

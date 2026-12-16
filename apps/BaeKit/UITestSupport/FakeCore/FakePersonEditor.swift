@@ -4,36 +4,30 @@
 
     /// The editor answers a person-page test supplies for the person it edits.
     public struct FakePersonEditor: Sendable {
+        let personId: String
         let text: @Sendable (String?) -> BridgePersonEditText
-        let pictures: BridgePersonPictures
         let sourceMenus: BridgePersonSourceMenus
-        let sourcePictures: BridgePersonSourcePictures
         let sourceImage: Data
         let catalog: [String: BridgeCatalogSearchState]
-        let mergePreview: BridgeMergePreview
         let editedHead: BridgePersonHead
         let linkedHead: BridgePersonHead
         let mergedHead: BridgePersonHead
 
         public init(
+            personId: String,
             text: @escaping @Sendable (String?) -> BridgePersonEditText,
-            pictures: BridgePersonPictures,
             sourceMenus: BridgePersonSourceMenus,
-            sourcePictures: BridgePersonSourcePictures,
             sourceImage: Data,
             catalog: [String: BridgeCatalogSearchState],
-            mergePreview: BridgeMergePreview,
             editedHead: BridgePersonHead,
             linkedHead: BridgePersonHead,
             mergedHead: BridgePersonHead
         ) {
+            self.personId = personId
             self.text = text
-            self.pictures = pictures
             self.sourceMenus = sourceMenus
-            self.sourcePictures = sourcePictures
             self.sourceImage = sourceImage
             self.catalog = catalog
-            self.mergePreview = mergePreview
             self.editedHead = editedHead
             self.linkedHead = linkedHead
             self.mergedHead = mergedHead

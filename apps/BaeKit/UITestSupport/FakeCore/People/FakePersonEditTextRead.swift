@@ -11,12 +11,13 @@
         private let line: OwedAnswers
         private let values: PullQueue<BridgePersonEditTextSnapshot>
         private let answer:
-            @Sendable (BridgePersonEditTextRequest) -> BridgePersonEditText?
+            @Sendable (BridgePersonEditTextRequest) throws ->
+                BridgePersonEditText?
 
         init(
             line: OwedAnswers,
             answer:
-                @escaping @Sendable (BridgePersonEditTextRequest) ->
+                @escaping @Sendable (BridgePersonEditTextRequest) throws ->
                 BridgePersonEditText?
         ) {
             self.line = line
@@ -35,7 +36,7 @@
                 "\(id.personId), \(id.language ?? "nil")"
             )
             values.owe(
-                BridgePersonEditTextSnapshot(id: id, value: answer(id))
+                BridgePersonEditTextSnapshot(id: id, value: try answer(id))
             )
         }
 

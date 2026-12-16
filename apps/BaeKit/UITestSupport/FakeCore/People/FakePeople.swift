@@ -39,8 +39,10 @@
         }
 
         public override func subscribePersonHead() -> PersonHeadSubscription {
-            let read = FakePersonHeadRead(line: line) { [state, heads] id in
-                heads.value[id] ?? state.person(id, read: "personHead").head
+            let read = FakePersonHeadRead(line: line) {
+                [state, heads, line] id in
+                try heads.value[id]
+                    ?? state.person(id, read: "personHead", line: line).head
             }
             headReads.record(read)
             return read
@@ -54,10 +56,16 @@
                 "subscribePersonSections",
                 "\(personId), \(tilesPerRow)"
             )
-            let person = state.person(personId, read: "personSections")
             return FakePersonSectionsRead(
                 line: line,
-                value: BridgePersonSections(sections: person.sections)
+                result: Result {
+                    let person = try state.person(
+                        personId,
+                        read: "personSections",
+                        line: line
+                    )
+                    return BridgePersonSections(sections: person.sections)
+                }
             )
         }
 
@@ -71,7 +79,12 @@
             )
             return FakePersonShownTextRead(
                 line: line,
-                value: state.person(personId, read: "personShownText")
+                value:
+                    try state.person(
+                        personId,
+                        read: "personShownText",
+                        line: line
+                    )
                     .shownText
             )
         }
@@ -79,12 +92,17 @@
         public override func subscribePersonEditText()
             -> PersonEditTextSubscription
         {
-            FakePersonEditTextRead(line: line) { [state, editor] request in
-                let person = state.person(
+            FakePersonEditTextRead(line: line) {
+                [state, editor, line] request in
+                let person = try state.person(
                     request.personId,
-                    read: "personEditText"
+                    read: "personEditText",
+                    line: line
                 )
-                return editor?.text(request.language) ?? person.editText
+                guard let editor, editor.personId == request.personId else {
+                    return person.editText
+                }
+                return editor.text(request.language)
             }
         }
 
@@ -145,12 +163,12 @@
             personId: String,
             language: String?
         ) async throws -> PersonSourceMenusSubscription {
-            let menus = sourceMenus(for: personId)
             return try await line.callOnMainActor(
                 "subscribePersonSourceMenus",
                 "\(personId), \(language ?? "")"
             ) {
-                FakePersonSourceMenusRead(line: line, value: menus)
+                let menus = try sourceMenus(for: personId)
+                return FakePersonSourceMenusRead(line: line, value: menus)
             }
         }
 
@@ -233,7 +251,7 @@
             line.record("people.subscribeListView", arguments)
             return FakePeopleListView(
                 line: line,
-                value: BridgePeopleListView(start: 0, rows: rows(of: list))
+                value: BridgePeopleListView(start: 0, rows: try rows(of: list))
             )
         }
 
@@ -241,7 +259,10 @@
             -> PeopleListCountSubscription
         {
             line.record("people.subscribeListCount", "\(list)")
-            return FakePeopleListCount(line: line, value: listCount(of: list))
+            return FakePeopleListCount(
+                line: line,
+                value: try listCount(of: list)
+            )
         }
 
         public override func editPerson(
@@ -287,13 +308,13 @@
 
     extension FakePeople {
         private func mergeCandidates(_ personId: String, _ text: String)
-            -> [BridgeMergeCandidate]
+            throws -> [BridgeMergeCandidate]
         {
-            if editor != nil {
-                _ = state.person(personId, read: "personMerge")
-                guard let rows = mergeAnswers[text] else {
-                    preconditionFailure(
-                        "the test gave no merge candidates for \(personId), \(text)"
+            if let editor {
+                guard editor.personId == personId, let rows = mergeAnswers[text]
+                else {
+                    throw line.fail(
+                        "The test gave no merge candidates for \(personId), \(text)"
                     )
                 }
                 return rows
@@ -308,10 +329,16 @@
             }
         }
 
-        private func rows(of list: BridgePeopleList) -> BridgePeopleListRows {
+        private func rows(of list: BridgePeopleList) throws
+            -> BridgePeopleListRows
+        {
             switch list {
             case .personSection(let personId, let section):
-                let person = state.person(personId, read: "personSection")
+                let person = try state.person(
+                    personId,
+                    read: "personSection",
+                    line: line
+                )
                 switch section {
                 case .works:
                     return .personWorks(rows: person.works)
@@ -321,19 +348,19 @@
                     return .albums(rows: person.albums[section] ?? [])
                 }
             case .personMerge(let personId, let text):
-                return .personMerge(rows: mergeCandidates(personId, text))
+                return .personMerge(rows: try mergeCandidates(personId, text))
             case .composerPage, .artistSearch:
-                preconditionFailure(
-                    "a fake core's people list \(list) is not faked yet"
+                throw line.fail(
+                    "The test gave no answer for the people list \(list)"
                 )
             }
         }
 
         private func listCount(of list: BridgePeopleList)
-            -> BridgePeopleListCount
+            throws -> BridgePeopleListCount
         {
             let rowCount: Int
-            switch rows(of: list) {
+            switch try rows(of: list) {
             case .albums(let rows): rowCount = rows.count
             case .personMembers(let rows): rowCount = rows.count
             case .personMerge(let rows): rowCount = rows.count
@@ -354,13 +381,10 @@
 
     extension FakePeople {
         private func sourceMenus(for personId: String)
-            -> BridgePersonSourceMenus
+            throws -> BridgePersonSourceMenus
         {
-            _ = state.person(personId, read: "personSourceMenus")
-            guard let editor else {
-                preconditionFailure(
-                    "the test gave no source menus for \(personId)"
-                )
+            guard let editor, editor.personId == personId else {
+                throw line.fail("The test gave no source menus for \(personId)")
             }
             return editor.sourceMenus
         }
@@ -372,9 +396,6 @@
             func matches(_ preview: BridgeMergePreview) -> Bool {
                 preview.first.head.personId == firstId
                     && preview.second.head.personId == secondId
-            }
-            if let preview = editor?.mergePreview, matches(preview) {
-                return preview
             }
             return state.mergePreviews.first(where: matches)
         }

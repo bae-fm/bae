@@ -48,11 +48,13 @@
 
         /// The page the test gave for `personId`. A missing page is a mistake
         /// of the test's setup, so it stops the test and names the read.
-        func person(_ personId: String, read: String) -> FakePerson {
+        func person(_ personId: String, read: String, line: OwedAnswers) throws
+            -> FakePerson
+        {
             guard let person = persons.first(where: { $0.personId == personId })
             else {
-                preconditionFailure(
-                    "a fake core's \(read) read asked person \(personId), which its test gave no person page"
+                throw line.fail(
+                    "The \(read) read requested person \(personId), but the test gave no page for that person"
                 )
             }
             return person

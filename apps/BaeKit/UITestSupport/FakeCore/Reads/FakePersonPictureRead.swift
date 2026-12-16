@@ -7,14 +7,15 @@
     {
         private let values: PullQueue<BridgePersonPicture?>
 
-        init(line: OwedAnswers, value: BridgePersonPicture?) {
+        init(line: OwedAnswers, result: Result<BridgePersonPicture?, any Error>)
+        {
             values = PullQueue(line: line, name: "PersonPictureSubscription")
-            values.owe(value)
+            values.owe(result)
             super.init(noHandle: PersonPictureSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:value:)")
+            preconditionFailure("a fake read is made by init(line:result:)")
         }
 
         override func next() async throws -> BridgePersonPicture? {

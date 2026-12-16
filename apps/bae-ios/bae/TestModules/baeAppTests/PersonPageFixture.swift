@@ -223,6 +223,24 @@ extension PersonPageFixture {
         )
     )
 
+    static let mergePreview = BridgeMergePreview(
+        first: BridgeMergePerson(
+            head: artistHead,
+            sections: [BridgeMergeSection(kind: .albums, count: 2)]
+        ),
+        second: BridgeMergePerson(
+            head: memberHead,
+            sections: [BridgeMergeSection(kind: .members, count: 1)]
+        ),
+        merged: BridgeMergedPage(
+            picture: nil,
+            sections: [
+                BridgeMergeSection(kind: .albums, count: 2),
+                BridgeMergeSection(kind: .members, count: 1),
+            ]
+        )
+    )
+
     @MainActor
     static func editor() -> FakePersonEditor {
         let match = BridgeCatalogArtistMatch(
@@ -237,32 +255,14 @@ extension PersonPageFixture {
             )
         )
         return FakePersonEditor(
+            personId: artistId,
             text: editText,
-            pictures: pictures,
             sourceMenus: menus,
-            sourcePictures: sources,
             sourceImage: AlbumGalleryFixture.bytes,
             catalog: [
                 artist: .found(matches: [], selectedRecordId: nil),
                 "Arvethe": .found(matches: [match], selectedRecordId: match.recordId),
             ],
-            mergePreview: BridgeMergePreview(
-                first: BridgeMergePerson(
-                    head: artistHead,
-                    sections: [BridgeMergeSection(kind: .albums, count: 2)]
-                ),
-                second: BridgeMergePerson(
-                    head: memberHead,
-                    sections: [BridgeMergeSection(kind: .members, count: 1)]
-                ),
-                merged: BridgeMergedPage(
-                    picture: nil,
-                    sections: [
-                        BridgeMergeSection(kind: .albums, count: 2),
-                        BridgeMergeSection(kind: .members, count: 1),
-                    ]
-                )
-            ),
             editedHead: head(artistId, revisedName),
             linkedHead: head(artistId, artist, linked: [catalogRecord]),
             mergedHead: head(artistId, member)
