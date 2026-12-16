@@ -146,10 +146,10 @@
         @MainActor
         public static func overBudgetWork(
             _ interaction: BudgetedInteraction,
-            counter: ViewWorkCounter
+            counter: ViewWorkCounter,
+            layoutQuestions questions: Int
         ) -> [String] {
             var over: [String] = []
-            let questions = layoutQuestions(countedBy: counter)
             guard let budget = layoutQuestionTotals[interaction] else {
                 preconditionFailure(
                     "The test supplies no layout budget for \(interaction)."
@@ -189,7 +189,11 @@
             let turnBudget =
                 turnExceptions.first { $0.interaction == interaction }?.turns
                 ?? layoutTurns
-            let over = overBudgetWork(interaction, counter: counter)
+            let over = overBudgetWork(
+                interaction,
+                counter: counter,
+                layoutQuestions: layoutQuestions(countedBy: counter)
+            )
             guard turns > turnBudget else { return over }
             return [
                 "the window laid out in \(turns) turns, over its budget of \(turnBudget)"

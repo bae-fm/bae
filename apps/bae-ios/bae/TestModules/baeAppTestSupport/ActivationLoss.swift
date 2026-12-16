@@ -26,15 +26,14 @@ final class ActivationLoss: ActivationWatch {
     /// needs: waits for the activation of an app that is not, and fails when
     /// it does not come.
     static func whenActive() async throws -> ActivationLoss {
-        if UIApplication.shared.applicationState != .active {
-            try await untilBecomesActive()
-        }
+        try await waitUntilActive()
         return ActivationLoss()
     }
 
     /// Waits for UIKit's notice that the app became active, and throws when
     /// it does not come within `activationDeadline`.
-    private static func untilBecomesActive() async throws {
+    static func waitUntilActive() async throws {
+        guard UIApplication.shared.applicationState != .active else { return }
         try await withThrowingTaskGroup(of: Void.self) { group in
             let notices = NotificationCenter.default.notifications(
                 named: UIApplication.didBecomeActiveNotification

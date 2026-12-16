@@ -139,6 +139,7 @@ extension HostedScreen {
         _ interaction: String,
         _ body: () async throws -> Result
     ) async throws -> Result {
+        try await ActivationLoss.waitUntilActive()
         try await untilSettled("the screen to settle before \(interaction)")
         return try await FakeCountedInteraction.run(
             interaction,

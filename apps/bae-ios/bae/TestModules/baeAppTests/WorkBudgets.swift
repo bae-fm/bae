@@ -1,5 +1,9 @@
+import BaeKit
 import BaeKitViews
+import OSLog
 import WorkBudgetTable
+
+private let logger = Logger.bae("HostedWork")
 
 /// An interaction the person has with the app, which one interaction test
 /// performs.
@@ -422,11 +426,41 @@ enum WorkBudgets: WorkBudgetTable {
             .filter { $0.value.bodies > 0 }
             .map { "\($0.key)=\($0.value.bodies)/\($0.value.instances)" }
             .joined(separator: " ")
-        print(
+        logger.info(
             "HOSTED WORK | \(interaction) | \(questions) questions | \(counter.layoutTurns) turns | \(bodies)"
         )
-        return overBudgetWork(interaction, counter: counter)
+        return overBudgetWork(interaction, counter: counter, layoutQuestions: questions)
     }
+
+    private static let chooseTrackRatingsExceptions = exceptions(
+        of: .chooseTrackRatings,
+        [
+            (
+                "the navigation bar and swipe target update as Tracks opens",
+                ["IosNavBar": [.body: 3], "IosSwipeBack": [.body: 3]]
+            ),
+            (
+                "the read fills the choices, the write disables and enables them, and the read moves the checkmark",
+                [
+                    "IosList": [.body: 5],
+                    "IosRow": [.body: 14],
+                    "IosSection": [.body: 5],
+                    "RatingSystemChoicesContent": [.body: 5],
+                    "SettingsChoiceSection": [.body: 4],
+                ]
+            ),
+        ]
+    )
+
+    private static let renamePlaylistExceptions = exceptions(
+        of: .renamePlaylist,
+        [
+            (
+                "the edited playlist's head updates the page above its entries",
+                ["DetailReadContainer": [.body: 3]]
+            )
+        ]
+    )
 
     static let exceptions: [Exception] =
         [
@@ -438,6 +472,7 @@ enum WorkBudgets: WorkBudgetTable {
             chooseKeepUpToExceptions,
             choosePinsAtOnceInSettingsExceptions,
             chooseToneExceptions,
+            chooseTrackRatingsExceptions,
             clearSearchExceptions,
             closeAlbumByBackButtonExceptions,
             closeAlbumBySwipeExceptions,
@@ -543,6 +578,7 @@ enum WorkBudgets: WorkBudgetTable {
             openWorkPartExceptions,
             openWorkReleaseExceptions,
             removePlaylistEntryExceptions,
+            renamePlaylistExceptions,
         ]
         .flatMap { $0 } + transferExceptions
 }
