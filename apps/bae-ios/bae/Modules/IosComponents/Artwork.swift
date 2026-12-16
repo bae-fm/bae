@@ -127,13 +127,13 @@ private struct ArtworkImage: UIViewRepresentable {
         view.stop()
     }
 
-    final class Tile: UIImageView {
-        private struct Configuration {
-            let request: Request
-            let images: ImageStore
-            let failed: (Bool) -> Void
-        }
+    private struct Configuration {
+        let request: Request
+        let images: ImageStore
+        let failed: (Bool) -> Void
+    }
 
+    final class Tile: UIImageView {
         private var configuration: Configuration?
         private var pixels: Int?
         private var loading = false

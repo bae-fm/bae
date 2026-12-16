@@ -46,21 +46,6 @@ final class AlbumPageTests: XCTestCase {
         try await screen.tap(.button("Credits"))
     }
 
-    func testTrackAddToPlaylistOpensThePlaylistSheet() async throws {
-        let (library, screen) = try await albumScreen()
-        try await screen.openMenu(ofRow: Self.track)
-        let before = library.line.calls.all.count
-        try await screen.checkWork(.showAlbumTrackPlaylists) {
-            try await screen.tap(.button("Add to playlist…"))
-        }
-        XCTAssertNotNil(screen.find(.text("Add to playlist")))
-        XCTAssertNotNil(screen.find(.button(starting: "New playlist")))
-        XCTAssertTrue(
-            library.line.calls.all.dropFirst(before)
-                .contains(RecordedCall("subscribePlaylistAddTargets"))
-        )
-    }
-
     func testTrackCreditsShowsTheTrackAndItsCredits() async throws {
         let (library, screen) = try await albumScreen()
         try await screen.openMenu(ofRow: Self.track)
@@ -288,6 +273,22 @@ final class AlbumPageTests: XCTestCase {
 }
 
 extension AlbumPageTests {
+    @objc
+    func testTrackAddToPlaylistOpensThePlaylistSheet() async throws {
+        let (library, screen) = try await albumScreen()
+        try await screen.openMenu(ofRow: Self.track)
+        let before = library.line.calls.all.count
+        try await screen.checkWork(.showAlbumTrackPlaylists) {
+            try await screen.tap(.button("Add to playlist…"))
+        }
+        XCTAssertNotNil(screen.find(.text("Add to playlist")))
+        XCTAssertNotNil(screen.find(.button(starting: "New playlist")))
+        XCTAssertTrue(
+            library.line.calls.all.dropFirst(before)
+                .contains(RecordedCall("subscribePlaylistAddTargets"))
+        )
+    }
+
     @objc
     func testTheCoverOpensTheGalleryOnTheSleeve() async throws {
         let (library, screen) = try await galleryAlbum()

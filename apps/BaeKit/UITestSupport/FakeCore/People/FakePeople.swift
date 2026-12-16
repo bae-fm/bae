@@ -39,11 +39,7 @@
         }
 
         public override func subscribePersonHead() -> PersonHeadSubscription {
-            let read = FakePersonHeadRead(line: line) {
-                [state, heads, line] id in
-                try heads.value[id]
-                    ?? state.person(id, read: "personHead", line: line).head
-            }
+            let read = FakePersonHeadRead(line: line, answer: answerHead)
             headReads.record(read)
             return read
         }
@@ -56,17 +52,8 @@
                 "subscribePersonSections",
                 "\(personId), \(tilesPerRow)"
             )
-            return FakePersonSectionsRead(
-                line: line,
-                result: Result {
-                    let person = try state.person(
-                        personId,
-                        read: "personSections",
-                        line: line
-                    )
-                    return BridgePersonSections(sections: person.sections)
-                }
-            )
+            let result = Result { try sections(for: personId) }
+            return FakePersonSectionsRead(line: line, result: result)
         }
 
         public override func subscribePersonShownText(
@@ -77,33 +64,14 @@
                 "subscribePersonShownText",
                 "\(personId), \(deviceLanguage)"
             )
-            return FakePersonShownTextRead(
-                line: line,
-                value:
-                    try state.person(
-                        personId,
-                        read: "personShownText",
-                        line: line
-                    )
-                    .shownText
-            )
+            let shown = try person(personId, read: "personShownText").shownText
+            return FakePersonShownTextRead(line: line, value: shown)
         }
 
         public override func subscribePersonEditText()
             -> PersonEditTextSubscription
         {
-            FakePersonEditTextRead(line: line) {
-                [state, editor, line] request in
-                let person = try state.person(
-                    request.personId,
-                    read: "personEditText",
-                    line: line
-                )
-                guard let editor, editor.personId == request.personId else {
-                    return person.editText
-                }
-                return editor.text(request.language)
-            }
+            FakePersonEditTextRead(line: line, answer: editText)
         }
 
         public override func subscribePersonPictures(personId: String)
@@ -380,6 +348,35 @@
     }
 
     extension FakePeople {
+        // The head read is retained by this area. Its answer uses the fixture
+        // and edited heads without retaining the area.
+        private var answerHead: @Sendable (String) throws -> BridgePersonHead {
+            { [state, heads, line] id in
+                try heads.value[id]
+                    ?? state.person(id, read: "personHead", line: line).head
+            }
+        }
+
+        private func person(_ id: String, read: String) throws -> FakePerson {
+            try state.person(id, read: read, line: line)
+        }
+
+        private func sections(for id: String) throws -> BridgePersonSections {
+            BridgePersonSections(
+                sections: try person(id, read: "personSections").sections
+            )
+        }
+
+        private func editText(_ request: BridgePersonEditTextRequest) throws
+            -> BridgePersonEditText
+        {
+            let person = try person(request.personId, read: "personEditText")
+            guard let editor, editor.personId == request.personId else {
+                return person.editText
+            }
+            return editor.text(request.language)
+        }
+
         private func sourceMenus(for personId: String)
             throws -> BridgePersonSourceMenus
         {
