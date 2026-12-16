@@ -112,34 +112,22 @@ final class SeekSlider: NSControl {
     // MARK: - Pointer
 
     override func mouseDown(with event: NSEvent) {
-        guard isEnabled else { return }
+        let track = trackRect
+        guard isEnabled, track.width > 0 else { return }
+        var pressed = true
         isDragging = true
-        fill = .stands(value(at: event))
-        sendAction(action, to: target)
-        while let next = NSApp.nextEvent(
-            matching: [.leftMouseDragged, .leftMouseUp],
-            until: .distantFuture,
-            inMode: .eventTracking,
-            dequeue: true
-        ) {
-            let moved = value(at: next)
-            if moved != value {
-                fill = .stands(moved)
+        defer { isDragging = false }
+        trackHorizontalPointer(from: event, in: track) { fraction, released in
+            if pressed || fraction != value {
+                fill = .stands(fraction)
                 sendAction(action, to: target)
             }
-            if next.type == .leftMouseUp { break }
+            pressed = false
+            if released {
+                isDragging = false
+                onSeekComplete?(value)
+            }
         }
-        isDragging = false
-        onSeekComplete?(value)
-    }
-
-    /// The fraction of the track under `event`'s pointer; a pointer past
-    /// either end of the track names that end.
-    private func value(at event: NSEvent) -> Double {
-        let track = trackRect
-        guard track.width > 0 else { return value }
-        let point = convert(event.locationInWindow, from: nil)
-        return max(0, min(1, Double((point.x - track.minX) / track.width)))
     }
 
     // MARK: - Accessibility
@@ -213,5 +201,31 @@ final class SeekSlider: NSControl {
     /// the actual seek sends the raw ratio to core via `onSeekComplete`.
     func positionMs(forDuration durationMs: UInt64) -> UInt64 {
         UInt64(max(0, min(1, value)) * Double(durationMs))
+    }
+}
+
+extension NSControl {
+    /// Reports the fraction under the pointer on press, movement and release.
+    public func trackHorizontalPointer(
+        from press: NSEvent,
+        in track: NSRect,
+        _ report: (_ fraction: Double, _ released: Bool) -> Void
+    ) {
+        func fraction(at event: NSEvent) -> Double {
+            let point = convert(event.locationInWindow, from: nil)
+            return max(0, min(1, Double((point.x - track.minX) / track.width)))
+        }
+
+        report(fraction(at: press), false)
+        while let event = NSApp.nextEvent(
+            matching: [.leftMouseDragged, .leftMouseUp],
+            until: .distantFuture,
+            inMode: .eventTracking,
+            dequeue: true
+        ) {
+            let released = event.type == .leftMouseUp
+            report(fraction(at: event), released)
+            if released { return }
+        }
     }
 }

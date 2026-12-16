@@ -95,125 +95,140 @@ private struct VolumeSliderTrack: View {
     let onDrag: (Float) -> Void
     let onChange: (Float) async -> Void
 
-    /// The level under the pointer, from the gesture's start until the call that sets it returns.
-    @State
-    private var dragValue: Float?
-
-    /// The track's thickness.
-    private static let trackHeight: CGFloat = 5
-
-    /// The height of the area that takes a click or drag.
-    private static let targetHeight: CGFloat = 20
-
-    private var clamped: Float { max(0, min(1, dragValue ?? value)) }
-
-    /// Show `level` and set it through `onChange`, until that set returns.
-    private func set(_ level: Float) {
-        dragValue = level
-        Task {
-            await onChange(level)
-            // When a new drag started while this call ran, keep that drag's level.
-            if dragValue == level {
-                dragValue = nil
-            }
-        }
-    }
+    @Environment(\.accentChoice)
+    private var accent
+    @Environment(\.colorScheme)
+    private var colorScheme
 
     var body: some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Theme.hairline)
-                Capsule()
-                    .fill(Theme.accent)
-                    .frame(width: CGFloat(clamped) * width)
-            }
-            .frame(width: width, height: Self.trackHeight)
+        Color.clear
             .accessibilityHidden(true)
-        }
-        .frame(height: Self.trackHeight)
-        .overlay {
-            VolumeSliderInput(
-                percent: AccessibilityPercentage.percent(for: Double(clamped)),
-                trackHeight: Self.trackHeight,
-                move: { level in
-                    dragValue = level
-                    onDrag(level)
-                },
-                set: { set($0) }
-            )
-            .frame(height: Self.targetHeight)
-        }
-        .countsLayout(countsBody)
+            .frame(height: volumeTrackHeight)
+            .overlay {
+                VolumeSliderInput(
+                    level: value,
+                    accent: NSColor(accent.color(in: colorScheme)),
+                    move: onDrag,
+                    set: onChange
+                )
+                .frame(height: 20)
+            }
+            .countsLayout(countsBody)
     }
 }
 
-/// Handles the slider's pointer tracking and accessibility input. AppKit's
-/// tracking loop consumes the drag and release before handing layout back
-/// to the window. The accessible frame matches the track's drawn height.
+private let volumeTrackHeight: CGFloat = 5
+
+/// The native slider changes its fill layer and accessible value as the
+/// pointer moves, and holds the dropped value until its write returns.
 struct VolumeSliderInput: NSViewRepresentable {
-    let percent: Double
-    let trackHeight: CGFloat
+    let level: Float
+    let accent: NSColor
     let move: (Float) -> Void
-    let set: (Float) -> Void
+    let set: (Float) async -> Void
 
     func makeNSView(context _: Context) -> Control {
-        Control()
+        Control(frame: .zero)
     }
 
     func updateNSView(_ view: Control, context _: Context) {
-        view.percent = percent
-        view.trackHeight = trackHeight
+        view.apply(level: level, accent: accent)
         view.move = move
         view.set = set
     }
 
     final class Control: NSControl {
-        var percent: Double = 0
-        var trackHeight: CGFloat = 0
         var move: (Float) -> Void = { _ in }
-        var set: (Float) -> Void = { _ in }
+        var set: (Float) async -> Void = { _ in }
 
+        private let bar = ProgressTrackLayers()
+        private var accent = NSColor.clear
+        private var storedLevel = 0.0
+        private var shownLevel = 0.0
+        private var gesture: UUID?
         private static let step = 5.0
 
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            layer?.addSublayer(bar.track)
+            show(storedLevel)
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { fatalError() }
+
+        func apply(level: Float, accent: NSColor) {
+            storedLevel = max(0, min(1, Double(level)))
+            if gesture == nil { show(storedLevel) }
+            if self.accent != accent {
+                self.accent = accent
+                needsDisplay = true
+            }
+        }
+
+        override var wantsUpdateLayer: Bool { true }
+
+        override func updateLayer() {
+            bar.applyColors(accent: accent, appearance: effectiveAppearance)
+        }
+
+        private var trackRect: NSRect {
+            NSRect(
+                x: bounds.minX,
+                y: bounds.midY - volumeTrackHeight / 2,
+                width: bounds.width,
+                height: volumeTrackHeight
+            )
+        }
+
+        override func layout() {
+            super.layout()
+            bar.place(in: trackRect)
+        }
+
         override func mouseDown(with event: NSEvent) {
-            guard isEnabled, bounds.width > 0 else { return }
-            var level = self.level(at: event)
-            move(level)
-            while let next = NSApp.nextEvent(
-                matching: [.leftMouseDragged, .leftMouseUp],
-                until: .distantFuture,
-                inMode: .eventTracking,
-                dequeue: true
-            ) {
-                let moved = self.level(at: next)
-                if next.type == .leftMouseUp {
-                    set(moved)
-                    return
+            let track = trackRect
+            guard isEnabled, track.width > 0 else { return }
+            let id = UUID()
+            gesture = id
+            var previous: Double?
+            trackHorizontalPointer(from: event, in: track) { level, released in
+                if released {
+                    commit(level, gesture: id)
                 }
-                if moved != level {
-                    level = moved
-                    move(level)
+                else if level != previous {
+                    show(level)
+                    move(Float(level))
+                    previous = level
                 }
             }
         }
 
-        private func level(at event: NSEvent) -> Float {
-            let point = convert(event.locationInWindow, from: nil)
-            let relative = (point.x - bounds.minX) / bounds.width
-            return Float(max(0, min(1, relative)))
+        private func show(_ level: Double) {
+            shownLevel = level
+            bar.show(fraction: level)
+        }
+
+        private func commit(_ level: Double, gesture id: UUID = UUID()) {
+            gesture = id
+            show(level)
+            let write = set
+            Task {
+                await write(Float(level))
+                guard gesture == id else { return }
+                gesture = nil
+                show(storedLevel)
+            }
+        }
+
+        private var percent: Double {
+            AccessibilityPercentage.percent(for: shownLevel)
         }
 
         override func accessibilityFrame() -> NSRect {
             guard let window else { return super.accessibilityFrame() }
-            let track = NSRect(
-                x: bounds.minX,
-                y: bounds.midY - trackHeight / 2,
-                width: bounds.width,
-                height: trackHeight
-            )
-            return window.convertToScreen(convert(track, to: nil))
+            return window.convertToScreen(convert(trackRect, to: nil))
         }
 
         override func isAccessibilityElement() -> Bool { true }
@@ -235,22 +250,15 @@ struct VolumeSliderInput: NSViewRepresentable {
                 )
                 return
             }
-            set(Float(AccessibilityPercentage.fraction(for: value)))
+            commit(AccessibilityPercentage.fraction(for: value))
         }
         override func accessibilityPerformIncrement() -> Bool {
-            set(
-                Float(
-                    AccessibilityPercentage.fraction(for: percent + Self.step)
-                )
-            )
+            commit(AccessibilityPercentage.fraction(for: percent + Self.step))
             return true
         }
+
         override func accessibilityPerformDecrement() -> Bool {
-            set(
-                Float(
-                    AccessibilityPercentage.fraction(for: percent - Self.step)
-                )
-            )
+            commit(AccessibilityPercentage.fraction(for: percent - Self.step))
             return true
         }
     }

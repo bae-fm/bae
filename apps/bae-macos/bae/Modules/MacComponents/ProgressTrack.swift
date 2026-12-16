@@ -11,9 +11,9 @@ import SwiftUI
 /// one animation of that width, which the render server plays. A host view adds `track` to its
 /// layer, places it in `layout()` and sets the colors in `updateLayer()`.
 @MainActor
-final class ProgressTrackLayers {
+public final class ProgressTrackLayers {
     /// The track, and the parent of the spans and the fill.
-    let track: CALayer = StillLayer.make()
+    public let track: CALayer = StillLayer.make()
     private let fill: CALayer = StillLayer.make()
     private var spanLayers: [CALayer] = []
     private(set) var spans: [BridgeTrackSpan] = []
@@ -24,7 +24,7 @@ final class ProgressTrackLayers {
     private var motion: BarFill?
     private static let runKey = "run"
 
-    init() {
+    public init() {
         track.masksToBounds = true
         // A change of the fill's width, animated or not, keeps its start.
         fill.anchorPoint = CGPoint(x: 0, y: 0.5)
@@ -32,7 +32,7 @@ final class ProgressTrackLayers {
     }
 
     /// Places the track at `rect` of the host's layer.
-    func place(in rect: CGRect) {
+    public func place(in rect: CGRect) {
         track.frame = rect
         track.cornerRadius = rect.height / 2
         fill.cornerRadius = rect.height / 2
@@ -43,7 +43,7 @@ final class ProgressTrackLayers {
     /// Fills the track to `fraction`, never narrower than its height; no fill
     /// at zero or for `nil`. The fill takes `fraction` as it comes, with no
     /// clamping: a fraction outside 0 to 1 is a bug in the code that made it.
-    func show(fraction: Double?) {
+    public func show(fraction: Double?) {
         show(fraction.map { BarFill.stands($0) })
     }
 
@@ -134,7 +134,7 @@ final class ProgressTrackLayers {
 
     /// Colors each layer for `appearance`: the hairline track, the spans in
     /// `spanColor` and the fill in `accent`.
-    func applyColors(
+    public func applyColors(
         accent: NSColor,
         spanColor: NSColor? = nil,
         appearance: NSAppearance
