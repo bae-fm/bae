@@ -4,6 +4,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import FakeCore
+import Sparkle
 import SwiftUI
 import Testing
 
@@ -23,12 +24,28 @@ struct SettingsInteractionWindow {
     let app: FakeApp
     let counter: ViewWorkCounter
 
+    static var defaultConfig: BridgeConfig {
+        var config = BridgeConfig.fake()
+        config.lookupCatalogs = [
+            BridgeLookupCatalogSetting(
+                catalog: .musicBrainz,
+                availability: .on,
+                canChange: false
+            ),
+            BridgeLookupCatalogSetting(
+                catalog: .discogs,
+                availability: .notConfigured,
+                canChange: true
+            ),
+        ]
+        return config
+    }
+
     static func open(
         _ pane: SettingsTab = .appearance,
-        config: BridgeConfig = .fake(),
+        config: BridgeConfig = defaultConfig,
         seed: LibrarySessionSeed = .fake,
         appearance: AppearanceMode? = nil,
-        animatesSystemAlerts: Bool = true,
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
@@ -38,7 +55,10 @@ struct SettingsInteractionWindow {
                 albums: [],
                 config: config,
                 seed: seed,
-                prepare: prepare
+                prepare: { app in
+                    app.handle.fakePlayback.castReceivers = []
+                    prepare(app)
+                }
             ) { app in
                 let navigation = SettingsNavigation()
                 navigation.selectedTab = pane
@@ -49,11 +69,17 @@ struct SettingsInteractionWindow {
                     defaults.set(appearance.rawValue, forKey: "appearance.mode")
                 }
 
+                let updater = SPUStandardUpdaterController(
+                    startingUpdater: false,
+                    updaterDelegate: nil,
+                    userDriverDelegate: nil
+                )
+                let updates = CheckForUpdatesViewModel(updater: updater.updater)
                 let (controller, counter) = makeController(
                     app: app,
                     navigation: navigation,
                     defaults: defaults,
-                    animatesSystemAlerts: animatesSystemAlerts,
+                    updates: updates,
                     copySubsonicAddress: copySubsonicAddress
                 )
                 let window = try #require(controller.window)
@@ -62,8 +88,8 @@ struct SettingsInteractionWindow {
                     window.contentViewController = nil
                 }
                 let host = try #require(window.contentView)
-                try await AppHostedWindow.putOnDisplay(window)
                 window.animationBehavior = .none
+                try await AppHostedWindow.putOnDisplay(window)
                 NSApp.activate(ignoringOtherApps: true)
                 window.makeKeyAndOrderFront(nil)
                 try await Wait.until(
@@ -94,12 +120,10 @@ struct SettingsInteractionWindow {
         app: FakeApp,
         navigation: SettingsNavigation,
         defaults: UserDefaults,
-        animatesSystemAlerts: Bool,
+        updates: CheckForUpdatesViewModel,
         copySubsonicAddress: @escaping @MainActor (String) -> Void
     ) -> (HostingWindowController, ViewWorkCounter) {
         let counter = ViewWorkCounter()
-        let updates = AppHost.delegate.requiredApplicationServices
-            .checkForUpdatesViewModel
         let content = app.service
             .installEnvironment(
                 MacSettingsWindow(
@@ -115,13 +139,12 @@ struct SettingsInteractionWindow {
             .appAppearance()
             .defaultAppStorage(defaults)
             .environment(\.viewWorkCounter, counter)
+            .environment(\.debounceClock, ManualClock())
             .modalWindows(
-                animatesSystemAlerts
-                    ? app.modalWindows
-                    : ModalWindows(
-                        animates: false,
-                        bugReporter: BugReports.recording()
-                    )
+                ModalWindows(
+                    animates: false,
+                    bugReporter: BugReports.recording()
+                )
             )
 
         let controller = HostingWindowController(
@@ -167,24 +190,42 @@ struct SettingsInteractionWindow {
         #expect(Array(app.line.calls.all.dropFirst(before)) == expected)
         try check()
     }
+
+    func interactHolding(
+        _ interaction: Interaction,
+        call: RecordedCall,
+        then following: [RecordedCall] = [],
+        input: () throws -> Void,
+        whileHeld: () throws -> Void = {},
+        check: () throws -> Void
+    ) async throws {
+        let line = app.line
+        let before = line.calls.all.count
+        line.hold(call: call.name)
+        defer { line.handOnHeld(call: call.name) }
+        try await interact(interaction, calls: [call] + following) {
+            try input()
+            try await Wait.untilSettled(
+                "the \(call.name) call to reach core",
+                window: window,
+                fake: line
+            ) { line.calls.all.dropFirst(before).contains(call) }
+            try whileHeld()
+            try #require(line.handOnHeld(call: call.name))
+        } check: {
+            try check()
+        }
+    }
+
 }
 
 extension SettingsInteractionWindow {
     func nodes(in window: NSWindow? = nil) throws -> [AccessibilityTree.Node] {
-        let tree = try AccessibilityTree.read(
-            of: self.window,
-            subject: "Settings"
-        )
-        guard let window, window !== self.window else { return tree.nodes }
-        return tree.nodes.filter { node in
-            var parent = node.parent
-            while let index = parent {
-                let ancestor = tree.nodes[index]
-                if ancestor.role == kAXSheetRole { return true }
-                parent = ancestor.parent
-            }
-            return false
+        if let window, window !== self.window {
+            return try AccessibilityTree.layerNodes(in: window)
         }
+        return try AccessibilityTree.read(of: self.window, subject: "Settings")
+            .nodes
     }
 
     func control(
@@ -202,13 +243,7 @@ extension SettingsInteractionWindow {
     func click(_ control: AccessibilityTree.Node, in window: NSWindow? = nil)
         throws
     {
-        let target = window ?? self.window
-        let inSettings = control.center(in: self.window)
-        let screen = self.window.convertPoint(toScreen: inSettings)
-        try HostedInput.click(
-            at: target.convertPoint(fromScreen: screen),
-            in: target
-        )
+        try HostedInput.click(control, in: window ?? self.window)
     }
 
     func expectText(_ words: String, in window: NSWindow? = nil) throws {
@@ -218,7 +253,8 @@ extension SettingsInteractionWindow {
     }
 
     func expectLabel(containing words: String) throws {
-        let spoken = try nodes().compactMap { $0.textWords ?? $0.controlName }
+        let spoken = try nodes()
+            .compactMap { $0.textWords ?? $0.controlName }
         #expect(
             spoken.contains { $0.contains(words) },
             "Expected \(words) in \(spoken)"
@@ -248,24 +284,25 @@ extension SettingsInteractionWindow {
         try await settled()
     }
 
-    func expectRadio(_ name: String, selected: Bool) throws {
-        let radio = try control(name, role: kAXRadioButtonRole)
-        guard case .number(let value) = radio.value else {
-            Issue.record("The \(name) radio button has no accessibility value")
-            return
+    @discardableResult
+    func expectChoiceState(_ name: String, role: String, selected: Bool)
+        throws -> AccessibilityTree.Node
+    {
+        let choice = try control(name, role: role)
+        guard case .number(let value) = choice.value else {
+            Issue.record(
+                "The \(name) control has no numeric accessibility value"
+            )
+            return choice
         }
         #expect(value == (selected ? 1 : 0))
+        return choice
     }
 
-    func expectSwitch(_ name: String, on: Bool) throws {
-        let toggle = try control(name, role: kAXCheckBoxRole)
-        guard case .number(let value) = toggle.value else {
-            Issue.record(
-                "The \(name) switch has no numeric accessibility value"
-            )
-            return
-        }
-        #expect(value == (on ? 1 : 0))
+    @discardableResult
+    func expectSwitch(_ name: String, on: Bool) throws -> AccessibilityTree.Node
+    {
+        try expectChoiceState(name, role: kAXCheckBoxRole, selected: on)
     }
 
     func changeSwitch(
@@ -275,10 +312,9 @@ extension SettingsInteractionWindow {
         calls: [RecordedCall] = [],
         check: () throws -> Void = {}
     ) async throws {
-        try expectSwitch(name, on: !on)
-        let toggle = try control(name, role: kAXCheckBoxRole)
+        let toggle = try expectSwitch(name, on: !on)
         try await interact(interaction, calls: calls) {
-            try HostedSwitches.press(toggle, in: window)
+            try click(toggle)
         } check: {
             try expectSwitch(name, on: on)
             try check()
@@ -337,11 +373,21 @@ extension SettingsInteractionWindow {
         let target = target ?? window
         try click(field, in: target)
         let editor = try #require(target.firstResponder as? NSTextView)
-        let selection = NSRange(
-            location: 0,
-            length: (editor.string as NSString).length
+        let edit = try #require(
+            NSApp.mainMenu?.item(withTitle: "Edit")?.submenu
         )
-        editor.insertText(text, replacementRange: selection)
+        edit.update()
+        let selectAll = edit.indexOfItem(withTitle: "Select All")
+        try #require(selectAll >= 0)
+        edit.performActionForItem(at: selectAll)
+        #expect(
+            editor.selectedRange()
+                == NSRange(
+                    location: 0,
+                    length: (editor.string as NSString).length
+                )
+        )
+        try HostedInput.type(text, in: target)
     }
 
     func radio(_ name: String, in group: String) throws

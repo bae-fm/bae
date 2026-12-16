@@ -63,15 +63,22 @@ struct PlaybackSettingsInteractionTests {
         let label =
             "Per track Evens out every track; use it for shuffle and playlists."
         try await SettingsInteractionWindow.open(.playback) { settings in
-            let radio = try settings.control(label, role: kAXRadioButtonRole)
-            try settings.expectRadio(label, selected: false)
+            let radio = try settings.expectChoiceState(
+                label,
+                role: kAXRadioButtonRole,
+                selected: false
+            )
             try await settings.interact(
                 .changeSettingsLoudness,
                 calls: [RecordedCall("setLoudness", "track")]
             ) {
                 try settings.click(radio)
             } check: { () throws in
-                try settings.expectRadio(label, selected: true)
+                try settings.expectChoiceState(
+                    label,
+                    role: kAXRadioButtonRole,
+                    selected: true
+                )
             }
         }
     }

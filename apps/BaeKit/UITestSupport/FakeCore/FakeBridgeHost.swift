@@ -60,7 +60,7 @@
             ) throws -> BridgeSavePreset {
                 line.record(
                     "newSavePreset",
-                    "\(existing.map(\.id)), \(zeroDigit)"
+                    "\(existing), \(zeroDigit)"
                 )
                 guard let preset = newFormat.value else {
                     preconditionFailure("the test gave no new save preset")

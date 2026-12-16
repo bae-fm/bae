@@ -38,21 +38,6 @@ enum HostedMenus {
         try titles(of: control) != nil
     }
 
-    /// Open `control`'s menu and press its line titled `title`, which runs the
-    /// line's action and closes the menu. False when the menu has no such
-    /// line, or does not open; the menu is closed again.
-    @discardableResult
-    static func choose(_ title: String, from control: NSView) throws -> Bool {
-        guard let lines = try open(control) else { return false }
-        guard
-            let line = lines.first(where: { $0.accessibilityLabel() == title })
-        else {
-            close()
-            return false
-        }
-        return line.accessibilityPerformPress()
-    }
-
     private static func open(
         _ control: NSView
     ) throws -> [NSAccessibilityElement]? {

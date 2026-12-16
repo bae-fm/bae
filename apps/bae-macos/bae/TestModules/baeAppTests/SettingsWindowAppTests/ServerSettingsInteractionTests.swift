@@ -42,6 +42,28 @@ struct ServerSettingsInteractionTests {
                 try settings.expectSwitch("Subsonic server", on: true)
                 try settings.expectLabel(containing: "Not running")
                 try settings.expectLabel(containing: "Offline")
+                let username = try settings.control(
+                    "Username",
+                    role: kAXTextFieldRole
+                )
+                let password = try settings.control(
+                    "Password",
+                    role: kAXTextFieldRole
+                )
+                let notes = try settings.nodes()
+                    .filter {
+                        $0.textWords == "Required to start the server"
+                    }
+                    .sorted { $0.y < $1.y }
+                try #require(notes.count == 2)
+                #expect(
+                    abs(notes[0].y - username.y) < username.height
+                        + notes[0].height
+                )
+                #expect(
+                    abs(notes[1].y - password.y) < password.height
+                        + notes[1].height
+                )
             }
         }
     }
@@ -70,24 +92,18 @@ struct ServerSettingsInteractionTests {
                 role: kAXCheckBoxRole
             )
             try settings.expectText("http://127.0.0.1:47777/mcp")
-            try await withMcpAnswersHeld(in: settings) {
-                try await settings.interact(
-                    .toggleSettingsMcp,
-                    calls: [
-                        RecordedCall("setMcpServerConfig", "false, 47777"),
-                        RecordedCall("getMcpServerStatus"),
-                    ]
-                ) {
-                    try settings.click(toggle)
-                    try await finishMcpSave(
-                        enabled: false,
-                        port: 47777,
-                        in: settings
-                    )
-                } check: {
-                    try settings.expectSwitch("Enable MCP server", on: false)
-                    try settings.expectText("Disabled")
-                }
+            try await settings.interactHolding(
+                .toggleSettingsMcp,
+                call: RecordedCall("setMcpServerConfig", "false, 47777"),
+                then: [RecordedCall("getMcpServerStatus")]
+            ) {
+                try settings.click(toggle)
+            } whileHeld: { () throws in
+                try settings.expectSwitch("Enable MCP server", on: false)
+                try settings.expectText("http://127.0.0.1:47777/mcp")
+            } check: {
+                try settings.expectSwitch("Enable MCP server", on: false)
+                try settings.expectText("Disabled")
             }
         }
     }
@@ -122,18 +138,64 @@ struct ServerSettingsInteractionTests {
 
     @Test("Submitting a Subsonic password shows the saved-password placeholder")
     func submittingPasswordShowsTheSavedMarker() async throws {
+        var config = SettingsInteractionWindow.defaultConfig
+        config.subsonic.enabled = true
+        config.subsonic.username = "listener"
+        let address = "http://localhost:4533"
+        let network = BridgeNetworkChoice(
+            interface: "en0",
+            address: "192.0.2.25"
+        )
+        try await SettingsInteractionWindow.open(
+            .subsonic,
+            config: config,
+            prepare: { app in
+                app.handle.fakeSettings.subsonicState.change {
+                    $0 = BridgeSubsonicView(
+                        status: .running(addresses: [
+                            BridgeServedAddress(url: address, interface: nil)
+                        ]),
+                        networks: [network],
+                        passwordSaved: true
+                    )
+                }
+            },
+            body: { settings in
+                try await settings.submit(
+                    "fixture-password",
+                    field: "Password",
+                    interaction: .changeSettingsSubsonicPassword,
+                    calls: [
+                        RecordedCall("setSubsonicPassword", "fixture-password")
+                    ]
+                ) { () throws in
+                    let field = try settings.control(
+                        "Password",
+                        role: kAXTextFieldRole
+                    )
+                    #expect(field.placeholder == "••••••••")
+                    try settings.expectText(address)
+                }
+            }
+        )
+    }
+
+    @Test("Leaving the Subsonic username field saves the new username")
+    func leavingTheUsernameFieldSavesIt() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
             try await settings.submit(
-                "fixture-password",
-                field: "Password",
-                interaction: .changeSettingsSubsonicPassword,
-                calls: [RecordedCall("setSubsonicPassword", "fixture-password")]
+                "listener",
+                field: "Username",
+                interaction: .leaveSettingsSubsonicName,
+                calls: [RecordedCall("setSubsonicUsername", "listener")],
+                key: .tab
             ) { () throws in
                 let field = try settings.control(
-                    "Password",
+                    "Username",
                     role: kAXTextFieldRole
                 )
-                #expect(field.placeholder == "••••••••")
+                #expect(field.focused != true)
+                try expectValue("listener", field: "Username", in: settings)
             }
         }
     }
@@ -146,76 +208,22 @@ struct ServerSettingsInteractionTests {
             settings in
             let port = try settings.control("Port", role: kAXTextFieldRole)
             try settings.type("47778", into: port)
-            try await withMcpAnswersHeld(in: settings) {
-                try await settings.interact(
-                    .changeSettingsMcpPort,
-                    calls: [
-                        RecordedCall("setMcpServerConfig", "true, 47778"),
-                        RecordedCall("getMcpServerStatus"),
-                    ]
-                ) {
-                    try HostedInput.keyDown(.return, in: settings.window)
-                    try await finishMcpSave(
-                        enabled: true,
-                        port: 47778,
-                        in: settings
-                    )
-                } check: {
-                    try settings.expectText("http://127.0.0.1:47778/mcp")
-                }
+            try await settings.interact(
+                .changeSettingsMcpPort,
+                calls: [
+                    RecordedCall("setMcpServerConfig", "true, 47778"),
+                    RecordedCall("getMcpServerStatus"),
+                ]
+            ) {
+                try HostedInput.keyDown(.return, in: settings.window)
+            } check: {
+                try settings.expectText("http://127.0.0.1:47778/mcp")
             }
         }
     }
 }
 
 extension ServerSettingsInteractionTests {
-    private func withMcpAnswersHeld(
-        in settings: SettingsInteractionWindow,
-        _ body: () async throws -> Void
-    ) async throws {
-        let line = settings.app.line
-        line.hold(call: "setMcpServerConfig")
-        line.hold(call: "getMcpServerStatus")
-        defer {
-            line.handOnHeld(call: "setMcpServerConfig")
-            line.handOnHeld(call: "getMcpServerStatus")
-        }
-        try await body()
-    }
-
-    private func finishMcpSave(
-        enabled: Bool,
-        port: UInt16,
-        in settings: SettingsInteractionWindow
-    ) async throws {
-        let line = settings.app.line
-        try await Wait.untilSettled(
-            "the MCP preferences write",
-            window: settings.window,
-            fake: line
-        ) {
-            line.calls.all.contains(
-                RecordedCall("setMcpServerConfig", "\(enabled), \(port)")
-            )
-        }
-
-        // The store has committed the write and delivered its preferences.
-        // The call's return and the server's status arrive on later turns.
-        settings.app.handle.fakeSettings.oweMcpConfiguration(
-            BridgeMcpConfig(enabled: enabled, port: port)
-        )
-        try await Wait.untilSettled(
-            "the updated MCP status request",
-            window: settings.window,
-            fake: line
-        ) {
-            line.calls.all.filter { $0.name == "getMcpServerStatus" }.count == 2
-        }
-        try #require(line.handOnHeld(call: "setMcpServerConfig"))
-        try await settings.settled()
-        try #require(line.handOnHeld(call: "getMcpServerStatus"))
-    }
-
     @Test("Copy beside the Subsonic address copies the address shown")
     func copyingTheAddressUsesTheVisibleUrl() async throws {
         var config = BridgeConfig.fake()
@@ -304,13 +312,14 @@ extension SettingsInteractionWindow {
         field name: String,
         interaction: Interaction,
         calls: [RecordedCall],
+        key: HostedInput.Key = .return,
         check: () throws -> Void
     ) async throws {
         let field = try control(name, role: kAXTextFieldRole)
         try type(text, into: field)
         try await settled()
         try await interact(interaction, calls: calls) {
-            try HostedInput.keyDown(.return, in: window)
+            try HostedInput.keyDown(key, in: window)
         } check: {
             try check()
         }

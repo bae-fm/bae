@@ -1,6 +1,8 @@
 import AppKit
 import Testing
 
+@testable import BaeKitViews
+@testable import ShotsHarness
 @testable import baeTestSupport
 
 /// Input for a view hosted by `SnapshotTestSupport.withHostedWindow`: clicks,
@@ -106,7 +108,7 @@ enum HostedInput {
     enum Key {
         case `return`, escape, space, leftArrow, rightArrow, downArrow
         /// The keys the main menu's shortcuts and the search field are sent.
-        case a, l, one, two, slash, delete
+        case a, l, one, two, slash, delete, forwardDelete, tab
 
         var characters: String {
             switch self {
@@ -134,6 +136,9 @@ enum HostedInput {
             case .two: "2"
             case .slash: "/"
             case .delete: "\u{7f}"
+            case .forwardDelete:
+                String(utf16CodeUnits: [UInt16(NSDeleteFunctionKey)], count: 1)
+            case .tab: "\t"
             }
         }
 
@@ -151,6 +156,8 @@ enum HostedInput {
             case .two: 19
             case .slash: 44
             case .delete: 51
+            case .forwardDelete: 117
+            case .tab: 48
             }
         }
     }
@@ -163,8 +170,23 @@ enum HostedInput {
 
     /// A press of `key` delivered to `window`.
     static func keyDown(_ key: Key, in window: NSWindow) throws {
+        try sendKey(key.characters, code: key.code, in: window)
+    }
+
+    /// Sends one key event for each typed character.
+    static func type(_ text: String, in window: NSWindow) throws {
+        for character in text {
+            try sendKey(String(character), code: 0, in: window)
+        }
+    }
+
+    private static func sendKey(
+        _ characters: String,
+        code: UInt16,
+        in window: NSWindow
+    ) throws {
         try autoreleasepool {
-            window.sendEvent(try keyEvent(key, in: window))
+            window.sendEvent(try keyEvent(characters, code: code, in: window))
         }
     }
 
@@ -174,7 +196,9 @@ enum HostedInput {
     static func keyEquivalent(_ key: Key, in view: NSView) throws -> Bool {
         let window = try #require(view.window)
         return try autoreleasepool {
-            view.performKeyEquivalent(with: try keyEvent(key, in: window))
+            view.performKeyEquivalent(
+                with: try keyEvent(key.characters, code: key.code, in: window)
+            )
         }
     }
 
@@ -279,9 +303,11 @@ enum HostedInput {
         )
     }
 
-    private static func keyEvent(_ key: Key, in window: NSWindow) throws
-        -> NSEvent
-    {
+    private static func keyEvent(
+        _ characters: String,
+        code: UInt16,
+        in window: NSWindow
+    ) throws -> NSEvent {
         try #require(
             NSEvent.keyEvent(
                 with: .keyDown,
@@ -290,11 +316,31 @@ enum HostedInput {
                 timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: window.windowNumber,
                 context: nil,
-                characters: key.characters,
-                charactersIgnoringModifiers: key.characters,
+                characters: characters,
+                charactersIgnoringModifiers: characters,
                 isARepeat: false,
-                keyCode: key.code
+                keyCode: code
             )
+        )
+    }
+}
+
+@MainActor
+extension HostedInput {
+    /// Clicks the node at its center, using the parent tree's coordinates for a sheet.
+    static func click(
+        _ node: AccessibilityTree.Node,
+        in window: NSWindow,
+        xOffset: CGFloat = 0
+    ) throws {
+        let root = window.sheetRoot
+        var point = node.center(in: root)
+        point.x += xOffset
+        try click(
+            at: window.convertPoint(
+                fromScreen: root.convertPoint(toScreen: point)
+            ),
+            in: window
         )
     }
 }

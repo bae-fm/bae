@@ -28,7 +28,6 @@ bae_swift_test_library(
         "SnapshotTestSupport.swift",
         "StorageManagerPreviewScene.swift",
         "StringCatalog.swift",
-        "TestHost.swift",
         "View+LightboxLayerEnvironment.swift",
         "View+MainContentHost.swift",
         "Wait+Tests.swift",

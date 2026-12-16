@@ -24,24 +24,12 @@ struct ImportSettingsTabTests {
             prepare: seedSavedKey
         ) { settings in
             let name = "Identify automatically"
-            try settings.expectSwitch(name, on: true)
-            let toggle = try settings.control(name, role: kAXCheckBoxRole)
-            let line = settings.app.line
-            let method = "setIdentifyAutomatically"
-            let call = RecordedCall(method, "false")
-            line.hold(call: method)
-            defer { line.handOnHeld(call: method) }
-            try await settings.interact(.toggleSettingsIdentify, calls: [call])
-            {
+            let toggle = try settings.expectSwitch(name, on: true)
+            try await settings.interactHolding(
+                .toggleSettingsIdentify,
+                call: RecordedCall("setIdentifyAutomatically", "false")
+            ) {
                 try settings.click(toggle)
-                try await Wait.untilSettled(
-                    "the identification preference write",
-                    window: settings.window,
-                    fake: line
-                ) {
-                    line.calls.all.contains(call)
-                }
-                try #require(line.handOnHeld(call: method))
             } check: {
                 try settings.expectSwitch(name, on: false)
                 let automatic = try settings.control(
@@ -69,6 +57,13 @@ struct ImportSettingsTabTests {
                 calls: [RecordedCall("setImportWhenIdentified", "true")]
             ) {
                 try settings.expectSwitch("Identify automatically", on: false)
+                let controls = try settings.nodes()
+                #expect(
+                    !controls.contains {
+                        $0.role == kAXPopUpButtonRole
+                            && $0.controlName == "Import to"
+                    }
+                )
             }
         }
     }
@@ -91,7 +86,11 @@ struct ImportSettingsTabTests {
                     )
                 ]
             ) {
-                try settings.expectSwitch("Search Discogs", on: true)
+                let discogs = try settings.expectSwitch(
+                    "Search Discogs",
+                    on: true
+                )
+                #expect(!discogs.enabled)
             }
         }
     }
@@ -115,12 +114,9 @@ struct ImportSettingsTabTests {
 
     @Test("Turning off Discogs with a saved key asks before deleting it")
     func disablingDiscogsWithAKeyAsksFirst() async throws {
-        var config = BridgeConfig.fake()
-        config.discogsTokenStatus = .valid
-        config.discogsUsable = true
         try await SettingsInteractionWindow.open(
             .importing,
-            config: config,
+            config: configWithSavedKey,
             prepare: { app in
                 app.handle.fakeSettings.discogsToken.change {
                     $0 = "fixture-key"
@@ -148,18 +144,12 @@ struct ImportSettingsTabTests {
     @Test("Saving a valid Discogs key shows Key saved")
     func savingAValidKeyShowsItWasSaved() async throws {
         try await SettingsInteractionWindow.open(.importing) { settings in
-            let field = try settings.control("API key", role: kAXTextFieldRole)
-            try settings.type("fixture-key", into: field)
-            try await settings.settled()
-            let save = try settings.control("Save", role: kAXButtonRole)
-            try await settings.interact(
+            try await saveKey(
+                "fixture-key",
                 .saveSettingsDiscogsKey,
-                calls: [RecordedCall("saveDiscogsToken", "fixture-key")]
-            ) {
-                try settings.click(save)
-            } check: {
-                try settings.expectText("Key saved")
-            }
+                shows: "Key saved",
+                in: settings
+            )
         }
     }
 
@@ -212,12 +202,9 @@ extension ImportSettingsTabTests {
         "Confirming Turn off clears the saved Discogs key and disables Discogs"
     )
     func confirmingDiscogsOffClearsTheSavedKey() async throws {
-        var config = BridgeConfig.fake()
-        config.discogsTokenStatus = .valid
-        config.discogsUsable = true
         try await SettingsInteractionWindow.open(
             .importing,
-            config: config,
+            config: configWithSavedKey,
             prepare: { app in
                 app.handle.fakeSettings.discogsToken.change {
                     $0 = "fixture-key"
@@ -256,7 +243,7 @@ extension ImportSettingsTabTests {
 
     @Test("Check now replaces the unvalidated Discogs warning with Key saved")
     func checkingTheKeyUpdatesItsStatus() async throws {
-        var config = BridgeConfig.fake()
+        var config = configWithSavedKey
         config.discogsTokenStatus = .unvalidated
         try await SettingsInteractionWindow.open(
             .importing,
@@ -297,23 +284,37 @@ extension ImportSettingsTabTests {
                 }
             },
             body: { settings in
-                let field = try settings.control(
-                    "API key",
-                    role: kAXTextFieldRole
-                )
-                try settings.type("refused-key", into: field)
-                try await settings.settled()
-                let save = try settings.control("Save", role: kAXButtonRole)
-                try await settings.interact(
+                try await saveKey(
+                    "refused-key",
                     .rejectSettingsDiscogsKey,
-                    calls: [RecordedCall("saveDiscogsToken", "refused-key")]
-                ) {
-                    try settings.click(save)
-                } check: {
-                    try settings.expectText("Invalid key")
-                }
+                    shows: "Invalid key",
+                    in: settings
+                )
             }
         )
+    }
+
+    private func saveKey(
+        _ key: String,
+        _ interaction: Interaction,
+        shows status: String,
+        in settings: SettingsInteractionWindow
+    ) async throws {
+        let field = try settings.control("API key", role: kAXTextFieldRole)
+        try settings.type(key, into: field)
+        try await settings.settled()
+        let save = try settings.control("Save", role: kAXButtonRole)
+        try await settings.interactHolding(
+            interaction,
+            call: RecordedCall("saveDiscogsToken", key)
+        ) {
+            try settings.click(save)
+        } whileHeld: { () throws in
+            try settings.expectText("Checking the key with Discogs…")
+            #expect(try !settings.control("Save", role: kAXButtonRole).enabled)
+        } check: {
+            try settings.expectText(status)
+        }
     }
 
     private var configWithSavedKey: BridgeConfig {

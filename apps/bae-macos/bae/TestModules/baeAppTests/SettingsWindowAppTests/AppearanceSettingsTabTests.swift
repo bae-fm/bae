@@ -82,7 +82,6 @@ struct AppearanceSettingsTabTests {
     @Test("A refused Detail choice restores Less and shows an error")
     func refusedDetailRestoresTheStoredChoice() async throws {
         try await SettingsInteractionWindow.open(
-            animatesSystemAlerts: false,
             prepare: { app in
                 app.handle.fakeSettings.detailWriteError.change {
                     $0 = .Diagnostic(
@@ -92,25 +91,23 @@ struct AppearanceSettingsTabTests {
                 }
             },
             body: { settings in
-                let method = "setAlbumHeadDetail"
-                let line = settings.app.line
-                let call = RecordedCall(method, "more")
-                line.hold(call: method)
-                defer { line.handOnHeld(call: method) }
                 #expect(
                     try settings.radio("Less", in: "Detail")
                         .isAccessibilitySelected()
                 )
-                let more = try settings.radio("More", in: "Detail")
-                try await settings.interact(.refuseAlbumDetail, calls: [call]) {
-                    try #require(more.accessibilityPerformPress())
-                    try await Wait.until("the Detail write to reach the fake") {
-                        line.calls.all.contains(call)
-                    }
-                    try await settings.settled()
-                    let pending = try settings.radio("More", in: "Detail")
-                    #expect(pending.isAccessibilitySelected())
-                    try #require(line.handOnHeld(call: method))
+                let point = try settings.point(
+                    of: settings.radio("More", in: "Detail")
+                )
+                try await settings.interactHolding(
+                    .refuseAlbumDetail,
+                    call: RecordedCall("setAlbumHeadDetail", "more")
+                ) {
+                    try HostedInput.click(at: point, in: settings.window)
+                } whileHeld: { () throws in
+                    #expect(
+                        try settings.radio("More", in: "Detail")
+                            .isAccessibilitySelected()
+                    )
                 } check: { () throws in
                     #expect(
                         try settings.radio("Less", in: "Detail")

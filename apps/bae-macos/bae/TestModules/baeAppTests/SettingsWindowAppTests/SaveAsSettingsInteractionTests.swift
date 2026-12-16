@@ -75,7 +75,10 @@ struct SaveAsSettingsInteractionTests {
                 try await settings.interact(
                     .addSettingsSaveFormat,
                     calls: [
-                        RecordedCall("newSavePreset", "[\"flac\"], 0"),
+                        RecordedCall(
+                            "newSavePreset",
+                            "\(LibrarySessionSeed.fake.saving.savePresets), 0"
+                        ),
                         RecordedCall(
                             "addSavePreset",
                             "\(preset.id), \(preset.name), \(preset.codec)"
@@ -198,6 +201,49 @@ struct SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A format name in use shows an error under Name and disables Done")
+    func renamingToATakenNameShowsTheFieldError() async throws {
+        try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
+            settings in
+            let sheet = try await openFormat("FLAC", in: settings)
+            let field = try #require(
+                settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
+            )
+            let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+            try await settings.interact(
+                .refuseSettingsSaveFormatName,
+                calls: [
+                    RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
+                ]
+            ) {
+                try settings.type("MP3", into: field, in: sheet)
+                try HostedInput.keyDown(.return, in: sheet)
+            } check: {
+                let nodes = try settings.nodes(in: sheet)
+                let name = try #require(
+                    nodes.first { $0.role == kAXTextFieldRole }
+                )
+                let error = try #require(
+                    nodes.first {
+                        $0.textWords == "Another format has this name."
+                    }
+                )
+                #expect(error.parent == name.parent)
+                #expect(error.y > name.y)
+                #expect(
+                    try
+                        !settings.control(
+                            "Done",
+                            role: kAXButtonRole,
+                            in: sheet
+                        )
+                        .enabled
+                )
+                try settings.expectText("FLAC")
+            }
+        }
+    }
+
     @Test("Done closes the format editor")
     func doneClosesTheEditor() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
@@ -273,6 +319,8 @@ extension SaveAsSettingsInteractionTests {
 
     private var twoFormats: LibrarySessionSeed {
         var saving = LibrarySessionSeed.fake.saving
+        saving.filenamePieces = [.value(value: .title)]
+        saving.folderPieces = [.value(value: .album)]
         saving.savePresets.append(
             BridgeSavePreset(
                 id: "mp3",

@@ -32,19 +32,11 @@ struct CastSettingsInteractionTests {
             let row = try #require(
                 settings.nodes().first { $0.textWords == Self.receiver.name }
             )
-            let line = settings.app.line
-            let call = RecordedCall("castTo", Self.receiver.id)
-            line.hold(call: call.name)
-            defer { line.handOnHeld(call: call.name) }
-            try await settings.interact(.playOnSettingsReceiver, calls: [call])
-            {
+            try await settings.interactHolding(
+                .playOnSettingsReceiver,
+                call: RecordedCall("castTo", Self.receiver.id)
+            ) {
                 try settings.click(row)
-                try await Wait.untilSettled(
-                    "the receiver to connect",
-                    window: settings.window,
-                    fake: line
-                ) { line.calls.all.contains(call) }
-                try #require(line.handOnHeld(call: call.name))
             } check: {
                 try settings.expectText("Playing")
             }
@@ -77,14 +69,20 @@ struct CastSettingsInteractionTests {
                 try settings.click(more)
                 try settings.pressMenuItem("Details…")
             } check: {
-                #expect(
-                    settings.window.childWindows?.contains(where: \.isVisible)
-                        == true
-                )
-                #expect(
-                    settings.counter.work(of: "CastReceiverDetails")?.bodies
-                        == 1
-                )
+                let keyChild = settings.window.childWindows?
+                    .first { $0.isKeyWindow }
+                let popover = try #require(keyChild)
+                let tree = try settings.nodes(in: popover)
+                let words = tree.compactMap { $0.textWords ?? $0.controlName }
+                for expected in [
+                    Self.receiver.name, "Chromecast", "Test Model",
+                    Self.receiver.address,
+                ] {
+                    #expect(
+                        words.contains { $0.contains(expected) },
+                        "The Details popover should show \(expected). Its tree was \(tree)."
+                    )
+                }
             }
         }
     }

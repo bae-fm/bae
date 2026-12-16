@@ -59,14 +59,19 @@ extension SaveAsSettingsInteractionTests {
         try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
             settings in
             let field = try settings.control("File name", role: kAXTextAreaRole)
-            let expected: [BridgeSaveFilenamePiece] = [.text(text: "Archive")]
+            let first: [BridgeSaveFilenamePiece] = [.text(text: "Copy C")]
+            let last: [BridgeSaveFilenamePiece] = [.text(text: "Copy CD")]
             try await settings.interact(
                 .typeSettingsFilename,
-                calls: [RecordedCall("setFilenamePieces", "\(expected)")]
+                calls: [
+                    RecordedCall("setFilenamePieces", "\(first)"),
+                    RecordedCall("setFilenamePieces", "\(last)"),
+                ]
             ) {
-                try settings.type("Archive", into: field)
+                try settings.click(field)
+                try HostedInput.type("CD", in: settings.window)
             } check: {
-                try settings.expectText("Preview: Archive.flac")
+                try settings.expectText("Preview: Copy CD.flac")
             }
         }
     }
@@ -80,14 +85,19 @@ extension SaveAsSettingsInteractionTests {
                 "Folder name",
                 role: kAXTextAreaRole
             )
-            let expected: [BridgeSaveFolderPiece] = [.text(text: "Car library")]
+            let first: [BridgeSaveFolderPiece] = [.text(text: "Copy L")]
+            let last: [BridgeSaveFolderPiece] = [.text(text: "Copy LP")]
             try await settings.interact(
                 .typeSettingsFolderName,
-                calls: [RecordedCall("setFolderPieces", "\(expected)")]
+                calls: [
+                    RecordedCall("setFolderPieces", "\(first)"),
+                    RecordedCall("setFolderPieces", "\(last)"),
+                ]
             ) {
-                try settings.type("Car library", into: field)
+                try settings.click(field)
+                try HostedInput.type("LP", in: settings.window)
             } check: {
-                try settings.expectText("Preview: Car library")
+                try settings.expectText("Preview: Copy LP")
             }
         }
     }
@@ -100,9 +110,8 @@ extension SaveAsSettingsInteractionTests {
         ) { settings in
             let editor = try await focusFilename(in: settings)
             try await removeNameChip(
-                by: #selector(NSResponder.deleteBackward(_:)),
+                by: .delete,
                 in: editor,
-                afterChip: true,
                 interaction: .deleteSettingsFilenameValue,
                 settings: settings
             )
@@ -119,9 +128,8 @@ extension SaveAsSettingsInteractionTests {
         ) { settings in
             let editor = try await focusFilename(in: settings)
             try await removeNameChip(
-                by: #selector(NSResponder.deleteForward(_:)),
+                by: .forwardDelete,
                 in: editor,
-                afterChip: false,
                 interaction: .forwardDeleteSettingsFilenameValue,
                 settings: settings
             )
@@ -138,28 +146,27 @@ extension SaveAsSettingsInteractionTests {
     }
 
     private func removeNameChip(
-        by command: Selector,
+        by key: HostedInput.Key,
         in editor: NSTextView,
-        afterChip: Bool,
         interaction: Interaction,
         settings: SettingsInteractionWindow
     ) async throws {
         try settings.expectText("Preview: Copy 04.flac")
         let expected: [BridgeSaveFilenamePiece] = [.text(text: "Copy ")]
+        let text = editor.string as NSString
+        let chip = text.range(of: "\u{FFFC}")
+        try #require(chip.location != NSNotFound)
+        editor.setSelectedRange(
+            NSRange(
+                location: key == .delete ? NSMaxRange(chip) : chip.location,
+                length: 0
+            )
+        )
         try await settings.interact(
             interaction,
             calls: [RecordedCall("setFilenamePieces", "\(expected)")]
         ) {
-            let text = editor.string as NSString
-            let chip = text.range(of: "\u{FFFC}")
-            try #require(chip.location != NSNotFound)
-            editor.setSelectedRange(
-                NSRange(
-                    location: afterChip ? NSMaxRange(chip) : chip.location,
-                    length: 0
-                )
-            )
-            editor.doCommand(by: command)
+            try HostedInput.keyDown(key, in: settings.window)
         } check: {
             try settings.expectText("Preview: Copy .flac")
         }

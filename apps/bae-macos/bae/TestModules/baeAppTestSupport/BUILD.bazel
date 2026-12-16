@@ -13,7 +13,6 @@ bae_swift_test_library(
         "HostedInput.swift",
         "HostedMenus.swift",
         "HostedResize.swift",
-        "HostedSwitches.swift",
         "IgnoresThePersonsInput.swift",
         "ImportFixture.swift",
         "LayerPanels.swift",

@@ -40,5 +40,6 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
         "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
+        "@swiftpkg_sparkle//:Sparkle",
     ],
 )

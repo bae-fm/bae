@@ -87,6 +87,8 @@ enum Interaction {
     case changeSettingsSaveBitrate
     /// Submit a new name for a format.
     case renameSettingsSaveFormat
+    /// Submit a format name that another format uses.
+    case refuseSettingsSaveFormatName
     /// Click Done in the format editor.
     case closeSettingsSaveFormat
     /// Turn on Subsonic without credentials.
@@ -105,6 +107,8 @@ enum Interaction {
     case changeSettingsSubsonicPort
     /// Submit the Subsonic username.
     case changeSettingsSubsonicName
+    /// Leave the Subsonic username field after editing it.
+    case leaveSettingsSubsonicName
     /// Submit the Subsonic password.
     case changeSettingsSubsonicPassword
     /// Submit the MCP port.
@@ -426,6 +430,7 @@ enum WorkBudgets: WorkBudgetTable {
         playOnSettingsReceiverTurns,
         refuseAlbumDetailTurns,
         refuseSettingsMcpTurns,
+        refuseSettingsSaveFormatNameTurns,
         rejectSettingsDiscogsKeyTurns,
         renameSettingsSaveFormatTurns,
         saveSettingsDiscogsKeyTurns,
@@ -546,6 +551,7 @@ enum WorkBudgets: WorkBudgetTable {
         changeSettingsSaveBitrateExceptions,
         changeSettingsSaveCodecExceptions,
         changeSettingsSideCountdownExceptions,
+        leaveSettingsSubsonicNameExceptions,
         changeSettingsSubsonicNetworkExceptions,
         changeSettingsSubsonicPasswordExceptions,
         changeSettingsThemeExceptions,
@@ -565,6 +571,7 @@ enum WorkBudgets: WorkBudgetTable {
         playOnSettingsReceiverExceptions,
         refuseAlbumDetailExceptions,
         refuseSettingsMcpExceptions,
+        refuseSettingsSaveFormatNameExceptions,
         rejectSettingsDiscogsKeyExceptions,
         renameSettingsSaveFormatExceptions,
         saveSettingsDiscogsKeyExceptions,

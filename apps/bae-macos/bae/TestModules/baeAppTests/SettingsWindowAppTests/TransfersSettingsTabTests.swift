@@ -1,8 +1,10 @@
+import BaeKit
 import FakeCore
 import Testing
 
 @testable import SettingsWindow
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeWorkBudgets
 
 @MainActor
@@ -26,12 +28,27 @@ struct TransfersSettingsTabTests {
     @Test("Pausing downloads marks downloads as paused in the sidebar")
     func pausingDownloadsShowsTheDownloadsBadge() async throws {
         try await SettingsInteractionWindow.open(.transfers) { settings in
-            try await settings.changeSwitch(
-                "Pause downloads",
-                to: true,
+            let toggle = try settings.expectSwitch("Pause downloads", on: false)
+            try await settings.interact(
                 .toggleSettingsDownloads,
                 calls: [RecordedCall("setDownloadsPaused", "true")]
-            ) { () throws in
+            ) {
+                try settings.click(toggle)
+                try await settings.settled()
+                settings.app.handle.fakeTransfers.oweDownloadCounts(
+                    BridgeDownloadCounts(
+                        total: BridgeDownloadProgress(
+                            queued: 0,
+                            active: 0,
+                            failed: 0
+                        ),
+                        hasEntries: false,
+                        hasFailures: false,
+                        wait: .paused
+                    )
+                )
+            } check: {
+                try settings.expectSwitch("Pause downloads", on: true)
                 try settings.expectLabel(containing: "Downloads paused")
                 try settings.expectSwitch("Pause uploads", on: false)
             }

@@ -147,7 +147,7 @@
                 "setMetadataSourceEnabled",
                 "\(source), \(enabled)"
             ) {
-                updateConfig { config in
+                try updateConfig { config in
                     guard
                         let index = config.lookupCatalogs.firstIndex(where: {
                             $0.catalog == source
@@ -157,8 +157,19 @@
                             "the test gave no setting for \(source)"
                         )
                     }
+                    guard enabled || config.lookupCatalogs[index].canChange
+                    else {
+                        throw BridgeError.Diagnostic(
+                            category: .config,
+                            detail:
+                                "\(source) is the only source left to search"
+                        )
+                    }
                     config.lookupCatalogs[index].availability =
-                        enabled ? .on : .off
+                        enabled
+                        ? (source == .discogs && !config.discogsUsable
+                            ? .notConfigured : .on)
+                        : .off
                     if source == .discogs, !enabled {
                         #if os(macOS)
                             discogsToken.change { $0 = nil }
@@ -166,6 +177,7 @@
                         config.discogsTokenStatus = .notConfigured
                         config.discogsUsable = false
                     }
+                    Self.updateCatalogChoices(&config)
                 }
             }
         }
@@ -180,15 +192,15 @@
                 -> BridgeServerStatus
             {
                 try await line.call("getMcpServerStatus") {
-                    guard let mcp = configState.value?.mcp, mcp.enabled
-                    else { return .disabled }
+                    guard let mcp = configState.value?.mcp else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail: "getMcpServerStatus has no settings fixture"
+                        )
+                    }
+                    guard mcp.enabled else { return .disabled }
                     return .running(url: "http://127.0.0.1:\(mcp.port)/mcp")
                 }
-            }
-
-            /// A stored setting the test gives the preferences read.
-            public func oweMcpConfiguration(_ config: BridgeMcpConfig) {
-                updateConfig { $0.mcp = config }
             }
 
             public override func setMcpServerConfig(enabled: Bool, port: UInt16)
@@ -198,9 +210,7 @@
                 {
                     if let error = mcpWriteError.value { throw error }
                     let config = BridgeMcpConfig(enabled: enabled, port: port)
-                    if configState.value?.mcp != config {
-                        oweMcpConfiguration(config)
-                    }
+                    updateConfig { $0.mcp = config }
                 }
             }
 
@@ -210,11 +220,6 @@
                 try await line.call("setSubsonicEnabled", "\(enabled)") {
                     updateConfig { $0.subsonic.enabled = enabled }
                 }
-            }
-
-            /// The answer the test gives the running Subsonic status read.
-            public func oweSubsonic(_ view: BridgeSubsonicView) {
-                subsonic.value?.values.owe(view)
             }
 
             public override func setSubsonicPort(port: UInt32)
@@ -247,14 +252,15 @@
                 async throws
             {
                 try await line.call("setSubsonicPassword", password) {
-                    subsonic.value?.values
-                        .owe(
-                            BridgeSubsonicView(
-                                status: .off,
-                                networks: [],
-                                passwordSaved: true
-                            )
+                    guard var view = subsonicState.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "setSubsonicPassword has no Subsonic fixture"
                         )
+                    }
+                    view.passwordSaved = true
+                    oweSubsonic(view)
                 }
             }
 
@@ -269,8 +275,6 @@
                 try await line.call("getDiscogsToken") { discogsToken.value }
             }
 
-            /// The app asks core to check a Discogs key it saved while offline, as
-            /// it starts.
             public override func saveDiscogsToken(token: String) async throws
                 -> BridgeDiscogsSaveOutcome
             {
@@ -282,26 +286,26 @@
                     case .valid, .unvalidated:
                         discogsToken.change { $0 = token }
                         updateConfig {
-                            $0.discogsTokenStatus =
-                                outcome == .valid ? .valid : .unvalidated
-                            $0.discogsUsable = outcome == .valid
+                            Self.setDiscogsStatus(
+                                outcome == .valid ? .valid : .unvalidated,
+                                in: &$0
+                            )
                         }
                     }
                     return outcome
                 }
             }
 
+            /// The app rechecks a Discogs key it saved while offline.
             public override func revalidateDiscogsToken() async throws {
                 try await line.call("revalidateDiscogsToken") {
                     guard let status = discogsRecheckStatus.value else {
                         return
                     }
-                    updateConfig {
-                        $0.discogsTokenStatus = status
-                        $0.discogsUsable = status == .valid
-                    }
+                    updateConfig { Self.setDiscogsStatus(status, in: &$0) }
                 }
             }
+
         #endif
 
         public override func subscribeRecordedStorage()
@@ -436,5 +440,41 @@
                     + refused.map { .refused(refused: $0) }
             )
         }
+    }
+
+    extension FakeSettings {
+        private static func updateCatalogChoices(_ config: inout BridgeConfig) {
+            let asked = config.lookupCatalogs.filter { $0.availability == .on }
+            let last = asked.count == 1 ? asked.first?.catalog : nil
+            config.hasSourceToSearch = !asked.isEmpty
+            for index in config.lookupCatalogs.indices {
+                config.lookupCatalogs[index].canChange =
+                    config.lookupCatalogs[index].catalog != last
+            }
+        }
+
+        #if os(macOS)
+            /// The answer the test gives the running Subsonic status read.
+            public func oweSubsonic(_ view: BridgeSubsonicView) {
+                subsonicState.change { $0 = view }
+                subsonic.value?.values.owe(view)
+            }
+
+            private static func setDiscogsStatus(
+                _ status: BridgeDiscogsTokenStatus,
+                in config: inout BridgeConfig
+            ) {
+                config.discogsTokenStatus = status
+                config.discogsUsable =
+                    status == .valid || status == .unvalidated
+                if let index = config.lookupCatalogs.firstIndex(where: {
+                    $0.catalog == .discogs && $0.availability != .off
+                }) {
+                    config.lookupCatalogs[index].availability =
+                        config.discogsUsable ? .on : .notConfigured
+                }
+                updateCatalogChoices(&config)
+            }
+        #endif
     }
 #endif

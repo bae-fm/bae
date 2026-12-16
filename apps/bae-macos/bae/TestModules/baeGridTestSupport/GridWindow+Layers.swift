@@ -37,38 +37,10 @@ extension GridWindow {
             .filter { ($0 is NSPanel || $0.isSheet) && $0.isVisible }
     }
 
-    /// The elements of `window`, in points from the top left of the window
-    /// whose tree lists them (`sheetRoot`): the application lists no window
-    /// for a sheet, whose elements are in the tree of the window it covers.
-    func layerNodes(in window: NSWindow) throws -> [AccessibilityTree.Node] {
-        let listing = window.sheetRoot
-        let nodes = try AccessibilityTree.read(of: listing, subject: "a layer")
-            .nodes
-        // How many sheets lead from the listing window to this one. Each
-        // sheet's element holds the element of the sheet over it, so the tree
-        // lists the sheets in that order.
-        let depth = sequence(first: window, next: \.sheetParent)
-            .count { $0.isSheet }
-        guard depth > 0 else { return nodes }
-        let sheets = nodes.indices.filter { nodes[$0].role == kAXSheetRole }
-        let sheet = try #require(
-            sheets.count >= depth ? sheets[depth - 1] : nil,
-            "the tree of \(listing) lists no sheet \(window)"
-        )
-        // Each element comes after the one that holds it.
-        var inside: Set<Int> = [sheet]
-        for index in nodes.indices {
-            if let parent = nodes[index].parent, inside.contains(parent) {
-                inside.insert(index)
-            }
-        }
-        return inside.subtracting([sheet]).sorted().map { nodes[$0] }
-    }
-
     /// The words of `window`'s tree: its static texts and the names of its
     /// controls.
     func layerWords(in window: NSWindow) throws -> [String] {
-        try layerNodes(in: window)
+        try AccessibilityTree.layerNodes(in: window)
             .flatMap { node in
                 names(node) + [node.textWords].compactMap { $0 }
             }
@@ -83,7 +55,7 @@ extension GridWindow {
         for window in layers() {
             if let node = enabledControl(
                 of: .button,
-                among: try layerNodes(in: window),
+                among: try AccessibilityTree.layerNodes(in: window),
                 named: matches
             ) {
                 return LayerControl(window: window, node: node)
@@ -97,7 +69,7 @@ extension GridWindow {
     func layerElement(_ words: String) async throws -> LayerControl {
         func found() throws -> LayerControl? {
             for window in layers() {
-                let nodes = try layerNodes(in: window)
+                let nodes = try AccessibilityTree.layerNodes(in: window)
                 if let node = nodes.first(where: {
                     $0.textWords == words || names($0).contains(words)
                 }) {
@@ -134,16 +106,11 @@ extension GridWindow {
 
     /// Clicks `control`, in its panel, at `spot`.
     func press(_ control: LayerControl, at spot: LayerSpot = .middle) throws {
-        let listing = control.window.sheetRoot
-        var point = control.node.center(in: listing)
-        if spot == .wordsStart {
-            point.x += 8 - control.node.width / 2
-        }
+        let xOffset = spot == .wordsStart ? 8 - control.node.width / 2 : 0
         try HostedInput.click(
-            at: control.window.convertPoint(
-                fromScreen: listing.convertPoint(toScreen: point)
-            ),
-            in: control.window
+            control.node,
+            in: control.window,
+            xOffset: xOffset
         )
     }
 }
