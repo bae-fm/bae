@@ -145,6 +145,7 @@ struct MacMenuScrollTests {
             content.accessibilityChildren() as? [NSAccessibilityElement]
         )
         let lastLine = try #require(initialLines.last)
+        try #require(!initialLines.contains { $0.isAccessibilitySelected() })
         #expect(lastLine.accessibilityFrame().maxY < face.minY)
 
         try await CountedInteraction.run("scroll the menu", counter: counter) {
@@ -185,11 +186,18 @@ struct MacMenuScrollTests {
         ) {
             window.isKeyWindow && NSApp.isActive
         }
+        let pointer = NSEvent.mouseLocation
+        let screen = try #require(
+            NSScreen.screens.first { $0.frame.contains(pointer) }
+                ?? window.screen
+        )
+        let visible = screen.visibleFrame
+        let x = pointer.x < visible.midX ? visible.maxX : visible.minX
         return try #require(
             MacMenuSession.present(
                 Self.lines(lines),
                 over: window,
-                placement: .at(NSPoint(x: 300, y: 450)),
+                placement: .at(NSPoint(x: x, y: visible.midY)),
                 appearance: HostedAppearance(
                     tone: .standard,
                     accent: .standard
