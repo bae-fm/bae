@@ -76,11 +76,6 @@ _release_features_transition = transition(
 
 _COMMON_ATTRS = {
     "edition": attr.string(mandatory = True, values = ["bae", "baeium"]),
-    "profile": attr.string(
-        default = "prod",
-        values = ["local", "prod"],
-        doc = "`prod` builds what ships; `local` builds quickly, for a developer's own Mac.",
-    ),
     "_allowlist_function_transition": attr.label(
         default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
     ),
@@ -98,11 +93,19 @@ release_app = rule(
     doc = """The Mac app `app` built as the release ships `edition`: its archive
 is this target's one file, and its dSYM is in the `dsyms` output group.""",
     implementation = _release_app_impl,
-    attrs = dict(_COMMON_ATTRS, app = attr.label(
-        mandatory = True,
-        providers = [AppleBundleInfo],
-        cfg = _release_transition,
-    )),
+    attrs = dict(
+        _COMMON_ATTRS,
+        profile = attr.string(
+            mandatory = True,
+            values = ["local", "prod"],
+            doc = "`prod` builds what ships; `local` builds quickly, for a developer's own Mac.",
+        ),
+        app = attr.label(
+            mandatory = True,
+            providers = [AppleBundleInfo],
+            cfg = _release_transition,
+        ),
+    ),
 )
 
 def _release_info_plist_impl(ctx):

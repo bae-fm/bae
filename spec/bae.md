@@ -9148,13 +9148,6 @@ release build's executable carries no symbol table, and the full edition's
 dSYM goes to the crash reporter (baeium sends no crash reports); a dev build
 keeps its symbols.
 
-The Mac app has two release targets for each edition. The `_prod` target is the
-app as the release ships it: fat LTO and one codegen unit, which take the
-longest to compile and make the smallest, fastest app, and GitHub's release
-workflow builds it. The `_local` target is a release build for a developer's
-own Mac: thin LTO and many codegen units, which compile on all cores in much
-less time, and which no workflow builds or ships.
-
 ---
 
 ## Appendix D. Subsonic endpoints
