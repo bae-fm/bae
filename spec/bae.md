@@ -8627,8 +8627,10 @@ The iPhone app's tests and shots are split into the folders in
 `apps/bae-ios/bae/TestModules`, all of which are test-only code: `baeAppTests`,
 `baeAppSmokeTests`, `baeKitTests` and `baeUITests`, one for each test bundle,
 `baeAppTestSupport`, which both hosted bundles link and which contains the
-window, the element reads and the input that a hosted test uses, and the shots. The
-shots host's folder, `baeShotsHost`, contains the host's entry and the list of
+window, the element reads and the input that a hosted test uses, and the shots.
+The hosted test support and the shots runner use `MenuActivation` to open UIKit
+submenus and choose actions in visible menus.
+The shots host's folder, `baeShotsHost`, contains the host's entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and
 `ShotScenes/Components` contains the scenes of the components. `baeShots`

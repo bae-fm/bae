@@ -8,5 +8,8 @@ bae_ios_swift_test_library(
         "InAppTree.swift",
     ],
     module_name = "baeShots",
-    deps = ["//apps/bae-ios/bae:ShotsRunner"],
+    deps = [
+        "//apps/bae-ios/bae:ShotsRunner",
+        "//apps/bae-ios/bae/TestModules/MenuActivation",
+    ],
 )

@@ -1,3 +1,4 @@
+import MenuActivation
 import UIKit
 
 /// One element VoiceOver reaches on a hosted screen: what it reads, and
@@ -38,23 +39,12 @@ struct HostedElement {
         // Only a row of an open menu takes a tap through its menu: asking an
         // interaction with no menu open to change its menu fails.
         guard isMenuRow else { throw Refused(label: label) }
-        for menu in menus {
-            var picked: UIMenuElement?
-            menu.updateVisibleMenu { shown in
-                picked = Self.row(titled: label, in: shown)
-                if let submenu = picked as? UIMenu {
-                    return submenu
-                }
-                return shown
-            }
-            if let leaf = picked as? UIMenuLeaf {
-                menu.dismissMenu()
-                leaf.performWithSender(nil, target: nil)
-                return
-            }
-            if picked != nil { return }
+        switch MenuActivation.activate(titled: label, in: menus) {
+        case .activated, .unsupportedRow:
+            return
+        case .missingRow:
+            throw Refused(label: label)
         }
-        throw Refused(label: label)
     }
 
     /// Whether the element is a row of an open menu, which UIKit draws in
@@ -67,19 +57,5 @@ struct HostedElement {
             view = current.superview
         }
         return false
-    }
-
-    /// The row of `menu` titled `title`, among its rows and those of the
-    /// sections it shows inline.
-    private static func row(titled title: String, in menu: UIMenu) -> UIMenuElement? {
-        for child in menu.children {
-            if let section = child as? UIMenu, section.options.contains(.displayInline) {
-                if let found = row(titled: title, in: section) { return found }
-            }
-            else if child.title == title || child.accessibilityLabel == title {
-                return child
-            }
-        }
-        return nil
     }
 }

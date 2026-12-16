@@ -1,3 +1,4 @@
+import MenuActivation
 import UIKit
 import XCTest
 
@@ -178,17 +179,12 @@ final class InAppShotsTests: XCTestCase {
             }
             return
         }
-        guard let (menu, row) = shownRow(titled: label, below: window) else {
-            throw Failed(description: "no menu row titled “\(label)”")
-        }
-        switch row {
-        case is UIMenu:
-            // shownRow has installed the submenu in the visible interaction.
+        switch MenuActivation.activate(titled: label, in: menus(below: window)) {
+        case .activated:
             return
-        case let leaf as UIMenuLeaf:
-            menu.dismissMenu()
-            leaf.performWithSender(nil, target: nil)
-        default:
+        case .missingRow:
+            throw Failed(description: "no menu row titled “\(label)”")
+        case .unsupportedRow:
             throw Failed(description: "“\(label)” took no activation")
         }
     }
@@ -285,22 +281,6 @@ extension InAppShotsTests {
         return false
     }
 
-    /// The row titled `title` of the menu a view below `view` shows, and
-    /// that menu's interaction. A submenu becomes the visible menu.
-    private func shownRow(titled title: String, below view: UIView)
-        -> (UIContextMenuInteraction, UIMenuElement)?
-    {
-        for menu in menus(below: view) {
-            var picked: UIMenuElement?
-            menu.updateVisibleMenu { shown in
-                picked = row(titled: title, in: shown)
-                return (picked as? UIMenu) ?? shown
-            }
-            if let picked { return (menu, picked) }
-        }
-        return nil
-    }
-
     private func nodes(below node: InAppNode) -> [InAppNode] {
         [node] + node.children.compactMap { $0 as? InAppNode }.flatMap(nodes(below:))
     }
@@ -308,18 +288,6 @@ extension InAppShotsTests {
     private func menus(below view: UIView) -> [UIContextMenuInteraction] {
         view.interactions.compactMap { $0 as? UIContextMenuInteraction }
             + view.subviews.flatMap(menus(below:))
-    }
-
-    private func row(titled title: String, in menu: UIMenu) -> UIMenuElement? {
-        for child in menu.children {
-            if let section = child as? UIMenu, section.options.contains(.displayInline) {
-                if let found = row(titled: title, in: section) { return found }
-            }
-            else if child.title == title || child.accessibilityLabel == title {
-                return child
-            }
-        }
-        return nil
     }
 }
 

@@ -36,5 +36,6 @@ bae_ios_swift_test_library(
         "//apps/bae-ios/bae/Modules/IosSession",
         "//apps/bae-ios/bae/Modules/IosWelcome",
         "//apps/bae-ios/bae/Modules/bae",
+        "//apps/bae-ios/bae/TestModules/MenuActivation",
     ],
 )

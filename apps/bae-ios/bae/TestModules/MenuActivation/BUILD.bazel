@@ -1,0 +1,8 @@
+load("//bazel/ios:swift.bzl", "bae_ios_swift_test_library")
+
+bae_ios_swift_test_library(
+    name = "MenuActivation",
+    srcs = ["MenuActivation.swift"],
+    module_name = "MenuActivation",
+    visibility = ["//visibility:public"],
+)

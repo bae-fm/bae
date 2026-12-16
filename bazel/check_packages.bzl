@@ -59,6 +59,7 @@ PACKAGES = {
     "apps/bae-ios/bae/Modules/IosWelcome": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/Modules/bae": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules": ["any", "bazel"],
+    "apps/bae-ios/bae/TestModules/MenuActivation": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeAppSmokeTests": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeAppTestSupport": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeAppTests": ["any", "bazel", "swift"],
