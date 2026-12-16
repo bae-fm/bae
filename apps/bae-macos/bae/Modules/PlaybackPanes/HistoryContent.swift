@@ -146,13 +146,13 @@ private struct HistoryPlays: View {
 
     @State
     private var fit = ListScreenFit()
-    @Environment(\.currentMoment)
-    private var currentMoment
+    @Environment(\.clockNow)
+    private var clockNow
 
     var body: some View {
         // Read once, so every day heading words Today and Yesterday against
         // the same moment.
-        let now = currentMoment
+        let now = clockNow ?? .now
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
