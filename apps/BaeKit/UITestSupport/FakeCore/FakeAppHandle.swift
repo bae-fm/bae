@@ -38,7 +38,9 @@
             albumRows: [BridgeAlbumAppearance]? = nil,
             albumPages: [FakeAlbumPage] = [],
             searchResults: [String: BridgeSearchResults] = [:],
-            browseRows: (@Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows)? = nil,
+            browseRows: (
+                @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
+            )? = nil,
             albumSections: [BridgeLibraryBrowseSection]? = nil,
             people: FakePeopleState? = nil,
             workPages: [WorkPageValue] = [],
@@ -47,7 +49,9 @@
             playAnswer: BridgePlaybackValues? = nil,
             coverBytes: Data? = nil,
             albumChange: FakeAlbumChange? = nil,
-            gallery: (@Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery)? = nil,
+            gallery: (
+                @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
+            )? = nil,
             pictureBytes: Data? = nil,
             tileLevels: BridgePictureTiles? = nil,
             history: FakeHistory? = nil,
@@ -95,13 +99,16 @@
                 restoreCode: restoreCode
             ) { target in
                 guard let area else {
-                    preconditionFailure("the test gave no albums for a rating write")
+                    preconditionFailure(
+                        "the test gave no albums for a rating write"
+                    )
                 }
                 area.changedRating(target: target)
             }
             playlistState = playlists
             fakeSync = FakeSync(line: line)
-            fakeTransfers = FakeTransfers(line: line, fixture: transfers) { releaseId in
+            fakeTransfers = FakeTransfers(line: line, fixture: transfers) {
+                releaseId in
                 if case .storage = albumChange {
                     area?.changedStorage(releaseId: releaseId)
                 }
@@ -229,7 +236,10 @@
             image: BridgeImageRef,
             pixels: UInt32?
         ) async throws -> Data? {
-            try await line.call(OwedAnswers.imageFetch, "\(image.id)") {
+            try await line.call(
+                OwedAnswers.imageFetch,
+                "\(image.id), \(image.version), \(image.imageType), \(String(describing: pixels))"
+            ) {
                 pictureBytes ?? coverBytes
             }
         }
@@ -243,7 +253,7 @@
         {
             try await line.call(
                 "fetchReleaseImageBytes",
-                "\(releaseId), \(source)"
+                "\(releaseId), \(source), \(pixels)"
             ) {
                 guard let pictureBytes else {
                     preconditionFailure(

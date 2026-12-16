@@ -21,32 +21,41 @@ extension HostedScreen {
     /// change to its reads, off the main thread, with nothing that wakes the
     /// main run loop, so a frame wakes it. A fake call can return before its
     /// caller resumes on the main actor. The frame and idle give that caller
-    /// its turn, and scheduled reads count from the view's body.
+    /// its turn, and scheduled reads count from the view's body. The wait
+    /// takes two quiet readings at the same layout turn between fake answers.
     func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         file: StaticString = #filePath,
-        line: UInt = #line
+        line: UInt = #line,
+        handingOnAnswers: Bool = true
     ) async throws {
         let seconds = 5
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         var busy = "the test was waiting for its first reading"
-        var previousLayoutTurn = work.layoutTurns
+        var quietTurn: Int?
         do {
             while ContinuousClock.now < end {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
                 window.layoutIfNeeded()
-                if fake != nil, previousLayoutTurn != work.layoutTurns {
-                    previousLayoutTurn = work.layoutTurns
-                    busy = "the window laid out since the last reading"
+                if let running = unsettledReading {
+                    quietTurn = nil
+                    busy = running
                     continue
                 }
-                if let running = unsettledReading {
-                    busy = running
+                if let fake {
+                    guard quietTurn == work.layoutTurns else {
+                        quietTurn = work.layoutTurns
+                        busy = "the wait has one quiet reading"
+                        continue
+                    }
+                    if handingOnAnswers, fake.handOnNext() {
+                        quietTurn = nil
+                        busy = "the fake handed on an answer"
+                        continue
+                    }
                 }
-                else {
-                    return
-                }
+                return
             }
         }
         catch is Wait.TimedOut {}
@@ -112,13 +121,11 @@ extension HostedScreen {
     }
 
     /// What keeps the app from settling now. On the fake core, the windows'
-    /// work and the fake's own answers (`FakeSettling`), which hands on the
-    /// next turn once the windows are quiet; on the started bae's library,
-    /// the windows' work and core's counts.
+    /// work and the fake's answers in flight. The started library adds core's counts.
     private var unsettledReading: String? {
         if isTransitioning { return "a view controller is in transition" }
         if let fake {
-            return FakeSettling.unsettled(
+            return FakeSettling.pendingWork(
                 line: fake,
                 windowWork: Settled.windowWork(shownWindows)
             )

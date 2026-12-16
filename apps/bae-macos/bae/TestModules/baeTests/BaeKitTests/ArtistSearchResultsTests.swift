@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 import Testing
 

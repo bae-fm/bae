@@ -10,6 +10,7 @@ extension HostedScreen {
         line: UInt = #line,
         input: () async throws -> Void
     ) async throws {
+        try await untilSettled()
         let over = try await counting(String(describing: interaction)) {
             try await input()
             try await untilSettled(String(describing: interaction))

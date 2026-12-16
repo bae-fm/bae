@@ -1,8 +1,10 @@
 import BaeKit
 import BaeKitServices
 import FakeCore
+import UIKit
 import XCTest
 
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 
 final class SearchTests: XCTestCase {
@@ -19,6 +21,7 @@ final class SearchTests: XCTestCase {
     private static let artistId = "twelve-pines"
     private static let composerName = "Twelve Fields"
     private static let composerId = "twelve-fields"
+    private static let trackTitle = "Track 12-13"
     private static let work = BridgeWorkSummary(
         workId: "twelve-windows",
         title: "Twelve Windows",
@@ -27,15 +30,25 @@ final class SearchTests: XCTestCase {
     )
 
     @MainActor
-    func testTappingSearchShowsTheFieldAboveTheGrid() async throws {
+    func testTappingSearchFocusesTheFieldAboveTheGrid() async throws {
         let (_, screen) = try await libraryScreen()
         let search = try await screen.element(Self.searchButton)
 
-        try await check(.openSearch, on: screen) {
+        try await screen.checkWork(.openSearch) {
             try search.activate(menus: screen.menus)
         }
 
-        XCTAssertNotNil(screen.find(Self.searchField))
+        let field = try XCTUnwrap(screen.find(Self.searchField))
+        let midpoint = CGPoint(x: field.frame.midX, y: field.frame.midY)
+        XCTAssertTrue(
+            screen.views(of: UITextField.self)
+                .contains {
+                    $0.isFirstResponder
+                        && UIAccessibility.convertToScreenCoordinates($0.bounds, in: $0)
+                            .contains(midpoint)
+                },
+            "Search did not take the keyboard."
+        )
         XCTAssertNotNil(screen.find(.button("Cancel")))
         XCTAssertNotNil(screen.find(Self.tile))
     }
@@ -44,7 +57,7 @@ final class SearchTests: XCTestCase {
     func testTypingAnAlbumTitleShowsItsSearchResult() async throws {
         let (library, screen) = try await searchScreen()
 
-        try await check(.searchForAlbum, on: screen) {
+        try await screen.checkWork(.searchForAlbum) {
             try await screen.type(Self.albumQuery, into: Self.searchField)
         }
 
@@ -61,7 +74,7 @@ final class SearchTests: XCTestCase {
     func testTypingTextThatMatchesNothingShowsNoResults() async throws {
         let (library, screen) = try await searchScreen()
 
-        try await check(.searchWithNoMatches, on: screen) {
+        try await screen.checkWork(.searchWithNoMatches) {
             try await screen.type(Self.absentQuery, into: Self.searchField)
         }
 
@@ -77,7 +90,7 @@ final class SearchTests: XCTestCase {
     func testTypingAQueryShowsTheFiveSectionsInOrder() async throws {
         let (library, screen) = try await searchScreen()
 
-        try await check(.searchAcrossSections, on: screen) {
+        try await screen.checkWork(.searchAcrossSections) {
             try await screen.type(Self.sharedQuery, into: Self.searchField)
         }
 
@@ -96,11 +109,29 @@ final class SearchTests: XCTestCase {
     }
 
     @MainActor
+    func testChangingTheQueryKeepsThePreviousResultsUntilTheReplacementArrives() async throws {
+        let (library, screen) = try await searchScreen(typing: Self.albumQuery)
+        let request = RecordedCall("librarySearch.setQuery", Self.absentQuery)
+
+        try await screen.checkWork(.replaceSearchQuery) {
+            try await screen.replaceText(in: Self.searchField, with: Self.absentQuery)
+            try await Wait.until { searchCalls(library).last == request }
+            try await screen.untilSettled(handingOnAnswers: false)
+            XCTAssertNotNil(screen.find(.text("Albums")))
+            XCTAssertNotNil(screen.find(Self.albumResult))
+            XCTAssertNil(screen.find(.text("No results for zzqx")))
+        }
+
+        XCTAssertNotNil(screen.find(.text("No results for zzqx")))
+        XCTAssertNil(screen.find(Self.albumResult))
+    }
+
+    @MainActor
     func testClearRestoresTheGridAndLeavesSearchOpen() async throws {
         let (_, screen) = try await searchScreen(typing: Self.absentQuery)
         let clear = try await screen.element(.button("Clear"))
 
-        try await check(.clearSearch, on: screen) {
+        try await screen.checkWork(.clearSearch) {
             try clear.activate(menus: screen.menus)
         }
 
@@ -115,7 +146,7 @@ final class SearchTests: XCTestCase {
         let (_, screen) = try await searchScreen(typing: Self.absentQuery)
         let cancel = try await screen.element(.button("Cancel"))
 
-        try await check(.cancelSearch, on: screen) {
+        try await screen.checkWork(.cancelSearch) {
             try cancel.activate(menus: screen.menus)
         }
 
@@ -134,7 +165,7 @@ final class SearchTests: XCTestCase {
         let (library, screen) = try await resultsScreen(query: Self.albumQuery)
         let result = try await screen.element(Self.albumResult)
 
-        try await check(.openAlbumFromSearch, on: screen) {
+        try await screen.checkWork(.openAlbumFromSearch) {
             try result.activate(menus: screen.menus)
         }
 
@@ -147,45 +178,37 @@ final class SearchTests: XCTestCase {
 
     @MainActor
     func testTappingAnArtistResultOpensTheArtistPage() async throws {
-        let (library, screen) = try await resultsScreen(query: Self.sharedQuery)
-        let result = try await screen.element(.button(starting: Self.artistName))
-
-        try await check(.openArtistFromSearch, on: screen) {
-            try result.activate(menus: screen.menus)
-        }
-
-        XCTAssertNotNil(screen.find(.text(Self.artistName)))
-        XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "personHead.setId" },
-            [RecordedCall("personHead.setId", Self.artistId)]
+        try await checkPersonResult(
+            .openArtistFromSearch,
+            query: Self.sharedQuery,
+            name: Self.artistName,
+            id: Self.artistId
         )
     }
 
     @MainActor
-    func testTappingATrackResultOpensItsAlbum() async throws {
-        let full = FakeAlbumPage.twelveDiscs
-        let short = FakeAlbumPage(
-            album: full.album,
-            release: full.release,
-            trackGroups: [
-                BridgeTrackGroup(
-                    heading: nil,
-                    tracks: Array(full.page.tracks.prefix(2)),
-                    totalDuration: nil,
-                    secondColumnStart: nil
-                )
-            ]
-        )
-        let (library, screen) = try await resultsScreen(query: Self.sharedQuery, albumPage: short)
-        let track = FakeAlbumPage.twelveDiscsFirstTrack
-        let result = try await screen.element(.button(containing: "Track 1-01"))
+    func testTappingATrackResultScrollsItsAlbumToTheTrack() async throws {
+        let track = try Self.searchTrack()
+        let (library, screen) = try await resultsScreen(query: Self.trackTitle)
+        let query = HostedQuery.button(containing: Self.trackTitle)
+        let result = try await screen.element(query)
 
-        try await check(.openTrackFromSearch, on: screen) {
+        try await screen.checkWork(.openTrackFromSearch) {
             try result.activate(menus: screen.menus)
         }
 
         XCTAssertNotNil(screen.find(.button("Album options")))
-        XCTAssertNotNil(screen.find(.button(containing: "Track 1-01")))
+        let shown = try XCTUnwrap(screen.find(query))
+        let center = CGPoint(x: shown.frame.midX, y: shown.frame.midY)
+        XCTAssertTrue(
+            screen.views(of: UIScrollView.self)
+                .contains { scroll in
+                    scroll.contentOffset.y > 0
+                        && UIAccessibility.convertToScreenCoordinates(scroll.bounds, in: scroll)
+                            .contains(center)
+                },
+            "The selected track is outside the album's visible scroll area."
+        )
         let request = BridgeAlbumDetailRequest(
             albumId: track.display.albumId,
             chosenReleaseId: track.display.releaseId,
@@ -199,17 +222,36 @@ final class SearchTests: XCTestCase {
 
     @MainActor
     func testTappingAComposerResultOpensTheComposerPage() async throws {
-        let (library, screen) = try await resultsScreen(query: Self.composerName)
-        let result = try await screen.element(.button(starting: Self.composerName))
+        try await checkPersonResult(
+            .openComposerFromSearch,
+            query: Self.composerName,
+            name: Self.composerName,
+            id: Self.composerId
+        )
+    }
 
-        try await check(.openComposerFromSearch, on: screen) {
+    @MainActor
+    private func checkPersonResult(
+        _ interaction: Interaction,
+        query: String,
+        name: String,
+        id: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let (library, screen) = try await resultsScreen(query: query)
+        let result = try await screen.element(.button(starting: name), file: file, line: line)
+
+        try await screen.checkWork(interaction, file: file, line: line) {
             try result.activate(menus: screen.menus)
         }
 
-        XCTAssertNotNil(screen.find(.text(Self.composerName)))
+        XCTAssertNotNil(screen.find(.text(name)), file: file, line: line)
         XCTAssertEqual(
             library.line.calls.all.filter { $0.name == "personHead.setId" },
-            [RecordedCall("personHead.setId", Self.composerId)]
+            [RecordedCall("personHead.setId", id)],
+            file: file,
+            line: line
         )
     }
 
@@ -218,7 +260,7 @@ final class SearchTests: XCTestCase {
         let (library, screen) = try await resultsScreen(query: Self.sharedQuery)
         let result = try await screen.element(.button(starting: Self.work.title))
 
-        try await check(.openWorkFromSearch, on: screen) {
+        try await screen.checkWork(.openWorkFromSearch) {
             try result.activate(menus: screen.menus)
         }
 
@@ -230,28 +272,10 @@ final class SearchTests: XCTestCase {
     }
 
     @MainActor
-    private func check(
-        _ interaction: Interaction,
-        on screen: HostedScreen,
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        action: () async throws -> Void
-    ) async throws {
-        try await screen.untilSettled()
-        let over = try await screen.counting(String(describing: interaction)) {
-            try await action()
-            try await screen.untilSettled()
-            return WorkBudgets.overBudget(interaction, counter: screen.work)
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"), file: file, line: line)
-    }
-
-    @MainActor
-    private func libraryScreen(albumPage: FakeAlbumPage = .twelveDiscs) async throws
-        -> (FakeLibrary, HostedScreen)
-    {
+    private func libraryScreen() async throws -> (FakeLibrary, HostedScreen) {
+        let albumPage = FakeAlbumPage.twelveDiscs
         let album = albumPage.album
-        let found = BridgeSearchResults(
+        let found = Self.results(
             albums: [
                 BridgeAlbumSearchResult(
                     id: album.id,
@@ -260,36 +284,9 @@ final class SearchTests: XCTestCase {
                     artistLine: album.artistLine,
                     cover: album.cover
                 )
-            ],
-            artists: [],
-            tracks: [],
-            composers: [],
-            works: [],
-            found: true,
-            sectionCounts: BridgeSearchSectionCounts(
-                albums: 1,
-                artists: 0,
-                tracks: 0,
-                composers: 0,
-                works: 0
-            )
+            ]
         )
-        let empty = BridgeSearchResults(
-            albums: [],
-            artists: [],
-            tracks: [],
-            composers: [],
-            works: [],
-            found: false,
-            sectionCounts: BridgeSearchSectionCounts(
-                albums: 0,
-                artists: 0,
-                tracks: 0,
-                composers: 0,
-                works: 0
-            )
-        )
-        let shared = BridgeSearchResults(
+        let shared = Self.results(
             albums: found.albums,
             artists: [
                 BridgeArtistSummary(
@@ -308,38 +305,17 @@ final class SearchTests: XCTestCase {
                     image: nil
                 )
             ],
-            works: [Self.work],
-            found: true,
-            sectionCounts: BridgeSearchSectionCounts(
-                albums: 1,
-                artists: 1,
-                tracks: 1,
-                composers: 1,
-                works: 1
-            )
-        )
-        let composer = BridgeSearchResults(
-            albums: [],
-            artists: [],
-            tracks: [],
-            composers: shared.composers,
-            works: [],
-            found: true,
-            sectionCounts: BridgeSearchSectionCounts(
-                albums: 0,
-                artists: 0,
-                tracks: 0,
-                composers: 1,
-                works: 0
-            )
+            works: [Self.work]
         )
         let library = FakeLibrary(
             handle: FakeAppHandle(
                 albumRows: [albumPage.appearance],
                 albumPages: [albumPage],
                 searchResults: [
-                    Self.albumQuery: found, Self.absentQuery: empty,
-                    Self.sharedQuery: shared, Self.composerName: composer,
+                    Self.albumQuery: found, Self.absentQuery: Self.results(),
+                    Self.sharedQuery: shared,
+                    Self.composerName: Self.results(composers: shared.composers),
+                    Self.trackTitle: Self.results(tracks: [try Self.searchTrack()]),
                 ],
                 people: FakePeopleState(persons: [
                     Self.personPage(id: Self.artistId, name: Self.artistName),
@@ -368,6 +344,51 @@ final class SearchTests: XCTestCase {
         return (library, screen)
     }
 
+    private static func results(
+        albums: [BridgeAlbumSearchResult] = [],
+        artists: [BridgeArtistSummary] = [],
+        tracks: [BridgeListedTrack] = [],
+        composers: [BridgeComposerSummary] = [],
+        works: [BridgeWorkSummary] = []
+    ) -> BridgeSearchResults {
+        BridgeSearchResults(
+            albums: albums,
+            artists: artists,
+            tracks: tracks,
+            composers: composers,
+            works: works,
+            found:
+                !(albums.isEmpty && artists.isEmpty && tracks.isEmpty && composers.isEmpty
+                && works.isEmpty),
+            sectionCounts: BridgeSearchSectionCounts(
+                albums: UInt64(albums.count),
+                artists: UInt64(artists.count),
+                tracks: UInt64(tracks.count),
+                composers: UInt64(composers.count),
+                works: UInt64(works.count)
+            )
+        )
+    }
+
+    private static func searchTrack() throws -> BridgeListedTrack {
+        let page = FakeAlbumPage.twelveDiscs
+        let track = try XCTUnwrap(page.page.tracks.first { $0.title == trackTitle })
+        return BridgeListedTrack(
+            trackId: track.id,
+            display: BridgeTrackDisplay(
+                title: track.title,
+                artistLine: page.album.artistLine,
+                albumId: page.album.id,
+                releaseId: page.release.id,
+                albumTitle: page.album.title,
+                coverImage: page.release.cover
+            ),
+            durationClock: track.durationClock,
+            durationMs: 200_000,
+            rating: track.rating
+        )
+    }
+
     private static func personPage(id: String, name: String) -> FakePerson {
         FakePerson(
             head: BridgePersonHead(
@@ -384,10 +405,10 @@ final class SearchTests: XCTestCase {
     }
 
     @MainActor
-    private func searchScreen(typing query: String? = nil, albumPage: FakeAlbumPage = .twelveDiscs)
+    private func searchScreen(typing query: String? = nil)
         async throws -> (FakeLibrary, HostedScreen)
     {
-        let (library, screen) = try await libraryScreen(albumPage: albumPage)
+        let (library, screen) = try await libraryScreen()
         try await screen.tap(Self.searchButton)
         try await screen.untilSettled()
         if let query {
@@ -399,10 +420,10 @@ final class SearchTests: XCTestCase {
 
     /// Shows the results with the keyboard dismissed before the result tap.
     @MainActor
-    private func resultsScreen(query: String, albumPage: FakeAlbumPage = .twelveDiscs) async throws
+    private func resultsScreen(query: String) async throws
         -> (FakeLibrary, HostedScreen)
     {
-        let (library, screen) = try await searchScreen(typing: query, albumPage: albumPage)
+        let (library, screen) = try await searchScreen(typing: query)
         screen.window.endEditing(true)
         try await screen.untilSettled()
         return (library, screen)

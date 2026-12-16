@@ -142,8 +142,8 @@ enum PersonPageFixture {
             BridgePersonSection(kind: .works, count: 1, shown: 2, showsSeeAll: false)
         ],
         works: [
-                BridgePersonWork(id: 1, work: work, part: false, pageWorkId: work.workId),
-                BridgePersonWork(id: 2, work: part, part: true, pageWorkId: work.workId),
+            BridgePersonWork(id: 1, work: work, part: false, pageWorkId: work.workId),
+            BridgePersonWork(id: 2, work: part, part: true, pageWorkId: work.workId),
         ]
     )
     static let memberPage = FakePerson(
@@ -241,7 +241,7 @@ enum PersonPageFixture {
             pictures: pictures,
             sourceMenus: menus,
             sourcePictures: sources,
-            sourceImage: AlbumGalleryFixture.bytes(),
+            sourceImage: AlbumGalleryFixture.bytes,
             catalog: [
                 artist: .found(matches: [], selectedRecordId: nil),
                 "Arvethe": .found(matches: [match], selectedRecordId: match.recordId),

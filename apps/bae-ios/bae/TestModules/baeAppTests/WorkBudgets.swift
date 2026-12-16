@@ -189,6 +189,8 @@ enum Interaction {
     case searchAcrossSections
     /// Typing text that matches no record shows an empty result.
     case searchWithNoMatches
+    /// Editing a search query keeps the previous results until their replacement arrives.
+    case replaceSearchQuery
     /// A tap on Clear empties the field and restores the library view.
     case clearSearch
     /// A tap on Cancel closes Search and restores the library view.
@@ -491,6 +493,7 @@ enum WorkBudgets: WorkBudgetTable {
             addTrackToPlaylistTurns,
             makePlaylistTurns,
             moveEntryByDragTurns,
+            reportAlbumDeleteFailureTurns,
             reverseAlbumSortTurns,
             reverseArtistSortTurns,
             reverseComposerSortTurns,
@@ -600,6 +603,7 @@ enum WorkBudgets: WorkBudgetTable {
             removeOpenLibraryExceptions,
             removePersonOtherNameExceptions,
             replaceS3KeyExceptions,
+            replaceSearchQueryExceptions,
             reportAlbumDeleteFailureExceptions,
             reverseAlbumSortExceptions,
             reverseArtistSortExceptions,

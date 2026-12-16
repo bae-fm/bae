@@ -5,19 +5,19 @@ import Foundation
 ///
 /// `untilSleeps(begun:)` returns once that many sleeps have begun, so a test
 /// waits for a debounce to be armed instead of polling for it.
-final class ManualClock: Clock, @unchecked Sendable {
-    struct Instant: InstantProtocol {
+public final class ManualClock: Clock, @unchecked Sendable {
+    public struct Instant: InstantProtocol {
         var offset: Duration
 
-        func advanced(by duration: Duration) -> Instant {
+        public func advanced(by duration: Duration) -> Instant {
             Instant(offset: offset + duration)
         }
 
-        func duration(to other: Instant) -> Duration {
+        public func duration(to other: Instant) -> Duration {
             other.offset - offset
         }
 
-        static func < (lhs: Instant, rhs: Instant) -> Bool {
+        public static func < (lhs: Instant, rhs: Instant) -> Bool {
             lhs.offset < rhs.offset
         }
     }
@@ -35,11 +35,13 @@ final class ManualClock: Clock, @unchecked Sendable {
     private var begunWaiters:
         [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
-    var now: Instant { lock.withLock { current } }
-    var minimumResolution: Duration { .zero }
+    public init() {}
+
+    public var now: Instant { lock.withLock { current } }
+    public var minimumResolution: Duration { .zero }
 
     /// Return once `count` sleeps have begun on this clock, ended or not.
-    func untilSleeps(begun count: Int) async {
+    public func untilSleeps(begun count: Int) async {
         await withCheckedContinuation { continuation in
             let ready = lock.withLock {
                 if begun >= count { return true }
@@ -50,7 +52,9 @@ final class ManualClock: Clock, @unchecked Sendable {
         }
     }
 
-    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+    public func sleep(until deadline: Instant, tolerance: Duration?)
+        async throws
+    {
         let id = lock.withLock {
             nextId += 1
             return nextId
@@ -90,7 +94,7 @@ final class ManualClock: Clock, @unchecked Sendable {
     }
 
     /// Move time forward, ending every sleep whose deadline it reaches.
-    func advance(by duration: Duration) {
+    public func advance(by duration: Duration) {
         let due: [Sleeper] = lock.withLock {
             current = current.advanced(by: duration)
             let ids = sleepers.filter { $0.value.deadline <= current }.keys

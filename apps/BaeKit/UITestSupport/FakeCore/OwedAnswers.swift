@@ -210,6 +210,26 @@
             _ arguments: String = "",
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
+            try await waitForCall(name, arguments)
+            defer { locking { onTheirWayNow -= 1 } }
+            return try answer()
+        }
+
+        /// The call can make and register a read on the main actor before returning.
+        @MainActor
+        func callOnMainActor<Value: Sendable>(
+            _ name: String,
+            _ arguments: String,
+            answer: @MainActor () -> Value
+        ) async throws -> Value {
+            try await waitForCall(name, arguments)
+            defer { locking { onTheirWayNow -= 1 } }
+            return answer()
+        }
+
+        private func waitForCall(_ name: String, _ arguments: String)
+            async throws
+        {
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
                 let queued = locking {
@@ -233,8 +253,6 @@
                     return
                 }
             }
-            defer { locking { onTheirWayNow -= 1 } }
-            return try answer()
         }
 
         /// A blocking call reached the fake: records it. It owes nothing.

@@ -63,10 +63,11 @@ final class MacAppKit {
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
     }
 
-    /// The rows of the menu that UIKit shows from `menus`, then the text and
-    /// buttons of each alert AppKit shows.
+    /// The text and buttons of AppKit alerts and the rows of the menu AppKit
+    /// is tracking.
     func elements(menus: [UIContextMenuInteraction]) -> [NSObject] {
-        MacMenuRow.rows(of: menus) + MacAlertElement.shown()
+        let alerts = MacAlertElement.shown()
+        return alerts.isEmpty && !trackedMenus.isEmpty ? MacMenuRow.rows(of: menus) : alerts
     }
 
     /// Closes the menu that UIKit shows, once AppKit tracks it: AppKit

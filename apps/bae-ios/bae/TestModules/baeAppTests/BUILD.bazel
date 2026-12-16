@@ -151,6 +151,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+RateAlbumOnIphone.swift",
         "WorkBudgets+RemoveKeptPersonPicture.swift",
         "WorkBudgets+RemovePersonOtherName.swift",
+        "WorkBudgets+ReplaceSearchQuery.swift",
         "WorkBudgets+ReportAlbumDeleteFailure.swift",
         "WorkBudgets+ReverseAlbumSort.swift",
         "WorkBudgets+ReverseArtistSort.swift",

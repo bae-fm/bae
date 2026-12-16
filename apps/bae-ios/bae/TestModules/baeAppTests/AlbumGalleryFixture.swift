@@ -54,7 +54,7 @@ enum AlbumGalleryFixture {
     )
 
     @MainActor
-    static func bytes() -> Data {
+    static let bytes: Data = {
         let bounds = CGRect(x: 0, y: 0, width: 512, height: 512)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -63,5 +63,5 @@ enum AlbumGalleryFixture {
                 renderer.cgContext.setFillColor(UIColor.blue.cgColor)
                 renderer.cgContext.fill(bounds)
             }
-    }
+    }()
 }

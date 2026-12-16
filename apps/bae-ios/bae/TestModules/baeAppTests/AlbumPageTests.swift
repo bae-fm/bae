@@ -12,6 +12,7 @@ final class AlbumPageTests: XCTestCase {
     private static let tile = HostedQuery.button("Lantern Survey, Ternlow Quartet")
     private static let options = HostedQuery.button("Album options")
     private static let track = HostedQuery.button(containing: AlbumPageFixture.trackTitle)
+    private static let fourStars = HostedQuery.button("4 of 5 stars")
     private static let ratingTarget = BridgeRatingTarget.album(id: album.id)
 
     func testVoiceOverReadsTheBackButtonBeforeAlbumOptions() async throws {
@@ -24,7 +25,7 @@ final class AlbumPageTests: XCTestCase {
 
     func testAlbumOptionsShowsTheReleaseActions() async throws {
         let (_, screen) = try await albumScreen()
-        try await interaction(.openAlbumOptions, on: screen) {
+        try await screen.checkWork(.openAlbumOptions) {
             try await screen.tap(Self.options)
         }
         let actions = ["Shuffle", "Play next", "Add to queue", "Rate", "Delete album…"]
@@ -81,7 +82,7 @@ final class AlbumPageTests: XCTestCase {
 
     func testHoldingATrackShowsItsMenu() async throws {
         let (_, screen) = try await albumScreen()
-        try await interaction(.openAlbumTrackMenu, on: screen) {
+        try await screen.checkWork(.openAlbumTrackMenu) {
             try await screen.openMenu(ofRow: Self.track)
         }
         for title in ["Play next", "Add to queue", "Add to playlist…", "Credits"] {
@@ -95,7 +96,7 @@ final class AlbumPageTests: XCTestCase {
     func testTrackAddToPlaylistOpensThePlaylistSheet() async throws {
         let (_, screen) = try await albumScreen()
         try await screen.openMenu(ofRow: Self.track)
-        try await interaction(.showAlbumTrackPlaylists, on: screen) {
+        try await screen.checkWork(.showAlbumTrackPlaylists) {
             try await screen.tap(.button("Add to playlist…"))
         }
         XCTAssertNotNil(screen.find(.text("Add to playlist")))
@@ -105,7 +106,7 @@ final class AlbumPageTests: XCTestCase {
     func testTrackCreditsShowsTheTrackAndItsCredits() async throws {
         let (library, screen) = try await albumScreen()
         try await screen.openMenu(ofRow: Self.track)
-        try await interaction(.showAlbumTrackCredits, on: screen) {
+        try await screen.checkWork(.showAlbumTrackCredits) {
             try await screen.tap(.button("Credits"))
         }
         XCTAssertNotNil(screen.find(.text("Track 1")))
@@ -117,7 +118,7 @@ final class AlbumPageTests: XCTestCase {
         let (_, screen) = try await albumScreen()
         try await screen.openMenu(ofRow: Self.track)
         try await screen.tap(.button("Credits"))
-        try await interaction(.closeAlbumTrackCredits, on: screen) {
+        try await screen.checkWork(.closeAlbumTrackCredits) {
             try await screen.tap(.button("Done"))
         }
         XCTAssertNil(screen.find(.text("Track 1")))
@@ -129,10 +130,10 @@ final class AlbumPageTests: XCTestCase {
             pages: [AlbumPageFixture.page(rating: .stars(mine: .four, raters: nil))]
         )
         try await screen.tap(Self.options)
-        try await interaction(.openAlbumRatingChoices, on: screen) {
+        try await screen.checkWork(.openAlbumRatingChoices) {
             try await screen.tap(.button("Rate"))
         }
-        XCTAssertEqual(starRow(.four, on: screen)?.isSelected, true)
+        XCTAssertEqual(screen.find(Self.fourStars)?.isSelected, true)
         XCTAssertNotNil(screen.find(.button("Clear rating")))
         try await screen.closeMenu()
     }
@@ -142,8 +143,8 @@ final class AlbumPageTests: XCTestCase {
             change: .rating(.stars(mine: .four, raters: nil))
         )
         try await openRate(on: screen)
-        let choice = try XCTUnwrap(starRow(.four, on: screen))
-        try await interaction(.rateAlbumOnIphone, on: screen) {
+        let choice = try XCTUnwrap(screen.find(Self.fourStars))
+        try await screen.checkWork(.rateAlbumOnIphone) {
             try await screen.tap(.button(choice.label))
         }
         XCTAssertNotNil(screen.find(.image("4 of 5 stars")))
@@ -158,7 +159,7 @@ final class AlbumPageTests: XCTestCase {
         )
         XCTAssertNotNil(screen.find(.image("4 of 5 stars")))
         try await openRate(on: screen)
-        try await interaction(.clearAlbumRatingOnIphone, on: screen) {
+        try await screen.checkWork(.clearAlbumRatingOnIphone) {
             try await screen.tap(.button("Clear rating"))
         }
         XCTAssertNil(screen.find(.image("4 of 5 stars")))
@@ -178,7 +179,7 @@ final class AlbumPageTests: XCTestCase {
             pages: [AlbumPageFixture.page(storage: AlbumPageFixture.storage(.queued))],
             change: .storage(AlbumPageFixture.storage(.available, actions: [.pin]))
         )
-        try await interaction(.cancelAlbumPin, on: screen) {
+        try await screen.checkWork(.cancelAlbumPin) {
             try await screen.tap(.button("Cancel"))
         }
         XCTAssertNil(screen.find(.text("Queued to pin")))
@@ -197,7 +198,7 @@ final class AlbumPageTests: XCTestCase {
             ],
             change: .storage(AlbumPageFixture.storage(.queued))
         )
-        try await interaction(.retryAlbumPin, on: screen) {
+        try await screen.checkWork(.retryAlbumPin) {
             try await screen.tap(.button("Retry"))
         }
         XCTAssertNil(screen.find(.text("Could not pin")))
@@ -207,7 +208,7 @@ final class AlbumPageTests: XCTestCase {
 
     func testReleaseButtonListsBothReleases() async throws {
         let (_, screen) = try await multipleReleases()
-        try await interaction(.openAlbumReleaseChoices, on: screen) {
+        try await screen.checkWork(.openAlbumReleaseChoices) {
             try await screen.tap(.button("Studio pressing"))
         }
         XCTAssertNotNil(screen.find(.button("Field pressing")))
@@ -217,7 +218,7 @@ final class AlbumPageTests: XCTestCase {
     func testPickingAnotherReleaseShowsItsTracks() async throws {
         let (library, screen) = try await multipleReleases()
         try await screen.tap(.button("Studio pressing"))
-        try await interaction(.pickAlbumRelease, on: screen) {
+        try await screen.checkWork(.pickAlbumRelease) {
             try await screen.tap(.button("Field pressing"))
         }
         XCTAssertNotNil(screen.find(.button(containing: "Further Marker")))
@@ -236,7 +237,7 @@ final class AlbumPageTests: XCTestCase {
     func testDeleteAlbumAsksBeforeRemovingTheAlbum() async throws {
         let (library, screen) = try await albumScreen()
         try await screen.tap(Self.options)
-        try await interaction(.askToDeleteAlbumOnIphone, on: screen) {
+        try await screen.checkWork(.askToDeleteAlbumOnIphone) {
             try await screen.tap(.button("Delete album…"))
         }
         XCTAssertNotNil(screen.find(.text("Delete this album?")))
@@ -249,7 +250,7 @@ final class AlbumPageTests: XCTestCase {
         try await screen.tap(Self.options)
         try await screen.tap(.button("Delete album…"))
         let confirm = try await screen.element(.button("Delete"))
-        try await interaction(.deleteAlbumOnIphone, on: screen) {
+        try await screen.checkWork(.deleteAlbumOnIphone) {
             try confirm.activate(menus: screen.menus)
         }
         XCTAssertNotNil(screen.find(.text("No albums yet")))
@@ -266,7 +267,7 @@ final class AlbumPageTests: XCTestCase {
         try await screen.tap(Self.options)
         try await screen.tap(.button("Delete album…"))
         let confirm = try await screen.element(.button("Delete"))
-        try await interaction(.reportAlbumDeleteFailure, on: screen) {
+        try await screen.checkWork(.reportAlbumDeleteFailure) {
             try confirm.activate(menus: screen.menus)
         }
         XCTAssertNotNil(screen.find(.any(starting: "Album not deleted")))
@@ -284,7 +285,7 @@ final class AlbumPageTests: XCTestCase {
             ]
         )
         XCTAssertNil(screen.find(.button("Play")))
-        try await interaction(.showAlbumDevice, on: screen) {
+        try await screen.checkWork(.showAlbumDevice) {
             try await screen.tap(.button("Show where it is"))
         }
         XCTAssertNotNil(screen.find(.text("Not on this device")))
@@ -295,7 +296,7 @@ final class AlbumPageTests: XCTestCase {
     func testScrollingPastTheTracksShowsTheReleaseDetails() async throws {
         let (library, screen) = try await albumScreen(pages: [AlbumPageFixture.page(extended: true)]
         )
-        try await interaction(.showAlbumReleaseDetails, on: screen) {
+        try await screen.checkWork(.showAlbumReleaseDetails) {
             try await screen.scroll(screen.window.bounds.height)
         }
         XCTAssertNotNil(screen.find(.any(starting: "Numbered pressing")))
@@ -306,8 +307,8 @@ final class AlbumPageTests: XCTestCase {
     func testACreditInTheDetailsOpensTheArtistPage() async throws {
         let (library, screen) = try await albumScreen(pages: [AlbumPageFixture.page(extended: true)]
         )
-        try await showDetails(on: screen)
-        try await interaction(.openArtistFromAlbumDetails, on: screen) {
+        try await screen.scroll(screen.window.bounds.height)
+        try await screen.checkWork(.openArtistFromAlbumDetails) {
             try await screen.tap(.any(starting: AlbumPageFixture.artistName))
         }
         XCTAssertNotNil(screen.find(.text(AlbumPageFixture.artistName)))
@@ -317,8 +318,8 @@ final class AlbumPageTests: XCTestCase {
     func testAPartInTheDetailsOpensTheWorkItIsPartOf() async throws {
         let (library, screen) = try await albumScreen(pages: [AlbumPageFixture.page(extended: true)]
         )
-        try await showDetails(on: screen)
-        try await interaction(.openWorkFromAlbumDetails, on: screen) {
+        try await screen.scroll(screen.window.bounds.height)
+        try await screen.checkWork(.openWorkFromAlbumDetails) {
             try await screen.tap(.any(starting: "Outward Traverse"))
         }
         XCTAssertNotNil(screen.find(.any(starting: AlbumPageFixture.work.title)))
@@ -328,7 +329,7 @@ final class AlbumPageTests: XCTestCase {
 
     func testTheCoverOpensTheGalleryOnTheSleeve() async throws {
         let (library, screen) = try await galleryAlbum()
-        try await interaction(.openAlbumGallery, on: screen) {
+        try await screen.checkWork(.openAlbumGallery) {
             try await screen.tap(.button(Self.album.title))
         }
         XCTAssertNotNil(screen.find(.image("Sleeve scan")))
@@ -343,7 +344,7 @@ final class AlbumPageTests: XCTestCase {
     func testAGalleryThumbnailShowsTheOtherPicture() async throws {
         let (library, screen) = try await galleryAlbum()
         try await openGallery(on: screen)
-        try await interaction(.pickAlbumPicture, on: screen) {
+        try await screen.checkWork(.pickAlbumPicture) {
             try await screen.tap(.button("Insert scan"))
         }
         XCTAssertNotNil(screen.find(.image("Insert scan")))
@@ -366,18 +367,24 @@ final class AlbumPageTests: XCTestCase {
                     $0.picture.accessibilityLabel == "Sleeve scan"
                 }
         )
-        try await interaction(.zoomAlbumPicture, on: screen) {
+        let callsBeforeZoom = library.line.calls.all.count
+        try await screen.checkWork(.zoomAlbumPicture) {
             picture.setZoomScale(2, animated: false)
         }
         XCTAssertGreaterThan(picture.zoomScale, picture.minimumZoomScale)
         let source = AlbumGalleryFixture.sleeve.image
-        assertCall("pictureTiles", "\(source)", in: library)
+        let zoomCalls = library.line.calls.all.dropFirst(callsBeforeZoom)
+        XCTAssertTrue(zoomCalls.contains(RecordedCall("pictureTiles", "\(source)")))
+        let tiles = zoomCalls.filter {
+            $0.name == "pictureTile" && $0.arguments.hasPrefix("\(source), ")
+        }
+        XCTAssertFalse(tiles.isEmpty, "Zoom did not fetch visible tiles for \(source).")
     }
 
     func testCloseGalleryReturnsToTheAlbum() async throws {
         let (_, screen) = try await galleryAlbum()
         try await openGallery(on: screen)
-        try await interaction(.closeAlbumGallery, on: screen) {
+        try await screen.checkWork(.closeAlbumGallery) {
             try await screen.tap(.button("Close"))
         }
         XCTAssertNil(screen.find(.image("Sleeve scan")))
@@ -388,7 +395,7 @@ final class AlbumPageTests: XCTestCase {
         try await albumScreen(
             pages: [AlbumPageFixture.page(cover: AlbumGalleryFixture.cover)],
             gallery: AlbumGalleryFixture.answer,
-            pictureBytes: AlbumGalleryFixture.bytes(),
+            pictureBytes: AlbumGalleryFixture.bytes,
             tileLevels: AlbumGalleryFixture.levels
         )
     }
@@ -431,22 +438,6 @@ final class AlbumPageTests: XCTestCase {
         return (library, screen)
     }
 
-    private func interaction(
-        _ action: Interaction,
-        on screen: HostedScreen,
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        perform: () async throws -> Void
-    ) async throws {
-        try await screen.untilSettled()
-        let exceeded = try await screen.counting(String(describing: action)) {
-            try await perform()
-            try await screen.untilSettled()
-            return WorkBudgets.overBudget(action, counter: screen.work)
-        }
-        XCTAssertTrue(exceeded.isEmpty, exceeded.joined(separator: "\n"), file: file, line: line)
-    }
-
     private func assertCall(
         _ name: String,
         _ arguments: String,
@@ -470,12 +461,12 @@ final class AlbumPageTests: XCTestCase {
         trackAction: String? = nil
     ) async throws {
         let (library, screen) = try await albumScreen()
-        library.handle.fakePlayback.playbackValues.deliver(AlbumPageFixture.playingReturnMarker)
+        library.handle.deliverPlayback(AlbumPageFixture.playingReturnMarker)
         try await screen.untilSettled("Return Marker in the mini player") {
             screen.find(.button(starting: "Now playing, Return Marker")) != nil
         }
         if shuffle { try await screen.tap(Self.options) }
-        try await interaction(action, on: screen) {
+        try await screen.checkWork(action) {
             if let trackAction {
                 let row = try await screen.element(control)
                 try row.activateAction(trackAction)
@@ -508,7 +499,7 @@ final class AlbumPageTests: XCTestCase {
         else {
             try await screen.tap(Self.options)
         }
-        try await interaction(action, on: screen) {
+        try await screen.checkWork(action) {
             try await screen.tap(.button(item))
         }
         let ids =
@@ -523,40 +514,20 @@ final class AlbumPageTests: XCTestCase {
         try await screen.untilSettled()
     }
 
-    private func starRow(_ stars: BridgeStars, on screen: HostedScreen) -> HostedElement? {
-        screen.find(.button("\(stars.number) of 5 stars"))
-            ?? screen.find(
-                .button(
-                    String(repeating: "★", count: stars.number)
-                        + String(repeating: "☆", count: 5 - stars.number)
-                )
-            )
-    }
-
     private func checkHeart(adding: Bool, interaction action: Interaction) async throws {
         let (library, screen) = try await albumScreen(
             pages: [AlbumPageFixture.page(rating: .heart(hearted: !adding, hearters: nil))],
             change: .rating(.heart(hearted: adding, hearters: nil))
         )
         try await screen.tap(Self.options)
-        try await interaction(action, on: screen) {
+        try await screen.checkWork(action) {
             try await screen.tap(.button(adding ? "Add heart" : "Remove heart"))
         }
+        XCTAssertEqual(screen.find(.image("Hearted")) != nil, adding)
         assertCall("setHearted", "\(Self.ratingTarget), \(adding)", in: library)
         try await screen.tap(Self.options)
         _ = try await screen.element(.button(adding ? "Remove heart" : "Add heart"))
         try await screen.closeMenu()
-    }
-
-    private func pinnedAlbum() async throws -> (FakeLibrary, HostedScreen) {
-        try await albumScreen(
-            pages: [
-                AlbumPageFixture.page(
-                    storage: AlbumPageFixture.storage(.downloaded, actions: [.unpin], pinned: true)
-                )
-            ],
-            change: .storage(AlbumPageFixture.storage(.available, actions: [.pin]))
-        )
     }
 
     private func multipleReleases() async throws -> (FakeLibrary, HostedScreen) {
@@ -568,8 +539,4 @@ final class AlbumPageTests: XCTestCase {
         )
     }
 
-    private func showDetails(on screen: HostedScreen) async throws {
-        try await screen.scroll(screen.window.bounds.height)
-        try await screen.untilSettled()
-    }
 }

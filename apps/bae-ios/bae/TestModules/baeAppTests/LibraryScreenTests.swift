@@ -25,12 +25,9 @@ final class LibraryScreenTests: XCTestCase {
     func testBackFromAnAlbumReturnsToTheGrid() async throws {
         let screen = try await openAlbum()
         let back = try await screen.element(.button("Albums"))
-        let over = try await screen.counting("going back from an album") {
+        try await screen.checkWork(.closeAlbumByBackButton) {
             try back.activate(menus: screen.menus)
-            try await screen.untilSettled()
-            return WorkBudgets.overBudget(.closeAlbumByBackButton, counter: screen.work)
         }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertNotNil(screen.find(Self.twelveDiscsTile))
         XCTAssertNil(screen.find(Self.firstTrack))
     }
@@ -40,12 +37,9 @@ final class LibraryScreenTests: XCTestCase {
     @MainActor
     func testASwipeFromTheEdgeClosesAnAlbum() async throws {
         let screen = try await openAlbum()
-        let over = try await screen.counting("swiping back from an album") {
+        try await screen.checkWork(.closeAlbumBySwipe) {
             try await screen.swipeBack(screen.window.bounds.width * 0.9)
-            try await screen.untilSettled()
-            return WorkBudgets.overBudget(.closeAlbumBySwipe, counter: screen.work)
         }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertNotNil(screen.find(Self.twelveDiscsTile))
         XCTAssertNil(screen.find(Self.firstTrack))
     }
@@ -477,13 +471,9 @@ final class LibraryScreenTests: XCTestCase {
         line: UInt = #line
     ) async throws {
         _ = try await screen.element(.button(item))
-        try await screen.untilSettled()
-        let over = try await screen.counting(String(describing: interaction)) {
+        try await screen.checkWork(interaction, file: file, line: line) {
             try await screen.tap(.button(item))
-            try await screen.untilSettled()
-            return WorkBudgets.overBudget(interaction, counter: screen.work)
         }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"), file: file, line: line)
     }
 
     @MainActor
@@ -493,9 +483,11 @@ final class LibraryScreenTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        XCTAssertEqual(
-            library.line.calls.all.last { $0.name == "subscribeListView" },
-            RecordedCall("subscribeListView", "\(list)"),
+        let call = library.line.calls.all.last { $0.name == "subscribeListView" }
+        // The first window starts at the top and fits the height of the view it replaces.
+        XCTAssertTrue(
+            call?.arguments.hasPrefix("\(list), 0, ") == true,
+            "Expected the list to open at the top: \(String(describing: call))",
             file: file,
             line: line
         )

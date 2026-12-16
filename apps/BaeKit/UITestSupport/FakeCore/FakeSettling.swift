@@ -12,13 +12,20 @@
     /// images that wait for a picture all wait in the fake, and the fake owes
     /// nothing.
     public enum FakeSettling {
-        /// What keeps the app from settling, in words a test's failure shows; nil
-        /// once it has settled. `windowWork` is what the platform's window still
-        /// has to lay out or animate, nil when nothing. When the window is quiet
-        /// and the fake owes an answer, this hands on the next one and says so,
-        /// and the wait reads the app again.
+        /// Hands on the next answer when the window and the fake are ready.
         @MainActor
-        public static func unsettled(
+        public static func unsettled(line: OwedAnswers, windowWork: String?)
+            -> String?
+        {
+            if let pending = pendingWork(line: line, windowWork: windowWork) {
+                return pending
+            }
+            return line.handOnNext() ? "the fake handed on an answer" : nil
+        }
+
+        /// Work that must finish before the test can hand on the next answer.
+        @MainActor
+        public static func pendingWork(
             line: OwedAnswers,
             windowWork: String?
         ) -> String? {
@@ -33,9 +40,6 @@
             if unanswered > inTheFake {
                 return
                     "\(unanswered - inTheFake) reads or images wait for an answer that is not in the fake"
-            }
-            if line.handOnNext() {
-                return "the fake handed on an answer"
             }
             return nil
         }

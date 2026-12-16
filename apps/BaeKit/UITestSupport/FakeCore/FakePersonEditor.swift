@@ -8,24 +8,24 @@
         let pictures: BridgePersonPictures
         let sourceMenus: BridgePersonSourceMenus
         let sourcePictures: BridgePersonSourcePictures
-        let sourceImage: Data?
+        let sourceImage: Data
         let catalog: [String: BridgeCatalogSearchState]
-        let mergePreview: BridgeMergePreview?
-        let editedHead: BridgePersonHead?
-        let linkedHead: BridgePersonHead?
-        let mergedHead: BridgePersonHead?
+        let mergePreview: BridgeMergePreview
+        let editedHead: BridgePersonHead
+        let linkedHead: BridgePersonHead
+        let mergedHead: BridgePersonHead
 
         public init(
             text: @escaping @Sendable (String?) -> BridgePersonEditText,
             pictures: BridgePersonPictures,
             sourceMenus: BridgePersonSourceMenus,
             sourcePictures: BridgePersonSourcePictures,
-            sourceImage: Data? = nil,
-            catalog: [String: BridgeCatalogSearchState] = [:],
-            mergePreview: BridgeMergePreview? = nil,
-            editedHead: BridgePersonHead? = nil,
-            linkedHead: BridgePersonHead? = nil,
-            mergedHead: BridgePersonHead? = nil
+            sourceImage: Data,
+            catalog: [String: BridgeCatalogSearchState],
+            mergePreview: BridgeMergePreview,
+            editedHead: BridgePersonHead,
+            linkedHead: BridgePersonHead,
+            mergedHead: BridgePersonHead
         ) {
             self.text = text
             self.pictures = pictures

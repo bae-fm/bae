@@ -78,6 +78,7 @@ final class HostedScreen {
         _ library: FakeLibrary,
         showing album: String,
         openURL: (@MainActor (URL) -> Void)? = nil,
+        debounceClock: (any Clock<Duration>)? = nil,
         for test: XCTestCase
     ) async throws -> HostedScreen {
         let defaults = preferencesStore(for: test)
@@ -86,17 +87,24 @@ final class HostedScreen {
             fake: library.line,
             defaults: defaults,
             installed: { root in
-                let installed = HostedApp.installed(root, over: library.host).defaultAppStorage(defaults)
-                guard let openURL else { return AnyView(installed) }
-                return AnyView(
-                    installed.environment(
-                        \.openURL,
-                        OpenURLAction { url in
-                            openURL(url)
-                            return .handled
-                        }
-                    )
+                var installed = AnyView(
+                    HostedApp.installed(root, over: library.host).defaultAppStorage(defaults)
                 )
+                if let debounceClock {
+                    installed = AnyView(installed.environment(\.debounceClock, debounceClock))
+                }
+                if let openURL {
+                    installed = AnyView(
+                        installed.environment(
+                            \.openURL,
+                            OpenURLAction { url in
+                                openURL(url)
+                                return .handled
+                            }
+                        )
+                    )
+                }
+                return installed
             },
             for: test
         )
@@ -329,7 +337,7 @@ final class HostedScreen {
         var pending: [UIView] =
             window.windowScene?.windows
             .filter { candidate in
-                !appWindows.contains { $0 === candidate }
+                !candidate.isHidden && !appWindows.contains { $0 === candidate }
             } ?? [window]
         while let view = pending.popLast() {
             found.append(

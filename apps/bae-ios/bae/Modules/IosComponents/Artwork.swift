@@ -1,7 +1,9 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
 import SwiftUI
+import UIKit
 
 /// A square picture, a cover or a person's picture, read from the image
 /// store at the size it takes: the plain missing-art tile while it has none
@@ -21,15 +23,10 @@ public struct Artwork: View {
     private var imageStore
     @Environment(\.displayScale)
     private var displayScale
-    /// The side the picture takes on screen; 0 until it is laid out.
     @State
-    private var side: CGFloat = 0
-    /// The load the retry button started.
+    private var retry = 0
     @State
-    private var retrying: Task<Void, Never>?
-    /// The last load's outcome and the content it is of.
-    @State
-    private var lastLoad: Load?
+    private var failedContent: ImageContent?
 
     public init(
         _ content: ImageContent?,
@@ -46,40 +43,41 @@ public struct Artwork: View {
     public var body: some View {
         Rectangle()
             .fill(Theme.missingArt)
+            .aspectRatio(1, contentMode: .fit)
             .overlay {
-                if let lastLoad, lastLoad.content == content {
-                    switch lastLoad.outcome {
-                    case .loaded(let image):
-                        Image(uiImage: image.image)
-                            .resizable()
-                            .scaledToFill()
-                            .accessibilityHidden(true)
-                    case .failed:
-                        retryButton
-                    }
+                if let content {
+                    ArtworkImage(
+                        request: ArtworkImage.Request(
+                            content: content,
+                            displayScale: displayScale,
+                            retry: retry
+                        ),
+                        images: imageStore,
+                        failed: { failed in
+                            if failed {
+                                if failedContent != content { failedContent = content }
+                            }
+                            else if failedContent == content {
+                                failedContent = nil
+                            }
+                        }
+                    )
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                }
+                if let content, failedContent == content {
+                    retryButton
                 }
             }
-            .aspectRatio(1, contentMode: .fit)
             .clipShape(shape)
             .opacity(isDimmed ? ThemeOpacity.dimmed : 1)
-            .onGeometryChange(for: CGFloat.self) { [hasImage = content != nil] in
-                hasImage ? $0.size.width : 0
-            } action: {
-                side = $0
-            }
-            .task(id: Request(content: content, side: side)) {
-                retrying?.cancel()
-                await load()
-            }
-            .onDisappear { retrying?.cancel() }
             .countsLayout(countsBody)
     }
 
     /// A failed load's tile: a tap asks for the picture again.
     private var retryButton: some View {
         Button {
-            retrying?.cancel()
-            retrying = Task { await load() }
+            retry += 1
         } label: {
             Theme.accentSoft
                 .overlay {
@@ -99,32 +97,101 @@ public struct Artwork: View {
             : AnyShape(RoundedRectangle(cornerRadius: cornerRadius))
     }
 
-    private func load() async {
-        guard let content, side > 0 else { return }
-        switch await imageStore.load(content, pointSize: side, displayScale: displayScale) {
-        case .loaded(let image):
-            lastLoad = Load(content: content, outcome: .loaded(image))
-        case .noBytes:
-            lastLoad = nil
-        case .failed:
-            lastLoad = Load(content: content, outcome: .failed)
-        case nil:
-            return
-        }
-    }
+}
 
-    private struct Request: Hashable {
-        let content: ImageContent?
-        let side: CGFloat
-    }
-
-    private struct Load {
+/// The image view reads its own width in layout and asks for the corresponding
+/// decode. UIKit scales the current image as its bounds change.
+private struct ArtworkImage: UIViewRepresentable {
+    struct Request: Equatable {
         let content: ImageContent
-        let outcome: Outcome
+        let displayScale: CGFloat
+        let retry: Int
     }
 
-    private enum Outcome {
-        case loaded(DecodedImage)
-        case failed
+    let request: Request
+    let images: ImageStore
+    let failed: (Bool) -> Void
+
+    func makeUIView(context: Context) -> Tile {
+        let view = Tile()
+        view.contentMode = .scaleAspectFill
+        view.isAccessibilityElement = false
+        return view
+    }
+
+    func updateUIView(_ view: Tile, context: Context) {
+        view.configure(request, images: images, failed: failed)
+    }
+
+    static func dismantleUIView(_ view: Tile, coordinator: ()) {
+        view.stop()
+    }
+
+    final class Tile: UIImageView {
+        private var request: Request?
+        private var images: ImageStore?
+        private var failed: ((Bool) -> Void)?
+        private var pixels: Int?
+        private var loading = false
+        private let load = CancellableTaskSlot()
+
+        func configure(_ request: Request, images: ImageStore, failed: @escaping (Bool) -> Void) {
+            self.failed = failed
+            guard self.request != request || self.images !== images else { return }
+            if self.request?.content != request.content || self.images !== images {
+                image = nil
+            }
+            load.cancel()
+            loading = false
+            self.request = request
+            self.images = images
+            pixels = nil
+            setNeedsLayout()
+        }
+
+        func stop() {
+            load.cancel()
+        }
+
+        override var intrinsicContentSize: CGSize {
+            CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            loadAtCurrentSize()
+        }
+
+        private func loadAtCurrentSize() {
+            guard !loading, let request, let images, bounds.width > 0 else { return }
+            let pixels = Int((bounds.width * request.displayScale).rounded())
+            guard self.pixels != pixels else { return }
+            self.pixels = pixels
+            loading = true
+            let side = bounds.width
+            load.replace { [weak self] in
+                let outcome = await images.load(
+                    request.content,
+                    pointSize: side,
+                    displayScale: request.displayScale
+                )
+                guard !Task.isCancelled, let self else { return }
+                switch outcome {
+                case .loaded(let decoded):
+                    image = decoded.image
+                    failed?(false)
+                case .noBytes:
+                    image = nil
+                    failed?(false)
+                case .failed:
+                    image = nil
+                    failed?(true)
+                case nil:
+                    break
+                }
+                loading = false
+                loadAtCurrentSize()
+            }
+        }
     }
 }

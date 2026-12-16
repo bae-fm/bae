@@ -10,7 +10,7 @@ extension WorkBudgets {
         of: .openArtistFromGroup,
         [
             (
-                "Artwork records its measured width as the page inserts and lays out its header",
+                "The push updates the grouped grid and inserts the artwork in the person header",
                 ["Artwork": [.body: 3]]
             ),
             (

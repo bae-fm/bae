@@ -56,7 +56,11 @@
             personId: String,
             tilesPerRow: UInt64
         ) -> PersonSectionsSubscription {
-            FakePersonSectionsRead(
+            line.record(
+                "subscribePersonSections",
+                "\(personId), \(tilesPerRow)"
+            )
+            return FakePersonSectionsRead(
                 line: line,
                 value: BridgePersonSections(
                     sections: state.person(personId, read: "personSections")
@@ -69,7 +73,11 @@
             personId: String,
             deviceLanguage: String
         ) throws -> PersonShownTextSubscription {
-            FakePersonShownTextRead(
+            line.record(
+                "subscribePersonShownText",
+                "\(personId), \(deviceLanguage)"
+            )
+            return FakePersonShownTextRead(
                 line: line,
                 value: state.person(personId, read: "personShownText")
                     .shownText
@@ -80,7 +88,10 @@
             -> PersonEditTextSubscription
         {
             FakePersonEditTextRead(line: line) { [state, editor] request in
-                let person = state.person(request.personId, read: "personEditText")
+                let person = state.person(
+                    request.personId,
+                    read: "personEditText"
+                )
                 return editor?.text(request.language) ?? person.editText
             }
         }
@@ -109,7 +120,10 @@
             return FakePersonPictureRead(line: line, value: picture)
         }
 
-        public override func subscribeSourcePictureKept(personId: String, url: String)
+        public override func subscribeSourcePictureKept(
+            personId: String,
+            url: String
+        )
             -> SourcePictureKeptSubscription
         {
             line.record("subscribeSourcePictureKept", "\(personId), \(url)")
@@ -161,7 +175,10 @@
             }
         }
 
-        public override func keepPersonSourcePicture(personId: String, url: String)
+        public override func keepPersonSourcePicture(
+            personId: String,
+            url: String
+        )
             async throws -> String
         {
             try await line.call(
@@ -183,7 +200,10 @@
             }
         }
 
-        public override func removePersonPicture(personId: String, pictureId: String)
+        public override func removePersonPicture(
+            personId: String,
+            pictureId: String
+        )
             async throws
         {
             try await line.call(
@@ -199,7 +219,10 @@
             }
         }
 
-        public override func setMainPersonPicture(personId: String, pictureId: String)
+        public override func setMainPersonPicture(
+            personId: String,
+            pictureId: String
+        )
             async throws
         {
             try await line.call(
@@ -223,21 +246,21 @@
         {
             _ = state.person(personId, read: "personSourceMenus")
             guard let editor else {
-                preconditionFailure("the test gave no source menus for \(personId)")
+                preconditionFailure(
+                    "the test gave no source menus for \(personId)"
+                )
             }
-            let answer = editor.sourceMenus
-            let read = try await line.call(
+            return try await line.callOnMainActor(
                 "subscribePersonSourceMenus",
                 "\(personId), \(language ?? "")"
             ) {
-                answer
-            }
-            return await MainActor.run {
-                FakePersonSourceMenusRead(line: line, value: read)
+                FakePersonSourceMenusRead(line: line, value: editor.sourceMenus)
             }
         }
 
-        public override func sourcePictureBytes(url: String) async throws -> Data {
+        public override func sourcePictureBytes(url: String) async throws
+            -> Data
+        {
             try await line.call("sourcePictureBytes", url) { [editor] in
                 guard let image = editor?.sourceImage else {
                     preconditionFailure("the test gave no bytes for \(url)")
@@ -250,16 +273,14 @@
             async throws -> PersonSourcePicturesSubscription
         {
             let person = state.person(personId, read: "personSourcePictures")
-            return try await line.call(
+            return try await line.callOnMainActor(
                 "subscribePersonSourcePictures",
                 personId
             ) {
-                let read = FakePersonSourcePicturesRead(
+                FakePersonSourcePicturesRead(
                     line: line,
                     value: editor?.sourcePictures ?? person.sourcePictures
                 )
-                read.subscriptionMade()
-                return read
             }
         }
 
@@ -267,15 +288,19 @@
             firstId: String,
             secondId: String
         ) -> MergePreviewSubscription {
+            line.record("subscribeMergePreview", "\(firstId), \(secondId)")
             return FakeMergePreviewRead(
                 line: line,
-                value: (editor?.mergePreview).flatMap { preview in
-                    preview.first.head.personId == firstId && preview.second.head.personId == secondId
-                        ? preview : nil
-                } ?? state.mergePreviews.first {
-                    $0.first.head.personId == firstId
-                        && $0.second.head.personId == secondId
-                }
+                value: (editor?.mergePreview)
+                    .flatMap { preview in
+                        preview.first.head.personId == firstId
+                            && preview.second.head.personId == secondId
+                            ? preview : nil
+                    }
+                    ?? state.mergePreviews.first {
+                        $0.first.head.personId == firstId
+                            && $0.second.head.personId == secondId
+                    }
             )
         }
 
@@ -284,16 +309,14 @@
             name: String
         ) async throws -> CatalogArtistSearchSubscription {
             let matches = state.catalogMatches[catalog] ?? []
-            return try await line.call(
+            return try await line.callOnMainActor(
                 "subscribeCatalogArtistSearch",
                 "\(catalog), \(name)"
             ) {
-                let read = FakeCatalogArtistSearchRead(
+                FakeCatalogArtistSearchRead(
                     line: line,
                     value: catalogAnswer(catalog, name: name, matches: matches)
                 )
-                read.subscriptionMade()
-                return read
             }
         }
 
@@ -337,11 +360,16 @@
             if let editor {
                 if catalog == .discogs { return .needsKey }
                 guard let value = editor.catalog[name] else {
-                    preconditionFailure("the test gave no search answer for \(name)")
+                    preconditionFailure(
+                        "the test gave no search answer for \(name)"
+                    )
                 }
                 return value
             }
-            return .found(matches: matches, selectedRecordId: matches.first?.recordId)
+            return .found(
+                matches: matches,
+                selectedRecordId: matches.first?.recordId
+            )
         }
 
         public override func subscribeListView(
@@ -349,7 +377,11 @@
             first: UInt64,
             last: UInt64
         ) throws -> PeopleListViewSubscription {
-            FakePeopleListView(
+            line.record(
+                "people.subscribeListView",
+                "\(list), \(first), \(last)"
+            )
+            return FakePeopleListView(
                 line: line,
                 value: BridgePeopleListView(start: 0, rows: rows(of: list))
             )
@@ -358,6 +390,7 @@
         public override func subscribeListCount(list: BridgePeopleList) throws
             -> PeopleListCountSubscription
         {
+            line.record("people.subscribeListCount", "\(list)")
             let count = UInt64(rowCount(of: list))
             return FakePeopleListCount(
                 line: line,
@@ -406,14 +439,16 @@
                 "linkPersonCatalogRecord",
                 "\(personId), \(catalog), \(recordId)"
             ) { [self] in
-                publishHead(editor?.linkedHead, for: personId)
+                guard let editor else {
+                    preconditionFailure(
+                        "the test gave no link answer for \(personId)"
+                    )
+                }
+                publishHead(editor.linkedHead, for: personId)
             }
         }
 
-        private func publishHead(_ head: BridgePersonHead?, for id: String) {
-            guard let head else {
-                preconditionFailure("the test gave no changed head for \(id)")
-            }
+        private func publishHead(_ head: BridgePersonHead, for id: String) {
             heads.change { $0[id] = head }
             for read in headReads.all { read.changed(id: id) }
         }
@@ -433,7 +468,8 @@
             FakeWorkPartsRead(line: line) { [self] id in work(id).parts }
         }
 
-        public override func subscribeWorkReleases() -> WorkReleasesSubscription {
+        public override func subscribeWorkReleases() -> WorkReleasesSubscription
+        {
             FakeWorkReleasesRead(line: line) { [self] id in work(id).releases }
         }
 
@@ -441,7 +477,8 @@
             FakeWorkTracksRead(line: line) { [self] id in work(id).tracks }
         }
 
-        public override func subscribeWorkSections() -> WorkSectionsSubscription {
+        public override func subscribeWorkSections() -> WorkSectionsSubscription
+        {
             FakeWorkSectionsRead(line: line) { [self] id in work(id).sections }
         }
 
@@ -450,7 +487,15 @@
         private func mergeCandidates(_ personId: String, _ text: String)
             -> [BridgeMergeCandidate]
         {
-            if editor != nil { return mergeAnswers[text] ?? [] }
+            if editor != nil {
+                _ = state.person(personId, read: "personMerge")
+                guard let rows = mergeAnswers[text] else {
+                    preconditionFailure(
+                        "the test gave no merge candidates for \(personId), \(text)"
+                    )
+                }
+                return rows
+            }
             return state.mergeCandidates.filter {
                 $0.found.artist.personId != personId
                     && (text.isEmpty

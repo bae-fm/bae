@@ -11,13 +11,11 @@ import SwiftUI
 /// person's own playlists, a tap on which adds the track at its end and
 /// closes the sheet. While the playlists are read the sheet shows a
 /// spinner, and a failed read shows why with Retry.
-struct AddToPlaylistSheet: View, Identifiable {
+struct AddToPlaylistSheet: View {
     @CountsBody(AddToPlaylistSheet.self)
     private var countsBody
 
     let trackId: String
-
-    nonisolated var id: String { trackId }
 
     @Environment(Library.self)
     private var library

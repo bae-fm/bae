@@ -22,7 +22,6 @@ bae_swift_test_library(
         "ImportListHandle+Stub.swift",
         "ImportMappingFixtures.swift",
         "LightboxImageLoad+Ended.swift",
-        "ManualClock.swift",
         "ManualLineClock.swift",
         "MutableImportList.swift",
         "NowPlayingBarFixture.swift",

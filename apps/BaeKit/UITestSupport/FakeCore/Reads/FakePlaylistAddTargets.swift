@@ -9,12 +9,12 @@
     {
         private let values: PullQueue<[BridgePlaylistCard]>
 
-        init(line: OwedAnswers, targets: [BridgePlaylistCard]) {
+        init(line: OwedAnswers) {
             values = PullQueue(
                 line: line,
                 name: "PlaylistAddTargetsSubscription"
             )
-            values.owe(targets)
+            values.owe([])
             super.init(noHandle: PlaylistAddTargetsSubscription.NoHandle())
         }
 

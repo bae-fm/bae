@@ -42,7 +42,7 @@
             -> PlaylistAddTargetsSubscription
         {
             state.map { FakePlaylistAddTargetsRead(line: line, state: $0) }
-                ?? FakePlaylistAddTargets(line: line, targets: [])
+                ?? FakePlaylistAddTargets(line: line)
         }
 
         public override func subscribePlaylistCount(own: Bool)

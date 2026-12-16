@@ -17,7 +17,18 @@ struct AlbumGridCellsTests {
     @MainActor
     @Test("each grouped card reads its title, other artists and year together")
     func groupedCardCredits() async throws {
-        let handle = FakeAppHandle(albumRows: groupedCreditRows)
+        let rows = groupedCreditRows
+        let handle = FakeAppHandle(
+            albumRows: rows,
+            browseRows: { list in
+                guard case .albumGrid(_, true) = list else {
+                    preconditionFailure(
+                        "The fixture supplies rows for the grouped album grid."
+                    )
+                }
+                return .albums(rows: rows)
+            }
+        )
         let library = Library(
             handle: handle,
             holding: nil

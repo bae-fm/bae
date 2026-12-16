@@ -3,6 +3,6 @@ extension WorkBudgets {
         interaction: .shuffleLibrary,
         turns: 4,
         reason:
-            "The menu closes and the library lays out again when playback adds its mini player and measures the cover"
+            "The menu closes and the library lays out again when playback adds its mini player"
     )
 }

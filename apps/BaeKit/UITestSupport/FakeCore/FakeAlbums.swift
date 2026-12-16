@@ -22,8 +22,12 @@
         private let deleted = Recorded<Set<String>>([])
         private let headReads = CallLog<FakeAlbumHeadRead>()
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
-        private let listReads = CallLog<FakeAlbumsListView>()
-        private let countReads = CallLog<FakeAlbumsListCount>()
+        private let listReads = CallLog<
+            (list: BridgeAlbumsList, read: FakeAlbumsListView)
+        >()
+        private let countReads = CallLog<
+            (list: BridgeAlbumsList, read: FakeAlbumsListCount)
+        >()
 
         public init(
             line: OwedAnswers,
@@ -81,13 +85,15 @@
             first: UInt64,
             last: UInt64
         ) -> AlbumsListViewSubscription {
-            line.record("subscribeListView", "\(list)")
+            line.record("subscribeListView", "\(list), \(first), \(last)")
             let read = FakeAlbumsListView(line: line, rows: rows(for: list))
-            if case .delete = change { listReads.record(read) }
+            if case .delete = change { listReads.record((list, read)) }
             return read
         }
 
-        private func requiredPeople(for list: BridgeAlbumsList) -> FakePeopleState {
+        private func requiredPeople(for list: BridgeAlbumsList)
+            -> FakePeopleState
+        {
             guard let people else {
                 preconditionFailure("the test gave no people for \(list)")
             }
@@ -97,8 +103,14 @@
         public override func subscribeListCount(list: BridgeAlbumsList)
             -> AlbumsListCountSubscription
         {
-            let count: Int
-            let extra: BridgeAlbumsListCountExtra
+            line.record("subscribeListCount", "\(list)")
+            let read = FakeAlbumsListCount(line: line, count: count(for: list))
+            if case .delete = change { countReads.record((list, read)) }
+            return read
+        }
+
+        private func count(for list: BridgeAlbumsList) -> BridgeAlbumsListCount
+        {
             switch rows(for: list) {
             case .albums(let rows):
                 guard case .albumGrid(_, let grouped) = list else {
@@ -106,49 +118,59 @@
                         "a fake count got album rows for \(list)"
                     )
                 }
-                count = rows.count
-                extra = .albumGrid(
-                    canShuffle: !rows.isEmpty,
-                    grouped: grouped,
-                    everyCardShowsArtistLine: !grouped
+                return BridgeAlbumsListCount(
+                    rows: UInt64(rows.count),
+                    items: UInt64(Set(rows.map { $0.album.id }).count),
+                    extra: .albumGrid(
+                        canShuffle: !rows.isEmpty,
+                        grouped: grouped,
+                        everyCardShowsArtistLine: !grouped
+                    )
                 )
             case .artists(let rows):
-                count = rows.count
-                extra = .none
+                return BridgeAlbumsListCount(
+                    rows: UInt64(rows.count),
+                    items: UInt64(rows.count),
+                    extra: .none
+                )
             case .composers(let rows):
-                count = rows.count
-                extra = .none
+                return BridgeAlbumsListCount(
+                    rows: UInt64(rows.count),
+                    items: UInt64(rows.count),
+                    extra: .none
+                )
             case .albumTracks:
                 preconditionFailure(
                     "album tracks do not use the library's list view"
                 )
             }
-            let read = FakeAlbumsListCount(
-                line: line,
-                rows: count,
-                extra: extra
-            )
-            if case .delete = change { countReads.record(read) }
-            return read
         }
 
         private func rows(for list: BridgeAlbumsList) -> BridgeAlbumsListRows {
-            if let browseRows { return browseRows(list) }
-            switch list {
-            case .albumGrid:
-                return .albums(rows: visibleAlbums)
-            case .artists:
-                return .artists(rows: requiredPeople(for: list).artists)
-            case .composers:
-                return .composers(rows: requiredPeople(for: list).composers)
-            case .albumTracks:
-                preconditionFailure("album tracks do not use the library's list view")
+            let answer: BridgeAlbumsListRows
+            if let browseRows {
+                answer = browseRows(list)
             }
-        }
+            else {
+                switch list {
+                case .albumGrid:
+                    answer = .albums(rows: rows)
+                case .artists:
+                    answer = .artists(rows: requiredPeople(for: list).artists)
+                case .composers:
+                    answer = .composers(
+                        rows: requiredPeople(for: list).composers
+                    )
+                case .albumTracks:
+                    preconditionFailure(
+                        "album tracks do not use the library's list view"
+                    )
+                }
+            }
 
-        private var visibleAlbums: [BridgeAlbumAppearance] {
+            guard case .albums(let rows) = answer else { return answer }
             let deleted = deleted.value
-            return rows.filter { !deleted.contains($0.album.id) }
+            return .albums(rows: rows.filter { !deleted.contains($0.album.id) })
         }
 
         public override func subscribeAlbumSections(
@@ -170,7 +192,9 @@
             groupByArtist: Bool,
             sectionId: String?
         ) -> AlbumPlaceSubscription {
-            let position = visibleAlbums.firstIndex { $0.album.id == albumId }
+            let deleted = deleted.value
+            let position = rows.filter { !deleted.contains($0.album.id) }
+                .firstIndex { $0.album.id == albumId }
             return FakeAlbumPlaceRead(
                 line: line,
                 place: position.map {
@@ -316,17 +340,9 @@
                     )
                 }
                 deleted.change { $0.insert(albumId) }
-                let rows = visibleAlbums
-                for read in listReads.all { read.owe(.albums(rows: rows)) }
-                for read in countReads.all {
-                    read.owe(
-                        rows: rows.count,
-                        extra: .albumGrid(
-                            canShuffle: !rows.isEmpty,
-                            grouped: false,
-                            everyCardShowsArtistLine: true
-                        )
-                    )
+                for (list, read) in listReads.all { read.owe(rows(for: list)) }
+                for (list, read) in countReads.all {
+                    read.owe(count(for: list))
                 }
             }
         }
@@ -492,7 +508,13 @@
         override func setRelease(releaseId: String?, focus: BridgeCoverKey?)
             throws
         {
-            guard let releaseId else { return }
+            guard let releaseId else {
+                line.record(
+                    "releaseGallery.setRelease",
+                    "nil, \(String(describing: focus))"
+                )
+                return
+            }
             let request = BridgeReleaseGalleryRequest(
                 releaseId: releaseId,
                 focus: focus

@@ -12,8 +12,7 @@
         init(line: OwedAnswers, value: BridgePersonSourcePictures) {
             values = PullQueue(
                 line: line,
-                name: "PersonSourcePicturesSubscription",
-                registered: false
+                name: "PersonSourcePicturesSubscription"
             )
             values.owe(value)
             super.init(noHandle: PersonSourcePicturesSubscription.NoHandle())
@@ -22,8 +21,6 @@
         required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake read is made by init(line:value:)")
         }
-
-        func subscriptionMade() { values.madeByCallsAnswer() }
 
         override func next() async throws -> BridgePersonSourcePictures {
             try await values.next()

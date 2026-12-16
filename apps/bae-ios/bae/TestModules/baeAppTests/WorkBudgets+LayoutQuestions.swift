@@ -43,6 +43,7 @@ extension WorkBudgets {
         case .openSearch: 315
         case .searchForAlbum: 141
         case .searchWithNoMatches: 107
+        case .replaceSearchQuery: 89
         case .clearSearch: 376
         case .cancelSearch: 394
         case .openAlbumFromSearch: 497
@@ -68,7 +69,7 @@ extension WorkBudgets {
         case .searchAcrossSections: 163
         case .openArtistFromGroup: 440
         case .openArtistFromSearch: 373
-        case .openTrackFromSearch: 470
+        case .openTrackFromSearch: 575
         case .openWorkFromSearch: 248
         case .openComposerFromSearch: 367
         case .openAlbumOptions: 116

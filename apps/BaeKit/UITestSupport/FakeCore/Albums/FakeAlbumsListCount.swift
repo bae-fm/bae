@@ -10,28 +10,18 @@
     {
         private let values: PullQueue<BridgeAlbumsListCount>
 
-        init(
-            line: OwedAnswers,
-            rows: Int,
-            extra: BridgeAlbumsListCountExtra
-        ) {
+        init(line: OwedAnswers, count: BridgeAlbumsListCount) {
             values = PullQueue(line: line, name: "AlbumsListCountSubscription")
             super.init(noHandle: AlbumsListCountSubscription.NoHandle())
-            owe(rows: rows, extra: extra)
+            owe(count)
         }
 
-        func owe(rows: Int, extra: BridgeAlbumsListCountExtra) {
-            values.owe(
-                BridgeAlbumsListCount(
-                    rows: UInt64(rows),
-                    items: UInt64(rows),
-                    extra: extra
-                )
-            )
+        func owe(_ count: BridgeAlbumsListCount) {
+            values.owe(count)
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:rows:)")
+            preconditionFailure("a fake read is made by init(line:count:)")
         }
 
         override func next() async throws -> BridgeAlbumsListCount {

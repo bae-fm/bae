@@ -8386,12 +8386,11 @@ hosted test on the fake core (§11.8) adds the fake's side: the fake owes no
 answer, every answer it handed on has been taken, and each read that waits for
 a first value and each image that waits for a picture waits in the fake. A read's answer is taken when its reader
 pulls again or ends, and a call's when the fake's method returns. While the
-windows are quiet, the wait checks that the window did no new layout since
-its previous reading. It then hands on the next answer the fake owes and
-reads the app again: reads' answers first, in the order the app
-made the reads, then calls' by name and arguments, one at a time. So an
-interaction counts the same work on every run, and the app keeps no holder of
-answers.
+test's windows are quiet and the fake has no answer in flight, the wait takes
+two readings with no new layout between them. It then hands on the next
+answer the fake owes and reads the app again. The wait hands on reads first,
+in the order the app made them, then calls by name and arguments, one at a
+time. The wait separates the work from each fake answer.
 
 A sheet dismissal counts from the request to close the sheet until its
 completion starts the next screen or shows the alert.
