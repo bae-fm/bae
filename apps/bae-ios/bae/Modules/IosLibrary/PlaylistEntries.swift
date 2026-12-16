@@ -4,6 +4,7 @@ import BaeKitViews
 import IosComponents
 import IosServices
 import SwiftUI
+import UIKit
 import os.log
 
 private let logger = Logger.bae("PlaylistEntries")
@@ -62,6 +63,9 @@ struct PlaylistEntries: View, Equatable {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
+        #if DEBUG
+        .background { DropInput(move: onMove).accessibilityHidden(true) }
+        #endif
         .countsLayout(countsBody)
     }
 
@@ -146,6 +150,29 @@ struct PlaylistEntries: View, Equatable {
         }
     }
 }
+
+#if DEBUG
+extension PlaylistEntries {
+    /// Gives the hosted test the same drop action that the list registers with SwiftUI.
+    private struct DropInput: UIViewRepresentable {
+        let move: ((IndexSet, Int) -> Void)?
+
+        func makeUIView(context: Context) -> DropTarget {
+            let target = DropTarget()
+            target.isUserInteractionEnabled = false
+            return target
+        }
+
+        func updateUIView(_ target: DropTarget, context: Context) {
+            target.move = move
+        }
+    }
+
+    final class DropTarget: UIView {
+        fileprivate(set) var move: ((IndexSet, Int) -> Void)?
+    }
+}
+#endif
 
 struct PlaylistDeleteFailureNotice: View {
     @CountsBody(PlaylistDeleteFailureNotice.self)

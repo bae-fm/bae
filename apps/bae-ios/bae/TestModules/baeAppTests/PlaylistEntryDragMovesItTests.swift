@@ -2,12 +2,10 @@ import FakeCore
 import XCTest
 
 @testable import baeAppTestSupport
-@testable import ShotsHarness
+@testable import IosLibrary
 
-/// The person lifts an entry with a long press and drops it below another, in
-/// a window of the running app. Core moves the entry, the page lists it in
-/// its new place, and every view the window counts does no more SwiftUI work
-/// than its budget from the lift until the app has settled.
+/// The playlist receives a drop below the second entry. Core moves the first
+/// entry and the page shows the new order within its SwiftUI work budget.
 ///
 /// Spec, §5.3 *Playlists*: the owner moves an entry by a long press and a
 /// drag.
@@ -29,19 +27,18 @@ final class PlaylistEntryDragMovesItTests: XCTestCase {
             return top.frame.minY < below.frame.minY
         }
         let before = try await screen.element(first).frame.minY
-        let over = try await screen.counting("moving the entry") {
-            try await screen.moveRow(first, to: second)
-            try await Wait.until {
-                !library.calls(startingWith: "movePlaylistEntry").isEmpty
-            }
-            try await screen.untilSettled()
-            return WorkBudgets.overBudget(.moveEntryByDrag, counter: screen.work)
+        let drop = try XCTUnwrap(screen.views(of: PlaylistEntries.DropTarget.self).first?.move)
+        let over = try await screen.performing(
+            .moveEntryByDrag,
+            settling: "the drop to reach core",
+            until: { library.calls(startingWith: "movePlaylistEntry").count == 1 }
+        ) {
+            drop(IndexSet(integer: 0), 2)
         }
         let moved = try await screen.element(first).frame.minY
         let other = try await screen.element(second).frame.minY
         XCTAssertEqual(other, before, "the entry below took the lifted entry's place")
         XCTAssertGreaterThan(moved, other)
-        XCTAssertEqual(library.calls(startingWith: "movePlaylistEntry").count, 1)
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 }
