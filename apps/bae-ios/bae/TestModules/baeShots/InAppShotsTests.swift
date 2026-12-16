@@ -178,14 +178,19 @@ final class InAppShotsTests: XCTestCase {
             }
             return
         }
-        // A row of a shown menu takes no activation: run what a tap on it runs.
-        guard let (menu, row) = shownRow(titled: label, below: window),
-            let leaf = row as? UIMenuLeaf
-        else {
+        guard let (menu, row) = shownRow(titled: label, below: window) else {
             throw Failed(description: "no menu row titled “\(label)”")
         }
-        menu.dismissMenu()
-        leaf.performWithSender(nil, target: nil)
+        switch row {
+        case is UIMenu:
+            // shownRow has installed the submenu in the visible interaction.
+            return
+        case let leaf as UIMenuLeaf:
+            menu.dismissMenu()
+            leaf.performWithSender(nil, target: nil)
+        default:
+            throw Failed(description: "“\(label)” took no activation")
+        }
     }
 
     /// Whether a layer below `layer`, itself included, runs an animation
@@ -281,7 +286,7 @@ extension InAppShotsTests {
     }
 
     /// The row titled `title` of the menu a view below `view` shows, and
-    /// that menu's interaction.
+    /// that menu's interaction. A submenu becomes the visible menu.
     private func shownRow(titled title: String, below view: UIView)
         -> (UIContextMenuInteraction, UIMenuElement)?
     {

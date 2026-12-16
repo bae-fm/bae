@@ -185,12 +185,9 @@ extension ShotScene {
             }
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
-        // Only the Add to playlist sheet reads the targets, so only its scene
-        // waits for them.
-        let targets =
-            readsAddTargets
-            ? shot.awaited(PulledValues.fixed(BoardPlaylists.addTargets))
-            : PulledValues.fixed(BoardPlaylists.addTargets)
+        let sheetAnswers = UnansweredCount()
+        let addTargets = PulledValues.fixed(BoardPlaylists.addTargets)
+        let targets = readsAddTargets ? FirstAnswer(sheetAnswers).counting(addTargets) : addTargets
         shot.library = Library(
             playlistReads: PlaylistReads(
                 playlistAddTargets: { targets },
@@ -217,7 +214,8 @@ extension ShotScene {
         }
         guard let sheet else { return shot.stage(page) }
         return shot.stage(
-            page.sheet(isPresented: .constant(true)) { sheet },
+            page.modifier(AlbumShotSheet(sheet: sheet, pageAnswers: shot.answers)),
+            isReady: { sheetAnswers.value == 0 },
             isDrawn: { $0.windowPresentsSheets(1) }
         )
     }
@@ -260,6 +258,24 @@ extension ShotScene {
             id == BoardAlbum.playingTrackId ? BoardDetails.trackCredits() : nil
         }
         return AlbumDetailsReads(releaseDetails: { release }, trackCredits: { track })
+    }
+}
+
+/// Let the album's accessibility tree reach the lazy Details view before
+/// the sheet takes accessibility focus. The Details view starts its read
+/// when SwiftUI creates it.
+private struct AlbumShotSheet: ViewModifier {
+    let sheet: AnyView
+    let pageAnswers: UnansweredCount
+    @State
+    private var showing = false
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $showing) { sheet }
+            .onChange(of: pageAnswers.value, initial: true) { _, outstanding in
+                if outstanding == 0 { showing = true }
+            }
     }
 }
 

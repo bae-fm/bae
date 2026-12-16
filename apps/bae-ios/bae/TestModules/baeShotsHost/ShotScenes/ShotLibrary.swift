@@ -289,7 +289,7 @@ final class ShotLibrary {
 /// screen pulls each value and hands it on before it pulls the next, so the
 /// second pull of any of the read's subscriptions marks the first answer
 /// handed on.
-private final class FirstAnswer: Sendable {
+final class FirstAnswer: Sendable {
     private let answers: UnansweredCount
     private let handedOn = LockedCount()
 
