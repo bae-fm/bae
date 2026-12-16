@@ -41,7 +41,12 @@ public struct TransferConcurrencyPicker: View {
         let _ = countsBody
         #if os(macOS)
             MacRow(title) {
-                MacPopUpButton(title, selection: binding) {
+                let choice = binding
+                MacPopUpButton(
+                    title,
+                    selection: choice.wrappedValue,
+                    select: { choice.wrappedValue = $0 }
+                ) {
                     for n in 1...limit {
                         MacPopUpOption(verbatim: n.formatted(), value: n)
                     }

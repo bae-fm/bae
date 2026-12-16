@@ -25,7 +25,8 @@ public struct AppearanceControls: View {
             MacRow {
                 MacPopUpButton(
                     label: themeLabel,
-                    selection: preferences.$mode
+                    selection: preferences.mode,
+                    select: { preferences.mode = $0 }
                 ) {
                     for mode in AppearanceMode.allCases {
                         MacPopUpOption(verbatim: mode.title, value: mode)
@@ -38,7 +39,8 @@ public struct AppearanceControls: View {
             MacRow {
                 MacPopUpButton(
                     label: toneLabel,
-                    selection: preferences.$tone
+                    selection: preferences.tone,
+                    select: { preferences.tone = $0 }
                 ) {
                     for tone in SurfaceTone.allCases {
                         MacPopUpOption(verbatim: tone.title, value: tone)

@@ -301,7 +301,13 @@ extension SubsonicSettingsContent {
         SubsonicFieldRow(title: "Available on") {
             connectNote
         } control: {
-            MacPopUpButton("Available on", selection: networkChoice) {
+            MacPopUpButton(
+                "Available on",
+                selection: config.network,
+                select: { network in
+                    perform { try await subsonic.setNetwork(network) }
+                }
+            ) {
                 networkOptions
             }
             .fixedSize()
@@ -332,15 +338,6 @@ extension SubsonicSettingsContent {
         }
         MacMenuItem.divider
         MacPopUpOption("Every network", value: BridgeSubsonicNetwork.every)
-    }
-
-    private var networkChoice: Binding<BridgeSubsonicNetwork> {
-        Binding(
-            get: { config.network },
-            set: { network in
-                perform { try await subsonic.setNetwork(network) }
-            }
-        )
     }
 
     private func networkTitle(_ network: BridgeNetworkChoice, name: String)

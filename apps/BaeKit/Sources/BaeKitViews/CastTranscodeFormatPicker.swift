@@ -41,7 +41,12 @@ public struct CastTranscodeFormatPicker: View {
         if Self.isShown(for: configStore.config) {
             #if os(macOS)
                 MacRow("Convert to") {
-                    MacPopUpButton("Convert to", selection: binding) {
+                    let choice = binding
+                    MacPopUpButton(
+                        "Convert to",
+                        selection: choice.wrappedValue,
+                        select: { choice.wrappedValue = $0 }
+                    ) {
                         MacPopUpOption(
                             verbatim: "MP3",
                             value: BridgeCastTranscodeFormat.mp3

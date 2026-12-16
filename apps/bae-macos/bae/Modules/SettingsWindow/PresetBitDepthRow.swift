@@ -17,14 +17,12 @@ struct PresetBitDepthRow: View {
         MacRow("Bit depth") {
             MacPopUpButton(
                 "Bit depth",
-                selection: Binding(
-                    get: { bitDepth },
-                    set: { bitDepth in
-                        var changed = preset
-                        changed.codec = preset.codec.with(bitDepth: bitDepth)
-                        update(changed)
-                    }
-                )
+                selection: bitDepth,
+                select: { bitDepth in
+                    var changed = preset
+                    changed.codec = preset.codec.with(bitDepth: bitDepth)
+                    update(changed)
+                }
             ) {
                 MacPopUpOption(
                     verbatim: BridgeSaveBitDepth.sameAsSource.label,

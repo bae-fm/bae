@@ -148,10 +148,8 @@ struct SavePresetEditor: View {
     private var formatPicker: some View {
         MacPopUpButton(
             "Format",
-            selection: Binding(
-                get: { preset.codec.format },
-                set: changeFormat
-            )
+            selection: preset.codec.format,
+            select: changeFormat
         ) {
             Self.formatOptions
         }

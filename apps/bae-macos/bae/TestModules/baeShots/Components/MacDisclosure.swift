@@ -22,7 +22,7 @@ extension ShotScene {
             ShotForm {
                 MacDisclosure(isExpanded: .constant(true)) {
                     MacRow("Bit depth") {
-                        MacPopUpButton("Bit depth", selection: .constant(16)) {
+                        MacPopUpButton("Bit depth", selection: 16) {
                             MacPopUpOption(verbatim: "16-bit", value: 16)
                         }
                         .fixedSize()

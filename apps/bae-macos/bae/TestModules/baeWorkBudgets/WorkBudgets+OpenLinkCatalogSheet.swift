@@ -16,7 +16,6 @@ extension WorkBudgets {
                 [
                     "MacButton": [.body: 11],
                     "MacMenuOpener": [.body: 6],
-                    "MacPopUpButton": [.body: 12],
                 ]
             ),
             (

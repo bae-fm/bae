@@ -91,7 +91,7 @@ struct MacSourceField: View {
         return MacPopUpButton(
             label: Text("Source"),
             // Each option runs its own row's choice.
-            selection: .constant(checked),
+            selection: checked,
             // The closed pop-up names the source the value came from.
             placeholder: checked?.name ?? String(localized: "Source"),
             isOpen: $isOpen,

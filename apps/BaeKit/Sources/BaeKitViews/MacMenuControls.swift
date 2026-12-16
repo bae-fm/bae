@@ -180,8 +180,8 @@ import BaeKit
         private var countsBody
 
         let label: Text
-        @Binding
-        var selection: Value
+        let selection: Value
+        let select: (Value) -> Void
         let options: [MacPopUpEntry<Value>]
         /// What the closed pop-up says while no option is chosen.
         let placeholder: String
@@ -211,12 +211,14 @@ import BaeKit
 
         public init(
             _ title: LocalizedStringKey,
-            selection: Binding<Value>,
+            selection: Value,
+            select: @escaping (Value) -> Void = { _ in },
             @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
         ) {
             self.init(
                 label: Text(title),
                 selection: selection,
+                select: select,
                 options: options
             )
         }
@@ -225,14 +227,16 @@ import BaeKit
         /// making, such as one from another string table.
         public init(
             label: Text,
-            selection: Binding<Value>,
+            selection: Value,
+            select: @escaping (Value) -> Void = { _ in },
             placeholder: String = "",
             isOpen: Binding<Bool>? = nil,
             listsSources: Bool = false,
             @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
         ) {
             self.label = label
-            self._selection = selection
+            self.selection = selection
+            self.select = select
             self.placeholder = placeholder
             self.isOpen = isOpen
             self.kind = listsSources ? .sources : .popUp
@@ -254,7 +258,7 @@ import BaeKit
         }
 
         private var menu: MacMenu<Value> {
-            MacMenu(options, selection: selection) { selection = $0 }
+            MacMenu(options, selection: selection, select: select)
         }
 
         private var button: some View {

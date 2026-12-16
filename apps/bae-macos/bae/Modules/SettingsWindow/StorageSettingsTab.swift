@@ -123,9 +123,11 @@ struct StorageSettingsForm: View {
                         )
                     }
                     MacRow("Keep up to") {
+                        let choice = cacheLimit(storage)
                         MacPopUpButton(
                             "Keep up to",
-                            selection: cacheLimit(storage)
+                            selection: choice.wrappedValue,
+                            select: { choice.wrappedValue = $0 }
                         ) {
                             for limit in storage.cacheLimits {
                                 MacPopUpOption(

@@ -91,20 +91,18 @@ struct MacAlbumPicker: View {
     private var albumPopUp: some View {
         MacPopUpButton(
             "Album",
-            selection: Binding(
-                get: { Choice.standing },
-                set: { choice in
-                    switch choice {
-                    case .standing: break
-                    case .newAlbum:
-                        actions.pick(.new)
-                    case .releasesAlbum:
-                        actions.pick(.records)
-                    case .searchLibrary:
-                        isPresented = true
-                    }
+            selection: Choice.standing,
+            select: { choice in
+                switch choice {
+                case .standing: break
+                case .newAlbum:
+                    actions.pick(.new)
+                case .releasesAlbum:
+                    actions.pick(.records)
+                case .searchLibrary:
+                    isPresented = true
                 }
-            )
+            }
         ) {
             Self.albumOptions(album)
         }

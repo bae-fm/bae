@@ -131,7 +131,7 @@ extension ShotScene {
                 MacRow("Resume automatically") {
                     MacPopUpButton(
                         "Resume automatically",
-                        selection: .constant(0)
+                        selection: 0
                     ) {
                         MacPopUpOption(verbatim: "Never", value: 0)
                     }

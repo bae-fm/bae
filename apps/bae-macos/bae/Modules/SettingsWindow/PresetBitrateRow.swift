@@ -19,14 +19,12 @@ struct PresetBitrateRow: View {
         MacRow("Bitrate") {
             MacPopUpButton(
                 "Bitrate",
-                selection: Binding(
-                    get: { bitrate },
-                    set: { bitrate in
-                        var changed = preset
-                        changed.codec = preset.codec.with(bitrateKbps: bitrate)
-                        update(changed)
-                    }
-                )
+                selection: bitrate,
+                select: { bitrate in
+                    var changed = preset
+                    changed.codec = preset.codec.with(bitrateKbps: bitrate)
+                    update(changed)
+                }
             ) {
                 for kbps in accepted {
                     MacPopUpOption(

@@ -8,7 +8,6 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacPopUpButton": [.body: 6],
                 ]
             )
         ]

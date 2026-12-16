@@ -19,7 +19,11 @@ public struct MacImportDestination: View {
     }
 
     public var body: some View {
-        MacPopUpButton("Import to", selection: $destination) {
+        MacPopUpButton(
+            "Import to",
+            selection: destination,
+            select: { destination = $0 }
+        ) {
             for choice in BridgeImportDestination.choices {
                 MacPopUpOption(choice.titleResource, value: choice)
             }

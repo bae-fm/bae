@@ -403,14 +403,12 @@ extension PeopleAndDevicesPage {
                 MacRow("Listening history") {
                     MacPopUpButton(
                         "Listening history",
-                        selection: Binding(
-                            get: { profile.historySharing },
-                            set: { sharing in
-                                run {
-                                    try await sync.setHistorySharing(sharing)
-                                }
+                        selection: profile.historySharing,
+                        select: { sharing in
+                            run {
+                                try await sync.setHistorySharing(sharing)
                             }
-                        )
+                        }
                     ) {
                         BridgeHistorySharing.popUpOptions
                     }
