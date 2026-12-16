@@ -14,7 +14,6 @@ extension WorkBudgets {
                 "The confirmation returns focus to the form before the configuration read removes the receiver sections.",
                 [
                     "MacBoxRows": [.body: 8],
-                    "MacPopUpButton": [.body: 7],
                     "MacSwitch": [.body: 6],
                     "SettingToggleRow": [.body: 4],
                     "SettingsFormSection": [.body: 8],

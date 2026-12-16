@@ -172,6 +172,12 @@ import BaeKit
         }
     }
 
+    @MainActor
+    private final class MacPopUpPresentation {
+        let anchor = MacMenuAnchor()
+        var session: MacMenuSession?
+    }
+
     /// bae's pop-up button: the chosen value, then a round button in the
     /// control fill holding the up-and-down chevron. It opens a menu over
     /// itself with the chosen option on its line and checked.
@@ -193,13 +199,11 @@ import BaeKit
         let kind: MacMenuKind
 
         @State
-        private var anchor = MacMenuAnchor()
+        private var presentation = MacPopUpPresentation()
         @Environment(\.popUpMenuAnchor)
         private var openUnder
         @Environment(BugReports.self)
         private var bugReports
-        @State
-        private var session: MacMenuHandle?
         /// Why the menu didn't open, until the person dismisses it.
         @State
         private var openFailure: ErrorDetails?
@@ -253,7 +257,7 @@ import BaeKit
 
         public var body: some View {
             // An open menu shows the options this view has now.
-            session?.update(menu.entries)
+            presentation.session?.update(menu.entries)
             return button.countsLayout(countsBody)
         }
 
@@ -278,7 +282,7 @@ import BaeKit
                 .contentShape(Rectangle())
             }
             .buttonStyle(.accentPlain)
-            .background(MacMenuAnchorView(anchor: anchor))
+            .background(MacMenuAnchorView(anchor: presentation.anchor))
             .tracksMenuAppearance($appearance)
             .errorDetailsAlert($openFailure)
             .accessibilityRepresentation {
@@ -302,6 +306,7 @@ import BaeKit
         }
 
         private func open() {
+            let anchor = presentation.anchor
             guard let window = anchor.window, let frame = anchor.screenFrame
             else {
                 failToOpen("The pop-up has no window to open its menu over")
@@ -321,19 +326,17 @@ import BaeKit
             else {
                 placement = .over(anchor: frame, chosen: menu.chosen)
             }
-            session =
-                MacMenuSession.present(
-                    menu.entries,
-                    over: window,
-                    placement: placement,
-                    appearance: appearance,
-                    kind: kind
-                ) {
-                    session = nil
-                    isOpen?.wrappedValue = false
-                }
-                .map(MacMenuHandle.init)
-            if session != nil {
+            presentation.session = MacMenuSession.present(
+                menu.entries,
+                over: window,
+                placement: placement,
+                appearance: appearance,
+                kind: kind
+            ) { [weak presentation, isOpen] in
+                presentation?.session = nil
+                isOpen?.wrappedValue = false
+            }
+            if presentation.session != nil {
                 isOpen?.wrappedValue = true
             }
         }

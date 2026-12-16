@@ -15,7 +15,6 @@ extension WorkBudgets {
                 [
                     "CommittedTextField": [.body: 6],
                     "MacBoxRows": [.body: 4],
-                    "MacPopUpButton": [.body: 2],
                     "MacPortField": [.body: 2],
                     "MacRow": [.body: 2],
                     "MacSection": [.body: 4],
