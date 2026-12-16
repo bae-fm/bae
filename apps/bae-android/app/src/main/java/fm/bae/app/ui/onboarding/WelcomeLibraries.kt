@@ -136,13 +136,14 @@ class WelcomeLibraries(
             onFilesRemain = onFilesRemain,
         )
 
-    /** Ask to remove each library the Libraries screen closes for it, until the caller stops. */
-    suspend fun askRequested() {
+    /** Load the installed libraries and receive removal requests while the welcome is open. */
+    suspend fun watch() {
+        load()
         for (library in removalAsks) removals.askToRemove(library)
     }
 
     /** Read the libraries on this device. */
-    suspend fun load() {
+    private suspend fun load() {
         list =
             try {
                 WelcomeLibrariesList.Loaded(core.listLibraries())

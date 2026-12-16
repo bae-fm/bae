@@ -33,6 +33,7 @@ class RestoreCodeEnteredTest : WelcomeInteraction() {
         val field = compose.onNode(hasSetTextAction())
         field.performClick()
         compose.waitForIdle()
+        val before = device.calls.size
         val prefix = RESTORE_CODE.substringBefore('-')
         val afterPrefix = RESTORE_CODE.substringAfter('-')
         assertWithinBudget(Interaction.TYPE_RESTORE_CODE, type(field, "--"))
@@ -42,6 +43,7 @@ class RestoreCodeEnteredTest : WelcomeInteraction() {
         assertCaretAfterFirstGroup(field, prefix, afterPrefix.first())
         val rest = afterPrefix.drop(1).chunked(4).joinToString("-")
         assertWithinBudget(Interaction.TYPE_RESTORE_CODE, type(field, rest))
+        assertEquals(emptyList<WelcomeCall>(), device.calls.drop(before))
     }
 
     @Test

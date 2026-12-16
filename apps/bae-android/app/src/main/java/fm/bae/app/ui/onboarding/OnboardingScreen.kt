@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -124,6 +125,7 @@ fun OnboardingScreen(
                 )
             }
         }
+    if (libraries != null) LaunchedEffect(libraries) { libraries.watch() }
     OnboardingSteps(
         flow,
         libraries = libraries?.let { welcomeLibrariesView(it, flow) { library -> actions?.onOpen?.invoke(library) } },

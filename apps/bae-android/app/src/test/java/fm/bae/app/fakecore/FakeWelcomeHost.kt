@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeS3Credentials
@@ -21,6 +22,7 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 internal sealed interface WelcomeCall {
     data class FindJoin(
@@ -77,6 +79,14 @@ internal class FakeWelcomeHost(
     private val recorded = ConcurrentLinkedQueue<WelcomeCall>()
     val calls: List<WelcomeCall> get() = recorded.toList()
 
+    private val listings = AtomicInteger()
+    val libraryListings: Int get() = listings.get()
+
+    override suspend fun listLibraries(): BridgeLibraryListing {
+        listings.incrementAndGet()
+        return super.listLibraries()
+    }
+
     private val savedCodes = saved.associateByTo(linkedMapOf(), BridgeSavedRestoreCodeInfo::libraryId)
     private val joinOutcome = CompletableDeferred<JoinOutcome>()
 
@@ -111,11 +121,8 @@ internal class FakeWelcomeHost(
             }
         }
 
-    override fun openingPrepared(
-        libraryId: String,
-        restorePlayback: Boolean,
-    ) {
-        recorded += OpenPrepared(libraryId, restorePlayback)
+    override fun recordPrepared(call: OpenPrepared) {
+        recorded += call
     }
 
     override suspend fun unfinishedJoinFor(libraryId: String): BridgeUnfinishedJoin? {
@@ -197,7 +204,7 @@ internal class FakeWelcomeHost(
 
     private fun publishLibrary(): BridgeBootstrapResult {
         unfinishedRestore = null
-        registered[bootstrapped.id] = bootstrapped
+        register(bootstrapped)
         return BridgeBootstrapResult.Opened(FakeOpenedLibrary(bootstrapped.id))
     }
 }

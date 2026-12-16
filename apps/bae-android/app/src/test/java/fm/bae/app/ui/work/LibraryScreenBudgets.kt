@@ -9,6 +9,11 @@ internal object LibraryScreenBudgets {
     private const val INVITE_LOOKUP =
         "the code dialog closes before the host answers whether a join is under way, then the name form appears"
 
+    private const val OTHER_LIBRARY_REMOVED =
+        "the rows show the removal in progress and then the updated library list"
+    private const val OTHER_LIBRARY_REMOVAL_FAILED =
+        "the confirmation closes, the rows show the removal in progress, and then the failure dialog opens"
+
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception(
@@ -36,14 +41,57 @@ internal object LibraryScreenBudgets {
                 "AndroidIconButton",
                 Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL,
                 Work.COMPOSITIONS,
-                3,
-                ROW_MENU_OFF_WHILE_REMOVING,
+                4,
+                OTHER_LIBRARY_REMOVED,
             ),
-            WorkBudgets.Exception("AndroidMoreMenu", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
-            WorkBudgets.Exception("AndroidRow", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
-            WorkBudgets.Exception("LibraryMenu", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
-            WorkBudgets.Exception("LibraryRow", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 5, REMOVAL_STEPS),
-            WorkBudgets.Exception("LibraryRowEnd", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
+            WorkBudgets.Exception(
+                "AndroidMoreMenu",
+                Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                4,
+                OTHER_LIBRARY_REMOVED,
+            ),
+            WorkBudgets.Exception("AndroidRow", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 5, OTHER_LIBRARY_REMOVED),
+            WorkBudgets.Exception("LibraryMenu", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, OTHER_LIBRARY_REMOVED),
+            WorkBudgets.Exception("LibraryRow", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 5, OTHER_LIBRARY_REMOVED),
+            WorkBudgets.Exception("LibraryRowEnd", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, OTHER_LIBRARY_REMOVED),
+            WorkBudgets.Exception(
+                "AndroidIconButton",
+                Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                3,
+                OTHER_LIBRARY_REMOVAL_FAILED,
+            ),
+            WorkBudgets.Exception(
+                "AndroidMoreMenu",
+                Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                3,
+                OTHER_LIBRARY_REMOVAL_FAILED,
+            ),
+            WorkBudgets.Exception("AndroidRow", Interaction.FAIL_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, OTHER_LIBRARY_REMOVAL_FAILED),
+            WorkBudgets.Exception(
+                "LibraryMenu",
+                Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                3,
+                OTHER_LIBRARY_REMOVAL_FAILED,
+            ),
+            WorkBudgets.Exception("LibraryRow", Interaction.FAIL_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 6, OTHER_LIBRARY_REMOVAL_FAILED),
+            WorkBudgets.Exception(
+                "LibraryRowEnd",
+                Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                3,
+                OTHER_LIBRARY_REMOVAL_FAILED,
+            ),
+            WorkBudgets.Exception(
+                "PendingRemovalHost",
+                Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                2,
+                OTHER_LIBRARY_REMOVAL_FAILED,
+            ),
             WorkBudgets.Exception("AndroidMenu", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, ROW_MENU_AND_MENU_AS_QUESTION_SHOWS),
             WorkBudgets.Exception("AndroidRow", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
             WorkBudgets.Exception(
@@ -61,6 +109,7 @@ internal object LibraryScreenBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, 5, REMOVAL_STEPS),
+            WorkBudgets.FrameException(Interaction.FAIL_OTHER_LIBRARY_REMOVAL, 3, OTHER_LIBRARY_REMOVAL_FAILED),
             WorkBudgets.FrameException(Interaction.ENTER_INVITE, 3, INVITE_LOOKUP),
             WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_LIBRARIES, 2, MEASURED_OVER_DEFAULT),

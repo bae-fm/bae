@@ -36,20 +36,35 @@ class OtherLibraryRemovalConfirmedTest : LifecycleInteraction() {
         }
     }
 
-    @Test
-    fun aLibraryThatBecameBusyStaysListed() {
+    private fun askToRemoveABusyLibrary() {
         openLibrary()
         compose.openLibraries()
         compose.chooseOnOtherLibrary("Remove…")
         val busy = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "database is busy")
         device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.Failed(busy))
+    }
+
+    @Test
+    fun removingABusyLibraryShowsTheFailure() {
+        askToRemoveABusyLibrary()
         val before = device.calls.size
 
-        compose.clickText("Remove")
+        perform(Interaction.FAIL_OTHER_LIBRARY_REMOVAL, { compose.clickText("Remove") }) {
+            compose.requireShown("Could not remove $SECOND_LIBRARY")
+            assertEquals(listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, false)), device.calls.drop(before))
+        }
+    }
 
-        compose.requireShown("Could not remove $SECOND_LIBRARY")
-        compose.clickText("Cancel")
-        compose.requireShown(SECOND_LIBRARY)
-        assertEquals(listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, false)), device.calls.drop(before))
+    @Test
+    fun dismissingTheFailureLeavesTheLibraryListed() {
+        askToRemoveABusyLibrary()
+        compose.clickText("Remove")
+        val before = device.calls.size
+
+        perform(Interaction.DISMISS_OTHER_LIBRARY_REMOVAL_FAILURE, { compose.clickText("Cancel") }) {
+            compose.onAllNodesWithText("Could not remove $SECOND_LIBRARY").assertCountEquals(0)
+            compose.requireShown(SECOND_LIBRARY)
+            assertEquals(emptyList<LifecycleCall>(), device.calls.drop(before))
+        }
     }
 }

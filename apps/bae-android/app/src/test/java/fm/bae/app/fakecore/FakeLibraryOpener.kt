@@ -59,6 +59,7 @@ internal class FakeLibraryOpener(
             object : FakeAppHandle(line) {
                 override suspend fun removeLibrary(closing: BridgeLibraryClosing?) = device.removeOpenedLibrary(libraryId)
             }
+        device.opened(libraryId)
         return FakeOpenedApp(OwingHandle(removing, line), removing)
     }
 

@@ -2,6 +2,7 @@ package fm.bae.app.ui.onboarding
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -152,6 +153,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             val scope = rememberCoroutineScope()
             val model = remember { fake.model(scope) }
+            LaunchedEffect(model) { model.watch() }
             CompositionLocalProvider(LocalBugReports provides BugReports()) {
                 TestTheme {
                     AndroidWelcomeLibrariesContainer(model, onOpen = { fake.calls += "open ${it.id}" }, onAdd = { fake.calls += "add" })
@@ -182,6 +184,7 @@ class WelcomeLibrariesTest {
                     ) {}
                 }
             val model = remember { fake.model(scope) }
+            LaunchedEffect(model) { model.watch() }
             TestTheme {
                 OnboardingSteps(
                     flow,
@@ -330,7 +333,7 @@ class WelcomeLibrariesTest {
             val fake = FakeLibraries(listOf(synced, removalStopped))
             val asks = Channel<BridgeLibrary>(Channel.CONFLATED)
             val model = fake.model(CoroutineScope(Dispatchers.Unconfined), removalAsks = asks)
-            val asking = launch(Dispatchers.Unconfined) { model.askRequested() }
+            val asking = launch(Dispatchers.Unconfined) { model.watch() }
 
             assertEquals(null, model.removals.pending)
             asks.send(removalStopped)

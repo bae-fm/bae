@@ -8134,6 +8134,9 @@ wait for a copy reset, which lasts while the library is open. It also counts
 each of its calls that lists, opens, closes or removes libraries, until the call
 returns.
 
+The Android welcome lists installed libraries when it opens and refreshes the
+list after a successful removal.
+
 The app also counts each load of a picture, and of the levels and tiles a
 viewer zooms, from the request until the picture is handed to what asked for
 it, since a picture decodes on a thread of its own after core has answered.

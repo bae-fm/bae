@@ -14,9 +14,8 @@ import uniffi.bae_bridge.BridgeUnfinishedRemoval
 internal open class FakeBridgeHost(
     libraries: List<BridgeLibrary>,
 ) : NoJoinsHost() {
-    protected val registered = libraries.associateByTo(linkedMapOf(), BridgeLibrary::id)
+    private val registered = libraries.associateByTo(linkedMapOf(), BridgeLibrary::id)
 
-    @Volatile
     private var lastOpenedId: String? = libraries.singleOrNull { it.isActive }?.id
 
     open fun newJoinControl(): BridgeJoinControl = unfaked("newJoinControl")
@@ -26,27 +25,41 @@ internal open class FakeBridgeHost(
         restorePlayback: Boolean,
     ) {}
 
-    open fun openingPrepared(
+    fun openingPrepared(
         libraryId: String,
         restorePlayback: Boolean,
-    ) {}
+    ) = recordPrepared(OpenPrepared(libraryId, restorePlayback))
 
+    protected open fun recordPrepared(call: OpenPrepared) {}
+
+    @Synchronized
     fun opened(libraryId: String) {
         lastOpenedId = libraryId
+    }
+
+    @Synchronized
+    protected fun register(library: BridgeLibrary) {
+        registered[library.id] = library
+    }
+
+    @Synchronized
+    protected fun unregister(libraryId: String) {
+        registered.remove(libraryId)
+        if (lastOpenedId == libraryId) lastOpenedId = null
     }
 
     open fun closed(libraryId: String) {}
 
     open suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval = unfaked("removeLibrary for $libraryId")
 
-    override suspend fun listLibraries(): BridgeLibraryListing {
-        val active = lastOpenedId
-        val listed =
-            registered.values
-                .map { it.copy(isActive = it.id == active) }
-                .sortedWith(compareByDescending<BridgeLibrary> { it.isActive }.thenBy { it.name == null }.thenBy { it.name })
-        return BridgeLibraryListing(libraries = listed, hasLibraries = listed.isNotEmpty(), activeNeighbors = null)
-    }
+    override suspend fun listLibraries(): BridgeLibraryListing =
+        synchronized(this) {
+            val listed =
+                registered.values
+                    .map { it.copy(isActive = it.id == lastOpenedId) }
+                    .sortedByDescending { it.isActive }
+            BridgeLibraryListing(libraries = listed, hasLibraries = listed.isNotEmpty(), activeNeighbors = null)
+        }
 
     /** The fake has no unsent changes in any library it lists. */
     override suspend fun unsentBeforeRemoval(

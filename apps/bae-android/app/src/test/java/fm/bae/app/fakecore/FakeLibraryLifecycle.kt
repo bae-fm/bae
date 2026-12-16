@@ -109,11 +109,8 @@ internal class FakeLibraryLifecycle(
         openFailures[libraryId]?.let { throw it }
     }
 
-    override fun openingPrepared(
-        libraryId: String,
-        restorePlayback: Boolean,
-    ) {
-        recorded += OpenPrepared(libraryId, restorePlayback)
+    override fun recordPrepared(call: OpenPrepared) {
+        recorded += call
     }
 
     override fun closed(libraryId: String) {
@@ -136,7 +133,7 @@ internal class FakeLibraryLifecycle(
 
     override suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval {
         recorded += LifecycleCall.Remove(libraryId)
-        registered.remove(libraryId)
+        unregister(libraryId)
         val error = remainingFilesError ?: return BridgeLibraryRemoval.Removed
         val unfinished = BridgeUnfinishedRemoval(error, filesRemain = true)
         remainingFiles = unfinished
@@ -153,7 +150,7 @@ internal class FakeLibraryLifecycle(
         closing: BridgeLibraryClosing?,
     ): BridgeLibraryRemoval {
         recorded += LifecycleCall.FinishDeletion(libraryId)
-        registered.remove(libraryId)
+        unregister(libraryId)
         openFailures = openFailures - libraryId
         return BridgeLibraryRemoval.Removed
     }

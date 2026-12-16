@@ -209,6 +209,12 @@ enum class Interaction(
     /** Confirming the removal of a library that is not open takes its row from the Libraries screen. */
     CONFIRM_OTHER_LIBRARY_REMOVAL,
 
+    /** Removing a busy library shows why the removal failed. */
+    FAIL_OTHER_LIBRARY_REMOVAL,
+
+    /** Cancel dismisses the removal failure and leaves the library in the list. */
+    DISMISS_OTHER_LIBRARY_REMOVAL_FAILURE,
+
     /** Back from the Libraries screen shows the library screen. */
     BACK_FROM_LIBRARIES,
 

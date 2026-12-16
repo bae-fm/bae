@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,8 +49,8 @@ class WelcomeLibrariesCallbacks(
 )
 
 /**
- * The welcome's list of this device's libraries, read each time the welcome
- * shows. Tapping a library opens it; its ⋮ menu shows its details in a sheet
+ * The welcome's list of this device's libraries. Tapping a library opens it.
+ * Its ⋮ menu shows its details in a sheet
  * or removes it, Remove, or Delete for one that was never synced, asking first.
  * The list ends in Add library. Nothing shows while the list loads or when the
  * device holds no library and no [unreadableInstallation], an unfinished join
@@ -66,10 +65,6 @@ fun AndroidWelcomeLibrariesContainer(
     unreadableInstallation: String? = null,
     onDiscardInstallation: (String) -> Unit = {},
 ) {
-    LaunchedEffect(libraries) {
-        libraries.load()
-        libraries.askRequested()
-    }
     val removals = libraries.removals
     ListedLibraries(
         libraries = libraries,
