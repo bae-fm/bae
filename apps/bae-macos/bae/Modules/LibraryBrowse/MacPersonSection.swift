@@ -16,10 +16,11 @@ struct MacPersonSection: View {
     let section: BridgePersonSection
     private let layout: MacPersonSectionRows.Layout?
 
-    @Environment(LibraryBrowseSession.self)
-    private var session
+    private let showAll: (PersonSeeAll, PersonSectionList?) -> Void
     @State
     private var list: PersonSectionList
+    @State
+    private var transferred = false
 
     init(
         personId: String,
@@ -27,11 +28,13 @@ struct MacPersonSection: View {
         section: BridgePersonSection,
         columns: Int,
         reads: PersonReads,
-        onError: @escaping (any Error) -> Void
+        onError: @escaping (any Error) -> Void,
+        showAll: @escaping (PersonSeeAll, PersonSectionList?) -> Void
     ) {
         self.personId = personId
         self.personName = personName
         self.section = section
+        self.showAll = showAll
         self.layout = MacPersonSectionRows.Layout(
             kind: section.kind,
             columns: columns > 0 ? columns : nil
@@ -72,9 +75,12 @@ struct MacPersonSection: View {
         .padding(.bottom, ThemeSpace.section)
         .readTaskOnAppearance(id: section.kind) {
             guard !Task.isCancelled else { return }
+            transferred = false
             list.startInitialLoad()
         }
-        .onDisappear { list.cancel() }
+        .onDisappear {
+            if !transferred { list.cancel() }
+        }
     }
 
     private var header: some View {
@@ -92,12 +98,14 @@ struct MacPersonSection: View {
     private var seeAllAction: (() -> Void)? {
         guard section.showsSeeAll else { return nil }
         return {
-            session.openSeeAll(
+            transferred = list.hasCount && list.initialLoadError == nil
+            showAll(
                 PersonSeeAll(
                     personId: personId,
                     personName: personName,
                     section: section.kind
-                )
+                ),
+                transferred ? list : nil
             )
         }
     }

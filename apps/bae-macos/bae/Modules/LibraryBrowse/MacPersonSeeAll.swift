@@ -26,6 +26,16 @@ struct MacPersonSeeAll: View {
     @State
     private var columns: Int?
 
+    init(
+        seeAll: PersonSeeAll,
+        list: PersonSectionList? = nil,
+        columns: Int? = nil
+    ) {
+        self.seeAll = seeAll
+        _list = State(initialValue: list)
+        _columns = State(initialValue: columns)
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.section) {

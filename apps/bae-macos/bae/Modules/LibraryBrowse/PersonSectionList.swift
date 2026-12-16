@@ -52,6 +52,15 @@ enum PersonSectionList {
         }
     }
 
+    /// Whether core has supplied the number of positions in the whole list.
+    var hasCount: Bool {
+        switch self {
+        case .albums(let list): list.count != nil
+        case .works(let list): list.count != nil
+        case .members(let list): list.count != nil
+        }
+    }
+
     /// Wait for the count that sizes the full section.
     func waitForCount() async {
         switch self {

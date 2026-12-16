@@ -19,6 +19,20 @@ final class PersonPageReader {
     private var stopShownText: (() -> Void)?
     @ObservationIgnored
     private var stopSections: (() -> Void)?
+    /// The preview's live list during the move to See all.
+    @ObservationIgnored
+    private(set) var expandedList: PersonSectionList?
+    /// The width of See all in tiles, measured while the preview shows.
+    @ObservationIgnored
+    private(set) var fullWidthColumns: Int?
+
+    func expand(_ list: PersonSectionList?) {
+        expandedList = list
+    }
+
+    func measureFullWidth(columns: Int?) {
+        fullWidthColumns = columns
+    }
 
     /// Read the page of `personId` for a device set to `deviceLanguage`,
     /// ending the reads of the page before.
@@ -68,6 +82,8 @@ final class PersonPageReader {
         stopShownText = nil
         stopSections?()
         stopSections = nil
+        expandedList = nil
+        fullWidthColumns = nil
         sections = nil
         shownText = nil
     }

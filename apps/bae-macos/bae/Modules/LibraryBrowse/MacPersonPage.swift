@@ -44,8 +44,6 @@ public struct MacPersonPage: View {
     private var columns = 0
 
     private static var pictureSize: CGFloat { 120 }
-    /// The sidebar's width: its links' 150-point column and the 24 points
-    /// the board pads it on the right, where the page's menu ends.
     private static var sidebarWidth: CGFloat { 174 }
 
     public var body: some View {
@@ -53,7 +51,14 @@ public struct MacPersonPage: View {
         ZStack(alignment: .topLeading) {
             Color.clear
             if let seeAll = session.seeAll, seeAll.personId == personId {
-                MacPersonSeeAll(seeAll: seeAll)
+                MacPersonSeeAll(
+                    seeAll: seeAll,
+                    list: reader.expandedList,
+                    columns: reader.fullWidthColumns
+                )
+                .id(seeAll.section)
+                .id(personId)
+                .onDisappear { reader.expand(nil) }
             }
             else {
                 page
@@ -117,7 +122,10 @@ public struct MacPersonPage: View {
                                 columns: columns,
                                 reads: library.personReads,
                                 onError: { [uiStore] in uiStore.showError($0) }
-                            )
+                            ) { seeAll, list in
+                                reader.expand(list)
+                                session.openSeeAll(seeAll)
+                            }
                             .id(head.personId)
                         }
                     }
@@ -154,6 +162,13 @@ public struct MacPersonPage: View {
                     // The board lists the sidebar before the page's text.
                     .accessibilityElement(children: .contain)
                     .accessibilitySortPriority(1)
+                }
+                // See all uses the whole width, including the sidebar's room.
+                .onGeometryChange(for: Int?.self) {
+                    $0.size.width > 0
+                        ? MacArtistAlbumGrid.columns(in: $0.size.width) : nil
+                } action: {
+                    reader.measureFullWidth(columns: $0)
                 }
                 .accessibilityElement(children: .contain)
                 .collapsesLibraryHeading()

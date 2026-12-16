@@ -43,8 +43,7 @@ private struct PersonSectionRead: ViewModifier {
     func body(content: Content) -> some View {
         content
             .readTask(id: ReadKey(personId: personId, kind: kind)) {
-                guard !Task.isCancelled else { return }
-                list?.cancel()
+                guard !Task.isCancelled, list == nil else { return }
                 let opened = PersonSectionList(
                     reads: reads,
                     personId: personId,
