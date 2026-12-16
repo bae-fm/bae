@@ -148,6 +148,8 @@
         /// test hands it on.
         public func owe(failure error: any Error) { oweResult(.failure(error)) }
 
+        func owe(_ result: Result<Value, any Error>) { oweResult(result) }
+
         /// Owes `value` and hands it on as soon as the reader waits for it.
         public func deliver(_ value: Value) { deliverResult(.success(value)) }
 
