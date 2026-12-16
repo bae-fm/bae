@@ -197,7 +197,7 @@ final class HostedScreen {
             window.rootViewController?.dismiss(animated: false)
             window.isHidden = true
             window.rootViewController = nil
-            fake?.close()
+            fake?.close { message in XCTFail(message) }
         }
         try await appKit?.closeMenus()
         try fake?.checkForFailure()

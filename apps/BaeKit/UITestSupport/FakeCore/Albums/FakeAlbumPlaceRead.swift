@@ -8,24 +8,28 @@
     final class FakeAlbumPlaceRead: AlbumPlaceSubscription, @unchecked Sendable
     {
         private let values: PullQueue<BridgeAlbumPlace?>
-        private let latest: Recorded<BridgeAlbumPlace?>
+        private let latest: Recorded<Result<BridgeAlbumPlace?, any Error>>
 
-        init(line: OwedAnswers, place: BridgeAlbumPlace?) {
-            latest = Recorded(place)
+        init(line: OwedAnswers, result: Result<BridgeAlbumPlace?, any Error>) {
+            latest = Recorded(result)
             values = PullQueue(line: line, name: "AlbumPlaceSubscription")
-            values.owe(place)
+            values.owe(result)
             super.init(noHandle: AlbumPlaceSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:place:)")
+            preconditionFailure("a fake read is made by init(line:result:)")
         }
 
-        func changed(to place: BridgeAlbumPlace?) {
+        func changed(to result: Result<BridgeAlbumPlace?, any Error>) {
             latest.change { previous in
-                guard previous != place else { return }
-                previous = place
-                values.owe(place)
+                if case (.success(let old), .success(let new)) =
+                    (previous, result), old == new
+                {
+                    return
+                }
+                previous = result
+                values.owe(result)
             }
         }
 

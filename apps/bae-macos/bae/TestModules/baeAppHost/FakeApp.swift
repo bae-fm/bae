@@ -5,6 +5,7 @@ import BaeKitStore
 import BaeKitViews
 import FakeCore
 import SwiftUI
+import Testing
 
 @testable import MacServices
 @testable import ShotsHarness
@@ -118,7 +119,7 @@ final class FakeApp {
         app.service.wireUp()
         defer {
             app.service.deactivateMediaControls()
-            app.line.close()
+            app.line.close { message in Issue.record("\(message)") }
         }
         return try await body(app)
     }

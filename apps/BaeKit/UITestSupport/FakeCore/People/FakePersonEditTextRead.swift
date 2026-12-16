@@ -12,13 +12,13 @@
         private let values: PullQueue<BridgePersonEditTextSnapshot>
         private let answer:
             @Sendable (BridgePersonEditTextRequest) throws ->
-                BridgePersonEditText?
+                BridgePersonEditText
 
         init(
             line: OwedAnswers,
             answer:
                 @escaping @Sendable (BridgePersonEditTextRequest) throws ->
-                BridgePersonEditText?
+                BridgePersonEditText
         ) {
             self.line = line
             self.answer = answer

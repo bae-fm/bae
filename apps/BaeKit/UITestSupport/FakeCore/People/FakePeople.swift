@@ -8,7 +8,7 @@
     /// gives (`FakePeopleState`), and records each write.
     public final class FakePeople: BridgePeople, @unchecked Sendable {
         private let line: OwedAnswers
-        private let state: FakePeopleState
+        private let state: FakePeopleState?
 
         private let mergeAnswers: [String: [BridgeMergeCandidate]]
         private let editor: FakePersonEditor?
@@ -18,7 +18,7 @@
 
         init(
             line: OwedAnswers,
-            state: FakePeopleState,
+            state: FakePeopleState?,
             mergeAnswers: [String: [BridgeMergeCandidate]],
             editor: FakePersonEditor?
         ) {
@@ -38,7 +38,18 @@
             preconditionFailure("a fake area is made by init(line:state:)")
         }
 
+        func accessed() -> FakePeople {
+            line.record("people")
+            if state == nil {
+                line.fail(
+                    "The app requested the people area, but the test gave no people fixture"
+                )
+            }
+            return self
+        }
+
         public override func subscribePersonHead() -> PersonHeadSubscription {
+            line.record("subscribePersonHead")
             let read = FakePersonHeadRead(line: line, answer: answerHead)
             headReads.record(read)
             return read
@@ -71,7 +82,8 @@
         public override func subscribePersonEditText()
             -> PersonEditTextSubscription
         {
-            FakePersonEditTextRead(line: line, answer: editText)
+            line.record("subscribePersonEditText")
+            return FakePersonEditTextRead(line: line, answer: editText)
         }
 
         public override func subscribePersonPictures(personId: String)
@@ -159,7 +171,9 @@
             line.record("subscribeMergePreview", "\(firstId), \(secondId)")
             return FakeMergePreviewRead(
                 line: line,
-                value: mergePreview(firstId: firstId, secondId: secondId)
+                result: Result {
+                    try mergePreview(firstId: firstId, secondId: secondId)
+                }
             )
         }
 
@@ -173,40 +187,45 @@
             ) {
                 FakeCatalogArtistSearchRead(
                     line: line,
-                    value: catalogAnswer(catalog, name: name)
+                    value: try catalogAnswer(catalog, name: name)
                 )
             }
         }
 
         public override func subscribeWorkHead() -> WorkHeadSubscription {
-            let state = state
-            return FakeWorkHeadRead(line: line) { id in state.work(id)?.work }
+            line.record("subscribeWorkHead")
+            return FakeWorkHeadRead(line: line) { id in
+                try self.work(id, read: "workHead")?.work
+            }
         }
 
         public override func subscribeWorkParts() -> WorkPartsSubscription {
-            let state = state
-            return FakeWorkPartsRead(line: line) { id in state.work(id)?.parts }
+            line.record("subscribeWorkParts")
+            return FakeWorkPartsRead(line: line) { id in
+                try self.work(id, read: "workParts")?.parts
+            }
         }
 
         public override func subscribeWorkReleases() -> WorkReleasesSubscription
         {
-            let state = state
+            line.record("subscribeWorkReleases")
             return FakeWorkReleasesRead(line: line) { id in
-                state.work(id)?.releases
+                try self.work(id, read: "workReleases")?.releases
             }
         }
 
         public override func subscribeWorkTracks() -> WorkTracksSubscription {
-            let state = state
-            return FakeWorkTracksRead(line: line) { id in state.work(id)?.tracks
+            line.record("subscribeWorkTracks")
+            return FakeWorkTracksRead(line: line) { id in
+                try self.work(id, read: "workTracks")?.tracks
             }
         }
 
         public override func subscribeWorkSections() -> WorkSectionsSubscription
         {
-            let state = state
+            line.record("subscribeWorkSections")
             return FakeWorkSectionsRead(line: line) { id in
-                state.work(id)?.sections
+                try self.work(id, read: "workSections")?.sections
             }
         }
 
@@ -238,6 +257,7 @@
             edit: BridgePersonEdit
         ) async throws {
             try await line.call("editPerson", "\(personId), \(edit)") {
+                _ = try fixture(for: "editPerson(\(personId))")
                 if let editor { publishHead(editor.editedHead, for: personId) }
             }
         }
@@ -251,6 +271,9 @@
                 "mergePeople",
                 "\(personId), \(otherPersonId), \(kept)"
             ) {
+                _ = try fixture(
+                    for: "mergePeople(\(personId), \(otherPersonId))"
+                )
                 if let editor { publishHead(editor.mergedHead, for: personId) }
             }
         }
@@ -264,6 +287,7 @@
                 "linkPersonCatalogRecord",
                 "\(personId), \(catalog), \(recordId)"
             ) { [self] in
+                _ = try fixture(for: "linkPersonCatalogRecord(\(personId))")
                 guard let editor else {
                     preconditionFailure(
                         "the test gave no link answer for \(personId)"
@@ -278,6 +302,7 @@
         private func mergeCandidates(_ personId: String, _ text: String)
             throws -> [BridgeMergeCandidate]
         {
+            let state = try fixture(for: "personMerge(\(personId), \(text))")
             if let editor {
                 guard editor.personId == personId, let rows = mergeAnswers[text]
                 else {
@@ -302,11 +327,7 @@
         {
             switch list {
             case .personSection(let personId, let section):
-                let person = try state.person(
-                    personId,
-                    read: "personSection",
-                    line: line
-                )
+                let person = try person(personId, read: "personSection")
                 switch section {
                 case .works:
                     return .personWorks(rows: person.works)
@@ -352,13 +373,27 @@
         // and edited heads without retaining the area.
         private var answerHead: @Sendable (String) throws -> BridgePersonHead {
             { [state, heads, line] id in
-                try heads.value[id]
-                    ?? state.person(id, read: "personHead", line: line).head
+                let fixture = try FakePeopleState.require(
+                    state,
+                    for: "personHead(\(id))",
+                    line: line
+                )
+                return try heads.value[id]
+                    ?? fixture.person(id, read: "personHead", line: line).head
             }
         }
 
+        private func fixture(for call: String) throws -> FakePeopleState {
+            try FakePeopleState.require(state, for: call, line: line)
+        }
+
         private func person(_ id: String, read: String) throws -> FakePerson {
-            try state.person(id, read: read, line: line)
+            try fixture(for: "\(read)(\(id))")
+                .person(id, read: read, line: line)
+        }
+
+        private func work(_ id: String, read: String) throws -> FakeWorkPage? {
+            try fixture(for: "\(read)(\(id))").work(id)
         }
 
         private func sections(for id: String) throws -> BridgePersonSections {
@@ -380,6 +415,7 @@
         private func sourceMenus(for personId: String)
             throws -> BridgePersonSourceMenus
         {
+            _ = try fixture(for: "personSourceMenus(\(personId))")
             guard let editor, editor.personId == personId else {
                 throw line.fail("The test gave no source menus for \(personId)")
             }
@@ -389,18 +425,22 @@
         private func mergePreview(
             firstId: String,
             secondId: String
-        ) -> BridgeMergePreview? {
+        ) throws -> BridgeMergePreview? {
             func matches(_ preview: BridgeMergePreview) -> Bool {
                 preview.first.head.personId == firstId
                     && preview.second.head.personId == secondId
             }
-            return state.mergePreviews.first(where: matches)
+            return try fixture(for: "mergePreview(\(firstId), \(secondId))")
+                .mergePreviews.first(where: matches)
         }
 
         private func catalogAnswer(
             _ catalog: BridgeLookupCatalog,
             name: String
-        ) -> BridgeCatalogSearchState {
+        ) throws -> BridgeCatalogSearchState {
+            let state = try fixture(
+                for: "catalogArtistSearch(\(catalog), \(name))"
+            )
             if let editor {
                 if catalog == .discogs { return .needsKey }
                 guard let value = editor.catalog[name] else {

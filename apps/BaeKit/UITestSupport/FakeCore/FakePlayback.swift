@@ -17,11 +17,11 @@
         private let upcomingViews = CallLog<FakeUpcomingView>()
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
         private let casting: FakeCastPlayback
-        private let playAnswer: PlayAnswer?
+        private let playAnswer: BridgePlaybackValues?
 
         init(
             line: OwedAnswers,
-            playAnswer: PlayAnswer?,
+            playAnswer: BridgePlaybackValues?,
             onCastEnabled: @escaping @Sendable (Bool) -> Void,
             onCastTranscodeFormat:
                 @escaping @Sendable (BridgeCastTranscodeFormat)
@@ -307,11 +307,6 @@
     }
 
     extension FakePlayback {
-        public enum PlayAnswer: Sendable {
-            case update(BridgePlaybackValues)
-            case unchanged
-        }
-
         public func owePlaybackValues(_ values: BridgePlaybackValues) {
             playbackValues.owe(values)
         }
@@ -335,9 +330,7 @@
             guard let playAnswer else {
                 throw line.fail("The test gave no answer for \(call)")
             }
-            if case .update(let values) = playAnswer {
-                playbackValues.owe(values)
-            }
+            playbackValues.owe(playAnswer)
             return .playing
         }
 

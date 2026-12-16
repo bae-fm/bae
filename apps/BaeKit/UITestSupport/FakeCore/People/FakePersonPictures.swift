@@ -5,7 +5,7 @@
 
     final class FakePersonPictures: Sendable {
         private let line: OwedAnswers
-        private let state: FakePeopleState
+        private let state: FakePeopleState?
         private let editor: FakePersonEditor?
         private let changedPictures = Recorded<[String: BridgePersonPictures]>(
             [:])
@@ -22,7 +22,7 @@
 
         init(
             line: OwedAnswers,
-            state: FakePeopleState,
+            state: FakePeopleState?,
             editor: FakePersonEditor?
         ) {
             self.line = line
@@ -78,7 +78,16 @@
 
         private func pictures(for id: String) throws -> BridgePersonPictures {
             try changedPictures.value[id]
-                ?? state.person(id, read: "personPictures", line: line).pictures
+                ?? person(id, read: "personPictures").pictures
+        }
+
+        private func person(_ id: String, read: String) throws -> FakePerson {
+            try FakePeopleState.require(
+                state,
+                for: "\(read)(\(id))",
+                line: line
+            )
+            .person(id, read: read, line: line)
         }
 
         private func updatePictures(
@@ -86,7 +95,7 @@
             change: (inout [BridgePersonPicture]) -> Void
         ) throws {
             let initial =
-                try state.person(id, read: "personPictures", line: line)
+                try person(id, read: "personPictures")
                 .pictures
             let (previous, updated) = changedPictures.change { states in
                 let previous = states[id] ?? initial
@@ -179,7 +188,13 @@
         func sourcePictureBytes(url: String) async throws
             -> Data
         {
-            try await line.call("sourcePictureBytes", url) { [editor] in
+            try await line.call("sourcePictureBytes", url) {
+                [line, state, editor] in
+                _ = try FakePeopleState.require(
+                    state,
+                    for: "sourcePictureBytes(\(url))",
+                    line: line
+                )
                 guard let image = editor?.sourceImage else {
                     preconditionFailure("the test gave no bytes for \(url)")
                 }
@@ -194,11 +209,7 @@
                 "subscribePersonSourcePictures",
                 personId
             ) {
-                let person = try state.person(
-                    personId,
-                    read: "personSourcePictures",
-                    line: line
-                )
+                let person = try person(personId, read: "personSourcePictures")
                 return FakePersonSourcePicturesRead(
                     line: line,
                     value: person.sourcePictures

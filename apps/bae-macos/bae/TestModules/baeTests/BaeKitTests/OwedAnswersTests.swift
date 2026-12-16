@@ -353,9 +353,12 @@ extension OwedAnswersTests {
 
     @Test("closing the fake cancels a later read and names it to the test")
     func closingReportsALateRead() async {
-        line.close()
+        let reported = CallLog<String>()
+        line.close { reported.record($0) }
         let read = PullQueue<String>(line: line, name: "lateCover")
 
+        #expect(reported.all.count == 1)
+        #expect(reported.all.first?.contains("lateCover") == true)
         do {
             _ = try await read.next()
             Issue.record("The late read answered")

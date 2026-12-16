@@ -28,7 +28,6 @@
         public let albumArea: FakeAlbums?
         private let searchResults: [String: BridgeSearchResults]
         private let peopleArea: FakePeople
-        private let hasPeople: Bool
         private let pictures: FakeImages
         private let albumTrackIds: [String]?
         let history: FakeHistory?
@@ -59,7 +58,7 @@
             people: FakePeopleState? = nil,
             mergeCandidates: [String: [BridgeMergeCandidate]] = [:],
             personEditor: FakePersonEditor? = nil,
-            playAnswer: FakePlayback.PlayAnswer? = nil,
+            playAnswer: BridgePlaybackValues? = nil,
             coverBytes: Data? = nil,
             coversById: [String: Data] = [:],
             albumTrackIds: [String]? = nil,
@@ -84,10 +83,9 @@
             self.libraryId = libraryId
             self.removed = removed
             self.searchResults = searchResults
-            hasPeople = people != nil
             peopleArea = FakePeople(
                 line: line,
-                state: people ?? FakePeopleState(),
+                state: people,
                 mergeAnswers: mergeCandidates,
                 editor: personEditor
             )
@@ -236,12 +234,7 @@
         }
 
         public override func people() -> BridgePeople {
-            if !hasPeople {
-                line.fail(
-                    "The app requested the people area, but the test gave no people"
-                )
-            }
-            return peopleArea
+            peopleArea.accessed()
         }
 
         public override func playlists() -> BridgePlaylists {
@@ -408,7 +401,7 @@
     extension FakeAppHandle {
         fileprivate static func makePlayback(
             line: OwedAnswers,
-            playAnswer: FakePlayback.PlayAnswer?,
+            playAnswer: BridgePlaybackValues?,
             settings: FakeSettings
         ) -> FakePlayback {
             FakePlayback(

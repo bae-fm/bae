@@ -9,11 +9,11 @@
     final class FakeWorkHeadRead: WorkHeadSubscription, @unchecked Sendable {
         private let line: OwedAnswers
         private let values: PullQueue<BridgeWorkHeadSnapshot>
-        private let answer: @Sendable (String) -> BridgeWorkSummary?
+        private let answer: @Sendable (String) throws -> BridgeWorkSummary?
 
         init(
             line: OwedAnswers,
-            answer: @escaping @Sendable (String) -> BridgeWorkSummary?
+            answer: @escaping @Sendable (String) throws -> BridgeWorkSummary?
         ) {
             self.line = line
             self.answer = answer
@@ -27,7 +27,7 @@
 
         override func setId(id: String) throws {
             line.record("workHead.setId", id)
-            values.owe(BridgeWorkHeadSnapshot(id: id, value: answer(id)))
+            values.owe(BridgeWorkHeadSnapshot(id: id, value: try answer(id)))
         }
 
         override func next() async throws -> BridgeWorkHeadSnapshot {

@@ -313,7 +313,10 @@
             -> AlbumSectionsSubscription
         {
             line.record("subscribeAlbumSections", "\(sortCriteria)")
-            return FakeAlbumSectionsRead(line: line, sections: groupedSections)
+            return FakeAlbumSectionsRead(
+                line: line,
+                result: Result { try groupedSections }
+            )
         }
 
         /// Where the album's card is in the list as the test changes it.
@@ -335,7 +338,7 @@
             )
             let read = FakeAlbumPlaceRead(
                 line: line,
-                place: place(for: request)
+                result: Result { try place(for: request) }
             )
             deletion?.placeReads.record((request, read))
             return read
@@ -408,7 +411,7 @@
                 read.owe(Result { try count(for: list) })
             }
             for (request, read) in deletion.placeReads.all {
-                read.changed(to: place(for: request))
+                read.changed(to: Result { try place(for: request) })
             }
         }
 
@@ -496,15 +499,18 @@
     {
         private let values: PullQueue<[BridgeLibraryBrowseSection]>
 
-        init(line: OwedAnswers, sections: [BridgeLibraryBrowseSection]) {
+        init(
+            line: OwedAnswers,
+            result: Result<[BridgeLibraryBrowseSection], any Error>
+        ) {
             values = PullQueue(line: line, name: "AlbumSectionsSubscription")
-            values.owe(sections)
+            values.owe(result)
             super.init(noHandle: AlbumSectionsSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure(
-                "a fake sections read is made by init(line:sections:)"
+                "a fake sections read is made by init(line:result:)"
             )
         }
 

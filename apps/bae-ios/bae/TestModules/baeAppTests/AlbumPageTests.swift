@@ -390,7 +390,7 @@ extension AlbumPageTests {
                     persons: [AlbumPageFixture.creditPerson],
                     works: [AlbumPageFixture.workPage]
                 ),
-                playAnswer: .update(AlbumPageFixture.playing),
+                playAnswer: AlbumPageFixture.playing,
                 coverBytes: pictureBytes,
                 albumChange: change,
                 gallery: gallery,

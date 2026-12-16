@@ -98,6 +98,59 @@ struct FakeAppHandleTests {
         #expect(view.start == 0)
     }
 
+    @Test(
+        "an album-place read fails when the grid fixture supplies artist rows"
+    )
+    func albumPlaceRejectsTheWrongGridRows() async throws {
+        let handle = FakeAppHandle(
+            albumRows: [],
+            browseRows: { _ in .artists(rows: []) }
+        )
+        defer { handle.line.close() }
+        let read = handle.albums()
+            .subscribeAlbumPlace(
+                sortCriteria: [],
+                albumId: "album-1",
+                groupByArtist: false,
+                sectionId: nil
+            )
+        let pulled = Task { try await read.next() }
+        try await Wait.until { handle.line.owed == 1 }
+        #expect(handle.line.handOnNext())
+        do {
+            _ = try await pulled.value
+            Issue.record("The grid answered with the wrong row type")
+        }
+        catch {
+            #expect(String(describing: error).contains("wrong row type"))
+        }
+    }
+
+    @Test("work and merge reads fail when the test omits the people fixture")
+    func peopleReadsRequireAFixture() {
+        let handle = FakeAppHandle()
+        defer { handle.line.close() }
+        let people = handle.people()
+        let work = people.subscribeWorkHead()
+
+        do {
+            try work.setId(id: "work-1")
+            Issue.record("The work selection accepted a missing people fixture")
+        }
+        catch {
+            #expect(String(describing: error).contains("workHead(work-1)"))
+        }
+        do {
+            _ = try people.subscribeListCount(
+                list: .personMerge(personId: "person-1", text: "")
+            )
+            Issue.record("The merge count accepted a missing people fixture")
+        }
+        catch {
+            #expect(String(describing: error).contains("personMerge(person-1,"))
+        }
+    }
+
     @Test("album place follows the requested ordering and artist section")
     func albumPlaceFollowsTheRequestedArtistSection() async throws {
         let shared = FakeAlbumPage.twelveDiscs.appearance

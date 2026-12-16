@@ -80,6 +80,7 @@
         }
         /// Whether the test has closed this line. Read under the line's lock.
         private(set) var isClosed = false
+        private var reportLateRead: (@Sendable (String) -> Void)?
         private var reads: [any OwingRead] = []
         private var parked: [ParkedCall] = []
         private var held: Set<String> = []
@@ -162,10 +163,13 @@
 
         /// Closes the fake's line when its test ends. Pending and later
         /// pulls and calls receive cancellation.
-        public func close() {
+        public func close(reportLateRead: (@Sendable (String) -> Void)? = nil) {
             let (waitingReads, waitingCalls) = locking {
-                isClosed = true
-                let waitingReads = reads.compactMap { $0.end() }
+                if !isClosed {
+                    self.reportLateRead = reportLateRead
+                    isClosed = true
+                }
+                let waitingReads = reads.compactMap { $0.takeWaiting() }
                 let waitingCalls = parked
                 reads.removeAll()
                 parked.removeAll()
@@ -314,26 +318,31 @@
             named name: String,
             answeringCall: Bool = false
         ) {
-            let (closed, resume) = locking { () -> (Bool, (() -> Void)?) in
-                guard !isClosed else { return (true, slot.takeWaiting()) }
+            let finish = locking { () -> (() -> Void)? in
+                if isClosed {
+                    let resume = slot.takeWaiting()
+                    let report = reportLateRead
+                    return {
+                        let message =
+                            "The fake core received the \(name) read after the test closed its answer line"
+                        self.fail(message)
+                        report?(message)
+                        resume?()
+                    }
+                }
                 precondition(
                     answeringCall || Thread.isMainThread,
                     "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
                 )
                 guard !reads.contains(where: { $0 === slot }) else {
-                    return (false, nil)
+                    return nil
                 }
                 slot.number = reads.count
                 reads.append(slot)
                 recount()
-                return (false, nil)
+                return nil
             }
-            if closed {
-                fail(
-                    "The fake core received the \(name) read after the test closed its answer line"
-                )
-                resume?()
-            }
+            finish?()
         }
 
         /// Counts again what the line owes. Call under the lock after a change

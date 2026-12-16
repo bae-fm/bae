@@ -11,11 +11,14 @@
     {
         private let line: OwedAnswers
         private let values: PullQueue<BridgeWorkReleasesSnapshot>
-        private let answer: @Sendable (String) -> [BridgeWorkReleaseSummary]?
+        private let answer:
+            @Sendable (String) throws -> [BridgeWorkReleaseSummary]?
 
         init(
             line: OwedAnswers,
-            answer: @escaping @Sendable (String) -> [BridgeWorkReleaseSummary]?
+            answer:
+                @escaping @Sendable (String) throws ->
+                [BridgeWorkReleaseSummary]?
         ) {
             self.line = line
             self.answer = answer
@@ -29,7 +32,9 @@
 
         override func setId(id: String) throws {
             line.record("workReleases.setId", id)
-            values.owe(BridgeWorkReleasesSnapshot(id: id, value: answer(id)))
+            values.owe(
+                BridgeWorkReleasesSnapshot(id: id, value: try answer(id))
+            )
         }
 
         override func next() async throws -> BridgeWorkReleasesSnapshot {

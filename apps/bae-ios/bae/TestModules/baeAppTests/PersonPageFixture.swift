@@ -255,7 +255,6 @@ extension PersonPageFixture {
             )
         )
         return FakePersonEditor(
-            personId: artistId,
             text: editText,
             sourceMenus: menus,
             sourceImage: AlbumGalleryFixture.bytes,

@@ -9,14 +9,15 @@
     {
         private let values: PullQueue<BridgeMergePreview?>
 
-        init(line: OwedAnswers, value: BridgeMergePreview?) {
+        init(line: OwedAnswers, result: Result<BridgeMergePreview?, any Error>)
+        {
             values = PullQueue(line: line, name: "MergePreviewSubscription")
-            values.owe(value)
+            values.owe(result)
             super.init(noHandle: MergePreviewSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:value:)")
+            preconditionFailure("a fake read is made by init(line:result:)")
         }
 
         override func next() async throws -> BridgeMergePreview? {

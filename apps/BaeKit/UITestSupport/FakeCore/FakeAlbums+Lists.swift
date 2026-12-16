@@ -12,13 +12,8 @@
         }
 
         func count(for list: BridgeAlbumsList) throws -> BridgeAlbumsListCount {
-            switch try rows(for: list) {
-            case .albums(let rows):
-                guard case .albumGrid(_, let grouped) = list else {
-                    preconditionFailure(
-                        "a fake count got album rows for \(list)"
-                    )
-                }
+            switch (list, try rows(for: list)) {
+            case (.albumGrid(_, let grouped), .albums(let rows)):
                 return BridgeAlbumsListCount(
                     rows: UInt64(rows.count),
                     items: UInt64(Set(rows.map { $0.album.id }).count),
@@ -28,74 +23,76 @@
                         everyCardShowsArtistLine: !grouped
                     )
                 )
-            case .artists(let rows):
+            case (.artists, .artists(let rows)):
                 return BridgeAlbumsListCount(
                     rows: UInt64(rows.count),
                     items: UInt64(rows.count),
                     extra: .none
                 )
-            case .composers(let rows):
+            case (.composers, .composers(let rows)):
                 return BridgeAlbumsListCount(
                     rows: UInt64(rows.count),
                     items: UInt64(rows.count),
                     extra: .none
                 )
-            case .albumTracks:
-                preconditionFailure(
-                    "album tracks do not use the library's list view"
+            default:
+                throw line.fail(
+                    "The test supplied the wrong row type for \(list)"
                 )
             }
         }
 
-        func place(for request: PlaceRequest) -> BridgeAlbumPlace? {
-            let rows = gridRows(
+        func place(for request: PlaceRequest) throws -> BridgeAlbumPlace? {
+            let rows = try gridRows(
                 for: .albumGrid(
                     sort: request.sort,
                     groupByArtist: request.groupByArtist
                 )
             )
-            let sections = request.groupByArtist ? groupedSections : []
-            func sectionId(at position: Int) -> String? {
-                guard request.groupByArtist else { return nil }
+            let sections = request.groupByArtist ? try groupedSections : nil
+            func sectionId(at position: UInt64) throws -> String? {
+                guard let sections else { return nil }
                 guard
                     let section = BridgeLibraryBrowseSection.containing(
-                        UInt64(position),
+                        position,
                         in: sections
                     )
                 else {
-                    preconditionFailure(
+                    throw line.fail(
                         "The grouped album fixture has no section at position \(position)."
                     )
                 }
                 return section.id
             }
-            let places = rows.indices.filter {
-                rows[$0].album.id == request.albumId
-            }
-            let position =
-                places.first { sectionId(at: $0) == request.sectionId }
+            let places = try rows.indices
+                .filter {
+                    rows[$0].album.id == request.albumId
+                }
+                .map {
+                    BridgeAlbumPlace(
+                        position: UInt64($0),
+                        sectionId: try sectionId(at: UInt64($0))
+                    )
+                }
+            return places.first { $0.sectionId == request.sectionId }
                 ?? places.first
-            return position.map {
-                BridgeAlbumPlace(
-                    position: UInt64($0),
-                    sectionId: sectionId(at: $0)
-                )
-            }
         }
 
         var groupedSections: [BridgeLibraryBrowseSection] {
-            guard let sections else {
-                preconditionFailure(
-                    "The test supplied no grouped album sections."
-                )
+            get throws {
+                guard let sections else {
+                    throw line.fail(
+                        "The test supplied no grouped album sections."
+                    )
+                }
+                return sections
             }
-            return sections
         }
 
         func rows(for list: BridgeAlbumsList) throws -> BridgeAlbumsListRows {
             switch list {
             case .albumGrid:
-                return .albums(rows: gridRows(for: list))
+                return .albums(rows: try gridRows(for: list))
             case .artists:
                 if let browseRows { return browseRows(list) }
                 return .artists(rows: try requiredPeople(for: list).artists)
@@ -105,13 +102,15 @@
             }
         }
 
-        private func gridRows(for list: BridgeAlbumsList)
+        private func gridRows(for list: BridgeAlbumsList) throws
             -> [BridgeAlbumAppearance]
         {
             let fixture: [BridgeAlbumAppearance]
             if let browseRows {
                 guard case .albums(let rows) = browseRows(list) else {
-                    preconditionFailure("The fake grid supplied no album rows.")
+                    throw line.fail(
+                        "The test supplied the wrong row type for \(list)"
+                    )
                 }
                 fixture = rows
             }

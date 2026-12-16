@@ -46,6 +46,15 @@
             works.first(where: { $0.work.workId == workId })
         }
 
+        static func require(_ state: Self?, for call: String, line: OwedAnswers)
+            throws -> Self
+        {
+            guard let state else {
+                throw line.fail("The test gave no people fixture for \(call)")
+            }
+            return state
+        }
+
         /// The page the test gave for `personId`. A missing page is a mistake
         /// of the test's setup, so it stops the test and names the read.
         func person(_ personId: String, read: String, line: OwedAnswers) throws
