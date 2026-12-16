@@ -11,13 +11,17 @@ extension HostedScreen {
     func performing(
         _ interaction: Interaction,
         settling what: String,
+        file: StaticString = #filePath,
+        line: UInt = #line,
         until condition: () -> Bool = { true },
         _ act: () async throws -> Void
     ) async throws -> [String] {
-        try await counting(what) {
+        let over = try await counting(what) {
             try await act()
-            try await untilSettled(what, condition)
+            try await untilSettled(what, file: file, line: line)
             return WorkBudgets.overBudget(interaction, counter: work)
         }
+        XCTAssertTrue(condition(), "After settling, \(what) did not show.", file: file, line: line)
+        return over
     }
 }

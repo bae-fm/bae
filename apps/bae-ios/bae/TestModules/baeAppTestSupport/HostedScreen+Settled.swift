@@ -37,7 +37,6 @@ extension HostedScreen {
             while ContinuousClock.now < end {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
-                window.layoutIfNeeded()
                 if let running = unsettledReading {
                     quietTurn = nil
                     busy = running
@@ -133,15 +132,15 @@ extension HostedScreen {
         return Settled.unsettled(windows: shownWindows, core: core)
     }
 
-    /// Counts the interaction `body` performs: starts the screen's count of
-    /// its views' work once the app is active, and fails when the app lost
-    /// activation while `body` ran (spec 11.5). `body` waits for the app to
-    /// settle before it returns.
+    /// Waits for setup to settle, then counts the views' work while `body`
+    /// performs the interaction. Fails if the app loses activation during
+    /// the count. `body` waits for the interaction to settle before it returns.
     func counting<Result>(
         _ interaction: String,
         _ body: () async throws -> Result
     ) async throws -> Result {
-        try await FakeCountedInteraction.run(
+        try await untilSettled("the screen to settle before \(interaction)")
+        return try await FakeCountedInteraction.run(
             interaction,
             watching: { try await ActivationLoss.whenActive() },
             start: { work.startInteraction() },

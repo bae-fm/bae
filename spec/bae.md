@@ -8442,8 +8442,11 @@ hundreds of milliseconds and the run boots no device, or in the simulator. A
 screen test on the fake core builds the app's `AppService` with the library
 state the test supplies and shows the screen in a window of its own. The fake
 core records each call the screen makes. The test hands the fake's answers on
-one at a time as it waits for the app to settle (§11.7). The fake stops the test
-and names the call when the test supplies no answer for it. The harness tests
+one at a time as it waits for the app to settle (§11.7). A hosted test must
+count the same body runs, layout questions and layout turns when it repeats an
+interaction on the same fixture. The test uses those counts as its budget.
+The fake stops the test and names the call when the test supplies no answer
+for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
 fake host. The `baeAppTests` and `baeAppSmokeTests` bundles each carry a fixture
 library. Hosted tests that use the real core start with their bundle's fixture
