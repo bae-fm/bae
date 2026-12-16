@@ -15,9 +15,8 @@ extension WorkBudgets {
         of: .openWorkPart,
         [
             (
-                "the page's container runs as it is made and again as each of the reads of the work's head, parts, releases, recordings and sizes answers; its screen and the bar run again with the push and the page's first read",
+                "the push and the first work-page answer update the screen and its bar",
                 [
-                    "WorkPageContainer": [.body: 3],
                     "IosDetailScreen": [.body: 3],
                     "IosScreen": [.body: 3],
                     "IosNavBar": [.body: 4],

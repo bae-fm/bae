@@ -14,10 +14,14 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
     private var countsBody
 
     private let back: Text
-    private let subject: IosBarSubject?
     private let trailing: Trailing
-    private let content: Content
+    private let page: Page
     private let nowPlaying: NowPlaying
+
+    private enum Page {
+        case fixed(IosBarSubject?, Content)
+        case reading(@MainActor () -> (IosBarSubject?, Content))
+    }
 
     public init(
         back: Text,
@@ -27,13 +31,30 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.back = back
-        self.subject = subject
         self.trailing = trailing()
-        self.content = content()
+        page = .fixed(subject, content())
+        self.nowPlaying = nowPlaying()
+    }
+
+    /// Read the subject and content together when the screen draws them.
+    public init(
+        back: Text,
+        @ViewBuilder trailing: () -> Trailing,
+        reading page: @escaping @MainActor () -> (IosBarSubject?, Content),
+        @ViewBuilder nowPlaying: () -> NowPlaying
+    ) {
+        self.back = back
+        self.trailing = trailing()
+        self.page = .reading(page)
         self.nowPlaying = nowPlaying()
     }
 
     public var body: some View {
+        let (subject, content) =
+            switch page {
+            case .fixed(let subject, let content): (subject, content)
+            case .reading(let read): read()
+            }
         IosScreen(back: back, subject: subject) {
             trailing
         } content: {

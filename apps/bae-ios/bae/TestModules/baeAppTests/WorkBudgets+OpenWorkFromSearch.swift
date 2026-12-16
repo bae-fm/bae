@@ -37,10 +37,6 @@ extension WorkBudgets {
                 "The push installs the swipe gesture and the detail answers update the screen it wraps",
                 ["IosSwipeBack": [.body: 3]]
             ),
-            (
-                "WorkPageContainer lays out the opening page before the keyed work reads have answered",
-                ["WorkPageContainer": [.body: 3]]
-            ),
         ]
     )
 }

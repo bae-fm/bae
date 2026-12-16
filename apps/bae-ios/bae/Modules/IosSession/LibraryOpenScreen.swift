@@ -77,7 +77,7 @@ public struct LibraryOpenScreen: View {
         case .artist(let id), .composer(let id): PersonPageContainer(personId: id, back: back)
         case .personSection(let personId, let kind):
             PersonSectionScreen(personId: personId, kind: kind, back: back)
-        case .work(let id): WorkPageContainer(workId: id, back: back)
+        case .work(let id): WorkPageContainer(workId: id, back: back).equatable()
         case .libraries: LibrariesScreenContainer(back: back)
         case .history: IosHistory(back: back)
         case .playlists: PlaylistsScreenContainer(back: back)

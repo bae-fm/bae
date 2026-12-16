@@ -13,7 +13,7 @@ extension WorkBudgets {
                 "The push creates the work page and the head and parts answers update its title and rows.",
                 [
                     "IosDetailScreen": [.body: 4], "IosNavBar": [.body: 4], "IosScreen": [.body: 4],
-                    "IosSwipeBack": [.body: 4], "WorkPageContainer": [.body: 3],
+                    "IosSwipeBack": [.body: 4],
                 ]
             ),
             (
