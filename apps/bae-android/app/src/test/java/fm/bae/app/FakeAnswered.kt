@@ -3,6 +3,25 @@ package fm.bae.app
 import androidx.compose.ui.test.IdlingResource
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.ui.work.WorkCounter
+import fm.bae.screensubscription.AnsweringCall
+import fm.bae.screensubscription.UnansweredReads
+
+/** Tracks callers whose one-shot work has yet to answer, including callers sharing the same call. */
+internal class FakeCoreWaits {
+    private val waiting = mutableListOf<AnsweringCall>()
+    val core = CoreWaits(reads = UnansweredReads(::callWaitChanged))
+
+    private fun callWaitChanged(
+        call: AnsweringCall,
+        started: Boolean,
+    ) {
+        synchronized(waiting) {
+            if (started) waiting.add(call) else waiting.remove(call)
+        }
+    }
+
+    val unansweredCalls: List<AnsweringCall> get() = synchronized(waiting) { waiting.toList() }
+}
 
 /**
  * An interaction test's wait for a fake core, as the compose rule's idling resource. The rule asks it only once the
@@ -17,20 +36,21 @@ import fm.bae.app.ui.work.WorkCounter
  */
 internal class FakeAnswered(
     private val line: AnswerLine,
-    private val waits: CoreWaits,
+    private val waits: FakeCoreWaits = FakeCoreWaits(),
 ) : IdlingResource {
     override val isIdleNow: Boolean
         get() {
-            if (line.hasAnswerOnItsWay || !line.owedAnsweringCalls.containsAll(waits.reads.unansweredCallWaits)) return false
+            if (line.hasAnswerOnItsWay || !line.owedAnsweringCalls.containsAll(waits.unansweredCalls)) return false
             if (line.isOwing) {
                 line.handOn()
                 WorkCounter.running?.handedOnValue()
                 return false
             }
-            return waits.lifecycle.running.isEmpty()
+            return waits.core.lifecycle.running
+                .isEmpty()
         }
 
     override fun getDiagnosticMessageIfBusy(): String =
-        "the app waits for the fake core: $line, one-shot calls: ${waits.reads.unansweredCallWaits.size}, " +
-            "opens and closes: ${waits.lifecycle.running}"
+        "the app waits for the fake core: $line, one-shot calls: ${waits.unansweredCalls.size}, " +
+            "opens and closes: ${waits.core.lifecycle.running}"
 }

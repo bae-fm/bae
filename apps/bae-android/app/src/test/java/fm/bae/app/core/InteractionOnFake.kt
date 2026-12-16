@@ -29,7 +29,7 @@ abstract class InteractionOnFake {
 
     /** Hands on the fake's answers one at a time until the app settles on its first screen. */
     protected fun settleLaunch() {
-        compose.registerIdlingResource(FakeAnswered(app.answerLine, checkNotNull(app.coreWaits)))
+        compose.registerIdlingResource(FakeAnswered(app.answerLine, app.fakeWaits))
         compose.waitForIdle()
     }
 

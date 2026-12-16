@@ -26,6 +26,8 @@ import uniffi.bae_bridge.BridgeDiagnostics
  */
 open class FakeCoreTestApp : BaeApp() {
     internal val answerLine = AnswerLine()
+    internal val fakeWaits = FakeCoreWaits()
+    override val coreWaits: CoreWaits get() = fakeWaits.core
 
     /** The handle of the library the app has opened, which a test changes the state of and reads the calls of. */
     @Volatile

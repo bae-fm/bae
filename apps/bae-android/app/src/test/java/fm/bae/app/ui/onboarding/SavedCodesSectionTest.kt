@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.CoreWaits
 import fm.bae.app.FakeAnswered
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.fakecore.AnswerLine
@@ -47,7 +46,7 @@ class SavedCodesSectionTest {
 
     private fun showWelcome(host: SavedCodesHost) {
         val bridge = answers.owing(BridgeHostInterface::class.java, host)
-        compose.registerIdlingResource(FakeAnswered(answers, CoreWaits()))
+        compose.registerIdlingResource(FakeAnswered(answers))
         compose.setContent {
             val context = LocalContext.current
             val scope = rememberCoroutineScope()

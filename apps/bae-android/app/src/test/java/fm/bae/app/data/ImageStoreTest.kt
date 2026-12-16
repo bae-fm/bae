@@ -2,8 +2,8 @@ package fm.bae.app.data
 
 import android.graphics.Bitmap
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.CoreWaits
 import fm.bae.app.FakeAnswered
+import fm.bae.app.FakeCoreWaits
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.OwingHandle
@@ -98,7 +98,8 @@ class ImageStoreTest {
     @Test
     fun theFakeHandsOnOneFetchForTwoWaitingImageRequests() =
         runBlocking {
-            val waits = CoreWaits()
+            val waits = FakeCoreWaits()
+            val reads = waits.core.reads
             val line = AnswerLine()
             val idle = FakeAnswered(line, waits)
             val handle =
@@ -113,21 +114,21 @@ class ImageStoreTest {
                     fetchLibraryImageBytes = OwingHandle(handle, line)::fetchLibraryImageBytes,
                     dispatcher = Dispatchers.Unconfined,
                     decode = { _, _ -> Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) },
-                    reads = waits.reads,
+                    reads = reads,
                 )
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
             val saved = CompletableDeferred<Unit>()
             try {
                 val first = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
                 val second = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
-                val save = async(start = CoroutineStart.UNDISPATCHED) { waits.reads.whileAnswering { saved.await() } }
+                val save = async(start = CoroutineStart.UNDISPATCHED) { reads.whileAnswering { saved.await() } }
 
                 assertFalse(idle.isIdleNow)
                 assertTrue("the fake waits for the app's save", line.isOwing)
                 saved.complete(Unit)
                 save.await()
 
-                assertEquals("two requests wait for the image", 2, waits.reads.unansweredCallWaits.size)
+                assertEquals("two requests wait for the image", 2, waits.unansweredCalls.size)
                 assertFalse(idle.isIdleNow)
                 assertFalse("the fake handed on the shared fetch", line.isOwing)
                 assertSame(first.await().orFail("the first request"), second.await())

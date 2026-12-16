@@ -10,9 +10,11 @@ import kotlin.coroutines.CoroutineContext
  * such as a save of a file of the app's own or a picture's load
  * ([whileAnswering]). A debug build of the app puts one in the coroutine context of
  * each scope that reads, and an interaction test waits until it counts none; a read in a scope with none is counted
- * nowhere.
+ * nowhere. [onCallWaitChanged] observes each caller starting or ending its wait for a one-shot call.
  */
-class UnansweredReads : AbstractCoroutineContextElement(Key) {
+class UnansweredReads(
+    private val onCallWaitChanged: ((call: AnsweringCall, started: Boolean) -> Unit)? = null,
+) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<UnansweredReads>
 
     /** The reads and calls that wait for their answer now. */
@@ -21,21 +23,21 @@ class UnansweredReads : AbstractCoroutineContextElement(Key) {
     /** How many reads wait for their answer now. */
     val count: Int @Synchronized get() = waiting.size
 
-    /** The calls whose answers have yet to arrive, with one entry per waiting caller. */
-    val unansweredCallWaits: List<AnsweringCall>
-        @Synchronized get() = waiting.mapNotNull { it.answeringCall }
-
     /** One call, which can answer several callers when they share its work. */
     fun newCall(): AnsweringCall = AnsweringCall(this)
 
     @Synchronized
     internal fun asked(wait: ReadAnswerWait) {
-        waiting += wait
+        if (waiting.add(wait)) {
+            wait.answeringCall?.let { onCallWaitChanged?.invoke(it, true) }
+        }
     }
 
     @Synchronized
     internal fun answered(wait: ReadAnswerWait) {
-        waiting -= wait
+        if (waiting.remove(wait)) {
+            wait.answeringCall?.let { onCallWaitChanged?.invoke(it, false) }
+        }
     }
 }
 

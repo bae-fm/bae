@@ -71,7 +71,7 @@ open class BaeApp : Application() {
     val bugs = BugReports()
 
     /** What the app waits for core to answer, for the whole run of a debug build. */
-    val coreWaits: CoreWaits? = if (BuildConfig.DEBUG) CoreWaits() else null
+    open val coreWaits: CoreWaits? by lazy { if (BuildConfig.DEBUG) CoreWaits() else null }
 
     /**
      * The launch an interaction test makes of a debug build, which creates the device's first library and names the
