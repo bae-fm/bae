@@ -88,7 +88,7 @@ single_version_override(
         "//bazel/patches:rules_rust-failed-build-script-runfiles.patch",
         "//bazel/patches:rules_rust-compiles-stage-what-they-read.patch",
         "//bazel/patches:rules_rust-exec-groups.patch",
-        "//bazel/patches:rules_rust-third-party-crates-compile-once.patch",
+        "//bazel/patches:rules_rust-bridge-crate-configs.patch",
     ],
 )
 
@@ -349,13 +349,17 @@ register_toolchains("@rust_toolchains//:all")
 # coven's typed lints, which --config=check runs, and its owner-construction
 # checker, which //scripts:owner_construction runs (@coven//tools/typed-lints),
 # at the coven revision Cargo.toml pins (//scripts:coven_pin).
-# The generator patch lets the bridge supply its debug symbol flags.
+# The generator patches supply the bridge's debug symbol flags and let the
+# generator reuse Rust libraries across Mac bridge variants.
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
     commit = "2dd10c6219994a44efb1cebc079309dbd31e241f",
     patch_strip = 1,
-    patches = ["//bazel/patches:coven-member-rustc-flags.patch"],
+    patches = [
+        "//bazel/patches:coven-member-rustc-flags.patch",
+        "//bazel/patches:coven-generator-expose-member-builds.patch",
+    ],
     remote = "https://github.com/bae-fm/coven",
 )
 

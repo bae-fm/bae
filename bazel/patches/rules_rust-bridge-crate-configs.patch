@@ -1,0 +1,61 @@
+diff --git a/rust/private/rust.bzl b/rust/private/rust.bzl
+--- a/rust/private/rust.bzl
++++ b/rust/private/rust.bzl
+@@ -14,6 +14,7 @@
+
+ """Rust rule implementations"""
+
++load("@@//bazel/config:mac_bridge_crate_configs.bzl", "MAC_BRIDGE_CRATE_CONFIGS")
+ load("@bazel_skylib//lib:paths.bzl", "paths")
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+ load("@rules_cc//cc:find_cc_toolchain.bzl", "use_cc_toolchain")
+@@ -265,6 +266,11 @@
+         output_hash = None
+     else:
+         output_hash = determine_output_hash(crate_root, ctx.label)
++        bridge_config = getattr(ctx.attr, "_bae_bridge_config", None)
++        if bridge_config and bridge_config[BuildSettingInfo].value == "macos_baeium_release":
++            # Baeium's remaining variants use a different feature or dependency
++            # graph. Give that crate its own metadata and artifact identity.
++            output_hash = str(abs(hash(output_hash + ":macos_baeium_release")))
+
+     rust_lib_name = determine_lib_name(
+         crate_name,
+@@ -1046,11 +1052,37 @@
+         """),
+     ),
+ } | _COVERAGE_ATTRS | _EXPERIMENTAL_USE_CC_COMMON_LINK_ATTRS
++
++_BRIDGE_FLAG = "@@//bazel/config:bridge"
++
++def _bridge_crate_transition_impl(settings, attr):
++    # Crate-universe targets already encode their platform feature set.
++    if "cargo-bazel" in attr.tags:
++        return {_BRIDGE_FLAG: "dev"}
++    config = settings[_BRIDGE_FLAG]
++    # Generated workspace libraries name their crate root in their package.
++    # Use that package and the target name before the attributes select.
++    crate_root = attr.crate_root
++    if crate_root and not crate_root.repo_name:
++        label = "//%s:%s" % (crate_root.package, attr.name)
++        config = MAC_BRIDGE_CRATE_CONFIGS.get(label, {}).get(config, config)
++    return {_BRIDGE_FLAG: config}
+
++_bridge_crate_transition = transition(
++    implementation = _bridge_crate_transition_impl,
++    inputs = [_BRIDGE_FLAG],
++    outputs = [_BRIDGE_FLAG],
++)
++
+ rust_library = rule(
+     implementation = _rust_library_impl,
++    cfg = _bridge_crate_transition,
+     provides = COMMON_PROVIDERS,
+     attrs = _COMMON_ATTRS | {
++        "_allowlist_function_transition": attr.label(
++            default = Label("@bazel_tools//tools/allowlists/function_transition_allowlist"),
++        ),
++        "_bae_bridge_config": attr.label(default = Label(_BRIDGE_FLAG)),
+         "disable_pipelining": attr.bool(
+             default = False,
+             doc = dedent("""\

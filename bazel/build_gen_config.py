@@ -23,6 +23,7 @@ that tests and app builds compile each tool once.
 
 import json
 import tomllib
+from functools import cache
 from pathlib import Path
 
 # Each member crate's manifest, by the crate's name.
@@ -351,6 +352,56 @@ alias(
 }
 
 
+def _mac_bridge_crate_configs(gen):
+    """The first Mac bridge configuration with each library's compile graph."""
+    configs = {
+        config.name: config
+        for config in gen["CONFIGS"]
+        if config.name in ("macos", "macos_release", "macos_baeium_release")
+    }
+    members = gen["MEMBERS"]
+    member_ids = gen["MEMBER_IDS"]
+    packages = gen["PACKAGES"]
+    dep_label = gen["dep_label"]
+    is_proc_macro = gen["is_proc_macro"]
+    builds = gen["MEMBER_BUILDS"]
+    graphs = {}
+
+    @cache
+    def compile_graph(config, name):
+        build = builds[config][name]
+        dependencies = tuple(
+            (
+                dep_label(configs[config], package),
+                extern,
+                compile_graph(config, packages[package]["name"])
+                if package in member_ids and not is_proc_macro(package)
+                else None,
+            )
+            for package, extern in sorted(build.deps["normal"])
+        )
+        shape = (
+            tuple(configs[config].cfgs),
+            tuple(build.features),
+            dependencies,
+            tuple(sorted(build.deps["build"])),
+        )
+        return graphs.setdefault(shape, len(graphs))
+
+    shared_configs = {}
+    for name in sorted(members):
+        first = {}
+        shared = {}
+        for config in configs:
+            if name in builds[config]:
+                representative = first.setdefault(compile_graph(config, name), config)
+                if representative != config:
+                    shared[config] = representative
+        if shared:
+            shared_configs[gen["member_label"](name)] = shared
+    return shared_configs
+
+
 def EXTRA_FILES(gen):
     """The .bzl files, besides the generator's own, that bae's rules load."""
     header, members, starlark_list = gen["HEADER"], gen["MEMBERS"], gen["starlark_list"]
@@ -385,6 +436,9 @@ def EXTRA_FILES(gen):
         targets.append(f'    "{gen["package_dir"](name)}": {{\n{entries}    }},\n')
 
     return {
+        "bazel/config/mac_bridge_crate_configs.bzl": header
+        + '"""The Mac bridge configurations that share a Rust library and its dependencies."""\n\n'
+        + f"MAC_BRIDGE_CRATE_CONFIGS = {json.dumps(_mac_bridge_crate_configs(gen), indent=4)}\n",
         "bazel/config/features.bzl": header
         + '"""The bridge\'s cargo features in each bridge configuration."""\n\n'
         + f"BRIDGE_FEATURES = {{\n{features}}}\n",

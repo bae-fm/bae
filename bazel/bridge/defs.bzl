@@ -45,15 +45,16 @@ _OPTIONS = _APPLE_OPTIONS + _ANDROID_OPTIONS + [
     "//command_line_option:platforms",
 ]
 
-# The Mac app's edition, which only the app's Swift reads. The bridge
-# configuration carries the edition's features, so the bridge's crates reach
-# one configuration whichever edition's release reaches them.
+# The Mac app's edition and kind select the bridge configuration at the
+# library boundary. The library's dependencies use that configuration.
 _EDITION = "//bazel/macos:edition"
+_KIND = "//bazel/macos:kind"
 
 def _bridge_transition_impl(settings, attr):
     out = {option: settings[option] for option in _OPTIONS}
     out["//bazel/config:bridge"] = attr.config
     out[_EDITION] = "bae"
+    out[_KIND] = "dev"
 
     # No bridge is a hybrid-mode build, whichever Android test reaches it. The
     # default gives every way to a bridge one configuration, so that its
@@ -98,7 +99,7 @@ def _bridge_transition_impl(settings, attr):
 _bridge_transition = transition(
     implementation = _bridge_transition_impl,
     inputs = _OPTIONS,
-    outputs = _OPTIONS + ["//bazel/config:bridge", _EDITION],
+    outputs = _OPTIONS + ["//bazel/config:bridge", _EDITION, _KIND],
 )
 
 def _bridge_library_impl(ctx):
