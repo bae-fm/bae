@@ -854,6 +854,63 @@ enum class Interaction(
     /** Retry on a reset that failed resets again, without the warning, and opens the library. */
     RETRY_RESET,
 
+    /** A tap on a person's row on People opens their page. */
+    OPEN_MEMBER_PAGE,
+
+    /** Make admin on a member's page makes them an admin. */
+    MAKE_ADMIN,
+
+    /** Make member on an admin's page makes them a member. */
+    MAKE_MEMBER,
+
+    /** Remove from library on a person's page asks first. */
+    ASK_TO_REMOVE_PERSON,
+
+    /** Cancel closes the question about removing a person. */
+    CANCEL_PERSON_REMOVAL,
+
+    /** Remove on the question removes the person and returns to People. */
+    CONFIRM_PERSON_REMOVAL,
+
+    /** Remove… in a device's menu asks first. */
+    ASK_TO_REMOVE_DEVICE,
+
+    /** Cancel closes the question about removing a device. */
+    CANCEL_DEVICE_REMOVAL,
+
+    /** Remove on the question removes the device from Your devices. */
+    CONFIRM_DEVICE_REMOVAL,
+
+    /** Not yet closes a removed device's step at the provider. */
+    PUT_OFF_CUT_OFF,
+
+    /** I cut off this device confirms the cut-off and closes the step. */
+    CONFIRM_CUT_OFF,
+
+    /** I cut off this device, before the removal has synced, asks to retry. */
+    CONFIRM_CUT_OFF_TOO_EARLY,
+
+    /** Retry, after the removal has synced, confirms the cut-off. */
+    RETRY_CUT_OFF,
+
+    /** Not yet closes the question about retrying a cut-off. */
+    PUT_OFF_CUT_OFF_RETRY,
+
+    /** Close closes the step at the provider of another person's device. */
+    CLOSE_PROVIDER_STEP,
+
+    /** Approve on a join request lets the person in. */
+    APPROVE_JOIN_REQUEST,
+
+    /** Decline on a join request ends the invite. */
+    DECLINE_JOIN_REQUEST,
+
+    /** Back on a join request closes its dialog and keeps the request. */
+    CLOSE_JOIN_REQUEST,
+
+    /** A tap on the row of an invite with a request opens the request again. */
+    REOPEN_JOIN_REQUEST,
+
     /** Picture opens the photo picker, and the picture picked becomes the person's. */
     SET_PICTURE,
 

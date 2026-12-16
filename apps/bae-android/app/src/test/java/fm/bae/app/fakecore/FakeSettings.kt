@@ -35,7 +35,6 @@ import uniffi.bae_bridge_settings.ConfigSubscription
 import uniffi.bae_bridge_settings.DeviceStorageSubscription
 import uniffi.bae_bridge_settings.InvitesSubscription
 import uniffi.bae_bridge_settings.LibraryNameSubscription
-import uniffi.bae_bridge_settings.MemberSubscription
 import uniffi.bae_bridge_settings.MembersSubscription
 import uniffi.bae_bridge_settings.MembersViewSubscription
 import uniffi.bae_bridge_settings.NoHandle
@@ -259,7 +258,7 @@ internal open class FakeSettings(
     /** The person subscriptions that `subscribeMember` opened, which a test delivers to. */
     val persons = mutableListOf<Pair<String, FakePersonSubscription>>()
 
-    override fun subscribeMember(member: String): MemberSubscription = FakePersonSubscription(line).also { persons += member to it }
+    override fun subscribeMember(member: String) = FakePersonSubscription(line).also { persons += member to it }
 
     override suspend fun removeDevice(device: ULong): BridgeDeviceRemoval = unfaked("removeDevice")
 
@@ -284,7 +283,7 @@ internal open class FakeSettings(
     /** The reads of the waiting join request the app opened, each with the invites it left out, newest last. */
     val waitingRequests = mutableListOf<Pair<List<String>, FakeOpenInviteSubscription>>()
 
-    override fun subscribeWaitingJoinRequest(closed: List<String>): OpenInviteSubscription =
+    override fun subscribeWaitingJoinRequest(closed: List<String>) =
         FakeOpenInviteSubscription(line).also { waitingRequests += closed to it }
 
     /** The reads of one invite the app opened, each with its invite id, newest last. */

@@ -32,14 +32,17 @@ final class FakeApp {
         albums: [FakeAlbumPage],
         people: FakePeopleState?,
         cover: Data?,
-        history: FakeHistory?
+        history: FakeHistory?,
+        recordedStorage: BridgeRecordedStorage?,
+        restoreCode: BridgeRestoreCodeShare?
     ) {
         let handle = FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
             people: people,
             coverBytes: cover,
-            history: history
+            history: history,
+            restoreCode: restoreCode
         )
         self.handle = handle
         let bugReports = BugReports.recording()
@@ -54,7 +57,7 @@ final class FakeApp {
             bugReports: bugReports,
             uiStore: UiStore(),
             config: .fake(),
-            seed: .fake,
+            seed: .withStorage(recordedStorage),
             host: FakeBridgeHost(line: handle.line),
             holding: nil
         )
@@ -62,20 +65,25 @@ final class FakeApp {
     }
 
     /// Runs `body` over the app's service on a fake core whose grid lists
-    /// `albums`, whose History lists `history`, and gives the media controls
+    /// `albums`, whose History lists `history` and whose Sync page shows
+    /// `recordedStorage` and `restoreCode`. Gives the media controls
     /// back once it returns.
     static func with<Result>(
         albums: [FakeAlbumPage],
         people: FakePeopleState? = nil,
         cover: Data? = nil,
         history: FakeHistory? = nil,
+        recordedStorage: BridgeRecordedStorage? = nil,
+        restoreCode: BridgeRestoreCodeShare? = nil,
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
         let app = FakeApp(
             albums: albums,
             people: people,
             cover: cover,
-            history: history
+            history: history,
+            recordedStorage: recordedStorage,
+            restoreCode: restoreCode
         )
         defer {
             app.service.deactivateMediaControls()
