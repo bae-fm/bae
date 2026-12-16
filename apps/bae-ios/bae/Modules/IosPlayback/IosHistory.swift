@@ -171,12 +171,14 @@ private struct HistoryPlays: View {
     var body: some View {
         let now = CurrentMoment.resolve(clockNow)
         LazyVStack(spacing: 0) {
-            ForEach(0..<store.positionCount, id: \.self) { position in
-                let rowID = RowLoadID(epoch: epoch, index: position)
-                row(store.row(at: position), now: now)
-                    .task(id: rowID) {
-                        await store.hold(rowID)
-                    }
+            if let positionCount = store.positionCount {
+                ForEach(0..<positionCount, id: \.self) { position in
+                    let rowID = RowLoadID(epoch: epoch, index: position)
+                    row(store.row(at: position), now: now)
+                        .task(id: rowID) {
+                            await store.hold(rowID)
+                        }
+                }
             }
         }
         .countsLayout(countsBody)

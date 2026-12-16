@@ -59,7 +59,8 @@ struct HistoryContent: View {
                 }
             )
         }
-        else if let count = store.count {
+        else if let count = store.count, let positionCount = store.positionCount
+        {
             let menu = HistoryWords.Menu(extra: count.extra)
             if count.rows == 0 {
                 HistoryEmpty(menu: menu, choose: choose)
@@ -68,7 +69,7 @@ struct HistoryContent: View {
                 HistoryPlays(
                     store: store,
                     epoch: shown.epoch,
-                    positionCount: store.positionCount,
+                    positionCount: positionCount,
                     tracks: .history(member: shown.person),
                     menu: menu.inlineMenu(action: false, choose: choose)
                 )
