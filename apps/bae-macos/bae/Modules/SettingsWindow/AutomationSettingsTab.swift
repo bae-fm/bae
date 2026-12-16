@@ -187,6 +187,10 @@ struct AutomationSettingsContent: View {
         heldEnabled = HeldToggle(value: targetEnabled, save: save)
         let automation = automation
         let portText = portText
+        let stored = configStore.config.mcp
+        let portIsUnchanged = UInt16(portText) == stored.port
+        let hasConfigChange =
+            targetEnabled != stored.enabled || !portIsUnchanged
         mutationTask = Task {
             defer { mutationTask = nil }
             do {
@@ -197,7 +201,11 @@ struct AutomationSettingsContent: View {
                         portText
                     )
                 }
-                status = try await automation.getMcpServerStatus()
+                // A changed configuration starts the pane’s status read.
+                // An unchanged save has no new configuration to read.
+                if !hasConfigChange {
+                    status = try await automation.getMcpServerStatus()
+                }
             }
             catch is CancellationError {
                 logger.debug("MCP settings update task cancelled")
