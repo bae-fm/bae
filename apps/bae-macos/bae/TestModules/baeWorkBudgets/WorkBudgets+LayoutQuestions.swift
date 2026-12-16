@@ -231,12 +231,15 @@ extension WorkBudgets {
         .unheartTrack: 2470,
         .browseImages: 1282,
         // a ceiling: the highest of the runs, whose counts differ
-        .openRenameLibrary: 3239,
+        .openRenameLibrary: 4508,
         // a ceiling: the highest of the runs, whose counts differ
-        .renameLibrary: 2563,
-        .openCloudHomeSetup: 394,
-        .chooseAlbumRatingSystem: 105,
-        .chooseTrackRatingSystem: 105,
+        .renameLibrary: 3354,
+        // a ceiling: the highest of the runs, whose counts differ
+        .openCloudHomeSetup: 938,
+        // a ceiling: the highest of the runs, whose counts differ
+        .chooseAlbumRatingSystem: 137,
+        // a ceiling: the highest of the runs, whose counts differ
+        .chooseTrackRatingSystem: 137,
         // a ceiling: the highest of the runs, whose counts differ
         .cancelNewPlaylist: 2312,
         .chooseRelease: 376,

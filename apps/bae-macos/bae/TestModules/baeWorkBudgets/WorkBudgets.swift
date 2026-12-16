@@ -522,12 +522,9 @@ enum Interaction {
     /// A click on Set up a cloud home… in Settings' Library pane opens the
     /// setup sheet.
     case openCloudHomeSetup
-    /// Heart in the Albums pop-up of Settings' Library pane makes the library
-    /// rate albums with hearts.
-    case chooseAlbumRatingSystem
-    /// Heart in the Tracks pop-up of Settings' Library pane makes the library
-    /// rate tracks with hearts.
-    case chooseTrackRatingSystem
+    /// Heart in the Albums or Tracks pop-up of Settings' Library pane makes
+    /// the library rate albums or tracks with hearts.
+    case chooseAlbumRatingSystem, chooseTrackRatingSystem
 }
 
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a

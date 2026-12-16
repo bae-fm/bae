@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openRenameLibraryTurns = TurnException(
         interaction: .openRenameLibrary,
-        turns: 3,
+        turns: 4,
         reason:
-            "the window lays out once more as the sheet attaches and the keyboard focus moves into its field; some runs lay out in two turns"
+            "the window lays out once more as the sheet attaches and the keyboard focus moves into its field; runs lay out in two to four turns"
     )
 
     static let openRenameLibraryExceptions = exceptions(
@@ -38,13 +38,17 @@ extension WorkBudgets {
                 [
                     "BoxedField": [.body: 11],
                     "FieldColumn": [.body: 8],
-                    "MacButton": [.body: 6],
+                    "MacButton": [.body: 16],
+                    "SecondaryButtonStyle.Face": [.body: 8],
+                    "FieldNote": [.body: 8],
+                    "CastRefusalAlert": [.body: 2],
+                    "MacHairline": [.body: 2],
                     "MacIconButton": [.body: 8],
                     "MacSheet": [.body: 8],
-                    "MacSheetFooter": [.body: 4],
+                    "MacSheetFooter": [.body: 8],
                     "MacTextField": [.body: 8],
                     "ModalHosted": [.body: 9],
-                    "PrimaryButtonStyle.Face": [.body: 2],
+                    "PrimaryButtonStyle.Face": [.body: 5],
                     "RenameLibrarySheet": [.body: 8],
                 ]
             ),

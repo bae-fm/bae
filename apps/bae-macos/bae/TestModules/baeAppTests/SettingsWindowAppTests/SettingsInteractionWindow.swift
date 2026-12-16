@@ -54,6 +54,11 @@ struct SettingsInteractionWindow {
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
+        let choices = Choices(
+            pane: pane,
+            appearance: appearance,
+            copySubsonicAddress: copySubsonicAddress
+        )
         try await GridHost.alone {
             try await FakeApp.with(
                 albums: [],
@@ -64,81 +69,84 @@ struct SettingsInteractionWindow {
                     prepare(app)
                 }
             ) { app in
-                @MainActor
-                func show(
-                    delegate: AppDelegate?,
-                    main: NSWindow?,
-                    counter shared: ViewWorkCounter?
-                ) async throws {
-                    let navigation = SettingsNavigation()
-                    navigation.selectedTab = pane
-                    let name =
-                        "SettingsInteractionWindow.\(UUID().uuidString)"
-                    let defaults = try #require(UserDefaults(suiteName: name))
-                    defer { defaults.removePersistentDomain(forName: name) }
-                    if let appearance {
-                        defaults.set(
-                            appearance.rawValue,
-                            forKey: "appearance.mode"
-                        )
-                    }
-
-                    let updater = SPUStandardUpdaterController(
-                        startingUpdater: false,
-                        updaterDelegate: nil,
-                        userDriverDelegate: nil
-                    )
-                    let updates = CheckForUpdatesViewModel(
-                        updater: updater.updater
-                    )
-                    let (controller, counter) = makeController(
-                        app: app,
-                        delegate: delegate,
-                        counter: shared ?? ViewWorkCounter(),
-                        navigation: navigation,
-                        defaults: defaults,
-                        updates: updates,
-                        copySubsonicAddress: copySubsonicAddress
-                    )
-                    let window = try #require(controller.window)
-                    defer {
-                        window.close()
-                        window.contentViewController = nil
-                    }
-                    let host = try #require(window.contentView)
-                    try await showOnDisplay(window)
-                    let settings = Self(
-                        window: window,
-                        host: host,
-                        app: app,
-                        counter: counter,
-                        main: main
-                    )
-                    try await settings.settled()
-                    if delegate != nil {
-                        // The app's service keeps the chosen pane.
-                        try #require(pane == .library)
-                        try settings.click(
-                            settings.control("Library", role: kAXButtonRole)
-                        )
-                        try await settings.settled()
-                    }
-                    try await body(settings)
-                }
                 if withMainWindow {
                     try await MainWindowOverDelegate.with(app) { main in
-                        try await show(
-                            delegate: main.delegate,
-                            main: main.window,
-                            counter: main.counter
-                        )
+                        try await present(app, choices, over: main, body)
                     }
                 }
                 else {
-                    try await show(delegate: nil, main: nil, counter: nil)
+                    try await present(app, choices, over: nil, body)
                 }
             }
         }
+    }
+
+    private struct Choices {
+        let pane: SettingsTab
+        let appearance: AppearanceMode?
+        let copySubsonicAddress: @MainActor (String) -> Void
+    }
+
+    private struct Surroundings {
+        let navigation: SettingsNavigation
+        let defaults: UserDefaults
+        let updates: CheckForUpdatesViewModel
+    }
+
+    private static func present(
+        _ app: FakeApp,
+        _ choices: Choices,
+        over main: MainWindowOverDelegate?,
+        _ body: (SettingsInteractionWindow) async throws -> Void
+    ) async throws {
+        let navigation = SettingsNavigation()
+        navigation.selectedTab = choices.pane
+        let name = "SettingsInteractionWindow.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        if let appearance = choices.appearance {
+            defaults.set(appearance.rawValue, forKey: "appearance.mode")
+        }
+        let updater = SPUStandardUpdaterController(
+            startingUpdater: false,
+            updaterDelegate: nil,
+            userDriverDelegate: nil
+        )
+        let (controller, counter) = makeController(
+            app: app,
+            delegate: main?.delegate,
+            counter: main?.counter ?? ViewWorkCounter(),
+            surroundings: Surroundings(
+                navigation: navigation,
+                defaults: defaults,
+                updates: CheckForUpdatesViewModel(updater: updater.updater)
+            ),
+            copySubsonicAddress: choices.copySubsonicAddress
+        )
+        let window = try #require(controller.window)
+        defer {
+            window.close()
+            window.contentViewController = nil
+        }
+        let host = try #require(window.contentView)
+        try await showOnDisplay(window)
+        let settings = Self(
+            window: window,
+            host: host,
+            app: app,
+            counter: counter,
+            main: main?.window
+        )
+        try await settings.settled()
+        if main != nil {
+            // The app's service keeps the chosen pane.
+            try #require(choices.pane == .library)
+            try settings.click(
+                settings.control("Library", role: kAXButtonRole)
+            )
+            try await settings.settled()
+        }
+        try await body(settings)
     }
 
     static func showOnDisplay(_ window: NSWindow) async throws {
@@ -161,9 +169,7 @@ struct SettingsInteractionWindow {
         app: FakeApp,
         delegate: AppDelegate?,
         counter: ViewWorkCounter,
-        navigation: SettingsNavigation,
-        defaults: UserDefaults,
-        updates: CheckForUpdatesViewModel,
+        surroundings: Surroundings,
         copySubsonicAddress: @escaping @MainActor (String) -> Void
     ) -> (HostingWindowController, ViewWorkCounter) {
         let settings: AnyView
@@ -171,30 +177,30 @@ struct SettingsInteractionWindow {
             settings = AnyView(
                 SettingsWindowRoot(
                     appDelegate: delegate,
-                    checkForUpdatesViewModel: updates
+                    checkForUpdatesViewModel: surroundings.updates
                 )
-                .environment(navigation)
+                .environment(surroundings.navigation)
             )
         }
         else {
             settings = AnyView(
                 app.service.installEnvironment(
                     MacSettingsWindow(
-                        checkForUpdatesViewModel: updates,
+                        checkForUpdatesViewModel: surroundings.updates,
                         onResetDevice: {},
                         onRestoreFromCode: {},
                         onRenameLibrary: {},
                         onRemoveLibrary: {},
                         copySubsonicAddress: copySubsonicAddress
                     )
-                    .environment(navigation)
+                    .environment(surroundings.navigation)
                 )
             )
         }
         let content =
             settings
             .appAppearance()
-            .defaultAppStorage(defaults)
+            .defaultAppStorage(surroundings.defaults)
             .environment(\.viewWorkCounter, counter)
             .environment(\.debounceClock, ManualClock())
             .modalWindows(

@@ -35,40 +35,47 @@ struct LibrarySettingsInteractionTests {
         try await SettingsInteractionWindow.open(
             .library,
             withMainWindow: true,
-            prepare: { $0.handle.fakeSettings.libraryName = "Home" }
-        ) { settings in
-            try settings.expectText("Home")
-            let rename = try settings.control("Rename…", role: kAXButtonRole)
-            let main = try #require(settings.main)
-            try await settings.interact(
-                .openRenameLibrary,
-                calls: [RecordedCall("libraryName")]
-            ) {
-                try settings.click(rename)
-                try await Wait.untilSettled(
-                    "the Rename library sheet to open",
-                    window: main,
-                    fake: settings.app.line
-                ) { main.attachedSheet != nil }
-            } check: {
-                let sheet = try #require(main.attachedSheet)
-                try settings.expectText("Rename library", in: sheet)
-                try settings.expectText(
-                    "Everyone in the library sees this name.",
-                    in: sheet
+            prepare: { $0.handle.fakeSettings.libraryName = "Home" },
+            body: { settings in
+                try settings.expectText("Home")
+                let rename = try settings.control(
+                    "Rename…",
+                    role: kAXButtonRole
                 )
-                let field = try settings.control(
-                    "New name",
-                    role: kAXTextFieldRole,
-                    in: sheet
-                )
-                guard case .text(let shown) = field.value else {
-                    Issue.record("The New name field has no value")
-                    return
+                let main = try #require(settings.main)
+                try await settings.interact(
+                    .openRenameLibrary,
+                    calls: [RecordedCall("libraryName")]
+                ) {
+                    try settings.click(rename)
+                    try await Wait.untilSettled(
+                        "the Rename library sheet to open",
+                        window: main,
+                        fake: settings.app.line
+                    ) {
+                        main.attachedSheet?.isKeyWindow == true
+                            && main.attachedSheet?.firstResponder is NSTextView
+                    }
+                } check: {
+                    let sheet = try #require(main.attachedSheet)
+                    try settings.expectText("Rename library", in: sheet)
+                    try settings.expectText(
+                        "Everyone in the library sees this name.",
+                        in: sheet
+                    )
+                    let field = try settings.control(
+                        "New name",
+                        role: kAXTextFieldRole,
+                        in: sheet
+                    )
+                    guard case .text(let shown) = field.value else {
+                        Issue.record("The New name field has no value")
+                        return
+                    }
+                    #expect(shown == "Home")
                 }
-                #expect(shown == "Home")
             }
-        }
+        )
     }
 
     @Test("Clicking Rename in the Rename library sheet renames the library")
@@ -76,47 +83,51 @@ struct LibrarySettingsInteractionTests {
         try await SettingsInteractionWindow.open(
             .library,
             withMainWindow: true,
-            prepare: { $0.handle.fakeSettings.libraryName = "Home" }
-        ) { settings in
-            let main = try #require(settings.main)
-            let rename = try settings.control("Rename…", role: kAXButtonRole)
-            try settings.click(rename)
-            try await Wait.untilSettled(
-                "the Rename library sheet to open",
-                window: main,
-                fake: settings.app.line
-            ) { main.attachedSheet != nil }
-            try await settings.settled()
-            let sheet = try #require(main.attachedSheet)
-            let field = try settings.control(
-                "New name",
-                role: kAXTextFieldRole,
-                in: sheet
-            )
-            try settings.type("Renamed", into: field, in: sheet)
-            try await settings.settled()
-            let commit = try settings.control(
-                "Rename",
-                role: kAXButtonRole,
-                in: sheet
-            )
-            try await settings.interact(
-                .renameLibrary,
-                calls: [
-                    RecordedCall("renameLibrary", "Renamed"),
-                    RecordedCall("listLibraries"),
-                ]
-            ) {
-                try settings.click(commit, in: sheet)
+            prepare: { $0.handle.fakeSettings.libraryName = "Home" },
+            body: { settings in
+                let main = try #require(settings.main)
+                let rename = try settings.control(
+                    "Rename…",
+                    role: kAXButtonRole
+                )
+                try settings.click(rename)
                 try await Wait.untilSettled(
-                    "the Rename library sheet to close",
+                    "the Rename library sheet to open",
                     window: main,
                     fake: settings.app.line
-                ) { main.attachedSheet == nil }
-            } check: {
-                try settings.expectText("Renamed")
+                ) { main.attachedSheet != nil }
+                try await settings.settled()
+                let sheet = try #require(main.attachedSheet)
+                let field = try settings.control(
+                    "New name",
+                    role: kAXTextFieldRole,
+                    in: sheet
+                )
+                try settings.type("Renamed", into: field, in: sheet)
+                try await settings.settled()
+                let commit = try settings.control(
+                    "Rename",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(
+                    .renameLibrary,
+                    calls: [
+                        RecordedCall("renameLibrary", "Renamed"),
+                        RecordedCall("listLibraries"),
+                    ]
+                ) {
+                    try settings.click(commit, in: sheet)
+                    try await Wait.untilSettled(
+                        "the Rename library sheet to close",
+                        window: main,
+                        fake: settings.app.line
+                    ) { main.attachedSheet == nil }
+                } check: {
+                    try settings.expectText("Renamed")
+                }
             }
-        }
+        )
     }
 
     @Test("Clicking Set up a cloud home… opens the setup sheet")
