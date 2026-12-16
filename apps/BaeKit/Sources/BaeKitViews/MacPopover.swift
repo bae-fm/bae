@@ -1,7 +1,10 @@
 import BaeKit
 
 #if canImport(AppKit)
+    import OSLog
     import SwiftUI
+
+    private let logger = Logger.bae("MacPopover")
 
     /// Sizes of a bae popover, from the design system's `MacPopover`: a
     /// face 10 points rounded, its arrow 14 wide and 7 long.
@@ -201,32 +204,32 @@ import BaeKit
         private var clockNow
         @Environment(\.debounceClock)
         private var debounceClock
+        @Environment(BugReports.self)
+        private var bugReports: BugReports?
         #if DEBUG
             @Environment(\.viewWorkCounter)
             private var viewWorkCounter
         #endif
         @State
         private var presentation = MacPopoverPresentation()
+        private var showErrorDetails = ErrorDetailsOpener()
 
         func body(content: Content) -> some View {
-            content
+            let shown = isPresented ? self.shown() : nil
+            if let shown { presentation.session?.update(shown) }
+            return
+                content
                 .background(MacMenuAnchorView(anchor: presentation.anchor))
-                .background(refreshed())
-                .onChange(of: isPresented, initial: true) { _, presented in
-                    if presented {
-                        present()
+                .onChange(of: isPresented, initial: true) {
+                    if let shown {
+                        present(shown)
                     }
                     else {
                         presentation.session?.close()
                     }
                 }
                 .onDisappear { presentation.session?.close() }
-        }
-
-        /// Hands an open popover the content for the state this view has now.
-        private func refreshed() -> some View {
-            presentation.session?.update(shown())
-            return Color.clear
+                .errorDetailsAlert(showErrorDetails.presented)
         }
 
         private func shown() -> AnyView {
@@ -245,15 +248,25 @@ import BaeKit
             #endif
         }
 
-        private func present() {
-            guard presentation.session == nil else { return }
+        private func present(_ content: AnyView) {
+            guard isPresented, presentation.session == nil else { return }
             guard let window = presentation.anchor.window else {
+                let error = logger.reportBug(
+                    operation: "Open a popover",
+                    detail: "The popover's anchor has no window",
+                    to: bugReports
+                )
                 isPresented = false
+                if let details = DisplayError(error)
+                    .flatMap(ErrorDetails.init(error:))
+                {
+                    showErrorDetails(details)
+                }
                 return
             }
             let presented = $isPresented
             presentation.session = MacPopoverSession(
-                content: shown(),
+                content: content,
                 over: window,
                 anchor: presentation.anchor,
                 edge: arrowEdge,
