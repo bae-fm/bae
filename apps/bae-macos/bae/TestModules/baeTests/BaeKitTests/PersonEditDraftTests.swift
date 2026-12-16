@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import Testing
 
+@MainActor
 @Suite("A person editor's draft")
 struct PersonEditDraftTests {
     @Test("an untouched draft writes nothing")
@@ -11,7 +12,7 @@ struct PersonEditDraftTests {
 
     @Test("a rename goes by its key, as typed")
     func renameGoesByKey() throws {
-        var draft = PersonEditDraft()
+        let draft = PersonEditDraft()
         draft.renamed["key-1"] = "M. Quill"
         let edit = try #require(draft.edit)
         #expect(edit.name == nil)
@@ -25,7 +26,7 @@ struct PersonEditDraftTests {
 
     @Test("a removed name is removed even when it was renamed first")
     func removeWinsOverRename() throws {
-        var draft = PersonEditDraft()
+        let draft = PersonEditDraft()
         draft.renamed["key-1"] = "M. Quill"
         draft.removed.insert("key-1")
         let edit = try #require(draft.edit)
@@ -37,16 +38,18 @@ struct PersonEditDraftTests {
 
     @Test("an added name goes in the same write")
     func addedNameGoesAlong() throws {
-        var draft = PersonEditDraft()
+        let draft = PersonEditDraft()
         draft.added = [AddedName(text: "Mara Q.")]
         let edit = try #require(draft.edit)
         #expect(edit.addedNames == ["Mara Q."])
+        let includingPendingName = try #require(draft.edit(adding: "Quill"))
+        #expect(includingPendingName.addedNames == ["Mara Q.", "Quill"])
         #expect(edit.nameChanges.isEmpty)
     }
 
     @Test("a picked bio goes with its language and the source it came from")
     func pickedBioGoesWithSource() throws {
-        var draft = PersonEditDraft()
+        let draft = PersonEditDraft()
         draft.bios["sv"] = BridgeBioEdit(
             text: "En sångerska.",
             picked: .wikipedia
@@ -61,7 +64,7 @@ struct PersonEditDraftTests {
 
     @Test("a picked name and picked links go in the same write")
     func pickedNameAndLinks() throws {
-        var draft = PersonEditDraft()
+        let draft = PersonEditDraft()
         draft.name = BridgeNameEdit(name: "Mara Quill", source: .discogs)
         draft.links["en"] = BridgeLinksEdit(
             urls: ["https://example.com/a"],

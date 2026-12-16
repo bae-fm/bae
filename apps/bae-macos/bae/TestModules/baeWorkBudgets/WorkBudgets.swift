@@ -791,7 +791,6 @@ extension WorkBudgets {
         clearUpNextExceptions,
         turnOnQueueShuffleExceptions,
         turnOffQueueShuffleExceptions,
-        addOtherNameExceptions,
         browsePersonSourcesExceptions,
         cancelPersonEditExceptions,
         editPersonExceptions,

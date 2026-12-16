@@ -1,5 +1,6 @@
 import BaeKit
 import Foundation
+import Observation
 
 /// The fields of a person's editor a source fills.
 public enum PersonField: Hashable {
@@ -62,7 +63,9 @@ public struct AddedName: Identifiable, Equatable {
 /// name, bio and links they picked from a source, and the other names they
 /// renamed, removed or added. A field the person did not touch has no entry
 /// and stays as the library holds it.
-public struct PersonEditDraft: Equatable {
+@MainActor
+@Observable
+public final class PersonEditDraft {
     /// The name picked from a source.
     public var name: BridgeNameEdit?
     /// The bio picked in each language, by language tag.
@@ -81,6 +84,12 @@ public struct PersonEditDraft: Equatable {
     /// nothing. Fields go as the person picked or typed them: core decides
     /// what each changes.
     public var edit: BridgePersonEdit? {
+        edit(adding: nil)
+    }
+
+    /// Include a name still in the add field when Save was pressed.
+    public func edit(adding pendingName: String?) -> BridgePersonEdit? {
+        let addedNames = added.map(\.text) + (pendingName.map { [$0] } ?? [])
         var changes: [String: BridgeNameChange] = [:]
         for (key, name) in renamed where !removed.contains(key) {
             changes[key] = .rename(name: name)
@@ -95,12 +104,13 @@ public struct PersonEditDraft: Equatable {
                 )
             }
         guard
-            name != nil || !changes.isEmpty || !added.isEmpty || !texts.isEmpty
+            name != nil || !changes.isEmpty || !addedNames.isEmpty
+                || !texts.isEmpty
         else { return nil }
         return BridgePersonEdit(
             name: name,
             nameChanges: changes,
-            addedNames: added.map(\.text),
+            addedNames: addedNames,
             texts: texts
         )
     }

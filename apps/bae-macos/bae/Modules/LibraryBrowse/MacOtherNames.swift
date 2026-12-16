@@ -14,7 +14,7 @@ struct MacOtherNames: View {
     private var countsBody
 
     let names: [BridgeOtherName]
-    @Binding
+    @Bindable
     var draft: PersonEditDraft
     @State
     private var typed = ""

@@ -273,10 +273,8 @@ extension PersonEditSheet {
 
     private func save() {
         // A name typed and not added yet is saved too.
-        var saved = draft
         let pending = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !pending.isEmpty { saved.added.append(AddedName(text: pending)) }
-        guard let edit = saved.edit else {
+        guard let edit = draft.edit(adding: pending.isEmpty ? nil : pending) else {
             dismiss()
             return
         }

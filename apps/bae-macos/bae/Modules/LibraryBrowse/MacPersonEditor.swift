@@ -32,7 +32,7 @@ struct MacPersonEditor: View {
     @State
     private var draft = PersonEditDraft()
     @State
-    private var saving: Task<Void, Never>?
+    private var write = PersonEditWrite()
 
     private static var size: CGSize { CGSize(width: 900, height: 720) }
 
@@ -67,7 +67,7 @@ struct MacPersonEditor: View {
                             .transformEnvironment(\.isEnabled) { enabled in
                                 enabled =
                                     enabled && headReader.value != nil
-                                    && reader.text != nil && saving == nil
+                                    && reader.text != nil && !write.isSaving
                             }
                     }
                 }
@@ -83,7 +83,7 @@ struct MacPersonEditor: View {
             )
         }
         .onDisappear {
-            saving?.cancel()
+            write.cancel()
             reader.close()
         }
         .countsLayout(countsBody)
@@ -101,7 +101,7 @@ struct MacPersonEditor: View {
             texts(head, text)
         }
         MacEditSection("Other names")
-        MacOtherNames(names: head.alsoKnownAs ?? [], draft: $draft)
+        MacOtherNames(names: head.alsoKnownAs ?? [], draft: draft)
         MacEditSection("Linked to")
         MacLinkedRecords(
             personId: personId,
@@ -159,28 +159,54 @@ struct MacPersonEditor: View {
     }
 
     private func save() {
-        guard headReader.value != nil, reader.text != nil, saving == nil
+        guard headReader.value != nil, reader.text != nil, !write.isSaving
         else { return }
         guard let edit = draft.edit else {
             onClose()
             return
         }
-        let (writes, personId, uiStore) = (writes, personId, uiStore)
-        let onClose = onClose
-        saving = Task { @MainActor in
+        let (writes, personId) = (writes, personId)
+        write.save(
+            { try await writes.edit(personId, edit) },
+            onDone: onClose,
+            onError: { [uiStore] in uiStore.showError($0) }
+        )
+    }
+}
+
+/// The write started by Save. The form stays in place while Save is disabled.
+@MainActor
+@Observable
+private final class PersonEditWrite {
+    private var task: Task<Void, Never>?
+
+    var isSaving: Bool { task != nil }
+
+    func save(
+        _ work: @escaping @MainActor () async throws -> Void,
+        onDone: @escaping () -> Void,
+        onError: @escaping (any Error) -> Void
+    ) {
+        task = Task { [weak self] in
             do {
-                try await writes.edit(personId, edit)
+                try await work()
                 try Task.checkCancellation()
-                onClose()
+                onDone()
             }
             catch is CancellationError {
                 return
             }
             catch {
-                saving = nil
-                uiStore.showError(error)
+                guard !Task.isCancelled else { return }
+                self?.task = nil
+                onError(error)
             }
         }
+    }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
     }
 }
 

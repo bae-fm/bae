@@ -6,7 +6,6 @@ bae_swift_test_library(
         "WorkBudgets.swift",
         "WorkBudgets+AddAlbumSortCriterion.swift",
         "WorkBudgets+AddAlbumToQueue.swift",
-        "WorkBudgets+AddOtherName.swift",
         "WorkBudgets+AddPickedToPlaylist.swift",
         "WorkBudgets+AddPickedToQueue.swift",
         "WorkBudgets+AddSettingsSaveFormat.swift",

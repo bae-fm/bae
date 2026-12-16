@@ -23,34 +23,23 @@ public struct BoxedField<Focus: Hashable>: View {
     }
 
     let placeholder: LocalizedStringKey?
-    @Binding
-    var text: String
+    let text: Binding<String>
     let font: ThemeText
     let secret: Bool
     let multiline: Bool
     let invalid: Bool
     let owner: FocusOwner
-    @FocusState
-    private var ownFocus: Bool
-
-    /// A multiline field is at least this many lines of its text tall, as
-    /// the boards draw a code field.
-    private static var multilineMinHeight: CGFloat { 3 * 20 }
 
     public var body: some View {
         Group {
-            let chrome = FieldChrome(
-                focused: isFocused,
-                style: multiline ? .boxedMultiline : .boxed,
-                invalid: invalid
-            )
             let box =
-                focusedField
-                .frame(
-                    minHeight: multiline ? Self.multilineMinHeight : nil,
-                    alignment: .topLeading
+                textField.modifier(
+                    BoxedFieldFocus(
+                        owner: owner,
+                        multiline: multiline,
+                        invalid: invalid
+                    )
                 )
-                .modifier(chrome)
             if let placeholder {
                 box.accessibilityLabel(Text(placeholder))
             }
@@ -59,27 +48,6 @@ public struct BoxedField<Focus: Hashable>: View {
             }
         }
         .countsLayout(countsBody)
-    }
-
-    private var isFocused: Bool {
-        switch owner {
-        case .own: ownFocus
-        case .shared(let binding, let value): binding.wrappedValue == value
-        }
-    }
-
-    @ViewBuilder
-    private var focusedField: some View {
-        switch owner {
-        case .own(let onAppear):
-            textField
-                .focused($ownFocus)
-                .task {
-                    if onAppear { ownFocus = true }
-                }
-        case .shared(let binding, let value):
-            textField.focused(binding, equals: value)
-        }
     }
 
     @ViewBuilder
@@ -95,14 +63,14 @@ public struct BoxedField<Focus: Hashable>: View {
     @ViewBuilder
     private var field: some View {
         if secret {
-            SecureField(String(), text: $text, prompt: prompt)
+            SecureField(String(), text: text, prompt: prompt)
         }
         else if multiline {
-            TextField(String(), text: $text, prompt: prompt, axis: .vertical)
+            TextField(String(), text: text, prompt: prompt, axis: .vertical)
                 .lineLimit(3...)
         }
         else {
-            TextField(String(), text: $text, prompt: prompt)
+            TextField(String(), text: text, prompt: prompt)
         }
     }
 
@@ -123,7 +91,7 @@ public struct BoxedField<Focus: Hashable>: View {
         focusesOnAppear: Bool = false
     ) where Focus == Bool {
         self.placeholder = placeholder
-        _text = text
+        self.text = text
         self.font = font
         self.secret = secret
         self.multiline = multiline
@@ -142,11 +110,59 @@ public struct BoxedField<Focus: Hashable>: View {
         invalid: Bool = false
     ) {
         self.placeholder = placeholder
-        _text = text
+        self.text = text
         font = .body
         self.secret = secret
         multiline = false
         self.invalid = invalid
         owner = .shared(focus, value: value)
+    }
+}
+
+/// Gives the editor its focus binding and updates the chrome when focus moves.
+private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
+    let owner: BoxedField<Focus>.FocusOwner
+    let multiline: Bool
+    let invalid: Bool
+
+    @FocusState
+    private var ownFocus: Bool
+
+    init(owner: BoxedField<Focus>.FocusOwner, multiline: Bool, invalid: Bool) {
+        self.owner = owner
+        self.multiline = multiline
+        self.invalid = invalid
+    }
+
+    func body(content: Content) -> some View {
+        switch owner {
+        case .own(let onAppear):
+            chrome(
+                content
+                    .focused($ownFocus)
+                    .task { if onAppear { ownFocus = true } },
+                focused: ownFocus
+            )
+        case .shared(let binding, let value):
+            chrome(
+                content.focused(binding, equals: value),
+                focused: binding.wrappedValue == value
+            )
+        }
+    }
+
+    private func chrome(_ content: some View, focused: Bool) -> some View {
+        content
+            .frame(
+                minHeight: multiline ? 3 * 20 : nil,
+                alignment: .topLeading
+            )
+            .modifier(
+                FieldChrome(
+                    focused: focused,
+                    style: multiline ? .boxedMultiline : .boxed,
+                    invalid: invalid
+                )
+            )
     }
 }
