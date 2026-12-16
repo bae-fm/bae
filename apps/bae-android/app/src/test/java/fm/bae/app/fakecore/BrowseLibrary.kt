@@ -67,7 +67,10 @@ internal object BrowseLibrary {
     private val albumsByArtist: Map<String, List<BrowseAlbum>> = BROWSE_ALBUMS.groupBy { it.artist }
 
     /** A handle over the library: each album's page, and the lists, search and pages the tests open, with no start values. */
-    fun handle(line: AnswerLine): FakeAppHandle {
+    fun handle(
+        line: AnswerLine,
+        bandMembers: Boolean = false,
+    ): FakeAppHandle {
         val details = albums.mapIndexed { index, album -> index to album }.associate { (index, album) -> album.id to page(index, album) }
         return FakeAppHandle(
             line,
@@ -76,7 +79,6 @@ internal object BrowseLibrary {
             searchResults = ::searchResults,
             albumLists = { listFor(line, it) },
             albumSections = ::sections,
-            personHeads = (artistNames + composerNames).associate { personId(it) to personHead(it) },
             workHeads = BROWSE_WORKS.associate { workId(it.title) to workSummary(it.title, it.composer) },
             workTracks =
                 BROWSE_WORKS.associate {
@@ -96,7 +98,7 @@ internal object BrowseLibrary {
                             BridgeFixtures.workRelease(releaseId(it.album), albumId(it.album), it.album),
                         )
                 },
-        )
+        ).also { it.people().personPages = PeopleLibrary.pages(line, bandMembers) }
     }
 
     /** The id of the work titled [title]. */

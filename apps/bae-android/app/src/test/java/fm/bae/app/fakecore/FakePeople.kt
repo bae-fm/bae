@@ -8,7 +8,6 @@ import uniffi.bae_bridge_people.BridgePeopleListCount
 import uniffi.bae_bridge_people.BridgePeopleListRows
 import uniffi.bae_bridge_people.BridgePeoplePagedList
 import uniffi.bae_bridge_people.BridgePersonEdit
-import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
@@ -46,7 +45,6 @@ internal class FakePeople(
     private val line: AnswerLine?,
     private val composerRows: Map<String, List<BridgeComposerDetailRow>>,
     private val workChildren: Map<String, List<BridgeWorkChild>>,
-    private val personHeads: Map<String, BridgePersonHead> = emptyMap(),
     private val workHeads: Map<String, BridgeWorkSummary> = emptyMap(),
     private val workReleases: Map<String, List<BridgeWorkReleaseSummary>> = emptyMap(),
     private val workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
@@ -64,13 +62,13 @@ internal class FakePeople(
     private fun pages(method: String): PersonPages = personPages ?: unfaked(method)
 
     override fun subscribePersonHead(): PersonHeadSubscription =
-        FakePersonHeadSubscription(personPages?.openHead() ?: FakeDetailRead(line, personHeads::get)) { personHeadsRead += it }
+        FakePersonHeadSubscription(personPages?.openHead() ?: FakeDetailRead(line) { null }) { personHeadsRead += it }
 
     override fun subscribeListView(
         list: BridgePeopleList,
         first: ULong,
         last: ULong,
-    ) = pages("subscribeListView").openView(list)
+    ) = pages("subscribeListView").openView(list, first, last)
 
     override fun subscribeListCount(list: BridgePeopleList) = pages("subscribeListCount").openCount(list)
 
@@ -93,7 +91,7 @@ internal class FakePeople(
     override fun subscribePersonShownText(
         personId: String,
         deviceLanguage: String,
-    ): PersonShownTextSubscription = personPages?.shownText(personId, deviceLanguage) ?: FakePersonShownTextSubscription(line)
+    ): PersonShownTextSubscription = pages("subscribePersonShownText").shownText(personId, deviceLanguage)
 
     override suspend fun linkPersonCatalogRecord(
         personId: String,

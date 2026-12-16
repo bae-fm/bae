@@ -23,7 +23,6 @@ import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
 import uniffi.bae_bridge_albums.BridgeRelease
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_people.BridgeComposerDetailRow
-import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgeWorkChild
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
@@ -75,7 +74,6 @@ internal open class FakeAppHandle(
     albumLists: (BridgeAlbumsList) -> FakeList<*>? = { null },
     albumSections: (List<BridgeSortCriterion>) -> List<BridgeLibraryBrowseSection> = { emptyList() },
     /** What the people area answers a person's page, a work's page and a work's releases with, by id. */
-    personHeads: Map<String, BridgePersonHead> = emptyMap(),
     workHeads: Map<String, BridgeWorkSummary> = emptyMap(),
     workReleases: Map<String, List<BridgeWorkReleaseSummary>> = emptyMap(),
     workTracks: Map<String, List<BridgeListedTrack>> = emptyMap(),
@@ -101,7 +99,7 @@ internal open class FakeAppHandle(
     val pinning = FakePinning(line, downloadCounts, syncCalls.syncIndicator, syncCalls.pinningLine)
 
     private val people =
-        FakePeople(line, composerDetailRows, workChildren, personHeads, workHeads, workReleases, workTracks, workSections, workParts)
+        FakePeople(line, composerDetailRows, workChildren, workHeads, workReleases, workTracks, workSections, workParts)
 
     override fun people(): FakePeople = people
 
@@ -153,14 +151,24 @@ internal open class FakeAppHandle(
 
     override fun feedActivityBars(): FastValueStream = FakeFastValueStream()
 
+    data class LibraryImageCall(
+        val image: BridgeImageRef,
+        val pixels: UInt?,
+    )
+
+    private val imageCalls = mutableListOf<LibraryImageCall>()
+    val libraryImageCalls: List<LibraryImageCall> get() = synchronized(imageCalls) { imageCalls.toList() }
+
     override suspend fun fetchLibraryImageBytes(
         image: BridgeImageRef,
         pixels: UInt?,
-    ): ByteArray? =
-        when (image.imageType) {
+    ): ByteArray? {
+        synchronized(imageCalls) { imageCalls += LibraryImageCall(image, pixels) }
+        return when (image.imageType) {
             BridgeLibraryImageType.PERSON_PICTURE, BridgeLibraryImageType.ARTIST -> personPictureJpeg
             BridgeLibraryImageType.COVER -> null
         }
+    }
 
     override fun subscribeListView(
         list: BridgeList,

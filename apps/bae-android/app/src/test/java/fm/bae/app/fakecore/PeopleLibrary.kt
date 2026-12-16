@@ -19,22 +19,26 @@ import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 internal object PeopleLibrary {
     fun device(bandMembers: Boolean = false) =
         FakeCoreState(listOf(FakeCoreState.deviceLibrary("people-library", RUN_LIBRARY))) { _, line ->
-            val handle = FakeCoreState.withStartValues(BrowseLibrary.handle(line))
-            val artists = BROWSE_ALBUMS.map { it.artist }.distinct()
-            val composers = BROWSE_WORKS.map { it.composer }.distinct()
-            val pages = (artists + composers).associate { BrowseLibrary.personId(it) to page(it) }.toMutableMap()
-            if (bandMembers) {
-                val band = pages.getValue(BrowseLibrary.personId(HARBOR_ARTIST))
-                band.sections += memberSection(BridgePersonSectionKind.Members, BAND_MEMBER)
-                pages[BrowseLibrary.personId(BAND_MEMBER)] =
-                    PersonPageModel(
-                        BrowseLibrary.personHead(BAND_MEMBER),
-                        mutableListOf(memberSection(BridgePersonSectionKind.MemberOf, HARBOR_ARTIST)),
-                    )
-            }
-            handle.people().personPages = PersonPages(line, pages)
-            handle
+            FakeCoreState.withStartValues(BrowseLibrary.handle(line, bandMembers))
         }
+
+    fun pages(
+        line: AnswerLine,
+        bandMembers: Boolean,
+    ): PersonPages {
+        val names = BROWSE_ALBUMS.map { it.artist } + BROWSE_WORKS.map { it.composer }
+        val pages = names.distinct().associate { BrowseLibrary.personId(it) to page(it) }.toMutableMap()
+        if (bandMembers) {
+            val band = pages.getValue(BrowseLibrary.personId(HARBOR_ARTIST))
+            band.sections += memberSection(BridgePersonSectionKind.Members, BAND_MEMBER)
+            pages[BrowseLibrary.personId(BAND_MEMBER)] =
+                PersonPageModel(
+                    BrowseLibrary.personHead(BAND_MEMBER),
+                    mutableListOf(memberSection(BridgePersonSectionKind.MemberOf, HARBOR_ARTIST)),
+                )
+        }
+        return PersonPages(line, pages)
+    }
 
     private fun page(name: String): PersonPageModel {
         val albums = BrowseLibrary.albums.filter { plainCreditText(it.artistLine) == name }

@@ -83,7 +83,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
         openedFromSearch(
             Interaction.OPEN_SEARCH_ARTIST,
             { row(HARBOR_ARTIST, "3 albums").performClick() },
-            listOf(HARBOR_ARTIST),
+            listOf(HARBOR_ALBUM),
             asked = { assertEquals(BrowseLibrary.personId(HARBOR_ARTIST), handle.people().personHeadsRead.last()) },
         )
     }
@@ -95,7 +95,7 @@ class SearchResultsInteractionTest : InteractionOnFake() {
         openedFromSearch(
             Interaction.OPEN_SEARCH_COMPOSER,
             { row(HARBOR_COMPOSER, "2 works").performClick() },
-            listOf(HARBOR_COMPOSER),
+            listOf(HARBOR_WORK),
             asked = { assertEquals(BrowseLibrary.personId(HARBOR_COMPOSER), handle.people().personHeadsRead.last()) },
         )
     }

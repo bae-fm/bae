@@ -4,6 +4,8 @@ private const val EDITOR_RETURNS_FROM_LINK =
     "the editor runs as it returns from the link screen and again as the head answers with the linked record"
 private const val LINKED_TEXT_ARRIVES = "the editor fields show again when the linked record supplies their sources and text"
 private const val KEPT_PICTURE_COUNT = "the Kept heading shows the new picture count after the picture read answers"
+private const val MERGED_PERSON_HEAD = "the page closes the dialog and runs again when the head shows the merged person"
+private const val MERGED_PERSON_SECTIONS = "the page returns from the dialog and its section read answers with the merged sections"
 private const val PERSON_SAVED = "shows the head as the editor closes, and again once the saved head answers"
 private const val VIEWER_KNOWS_WHETHER_KEPT =
     "the viewer's button shows as the picture opens, and runs again once the read of whether the library keeps it answers"
@@ -29,6 +31,9 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("AndroidRadio", Interaction.CHOOSE_MERGE_NAME, Work.COMPOSITIONS, 2, CHECK_MOVES),
             WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageContent", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, MERGED_PERSON_SECTIONS),
+            WorkBudgets.Exception("PersonPageOf", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, MERGED_PERSON_HEAD),
+            WorkBudgets.Exception("PersonScreen", Interaction.CONFIRM_MERGE, Work.COMPOSITIONS, 2, MERGED_PERSON_HEAD),
             WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_SECTION, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),

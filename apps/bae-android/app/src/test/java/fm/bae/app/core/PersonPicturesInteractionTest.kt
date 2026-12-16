@@ -68,6 +68,7 @@ class PersonPicturesInteractionTest : PersonInteraction() {
             shows = {
                 compose.onNodeWithText("Pictures").assertIsDisplayed()
                 compose.onNodeWithText("Kept").assertIsDisplayed()
+                assertEquals(listOf(PersonCall.SourcePictures(personId(HARBOR_ARTIST))), peoplePages.calls)
             },
         )
     }
@@ -107,7 +108,7 @@ class PersonPicturesInteractionTest : PersonInteraction() {
             shows = {
                 compose.onNodeWithText("Main").assertIsDisplayed()
                 compose.onAllNodes(pictureTile).assertCountEquals(1)
-                assertEquals(PersonCall.KeepPicture(personId(HARBOR_ARTIST), picked.toList(), null), peoplePages.calls.single())
+                assertEquals(PersonCall.KeepPicture(personId(HARBOR_ARTIST), picked.toList(), null), peoplePages.calls.drop(1).single())
             },
         )
     }
@@ -152,7 +153,7 @@ class PersonPicturesInteractionTest : PersonInteraction() {
             shows = {
                 compose.onNodeWithText("Kept in your library").assertDoesNotExist()
                 assertTrue(mainChipLeft() > before)
-                assertEquals(PersonCall.MainPicture(personId(HARBOR_ARTIST), "person-picture-2"), peoplePages.calls.single())
+                assertEquals(PersonCall.MainPicture(personId(HARBOR_ARTIST), "person-picture-2"), peoplePages.calls.drop(1).single())
             },
         )
         compose.onAllNodes(pictureTile)[1].performClick()
@@ -173,7 +174,7 @@ class PersonPicturesInteractionTest : PersonInteraction() {
                 compose.onAllNodes(pictureTile).assertCountEquals(1)
                 compose.onNodeWithText("1").assertIsDisplayed()
                 compose.onNodeWithText("Main").assertIsDisplayed()
-                assertEquals(PersonCall.RemovePicture(personId(HARBOR_ARTIST), "person-picture-1"), peoplePages.calls.single())
+                assertEquals(PersonCall.RemovePicture(personId(HARBOR_ARTIST), "person-picture-1"), peoplePages.calls.drop(1).single())
             },
         )
     }

@@ -8,7 +8,11 @@ internal object LibraryBrowseBudgets {
         listOf(
             WorkBudgets.Exception("LibraryPageContent", Interaction.PULL_TO_RETRY_SYNC, Work.COMPOSITIONS, 2, RETRY_STARTS_AND_ENDS),
             WorkBudgets.Exception("RetryIndicator", Interaction.PULL_TO_RETRY_SYNC, Work.COMPOSITIONS, 3, RETRY_STARTS_AND_ENDS),
+            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_GROUP_ARTIST, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_GROUP_ARTIST, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_GROUP_ARTIST, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
+            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_PINNED_ARTIST, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_PINNED_ARTIST, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_PINNED_ARTIST, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception("AndroidAlbumTile", Interaction.SHOW_ALBUMS, Work.COMPOSITIONS, 10, CARD_FOR_EACH_SQUARE),
             WorkBudgets.Exception("AndroidMenu", Interaction.SHOW_ALBUMS, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),

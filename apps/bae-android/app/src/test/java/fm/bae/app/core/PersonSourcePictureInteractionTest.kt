@@ -33,6 +33,12 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
         compose.waitUntilShows(pictureTile)
         compose.waitForIdle()
         compose.onAllNodes(pictureTile).assertCountEquals(1)
+        val person = personId(HARBOR_ARTIST)
+        assertEquals(listOf(PersonCall.SourcePictures(person)), peoplePages.calls.filterIsInstance<PersonCall.SourcePictures>())
+        assertEquals(
+            listOf(PersonCall.SourcePictureBytes(PersonPages.SOURCE_PICTURE)),
+            peoplePages.calls.filterIsInstance<PersonCall.SourcePictureBytes>(),
+        )
     }
 
     @Test
@@ -43,6 +49,10 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
             shows = {
                 compose.onNodeWithText("From Wikimedia Commons, not kept").assertIsDisplayed()
                 compose.onNodeWithText("Keep").assertIsEnabled()
+                assertEquals(
+                    listOf(PersonCall.SourcePictureKept(personId(HARBOR_ARTIST), PersonPages.SOURCE_PICTURE)),
+                    peoplePages.calls.filterIsInstance<PersonCall.SourcePictureKept>(),
+                )
             },
         )
     }
@@ -59,7 +69,10 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
             },
             shows = {
                 compose.onNode(hasText("Kept") and hasClickAction()).assertIsNotEnabled()
-                assertEquals(PersonCall.KeepSource(personId(HARBOR_ARTIST), PersonPages.SOURCE_PICTURE), peoplePages.calls.single())
+                assertEquals(
+                    PersonCall.KeepSource(personId(HARBOR_ARTIST), PersonPages.SOURCE_PICTURE),
+                    peoplePages.calls.filterIsInstance<PersonCall.KeepSource>().single(),
+                )
             },
         )
         compose.onAllNodes(hasContentDescription("Close"))[1].performClick()
