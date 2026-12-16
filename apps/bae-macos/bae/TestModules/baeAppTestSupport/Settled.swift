@@ -58,6 +58,15 @@ import BaeKitViews
             return nil
         }
 
+        /// Whether `layer` is the title bar separator that AppKit draws under a
+        /// sheet's title bar. It fades as the sheet becomes the key window, and
+        /// a hosted window that no display draws never removes the finished
+        /// animation, which belongs to no view of the app.
+        private static func isTitlebarDecoration(_ layer: CALayer) -> Bool {
+            layer.delegate.map { String(describing: type(of: $0)) }
+                == "_NSTitlebarDecorationView"
+        }
+
         /// `window` with its sheets and child windows, and theirs.
         private static func shown(from window: NSWindow) -> [NSWindow] {
             [window]
@@ -102,7 +111,10 @@ import BaeKitViews
                 LayerAnimations.running(
                     in: layer,
                     at: time,
-                    ignoring: { $0.delegate is NSTextInsertionIndicator }
+                    ignoring: {
+                        $0.delegate is NSTextInsertionIndicator
+                            || isTitlebarDecoration($0)
+                    }
                 )
                 .map(String.init(describing:))
         }

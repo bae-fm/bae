@@ -10,17 +10,22 @@
     {
         private let values: PullQueue<BridgeAlbumsListCount>
 
-        init(line: OwedAnswers, rows: Int) {
+        init(
+            line: OwedAnswers,
+            rows: Int,
+            extra: BridgeAlbumsListCountExtra? = nil
+        ) {
             values = PullQueue(line: line, name: "AlbumsListCountSubscription")
             values.owe(
                 BridgeAlbumsListCount(
                     rows: UInt64(rows),
                     items: UInt64(rows),
-                    extra: .albumGrid(
-                        canShuffle: rows > 0,
-                        grouped: false,
-                        everyCardShowsArtistLine: true
-                    )
+                    extra: extra
+                        ?? .albumGrid(
+                            canShuffle: rows > 0,
+                            grouped: false,
+                            everyCardShowsArtistLine: true
+                        )
                 )
             )
             super.init(noHandle: AlbumsListCountSubscription.NoHandle())

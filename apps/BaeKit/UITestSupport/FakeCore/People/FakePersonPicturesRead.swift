@@ -1,0 +1,28 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+    import Foundation
+
+    /// The pictures kept for one person, owed once.
+    final class FakePersonPicturesRead: PersonPicturesSubscription,
+        @unchecked Sendable
+    {
+        private let values: PullQueue<BridgePersonPictures>
+
+        init(line: OwedAnswers, value: BridgePersonPictures) {
+            values = PullQueue(line: line, name: "PersonPicturesSubscription")
+            values.owe(value)
+            super.init(noHandle: PersonPicturesSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:value:)")
+        }
+
+        override func next() async throws -> BridgePersonPictures {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+#endif

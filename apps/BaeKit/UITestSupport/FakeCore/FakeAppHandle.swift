@@ -15,23 +15,27 @@
         public let fakePlayback: FakePlayback
         private let albumRows: [BridgeAlbumAppearance]?
         private let albumPages: [FakeAlbumPage]
+        private let peopleState: FakePeopleState?
         private let coverBytes: Data?
         private let history: FakeHistory?
 
         /// A core whose library list answers `albumRows`, as core sends them,
-        /// when the test gives them, and whose album pages answer
-        /// `albumPages`. A cover or portrait read answers with the one picture
-        /// `coverBytes`, or with none. History lists the plays of `history`.
+        /// when the test gives them, whose album pages answer `albumPages`,
+        /// and whose artists, composers and person pages answer `people`. A
+        /// cover or portrait read answers with the one picture `coverBytes`, or
+        /// with none. History lists the plays of `history`.
         public init(
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
             albumPages: [FakeAlbumPage] = [],
+            people: FakePeopleState? = nil,
             coverBytes: Data? = nil,
             history: FakeHistory? = nil
         ) {
             self.line = line
             self.albumRows = albumRows
             self.albumPages = albumPages
+            peopleState = people
             self.coverBytes = coverBytes
             self.history = history
             fakeSettings = FakeSettings(line: line)
@@ -96,7 +100,12 @@
                     "a fake core reached the albums area, which its test gave no album rows"
                 )
             }
-            return FakeAlbums(line: line, rows: albumRows, pages: albumPages)
+            return FakeAlbums(
+                line: line,
+                rows: albumRows,
+                pages: albumPages,
+                people: peopleState
+            )
         }
 
         #if os(macOS)
@@ -114,6 +123,15 @@
         public override func closeLibrary(
             closing: BridgeLibraryClosing?
         ) throws {}
+
+        public override func people() -> BridgePeople {
+            guard let peopleState else {
+                preconditionFailure(
+                    "a fake core reached the people area, which its test gave no people"
+                )
+            }
+            return FakePeople(line: line, state: peopleState)
+        }
 
         public override func playlists() -> BridgePlaylists {
             FakePlaylists(line: line)

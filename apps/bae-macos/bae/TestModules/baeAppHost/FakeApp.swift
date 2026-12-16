@@ -30,12 +30,14 @@ final class FakeApp {
     /// the page its card opens, and whose covers are the picture `cover`.
     private init(
         albums: [FakeAlbumPage],
+        people: FakePeopleState?,
         cover: Data?,
         history: FakeHistory?
     ) {
         let handle = FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
+            people: people,
             coverBytes: cover,
             history: history
         )
@@ -64,11 +66,12 @@ final class FakeApp {
     /// back once it returns.
     static func with<Result>(
         albums: [FakeAlbumPage],
+        people: FakePeopleState? = nil,
         cover: Data? = nil,
         history: FakeHistory? = nil,
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
-        let app = FakeApp(albums: albums, cover: cover, history: history)
+        let app = FakeApp(albums: albums, people: people, cover: cover, history: history)
         defer {
             app.service.deactivateMediaControls()
             // The app's reads end with its windows, as a closed library's do.

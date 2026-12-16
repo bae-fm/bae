@@ -242,9 +242,13 @@
 
         /// Numbers `slot` at the blocking call that makes its read, once. A
         /// read made off the main thread fails, naming its name.
-        func register(_ slot: any OwingRead, named name: String) {
+        func register(
+            _ slot: any OwingRead,
+            named name: String,
+            answeringCall: Bool = false
+        ) {
             precondition(
-                Thread.isMainThread,
+                answeringCall || Thread.isMainThread,
                 "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
             )
             locking {

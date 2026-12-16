@@ -16,6 +16,7 @@ bae_swift_test_library(
         "FailureRecorder.swift",
         "FakeAlbumPage+Run.swift",
         "FakeHistory+Run.swift",
+        "FakePeopleState+Run.swift",
         "Feed.swift",
         "FetchGate.swift",
         "ImportListHandle+Stub.swift",

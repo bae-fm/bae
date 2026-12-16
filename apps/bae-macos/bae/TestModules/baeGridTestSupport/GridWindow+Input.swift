@@ -62,6 +62,7 @@ extension GridWindow {
         case checkBox = "AXCheckBox"
         case tab = "AXRadioButton"
         case textField = "AXTextField"
+        case link = "AXLink"
     }
 
     /// Clicks the middle of the control of `role` that the accessibility tree

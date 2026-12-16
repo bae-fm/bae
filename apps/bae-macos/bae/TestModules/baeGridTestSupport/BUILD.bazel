@@ -15,6 +15,7 @@ bae_swift_test_library(
         "GridWindow+Interactions.swift",
         "GridWindow+Layers.swift",
         "GridWindow+NowPlaying.swift",
+        "GridWindow+PersonPages.swift",
         "GridWindow+Reading.swift",
         "GridWindow+Search.swift",
         "HostedAlbumGrid.swift",

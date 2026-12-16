@@ -10,15 +10,18 @@
         private let line: OwedAnswers
         private let rows: [BridgeAlbumAppearance]
         private let pages: [FakeAlbumPage]
+        private let people: FakePeopleState?
 
         public init(
             line: OwedAnswers,
             rows: [BridgeAlbumAppearance],
-            pages: [FakeAlbumPage] = []
+            pages: [FakeAlbumPage] = [],
+            people: FakePeopleState? = nil
         ) {
             self.line = line
             self.rows = rows
             self.pages = pages
+            self.people = people
             super.init(noHandle: BridgeAlbums.NoHandle())
         }
 
@@ -47,13 +50,59 @@
             first: UInt64,
             last: UInt64
         ) -> AlbumsListViewSubscription {
-            FakeAlbumsListView(line: line, rows: rows)
+            FakeAlbumsListView(line: line, rows: listRows(of: list))
+        }
+
+        /// The rows of `list`: the library's albums, or the people the test
+        /// gave for the artists and composers lists.
+        private func listRows(of list: BridgeAlbumsList) -> BridgeAlbumsListRows
+        {
+            switch list {
+            case .albumGrid:
+                return .albums(rows: rows)
+            case .artists:
+                return .artists(rows: requiredPeople(for: list).artists)
+            case .composers:
+                return .composers(rows: requiredPeople(for: list).composers)
+            default:
+                preconditionFailure(
+                    "a fake core's albums area is not faked for the list \(list)"
+                )
+            }
+        }
+
+        private func requiredPeople(for list: BridgeAlbumsList)
+            -> FakePeopleState
+        {
+            guard let people else {
+                preconditionFailure(
+                    "a fake core listed \(list), which its test gave no people"
+                )
+            }
+            return people
         }
 
         public override func subscribeListCount(list: BridgeAlbumsList)
             -> AlbumsListCountSubscription
         {
-            FakeAlbumsListCount(line: line, rows: rows.count)
+            switch list {
+            case .albumGrid:
+                FakeAlbumsListCount(line: line, rows: rows.count)
+            default:
+                FakeAlbumsListCount(
+                    line: line,
+                    rows: listRowCount(of: list),
+                    extra: BridgeAlbumsListCountExtra.none
+                )
+            }
+        }
+
+        private func listRowCount(of list: BridgeAlbumsList) -> Int {
+            switch listRows(of: list) {
+            case .artists(let rows): rows.count
+            case .composers(let rows): rows.count
+            default: 0
+            }
         }
 
         /// Where the album's card is in the list, answered once.
@@ -144,15 +193,13 @@
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeAlbumsListView>
 
-        init(line: OwedAnswers, rows: [BridgeAlbumAppearance]) {
+        init(line: OwedAnswers, rows: BridgeAlbumsListRows) {
             self.line = line
             deliveries = PullQueue(
                 line: line,
                 name: "AlbumsListViewSubscription"
             )
-            deliveries.owe(
-                BridgeAlbumsListView(start: 0, rows: .albums(rows: rows))
-            )
+            deliveries.owe(BridgeAlbumsListView(start: 0, rows: rows))
             super.init(noHandle: AlbumsListViewSubscription.NoHandle())
         }
 

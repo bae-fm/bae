@@ -70,6 +70,13 @@
         /// The app made the read: the line numbers it, once.
         public func made() { slot.line.register(slot, named: slot.name) }
 
+        /// A call's answer made the read, on the thread that answers the call.
+        /// The test hands on one call's answer at a time, so the line numbers
+        /// the read at the same place on every run.
+        public func madeByCallsAnswer() {
+            slot.line.register(slot, named: slot.name, answeringCall: true)
+        }
+
         /// The next pull answers `value`, once the test hands it on.
         public func owe(_ value: Value) { oweResult(.success(value)) }
 
