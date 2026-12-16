@@ -236,7 +236,7 @@ public final class ImageStore: Sendable, Observable {
         self.decodeQueue = decodeQueue
         #if DEBUG
             self.unanswered = unanswered
-            asked = UnansweredCount(includesInProcessTotal: unanswered == nil)
+            asked = UnansweredCount()
         #endif
     }
 

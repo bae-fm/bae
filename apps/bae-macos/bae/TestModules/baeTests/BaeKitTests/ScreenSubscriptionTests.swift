@@ -161,8 +161,8 @@ struct ScreenSubscriptionTests {
         "Each screen read counts against its own library until its first answer"
     )
     func firstAnswersCountAgainstTheirOwnLibraries() async throws {
-        let firstScope = UnansweredCount(includesInProcessTotal: false)
-        let secondScope = UnansweredCount(includesInProcessTotal: false)
+        let firstScope = UnansweredCount()
+        let secondScope = UnansweredCount()
         let firstSource = QueuedReads()
         let secondSource = QueuedReads()
         let first = ScreenSubscription(

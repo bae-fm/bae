@@ -61,7 +61,7 @@
         /// Every call the screen made, in the order they reached the fake.
         public let calls = CallLog<RecordedCall>()
         /// Screen reads and images waiting for this fake's answers.
-        public let unanswered = UnansweredCount(includesInProcessTotal: false)
+        public let unanswered = UnansweredCount()
 
         private let lock = NSLock()
         /// Whether the test has closed this line. Read under the line's lock.

@@ -158,8 +158,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     /// The screen reads of the process that have not yet answered: each
     /// `ScreenSubscription` that owes its first value counts from its start
     /// until that value, its first failure or its end, and each detail read
-    /// that moves to another item counts until that item's value arrives,
-    /// in `UnansweredCount.unanswered`.
+    /// that moves to another item counts until that item's value arrives.
     public enum ScreenReads {
         /// One read's wait for its first answer, counted from its making
         /// until `answered`, which counts once, or until it goes.
