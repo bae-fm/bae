@@ -17,31 +17,25 @@ enum HistoryFixture {
     /// and Ben's on one day and Ana's on an earlier one.
     static let plays = [
         FakeHistory.play(
-            "Track 1-01",
             of: .twelveDiscs,
             trackId: "\(FakeAlbumPage.twelveDiscsId)-1-1",
             by: ana,
             on: newerDay,
-            at: 18,
-            30
+            at: (18, 30)
         ),
         FakeHistory.play(
-            "Track 2-03",
             of: .twelveDiscs,
             trackId: "\(FakeAlbumPage.twelveDiscsId)-2-3",
             by: ben,
             on: newerDay,
-            at: 17,
-            10
+            at: (17, 10)
         ),
         FakeHistory.play(
-            "Track 3-02",
             of: .twelveDiscs,
             trackId: "\(FakeAlbumPage.twelveDiscsId)-3-2",
             by: ana,
             on: olderDay,
-            at: 9,
-            5
+            at: (9, 5)
         ),
     ]
 

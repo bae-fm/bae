@@ -102,20 +102,42 @@ final class LibrariesScreenTests: XCTestCase {
         )
     }
 
+    /// The app's own session over the fake core, whose Household library
+    /// has the album and whose Studio library has none.
+    @MainActor
+    private func openedInSession() async throws -> (HostedScreen, FakeSession) {
+        let session = FakeSession(libraries: Self.libraries) { libraryId in
+            libraryId == "library-1" ? [.twelveDiscs] : []
+        }
+        let screen = try await HostedScreen.fakeSession(
+            session,
+            showing: Self.album,
+            for: self
+        )
+        try await screen.tap(.button("More"))
+        try await screen.tap(.button("Libraries"))
+        try await screen.untilSettled("Libraries to list its libraries") {
+            screen.find(.button(starting: "Studio")) != nil
+        }
+        return (screen, session)
+    }
+
     @MainActor
     func testATapOnAnotherLibraryOpensItInPlaceOfTheOpenOne() async throws {
-        let (screen, library) = try await opened()
+        let (screen, session) = try await openedInSession()
         let over = try await screen.counting("opening another library") {
             try await screen.tap(.button(starting: "Studio"))
-            try await screen.untilSettled("the library to open") {
-                library.line.calls.all.contains { $0.name == "switchLibrary" }
+            try await screen.untilSettled("Studio to open in place of Household") {
+                screen.find(.button(starting: "Studio")) == nil
+                    && screen.find(.button("More")) != nil
             }
             return WorkBudgets.overBudget(.switchLibrary, counter: screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(screen.find(.button(containing: Self.album)))
         XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "switchLibrary" }.map(\.arguments),
-            ["library-2"]
+            session.line.calls.all.filter { $0.name == "closeLibrary" }.count,
+            1
         )
     }
 
@@ -166,17 +188,24 @@ final class LibrariesScreenTests: XCTestCase {
     }
 
     @MainActor
-    func testRemoveOnTheOpenLibraryClosesItFirst() async throws {
-        let (screen, library) = try await opened()
+    func testRemoveOnTheOpenLibraryClosesItAndAsksOnTheWelcome() async throws {
+        let (screen, session) = try await openedInSession()
         try await screen.tap(.button("Options for Household"))
         let over = try await screen.counting("removing the open library") {
             try await screen.tap(.button("Remove…"))
-            try await screen.untilSettled("the library to close") {
-                library.line.calls.all.contains { $0.name == "leaveLibrary" }
+            try await screen.untilSettled("the welcome to ask to remove Household") {
+                screen.find(.text("Remove Household from this iPhone?")) != nil
             }
             return WorkBudgets.overBudget(.removeOpenLibrary, counter: screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertFalse(library.line.calls.all.contains { $0.name == "unsentBeforeRemoval" })
+        XCTAssertEqual(
+            session.line.calls.all.filter { $0.name == "closeLibrary" }.count,
+            1
+        )
+        XCTAssertEqual(
+            session.line.calls.all.filter { $0.name == "unsentBeforeRemoval" }.map(\.arguments),
+            ["library-1"]
+        )
     }
 }

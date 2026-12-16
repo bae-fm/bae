@@ -279,16 +279,19 @@ extension LibraryRemovals {
         host: BridgeHost,
         bugReporter: any BridgeBugReporter
     ) -> LibraryRemovals {
+        live(host: host, wiring: .live(host: host, bugReporter: bugReporter))
+    }
+
+    /// The wiring over `host`, which makes its steps and opens its libraries
+    /// through `wiring`.
+    public static func live(
+        host: BridgeHost,
+        wiring: HostWiring
+    ) -> LibraryRemovals {
         LibraryRemovals(
-            makeOpenProgress: {
-                LibraryOpenProgress(host: host, bugReporter: bugReporter)
-            },
-            makeRemovalSteps: {
-                LibraryClosingSteps(host: host, bugReporter: bugReporter)
-            },
-            makeFinishingSteps: {
-                LibrarySetupSteps(host: host, bugReporter: bugReporter)
-            },
+            makeOpenProgress: wiring.openProgress,
+            makeRemovalSteps: wiring.closingSteps,
+            makeFinishingSteps: wiring.setupSteps,
             unsentOfClosed: { libraryId, opening in
                 try await host.unsentBeforeRemoval(
                     libraryId: libraryId,
@@ -300,7 +303,7 @@ extension LibraryRemovals {
                     libraryId,
                     opening: opening,
                     closing: closing,
-                    host: host
+                    wiring: wiring
                 )
             },
             removeUnopenable: { libraryId, closing in
@@ -344,15 +347,10 @@ extension LibraryRemovals {
         _ libraryId: String,
         opening: BridgeLibraryOpening,
         closing: BridgeLibraryClosing,
-        host: BridgeHost
+        wiring: HostWiring
     ) async throws -> BridgeLibraryRemoval {
         let app = try await DetachedWork.run {
-            try initApp(
-                libraryId: libraryId,
-                restorePlayback: false,
-                host: host,
-                opening: opening
-            )
+            try wiring.openHandle(libraryId, false, opening)
         }
         do {
             return try await app.removeLibrary(closing: closing)

@@ -18,13 +18,16 @@
         private let peopleState: FakePeopleState?
         private let coverBytes: Data?
         private let history: FakeHistory?
+        private let libraryId: String
+        private let removed: @Sendable () -> Void
 
         /// A core whose library list answers `albumRows`, as core sends them,
         /// when the test gives them, whose album pages answer `albumPages`,
         /// and whose artists, composers and person pages answer `people`. A
         /// cover or portrait read answers with the one picture `coverBytes`, or
         /// with none. History lists the plays of `history`, and the people read
-        /// of Settings answers `members`.
+        /// of Settings answers `members`. The library is `libraryId`, and
+        /// `removed` runs when the app removes it.
         public init(
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
@@ -32,15 +35,23 @@
             people: FakePeopleState? = nil,
             coverBytes: Data? = nil,
             history: FakeHistory? = nil,
-            members: BridgeMembersView? = nil
+            members: BridgeMembersView? = nil,
+            libraryId: String = "library-1",
+            removed: @escaping @Sendable () -> Void = {}
         ) {
             self.line = line
+            self.libraryId = libraryId
+            self.removed = removed
             self.albumRows = albumRows
             self.albumPages = albumPages
             peopleState = people
             self.coverBytes = coverBytes
             self.history = history
-            fakeSettings = FakeSettings(line: line, people: members)
+            fakeSettings = FakeSettings(
+                line: line,
+                people: members,
+                libraryId: libraryId
+            )
             fakeSync = FakeSync(line: line)
             fakePlayback = FakePlayback(line: line)
             super.init(noHandle: AppHandle.NoHandle())
@@ -124,7 +135,20 @@
         /// A fake core has no store or runtime to close.
         public override func closeLibrary(
             closing: BridgeLibraryClosing?
-        ) throws {}
+        ) throws {
+            line.record("closeLibrary")
+        }
+
+        /// The removal of this library, which leaves it out of the host's
+        /// listing.
+        public override func removeLibrary(
+            closing: BridgeLibraryClosing?
+        ) async throws -> BridgeLibraryRemoval {
+            try await line.call("removeLibrary", libraryId) {
+                removed()
+                return .removed
+            }
+        }
 
         public override func people() -> BridgePeople {
             guard let peopleState else {

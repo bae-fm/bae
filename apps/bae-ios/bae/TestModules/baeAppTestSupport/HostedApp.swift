@@ -106,7 +106,7 @@ extension HostedApp {
                 deviceName: "iPhone",
                 bugReporter: bugReports
             ),
-            removals: LibraryRemovals.fake(host: host)
+            removals: LibraryRemovals.live(host: host, wiring: host.wiring())
         )
         return
             view

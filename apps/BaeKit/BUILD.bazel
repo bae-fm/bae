@@ -179,7 +179,6 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakeSync.swift",
         "UITestSupport/FakeCore/FakeTransfers.swift",
         "UITestSupport/FakeCore/FixedSubscription.swift",
-        "UITestSupport/FakeCore/LibraryRemovals+Fake.swift",
         "UITestSupport/FakeCore/LibrarySessionSeed+Fake.swift",
         "UITestSupport/FakeCore/People/FakeCatalogArtistSearchRead.swift",
         "UITestSupport/FakeCore/People/FakeMergePreviewRead.swift",

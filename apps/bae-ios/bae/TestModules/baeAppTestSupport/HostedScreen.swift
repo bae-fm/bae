@@ -80,6 +80,27 @@ final class HostedScreen {
         return screen
     }
 
+    /// The app's root view over the fake session, once the library it opens
+    /// shows `album`'s tile; closed when `test` ends. The fake hands on its
+    /// first answers as the wait for the grid settles.
+    static func fakeSession(
+        _ session: FakeSession,
+        showing album: String,
+        for test: XCTestCase
+    ) async throws -> HostedScreen {
+        let screen = shown(
+            session.view,
+            fake: session.line,
+            installed: { $0 },
+            for: test
+        )
+        test.addTeardownBlock { await session.close() }
+        try await screen.untilSettled("the grid to show \(album)") {
+            screen.find(.button(containing: album)) != nil
+        }
+        return screen
+    }
+
     /// `root` alone, with what the app's root view installs over every
     /// screen, over a fake host that owes nothing; closed when `test` ends.
     static func viewOnFakeHost(

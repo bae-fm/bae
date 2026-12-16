@@ -47,7 +47,7 @@ enum WorkBudgets: WorkBudgetTable {
         openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
         showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns, leaveLibrariesTurns,
         removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
-        removeLibraryTurns,
+        removeLibraryTurns, switchLibraryTurns,
     ]
 
     static let exceptions: [Exception] =

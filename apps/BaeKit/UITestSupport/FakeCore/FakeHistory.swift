@@ -28,17 +28,15 @@
             )
         }
 
-        /// The play `member` began at `hour`:`minute` of `day` in the device's
-        /// calendar, of a track of the three minutes and twenty seconds that
-        /// `FakeAlbumPage` gives its tracks.
+        /// The play `member` began at `time` of `day` in the device's
+        /// calendar, of the track `trackId` of `album`, whose title and length
+        /// are the album page's.
         public static func play(
-            _ title: String,
             of album: FakeAlbumPage,
             trackId: String,
             by member: BridgeMemberRef,
             on day: BridgeDay,
-            at hour: Int,
-            _ minute: Int
+            at time: (hour: Int, minute: Int)
         ) -> BridgeHistoryPlay {
             let calendar = Calendar.current
             guard
@@ -47,32 +45,37 @@
                         year: Int(day.year),
                         month: Int(day.month),
                         day: Int(day.day),
-                        hour: hour,
-                        minute: minute
+                        hour: time.hour,
+                        minute: time.minute
                     )
                 )
             else {
                 preconditionFailure("the device's calendar holds \(day)")
             }
+            guard
+                let track = album.page.trackList.trackGroups
+                    .flatMap(\.tracks).first(where: { $0.id == trackId })
+            else {
+                preconditionFailure("the album has no track \(trackId)")
+            }
+            let clock = track.durationClock
+            let seconds =
+                Int(clock.hours ?? 0) * 3600 + Int(clock.minutes) * 60
+                + Int(clock.seconds)
             return BridgeHistoryPlay(
                 id: "play-\(trackId)-\(member.member)",
                 track: BridgeListedTrack(
                     trackId: trackId,
                     display: BridgeTrackDisplay(
-                        title: title,
+                        title: track.title,
                         artistLine: album.album.artistLine,
                         albumId: album.album.id,
                         releaseId: album.release.id,
                         albumTitle: album.album.title,
                         coverImage: nil
                     ),
-                    durationClock: BridgeDurationClock(
-                        negative: false,
-                        hours: nil,
-                        minutes: 3,
-                        seconds: 20
-                    ),
-                    durationMs: 200_000,
+                    durationClock: clock,
+                    durationMs: UInt64(seconds * 1000),
                     rating: .hidden
                 ),
                 startedAt: Int64(date.timeIntervalSince1970 * 1000),

@@ -71,6 +71,88 @@
             return FakeDeviceReset()
         }
 
+        // MARK: What the welcome lists
+
+        /// The restore codes saved in the keychain, of which the fake has
+        /// none.
+        open override func savedRestoreCodes() async throws
+            -> BridgeSavedRestoreListing
+        {
+            try await line.call("savedRestoreCodes") {
+                BridgeSavedRestoreListing(entries: [], hasEntries: false)
+            }
+        }
+
+        /// The joins under way, of which the fake has none.
+        open override func unfinishedJoins() async throws
+            -> [BridgeUnfinishedJoin]
+        {
+            try await line.call("unfinishedJoins") { [] }
+        }
+
+        /// The restores that stopped partway, of which the fake has none.
+        open override func unfinishedRestores() async throws
+            -> [BridgeUnfinishedRestore]
+        {
+            try await line.call("unfinishedRestores") { [] }
+        }
+
+        // MARK: Removals
+
+        /// A removal an earlier run left unfinished, which the fake never
+        /// has.
+        open override func unfinishedRemoval() async throws
+            -> BridgeUnfinishedRemoval?
+        {
+            try await line.call("unfinishedRemoval") { nil }
+        }
+
+        /// Whether removing the closed library holds unsent changes, which
+        /// the fake answers as none.
+        open override func unsentBeforeRemoval(
+            libraryId: String,
+            opening: BridgeLibraryOpening
+        ) async throws -> Bool {
+            try await line.call("unsentBeforeRemoval", libraryId) { false }
+        }
+
+        /// The removal of a library that can't open, which leaves it out of
+        /// the listing.
+        open override func removeUnopenableLibrary(
+            libraryId: String,
+            closing: BridgeLibraryClosing?
+        ) async throws -> BridgeLibraryRemoval {
+            try await line.call("removeUnopenableLibrary", libraryId) {
+                leave(libraryId)
+                return .removed
+            }
+        }
+
+        /// The end of a removal that stopped partway, which leaves the library
+        /// out of the listing.
+        open override func finishDeletion(
+            libraryId: String,
+            closing: BridgeLibraryClosing?
+        ) async throws -> BridgeLibraryRemoval {
+            try await line.call("finishDeletion", libraryId) {
+                leave(libraryId)
+                return .removed
+            }
+        }
+
+        /// The end of every recorded removal, of which the fake records
+        /// none.
+        open override func finishRemovals(setup: BridgeLibrarySetup)
+            async throws
+        {
+            try await line.call("finishRemovals") {}
+        }
+
+        /// Leaves `libraryId` out of the listing, as a removal does.
+        public func leave(_ libraryId: String) {
+            libraries.removeAll { $0.id == libraryId }
+        }
+
         // MARK: Progress objects
 
         /// The steps of an open, which no call writes into.
@@ -90,6 +172,31 @@
             LibraryClosingSteps(
                 closing: FakeLibraryClosing(line: line),
                 bugReporter: bugReporter
+            )
+        }
+
+        /// The wiring of the apps over this host: its fake steps, and for each
+        /// library it opens a `FakeAppHandle` whose albums are
+        /// `albums(libraryId)` and whose removal leaves the library out of the
+        /// listing.
+        public func wiring(
+            albums: @escaping @Sendable (String) -> [FakeAlbumPage] = { _ in []
+            }
+        ) -> HostWiring {
+            HostWiring(
+                openProgress: { [self] in openProgress() },
+                closingSteps: { [self] in closingSteps() },
+                setupSteps: { [self] in setupSteps() },
+                openHandle: { [self] libraryId, _, _ in
+                    let pages = albums(libraryId)
+                    return FakeAppHandle(
+                        line: line,
+                        albumRows: pages.map(\.appearance),
+                        albumPages: pages,
+                        libraryId: libraryId,
+                        removed: { [self] in leave(libraryId) }
+                    )
+                }
             )
         }
 

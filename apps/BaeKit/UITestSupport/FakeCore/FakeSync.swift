@@ -23,6 +23,19 @@
             preconditionFailure("a fake area is made by init(line:)")
         }
 
+        /// Whether uploads are paused, which the session's open reads once.
+        public override func getUploadsPaused() async throws -> Bool {
+            try await line.call("getUploadsPaused") { false }
+        }
+
+        /// Core decides a copy is behind at most once, and the fake never
+        /// does: the call waits until the app cancels it.
+        public override func copyReset() async throws -> BridgeCopyReset {
+            line.record("copyReset")
+            try await Task.sleep(nanoseconds: .max)
+            preconditionFailure("a fake core never resets a copy")
+        }
+
         public override func subscribeSyncStatus() -> SyncStatusSubscription {
             syncStatus.subscriptionMade()
             return syncStatus

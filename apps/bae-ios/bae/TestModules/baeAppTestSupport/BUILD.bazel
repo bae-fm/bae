@@ -6,6 +6,7 @@ bae_ios_swift_test_library(
         "ActivationLoss.swift",
         "AppOpensItsLibrary.swift",
         "FakeLibrary.swift",
+        "FakeSession.swift",
         "HostedApp.swift",
         "HostedElement.swift",
         "HostedQuery.swift",

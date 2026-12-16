@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
     import BaeKitStore
     import Foundation
 
@@ -38,18 +39,42 @@
         }
 
         private let people: BridgeMembersView?
+        private let libraryId: String
 
-        /// Settings whose people read answers `people`, when the test gives
-        /// it.
-        public init(line: OwedAnswers, people: BridgeMembersView? = nil) {
+        /// Settings of the library `libraryId` whose people read answers
+        /// `people`, when the test gives it.
+        public init(
+            line: OwedAnswers,
+            people: BridgeMembersView? = nil,
+            libraryId: String = "library-1"
+        ) {
             self.line = line
             self.people = people
+            self.libraryId = libraryId
             invites = FakeInvites(line: line)
             super.init(noHandle: BridgeSettings.NoHandle())
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake area is made by init(line:)")
+        }
+
+        /// A freshly opened library's configuration, which the session's
+        /// open reads once.
+        public override func getConfig() async throws -> BridgeConfig {
+            try await line.call("getConfig") { .fake(libraryId: libraryId) }
+        }
+
+        public override func getSaving() async throws -> BridgeSaving {
+            try await line.call("getSaving") { LibrarySessionSeed.fake.saving }
+        }
+
+        public override func getRecordedStorage() async throws
+            -> BridgeRecordedStorage
+        {
+            try await line.call("getRecordedStorage") {
+                LibrarySessionSeed.fake.recordedStorage
+            }
         }
 
         public override func subscribeConfig() -> ConfigSubscription {

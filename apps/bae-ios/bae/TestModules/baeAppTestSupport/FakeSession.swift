@@ -1,0 +1,47 @@
+import BaeKit
+import BaeKitServices
+import FakeCore
+import SwiftUI
+
+@testable import IosApp
+@testable import IosServices
+
+/// The app's own session over the fake core: the `AppSessionHolder` that
+/// `ContentView` shows, over a fake host that lists `libraries`, opening each
+/// library as a `FakeAppHandle` whose albums `albums` gives, so a test runs
+/// the app's own opening, switching, closing and removing.
+@MainActor
+struct FakeSession {
+    let host: FakeBridgeHost
+    let holder: AppSessionHolder
+
+    /// The answers the fake owes and the calls it recorded.
+    var line: OwedAnswers { host.line }
+
+    init(
+        libraries: [BridgeLibrary],
+        albums: @escaping @Sendable (String) -> [FakeAlbumPage]
+    ) {
+        host = FakeBridgeHost(libraries: libraries)
+        let reporter = RecordingBugReporter()
+        holder = AppSessionHolder(
+            launch: .ready(host, .none),
+            environment: [:],
+            diagnostics: configureDiagnostics(config: .disabled, bugReporter: reporter),
+            bugReports: BugReports(reporter),
+            wiring: host.wiring(albums: albums)
+        )
+    }
+
+    /// The window of the app's root view, with the app's appearance.
+    var view: some View {
+        ContentView(holder: holder).appAppearance()
+    }
+
+    /// Closes the library the session still has open as the app does, which
+    /// ends its reads and the wait for a copy reset.
+    func close() async {
+        guard let open = holder.current else { return }
+        _ = await holder.closeShowing(open)
+    }
+}

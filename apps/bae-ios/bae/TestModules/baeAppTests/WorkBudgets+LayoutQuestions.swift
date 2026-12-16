@@ -14,8 +14,8 @@ extension WorkBudgets {
         case .openLibraryDetails: 449
         case .askToRemoveLibrary: 356
         case .removeLibrary: 480
-        case .switchLibrary: 0
-        case .removeOpenLibrary: 108
+        case .switchLibrary: 430
+        case .removeOpenLibrary: 1804
         }
     }
 }

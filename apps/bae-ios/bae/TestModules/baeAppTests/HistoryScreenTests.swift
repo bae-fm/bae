@@ -91,7 +91,7 @@ final class HistoryScreenTests: XCTestCase {
 
     @MainActor
     func testChoosingAPersonWithNoPlaysSaysNoPlaysFromThem() async throws {
-        let (screen, _) = try await library(HistoryFixture.withPlays)
+        let (screen, library) = try await library(HistoryFixture.withPlays)
         try await screen.tap(.button("History"))
         try await shows(screen, .button(containing: "Track 3-02"))
         try await screen.tap(.button("Everyone"))
@@ -104,6 +104,10 @@ final class HistoryScreenTests: XCTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button("Cleo"))
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "historyView" }.map(\.arguments),
+            ["everyone", HistoryFixture.cleo.member]
+        )
     }
 
     @MainActor

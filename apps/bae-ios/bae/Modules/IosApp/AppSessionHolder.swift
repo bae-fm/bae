@@ -32,6 +32,10 @@ public final class AppSessionHolder {
     let bugReports: BugReports
     @ObservationIgnored
     private let diagnostics: BridgeDiagnostics
+    /// What a ready launch makes over the host: the steps of a call and a
+    /// library's handle.
+    @ObservationIgnored
+    private let hostWiring: HostWiring?
     @ObservationIgnored
     private let mediaControlService = MediaControlService()
     /// The library whose open the keychain refused while this iPhone was
@@ -54,6 +58,7 @@ public final class AppSessionHolder {
     @ObservationIgnored
     private lazy var opener: LibrarySessionOpener<AppHandle, IosServices.AppService> = {
         let host = host
+        let wiring = wiring
         #if DEBUG
         let fixture = UITestFixture(
             path: AppRuntime.libraryFixtureForUITesting(environment: environment)
@@ -73,12 +78,7 @@ public final class AppSessionHolder {
                     )
                 }
                 #endif
-                return try initApp(
-                    libraryId: libraryId,
-                    restorePlayback: restorePlayback,
-                    host: host,
-                    opening: opening
-                )
+                return try wiring.openHandle(libraryId, restorePlayback, opening)
             },
             makeService: { [diagnostics, bugReports, mediaControlService] handle, config, seed in
                 IosServices.AppService(
@@ -101,13 +101,17 @@ public final class AppSessionHolder {
         launch: AppLaunch,
         environment: [String: String],
         diagnostics: BridgeDiagnostics,
-        bugReports: BugReports
+        bugReports: BugReports,
+        wiring: HostWiring? = nil
     ) {
         self.environment = environment
         self.diagnostics = diagnostics
         self.bugReports = bugReports
         switch launch {
         case .ready(let host, let problems):
+            let wiring =
+                wiring ?? .live(host: host, bugReporter: bugReports)
+            hostWiring = wiring
             ready = ReadyLaunch(
                 host: host,
                 setup: LibrarySetup.live(
@@ -115,11 +119,12 @@ public final class AppSessionHolder {
                     deviceName: Self.deviceName,
                     bugReporter: bugReports
                 ),
-                removals: LibraryRemovals.live(host: host, bugReporter: bugReports)
+                removals: LibraryRemovals.live(host: host, wiring: wiring)
             )
             launchProblems = problems
             screen = .loading(.findingLibraries)
         case .failed(let failure):
+            hostWiring = nil
             ready = nil
             launchProblems = .none
             screen = .failed(failure)
@@ -133,6 +138,13 @@ public final class AppSessionHolder {
             preconditionFailure("only a ready launch runs library calls")
         }
         return ready.host
+    }
+
+    private var wiring: HostWiring {
+        guard let hostWiring else {
+            preconditionFailure("only a ready launch runs library calls")
+        }
+        return hostWiring
     }
 
     /// The name this iPhone joins a library under.
@@ -214,7 +226,7 @@ public final class AppSessionHolder {
             screen = .libraryOpen(current)
             return
         }
-        let progress = LibraryOpenProgress(host: host, bugReporter: bugReports)
+        let progress = wiring.openProgress()
         screen = .opening(progress)
         opener.open(libraryId: libraryId, progress: progress) {
             [weak self] outcome in
@@ -463,7 +475,7 @@ extension AppSessionHolder {
     func closeShowing(_ open: IosServices.AppService) async -> DisplayError? {
         copyResetWait?.cancel()
         copyResetWait = nil
-        let steps = LibraryClosingSteps(host: host, bugReporter: bugReports)
+        let steps = wiring.closingSteps()
         screen = .closing(steps, .closing)
         do {
             try await open.close(showing: steps)
@@ -679,7 +691,7 @@ extension AppSessionHolder {
     /// its copy. Then the next library opens, or the welcome shows. A
     /// failure stays on the screen that finishes it, with why.
     func finishDeletion(_ libraryId: String) async {
-        let steps = LibraryClosingSteps(host: host, bugReporter: bugReports)
+        let steps = wiring.closingSteps()
         screen = .closing(steps, .removing)
         let removal: BridgeLibraryRemoval
         do {
@@ -714,7 +726,7 @@ extension AppSessionHolder {
     /// Finish deleting the files of libraries that already left their
     /// stores, then go on as the launch does.
     func retryRemoval() async {
-        let steps = LibrarySetupSteps(host: host, bugReporter: bugReports)
+        let steps = wiring.setupSteps()
         screen = .finishingRemovals(steps)
         do {
             try await host.finishRemovals(setup: steps.setup)

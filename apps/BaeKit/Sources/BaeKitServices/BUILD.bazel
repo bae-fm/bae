@@ -37,6 +37,7 @@ baekit_swift_library(
         "FixedQueries.swift",
         "GalleryRequest.swift",
         "HistoryStore.swift",
+        "HostWiring.swift",
         "ImageStore.swift",
         "ImageStore+Load.swift",
         "ImportListHandle.swift",
