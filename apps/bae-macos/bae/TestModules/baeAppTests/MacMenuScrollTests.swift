@@ -149,7 +149,7 @@ struct MacMenuScrollTests {
         #expect(lastLine.accessibilityFrame().maxY < face.minY)
 
         try await CountedInteraction.run("scroll the menu", counter: counter) {
-            try HostedInput.applicationKeyDown(.upArrow, in: window)
+            try HostedInput.dispatch(.upArrow, in: window)
             try await Wait.untilSettled(window: panel, core: nil)
         }
         let lines = try #require(

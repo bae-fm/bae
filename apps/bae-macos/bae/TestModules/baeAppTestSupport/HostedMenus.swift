@@ -56,6 +56,6 @@ enum HostedMenus {
                 $0.contentView?.accessibilityRole() == .menu
             })
         else { return }
-        try HostedInput.applicationKeyDown(.escape, in: panel)
+        try HostedInput.dispatch(.escape, in: panel)
     }
 }
