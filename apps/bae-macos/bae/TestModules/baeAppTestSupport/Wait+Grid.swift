@@ -121,12 +121,12 @@ extension Wait {
         before end: ContinuousClock.Instant = ContinuousClock.now.advanced(
             by: .seconds(5)
         ),
-        waitForWindow:
-            @MainActor (ContinuousClock.Instant) async throws -> Void = { _ in
-            },
         file: StaticString = #filePath,
         line: UInt = #line,
-        _ condition: @MainActor () throws -> Bool = { true }
+        _ condition: @MainActor () throws -> Bool = { true },
+        waitForWindow: (
+            @MainActor (ContinuousClock.Instant) async throws -> Void
+        )? = nil
     ) async throws {
         try await waitForSettlement(
             what,
@@ -134,7 +134,7 @@ extension Wait {
             before: end,
             source: (file, line)
         ) {
-            try await waitForWindow(end)
+            try await waitForWindow?(end)
             return FakeSettling.unsettled(
                 line: lineOfAnswers,
                 windowWork: Settled.windowWork(window)

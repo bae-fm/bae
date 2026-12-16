@@ -27,7 +27,7 @@ extension WorkBudgets {
                     "PrimaryButtonStyle.Face": [.body: 2],
                     "SavePresetEditor": [.body: 2],
                     "SavePresetSheet": [.body: 3],
-                    "SecondaryButtonStyle.Face": [.body: 2],
+                    "SecondaryButtonStyle.Face": [.body: 3],
                     "SettingToggleRow": [.body: 9],
                 ]
             )
