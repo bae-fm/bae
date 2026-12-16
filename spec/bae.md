@@ -9144,17 +9144,17 @@ and offers *Check for updates…* on the Mac. The logo on About floats on
 each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.
 
-A Mac build is a *release build* or a *dev build*. A release build is the app as the
-release ships it, and a dev build is every other build. Only GitHub's release workflow
-signs, notarizes and publishes a release build. Debug and Release say how the
-compiler builds the app, not which kind of build it is: an optimized build of
-the dev app on a developer's Mac is a dev build. A release build updates itself and accepts no `--dev-reset`. A dev build accepts
-`--dev-reset <profile>`, which `scripts/reset-bae.py` passes, and never
-checks for or installs an update: its *Check for updates…* is disabled, in the
-app menu and in About, and Sync's *Update…* (§6.4) opens no updater. The
-release build's executable carries no symbol table, and the full edition's
-dSYM goes to the crash reporter (baeium sends no crash reports); a dev build
-keeps its symbols.
+Bazel's Mac release targets produce *release builds*. The other Mac app
+targets produce *dev builds*, including optimized dev builds. GitHub's
+release workflow signs and notarizes the production release builds and
+publishes them. A release build updates itself and rejects `--dev-reset`.
+A dev build accepts `--dev-reset <profile>`, which `scripts/reset-bae.py`
+passes. Dev builds skip automatic updates and disable *Check for updates…*
+in the app menu and in About. Sync's *Update…* (§6.4) opens no updater in a
+dev build. The release workflow
+strips the shipped executables' symbol tables and uploads the full edition's
+dSYM to the crash reporter. baeium sends no crash reports. Dev builds keep
+their symbols.
 
 ---
 

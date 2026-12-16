@@ -75,8 +75,8 @@ jobs:
         # name + Sparkle feed so the two update streams never cross.
         if [ "${{ matrix.edition }}" = "baeium" ]; then
           {
-            echo "TARGET=//apps/bae-macos/bae:baeium_release"
-            echo "CHECKS=//apps/bae-macos/bae:baeium_release_bundle_test //apps/bae-macos/bae:baeium_localizable_strings"
+            echo "TARGET=//apps/bae-macos/bae:baeium_release_prod"
+            echo "CHECKS=//apps/bae-macos/bae:baeium_release_prod_bundle_test //apps/bae-macos/bae:baeium_localizable_strings"
             echo "PRODUCT_NAME=baeium"
             echo "ENTITLEMENTS=apps/bae-macos/bae/bae/bae-baeium.entitlements"
             echo "DMG_NAME=baeium-macos.dmg"
@@ -86,8 +86,8 @@ jobs:
           } >> "$GITHUB_ENV"
         else
           {
-            echo "TARGET=//apps/bae-macos/bae:bae_release"
-            echo "CHECKS=//apps/bae-macos/bae:bae_release_bundle_test"
+            echo "TARGET=//apps/bae-macos/bae:bae_release_prod"
+            echo "CHECKS=//apps/bae-macos/bae:bae_release_prod_bundle_test"
             echo "PRODUCT_NAME=bae"
             echo "ENTITLEMENTS=apps/bae-macos/bae/bae/bae.entitlements"
             echo "DMG_NAME=bae-macos.dmg"

@@ -67,8 +67,6 @@ env:
     -//bazel/deps:libvips_android_aarch64_build
     -//bazel/deps:libvips_android_x86_64
     -//bazel/deps:libvips_android_x86_64_build
-    -//apps/bae-macos/bae:bae_release_bundle_test
-    -//apps/bae-macos/bae:baeium_release_bundle_test
     -//apps/bae-macos/bae:baeium_localizable_strings
   # The packages whose Rust tests the baeium features change.
   CRATE_TARGETS: |
