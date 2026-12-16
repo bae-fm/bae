@@ -149,6 +149,11 @@ class CoreWaitsTest {
             handle.outcome.complete(BridgePlayOutcome.Playing)
             playing.await()
 
+            val written = CompletableDeferred<Unit>()
+            val writing = async(start = CoroutineStart.UNDISPATCHED) { waiting.reads.whileAnswering { written.await() } }
+            assertEquals("a one-shot call waits for its answer", false, waiting.releaseHeld())
+            writing.cancelAndJoin()
+
             assertEquals(true, waiting.releaseHeld())
             handedOn.await()
         }

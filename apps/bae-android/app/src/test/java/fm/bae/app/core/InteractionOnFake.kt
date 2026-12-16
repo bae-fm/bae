@@ -32,7 +32,7 @@ abstract class InteractionOnFake {
      * by default the run fixture's.
      */
     protected fun openLibrary(album: String = TWELVE_DISC_ALBUM) {
-        compose.registerIdlingResource(FakeAnswered(app.answerLine, checkNotNull(app.coreWaits)))
+        compose.registerIdlingResource(FakeAnswered(app.answerLine, app.callWaits, app.coreWaits.lifecycle))
         compose.waitForIdle()
         compose.onNodeWithText(album).assertExists()
     }

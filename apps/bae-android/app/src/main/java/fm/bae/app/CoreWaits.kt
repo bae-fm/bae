@@ -52,9 +52,8 @@ import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
  */
 class CoreWaits(
     val changes: UndeliveredChanges = UndeliveredChanges(),
+    val reads: UnansweredReads = UnansweredReads(),
 ) {
-    /** The reads, which each scope that reads carries in its coroutine context. */
-    val reads = UnansweredReads()
     val calls = BridgeCallsInFlight()
     val lifecycle = LifecycleCallsInFlight()
 
@@ -72,7 +71,6 @@ class CoreWaits(
         changes.coreIdle &&
             calls.count == 0 &&
             lifecycle.running.isEmpty() &&
-            reads.unansweredCallWaits.isEmpty() &&
             reads.releaseAnswer()
 
     override fun toString(): String {
