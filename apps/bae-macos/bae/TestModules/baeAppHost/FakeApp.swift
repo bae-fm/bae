@@ -21,6 +21,7 @@ import SwiftUI
 final class FakeApp {
     /// The fake core, whose call log the test reads.
     let handle: FakeAppHandle
+    let host: FakeBridgeHost
     /// The service the screens read.
     let service: bae.AppService
     /// The stack that the windows' alerts and layers sit on.
@@ -33,7 +34,8 @@ final class FakeApp {
         people: FakePeopleState?,
         cover: Data?,
         history: FakeHistory?,
-        recordedStorage: BridgeRecordedStorage?,
+        config: BridgeConfig?,
+        seed: LibrarySessionSeed,
         restoreCode: BridgeRestoreCodeShare?,
         searchResults: [String: BridgeSearchResults],
         searchClock: any Clock<Duration>
@@ -45,9 +47,13 @@ final class FakeApp {
             people: people,
             coverBytes: cover,
             history: history,
-            restoreCode: restoreCode
+            restoreCode: restoreCode,
+            settings: config.map {
+                FakeSettingsSeed(config: $0, saving: seed.saving)
+            }
         )
         self.handle = handle
+        host = FakeBridgeHost(line: handle.line)
         let bugReports = BugReports.recording()
         modalWindows = ModalWindows(bugReporter: bugReports)
         service = bae.AppService(
@@ -59,13 +65,12 @@ final class FakeApp {
             ),
             bugReports: bugReports,
             uiStore: UiStore(),
-            config: .fake(),
-            seed: .withStorage(recordedStorage),
-            host: FakeBridgeHost(line: handle.line),
+            config: config ?? .fake(),
+            seed: seed,
+            host: host,
             holding: nil,
             searchClock: searchClock
         )
-        service.wireUp()
     }
 
     /// Runs `body` over the app's service on a fake core whose grid lists
@@ -81,6 +86,9 @@ final class FakeApp {
         restoreCode: BridgeRestoreCodeShare? = nil,
         searchResults: [String: BridgeSearchResults] = [:],
         searchClock: any Clock<Duration> = ContinuousClock(),
+        config: BridgeConfig? = nil,
+        seed: LibrarySessionSeed? = nil,
+        prepare: (FakeApp) -> Void = { _ in },
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
         let app = FakeApp(
@@ -88,11 +96,14 @@ final class FakeApp {
             people: people,
             cover: cover,
             history: history,
-            recordedStorage: recordedStorage,
+            config: config,
+            seed: seed ?? .withStorage(recordedStorage),
             restoreCode: restoreCode,
             searchResults: searchResults,
             searchClock: searchClock
         )
+        prepare(app)
+        app.service.wireUp()
         defer {
             app.service.deactivateMediaControls()
             app.line.close()

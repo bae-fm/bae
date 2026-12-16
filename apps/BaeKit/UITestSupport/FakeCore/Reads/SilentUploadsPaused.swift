@@ -3,12 +3,11 @@
     import BaeKitStore
     import Foundation
 
-    /// Whether uploads are paused, which never changes: a pull waits until it
-    /// is cancelled.
+    /// Whether uploads are paused.
     public final class SilentUploadsPaused: UploadsPausedSubscription,
         @unchecked Sendable
     {
-        private let values: PullQueue<Bool>
+        let values: PullQueue<Bool>
 
         public init(line: OwedAnswers) {
             values = PullQueue(line: line, name: "UploadsPausedSubscription")

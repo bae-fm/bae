@@ -21,13 +21,15 @@ struct SubsonicSettingsTab: View {
     @State
     private var names = NetworkNames.current()
 
+    let copyAddress: @MainActor (String) -> Void
+
     var body: some View {
         SubsonicSettingsContent(
             subsonic: subsonic,
             view: store.view,
             config: configStore.config.subsonic,
             names: names,
-            copy: SystemActions.copyToPasteboard,
+            copy: copyAddress,
             showError: { uiStore.showError($0) }
         )
         .task(id: store.view.networks) {

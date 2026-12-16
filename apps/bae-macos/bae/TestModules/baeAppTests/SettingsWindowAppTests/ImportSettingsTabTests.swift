@@ -1,258 +1,345 @@
 import AppKit
+import ApplicationServices
 import BaeKit
 import BaeKitServices
-import BaeKitViews
-import Foundation
-import SwiftUI
+import FakeCore
 import Testing
 
-@testable import MacServices
-@testable import SettingsWindow
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
-/// The import settings, the sources, and the Discogs key that one of those
-/// sources needs.
-///
-/// Each switch writes only its own setting and carries no other's value.
 @MainActor
 @Suite("The import settings")
 struct ImportSettingsTabTests {
-    private static let size = NSSize(width: 520, height: 900)
-
-    @Test("each switch writes its own setting")
-    func eachSwitchWritesItsOwnSetting() async throws {
-        let recorder = ImportSettingRecorder()
-        try await HostedInApp.hosting(
-            tab(recorder: recorder, configStore: PreviewData.configStore()),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-
-            // Every switch starts on but importing when identified, so clicking
-            // each one writes the other value for the setting it names and
-            // says nothing about any other. Discogs, the switch above the
-            // last, holds a key here, so it asks before writing: its own test.
-            let all = try switches(in: window)
-            for control in all.dropLast(2) + all.suffix(1) {
-                try HostedSwitches.press(control, in: window)
-                try await SnapshotTestSupport.settle(host)
-            }
-
-            #expect(recorder.identifyWrites == [false])
-            #expect(recorder.importWhenIdentifiedWrites == [true])
-            #expect(
-                recorder.sourceWrites.map(\.enabled) == [false],
-                "the source switch wrote the value it was set to"
-            )
-            #expect(recorder.sourceWrites.map(\.source) == [.musicBrainz])
-        }
-    }
-
-    /// The two settings are independent: importing when identified covers
-    /// identifications the person starts, so it can be turned on while
-    /// identification does not run on its own.
-    @Test("with identifying automatically off the import switch still writes")
-    func theImportSwitchWritesWithIdentifyingAutomaticallyOff() async throws {
-        let recorder = ImportSettingRecorder()
-        try await HostedInApp.hosting(
-            tab(
-                recorder: recorder,
-                configStore: PreviewData.makeConfigStore(
-                    libraryFullWidth: false,
-                    identifyAutomatically: false
+    @Test(
+        "Switching off Identify automatically leaves automatic import available"
+    )
+    func turningOffIdentificationLeavesImportAvailable() async throws {
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: configWithSavedKey,
+            prepare: seedSavedKey
+        ) { settings in
+            let name = "Identify automatically"
+            try settings.expectSwitch(name, on: true)
+            let toggle = try settings.control(name, role: kAXCheckBoxRole)
+            let line = settings.app.line
+            let method = "setIdentifyAutomatically"
+            let call = RecordedCall(method, "false")
+            line.hold(call: method)
+            defer { line.handOnHeld(call: method) }
+            try await settings.interact(.toggleSettingsIdentify, calls: [call])
+            {
+                try settings.click(toggle)
+                try await Wait.untilSettled(
+                    "the identification preference write",
+                    window: settings.window,
+                    fake: line
+                ) {
+                    line.calls.all.contains(call)
+                }
+                try #require(line.handOnHeld(call: method))
+            } check: {
+                try settings.expectSwitch(name, on: false)
+                let automatic = try settings.control(
+                    "Import automatically when identified",
+                    role: kAXCheckBoxRole
                 )
-            ),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-
-            // Importing when identified is the pane's last switch, in the box
-            // under the one holding identification and the sources.
-            let importSwitch = try #require(try switches(in: window).last)
-            #expect(importSwitch.enabled)
-            try HostedSwitches.press(importSwitch, in: window)
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(recorder.importWhenIdentifiedWrites == [true])
-            #expect(recorder.identifyWrites.isEmpty)
-        }
-    }
-
-    @Test("with no key saved, switching Discogs off writes at once")
-    func switchingDiscogsOffWithNoKeyWrites() async throws {
-        let recorder = ImportSettingRecorder()
-        try await HostedInApp.hosting(
-            tab(
-                recorder: recorder,
-                configStore: PreviewData.makeConfigStore(
-                    libraryFullWidth: false,
-                    discogsUsable: false
-                )
-            ),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            try HostedSwitches.press(
-                try discogsSwitch(in: window),
-                in: window
-            )
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(recorder.sourceWrites.map(\.source) == [.discogs])
-            #expect(recorder.sourceWrites.map(\.enabled) == [false])
-        }
-    }
-
-    /// Turning Discogs off clears the saved key, so it asks first and writes
-    /// nothing until the person agrees.
-    @Test("with a key saved, switching Discogs off asks before it writes")
-    func switchingDiscogsOffWithAKeyAsksFirst() async throws {
-        let recorder = ImportSettingRecorder()
-        let modals = ModalWindows(
-            animates: false,
-            bugReporter: BugReports.recording()
-        )
-        try await HostedInApp.hosting(
-            tab(recorder: recorder, configStore: PreviewData.configStore())
-                .modalWindows(modals),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            try HostedSwitches.press(
-                try discogsSwitch(in: window),
-                in: window
-            )
-            try await SnapshotTestSupport.untilWindows {
-                window.attachedSheet != nil
-            }
-
-            #expect(recorder.sourceWrites.isEmpty)
-        }
-    }
-
-    /// Where an import goes is one pop-up under Import automatically, which
-    /// only a library with cloud storage has, and which waits while
-    /// importing automatically is off. The fixture library has no cloud
-    /// storage and imports automatically: the case with no storage reads the
-    /// app's own config, and the others, which need a write to reach, a
-    /// config store of their own.
-    @Test("Import to shows with cloud storage and waits while importing is off")
-    func importToFollowsStorageAndAutomaticImport() async throws {
-        let cases = [
-            ImportToCase(
-                storage: nil,
-                importsAutomatically: true,
-                popUpEnabled: nil
-            ),
-            ImportToCase(
-                storage: PreviewData.previewStorage,
-                importsAutomatically: false,
-                popUpEnabled: false
-            ),
-            ImportToCase(
-                storage: PreviewData.previewStorage,
-                importsAutomatically: true,
-                popUpEnabled: true
-            ),
-        ]
-        for importTo in cases {
-            try await HostedInApp.hosting(
-                tab(
-                    recorder: ImportSettingRecorder(),
-                    configStore: importTo.storage.map {
-                        PreviewData.makeConfigStore(
-                            libraryFullWidth: false,
-                            importWhenIdentified:
-                                importTo.importsAutomatically,
-                            storage: $0
-                        )
-                    }
-                ),
-                size: Self.size
-            ) { _, host in
-                try await SnapshotTestSupport.settle(host)
-
-                // The pop-up is the one control taller than the 15 point info
-                // buttons beside the switches above it.
-                let popUp = HostedMenus.controls(in: host)
-                    .first { $0.bounds.height > 20 }
-                #expect(
-                    try popUp.map { try HostedMenus.opens($0) }
-                        == importTo.popUpEnabled
-                )
+                #expect(automatic.enabled)
             }
         }
     }
 
-    /// The tab over the app's stores. A test gives the config store of a
-    /// state the library cannot be put in without a write, and the importer
-    /// is the recorder: the fixture library is never written to.
-    @MainActor
-    private func tab(
-        recorder: ImportSettingRecorder,
-        configStore: ConfigStore? = nil
-    ) -> some View {
-        ImportSettingsTab()
-            .environment(Discogs(getDiscogsToken: { "stored-key" }))
-            .environment(recorder.importer)
-            .optionalEnvironment(configStore)
-    }
-
-    private func switches(
-        in window: NSWindow
-    ) throws -> [AccessibilityTree.Node] {
-        try HostedSwitches.all(in: window)
-    }
-
-    /// Core lists the sources in its own order and Discogs is the last of
-    /// them, so the switch just above the one importing when identified is the
-    /// one the key unlocks.
-    private func discogsSwitch(
-        in window: NSWindow
-    ) throws -> AccessibilityTree.Node {
-        try #require(try switches(in: window).dropLast().last)
-    }
-}
-
-extension View {
-    /// This view over `store` when there is one, and over the app's own
-    /// config store when there is none.
-    @ViewBuilder
-    fileprivate func optionalEnvironment(_ store: ConfigStore?) -> some View {
-        if let store {
-            environment(store)
-        }
-        else {
-            self
+    @Test("Automatic import can turn on while automatic identification is off")
+    func enablingAutomaticImportDoesNotEnableIdentification() async throws {
+        var config = configWithSavedKey
+        config.identifyAutomatically = false
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: config,
+            prepare: seedSavedKey
+        ) { settings in
+            try await settings.changeSwitch(
+                "Import automatically when identified",
+                to: true,
+                .toggleSettingsAutoImport,
+                calls: [RecordedCall("setImportWhenIdentified", "true")]
+            ) {
+                try settings.expectSwitch("Identify automatically", on: false)
+            }
         }
     }
-}
 
-/// One library and the Import to pop-up it should show: none without storage,
-/// otherwise enabled only while importing automatically is on.
-private struct ImportToCase {
-    let storage: BridgeStorageLocation?
-    let importsAutomatically: Bool
-    let popUpEnabled: Bool?
-}
+    @Test("Turning off MusicBrainz keeps Discogs enabled")
+    func disablingMusicBrainzKeepsDiscogsEnabled() async throws {
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: configWithSavedKey,
+            prepare: seedSavedKey
+        ) { settings in
+            try await settings.changeSwitch(
+                "Search MusicBrainz",
+                to: false,
+                .toggleSettingsMusicBrainz,
+                calls: [
+                    RecordedCall(
+                        "setMetadataSourceEnabled",
+                        "musicBrainz, false"
+                    )
+                ]
+            ) {
+                try settings.expectSwitch("Search Discogs", on: true)
+            }
+        }
+    }
 
-@MainActor
-private final class ImportSettingRecorder {
-    var identifyWrites: [Bool] = []
-    var sourceWrites: [(source: BridgeLookupCatalog, enabled: Bool)] = []
-    var importWhenIdentifiedWrites: [Bool] = []
+    @Test("Turning off Discogs with no key keeps MusicBrainz enabled")
+    func disablingDiscogsWithoutAKeyKeepsMusicBrainzEnabled() async throws {
+        try await SettingsInteractionWindow.open(.importing) { settings in
+            try await settings.changeSwitch(
+                "Search Discogs",
+                to: false,
+                .toggleSettingsDiscogs,
+                calls: [
+                    RecordedCall("setMetadataSourceEnabled", "discogs, false")
+                ]
+            ) {
+                try settings.expectSwitch("Search MusicBrainz", on: true)
+                #expect(settings.window.attachedSheet == nil)
+            }
+        }
+    }
 
-    var importer: Importer {
-        Importer(
-            setIdentifyAutomatically: { [self] in identifyWrites.append($0) },
-            setMetadataSourceEnabled: { [self] source, enabled in
-                sourceWrites.append((source: source, enabled: enabled))
+    @Test("Turning off Discogs with a saved key asks before deleting it")
+    func disablingDiscogsWithAKeyAsksFirst() async throws {
+        var config = BridgeConfig.fake()
+        config.discogsTokenStatus = .valid
+        config.discogsUsable = true
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: config,
+            prepare: { app in
+                app.handle.fakeSettings.discogsToken.change {
+                    $0 = "fixture-key"
+                }
             },
-            setImportWhenIdentified: { [self] in
-                importWhenIdentifiedWrites.append($0)
+            body: { settings in
+                let toggle = try settings.control(
+                    "Search Discogs",
+                    role: kAXCheckBoxRole
+                )
+                try await settings.interact(.askToDisableSettingsDiscogs) {
+                    try settings.click(toggle)
+                } check: {
+                    let sheet = try #require(settings.window.attachedSheet)
+                    try settings.expectText("Turn off Discogs?", in: sheet)
+                    try settings.expectText(
+                        "bae will delete your saved key.",
+                        in: sheet
+                    )
+                }
             }
+        )
+    }
+
+    @Test("Saving a valid Discogs key shows Key saved")
+    func savingAValidKeyShowsItWasSaved() async throws {
+        try await SettingsInteractionWindow.open(.importing) { settings in
+            let field = try settings.control("API key", role: kAXTextFieldRole)
+            try settings.type("fixture-key", into: field)
+            try await settings.settled()
+            let save = try settings.control("Save", role: kAXButtonRole)
+            try await settings.interact(
+                .saveSettingsDiscogsKey,
+                calls: [RecordedCall("saveDiscogsToken", "fixture-key")]
+            ) {
+                try settings.click(save)
+            } check: {
+                try settings.expectText("Key saved")
+            }
+        }
+    }
+
+    @Test("Choosing This Mac changes the automatic import destination")
+    func changingImportDestinationShowsThisMac() async throws {
+        var config = configWithSavedKey
+        config.importWhenIdentified = true
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: config,
+            seed: cloudSeed,
+            prepare: seedSavedKey
+        ) { settings in
+            try settings.expectChoice("Cloud", in: "Import to")
+            try await settings.choose(
+                "This Mac",
+                in: "Import to",
+                .changeSettingsImportDestination,
+                calls: [RecordedCall("setImportDestination", "thisDevice")]
+            )
+        }
+    }
+
+    @Test("Turning off automatic import disables the destination pop-up")
+    func disablingAutomaticImportDisablesTheDestination() async throws {
+        var config = BridgeConfig.fake()
+        config.importWhenIdentified = true
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: config,
+            seed: cloudSeed
+        ) { settings in
+            try await settings.changeSwitch(
+                "Import automatically when identified",
+                to: false,
+                .disableSettingsAutoImport,
+                calls: [RecordedCall("setImportWhenIdentified", "false")]
+            ) { () throws in
+                #expect(
+                    try !settings.control("Import to", role: kAXPopUpButtonRole)
+                        .enabled
+                )
+            }
+        }
+    }
+}
+
+extension ImportSettingsTabTests {
+    @Test(
+        "Confirming Turn off clears the saved Discogs key and disables Discogs"
+    )
+    func confirmingDiscogsOffClearsTheSavedKey() async throws {
+        var config = BridgeConfig.fake()
+        config.discogsTokenStatus = .valid
+        config.discogsUsable = true
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: config,
+            prepare: { app in
+                app.handle.fakeSettings.discogsToken.change {
+                    $0 = "fixture-key"
+                }
+            },
+            body: { settings in
+                try settings.click(
+                    settings.control("Search Discogs", role: kAXCheckBoxRole)
+                )
+                try await settings.settled()
+                let sheet = try #require(settings.window.attachedSheet)
+                let turnOff = try settings.control(
+                    "Turn off",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(
+                    .confirmDisableSettingsDiscogs,
+                    calls: [
+                        RecordedCall(
+                            "setMetadataSourceEnabled",
+                            "discogs, false"
+                        ),
+                        RecordedCall("revalidateDiscogsToken"),
+                    ]
+                ) {
+                    try settings.click(turnOff, in: sheet)
+                } check: {
+                    try settings.expectSwitch("Search Discogs", on: false)
+                    let words = try settings.nodes().compactMap(\.textWords)
+                    #expect(!words.contains("Key saved"))
+                }
+            }
+        )
+    }
+
+    @Test("Check now replaces the unvalidated Discogs warning with Key saved")
+    func checkingTheKeyUpdatesItsStatus() async throws {
+        var config = BridgeConfig.fake()
+        config.discogsTokenStatus = .unvalidated
+        try await SettingsInteractionWindow.open(
+            .importing,
+            config: config,
+            prepare: { app in
+                app.handle.fakeSettings.discogsToken.change {
+                    $0 = "fixture-key"
+                }
+            },
+            body: { settings in
+                try settings.expectText("Key not checked")
+                settings.app.handle.fakeSettings.discogsRecheckStatus.change {
+                    $0 = .valid
+                }
+                let check = try settings.control(
+                    "Check now",
+                    role: kAXButtonRole
+                )
+                try await settings.interact(
+                    .checkSettingsDiscogsKey,
+                    calls: [RecordedCall("revalidateDiscogsToken")]
+                ) {
+                    try settings.click(check)
+                } check: {
+                    try settings.expectText("Key saved")
+                }
+            }
+        )
+    }
+
+    @Test("Saving a refused Discogs key shows Invalid key")
+    func savingARefusedKeyShowsInvalidKey() async throws {
+        try await SettingsInteractionWindow.open(
+            .importing,
+            prepare: { app in
+                app.handle.fakeSettings.discogsSaveOutcome.change {
+                    $0 = .rejected
+                }
+            },
+            body: { settings in
+                let field = try settings.control(
+                    "API key",
+                    role: kAXTextFieldRole
+                )
+                try settings.type("refused-key", into: field)
+                try await settings.settled()
+                let save = try settings.control("Save", role: kAXButtonRole)
+                try await settings.interact(
+                    .rejectSettingsDiscogsKey,
+                    calls: [RecordedCall("saveDiscogsToken", "refused-key")]
+                ) {
+                    try settings.click(save)
+                } check: {
+                    try settings.expectText("Invalid key")
+                }
+            }
+        )
+    }
+
+    private var configWithSavedKey: BridgeConfig {
+        var config = BridgeConfig.fake()
+        config.discogsTokenStatus = .valid
+        config.discogsUsable = true
+        return config
+    }
+
+    private func seedSavedKey(_ app: FakeApp) {
+        app.handle.fakeSettings.discogsToken.change { $0 = "fixture-key" }
+    }
+
+    private var cloudSeed: LibrarySessionSeed {
+        LibrarySessionSeed(
+            uploadsPaused: false,
+            saving: LibrarySessionSeed.fake.saving,
+            recordedStorage: BridgeRecordedStorage(
+                location: .s3(
+                    bucket: "fixture-bucket",
+                    region: "us-east-1",
+                    endpoint: nil,
+                    profile: nil
+                ),
+                access: nil
+            )
         )
     }
 }

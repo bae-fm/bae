@@ -20,6 +20,10 @@
             preconditionFailure("a fake read is made by init(line:receivers:)")
         }
 
+        func owe(_ receivers: [BridgeListedCastReceiver]) {
+            values.owe(receivers)
+        }
+
         public override func next() async throws -> [BridgeListedCastReceiver] {
             try await values.next()
         }

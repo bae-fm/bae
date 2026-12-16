@@ -11,6 +11,7 @@
         public let uploadingLine: FakeUploadingLine
         public let pinningLine: FakePinningLine
         public let syncing: FakeSyncing
+        private let uploadsPaused = Recorded<SilentUploadsPaused?>(nil)
         private let line: OwedAnswers
         private let unmeteredState = Recorded<Bool>(false)
         private let unmeteredReads = CallLog<FakeUnmeteredOnly>()
@@ -132,10 +133,18 @@
             SilentMovingToThisDeviceLine(line: line)
         }
 
+        public override func setSyncPaused(paused: Bool) async throws {
+            try await line.call("setSyncPaused", "\(paused)") {
+                uploadsPaused.value?.values.owe(paused)
+            }
+        }
+
         public override func subscribeUploadsPaused()
             -> UploadsPausedSubscription
         {
-            SilentUploadsPaused(line: line)
+            let read = SilentUploadsPaused(line: line)
+            uploadsPaused.change { $0 = read }
+            return read
         }
     }
 #endif

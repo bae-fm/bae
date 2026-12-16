@@ -1,223 +1,124 @@
 import AppKit
-import ApplicationServices
 import BaeKit
-import BaeKitConcurrency
-import BaeKitServices
-import BaeKitStore
-import SwiftUI
+import FakeCore
 import Testing
 
-@testable import BaeKitViews
-@testable import MacComponents
-@testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
-@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 @MainActor
-@Suite(.serialized)
+@Suite("Appearance settings interactions")
 struct AppearanceSettingsTabTests {
-    private static let size = NSSize(width: 520, height: 460)
-
-    @Test(
-        "A Detail choice follows the library's write",
-        arguments: [false, true]
-    )
-    func clickingChangesDetail(refuses: Bool) async throws {
-        if refuses {
-            try await refusedDetail()
-        }
-        else {
-            try await savedDetail()
+    @Test("Choosing Dark shows Dark in the Theme pop-up")
+    func choosingDarkShowsTheNewTheme() async throws {
+        try await SettingsInteractionWindow.open(appearance: .light) {
+            settings in
+            try settings.expectChoice("Light", in: "Theme")
+            try await settings.choose("Dark", in: "Theme", .changeSettingsTheme)
         }
     }
 
-    private func savedDetail() async throws {
-        let counter = ViewWorkCounter()
-        try await AppHostedWindow.with(
-            AppearanceSettingsTab().environment(\.viewWorkCounter, counter),
-            in: .stores,
-            size: Self.size
-        ) { window, host in
-            let service = try await GridHost.service()
-            let target = service.mainAppMenuTarget
-            try await AppHostedWindow.putOnDisplay(window)
-            let original = target.configStore.config.albumHeadDetail
-            let next: BridgeAlbumHeadDetail = original == .less ? .more : .less
-            try await Wait.untilSettled(
-                "Appearance to show the current Detail setting",
-                window: window,
-                core: service
-            ) {
-                let selected = detailRadio(original, in: host)
-                return selected?.isAccessibilitySelected() == true
-                    && detailRadio(next, in: host) != nil
-            }
-            let point = try detailClickPoint(next, host: host, window: window)
-
-            do {
-                try await CountedInteraction.run(
-                    "a click on the Detail setting",
-                    counter: counter,
-                    core: service
-                ) {
-                    try HostedInput.click(at: point, in: window)
-                    try await Wait.untilSettled(
-                        "Appearance to show the saved Detail setting",
-                        window: window,
-                        core: service
-                    ) {
-                        let selected = detailRadio(next, in: host)
-                        return target.configStore.config.albumHeadDetail == next
-                            && selected?.isAccessibilitySelected() == true
-                    }
-                }
-                expectWorkWithinBudget(counter)
-            }
-            catch {
-                Issue.record(error)
-            }
-            try await target.library.setAlbumHeadDetail(original)
-            try await Wait.until("the original Detail setting") {
-                target.configStore.config.albumHeadDetail == original
-            }
+    @Test("Choosing Slate shows Slate in the Tone pop-up")
+    func choosingSlateShowsTheNewTone() async throws {
+        try await SettingsInteractionWindow.open { settings in
+            try settings.expectChoice("Plum", in: "Tone")
+            try await settings.choose("Slate", in: "Tone", .changeSettingsTone)
         }
     }
 
-    /// The test removes its own library while retaining the bridge handle.
-    /// A later preferences write reaches core, which refuses it because
-    /// its store has closed.
-    private func refusedDetail() async throws {
-        let testHost = TestHost.make()
-        let opened = try await testHost.createLibrary(
-            name: "Detail Test",
-            creatorName: "Test Person",
-            deviceName: "Test Device",
-            setup: BridgeLibrarySetup(host: testHost)
-        )
-        let handle = try await DetachedWork.run {
-            try opened.open(restorePlayback: false)
-        }
-        do {
-            let configStore = ConfigStore(
-                config: Config(bridge: try await handle.settings().getConfig()),
-                saving: try await handle.settings().getSaving(),
-                recorded: try await handle.settings().getRecordedStorage()
+    @Test("Clicking the Mint swatch selects its radio button")
+    func clickingMintSelectsItsSwatch() async throws {
+        try await SettingsInteractionWindow.open { settings in
+            #expect(
+                try settings.radio("Pink", in: "Accent")
+                    .isAccessibilitySelected()
             )
-            switch try await handle.removeLibrary(closing: nil) {
-            case .removed:
-                try await checkRefusedDetail(
-                    library: Library(handle: handle, holding: nil),
-                    configStore: configStore
+            let point = try settings.point(
+                of: settings.radio("Mint", in: "Accent")
+            )
+            try await settings.interact(.changeSettingsAccent) {
+                try HostedInput.click(at: point, in: settings.window)
+            } check: { () throws in
+                #expect(
+                    try settings.radio("Mint", in: "Accent")
+                        .isAccessibilitySelected()
                 )
-            case .unfinished(let removal):
-                Issue.record(removal.error)
+                #expect(
+                    try !settings.radio("Pink", in: "Accent")
+                        .isAccessibilitySelected()
+                )
             }
-        }
-        catch {
-            Issue.record(error)
-        }
-        try await close(handle)
-    }
-
-    private func close(_ handle: AppHandle) async throws {
-        try await DetachedWork.run {
-            try handle.closeLibrary(closing: nil)
         }
     }
 
-    private func checkRefusedDetail(
-        library: Library,
-        configStore: ConfigStore
-    ) async throws {
-        let gate = FetchGate()
-        let waitingLibrary = Library(
-            setAlbumHeadDetail: { detail in
-                await gate.pass()
-                try await library.setAlbumHeadDetail(detail)
+    @Test("Clicking More selects the stored album Detail choice")
+    func clickingMoreShowsTheSavedDetail() async throws {
+        try await SettingsInteractionWindow.open { settings in
+            #expect(
+                try settings.radio("Less", in: "Detail")
+                    .isAccessibilitySelected()
+            )
+            let point = try settings.point(
+                of: settings.radio("More", in: "Detail")
+            )
+            try await settings.interact(
+                .changeAlbumDetail,
+                calls: [RecordedCall("setAlbumHeadDetail", "more")]
+            ) {
+                try HostedInput.click(at: point, in: settings.window)
+            } check: { () throws in
+                #expect(
+                    try settings.radio("More", in: "Detail")
+                        .isAccessibilitySelected()
+                )
             }
-        )
-        let uiStore = UiStore()
-        let modals = ModalWindows(bugReporter: BugReports.recording())
-        let counter = ViewWorkCounter()
-        try await withSettings(
-            decorate: { settings in
-                settings
-                    .environment(configStore)
-                    .environment(waitingLibrary)
-                    .environment(uiStore)
-                    .modalWindows(modals)
-                    .environment(\.viewWorkCounter, counter)
+        }
+    }
+
+    @Test("A refused Detail choice restores Less and shows an error")
+    func refusedDetailRestoresTheStoredChoice() async throws {
+        try await SettingsInteractionWindow.open(
+            animatesSystemAlerts: false,
+            prepare: { app in
+                app.handle.fakeSettings.detailWriteError.change {
+                    $0 = .Diagnostic(
+                        category: .config,
+                        detail: "Test write refusal"
+                    )
+                }
             },
-            body: { window, host in
-                let original = configStore.config.albumHeadDetail
-                let next: BridgeAlbumHeadDetail =
-                    original == .less ? .more : .less
-                try await Wait.untilSettled(window: window, core: nil) {
-                    detailRadio(next, in: host) != nil
-                }
-                let point = try detailClickPoint(
-                    next,
-                    host: host,
-                    window: window
+            body: { settings in
+                let method = "setAlbumHeadDetail"
+                let line = settings.app.line
+                let call = RecordedCall(method, "more")
+                line.hold(call: method)
+                defer { line.handOnHeld(call: method) }
+                #expect(
+                    try settings.radio("Less", in: "Detail")
+                        .isAccessibilitySelected()
                 )
-                do {
-                    try await CountedInteraction.run(
-                        "a click on the Detail setting a refused write waits on",
-                        counter: counter,
-                        core: nil
-                    ) {
-                        try HostedInput.click(at: point, in: window)
-                        // The library's reads never answer, so only the window's
-                        // own layout is waited for.
-                        try await Wait.untilLaidOut(host) {
-                            detailRadio(next, in: host)?
-                                .isAccessibilitySelected() == true
-                        }
+                let more = try settings.radio("More", in: "Detail")
+                try await settings.interact(.refuseAlbumDetail, calls: [call]) {
+                    try #require(more.accessibilityPerformPress())
+                    try await Wait.until("the Detail write to reach the fake") {
+                        line.calls.all.contains(call)
                     }
-                    #expect(configStore.config.albumHeadDetail == original)
+                    try await settings.settled()
+                    let pending = try settings.radio("More", in: "Detail")
+                    #expect(pending.isAccessibilitySelected())
+                    try #require(line.handOnHeld(call: method))
+                } check: { () throws in
+                    #expect(
+                        try settings.radio("Less", in: "Detail")
+                            .isAccessibilitySelected()
+                    )
+                    #expect(settings.window.attachedSheet != nil)
                 }
-                catch {
-                    await gate.open()
-                    throw error
-                }
-                await gate.open()
-
-                #expect(uiStore.error(in: .settings) == nil)
-                try await waitUntilRestored(
-                    original,
-                    window: window,
-                    host: host
-                )
-                expectWorkWithinBudget(counter)
-                try await dismissAlert(uiStore: uiStore, window: window)
             }
         )
-    }
-
-    /// Wait until Appearance shows `original` again and the failure's alert
-    /// is a sheet on `window`.
-    private func waitUntilRestored(
-        _ original: BridgeAlbumHeadDetail,
-        window: NSWindow,
-        host: NSView
-    ) async throws {
-        try await Wait.untilSettled(
-            "Appearance to restore the saved Detail setting and report the failure",
-            window: window,
-            core: nil
-        ) {
-            detailRadio(original, in: host)?.isAccessibilitySelected() == true
-                && window.attachedSheet != nil
-        }
-    }
-
-    private func dismissAlert(uiStore: UiStore, window: NSWindow) async throws {
-        let shown = try #require(uiStore.error(in: .settings))
-        uiStore.dismissError(shown.id)
-        try await SnapshotTestSupport.untilSheet(on: window, attached: false)
     }
 }

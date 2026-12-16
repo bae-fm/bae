@@ -3,10 +3,9 @@
     import BaeKitStore
     import Foundation
 
-    /// Saving settings that never change after the ones the service was built
-    /// with: a pull waits until the caller cancels it.
+    /// The saving settings a fake library owes to an open read.
     public final class SilentSaving: SavingSubscription, @unchecked Sendable {
-        private let values: PullQueue<BridgeSaving>
+        let values: PullQueue<BridgeSaving>
 
         public init(line: OwedAnswers) {
             values = PullQueue(line: line, name: "SavingSubscription")
@@ -22,5 +21,23 @@
         }
 
         public override func cancel() async throws { values.cancel() }
+    }
+    final class FakeSavePreset: SavePresetSubscription, @unchecked Sendable {
+        let values: PullQueue<BridgeSavePreset?>
+
+        init(line: OwedAnswers) {
+            values = PullQueue(line: line, name: "SavePresetSubscription")
+            super.init(noHandle: SavePresetSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake core read is made by init(line:)")
+        }
+
+        override func next() async throws -> BridgeSavePreset? {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
     }
 #endif

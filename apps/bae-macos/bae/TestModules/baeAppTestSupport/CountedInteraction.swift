@@ -25,10 +25,7 @@ enum CountedInteraction {
     ) async throws -> Result {
         // The person's input lands in the active app, so the app is active
         // before the count starts.
-        if !NSApp.isActive {
-            NSApp.activate(ignoringOtherApps: true)
-            try await Wait.until("the app to be active") { NSApp.isActive }
-        }
+        try await activate()
         let held = core?.requiredHeldAnswers
         held?.hold()
         defer { held?.stopHolding() }
@@ -53,16 +50,30 @@ extension CountedInteraction {
         counter: ViewWorkCounter,
         _ body: @MainActor () async throws -> Result
     ) async throws -> Result {
-        if !NSApp.isActive {
-            NSApp.activate(ignoringOtherApps: true)
-            try await Wait.until("the app to be active") { NSApp.isActive }
-        }
+        try await activate()
         return try await FakeCountedInteraction.run(
             interaction,
             watching: { ActivationLoss() },
             start: { counter.startInteraction() },
             body
         )
+    }
+
+    @MainActor
+    private static func activate() async throws {
+        guard !NSApp.isActive else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        try await Wait.until(
+            notices: [
+                Wait.Notice(
+                    NSApplication.didBecomeActiveNotification,
+                    of: NSApp
+                )
+            ],
+            by: ContinuousClock.now.advanced(by: .seconds(5))
+        ) {
+            NSApp.isActive
+        }
     }
 }
 

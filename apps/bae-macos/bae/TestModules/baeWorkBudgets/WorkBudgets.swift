@@ -13,6 +13,138 @@ enum Interaction {
     case openAlbumDetail
     /// A click on Less or More changes the album header's Detail setting.
     case changeAlbumDetail
+    /// Click Appearance to see the theme, tone, accent and Detail choices.
+    case openAppearanceSettings
+    /// Click Playback to see playback preferences and Play on other devices.
+    case openPlaybackSettings
+    /// Click Transfers to see the pause switches and concurrency limits.
+    case openTransfersSettings
+    /// Click Import to see the catalog and automatic import settings.
+    case openImportSettings
+    /// Click Save as to see formats, names and extras.
+    case openSaveAsSettings
+    /// Click Subsonic to see the server settings and sign-in fields.
+    case openSubsonicSettings
+    /// Click Automation to see the MCP server settings.
+    case openAutomationSettings
+    /// Click About to see the version and update button.
+    case openAboutSettings
+    /// Choose a theme in the Appearance pane.
+    case changeSettingsTheme
+    /// Choose a tone in the Appearance pane.
+    case changeSettingsTone
+    /// Click a swatch to choose an accent.
+    case changeSettingsAccent
+    /// Click a Detail choice when core refuses the write.
+    case refuseAlbumDetail
+    /// Turn on pausing between sides and discs.
+    case toggleSettingsSidePause
+    /// Choose when a pause between sides resumes.
+    case changeSettingsSideCountdown
+    /// Turn on restoration of playback on launch.
+    case toggleSettingsRestorePlayback
+    /// Click a Loudness choice in Playback.
+    case changeSettingsLoudness
+    /// Turn on Play on other devices.
+    case enableSettingsCast
+    /// Turn off Play on other devices while no receiver plays.
+    case disableSettingsCast
+    /// Choose the conversion format a receiver gets.
+    case changeSettingsCastFormat
+    /// Click Pause uploads to pause the upload queue.
+    case toggleSettingsUploads
+    /// Click Pause downloads to pause the download queue.
+    case toggleSettingsDownloads
+    /// Choose how many files upload at once.
+    case changeSettingsUploadLimit
+    /// Choose how many files download at once.
+    case changeSettingsDownloadLimit
+    /// Turn off automatic identification in Import.
+    case toggleSettingsIdentify
+    /// Turn on automatic import in Import.
+    case toggleSettingsAutoImport
+    /// Turn off MusicBrainz in Import.
+    case toggleSettingsMusicBrainz
+    /// Turn off Discogs when it has no saved key.
+    case toggleSettingsDiscogs
+    /// Turn off Discogs when it has a saved key.
+    case askToDisableSettingsDiscogs
+    /// Turn off embedding cover art in saved tracks.
+    case toggleSettingsEmbedCover
+    /// Turn off saving a cover image beside a release.
+    case toggleSettingsCoverFile
+    /// Turn off saving ReplayGain tags.
+    case toggleSettingsLoudnessTags
+    /// Click Add format to add a FLAC format and open its editor.
+    case addSettingsSaveFormat
+    /// Click an existing format to open its editor.
+    case openSettingsSaveFormat
+    /// Choose a codec in the format editor.
+    case changeSettingsSaveCodec
+    /// Choose a bit depth for a lossless format.
+    case changeSettingsSaveBitDepth
+    /// Choose a bitrate for a lossy format.
+    case changeSettingsSaveBitrate
+    /// Submit a new name for a format.
+    case renameSettingsSaveFormat
+    /// Click Done in the format editor.
+    case closeSettingsSaveFormat
+    /// Turn on Subsonic without credentials.
+    case toggleSettingsSubsonic
+    /// Choose the networks Subsonic serves.
+    case changeSettingsSubsonicNetwork
+    /// Turn off the MCP server.
+    case toggleSettingsMcp
+    /// Save a valid key in the Discogs section.
+    case saveSettingsDiscogsKey
+    /// Choose where automatic imports go.
+    case changeSettingsImportDestination
+    /// Turn off automatic import with cloud storage configured.
+    case disableSettingsAutoImport
+    /// Submit the Subsonic port.
+    case changeSettingsSubsonicPort
+    /// Submit the Subsonic username.
+    case changeSettingsSubsonicName
+    /// Submit the Subsonic password.
+    case changeSettingsSubsonicPassword
+    /// Submit the MCP port.
+    case changeSettingsMcpPort
+    /// Click a receiver to play on it.
+    case playOnSettingsReceiver
+    /// Choose Disconnect in the playing receiver’s menu.
+    case disconnectSettingsReceiver
+    /// Choose Details in a receiver’s menu.
+    case showSettingsReceiverDetails
+    /// Turn off Play on other devices while a receiver plays.
+    case askToDisableSettingsCast
+    /// Confirm turning off Play on other devices.
+    case confirmDisableSettingsCast
+    /// Choose Delete in a format’s menu.
+    case askToDeleteSettingsSaveFormat
+    /// Confirm deleting a format.
+    case deleteSettingsSaveFormat
+    /// Add a value to the file name pattern.
+    case addSettingsFilenameValue
+    /// Add a value to the folder name pattern.
+    case addSettingsFolderValue
+    /// Type text into the file name pattern.
+    case typeSettingsFilename
+    /// Confirm turning off Discogs and clearing the stored key.
+    case confirmDisableSettingsDiscogs
+    /// Ask Discogs to check an unvalidated key again.
+    case checkSettingsDiscogsKey
+    /// Save a key that Discogs rejects.
+    case rejectSettingsDiscogsKey
+    /// Click Copy beside a running Subsonic server’s address.
+    case copySettingsSubsonicAddress
+    /// Turn on the MCP server when its settings write is refused.
+    case refuseSettingsMcp
+    /// Type text into the folder name pattern.
+    case typeSettingsFolderName
+    /// Press Delete after a file name value.
+    case deleteSettingsFilenameValue
+    /// Press Forward Delete before a file name value.
+    case forwardDeleteSettingsFilenameValue
     /// Return in the release editor's typed search lists the releases the
     /// catalog answers with.
     case searchCatalog
@@ -276,9 +408,33 @@ enum WorkBudgets: WorkBudgetTable {
     typealias BudgetedInteraction = Interaction
 
     static let turnExceptions: [TurnException] = [
+        addSettingsSaveFormatTurns,
+        changeAlbumDetailTurns,
+        changeSettingsMcpPortTurns,
+        changeSettingsSaveBitDepthTurns,
+        changeSettingsSaveBitrateTurns,
+        changeSettingsSaveCodecTurns,
+        changeSettingsSubsonicPasswordTurns,
+        changeSettingsThemeTurns,
+        checkSettingsDiscogsKeyTurns,
+        confirmDisableSettingsCastTurns,
+        confirmDisableSettingsDiscogsTurns,
+        enableSettingsCastTurns,
+        openImportSettingsTurns,
+        openSaveAsSettingsTurns,
+        openSettingsSaveFormatTurns,
+        playOnSettingsReceiverTurns,
+        refuseAlbumDetailTurns,
+        refuseSettingsMcpTurns,
+        rejectSettingsDiscogsKeyTurns,
+        renameSettingsSaveFormatTurns,
+        saveSettingsDiscogsKeyTurns,
+        toggleSettingsMcpTurns,
+        toggleSettingsSubsonicTurns,
+        typeSettingsFilenameTurns,
+        typeSettingsFolderNameTurns,
         openAlbumDetailTurns,
         playAlbumFromCardMenuTurns,
-        changeAlbumDetailTurns,
         addAlbumSortCriterionTurns,
         changeAlbumSortFieldTurns,
         changeArtistSortFieldTurns,
@@ -376,7 +532,47 @@ enum WorkBudgets: WorkBudgetTable {
         openSyncSettingsExceptions,
         showRestoreCodeExceptions,
         openAlbumDetailExceptions,
+        addSettingsSaveFormatExceptions,
+        askToDeleteSettingsSaveFormatExceptions,
+        askToDisableSettingsCastExceptions,
+        askToDisableSettingsDiscogsExceptions,
         changeAlbumDetailExceptions,
+        changeSettingsAccentExceptions,
+        changeSettingsCastFormatExceptions,
+        changeSettingsDownloadLimitExceptions,
+        changeSettingsImportDestinationExceptions,
+        changeSettingsMcpPortExceptions,
+        changeSettingsSaveBitDepthExceptions,
+        changeSettingsSaveBitrateExceptions,
+        changeSettingsSaveCodecExceptions,
+        changeSettingsSideCountdownExceptions,
+        changeSettingsSubsonicNetworkExceptions,
+        changeSettingsSubsonicPasswordExceptions,
+        changeSettingsThemeExceptions,
+        changeSettingsToneExceptions,
+        changeSettingsUploadLimitExceptions,
+        checkSettingsDiscogsKeyExceptions,
+        closeSettingsSaveFormatExceptions,
+        confirmDisableSettingsCastExceptions,
+        confirmDisableSettingsDiscogsExceptions,
+        copySettingsSubsonicAddressExceptions,
+        deleteSettingsSaveFormatExceptions,
+        disableSettingsCastExceptions,
+        openAppearanceSettingsExceptions,
+        openImportSettingsExceptions,
+        openSettingsSaveFormatExceptions,
+        openSubsonicSettingsExceptions,
+        playOnSettingsReceiverExceptions,
+        refuseAlbumDetailExceptions,
+        refuseSettingsMcpExceptions,
+        rejectSettingsDiscogsKeyExceptions,
+        renameSettingsSaveFormatExceptions,
+        saveSettingsDiscogsKeyExceptions,
+        showSettingsReceiverDetailsExceptions,
+        toggleSettingsMcpExceptions,
+        toggleSettingsSubsonicExceptions,
+        typeSettingsFilenameExceptions,
+        typeSettingsFolderNameExceptions,
         addAlbumNextFromCardMenuExceptions,
         playAlbumFromCardMenuExceptions,
         addAlbumSortCriterionExceptions,

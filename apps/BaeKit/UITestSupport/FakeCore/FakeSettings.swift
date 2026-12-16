@@ -4,11 +4,21 @@
     import BaeKitStore
     import Foundation
 
-    /// The settings of `FakeAppHandle`: silent reads, and the membership and
-    /// invite reads it records.
-    public final class FakeSettings: BridgeSettings, @unchecked Sendable {
-        public let config: FakeConfig
-        private let line: OwedAnswers
+    /// The preferences, membership and invitations of a fake library.
+    public final class FakeSettings: FakeStoredSettings, @unchecked Sendable {
+        #if os(macOS)
+            private let subsonic = Recorded<SilentSubsonic?>(nil)
+            public let subsonicState = Recorded<BridgeSubsonicView?>(nil)
+            public let mcpWriteError = Recorded<BridgeError?>(nil)
+            public let discogsToken = Recorded<String?>(nil)
+            public let discogsSaveOutcome = Recorded(
+                BridgeDiscogsSaveOutcome.valid
+            )
+            public let discogsRecheckStatus = Recorded<
+                BridgeDiscogsTokenStatus?
+            >(nil)
+        #endif
+
         private let ratingChanged: @Sendable (BridgeRatingTarget) -> Void
         private let restoreCode: BridgeRestoreCodeShare?
         private let invites: FakeInvites
@@ -46,7 +56,6 @@
         /// Who is in the library, which a read of them owes as its first value.
         public var membership: BridgeMembership?
         let membershipReads = CallLog<SilentMembers>()
-        let configState = Recorded<BridgeConfig?>(nil)
         let nameReads = CallLog<SilentLibraryName>()
         let storageReads = CallLog<FakeDeviceStorage>()
         let ratingReads = CallLog<FakeRatingSystems>()
@@ -65,9 +74,9 @@
             people: BridgeMembersView? = nil,
             libraryId: String = "library-1",
             restoreCode: BridgeRestoreCodeShare? = nil,
+            seed: FakeSettingsSeed? = nil,
             ratingChanged: @escaping @Sendable (BridgeRatingTarget) -> Void
         ) {
-            self.line = line
             self.people = people
             membership = people.map { view in
                 let members = (view.own.map { [$0] } ?? []) + view.others
@@ -79,9 +88,8 @@
             self.libraryId = libraryId
             self.restoreCode = restoreCode
             self.ratingChanged = ratingChanged
-            config = FakeConfig(line: line)
             invites = FakeInvites(line: line)
-            super.init(noHandle: BridgeSettings.NoHandle())
+            super.init(line: line, seed: seed)
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
@@ -91,11 +99,15 @@
         /// A freshly opened library's configuration, which the session's
         /// open reads once.
         public override func getConfig() async throws -> BridgeConfig {
-            try await line.call("getConfig") { .fake(libraryId: libraryId) }
+            try await line.call("getConfig") {
+                configState.value ?? .fake(libraryId: libraryId)
+            }
         }
 
         public override func getSaving() async throws -> BridgeSaving {
-            try await line.call("getSaving") { LibrarySessionSeed.fake.saving }
+            try await line.call("getSaving") {
+                savingState ?? LibrarySessionSeed.fake.saving
+            }
         }
 
         public override func getRecordedStorage() async throws
@@ -104,12 +116,6 @@
             try await line.call("getRecordedStorage") {
                 LibrarySessionSeed.fake.recordedStorage
             }
-        }
-
-        public override func subscribeConfig() -> ConfigSubscription {
-            line.record("subscribeConfig")
-            config.values.made()
-            return config
         }
 
         public override func setRating(
@@ -133,8 +139,35 @@
             }
         }
 
-        public override func subscribeSaving() -> SavingSubscription {
-            SilentSaving(line: line)
+        public override func setMetadataSourceEnabled(
+            source: BridgeLookupCatalog,
+            enabled: Bool
+        ) async throws {
+            try await line.call(
+                "setMetadataSourceEnabled",
+                "\(source), \(enabled)"
+            ) {
+                updateConfig { config in
+                    guard
+                        let index = config.lookupCatalogs.firstIndex(where: {
+                            $0.catalog == source
+                        })
+                    else {
+                        preconditionFailure(
+                            "the test gave no setting for \(source)"
+                        )
+                    }
+                    config.lookupCatalogs[index].availability =
+                        enabled ? .on : .off
+                    if source == .discogs, !enabled {
+                        #if os(macOS)
+                            discogsToken.change { $0 = nil }
+                        #endif
+                        config.discogsTokenStatus = .notConfigured
+                        config.discogsUsable = false
+                    }
+                }
+            }
         }
 
         /// The app tells core the language it is shown in as it starts.
@@ -143,14 +176,131 @@
         }
 
         #if os(macOS)
+            public override func getMcpServerStatus() async throws
+                -> BridgeServerStatus
+            {
+                try await line.call("getMcpServerStatus") {
+                    guard let mcp = configState.value?.mcp, mcp.enabled
+                    else { return .disabled }
+                    return .running(url: "http://127.0.0.1:\(mcp.port)/mcp")
+                }
+            }
+
+            /// A stored setting the test gives the preferences read.
+            public func oweMcpConfiguration(_ config: BridgeMcpConfig) {
+                updateConfig { $0.mcp = config }
+            }
+
+            public override func setMcpServerConfig(enabled: Bool, port: UInt16)
+                async throws
+            {
+                try await line.call("setMcpServerConfig", "\(enabled), \(port)")
+                {
+                    if let error = mcpWriteError.value { throw error }
+                    let config = BridgeMcpConfig(enabled: enabled, port: port)
+                    if configState.value?.mcp != config {
+                        oweMcpConfiguration(config)
+                    }
+                }
+            }
+
+            public override func setSubsonicEnabled(enabled: Bool)
+                async throws
+            {
+                try await line.call("setSubsonicEnabled", "\(enabled)") {
+                    updateConfig { $0.subsonic.enabled = enabled }
+                }
+            }
+
+            /// The answer the test gives the running Subsonic status read.
+            public func oweSubsonic(_ view: BridgeSubsonicView) {
+                subsonic.value?.values.owe(view)
+            }
+
+            public override func setSubsonicPort(port: UInt32)
+                async throws
+            {
+                try await line.call("setSubsonicPort", "\(port)") {
+                    updateConfig { $0.subsonic.port = port }
+                }
+            }
+
+            public override func setSubsonicUsername(username: String)
+                async throws
+            {
+                try await line.call("setSubsonicUsername", "\(username)") {
+                    updateConfig { $0.subsonic.username = username }
+                }
+            }
+
+            public override func setSubsonicNetwork(
+                network: BridgeSubsonicNetwork
+            )
+                async throws
+            {
+                try await line.call("setSubsonicNetwork", "\(network)") {
+                    updateConfig { $0.subsonic.network = network }
+                }
+            }
+
+            public override func setSubsonicPassword(password: String)
+                async throws
+            {
+                try await line.call("setSubsonicPassword", password) {
+                    subsonic.value?.values
+                        .owe(
+                            BridgeSubsonicView(
+                                status: .off,
+                                networks: [],
+                                passwordSaved: true
+                            )
+                        )
+                }
+            }
+
             public override func subscribeSubsonic() -> SubsonicSubscription {
-                SilentSubsonic(line: line)
+                let read = SilentSubsonic(line: line)
+                subsonic.change { $0 = read }
+                if let view = subsonicState.value { read.values.owe(view) }
+                return read
+            }
+
+            public override func getDiscogsToken() async throws -> String? {
+                try await line.call("getDiscogsToken") { discogsToken.value }
             }
 
             /// The app asks core to check a Discogs key it saved while offline, as
             /// it starts.
+            public override func saveDiscogsToken(token: String) async throws
+                -> BridgeDiscogsSaveOutcome
+            {
+                try await line.call("saveDiscogsToken", token) {
+                    let outcome = discogsSaveOutcome.value
+                    switch outcome {
+                    case .rejected:
+                        break
+                    case .valid, .unvalidated:
+                        discogsToken.change { $0 = token }
+                        updateConfig {
+                            $0.discogsTokenStatus =
+                                outcome == .valid ? .valid : .unvalidated
+                            $0.discogsUsable = outcome == .valid
+                        }
+                    }
+                    return outcome
+                }
+            }
+
             public override func revalidateDiscogsToken() async throws {
-                try await line.call("revalidateDiscogsToken") {}
+                try await line.call("revalidateDiscogsToken") {
+                    guard let status = discogsRecheckStatus.value else {
+                        return
+                    }
+                    updateConfig {
+                        $0.discogsTokenStatus = status
+                        $0.discogsUsable = status == .valid
+                    }
+                }
             }
         #endif
 
@@ -193,33 +343,6 @@
         }
 
         // MARK: Writes
-
-        public override func setPauseBetweenSides(enabled: Bool) async throws {
-            try await line.call("setPauseBetweenSides", "\(enabled)") {}
-            changeConfig {
-                $0.pauseBetweenSides = enabled
-            }
-        }
-
-        public override func setSidePauseCountdown(
-            countdown: BridgeSidePauseCountdown
-        )
-            async throws
-        {
-            try await line.call("setSidePauseCountdown", "\(countdown)") {}
-            changeConfig { $0.sidePauseCountdown = countdown }
-        }
-
-        public override func setLoudness(loudness: BridgeLoudness) async throws
-        {
-            try await line.call("setLoudness", "\(loudness)") {}
-            changeConfig { $0.loudness = loudness }
-        }
-
-        public override func setMaxConcurrentDownloads(n: UInt32) async throws {
-            try await line.call("setMaxConcurrentDownloads", "\(n)") {}
-            changeConfig { $0.maxConcurrentDownloads = n }
-        }
 
         public override func setAskBeforeUnpinning(enabled: Bool) async throws {
             try await line.call("setAskBeforeUnpinning", "\(enabled)") {}

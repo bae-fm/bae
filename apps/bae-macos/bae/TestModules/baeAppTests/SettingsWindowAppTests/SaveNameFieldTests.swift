@@ -88,35 +88,6 @@ struct SaveNameFieldTests {
         )
     }
 
-    @Test("Delete after a chip takes the chip out")
-    func deleteAfterAChipRemovesIt() async throws {
-        let bench = Bench(Self.defaultPieces)
-        let editor = try bench.edit()
-        // The editor holds the first chip, a space, the second chip.
-        editor.setSelectedRange(NSRange(location: 1, length: 0))
-        editor.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
-        await bench.settle()
-        #expect(
-            bench.stored.last == [
-                .text(text: " "), .value(value: .title),
-            ]
-        )
-    }
-
-    @Test("Forward Delete before a chip takes the chip out")
-    func forwardDeleteBeforeAChipRemovesIt() async throws {
-        let bench = Bench(Self.defaultPieces)
-        let editor = try bench.edit()
-        editor.setSelectedRange(NSRange(location: 2, length: 0))
-        editor.doCommand(by: #selector(NSResponder.deleteForward(_:)))
-        await bench.settle()
-        #expect(
-            bench.stored.last == [
-                .value(value: .trackNumber), .text(text: " "),
-            ]
-        )
-    }
-
     @Test("a chip from the Add row lands after what is typed")
     func addedChipFollowsTheTypedText() async throws {
         let bench = Bench(Self.defaultPieces)

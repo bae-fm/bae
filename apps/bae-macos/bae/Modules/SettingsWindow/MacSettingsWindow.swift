@@ -62,19 +62,23 @@ public struct MacSettingsWindow: View {
     let onRestoreFromCode: () -> Void
     let onRenameLibrary: () -> Void
     let onRemoveLibrary: () -> Void
+    let copySubsonicAddress: @MainActor (String) -> Void
 
     public init(
         checkForUpdatesViewModel: CheckForUpdatesViewModel,
         onResetDevice: @escaping () -> Void,
         onRestoreFromCode: @escaping () -> Void,
         onRenameLibrary: @escaping () -> Void,
-        onRemoveLibrary: @escaping () -> Void
+        onRemoveLibrary: @escaping () -> Void,
+        copySubsonicAddress: @escaping @MainActor (String) -> Void =
+            SystemActions.copyToPasteboard
     ) {
         self.checkForUpdatesViewModel = checkForUpdatesViewModel
         self.onResetDevice = onResetDevice
         self.onRestoreFromCode = onRestoreFromCode
         self.onRenameLibrary = onRenameLibrary
         self.onRemoveLibrary = onRemoveLibrary
+        self.copySubsonicAddress = copySubsonicAddress
     }
 
     @Environment(SettingsNavigation.self)
@@ -117,7 +121,7 @@ public struct MacSettingsWindow: View {
         case .storage:
             StorageSettingsTab()
         case .subsonic:
-            SubsonicSettingsTab()
+            SubsonicSettingsTab(copyAddress: copySubsonicAddress)
         case .automation:
             AutomationSettingsTab()
         case .about:

@@ -18,14 +18,23 @@
         public var upcoming: [BridgeQueueEntry] = []
         private let upcomingViews = CallLog<FakeUpcomingView>()
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
-        /// The receivers the picker lists, when the test gives them; the
-        /// picker then lists something. Without them its reads end.
-        public var castReceivers: [BridgeListedCastReceiver]?
+        private let receivers = Recorded<[BridgeListedCastReceiver]?>(nil)
+        private let receiverReads = CallLog<FakeCastReceivers>()
+        private let settings: FakeSettings
         private let playAnswer: BridgePlaybackValues?
 
-        public init(line: OwedAnswers, playAnswer: BridgePlaybackValues? = nil)
-        {
+        public var castReceivers: [BridgeListedCastReceiver]? {
+            get { receivers.value }
+            set { receivers.change { $0 = newValue } }
+        }
+
+        public init(
+            line: OwedAnswers,
+            settings: FakeSettings,
+            playAnswer: BridgePlaybackValues? = nil
+        ) {
             self.line = line
+            self.settings = settings
             self.playAnswer = playAnswer
             queueStatus = FakeQueueStatus(line: line)
             upNext = FakeUpNext(line: line)
@@ -49,6 +58,9 @@
             -> PlaybackValuesSubscription
         {
             playbackValues.subscriptionMade()
+            if let active = castReceivers?.first(where: \.isCasting) {
+                oweCastPlayback(.on(device: active.receiver))
+            }
             return playbackValues
         }
 
@@ -251,15 +263,16 @@
             line.record("stopCastDiscovery", "\(asker)")
         }
 
-        public override func stopCasting() { line.record("stopCasting") }
-
-        /// Called with the answer of a write that turns Play on other devices
-        /// on or off, which changes the preferences.
-        public var onCastEnabled: (@Sendable (Bool) -> Void)?
+        public override func stopCasting() {
+            line.record("stopCasting")
+            stopCurrentCast()
+        }
 
         public override func setCastEnabled(enabled: Bool) async throws {
-            try await line.call("setCastEnabled", "\(enabled)") {}
-            onCastEnabled?(enabled)
+            try await line.call("setCastEnabled", "\(enabled)") {
+                settings.updateConfig { $0.castEnabled = enabled }
+                if !enabled { stopCurrentCast() }
+            }
         }
 
         public override func setCastTranscodeFormat(
@@ -267,25 +280,77 @@
         )
             async throws
         {
-            try await line.call("setCastTranscodeFormat", "\(format)") {}
+            try await line.call("setCastTranscodeFormat", "\(format)") {
+                settings.updateConfig { $0.castTranscodeFormat = format }
+            }
         }
 
         public override func subscribeCastPickerListsNothing()
             -> CastPickerListsNothingSubscription
         {
-            castReceivers == nil
-                ? NoCastPickerListsNothing()
-                : FakeCastListsNothing(
-                    line: line,
-                    listsNothing: castReceivers?.isEmpty == true
-                )
+            guard let listed = castReceivers else {
+                return NoCastPickerListsNothing()
+            }
+            return FakeCastListsNothing(line: line, listsNothing: listed.isEmpty)
         }
 
         public override func subscribeCastReceivers()
             -> CastReceiversSubscription
         {
-            castReceivers.map { FakeCastReceivers(line: line, receivers: $0) }
-                ?? NoCastReceivers()
+            guard let listed = castReceivers else { return NoCastReceivers() }
+            let read = FakeCastReceivers(line: line, receivers: listed)
+            receiverReads.record(read)
+            return read
+        }
+
+        public override func castTo(
+            deviceId: String,
+            prompt: any AirPlayCodePromptCallback
+        ) async throws {
+            try await line.call("castTo", deviceId) {
+                try receivers.change { current in
+                    guard var listed = current,
+                        let index = listed.firstIndex(where: {
+                            $0.receiver.id == deviceId
+                        })
+                    else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail: "no such Cast device"
+                        )
+                    }
+                    for receiver in listed.indices {
+                        listed[receiver].isCasting = receiver == index
+                    }
+                    current = listed
+                    for read in receiverReads.all { read.owe(listed) }
+                    oweCastPlayback(.on(device: listed[index].receiver))
+                }
+            }
+        }
+
+        private func stopCurrentCast() {
+            receivers.change { current in
+                guard var listed = current,
+                    let index = listed.firstIndex(where: \.isCasting)
+                else { return }
+                listed[index].isCasting = false
+                current = listed
+                for read in receiverReads.all { read.owe(listed) }
+                oweCastPlayback(.local)
+            }
+        }
+
+        private func oweCastPlayback(_ destination: BridgeRemotePlayback) {
+            playbackValues.owe(
+                BridgePlaybackValues(
+                    state: .stopped,
+                    volume: 1,
+                    isMuted: false,
+                    remote: destination,
+                    failure: nil
+                )
+            )
         }
 
         public override func subscribeQueueStatus() -> QueueStatusSubscription {

@@ -5,13 +5,13 @@ extension WorkBudgets {
         interaction: .changeAlbumDetail,
         turns: 6,
         reason:
-            "the window lays out the form in up to two turns for each of the selection, the write's return and the saved value"
+            "The form lays out after the pending choice, the stored configuration and the end of the pending write."
     )
     static let changeAlbumDetailExceptions = exceptions(
         of: .changeAlbumDetail,
         [
             (
-                "the choice and its radio marks draw the pending selection, then follow the stored configuration as the write returns and the read answers",
+                "The Detail row and both radio marks draw the pending choice, the stored configuration and the end of the pending write.",
                 [
                     "AlbumDetailChoice": [.body: 3],
                     "MacPictureChoice": [.body: 3],

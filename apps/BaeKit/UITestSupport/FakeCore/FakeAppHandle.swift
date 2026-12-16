@@ -3,6 +3,17 @@
     import BaeKitStore
     import Foundation
 
+    /// The preferences and saving reads of a library with seeded settings.
+    public struct FakeSettingsSeed {
+        let config: BridgeConfig
+        let saving: BridgeSaving
+
+        public init(config: BridgeConfig, saving: BridgeSaving) {
+            self.config = config
+            self.saving = saving
+        }
+    }
+
     /// An `AppHandle` with no core object behind it, which answers the reads
     /// and calls the apps' `AppService` makes from the state its test gives and
     /// the line of answers it owes (`line`). A call no area fakes stops with the
@@ -58,7 +69,8 @@
             restoreCode: BridgeRestoreCodeShare? = nil,
             libraryId: String = "library-1",
             removed: @escaping @Sendable () -> Void = {},
-            playlists: FakePlaylistState? = nil
+            playlists: FakePlaylistState? = nil,
+            settings: FakeSettingsSeed? = nil
         ) {
             self.line = line
             self.libraryId = libraryId
@@ -93,7 +105,8 @@
                 line: line,
                 people: members,
                 libraryId: libraryId,
-                restoreCode: restoreCode
+                restoreCode: restoreCode,
+                seed: settings
             ) { target in
                 guard let area else {
                     preconditionFailure(
@@ -110,12 +123,12 @@
                     area?.changedStorage(releaseId: releaseId)
                 }
             }
-            fakePlayback = FakePlayback(line: line, playAnswer: playAnswer)
+            fakePlayback = FakePlayback(
+                line: line,
+                settings: fakeSettings,
+                playAnswer: playAnswer
+            )
             super.init(noHandle: AppHandle.NoHandle())
-            let settings = fakeSettings
-            fakePlayback.onCastEnabled = { enabled in
-                settings.changeConfig { $0.castEnabled = enabled }
-            }
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
