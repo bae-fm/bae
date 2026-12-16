@@ -13,18 +13,28 @@ struct CodeField: View {
 
     @Bindable
     var form: BootstrapCodeForm
+    @State
+    private var draft: String
+
+    init(form: BootstrapCodeForm) {
+        self.form = form
+        _draft = State(initialValue: form.codeInput)
+    }
 
     var body: some View {
         BoxedField(
             placeholder: "Restore code or invite",
-            text: Binding(
-                get: { form.codeInput },
-                set: { form.edit(code: $0) }
-            ),
+            text: $draft,
             font: .mono,
             multiline: true,
             focusesOnAppear: true
         )
+        .onChange(of: draft) { _, text in
+            guard text != form.codeInput else { return }
+            form.edit(code: text)
+            draft = form.codeInput
+        }
+        .onChange(of: form.codeInput) { _, text in draft = text }
         .countsLayout(countsBody)
     }
 }
