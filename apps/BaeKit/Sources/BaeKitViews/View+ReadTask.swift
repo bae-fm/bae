@@ -129,7 +129,8 @@ private struct ReadsOnce: Equatable, Sendable {}
             return content.runReadTask(
                 id: id,
                 scheduling: scheduling,
-                completionIn: countsCompletion ? work : nil,
+                in: work,
+                countsCompletion: countsCompletion,
                 action: action
             )
         }
@@ -152,7 +153,12 @@ private struct ReadsOnce: Equatable, Sendable {}
                 .onChange(of: id) { _, new in
                     scheduling.changedWhileAppeared(new, in: work)
                 }
-                .runReadTask(id: id, scheduling: scheduling, action: action)
+                .runReadTask(
+                    id: id,
+                    scheduling: scheduling,
+                    in: work,
+                    action: action
+                )
         }
     }
 
@@ -160,12 +166,16 @@ private struct ReadsOnce: Equatable, Sendable {}
         fileprivate func runReadTask<ID: Equatable>(
             id: ID,
             scheduling: Scheduling<ID>,
-            completionIn work: WindowPendingWork? = nil,
+            in work: WindowPendingWork?,
+            countsCompletion: Bool = false,
             action: @escaping @MainActor @Sendable () async -> Void
         ) -> some View {
-            task(id: id) {
-                guard !Task.isCancelled else { return }
-                let completion = work?.begin(.unfinishedAction)
+            task(id: id) { @MainActor in
+                guard !Task.isCancelled, work?.acceptsReads != false else {
+                    return
+                }
+                let completion =
+                    countsCompletion ? work?.begin(.unfinishedAction) : nil
                 defer { withExtendedLifetime(completion) {} }
                 scheduling.started(id)
                 await action()

@@ -21,7 +21,16 @@
         private let lock = NSLock()
         private var counts: [Kind: Int] = [:]
 
+        @MainActor
+        public private(set) var acceptsReads = true
+
         public init() {}
+
+        /// Ends the lifetime of reads scheduled by the window's views.
+        @MainActor
+        public func close() {
+            acceptsReads = false
+        }
 
         public var waiting: String? {
             lock.withLock {

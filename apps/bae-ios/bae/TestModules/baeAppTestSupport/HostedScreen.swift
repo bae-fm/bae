@@ -205,6 +205,8 @@ final class HostedScreen {
     /// Takes the window down, with what it presents and any AppKit menu that
     /// shows (`MacAppKit`).
     private func close() async throws {
+        // SwiftUI can schedule appearance tasks as UIKit removes the window.
+        pendingWork.close()
         defer {
             window.endEditing(true)
             window.rootViewController?.dismiss(animated: false)
