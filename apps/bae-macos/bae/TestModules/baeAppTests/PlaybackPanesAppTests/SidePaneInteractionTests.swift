@@ -122,7 +122,7 @@ struct SidePaneInteractionTests {
         try await Fixture.open(
             pane: tab,
             history: opensHistory
-                ? try FakeHistory.runLibrary()
+                ? FakeHistory.runLibrary()
                 : FakeHistory(plays: [], people: [])
         ) { _, run, line in
             let point = try run.middle(of: name, as: .tab)

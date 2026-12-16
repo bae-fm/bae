@@ -1,6 +1,5 @@
 import BaeKit
 import FakeCore
-import Testing
 
 extension FakeHistory {
     /// This device's person, whose plays the first two are.
@@ -19,9 +18,9 @@ extension FakeHistory {
     )
 
     /// The run library's three plays, newest first, under two local dates.
-    static func runLibrary(albums: [FakeAlbumPage]) throws -> FakeHistory {
-        let first = try #require(albums.first { $0.album.id == "album-10" })
-        let second = try #require(albums.first { $0.album.id == "album-11" })
+    static func runLibrary() -> FakeHistory {
+        let first = FakeAlbumPage.album(number: 10, tracks: 2)
+        let second = FakeAlbumPage.album(number: 11, tracks: 3)
         let today = BridgeDay(year: 2026, month: 9, day: 21)
         let yesterday = BridgeDay(year: 2026, month: 9, day: 20)
         return FakeHistory(

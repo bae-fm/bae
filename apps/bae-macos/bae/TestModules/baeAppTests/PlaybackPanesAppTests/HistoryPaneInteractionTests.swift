@@ -28,9 +28,7 @@ import Testing
 struct HistoryPaneInteractionTests {
     private static let titles = FakeHistory.runTitles
     private static let albums = FakeAlbumPage.runLibrary()
-    private static let historyFixture = Result {
-        try FakeHistory.runLibrary(albums: albums)
-    }
+    private static let historyFixture = FakeHistory.runLibrary()
 
     @Test("History in the person's menu lists the plays, newest first")
     func historyInThePersonsMenuListsThePlays() async throws {
@@ -53,7 +51,7 @@ struct HistoryPaneInteractionTests {
                 try run.element(named: HistoryWords.everyone, as: .popUpButton)
                     != nil
             )
-            try run.expectDayHeadings(for: Self.historyFixture.get().plays)
+            try run.expectDayHeadings(for: Self.historyFixture.plays)
             #expect(app.handle.line.calls.all.contains(Self.history(nil)))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -133,7 +131,7 @@ struct HistoryPaneInteractionTests {
 
     @Test("Play in a play's menu plays the track's release from the track")
     func playInTheMenuPlaysTheTrack() async throws {
-        let track = try Self.historyFixture.get().plays[1].track
+        let track = Self.historyFixture.plays[1].track
         let playing = BridgeNowPlayingTrack(
             track: BridgePlayingTrack(
                 trackId: track.trackId,
@@ -191,7 +189,7 @@ struct HistoryPaneInteractionTests {
         named name: String,
         atFront: Bool
     ) async throws {
-        let plays = try historyFixture.get().plays
+        let plays = historyFixture.plays
         let track = plays[0].track
         let added = BridgeQueueEntry(entryId: "added", track: track)
         let existing = BridgeQueueEntry(
@@ -229,7 +227,7 @@ struct HistoryPaneInteractionTests {
         try await FakeApp.with(
             albums: albums,
             cover: FakeAlbumPage.runCover,
-            history: try historyFixture.get()
+            history: historyFixture
         ) { app in
             app.handle.deliverSyncStatus(.fakeSynced())
             try await GridWindow.open(.landscape, on: app) { run in
