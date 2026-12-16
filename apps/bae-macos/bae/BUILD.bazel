@@ -6,7 +6,7 @@ load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
 load("//bazel/macos:python_step.bzl", "python_step")
-load("//bazel/macos:release.bzl", "release_app", "release_files")
+load("//bazel/macos:release.bzl", "release_app", "release_features_files")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
 load("//bazel/macos:swift.bzl", "MACOS_ONLY", "SWIFT_COPTS")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
@@ -664,9 +664,8 @@ mac_sh_test(
     tags = ["check", "compiles"],
 )
 
-# The strings that the compile of the baeium edition's modules found, as the
-# release builds that edition.
-release_files(
+# The strings that the compile of the modules with baeium's release features found.
+release_features_files(
     name = "baeium_localized_strings",
     src = ":localized_strings",
     edition = "baeium",

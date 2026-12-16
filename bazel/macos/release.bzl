@@ -151,7 +151,8 @@ def _release_features_files_impl(ctx):
     # runfiles hold one file for each path.
     files = []
     for file in ctx.attr.src[0][DefaultInfo].files.to_list():
-        link = ctx.actions.declare_file(ctx.label.name + "/" + file.basename)
+        path = ctx.label.name + "/" + file.basename
+        link = ctx.actions.declare_directory(path) if file.is_directory else ctx.actions.declare_file(path)
         ctx.actions.symlink(output = link, target_file = file)
         files.append(link)
     return [DefaultInfo(files = depset(files))]
