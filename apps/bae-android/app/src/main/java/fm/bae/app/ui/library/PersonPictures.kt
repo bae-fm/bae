@@ -42,8 +42,8 @@ import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.awaitAnswer
 import fm.bae.screensubscription.insideAnswering
-import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_people.BridgePersonPicture
 import uniffi.bae_bridge_people.BridgePersonPictures
@@ -71,12 +71,12 @@ internal fun rememberPictureAdder(
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
                 // Counted as one answer from the file's read until the keep ends, so a test's wait covers both.
-                val reads = scope.coroutineContext[UnansweredReads]
-                reads.whileAnswering {
+                val answeringCall = scope.coroutineContext[UnansweredReads]?.newCall()
+                answeringCall.awaitAnswer {
                     try {
                         val bytes = readPickedImage(context, uri)
                         session.messages.performAndWait("keep a picture of $personId") {
-                            reads.insideAnswering {
+                            answeringCall.insideAnswering {
                                 session.appHandle.peopleArea.keepPersonPicture(
                                     personId,
                                     bytes,
