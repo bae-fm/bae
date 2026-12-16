@@ -4,42 +4,80 @@ import BaeKitViews
 import IosComponents
 import SwiftUI
 
-/// The alerts of removing a library that isn't open from where libraries
-/// are listed: the question `removal` asks, led by "Unsent changes will be
-/// lost" when this iPhone holds some, and the failure of the count before it
-/// or of the removal, with Retry when making the same call again can get
-/// past it. Remove runs the removal, which goes on to its end even when the
-/// screen goes, then lists the libraries again (`relist`). A removal that
-/// left the store but not this iPhone's files for it goes to
-/// `onFilesRemain`.
-public struct LibraryRemovalAlerts: View {
-    @CountsBody(LibraryRemovalAlerts.self)
-    private var countsBody
+extension View {
+    /// Present the question or failure for this list's removal.
+    public func libraryRemovalAlerts(
+        removal: ClosedLibraryRemoval,
+        removals: LibraryRemovals,
+        relist: @escaping () async -> Void,
+        onFilesRemain: @escaping (DisplayError?) -> Void
+    ) -> some View {
+        modifier(
+            LibraryRemovalPresentation(
+                removal: removal,
+                removals: removals,
+                relist: relist,
+                onFilesRemain: onFilesRemain
+            )
+        )
+    }
+}
 
+/// Reads the decision to present independently of the library list.
+private struct LibraryRemovalPresentation: ViewModifier {
     let removal: ClosedLibraryRemoval
+    let removals: LibraryRemovals
     let relist: () async -> Void
     let onFilesRemain: (DisplayError?) -> Void
 
-    public init(
-        removal: ClosedLibraryRemoval,
-        relist: @escaping () async -> Void,
-        onFilesRemain: @escaping (DisplayError?) -> Void
-    ) {
-        self.removal = removal
-        self.relist = relist
-        self.onFilesRemain = onFilesRemain
-    }
-
-    @Environment(LibraryRemovals.self)
-    private var removals
-
-    public var body: some View {
-        Group {
+    func body(content: Content) -> some View {
+        content.overlay {
             if let failed = removals.failed {
-                failure(failed)
+                LibraryRemovalAlerts(
+                    presented: .failure(failed),
+                    removal: removal,
+                    removals: removals,
+                    relist: relist,
+                    onFilesRemain: onFilesRemain
+                )
             }
             else if let pending = removal.pending {
+                LibraryRemovalAlerts(
+                    presented: .question(pending),
+                    removal: removal,
+                    removals: removals,
+                    relist: relist,
+                    onFilesRemain: onFilesRemain
+                )
+            }
+        }
+    }
+}
+
+/// The question or failure that the person can answer, and the actions
+/// available for that decision.
+private struct LibraryRemovalAlerts: View {
+    @CountsBody(LibraryRemovalAlerts.self)
+    private var countsBody
+
+    enum Presented {
+        case question(PendingRemoval)
+        case failure(FailedRemoval)
+    }
+
+    let presented: Presented
+    let removal: ClosedLibraryRemoval
+    let removals: LibraryRemovals
+    let relist: () async -> Void
+    let onFilesRemain: (DisplayError?) -> Void
+
+    var body: some View {
+        Group {
+            switch presented {
+            case .question(let pending):
                 question(pending)
+            case .failure(let failed):
+                failure(failed)
             }
         }
         .countsLayout(countsBody)
@@ -78,7 +116,7 @@ public struct LibraryRemovalAlerts: View {
             Text("Remove \(pending.library.title) from this iPhone?"),
             message: Text(message(pending.loss)),
             isPresented: Binding(
-                get: { removal.pending != nil },
+                get: { true },
                 set: { if !$0 { removal.answered() } }
             ),
             buttons: [
@@ -114,7 +152,7 @@ public struct LibraryRemovalAlerts: View {
     @ViewBuilder
     private func failure(_ failed: FailedRemoval) -> some View {
         let isPresented = Binding(
-            get: { removals.failed != nil },
+            get: { true },
             set: { if !$0 { removals.dismissFailure() } }
         )
         if failed.error.offersRetry {

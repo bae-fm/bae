@@ -70,13 +70,12 @@ struct WelcomeHome: View {
         IosScreen {
             content
         }
-        .overlay {
-            LibraryRemovalAlerts(
-                removal: removal,
-                relist: { await listings.load(from: setup) },
-                onFilesRemain: onFilesRemain
-            )
-        }
+        .libraryRemovalAlerts(
+            removal: removal,
+            removals: removals,
+            relist: { await listings.load(from: setup) },
+            onFilesRemain: onFilesRemain
+        )
         .failureAlert($shownError)
         .environmentSheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
@@ -186,7 +185,7 @@ struct WelcomeHome: View {
             } children: {
                 SavedCodesSection(
                     codes: listings.savedCodes,
-                    off: isBusy,
+                    removals: removals,
                     onRestore: onRestoreSaved
                 )
             }
@@ -214,15 +213,13 @@ struct WelcomeHome: View {
             }
             IosList {
                 ForEach(listings.localLibraries.value ?? []) { library in
-                    LibraryRow(
+                    LibraryRow.presenting(
                         library: library,
-                        press: library.offersOpen ? .runs { onOpen(library) } : nil,
-                        off: isBusy,
-                        opening: removals.opening?.libraryId == library.id
-                            ? removals.opening?.progress.steps : nil,
-                        removing: removals.removing?.libraryId == library.id
-                            ? removals.removing?.steps.steps : nil,
+                        opens: library.offersOpen,
+                        removals: removals,
                         actions: LibraryRowActions(
+                            removal: removal,
+                            onOpen: onOpen,
                             onDetails: { details = $0 },
                             onRemove: { removal.ask($0, in: removals) }
                         )
@@ -231,21 +228,21 @@ struct WelcomeHome: View {
                 if let unreadableInstallation {
                     IosRow(
                         Text("Unfinished join that cannot be read"),
-                        subtitle: Text(verbatim: unreadableInstallation),
-                        off: isBusy
+                        subtitle: Text(verbatim: unreadableInstallation)
                     ) {
                         IosButton(Text("Discard…"), kind: .plain) {
                             discarding = unreadableInstallation
                         }
                     }
+                    .modifier(LibraryRemovalDisabled(removals: removals))
                 }
                 IosRow(
                     Text("Add library"),
                     look: .action,
                     lead: .symbol("plus"),
-                    press: .runs { addingLibrary = true },
-                    off: isBusy
+                    press: .runs { addingLibrary = true }
                 )
+                .modifier(LibraryRemovalDisabled(removals: removals))
             }
         }
     }
@@ -274,6 +271,20 @@ struct WelcomeHome: View {
     }
 }
 
+/// Disables a welcome action while a library opens to count unsent changes
+/// or leaves the store.
+private struct LibraryRemovalDisabled: ViewModifier {
+    let removals: LibraryRemovals
+    var alsoDisabled = false
+
+    func body(content: Content) -> some View {
+        let busy = alsoDisabled || removals.removing != nil || removals.opening != nil
+        content
+            .disabled(busy)
+            .opacity(busy ? ThemeOpacity.off : 1)
+    }
+}
+
 /// The restore codes saved in iCloud Keychain for libraries not on this
 /// iPhone, each restoring on a tap, with Delete… in its More menu, which
 /// asks first; or why they could not be read.
@@ -282,7 +293,7 @@ private struct SavedCodesSection: View {
     private var countsBody
 
     let codes: SavedRestoreCodes
-    let off: Bool
+    let removals: LibraryRemovals
     let onRestore: (SavedRestoreCode) -> Void
 
     @Environment(LibrarySetup.self)
@@ -342,9 +353,14 @@ private struct SavedCodesSection: View {
                     ForEach(entries, id: \.libraryId) { entry in
                         SavedCodeRow(
                             entry: entry,
-                            off: off || codes.deletingLibraryId != nil,
                             onRestore: onRestore,
                             onDelete: { codes.askToDelete(entry) }
+                        )
+                        .modifier(
+                            LibraryRemovalDisabled(
+                                removals: removals,
+                                alsoDisabled: codes.deletingLibraryId != nil
+                            )
                         )
                     }
                 }
@@ -380,7 +396,6 @@ private struct SavedCodeRow: View {
     private var countsBody
 
     let entry: SavedRestoreEntry
-    let off: Bool
     let onRestore: (SavedRestoreCode) -> Void
     let onDelete: () -> Void
 
@@ -388,8 +403,7 @@ private struct SavedCodeRow: View {
         IosRow(
             Text(verbatim: title),
             subtitle: Text(verbatim: detail),
-            press: press,
-            off: off
+            press: press
         ) {
             IosMoreMenu(label: Text("Options for \(title)")) {
                 Button(action: onDelete) {

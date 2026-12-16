@@ -14,12 +14,9 @@ extension WorkBudgets {
         of: .askToRemoveLibrary,
         [
             (
-                "the row shows the steps of the open that counts what removing loses in place of its menu, and its menu again when the question shows; the alerts view runs as the question shows",
+                "the library's menu gives way to the steps that count unsent changes and returns when the question appears",
                 [
-                    "IosMoreMenu": [.body: 3],
-                    "IosRow": [.body: 3],
-                    "LibraryRemovalAlerts": [.body: 2],
-                    "LibraryRow": [.body: 4],
+                    "IosMoreMenu": [.body: 3]
                 ]
             )
         ]

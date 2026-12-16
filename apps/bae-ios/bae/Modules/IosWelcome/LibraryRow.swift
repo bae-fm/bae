@@ -1,5 +1,5 @@
 import BaeKit
-import BaeKitStore
+import BaeKitServices
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -7,127 +7,170 @@ import SwiftUI
 /// What a library's row offers beyond opening it: Details…, for a library
 /// that opens, and Remove….
 public struct LibraryRowActions {
+    let removal: ClosedLibraryRemoval
+    let onOpen: (BridgeLibrary) -> Void
     let onDetails: (BridgeLibrary) -> Void
     let onRemove: (BridgeLibrary) -> Void
 
     public init(
+        removal: ClosedLibraryRemoval,
+        onOpen: @escaping (BridgeLibrary) -> Void,
         onDetails: @escaping (BridgeLibrary) -> Void,
         onRemove: @escaping (BridgeLibrary) -> Void
     ) {
+        self.removal = removal
+        self.onOpen = onOpen
         self.onDetails = onDetails
         self.onRemove = onRemove
     }
 }
 
-/// One library on this iPhone, where the welcome and the Libraries screen
-/// list them: its name, and under it `subtitle` or, in red, why it doesn't
-/// open, with its More menu of Details…, for a library that opens, and
-/// Remove…, which VoiceOver names by the library; a library whose name can't be read has Remove… alone, a button
-/// at the row's end. A tap runs `press`. While counting or removing opens
-/// the library, the step the open runs shows under the name, then the
-/// steps the removal runs, with a spinner in place of the menu; `off` dims
-/// the row while another library's removal runs.
-public struct LibraryRow: View {
+/// One library on this iPhone: its name, storage or error, and the actions
+/// available before a removal starts.
+public struct LibraryRow: View, Equatable {
     @CountsBody(LibraryRow.self)
     private var countsBody
 
-    let library: BridgeLibrary
-    var subtitle: Text?
-    let press: IosRowPress?
-    let off: Bool
-    let opening: LatestSource<BridgeOpenProgress>?
-    let removing: LatestSource<BridgeClosingProgress>?
-    let actions: LibraryRowActions
+    private let library: BridgeLibrary
+    private let subtitle: Text?
+    private let opens: Bool
+    private let actions: LibraryRowActions
 
-    public init(
+    /// The row is disabled while another library is busy. The busy library
+    /// shows its progress in place of the title's actions.
+    public static func presenting(
         library: BridgeLibrary,
         subtitle: Text? = nil,
-        press: IosRowPress?,
-        off: Bool,
-        opening: LatestSource<BridgeOpenProgress>?,
-        removing: LatestSource<BridgeClosingProgress>?,
+        opens: Bool,
+        removals: LibraryRemovals,
         actions: LibraryRowActions
-    ) {
-        self.library = library
-        self.subtitle = subtitle
-        self.press = press
-        self.off = off
-        self.opening = opening
-        self.removing = removing
-        self.actions = actions
+    ) -> some View {
+        LibraryRow(library: library, subtitle: subtitle, opens: opens, actions: actions)
+            .equatable()
+            .modifier(LibraryRowAvailability(library: library, removals: removals))
+    }
+
+    /// The action handlers refer to the same screen while its removal model
+    /// stays the same. The full record matters because the actions use it.
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.library == rhs.library && lhs.subtitle == rhs.subtitle && lhs.opens == rhs.opens
+            && lhs.actions.removal === rhs.actions.removal
     }
 
     public var body: some View {
-        Group {
-            if isRunning {
-                running
+        IosRow(
+            Text(verbatim: library.title),
+            subtitle: library.stateLine.map { Text(verbatim: $0) } ?? subtitle,
+            tone: library.stateLine == nil ? nil : .danger,
+            press: opens ? .runs { actions.onOpen(library) } : nil
+        ) {
+            if case .nameUnreadable = library.state {
+                IosButton(Text("Remove…"), kind: .plain) {
+                    actions.onRemove(library)
+                }
             }
             else {
-                IosRow(
-                    Text(verbatim: library.title),
-                    subtitle: library.stateLine.map { Text(verbatim: $0) } ?? subtitle,
-                    tone: library.stateLine == nil ? nil : .danger,
-                    press: press,
-                    off: off
-                ) {
-                    if case .nameUnreadable = library.state {
-                        IosButton(Text("Remove…"), kind: .plain) {
-                            actions.onRemove(library)
+                IosMoreMenu(label: Text("Options for \(library.title)")) {
+                    if library.isOpenable {
+                        Button {
+                            actions.onDetails(library)
+                        } label: {
+                            Text("Details…")
                         }
                     }
-                    else {
-                        IosMoreMenu(label: Text("Options for \(library.title)")) {
-                            if library.isOpenable {
-                                Button {
-                                    actions.onDetails(library)
-                                } label: {
-                                    Text("Details…")
-                                }
-                            }
-                            Button {
-                                actions.onRemove(library)
-                            } label: {
-                                Text("Remove…")
-                            }
-                        }
+                    Button {
+                        actions.onRemove(library)
+                    } label: {
+                        Text("Remove…")
                     }
                 }
             }
         }
         .countsLayout(countsBody)
     }
+}
 
-    private var isRunning: Bool { opening != nil || removing != nil }
+/// Presentation changes with the operation on the device; the ordinary
+/// row reads no removal state.
+private struct LibraryRowAvailability: ViewModifier {
+    let library: BridgeLibrary
+    let removals: LibraryRemovals
 
-    /// The row while counting or removing runs: the removal's step, else
-    /// the open's, else what the row waits on, as words alone under the
-    /// name, with a spinner where the menu was.
-    private var running: some View {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let opening = removals.opening
+        let removing = removals.removing
+        if removing?.libraryId == library.id || opening?.libraryId == library.id {
+            LibraryRowProgress(
+                library: library,
+                opening: opening?.libraryId == library.id ? opening : nil,
+                removing: removing?.libraryId == library.id ? removing : nil
+            )
+        }
+        else {
+            let busy = opening != nil || removing != nil
+            content
+                .disabled(busy)
+                .opacity(busy ? ThemeOpacity.off : 1)
+        }
+    }
+}
+
+/// The busy row keeps the spinner while the opening and removal report their
+/// steps independently.
+private struct LibraryRowProgress: View {
+    @CountsBody(LibraryRowProgress.self)
+    private var countsBody
+
+    let library: BridgeLibrary
+
+    let opening: ClosedLibraryOpening?
+    let removing: RunningRemoval?
+
+    var body: some View {
         HStack(spacing: ThemeSpace.group) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: library.title)
                     .themeText(.body)
                     .foregroundStyle(Theme.textPrimary)
-                IosProgressContainer(steps: removing, look: .note) {
-                    IosProgressContainer(steps: opening, look: .note) {
-                        Text(removing == nil ? "Opening the library…" : "Leaving the library…")
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.textSecondary)
+                if let removing {
+                    IosProgressContainer(steps: removing.steps.steps, look: .note) {
+                        openingProgress(leaving: true)
                     }
+                }
+                else {
+                    openingProgress(leaving: false)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // The words are one container, read before the spinner, whose box
-            // is taller: a sort priority reaches only a sibling element, not
-            // the progress view's label inside the container.
+            // The words and spinner are sibling accessibility elements.
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)
-            IosSpinner()
+            IosSpinner().equatable()
                 .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
         }
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         .accessibilityElement(children: .contain)
+        .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private func openingProgress(leaving: Bool) -> some View {
+        if let opening {
+            IosProgressContainer(steps: opening.progress.steps, look: .note) {
+                waiting(leaving: leaving)
+            }
+        }
+        else {
+            waiting(leaving: leaving)
+        }
+    }
+
+    private func waiting(leaving: Bool) -> some View {
+        Text(leaving ? "Leaving the library…" : "Opening the library…")
+            .themeText(.detail)
+            .foregroundStyle(Theme.textSecondary)
     }
 }

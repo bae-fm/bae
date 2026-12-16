@@ -6,7 +6,7 @@ import SwiftUI
 /// system's spokes in secondary text, and the words of the wait beside it
 /// when there are any. VoiceOver names the spokes by those words, or Loading
 /// when there are none.
-public struct IosSpinner: View {
+public struct IosSpinner: View, Equatable {
     @CountsBody(IosSpinner.self)
     private var countsBody
 
@@ -14,6 +14,10 @@ public struct IosSpinner: View {
 
     public init(_ label: Text? = nil) {
         self.label = label
+    }
+
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.label == rhs.label
     }
 
     public var body: some View {

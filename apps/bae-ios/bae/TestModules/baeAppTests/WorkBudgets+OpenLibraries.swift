@@ -14,14 +14,12 @@ extension WorkBudgets {
         of: .openLibraries,
         [
             (
-                "the screen runs its body as it is made and again when the library listing answers, which fills its rows and its removal alerts; its bar and the library's screen under it run again with the push",
+                "the push updates the library screen beneath Libraries, and the listing fills the new screen's rows",
                 [
                     "IosLibraryScreen": [.body: 2],
                     "IosNavBar": [.body: 2],
                     "IosScreen": [.body: 2],
                     "IosSwipeBack": [.body: 2],
-                    "LibrariesScreenContainer": [.body: 2],
-                    "LibraryRemovalAlerts": [.body: 2],
                 ]
             )
         ]

@@ -31,10 +31,7 @@ public struct LibrariesScreenContainer: View {
     @Environment(ConfigStore.self)
     private var configStore
     @State
-    private var read = Read.reading
-    /// The read Retry started.
-    @State
-    private var retryRead = CancellableTaskSlot()
+    private var listing = LibrariesListing()
     @State
     private var details: BridgeLibrary?
     @State
@@ -44,84 +41,41 @@ public struct LibrariesScreenContainer: View {
     @State
     private var filesRemain: DisplayError?
 
-    public init(
-        back: Text
-    ) {
+    public init(back: Text) {
         self.back = back
     }
 
-    /// The screen's read of the libraries: not back yet, the libraries, or
-    /// why it failed.
-    private enum Read {
-        case reading
-        case listed([BridgeLibrary])
-        case failed(DisplayError)
-    }
-
     public var body: some View {
-        IosScreen(Text("Libraries"), back: back) {
-            switch read {
-            case .reading:
+        IosScreen(
+            Text("Libraries"),
+            back: back,
+            liveTrailing: {
                 EmptyView()
-            case .failed(let error):
-                GeometryReader { screen in
-                    DetailReadFailure(
-                        title: Text("Could not load your libraries"),
-                        error: error,
-                        retry: { retryRead.replace { await list() } }
-                    )
-                    .environment(\.iosScreenRemainingHeight, screen.size.height)
-                }
-            case .listed(let libraries):
-                ScrollView {
-                    IosSection {
-                        IosList {
-                            ForEach(libraries) { library in
-                                LibraryRow(
-                                    library: library,
-                                    subtitle: Text(verbatim: line(library)),
-                                    press: .runs { actions.switchLibrary(library) },
-                                    off: isBusy,
-                                    opening: removals.opening?.libraryId == library.id
-                                        ? removals.opening?.progress.steps : nil,
-                                    removing: removals.removing?.libraryId == library.id
-                                        ? removals.removing?.steps.steps : nil,
-                                    actions: LibraryRowActions(
-                                        onDetails: { details = $0 },
-                                        onRemove: remove
-                                    )
-                                )
-                            }
-                        }
-                    }
+            },
+            liveContent: {
+                rows
+            }
+        )
+        .libraryRemovalAlerts(
+            removal: removal,
+            removals: removals,
+            relist: { await listing.load(using: actions) },
+            onFilesRemain: { error in
+                filesRemain = error.map {
+                    DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
                 }
             }
-        }
-        .overlay {
-            LibraryRemovalAlerts(
-                removal: removal,
-                relist: { await list() },
-                onFilesRemain: { error in
-                    filesRemain = error.map {
-                        DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
-                    }
-                }
-            )
-        }
+        )
         .failureAlert($filesRemain)
         .environmentSheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
         }
-        .task { await list() }
+        .task { await listing.load(using: actions) }
         .onDisappear {
-            retryRead.cancel()
+            listing.cancelRetry()
             removal.stopCounting()
         }
         .countsLayout(countsBody)
-    }
-
-    private var isBusy: Bool {
-        removals.removing != nil || removals.opening != nil
     }
 
     /// Ask to remove `library`: the open library closes first, and the
@@ -135,19 +89,41 @@ public struct LibrariesScreenContainer: View {
         }
     }
 
-    private func list() async {
-        do {
-            let libraries = try await actions.listLibraries()
-            try Task.checkCancellation()
-            read = .listed(libraries)
-        }
-        catch is CancellationError {
-            return
-        }
-        catch {
-            logger.error("Failed to list libraries: \(String(reflecting: error))")
-            guard let shown = DisplayError(error) else { return }
-            read = .failed(shown)
+    @ViewBuilder
+    private var rows: some View {
+        switch listing.read {
+        case .loading:
+            EmptyView()
+        case .failed(let error):
+            GeometryReader { screen in
+                DetailReadFailure(
+                    title: Text("Could not load your libraries"),
+                    error: error,
+                    retry: { listing.retry(using: actions) }
+                )
+                .environment(\.iosScreenRemainingHeight, screen.size.height)
+            }
+        case .loaded(let listed):
+            ScrollView {
+                IosSection {
+                    IosList.liveRows {
+                        ForEach(listed.libraries) { library in
+                            LibraryRow.presenting(
+                                library: library,
+                                subtitle: Text(verbatim: line(library)),
+                                opens: true,
+                                removals: removals,
+                                actions: LibraryRowActions(
+                                    removal: removal,
+                                    onOpen: actions.switchLibrary,
+                                    onDetails: { details = $0 },
+                                    onRemove: remove
+                                )
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -166,5 +142,54 @@ public struct LibrariesScreenContainer: View {
             }
             return line
         }
+    }
+}
+
+/// The result of listing the libraries and the Retry task that can replace it.
+@MainActor
+@Observable
+private final class LibrariesListing {
+    @Observable
+    final class Listed {
+        var libraries: [BridgeLibrary]
+
+        init(_ libraries: [BridgeLibrary]) {
+            self.libraries = libraries
+        }
+    }
+
+    private(set) var read: SectionLoad<Listed> = .loading
+    @ObservationIgnored
+    private let retryRead = CancellableTaskSlot()
+
+    func load(using actions: SessionActions) async {
+        do {
+            let libraries = try await actions.listLibraries()
+            try Task.checkCancellation()
+            if case .loaded(let listed) = read {
+                if listed.libraries != libraries {
+                    listed.libraries = libraries
+                }
+            }
+            else {
+                read = .loaded(Listed(libraries))
+            }
+        }
+        catch is CancellationError {
+            return
+        }
+        catch {
+            logger.error("Failed to list libraries: \(String(reflecting: error))")
+            guard let shown = DisplayError(error) else { return }
+            read = .failed(shown)
+        }
+    }
+
+    func retry(using actions: SessionActions) {
+        retryRead.replace { await self.load(using: actions) }
+    }
+
+    func cancelRetry() {
+        retryRead.cancel()
     }
 }

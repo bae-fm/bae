@@ -23,8 +23,6 @@ extension WorkBudgets {
                     "IosNowPlayingBarContainer": [.body: 11],
                     "IosScreen": [.body: 4],
                     "IosSwipeBack": [.body: 4],
-                    "LibrariesScreenContainer": [.body: 2],
-                    "LibraryRemovalAlerts": [.body: 2],
                     "LibraryListState": [.body: 2],
                     "PaginatedListContainer": [.body: 2],
                 ]

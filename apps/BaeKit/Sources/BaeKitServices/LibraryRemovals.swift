@@ -18,7 +18,11 @@ public final class LibraryRemovals {
     public private(set) var removing: RunningRemoval?
     /// The library that isn't open which counting or removing it is opening
     /// now, with the open's steps.
-    public private(set) var opening: ClosedLibraryOpening?
+    public var opening: ClosedLibraryOpening? {
+        counting ?? removing?.opening
+    }
+
+    private var counting: ClosedLibraryOpening?
     /// A removal that left the store but not this device's files for it.
     /// A removal that stopped before the store was deleted shows only its
     /// `unfinishedError`: the library is still here, with nothing to finish.
@@ -112,7 +116,7 @@ public final class LibraryRemovals {
     public func loss(closedLibrary library: BridgeLibrary) async
         -> RemovalLoss?
     {
-        failed = nil
+        dismissFailure()
         guard library.isOpenable else {
             logger.info(
                 "\(library.id) can't open; removing it loses what it hasn't sent, uncounted"
@@ -120,11 +124,11 @@ public final class LibraryRemovals {
             return .uncounted
         }
         let progress = makeOpenProgress()
-        opening = ClosedLibraryOpening(
+        counting = ClosedLibraryOpening(
             libraryId: library.id,
             progress: progress
         )
-        defer { opening = nil }
+        defer { counting = nil }
         do {
             return .counted(
                 holdsUnsent: try await unsentOfClosed(
@@ -156,22 +160,20 @@ public final class LibraryRemovals {
         losing loss: RemovalLoss
     ) -> Task<Void, Never> {
         let libraryId = library.id
-        return run(library, retry: .remove(loss)) { steps in
-            switch loss {
-            case .counted:
-                let progress = self.makeOpenProgress()
-                self.opening = ClosedLibraryOpening(
-                    libraryId: libraryId,
-                    progress: progress
-                )
-                defer { self.opening = nil }
-                return try await self.removeClosed(
+        switch loss {
+        case .counted:
+            let progress = makeOpenProgress()
+            return run(library, retry: .remove(loss), opening: progress) {
+                steps in
+                try await self.removeClosed(
                     libraryId,
                     progress.opening,
                     steps.closing
                 )
-            case .uncounted:
-                return try await self.removeUnopenable(libraryId, steps.closing)
+            }
+        case .uncounted:
+            return run(library, retry: .remove(loss)) { steps in
+                try await self.removeUnopenable(libraryId, steps.closing)
             }
         }
     }
@@ -191,14 +193,21 @@ public final class LibraryRemovals {
     private func run(
         _ library: BridgeLibrary,
         retry: FailedRemoval.Retry,
+        opening: LibraryOpenProgress? = nil,
         removal:
             @escaping (LibraryClosingSteps) async throws ->
             BridgeLibraryRemoval
     ) -> Task<Void, Never> {
         precondition(task == nil, "one library removal at a time")
         let steps = makeRemovalSteps()
-        removing = RunningRemoval(libraryId: library.id, steps: steps)
-        failed = nil
+        removing = RunningRemoval(
+            libraryId: library.id,
+            steps: steps,
+            opening: opening.map {
+                ClosedLibraryOpening(libraryId: library.id, progress: $0)
+            }
+        )
+        dismissFailure()
         let task = Task {
             defer {
                 removing = nil
@@ -241,7 +250,7 @@ public final class LibraryRemovals {
 
     /// Drop the failure the person has seen.
     public func dismissFailure() {
-        failed = nil
+        if failed != nil { failed = nil }
     }
 
     /// Delete the files unfinished removals left.
@@ -389,11 +398,22 @@ public struct RunningRemoval: Sendable {
     public let libraryId: String
     public let steps: LibraryClosingSteps
 
+    let opening: ClosedLibraryOpening?
+
+    init(
+        libraryId: String,
+        steps: LibraryClosingSteps,
+        opening: ClosedLibraryOpening?
+    ) {
+        self.libraryId = libraryId
+        self.steps = steps
+        self.opening = opening
+    }
+
     #if DEBUG
         /// A removal a shot shows running.
         public init(libraryId: String, steps: LibraryClosingSteps) {
-            self.libraryId = libraryId
-            self.steps = steps
+            self.init(libraryId: libraryId, steps: steps, opening: nil)
         }
     #endif
 }

@@ -14,14 +14,9 @@ extension WorkBudgets {
         of: .removeLibrary,
         [
             (
-                "the row runs as the removal's steps replace its menu with a spinner, and again when the listing answers without it; its progress container and its menu run with it, and the alerts view runs as the question goes",
+                "the row's menu gives way to removal progress, and the next listing omits the removed library",
                 [
-                    "IosMoreMenu": [.body: 5],
-                    "IosProgressContainer": [.body: 4],
-                    "IosRow": [.body: 5],
-                    "IosSpinner": [.body: 2],
-                    "LibraryRemovalAlerts": [.body: 3],
-                    "LibraryRow": [.body: 7],
+                    "IosMoreMenu": [.body: 5]
                 ]
             )
         ]
