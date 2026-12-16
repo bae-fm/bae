@@ -104,6 +104,53 @@ extension WorkBudgets {
         case .pickAlbumPicture: 46
         case .zoomAlbumPicture: 0
         case .closeAlbumGallery: 49
+        case .openListedArtist: 529
+        case .openListedComposer: 379
+        case .seeAllPersonAlbums: 330
+        case .closePersonSection: 367
+        case .openAlbumFromPerson: 537
+        case .openBandMember: 419
+        case .openWorkFromPerson: 304
+        case .openPartFromPerson: 284
+        case .openPersonEditor: 2691
+        case .cancelPersonEdit: 1346
+        case .changePersonEditLanguage: 1109
+        case .openPersonNameSources: 449
+        case .pickPersonNameSource: 431
+        case .savePersonEdit: 1003
+        case .openPersonPictures: 1280
+        case .viewSourcePersonPicture: 139
+        case .closePersonPictures: 726
+        case .openPersonMerge: 614
+        case .findPersonToMerge: 215
+        case .previewPersonMerge: 466
+        case .askToOpenPersonWebsite: 107
+        case .openPersonWebsite: 20
+        case .cancelPersonWebsite: 20
+        case .openPersonOptions: 149
+        case .expandPersonBio: 73
+        case .openPersonBioSources: 449
+        case .pickPersonBioSource: 448
+        case .openPersonLinkSources: 449
+        case .pickPersonLinkSource: 431
+        case .typePersonOtherName: 214
+        case .addPersonOtherName: 663
+        case .removePersonOtherName: 691
+        case .renamePersonOtherName: 214
+        case .openPersonCatalogSearch: 1337
+        case .typePersonCatalogSearch: 114
+        case .pickPersonCatalogRecord: 1430
+        case .cancelPersonMerge: 438
+        case .choosePersonMergeName: 43
+        case .confirmPersonMerge: 261
+        case .backToPersonMergeFinder: 297
+        case .viewKeptPersonPicture: 121
+        case .closePersonPictureViewer: 24
+        case .openPersonTrustedLink: 79
+        case .openPersonDiscogsSearch: 1311
+        case .keepSourcePersonPicture: 476
+        case .removeKeptPersonPicture: 362
+        case .setMainPersonPicture: 347
         default: playerQuestions(in: interaction)
         }
     }

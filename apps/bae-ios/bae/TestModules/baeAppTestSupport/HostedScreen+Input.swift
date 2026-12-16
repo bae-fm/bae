@@ -14,6 +14,11 @@ extension HostedScreen {
 
     // MARK: - Text
 
+    /// Puts the keyboard on the field before the test counts what typing does.
+    func focusField(_ query: HostedQuery) async throws {
+        _ = try await textField(query)
+    }
+
     /// Types `text` into the field `query` matches, as the keyboard does,
     /// after the text already in it.
     func type(_ text: String, into query: HostedQuery) async throws {

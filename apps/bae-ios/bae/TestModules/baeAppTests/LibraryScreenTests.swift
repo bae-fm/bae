@@ -536,15 +536,6 @@ final class LibraryScreenTests: XCTestCase {
     }
 
     @MainActor
-    func testTheViewMenuOpensAnArtistsPage() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Albums"))
-        try await screen.tap(.button("Artists"))
-        try await screen.tap(.button(starting: "The Cold Assassins"))
-        _ = try await screen.element(.button(starting: "Paper Lanterns"))
-    }
-
-    @MainActor
     func testAnArtistHeadingOpensTheArtistsPage() async throws {
         let (library, screen) = try await browseScreen()
         try await screen.tap(.button("More"))

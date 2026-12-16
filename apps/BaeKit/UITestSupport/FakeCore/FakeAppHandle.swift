@@ -19,8 +19,7 @@
         private let searchResults: [String: BridgeSearchResults]
         private let pictureBytes: Data?
         private let tileLevels: BridgePictureTiles?
-        private let workPages: [WorkPageValue]
-        private let peopleState: FakePeopleState?
+        private let peopleArea: FakePeople?
         private let coverBytes: Data?
         private let history: FakeHistory?
         private let libraryId: String
@@ -43,6 +42,8 @@
             albumSections: [BridgeLibraryBrowseSection]? = nil,
             people: FakePeopleState? = nil,
             workPages: [WorkPageValue] = [],
+            mergeCandidates: [String: [BridgeMergeCandidate]] = [:],
+            personEditor: FakePersonEditor? = nil,
             playAnswer: BridgePlaybackValues? = nil,
             coverBytes: Data? = nil,
             albumChange: FakeAlbumChange? = nil,
@@ -61,8 +62,15 @@
             self.libraryId = libraryId
             self.removed = removed
             self.searchResults = searchResults
-            self.workPages = workPages
-            peopleState = people
+            peopleArea = people.map {
+                FakePeople(
+                    line: line,
+                    state: $0,
+                    workPages: workPages,
+                    mergeAnswers: mergeCandidates,
+                    editor: personEditor
+                )
+            }
             self.coverBytes = coverBytes
             self.pictureBytes = pictureBytes
             self.tileLevels = tileLevels
@@ -199,12 +207,12 @@
         }
 
         public override func people() -> BridgePeople {
-            guard let peopleState else {
+            guard let peopleArea else {
                 preconditionFailure(
                     "a fake core reached the people area, which its test gave no people"
                 )
             }
-            return FakePeople(line: line, state: peopleState, workPages: workPages)
+            return peopleArea
         }
 
         public override func playlists() -> BridgePlaylists {

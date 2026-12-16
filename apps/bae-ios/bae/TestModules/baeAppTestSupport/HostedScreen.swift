@@ -77,6 +77,7 @@ final class HostedScreen {
     static func fakeLibrary(
         _ library: FakeLibrary,
         showing album: String,
+        openURL: (@MainActor (URL) -> Void)? = nil,
         for test: XCTestCase
     ) async throws -> HostedScreen {
         let defaults = preferencesStore(for: test)
@@ -84,8 +85,18 @@ final class HostedScreen {
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
             fake: library.line,
             defaults: defaults,
-            installed: {
-                AnyView(HostedApp.installed($0, over: library.host).defaultAppStorage(defaults))
+            installed: { root in
+                let installed = HostedApp.installed(root, over: library.host).defaultAppStorage(defaults)
+                guard let openURL else { return AnyView(installed) }
+                return AnyView(
+                    installed.environment(
+                        \.openURL,
+                        OpenURLAction { url in
+                            openURL(url)
+                            return .handled
+                        }
+                    )
+                )
             },
             for: test
         )

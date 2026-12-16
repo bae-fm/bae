@@ -309,6 +309,100 @@ enum Interaction {
     case zoomAlbumPicture
     /// Tapping Close returns to the album.
     case closeAlbumGallery
+    /// Tapping an Artists row opens its artist page.
+    case openListedArtist
+    /// Tapping a Composers row opens its composer page.
+    case openListedComposer
+    /// Tapping See all opens the person’s full album list.
+    case seeAllPersonAlbums
+    /// Tapping Back returns from the full list to the person’s page.
+    case closePersonSection
+    /// Tapping an album on a person’s page opens that album.
+    case openAlbumFromPerson
+    /// Tapping a band member opens that person’s page.
+    case openBandMember
+    /// Tapping a work on a person’s page opens the work.
+    case openWorkFromPerson
+    /// Tapping a part on a person’s page opens its work.
+    case openPartFromPerson
+    /// Choosing Edit opens the person’s editor.
+    case openPersonEditor
+    /// Tapping Cancel closes the editor without writing.
+    case cancelPersonEdit
+    /// Choosing a language changes the editor’s text fields.
+    case changePersonEditLanguage
+    /// Tapping Source beside Name shows the linked source’s name.
+    case openPersonNameSources
+    /// Picking a name from a source fills the name field.
+    case pickPersonNameSource
+    /// Tapping Save writes the edit and returns to the person’s page.
+    case savePersonEdit
+    /// Tapping Browse sources shows kept and fetched pictures.
+    case openPersonPictures
+    /// Tapping a source’s picture opens it in the viewer.
+    case viewSourcePersonPicture
+    /// Tapping Done returns from Pictures to the editor.
+    case closePersonPictures
+    /// Choosing Merge opens the finder with its field focused.
+    case openPersonMerge
+    /// Typing a name finds other people to merge.
+    case findPersonToMerge
+    /// Picking a person shows the merge preview and name choice.
+    case previewPersonMerge
+    /// Tapping a website on a person’s page asks before opening it.
+    case askToOpenPersonWebsite
+    /// Confirming the question opens the person’s website.
+    case openPersonWebsite
+    /// Cancelling the question keeps the person’s page open.
+    case cancelPersonWebsite
+    /// Tapping More shows the person’s page actions.
+    case openPersonOptions
+    /// Tapping More under the bio expands the whole text.
+    case expandPersonBio
+    /// Tapping Source beside Bio shows the linked source’s bio.
+    case openPersonBioSources
+    /// Picking a bio source fills the bio field.
+    case pickPersonBioSource
+    /// Tapping Source beside Links shows the linked source’s links.
+    case openPersonLinkSources
+    /// Picking a links source fills the links field.
+    case pickPersonLinkSource
+    /// Typing in Another name enables Add.
+    case typePersonOtherName
+    /// Tapping Add inserts the new name among the other names.
+    case addPersonOtherName
+    /// Tapping Remove takes the other name out of the draft.
+    case removePersonOtherName
+    /// Typing in an other-name field updates the draft.
+    case renamePersonOtherName
+    /// Choosing Link MusicBrainz opens a search for the person’s name.
+    case openPersonCatalogSearch
+    /// Editing the catalog search shows matches for the new name.
+    case typePersonCatalogSearch
+    /// Picking a catalog match links the record and returns to the editor.
+    case pickPersonCatalogRecord
+    /// Tapping Cancel leaves the merge finder without merging.
+    case cancelPersonMerge
+    /// Tapping the other name changes the merge preview’s name.
+    case choosePersonMergeName
+    /// Tapping Merge returns to the page with the chosen name.
+    case confirmPersonMerge
+    /// Cancelling the preview returns to the finder.
+    case backToPersonMergeFinder
+    /// Tapping a kept picture opens it in the viewer.
+    case viewKeptPersonPicture
+    /// Tapping Close returns from the viewer to Pictures.
+    case closePersonPictureViewer
+    /// Tapping a MusicBrainz link opens its catalog address.
+    case openPersonTrustedLink
+    /// Choosing Link Discogs shows that the phone needs a key.
+    case openPersonDiscogsSearch
+    /// Tapping Keep saves a source picture and shows Kept.
+    case keepSourcePersonPicture
+    /// Tapping Remove closes the viewer and removes its tile.
+    case removeKeptPersonPicture
+    /// Tapping Use as main marks the chosen picture as the main picture.
+    case setMainPersonPicture
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -320,8 +414,11 @@ enum WorkBudgets: WorkBudgetTable {
             addAlbumToQueueTurns,
             askToDeleteAlbumOnIphoneTurns,
             askToRemoveLibraryTurns,
-            browseTurns,
+            backToPersonMergeFinderTurns,
+            cancelPersonEditTurns,
+            cancelPersonMergeTurns,
             cancelSearchTurns,
+            changePersonEditLanguageTurns,
             chooseKeepUpToTurns,
             choosePinsAtOnceInSettingsTurns,
             chooseToneTurns,
@@ -332,24 +429,36 @@ enum WorkBudgets: WorkBudgetTable {
             closeAlbumBySwipeTurns,
             closeAlbumTrackCreditsTurns,
             closeFullPlayerTurns,
+            closePersonPicturesTurns,
+            closePersonSectionTurns,
+            confirmPersonMergeTurns,
             deleteAlbumOnIphoneTurns,
+            findPersonToMergeTurns,
             groupAlbumsByArtistTurns,
             heartAlbumOnIphoneTurns,
+            keepSourcePersonPictureTurns,
             leaveLibrariesTurns,
             moveQueueRowTurns,
             openAboutTurns,
             openAlbumDetailTurns,
+            openAlbumFromPersonTurns,
             openAlbumFromSearchTurns,
             openAlbumGalleryTurns,
             openArtistFromAlbumDetailsTurns,
             openArtistFromGroupTurns,
             openArtistFromSearchTurns,
+            openBandMemberTurns,
             openComposerFromSearchTurns,
             openEmptyHistoryTurns,
             openHistoryTurns,
             openLibrariesTurns,
             openLibraryDetailsTurns,
             openLibraryPageTurns,
+            openPersonCatalogSearchTurns,
+            openPersonDiscogsSearchTurns,
+            openPersonEditorTurns,
+            openPersonMergeTurns,
+            openPersonPicturesTurns,
             openPlayOnTurns,
             openPlayedAlbumTurns,
             openQueueTurns,
@@ -360,12 +469,16 @@ enum WorkBudgets: WorkBudgetTable {
             openSyncPageTurns,
             openTrackFromSearchTurns,
             openWorkFromAlbumDetailsTurns,
+            openWorkFromPersonTurns,
             openWorkFromSearchTurns,
             pickAlbumPictureTurns,
             pickAlbumReleaseTurns,
+            pickPersonCatalogRecordTurns,
             playAlbumNextTurns,
+            previewPersonMergeTurns,
             rateAlbumOnIphoneTurns,
             removeFromQueueTurns,
+            removeKeptPersonPictureTurns,
             removeLibraryTurns,
             removeOpenLibraryTurns,
             replaceS3KeyTurns,
@@ -381,6 +494,8 @@ enum WorkBudgets: WorkBudgetTable {
             reverseAlbumSortTurns,
             reverseArtistSortTurns,
             reverseComposerSortTurns,
+            savePersonEditTurns,
+            setMainPersonPictureTurns,
             showAPersonWithNoPlaysTurns,
             showAPersonsPlaysTurns,
             showAlbumReleaseDetailsTurns,
@@ -402,14 +517,20 @@ enum WorkBudgets: WorkBudgetTable {
             sortComposersByReleaseCountTurns,
             sortComposersByWorkCountTurns,
             switchLibraryTurns,
+            typePersonCatalogSearchTurns,
             ungroupAlbumsTurns,
             unheartAlbumOnIphoneTurns,
+            viewKeptPersonPictureTurns,
+            viewSourcePersonPictureTurns,
         ] + transferTurns
 
     static let exceptions: [Exception] =
         [
             askToRemoveLibraryExceptions,
+            backToPersonMergeFinderExceptions,
+            cancelPersonEditExceptions,
             cancelSearchExceptions,
+            changePersonEditLanguageExceptions,
             chooseKeepUpToExceptions,
             choosePinsAtOnceInSettingsExceptions,
             chooseToneExceptions,
@@ -418,18 +539,24 @@ enum WorkBudgets: WorkBudgetTable {
             closeAlbumByBackButtonExceptions,
             closeAlbumBySwipeExceptions,
             closeFullPlayerExceptions,
+            closePersonSectionExceptions,
+            confirmPersonMergeExceptions,
             deleteAlbumOnIphoneExceptions,
+            expandPersonBioExceptions,
+            findPersonToMergeExceptions,
             groupAlbumsByArtistExceptions,
             heartAlbumOnIphoneExceptions,
             leaveLibrariesExceptions,
             moveQueueRowExceptions,
             openAboutExceptions,
             openAlbumDetailExceptions,
+            openAlbumFromPersonExceptions,
             openAlbumFromSearchExceptions,
             openAlbumGalleryExceptions,
             openArtistFromAlbumDetailsExceptions,
             openArtistFromGroupExceptions,
             openArtistFromSearchExceptions,
+            openBandMemberExceptions,
             openComposerFromSearchExceptions,
             openEmptyHistoryExceptions,
             openFullPlayerExceptions,
@@ -437,6 +564,17 @@ enum WorkBudgets: WorkBudgetTable {
             openLibrariesExceptions,
             openLibraryDetailsExceptions,
             openLibraryPageExceptions,
+            openListedArtistExceptions,
+            openListedComposerExceptions,
+            openPartFromPersonExceptions,
+            openPersonBioSourcesExceptions,
+            openPersonCatalogSearchExceptions,
+            openPersonDiscogsSearchExceptions,
+            openPersonEditorExceptions,
+            openPersonLinkSourcesExceptions,
+            openPersonMergeExceptions,
+            openPersonNameSourcesExceptions,
+            openPersonPicturesExceptions,
             openPlayOnExceptions,
             openPlayedAlbumExceptions,
             openQueueExceptions,
@@ -448,20 +586,29 @@ enum WorkBudgets: WorkBudgetTable {
             openSyncPageExceptions,
             openTrackFromSearchExceptions,
             openWorkFromAlbumDetailsExceptions,
+            openWorkFromPersonExceptions,
             openWorkFromSearchExceptions,
             pickAlbumPictureExceptions,
             pickAlbumReleaseExceptions,
+            pickPersonBioSourceExceptions,
+            pickPersonCatalogRecordExceptions,
+            pickPersonLinkSourceExceptions,
+            pickPersonNameSourceExceptions,
+            previewPersonMergeExceptions,
             removeFromQueueExceptions,
             removeLibraryExceptions,
             removeOpenLibraryExceptions,
+            removePersonOtherNameExceptions,
             replaceS3KeyExceptions,
             reportAlbumDeleteFailureExceptions,
             reverseAlbumSortExceptions,
             reverseArtistSortExceptions,
             reverseComposerSortExceptions,
+            savePersonEditExceptions,
             searchAcrossSectionsExceptions,
             searchForAlbumExceptions,
             searchWithNoMatchesExceptions,
+            seeAllPersonAlbumsExceptions,
             setVolumeExceptions,
             showAPersonWithNoPlaysExceptions,
             showAPersonsPlaysExceptions,
@@ -482,8 +629,11 @@ enum WorkBudgets: WorkBudgetTable {
             sortComposersByWorkCountExceptions,
             switchLibraryExceptions,
             turnExceptions,
+            typePersonCatalogSearchExceptions,
             ungroupAlbumsExceptions,
             unheartAlbumOnIphoneExceptions,
+            viewKeptPersonPictureExceptions,
+            viewSourcePersonPictureExceptions,
             deletePlaylistExceptions,
             makePlaylistExceptions,
             moveEntryByDragExceptions,
