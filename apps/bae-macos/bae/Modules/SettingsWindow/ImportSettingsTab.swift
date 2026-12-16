@@ -64,6 +64,7 @@ struct ImportSettingsTab: View {
                             MacImportDestination(
                                 destination: importDestination
                             )
+                            .stoppingAlignmentQuestions()
                         }
                         .nested()
                         .disabled(!configStore.config.importWhenIdentified)
