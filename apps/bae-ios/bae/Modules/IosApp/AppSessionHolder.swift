@@ -53,8 +53,9 @@ public final class AppSessionHolder {
     var closeFailure: DisplayError?
     @ObservationIgnored
     private lazy var opener: LibrarySessionOpener<AppHandle, IosServices.AppService> = {
-        let host = host
-        let wiring = wiring
+        let launch = runningLaunch
+        let host = launch.host
+        let wiring = launch.wiring
         #if DEBUG
         let fixture = UITestFixture(
             path: AppRuntime.libraryFixtureForUITesting(environment: environment)
