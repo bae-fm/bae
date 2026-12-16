@@ -55,8 +55,9 @@
         public override func subscribeCanCreatePlaylist()
             -> CanCreatePlaylistSubscription
         {
-            state.map { FakeCanCreatePlaylistRead(line: line, state: $0) }
-                ?? SilentCanCreatePlaylist(line: line)
+            state == nil
+                ? SilentCanCreatePlaylist(line: line)
+                : FakeCanCreatePlaylistRead(line: line)
         }
 
         public override func subscribePlaylistHead() -> PlaylistHeadSubscription
@@ -84,13 +85,14 @@
                 "\(name), \(sharing), \(trackIds)"
             ) {
                 let id = state.nextId()
+                let entries = try state.entries(of: trackIds, in: id)
                 state.change {
                     $0.append(
                         .init(
                             id: id,
                             name: name,
                             sharing: sharing,
-                            entries: state.entries(of: trackIds, in: id)
+                            entries: entries
                         )
                     )
                 }
@@ -107,16 +109,13 @@
                 "appendTracksToPlaylist",
                 "\(playlist), \(trackIds)"
             ) {
-                state.change { playlists in
-                    guard
-                        let at = playlists.firstIndex(where: {
-                            $0.id == playlist
-                        })
-                    else { return }
-                    playlists[at].entries += state.entries(
-                        of: trackIds,
-                        in: playlist
+                let entries = try state.entries(of: trackIds, in: playlist)
+                try state.change { playlists in
+                    let at = try FakePlaylistState.index(
+                        of: playlist,
+                        in: playlists
                     )
+                    playlists[at].entries += entries
                 }
             }
         }
@@ -128,9 +127,8 @@
         ) async throws {
             let state = held("editPlaylist")
             try await line.call("editPlaylist", "\(id), \(name), \(sharing)") {
-                state.change { playlists in
-                    guard let at = playlists.firstIndex(where: { $0.id == id })
-                    else { return }
+                try state.change { playlists in
+                    let at = try FakePlaylistState.index(of: id, in: playlists)
                     playlists[at].name = name
                     playlists[at].sharing = sharing
                 }
@@ -164,14 +162,20 @@
                 "removePlaylistEntry",
                 "\(playlist), \(position)"
             ) {
-                state.change { playlists in
+                try state.change { playlists in
+                    let at = try FakePlaylistState.index(
+                        of: playlist,
+                        in: playlists
+                    )
                     guard
-                        let at = playlists.firstIndex(where: {
-                            $0.id == playlist
-                        })
-                    else { return }
-                    playlists[at].entries
-                        .removeAll { $0.positionId == position }
+                        let entry = playlists[at].entries
+                            .firstIndex(where: {
+                                $0.positionId == position
+                            })
+                    else {
+                        throw FakePlaylistState.missing("entry \(position)")
+                    }
+                    playlists[at].entries.remove(at: entry)
                 }
             }
         }
@@ -186,51 +190,42 @@
                 "movePlaylistEntry",
                 "\(playlist), \(position), \(place)"
             ) {
-                state.change { playlists in
-                    guard
-                        let at = playlists.firstIndex(where: {
-                            $0.id == playlist
-                        }),
-                        let from = playlists[at].entries
-                            .firstIndex(where: {
-                                $0.positionId == position
+                try state.change { playlists in
+                    let at = try FakePlaylistState.index(
+                        of: playlist,
+                        in: playlists
+                    )
+                    func index(
+                        of id: String,
+                        in entries: [FakePlaylistState.Entry]
+                    )
+                        throws -> Int
+                    {
+                        guard
+                            let found = entries.firstIndex(where: {
+                                $0.positionId == id
                             })
-                    else { return }
+                        else { throw FakePlaylistState.missing("entry \(id)") }
+                        return found
+                    }
+                    let from = try index(
+                        of: position,
+                        in: playlists[at].entries
+                    )
                     let entry = playlists[at].entries.remove(at: from)
                     var entries = playlists[at].entries
                     let to: Int
                     switch place {
                     case .up: to = max(from - 1, 0)
                     case .down: to = min(from + 1, entries.count)
-                    case .beside(let beside):
-                        switch beside {
-                        case .after(let id):
-                            to =
-                                (entries.firstIndex { $0.positionId == id }
-                                    ?? -1) + 1
-                        case .before(let id):
-                            to = entries.firstIndex { $0.positionId == id } ?? 0
-                        }
+                    case .beside(.after(let id)):
+                        to = try index(of: id, in: entries) + 1
+                    case .beside(.before(let id)):
+                        to = try index(of: id, in: entries)
                     }
                     entries.insert(entry, at: to)
                     playlists[at].entries = entries
                 }
-            }
-        }
-    }
-
-    extension FakePlaylistState {
-        /// New entries of `playlist` holding the tracks `ids` name.
-        func entries(of ids: [String], in playlist: String) -> [Entry] {
-            ids.compactMap { id in
-                track(id)
-                    .map {
-                        Entry(
-                            positionId:
-                                "\(playlist)-\(id)-\(UUID().uuidString)",
-                            track: $0
-                        )
-                    }
             }
         }
     }

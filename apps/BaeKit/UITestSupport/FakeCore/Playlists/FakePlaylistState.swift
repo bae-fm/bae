@@ -44,18 +44,15 @@
         private var held: [Playlist]
         private var observers: [@Sendable () -> Void] = []
         private var made = 0
-        /// Whether the person can make a playlist.
-        public let canCreate: Bool
+        private var positions = 0
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let tracks: [String: BridgeListedTrack]
 
         public init(
             playlists: [Playlist] = [],
-            tracks: [BridgeListedTrack] = [],
-            canCreate: Bool = true
+            tracks: [BridgeListedTrack] = []
         ) {
             held = playlists
-            self.canCreate = canCreate
             self.tracks = Dictionary(
                 uniqueKeysWithValues: tracks.map { ($0.trackId, $0) }
             )
@@ -67,10 +64,15 @@
             lock.withLock { observers.append(observer) }
         }
 
-        /// Changes the playlists and owes each open read its new value.
-        func change<Result>(_ body: (inout [Playlist]) -> Result) -> Result {
-            let (result, notify) = lock.withLock {
-                let result = body(&held)
+        /// Changes the playlists and owes each open read its new value; a
+        /// body that throws changes nothing and owes nothing.
+        func change<Result>(
+            _ body: (inout [Playlist]) throws -> Result
+        ) rethrows -> Result {
+            let (result, notify) = try lock.withLock {
+                var changed = held
+                let result = try body(&changed)
+                held = changed
                 return (result, observers)
             }
             for observer in notify { observer() }
@@ -84,7 +86,46 @@
             }
         }
 
-        func track(_ id: String) -> BridgeListedTrack? { tracks[id] }
+        /// New entries of `playlist` holding the tracks `ids` name; throws
+        /// for a track the fake core does not know, as core fails a write
+        /// of a track the library lacks.
+        func entries(of ids: [String], in playlist: String) throws -> [Entry] {
+            try ids.map { id in
+                guard let track = tracks[id] else {
+                    throw FakePlaylistState.missing("track \(id)")
+                }
+                return Entry(
+                    positionId: "\(playlist)-\(id)-\(nextPosition())",
+                    track: track
+                )
+            }
+        }
+
+        private func nextPosition() -> Int {
+            lock.withLock {
+                positions += 1
+                return positions
+            }
+        }
+
+        /// The error of a write that names a playlist, an entry or a track
+        /// the fake core does not hold.
+        static func missing(_ what: String) -> BridgeError {
+            BridgeError.Diagnostic(
+                category: .internal,
+                detail: "the fake core holds no \(what)"
+            )
+        }
+
+        /// The index of the playlist `id`, or the error of a write that names
+        /// a playlist the fake core does not hold.
+        static func index(of id: String, in playlists: [Playlist]) throws -> Int
+        {
+            guard let at = playlists.firstIndex(where: { $0.id == id }) else {
+                throw missing("playlist \(id)")
+            }
+            return at
+        }
 
         // MARK: What the reads answer
 

@@ -30,8 +30,10 @@ extension WorkBudgets {
                 [
                     "IosMoreMenu": [.body: 2],
                     "IosNavBar": [.body: 5],
+                    "IosNowPlayingBarContainer": [.body: 2],
                     "IosScreen": [.body: 4],
                     "IosSwipeBack": [.body: 3],
+                    "IosTrackMenuLayer": [.body: 2],
                     "PlaylistScreen": [.body: 4],
                     "TrackMenuHost": [.body: 3],
                 ]

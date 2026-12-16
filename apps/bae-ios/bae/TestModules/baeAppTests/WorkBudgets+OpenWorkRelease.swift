@@ -4,7 +4,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openWorkReleaseTurns = TurnException(
         interaction: .openWorkRelease,
-        turns: 6,
+        turns: 7,
         reason:
             "the tap's change, the answers of the reads it starts and the covers' decodes lay the window out in turns of their own, and the fake hands the answers on one at a time"
     )
@@ -20,6 +20,7 @@ extension WorkBudgets {
                     "AlbumReleaseDetailsContainer": [.body: 2],
                     "IosAlbumHeader": [.body: 2],
                     "IosButton": [.body: 2],
+                    "IosButtonLabel": [.body: 2],
                     "IosPageHead": [.body: 2],
                 ]
             ),

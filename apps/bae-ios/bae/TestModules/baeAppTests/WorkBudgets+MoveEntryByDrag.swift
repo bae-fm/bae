@@ -2,6 +2,13 @@ import BaeKitViews
 
 /// The exceptions to the default budgets for `.moveEntryByDrag`.
 extension WorkBudgets {
+    static let moveEntryByDragTurns = TurnException(
+        interaction: .moveEntryByDrag,
+        turns: 3,
+        reason:
+            "the drop's move call changes the playlist, and the page's entries read and the track menus' playlist reads answer it, each laying the window out in a turn of its own"
+    )
+
     static let moveEntryByDragExceptions: [Exception] = exceptions(
         of: .moveEntryByDrag,
         [

@@ -175,6 +175,8 @@ enum Interaction {
     case playFromEntry
     /// A tap on a playlist's row in the Add to playlist sheet adds the track to it.
     case addTrackToPlaylist
+    /// A tap on Done in the New playlist sheet makes the playlist and opens its page.
+    case makePlaylist
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -213,6 +215,8 @@ enum WorkBudgets: WorkBudgetTable {
             deletePlaylistTurns,
             removePlaylistEntryTurns,
             addTrackToPlaylistTurns,
+            makePlaylistTurns,
+            moveEntryByDragTurns,
         ] + transferTurns
 
     static let exceptions: [Exception] =
@@ -245,5 +249,5 @@ enum WorkBudgets: WorkBudgetTable {
         + openWorkPartExceptions
         + openWorkReleaseExceptions
         + openNewPlaylistSheetExceptions + openPlaylistExceptions + deletePlaylistExceptions
-        + removePlaylistEntryExceptions + moveEntryByDragExceptions
+        + removePlaylistEntryExceptions + moveEntryByDragExceptions + makePlaylistExceptions
 }

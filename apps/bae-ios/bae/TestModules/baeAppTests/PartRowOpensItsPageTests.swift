@@ -37,7 +37,7 @@ final class PartRowOpensItsPageTests: XCTestCase {
         try await screen.gone(.button(starting: "Tidewater: Flow"))
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(
-            library.line.calls.all.filter { $0.name.hasPrefix("workHead") },
+            library.calls(startingWith: "workHead"),
             [
                 RecordedCall("workHead.setId", FakeWorkPage.suiteId),
                 RecordedCall("workHead.setId", FakeWorkPage.ebbId),

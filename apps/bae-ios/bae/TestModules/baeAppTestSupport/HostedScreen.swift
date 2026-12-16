@@ -209,6 +209,7 @@ final class HostedScreen {
     /// shows (`MacAppKit`).
     private func close() async throws {
         defer {
+            window.endEditing(true)
             window.rootViewController?.dismiss(animated: false)
             window.isHidden = true
             window.rootViewController = nil

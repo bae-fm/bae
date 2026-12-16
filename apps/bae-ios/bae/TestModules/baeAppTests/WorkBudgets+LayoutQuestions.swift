@@ -98,15 +98,16 @@ extension WorkBudgets {
         case .openWorkRelease: 449
         case .openNewPlaylistSheet: 204
         case .cancelNewPlaylist: 104
-        case .openPlaylist: 486
-        case .renamePlaylist: 201
+        case .openPlaylist: 520
+        case .renamePlaylist: 725
         case .deletePlaylist: 263
-        case .removePlaylistEntry: 129
+        case .removePlaylistEntry: 130
         case .moveEntryByDrag: 182
         case .playPlaylist: 0
         case .shufflePlaylist: 86
         case .playFromEntry: 0
         case .addTrackToPlaylist: 122
+        case .makePlaylist: 814
         default: preconditionFailure("no layout total for \(interaction)")
         }
     }

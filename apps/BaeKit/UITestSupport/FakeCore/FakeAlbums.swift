@@ -186,7 +186,7 @@
         public override func subscribeReleaseDetails()
             -> ReleaseDetailsSubscription
         {
-            FakeReleaseDetailsRead(line: line) { _ in nil }
+            FakeReleaseDetailsRead(line: line)
         }
 
         public override func subscribeReleaseStorageBand()

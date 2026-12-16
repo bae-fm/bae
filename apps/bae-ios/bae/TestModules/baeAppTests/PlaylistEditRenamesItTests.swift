@@ -20,7 +20,7 @@ final class PlaylistEditRenamesItTests: XCTestCase {
         )
         try await screen.settledTap(.button("Playlist options"))
         try await screen.settledTap(.button("Edit playlist…"))
-        try await screen.replaceTextWithoutFocus(in: .field("Name"), with: "Long Road")
+        try await screen.replaceText(in: .field("Name"), with: "Long Road")
         let done = try await screen.element(.button("Done"))
         let over = try await screen.counting("renaming the playlist") {
             try await screen.activate(done)
