@@ -654,7 +654,9 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             pickComposerInListTurns,
             previewMergeTurns,
         ]
+}
 
+extension WorkBudgets {
     static let exceptions: [Exception] =
         (welcomeExceptions + openingExceptions + settingsExceptions
         + libraryExceptions)
