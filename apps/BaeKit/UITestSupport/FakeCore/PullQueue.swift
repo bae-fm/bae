@@ -2,6 +2,9 @@
     import BaeKit
     import BaeKitStore
     import Foundation
+    import os.log
+
+    private let logger = Logger.bae("PullQueue")
 
     /// The state of one read in the line: the answers its test owes it, and the
     /// reader that waits for the next one. Every change is made under the
@@ -12,9 +15,6 @@
         let name: String
         /// The reader that waits for its next answer.
         var puller: CheckedContinuation<Value, any Error>?
-        /// Whether the last answer handed on has not been taken yet.
-        var isOnItsWay = false
-
         enum State {
             case open(Open)
             case waitingForTurn
@@ -26,6 +26,8 @@
             var pending: [Result<Value, any Error>] = []
             /// Answers the test handed on before the reader waited for them.
             var authorized = 0
+            /// Whether the last answer handed on has not been taken yet.
+            var isOnItsWay = false
         }
 
         var state = State.open(Open())
@@ -33,6 +35,36 @@
         var open: Open? {
             if case .open(let open) = state { return open }
             return nil
+        }
+
+        func openForAnswer(_ result: Result<Value, any Error>) -> Open? {
+            switch state {
+            case .open(let open): return open
+            case .waitingForTurn:
+                logSkipped(
+                    result,
+                    because: "cancellation is waiting for its turn"
+                )
+            case .ended:
+                logSkipped(result, because: "the read has ended")
+            }
+            return nil
+        }
+
+        private func logSkipped(
+            _ result: Result<Value, any Error>,
+            because reason: String
+        ) {
+            switch result {
+            case .success:
+                logger.info(
+                    "Skipped an answer for \(self.name) because \(reason)."
+                )
+            case .failure(let error):
+                logger.error(
+                    "Skipped a failure for \(self.name) because \(reason). \(String(reflecting: error))"
+                )
+            }
         }
 
         init(line: OwedAnswers, name: String) {
@@ -65,7 +97,7 @@
             self.puller = nil
             let result = open.pending.removeFirst()
             if open.authorized > 0 { open.authorized -= 1 }
-            isOnItsWay = true
+            open.isOnItsWay = true
             return { puller?.resume(with: result) }
         }
     }
@@ -125,7 +157,7 @@
 
         private func oweResult(_ result: Result<Value, any Error>) {
             slot.line.locked {
-                guard let open = slot.open else { return }
+                guard let open = slot.openForAnswer(result) else { return }
                 open.pending.append(result)
                 slot.line.recount()
             }
@@ -133,7 +165,7 @@
 
         private func deliverResult(_ result: Result<Value, any Error>) {
             let handOn: (() -> Void)? = slot.line.locked {
-                guard let open = slot.open else { return nil }
+                guard let open = slot.openForAnswer(result) else { return nil }
                 open.pending.append(result)
                 guard slot.puller != nil else {
                     open.authorized += 1
@@ -189,10 +221,10 @@
                 "\(slot.name).cancel",
                 "",
                 whenParked: {
+                    self.takeLast()
                     if case .open = self.slot.state {
                         self.slot.state = .waitingForTurn
                     }
-                    self.takeLast()
                 },
                 answer: {
                     self.cancel()
@@ -214,8 +246,8 @@
         /// The reader has taken the answer last handed on. Call under the
         /// line's lock.
         private func takeLast() {
-            if slot.isOnItsWay {
-                slot.isOnItsWay = false
+            if let open = slot.open, open.isOnItsWay {
+                open.isOnItsWay = false
                 slot.line.answerTaken()
             }
         }
