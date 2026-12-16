@@ -88,7 +88,7 @@ struct DetailReadContainer<
     @State
     private var state = DetailReadState<Value>.reading
     @State
-    private var reader: KeyedDetailReader<Value, Id>?
+    private var reader = DetailReaderSlot<Value, Id>()
 
     init(
         id: Id,
@@ -106,11 +106,22 @@ struct DetailReadContainer<
         // on the empty view a page draws while it reads.
         VStack(spacing: 0) {
             Color.clear.frame(height: 0)
-            content(state) { reader?.retry() }
+            content(state) { reader.opened?.retry() }
         }
-        .detailReading(id: id, open: open, state: $state, reader: $reader)
+        .detailReading(
+            id: id,
+            open: open,
+            state: $state,
+            reader: Binding(get: { reader.opened }, set: { reader.opened = $0 })
+        )
         .countsLayout(countsBody)
     }
+}
+
+/// Retry needs the running read. The view draws the read's result.
+@MainActor
+private final class DetailReaderSlot<Value: Sendable, Id: Hashable & Sendable> {
+    var opened: KeyedDetailReader<Value, Id>?
 }
 
 extension View {
