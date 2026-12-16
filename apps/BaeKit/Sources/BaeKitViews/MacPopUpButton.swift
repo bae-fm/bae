@@ -186,7 +186,8 @@ import BaeKit
         private var countsBody
 
         let label: Text
-        let selection: Value
+        private let readSelection: () -> Value
+        private var selection: Value { readSelection() }
         let select: (Value) -> Void
         let options: [MacPopUpEntry<Value>]
         /// What the closed pop-up says while no option is chosen.
@@ -216,7 +217,7 @@ import BaeKit
         public init(
             _ title: LocalizedStringKey,
             selection: Value,
-            select: @escaping (Value) -> Void = { _ in },
+            select: @escaping (Value) -> Void,
             @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
         ) {
             self.init(
@@ -227,24 +228,72 @@ import BaeKit
             )
         }
 
+        public init(
+            _ title: LocalizedStringKey,
+            selection: Binding<Value>,
+            @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
+        ) {
+            self.init(
+                label: Text(title),
+                selection: selection,
+                options: options
+            )
+        }
+
+        public init(
+            label: Text,
+            selection: Binding<Value>,
+            @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
+        ) {
+            self.init(
+                label: label,
+                readSelection: { selection.wrappedValue },
+                select: { selection.wrappedValue = $0 },
+                placeholder: "",
+                isOpen: nil,
+                kind: .popUp,
+                options: options()
+            )
+        }
+
         /// A pop-up whose name VoiceOver reads is a text of the caller's
         /// making, such as one from another string table.
         public init(
             label: Text,
             selection: Value,
-            select: @escaping (Value) -> Void = { _ in },
+            select: @escaping (Value) -> Void,
             placeholder: String = "",
             isOpen: Binding<Bool>? = nil,
             listsSources: Bool = false,
             @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
         ) {
+            self.init(
+                label: label,
+                readSelection: { selection },
+                select: select,
+                placeholder: placeholder,
+                isOpen: isOpen,
+                kind: listsSources ? .sources : .popUp,
+                options: options()
+            )
+        }
+
+        private init(
+            label: Text,
+            readSelection: @escaping () -> Value,
+            select: @escaping (Value) -> Void,
+            placeholder: String,
+            isOpen: Binding<Bool>?,
+            kind: MacMenuKind,
+            options: [MacPopUpEntry<Value>]
+        ) {
             self.label = label
-            self.selection = selection
+            self.readSelection = readSelection
             self.select = select
             self.placeholder = placeholder
             self.isOpen = isOpen
-            self.kind = listsSources ? .sources : .popUp
-            self.options = options()
+            self.kind = kind
+            self.options = options
         }
 
         private var chosenTitle: String {

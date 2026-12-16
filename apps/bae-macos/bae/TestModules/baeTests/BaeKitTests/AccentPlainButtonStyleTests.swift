@@ -26,7 +26,7 @@ struct AccentPlainButtonStyleTests {
     @Test("a disabled pop-up and a disabled pressed row dim once")
     func dimOnce() throws {
         func popUp(enabled: Bool) -> some View {
-            MacPopUpButton("Share with", selection: "Only me") {
+            MacPopUpButton("Share with", selection: .constant("Only me")) {
                 MacPopUpOption(verbatim: "Only me", value: "Only me")
             }
             .disabled(!enabled)

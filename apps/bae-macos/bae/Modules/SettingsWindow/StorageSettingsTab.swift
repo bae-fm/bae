@@ -123,11 +123,10 @@ struct StorageSettingsForm: View {
                         )
                     }
                     MacRow("Keep up to") {
-                        let choice = cacheLimit(storage)
                         MacPopUpButton(
                             "Keep up to",
-                            selection: choice.wrappedValue,
-                            select: { choice.wrappedValue = $0 }
+                            selection: storage.cacheLimit.choice,
+                            select: onSetCacheLimit
                         ) {
                             for limit in storage.cacheLimits {
                                 MacPopUpOption(
@@ -199,14 +198,5 @@ struct StorageSettingsForm: View {
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
         }
-    }
-
-    private func cacheLimit(
-        _ storage: BridgeDeviceStorage
-    ) -> Binding<BridgeCacheLimitChoice> {
-        Binding(
-            get: { storage.cacheLimit.choice },
-            set: { onSetCacheLimit($0) }
-        )
     }
 }

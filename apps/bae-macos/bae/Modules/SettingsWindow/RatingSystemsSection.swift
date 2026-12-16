@@ -70,8 +70,10 @@ private struct RatingSystemRow: View {
             MacRow(title) {
                 MacPopUpButton(
                     label: Text(title),
-                    selection: store.pending[items] ?? current,
-                    select: { store.choose(items, $0) }
+                    selection: Binding(
+                        get: { store.pending[items] ?? current },
+                        set: { store.choose(items, $0) }
+                    )
                 ) {
                     for system in BridgeRatingSystem.allCases {
                         MacPopUpOption(verbatim: system.title, value: system)

@@ -67,7 +67,7 @@ extension ShotScene {
     ]
 
     private static func popUp() -> some View {
-        MacPopUpButton("Share with", selection: "Only me") {
+        MacPopUpButton("Share with", selection: .constant("Only me")) {
             MacPopUpOption(verbatim: "Off", value: "Off")
             MacPopUpOption(verbatim: "Only me", value: "Only me")
             MacPopUpOption(verbatim: "Everyone", value: "Everyone")

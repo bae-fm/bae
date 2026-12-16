@@ -40,12 +40,7 @@ public struct SidePauseCountdownPicker: View {
         let _ = countsBody
         #if os(macOS)
             MacRow("Resume automatically") {
-                let choice = binding
-                MacPopUpButton(
-                    "Resume automatically",
-                    selection: choice.wrappedValue,
-                    select: { choice.wrappedValue = $0 }
-                ) {
+                MacPopUpButton("Resume automatically", selection: binding) {
                     for choice in BridgeSidePauseCountdown.offered {
                         MacPopUpOption(
                             verbatim: choice.title,
