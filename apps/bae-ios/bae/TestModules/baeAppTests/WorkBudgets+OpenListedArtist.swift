@@ -7,7 +7,7 @@ extension WorkBudgets {
                 ["DetailReadContainer": [.body: 2], "LiveReadContainer": [.body: 5]]
             ),
             (
-                "The push and each of the person header and section reads lay out the page in separate turns.",
+                "The navigation push, the person header and the album section update the page.",
                 [
                     "IosDetailScreen": [.body: 2], "IosLibraryScreen": [.body: 2],
                     "IosNavBar": [.body: 3], "IosPersonPage": [.body: 3], "IosScreen": [.body: 2],

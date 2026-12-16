@@ -15,7 +15,7 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The composer’s section headings appear when the section counts and rows arrive.",
+                "The text read adds the Links heading.",
                 ["IosListHeading": [.body: 2]]
             ),
             (
