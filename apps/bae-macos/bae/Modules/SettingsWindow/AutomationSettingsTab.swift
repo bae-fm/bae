@@ -59,6 +59,8 @@ struct AutomationSettingsContent: View {
     @State
     private var status: BridgeServerStatus = .disabled
     @State
+    private var statusRead: Task<Void, Never>?
+    @State
     private var mutationTask: Task<Void, Never>?
     @State
     private var message: AutomationSettingsMessage?
@@ -90,19 +92,14 @@ struct AutomationSettingsContent: View {
         SettingsPane(.automation) {
             form
         }
-        .readTask(id: configStore.config.mcp) {
-            syncFromConfig(configStore.config.mcp)
-            do {
-                status = try await automation.getMcpServerStatus()
-            }
-            catch is CancellationError {
-                logger.debug("MCP status task cancelled")
-            }
-            catch {
-                showError(error)
-            }
+        .onChange(of: configStore.config.mcp.port) { _, port in
+            portText = String(port)
         }
-        .onDisappear { mutationTask?.cancel() }
+        .readOnAppear { readStatus() }
+        .onDisappear {
+            statusRead?.cancel()
+            mutationTask?.cancel()
+        }
         .countsLayout(countsBody)
     }
 
@@ -164,10 +161,6 @@ struct AutomationSettingsContent: View {
         .formStyle(.settings)
     }
 
-    private func syncFromConfig(_ mcp: BridgeMcpConfig) {
-        portText = String(mcp.port)
-    }
-
     private func setEnabled(_ target: Bool) {
         save(enabled: target)
     }
@@ -187,12 +180,10 @@ struct AutomationSettingsContent: View {
         heldEnabled = HeldToggle(value: targetEnabled, save: save)
         let automation = automation
         let portText = portText
-        let stored = configStore.config.mcp
-        let portIsUnchanged = UInt16(portText) == stored.port
-        let hasConfigChange =
-            targetEnabled != stored.enabled || !portIsUnchanged
         mutationTask = Task {
-            defer { mutationTask = nil }
+            defer {
+                if saves == save { mutationTask = nil }
+            }
             do {
                 do {
                     defer { releaseHeldEnabled(save: save) }
@@ -201,16 +192,14 @@ struct AutomationSettingsContent: View {
                         portText
                     )
                 }
-                // A changed configuration starts the pane’s status read.
-                // An unchanged save has no new configuration to read.
-                if !hasConfigChange {
-                    status = try await automation.getMcpServerStatus()
-                }
+                try Task.checkCancellation()
+                readStatus()
             }
             catch is CancellationError {
                 logger.debug("MCP settings update task cancelled")
             }
             catch {
+                guard !Task.isCancelled else { return }
                 guard
                     let failure = DisplayError(error)?
                         .rewording({
@@ -232,18 +221,23 @@ struct AutomationSettingsContent: View {
     }
 
     private func refreshStatus() {
-        mutationTask?.cancel()
         clearErrorMessage()
-        let automation = automation
-        mutationTask = Task {
-            defer { mutationTask = nil }
+        readStatus()
+    }
+
+    private func readStatus() {
+        statusRead?.cancel()
+        statusRead = Task {
             do {
-                status = try await automation.getMcpServerStatus()
+                let answer = try await automation.getMcpServerStatus()
+                try Task.checkCancellation()
+                status = answer
             }
             catch is CancellationError {
                 logger.debug("MCP status task cancelled")
             }
             catch {
+                guard !Task.isCancelled else { return }
                 showError(error)
             }
         }
