@@ -23,7 +23,7 @@ import Testing
 struct PersonEditorInteractionTests {
     @Test("Edit… in the page's menu opens the editor")
     func editOpensTheEditor() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
             let more = try run.moreMenuPoint()
@@ -50,7 +50,7 @@ struct PersonEditorInteractionTests {
 
     @Test("Cancel closes the editor")
     func cancelClosesTheEditor() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
             _ = try await run.openPersonEditor()
@@ -142,7 +142,7 @@ struct PersonEditorInteractionTests {
 
     @Test("+ Add adds the typed name to the other names")
     func addAddsTheTypedName() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
             let editor = try await run.openPersonEditor()

@@ -24,7 +24,7 @@ import Testing
 struct PersonListInteractionTests {
     @Test("A click on an artist's row shows their page beside the list")
     func pickedArtistShowsTheirPage() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             let row = try run.middle(of: "Artist")
 
@@ -47,7 +47,7 @@ struct PersonListInteractionTests {
 
     @Test("A click on a composer's row shows their page beside the list")
     func pickedComposerShowsTheirPage() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.composers, listing: "Composer 01")
             let row = try run.middle(of: "Composer 01")
 
@@ -73,7 +73,7 @@ struct PersonListInteractionTests {
 
     @Test("A click on Back over the page clears the pick and shows the list")
     func backClearsThePick() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
 

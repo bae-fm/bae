@@ -24,7 +24,7 @@ import Testing
 struct PersonPageInteractionTests {
     @Test("See all shows the section's whole list in the page's place")
     func seeAllShowsTheWholeList() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
 
@@ -47,7 +47,7 @@ struct PersonPageInteractionTests {
 
     @Test("Back over the whole list shows the person's page")
     func backFromSeeAllShowsThePage() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
             try run.pressElement(of: .link) { $0 == "See all" }
@@ -70,7 +70,7 @@ struct PersonPageInteractionTests {
 
     @Test("Back over a page opened in place shows the grid again")
     func backFromOpenedPageShowsTheGrid() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             let uiStore = run.target.uiStore
             // The page opens in place, as it does from an album, a credit or
             // search.
@@ -94,7 +94,7 @@ struct PersonPageInteractionTests {
 
     @Test("A click on an album of the Albums section opens the album")
     func albumOfTheSectionOpens() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
             let name = "Album "

@@ -26,7 +26,7 @@ struct PersonMergeInteractionTests {
         "Merge… in the page's menu opens the sheet that finds the other person"
     )
     func mergeOpensTheFinder() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
             let more = try run.moreMenuPoint()
@@ -54,7 +54,7 @@ struct PersonMergeInteractionTests {
 
     @Test("Typing in the sheet's field lists the people it finds")
     func typingListsThePeopleFound() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             let sheet = try await run.openMergeSheet()
             try await run.focusField(of: sheet, named: "Name")
             let typing = try #require(sheet.firstResponder as? NSTextView)
@@ -89,7 +89,7 @@ struct PersonMergeInteractionTests {
 
     @Test("A click on a found person picks them")
     func clickPicksThePerson() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             let sheet = try await run.openMergeSheet()
             try await run.type("Composer 0", intoFieldOf: sheet, named: "Name")
             let found = try await run.layerControl(
@@ -115,7 +115,7 @@ struct PersonMergeInteractionTests {
 
     @Test("Merge… shows both people and asks which name the page keeps")
     func mergeShowsThePreview() async throws {
-        try await GridWindow.openOnPeople { run, app in
+        try await GridWindow.openOnPeople { run, _ in
             let sheet = try await run.openMergeSheet()
             try await run.type("Composer 0", intoFieldOf: sheet, named: "Name")
             try run.press(
