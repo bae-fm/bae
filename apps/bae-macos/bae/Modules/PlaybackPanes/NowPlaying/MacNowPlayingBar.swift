@@ -216,7 +216,7 @@ extension MacNowPlayingBar {
             castControl
                 .accessibilitySortPriority(ReadingOrder.rightControls)
 
-            NowPlayingQueueButton(
+            NowPlayingQueueButtonContainer(
                 isPresented: isQueuePresented,
                 setPresented: onSetQueuePresented,
                 onDrop: onDropToQueue,
@@ -246,8 +246,8 @@ extension MacNowPlayingBar {
 }
 
 /// The Queue button reads the side pane's state where it shows its tint.
-private struct NowPlayingQueueButton: View {
-    @CountsBody(NowPlayingQueueButton.self)
+private struct NowPlayingQueueButtonContainer: View {
+    @CountsBody(NowPlayingQueueButtonContainer.self)
     private var countsBody
 
     let isPresented: () -> Bool
@@ -259,13 +259,14 @@ private struct NowPlayingQueueButton: View {
     private var dropTargeted = false
 
     var body: some View {
-        MacIconButton(
+        let presented = isPresented()
+        return MacIconButton(
             symbol: "list.bullet",
             label: "Queue",
             iconSize: .large,
-            look: .dropTarget(active: isPresented(), targeted: dropTargeted)
+            look: .dropTarget(active: presented, targeted: dropTargeted)
         ) {
-            setPresented(!isPresented())
+            setPresented(!presented)
         }
         .dropDestination(for: String.self) { droppedIds, _ in
             dropTargeted = false
