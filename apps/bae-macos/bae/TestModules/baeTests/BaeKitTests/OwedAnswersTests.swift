@@ -350,4 +350,24 @@ extension OwedAnswersTests {
         )
         #expect(line.isSettled)
     }
+
+    @Test("closing the fake cancels a later read and names it to the test")
+    func closingReportsALateRead() async {
+        line.close()
+        let read = PullQueue<String>(line: line, name: "lateCover")
+
+        do {
+            _ = try await read.next()
+            Issue.record("The late read answered")
+        }
+        catch BridgeError.Cancelled {}
+        catch { Issue.record(error) }
+        do {
+            try line.checkForFailure()
+            Issue.record("The fake accepted a late read")
+        }
+        catch {
+            #expect(String(describing: error).contains("lateCover"))
+        }
+    }
 }

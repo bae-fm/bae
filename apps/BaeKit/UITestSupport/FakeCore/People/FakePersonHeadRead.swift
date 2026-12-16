@@ -8,14 +8,14 @@
 
         init(
             line: OwedAnswers,
-            answer: @escaping @Sendable (String) -> BridgePersonHead
+            answer: @escaping @Sendable (String) throws -> BridgePersonHead
         ) {
             read = SelectedRead(
                 line: line,
                 name: "PersonHeadSubscription",
                 setIdCall: "personHead.setId"
             ) { id in
-                BridgePersonHeadSnapshot(id: id, value: answer(id))
+                BridgePersonHeadSnapshot(id: id, value: try answer(id))
             }
             super.init(noHandle: PersonHeadSubscription.NoHandle())
         }
@@ -32,6 +32,6 @@
             try await read.next()
         }
 
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 #endif

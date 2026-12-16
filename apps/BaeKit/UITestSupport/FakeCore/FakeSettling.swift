@@ -13,8 +13,9 @@
         /// Hands on the next answer when the window and the fake are ready.
         @MainActor
         public static func unsettled(line: OwedAnswers, windowWork: String?)
-            -> String?
+            throws -> String?
         {
+            try line.checkForFailure()
             if let pending = pendingWork(line: line, windowWork: windowWork) {
                 return pending
             }

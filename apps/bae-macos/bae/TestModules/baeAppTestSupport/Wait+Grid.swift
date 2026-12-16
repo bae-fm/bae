@@ -135,7 +135,7 @@ extension Wait {
             source: (file, line)
         ) {
             try await waitForWindow?(end)
-            return FakeSettling.unsettled(
+            return try FakeSettling.unsettled(
                 line: lineOfAnswers,
                 windowWork: Settled.windowWork(window)
             )

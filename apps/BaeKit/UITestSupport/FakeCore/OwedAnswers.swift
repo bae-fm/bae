@@ -2,9 +2,6 @@
     import BaeKit
     import BaeKitStore
     import Foundation
-    import OSLog
-
-    private let logger = Logger.bae("FakeCore")
 
     /// A call the screen made on the fake core: its name and its arguments, as
     /// text.
@@ -63,7 +60,24 @@
         /// Screen reads and images waiting for this fake's answers.
         public let unanswered = UnansweredCount(includesInProcessTotal: false)
 
+        private let failure = Recorded<FixtureFailure?>(nil)
         private let lock = NSLock()
+
+        struct FixtureFailure: Error, CustomStringConvertible {
+            let description: String
+        }
+
+        /// Fails the hosted test at its next check and names the request.
+        @discardableResult
+        func fail(_ message: String) -> FixtureFailure {
+            let error = FixtureFailure(description: message)
+            failure.change { if $0 == nil { $0 = error } }
+            return error
+        }
+
+        public func checkForFailure() throws {
+            if let error = failure.value { throw error }
+        }
         /// Whether the test has closed this line. Read under the line's lock.
         private(set) var isClosed = false
         private var reads: [any OwingRead] = []
@@ -151,7 +165,7 @@
         public func close() {
             let (waitingReads, waitingCalls) = locking {
                 isClosed = true
-                let waitingReads = reads.compactMap { $0.takeWaiting() }
+                let waitingReads = reads.compactMap { $0.end() }
                 let waitingCalls = parked
                 reads.removeAll()
                 parked.removeAll()
@@ -300,21 +314,25 @@
             named name: String,
             answeringCall: Bool = false
         ) {
-            precondition(
-                answeringCall || Thread.isMainThread,
-                "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
-            )
-            locking {
-                guard !isClosed else {
-                    logger.warning(
-                        "The fake core received the \(name) read after the test closed its answer line"
-                    )
-                    return
+            let (closed, resume) = locking { () -> (Bool, (() -> Void)?) in
+                guard !isClosed else { return (true, slot.takeWaiting()) }
+                precondition(
+                    answeringCall || Thread.isMainThread,
+                    "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
+                )
+                guard !reads.contains(where: { $0 === slot }) else {
+                    return (false, nil)
                 }
-                guard !reads.contains(where: { $0 === slot }) else { return }
                 slot.number = reads.count
                 reads.append(slot)
                 recount()
+                return (false, nil)
+            }
+            if closed {
+                fail(
+                    "The fake core received the \(name) read after the test closed its answer line"
+                )
+                resume?()
             }
         }
 

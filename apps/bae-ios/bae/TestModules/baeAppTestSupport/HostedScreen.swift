@@ -200,6 +200,14 @@ final class HostedScreen {
             fake?.close()
         }
         try await appKit?.closeMenus()
+        try fake?.checkForFailure()
+    }
+
+    private var visibleTestWindows: [UIWindow] {
+        (window.windowScene?.windows ?? [window])
+            .filter { candidate in
+                !candidate.isHidden && !appWindows.contains { $0 === candidate }
+            }
     }
 }
 

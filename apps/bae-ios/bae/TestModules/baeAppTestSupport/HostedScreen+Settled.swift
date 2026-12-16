@@ -35,13 +35,14 @@ extension HostedScreen {
             while ContinuousClock.now < end {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
+                try fake.checkForFailure()
                 let windowWork =
                     isTransitioning
                     ? "a view controller is in transition"
                     : Settled.windowWork(shownWindows, pending: pendingWork)
                 let running =
                     handingOnAnswers
-                    ? FakeSettling.unsettled(line: fake, windowWork: windowWork)
+                    ? try FakeSettling.unsettled(line: fake, windowWork: windowWork)
                         ?? pendingWork.unfinishedActions
                     : FakeSettling.pendingWork(line: fake, windowWork: windowWork)
                 if let running {

@@ -8441,7 +8441,9 @@ frame and run-loop idle, if the test's windows are quiet
 and the fake has no answer in flight, the wait hands on the next answer the
 fake owes and reads the app again. The wait hands on reads first,
 in the order the app made them, then calls by name and arguments, one at a
-time. The wait separates the work from each fake answer.
+time. The fake holds each answer until the test hands it on. The app takes
+each answer directly, so the wait counts the work that follows that answer
+before it hands on the next.
 
 Each fake counts the unanswered screen reads and images of its own library.
 The hosted wait checks those counts against that fake's pending answers.

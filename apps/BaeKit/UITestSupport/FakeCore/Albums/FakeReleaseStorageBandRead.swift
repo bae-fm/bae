@@ -35,6 +35,6 @@
             try await read.next()
         }
 
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 #endif
