@@ -677,7 +677,7 @@ mac_sh_test(
         ":localizable_strings_checker",
         ":localizable_strings_tool",
     ],
-    tags = ["check"],
+    tags = ["check", "compiles"],
 )
 
 py_binary(
