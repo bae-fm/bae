@@ -8259,8 +8259,8 @@ members and devices, and the provider step and result of a cut-off. They
 check what the app shows when the person approves or declines a join, changes
 a role, removes a person or device, or confirms or defers a cut-off. They
 check the calls and their arguments, including that closing a confirmation
-leaves the library's state as it was and that Dismiss clears a finished role
-change.
+leaves the library's state as it was. The role test finishes two changes before
+it dismisses the first and checks that the second remains visible.
 
 The Android welcome tests give the fake a phone with no library, with a saved
 restore code, or with a restore that stopped partway. They enter synthetic

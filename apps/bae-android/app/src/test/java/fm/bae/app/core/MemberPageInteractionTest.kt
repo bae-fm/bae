@@ -1,13 +1,16 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SettingsFakeApp
 import fm.bae.app.fakecore.SettingsCall
-import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.fakecore.otherMembership
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -57,21 +60,37 @@ class MemberPageInteractionTest : SettingsInteraction() {
     }
 
     @Test
-    fun dismissRemovesTheFinishedRoleChange() {
+    fun dismissRemovesOnlyTheSelectedRoleChange() {
         openTheirPage()
         compose.clickText("Make admin")
+        compose.clickText("Make member")
 
+        val makeAdmin = "Make $OTHER_PERSON an admin"
+        val makeMember = "Make $OTHER_PERSON a member"
+        compose.onNodeWithText(makeAdmin).assertExists()
+        compose.onNodeWithText(makeMember).assertExists()
+        compose.onAllNodesWithText("Dismiss").assertCountEquals(2)
+        assertEquals(
+            listOf(
+                SettingsCall.SetRole(OTHER_MEMBER_ID, BridgeMemberRole.ADMIN),
+                SettingsCall.SetRole(OTHER_MEMBER_ID, BridgeMemberRole.MEMBER),
+            ),
+            settings.calls,
+        )
+
+        perform(Interaction.DISMISS_ADMIN_CHANGE, action = { compose.onAllNodesWithText("Dismiss")[0].performClick() }) {
+            compose.onNodeWithText(makeAdmin).assertDoesNotExist()
+            compose.onNodeWithText(makeMember).assertExists()
+            compose.onNodeWithText("Make admin").assertExists()
+        }
         perform(Interaction.DISMISS_ADMIN_CHANGE, action = { compose.clickText("Dismiss") }) {
             compose.onNodeWithText("Changes from this device").assertDoesNotExist()
-            compose.onNodeWithText("Make member").assertExists()
-            assertEquals(
-                listOf(
-                    SettingsCall.SetRole(OTHER_MEMBER_ID, BridgeMemberRole.ADMIN),
-                    SettingsCall.Acknowledge(SettingsLibrary.MEMBER_OPERATION),
-                ),
-                settings.calls,
-            )
+            compose.onNodeWithText("Make admin").assertExists()
         }
+
+        val (first, second) = settings.calls.drop(2).map { (it as SettingsCall.Acknowledge).operation }
+        assertEquals(4, settings.calls.size)
+        assertNotEquals(first, second)
     }
 
     @Test

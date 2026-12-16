@@ -6,9 +6,9 @@ import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SettingsFakeApp
 import fm.bae.app.fakecore.SettingsCall
-import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -97,7 +97,7 @@ class LibrarySettingsInteractionTest : SettingsInteraction() {
         val counter = compose.counting { compose.clickText("Dismiss") }
 
         compose.onNodeWithText("Changes from this device").assertDoesNotExist()
-        assertEquals(SettingsCall.Acknowledge(SettingsLibrary.RENAME_OPERATION), settings.calls.last())
+        assertTrue(settings.calls.last() is SettingsCall.Acknowledge)
         assertWithinBudget(Interaction.DISMISS_ADMIN_CHANGE, counter)
     }
 }
