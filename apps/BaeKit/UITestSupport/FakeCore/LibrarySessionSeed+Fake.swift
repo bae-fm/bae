@@ -5,7 +5,12 @@
     extension LibrarySessionSeed {
         /// What a freshly opened library starts its stores with: uploads
         /// running, one save format and no recorded storage.
-        public static let fake: LibrarySessionSeed = {
+        public static let fake: LibrarySessionSeed = withStorage(nil)
+
+        /// A freshly opened library that records `recordedStorage`, none when nil.
+        public static func withStorage(
+            _ recordedStorage: BridgeRecordedStorage?
+        ) -> LibrarySessionSeed {
             let flac = BridgeSavePreset(
                 id: "flac",
                 name: "FLAC",
@@ -21,11 +26,9 @@
                     folderPatternError: nil,
                     lastSavePreset: flac
                 ),
-                recordedStorage: BridgeRecordedStorage(
-                    location: nil,
-                    access: nil
-                )
+                recordedStorage: recordedStorage
+                    ?? BridgeRecordedStorage(location: nil, access: nil)
             )
-        }()
+        }
     }
 #endif

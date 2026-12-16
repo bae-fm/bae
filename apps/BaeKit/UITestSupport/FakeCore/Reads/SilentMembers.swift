@@ -5,7 +5,7 @@
 
     /// The members, who never change: a pull waits until the caller cancels it.
     public final class SilentMembers: MembersSubscription, @unchecked Sendable {
-        private let values: PullQueue<BridgeMembership>
+        public let values: PullQueue<BridgeMembership>
 
         public init(line: OwedAnswers) {
             values = PullQueue(line: line, name: "MembersSubscription")

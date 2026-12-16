@@ -61,20 +61,123 @@ enum Interaction {
     case pinAlbumRelease
     case askToUnpinAlbumRelease
     case unpinAlbumRelease
+    /// A tap on the mini player's track opens the full player.
+    case openFullPlayer
+    /// A tap on the mini player's Play resumes the paused track.
+    case resumeFromMiniPlayer
+    /// A tap on the mini player's Next moves to the next track.
+    case nextFromMiniPlayer
+    /// A tap on the full player's Pause pauses the playing track.
+    case pauseInFullPlayer
+    /// A tap on the full player's Next moves to the next track.
+    case nextInFullPlayer
+    /// A tap on the full player's Previous moves to the previous track.
+    case previousInFullPlayer
+    /// An adjust of the full player's position line seeks a step into the track.
+    case seekInFullPlayer
+    /// An adjust of the full player's volume line sets the volume a step lower.
+    case setVolume
+    /// A tap on the full player's Repeat sets the next repeat mode.
+    case setRepeat
+    /// A pull down on the full player's card closes it.
+    case closeFullPlayer
+    /// A tap on the full player's More opens the playing track's menu.
+    case openTrackMenu
+    /// A tap on the full player's Play on… opens the Play on sheet.
+    case openPlayOn
+    /// A tap on the full player's Queue opens the queue sheet.
+    case openQueue
+    /// A tap on a queue row skips to its track.
+    case skipToQueueRow
+    /// A tap on Remove from queue in a queue row's menu removes the row.
+    case removeFromQueue
+    /// A lifted queue row moves to another row's place.
+    case moveQueueRow
+    /// A tap on the library's More menu and then on Settings opens Settings.
+    case openSettingsFromMore
+    /// A tap on About in Settings opens the About page.
+    case openAbout
+    /// A tap on Tone in Appearance and then on a tone checks the tone.
+    case chooseTone
+    /// A tap on Library in Settings opens the Library page.
+    case openLibraryPage
+    /// A tap on Name on the Library page opens the Rename library sheet.
+    case openRenameLibrary
+    /// A tap on Tracks on the Library page and then on a rating system checks it.
+    case chooseTrackRatings
+    /// A tap on Pause between sides and discs turns it off.
+    case turnOffPauseBetweenSides
+    /// A tap on Restore on launch turns it off.
+    case turnOffRestoreOnLaunch
+    /// A tap on a loudness choice on the Playback page checks it.
+    case chooseLoudness
+    /// A tap on Play on other devices turns it on.
+    case turnOnPlayOnOtherDevices
+    /// A tap on Pin over Wi-Fi only turns it on.
+    case turnOnPinOverWiFi
+    /// A tap on Pins at once and then on a count checks the count.
+    case choosePinsAtOnce
+    /// A tap on Keep up to and then on a size checks the size.
+    case chooseKeepUpTo
+    /// A tap on Clear cache clears the cache.
+    case clearCache
+    /// A tap on Sync on the Library page opens the Sync page.
+    case openSyncPage
+    /// A tap on the sync status's fix Retry now asks sync to run now.
+    case retrySyncNow
+    /// A tap on the sync status's fix Sign in to S3 opens the S3 key sheet.
+    case openS3KeySheetFromSignIn
+    /// A tap on Replace key opens the S3 key sheet.
+    case openS3KeySheet
+    /// Typing a new key's two fields and a tap on Save checks the key and uses it.
+    case replaceS3Key
+    /// A tap on Show code shows the whole restore code.
+    case showRestoreCode
+    /// A tap on Reset from cloud… asks the reset's question.
+    case askResetFromCloud
+    /// A tap on Reset in the reset's question runs the reset.
+    case confirmResetFromCloud
+    /// A tap on Finish reset from cloud finishes a reset that stopped partway.
+    case finishResetFromCloud
+    /// A tap on Finish removing this library finishes a removal that stopped partway.
+    case finishRemoval
+    /// A tap on Cancel leaves a removal that stopped partway waiting.
+    case leaveRemovalUnfinished
+    /// A tap on Retry finishes deleting the files of a removed library.
+    case retryRemoval
+    /// A tap on Retry on a failed step runs the step again.
+    case retryFailedStep
+    /// A tap on Details on a failed step shows its cause.
+    case showFailureDetails
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
 enum WorkBudgets: WorkBudgetTable {
     typealias BudgetedInteraction = Interaction
 
-    static let turnExceptions: [TurnException] =
-        [
-            openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
-            showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns,
-            leaveLibrariesTurns,
-            removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
-            removeLibraryTurns, switchLibraryTurns,
-        ] + transferTurns
+    static let turnExceptions: [TurnException] = [
+        openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
+        showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns, leaveLibrariesTurns,
+        removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
+        removeLibraryTurns, switchLibraryTurns,
+        chooseKeepUpToTurns,
+        choosePinsAtOnceTurns,
+        chooseToneTurns,
+        chooseTrackRatingsTurns,
+        closeFullPlayerTurns,
+        openAboutTurns,
+        openLibraryPageTurns,
+        openPlayOnTurns,
+        openQueueTurns,
+        skipToQueueRowTurns,
+        moveQueueRowTurns,
+        openRenameLibraryTurns,
+        openS3KeySheetTurns,
+        openS3KeySheetFromSignInTurns,
+        openSettingsFromMoreTurns,
+        openSyncPageTurns,
+        replaceS3KeyTurns,
+    ] + transferTurns
 
     static let exceptions: [Exception] =
         openAlbumDetailExceptions + openHistoryExceptions + openEmptyHistoryExceptions
@@ -83,4 +186,24 @@ enum WorkBudgets: WorkBudgetTable {
         + openLibraryDetailsExceptions + switchLibraryExceptions
         + askToRemoveLibraryExceptions + removeLibraryExceptions
         + removeOpenLibraryExceptions + transferExceptions
+        + chooseKeepUpToExceptions
+        + choosePinsAtOnceExceptions
+        + chooseToneExceptions
+        + chooseTrackRatingsExceptions
+        + closeFullPlayerExceptions
+        + openAboutExceptions
+        + openFullPlayerExceptions
+        + openLibraryPageExceptions
+        + openPlayOnExceptions
+        + openQueueExceptions
+        + skipToQueueRowExceptions
+        + removeFromQueueExceptions
+        + moveQueueRowExceptions
+        + openRenameLibraryExceptions
+        + openS3KeySheetExceptions
+        + openS3KeySheetFromSignInExceptions
+        + openSettingsFromMoreExceptions
+        + openSyncPageExceptions
+        + replaceS3KeyExceptions
+        + setVolumeExceptions
 }

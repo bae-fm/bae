@@ -117,6 +117,26 @@ extension HostedScreen {
         return card
     }
 
+    /// Adjusts the slider named `label` one step up or down, as VoiceOver's
+    /// adjust does (`IosSliderElement`).
+    func adjust(_ label: String, up: Bool) async throws {
+        try await wait(for: "the slider \(label) to show") {
+            views(of: IosSliderElementView.self).contains { $0.accessibilityLabel == label }
+        }
+        guard
+            let slider = views(of: IosSliderElementView.self)
+                .first(where: { $0.accessibilityLabel == label })
+        else {
+            throw NothingToDrive(description: "no slider named \(label)")
+        }
+        if up {
+            slider.accessibilityIncrement()
+        }
+        else {
+            slider.accessibilityDecrement()
+        }
+    }
+
     /// Scrolls the scroll view under the middle of the screen `points` down
     /// its content, one step of `step` points at each idle of the main run
     /// loop, as a finger there that drags the content up moves it, and

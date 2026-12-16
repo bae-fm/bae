@@ -8,7 +8,7 @@
     public final class SilentPeople: MembersViewSubscription,
         @unchecked Sendable
     {
-        private let values: PullQueue<BridgeMembersView>
+        public let values: PullQueue<BridgeMembersView>
 
         public init(line: OwedAnswers, people: BridgeMembersView? = nil) {
             values = PullQueue(line: line, name: "MembersViewSubscription")

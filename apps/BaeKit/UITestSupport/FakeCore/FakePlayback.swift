@@ -14,6 +14,11 @@
         public let playbackValues: FakePlaybackValues
         public let timeline: FakePlaybackTimeline
         private let line: OwedAnswers
+        /// The tracks the queue plays from, after the one playing.
+        public var upcoming: [BridgeQueueEntry] = []
+        /// The receivers the picker lists, when the test gives them; the
+        /// picker then lists something. Without them its reads end.
+        public var castReceivers: [BridgeListedCastReceiver]?
 
         public init(line: OwedAnswers) {
             self.line = line
@@ -117,16 +122,129 @@
             NoopTrackBufferedStream(line: line)
         }
 
+        // MARK: Transport
+
+        public override func pause() { line.record("pause") }
+
+        public override func resume() { line.record("resume") }
+
+        public override func nextTrack() { line.record("nextTrack") }
+
+        public override func previousTrack() { line.record("previousTrack") }
+
+        public override func seekByRatio(ratio: Double) {
+            line.record("seekByRatio", "\(ratio)")
+        }
+
+        public override func setVolumeLive(volume: Float) {
+            line.record("setVolumeLive", "\(volume)")
+        }
+
+        public override func setMuted(muted: Bool) {
+            line.record("setMuted", "\(muted)")
+        }
+
+        public override func setVolume(volume: Float) async throws {
+            try await line.call("setVolume", "\(volume)") {}
+        }
+
+        public override func setRepeatMode(mode: BridgeRepeatMode) async throws
+        {
+            try await line.call("setRepeatMode", "\(mode)") {}
+        }
+
+        public override func setShuffle(on: Bool) async throws {
+            try await line.call("setShuffle", "\(on)") {}
+        }
+
+        // MARK: Queue
+
+        public override func subscribeUpcomingView(
+            shuffled: Bool,
+            first: UInt64,
+            last: UInt64
+        ) -> UpcomingViewSubscription {
+            FakeUpcomingView(line: line, rows: upcoming)
+        }
+
+        public override func subscribeUpcomingCount(shuffled: Bool)
+            -> UpcomingCountSubscription
+        {
+            FakeUpcomingCount(line: line, count: UInt64(upcoming.count))
+        }
+
+        public override func skipToEntry(entryId: String) async throws {
+            try await line.call("skipToEntry", entryId) {}
+        }
+
+        public override func removeEntry(entryId: String) async throws {
+            try await line.call("removeEntry", entryId) {}
+        }
+
+        public override func reorderEntry(
+            entryId: String,
+            lane: BridgeQueueLane,
+            position: UInt64
+        ) async throws -> Bool {
+            try await line.call(
+                "reorderEntry",
+                "\(entryId), \(lane), \(position)"
+            ) {
+                true
+            }
+        }
+
+        public override func clearUpNext() async throws {
+            try await line.call("clearUpNext") {}
+        }
+
+        public override func clearPlayingFrom() async throws {
+            try await line.call("clearPlayingFrom") {}
+        }
+
+        public override func startCastDiscovery(asker: BridgeBrowsingFor) {
+            line.record("startCastDiscovery", "\(asker)")
+        }
+
+        public override func stopCastDiscovery(asker: BridgeBrowsingFor) {
+            line.record("stopCastDiscovery", "\(asker)")
+        }
+
+        public override func stopCasting() { line.record("stopCasting") }
+
+        /// Called with the answer of a write that turns Play on other devices
+        /// on or off, which changes the preferences.
+        public var onCastEnabled: (@Sendable (Bool) -> Void)?
+
+        public override func setCastEnabled(enabled: Bool) async throws {
+            try await line.call("setCastEnabled", "\(enabled)") {}
+            onCastEnabled?(enabled)
+        }
+
+        public override func setCastTranscodeFormat(
+            format: BridgeCastTranscodeFormat
+        )
+            async throws
+        {
+            try await line.call("setCastTranscodeFormat", "\(format)") {}
+        }
+
         public override func subscribeCastPickerListsNothing()
             -> CastPickerListsNothingSubscription
         {
-            NoCastPickerListsNothing()
+            castReceivers == nil
+                ? NoCastPickerListsNothing()
+                : FakeCastListsNothing(
+                    line: line,
+                    listsNothing: castReceivers?.isEmpty == true
+                )
         }
 
         public override func subscribeCastReceivers()
             -> CastReceiversSubscription
         {
-            NoCastReceivers()
+            castReceivers.map { FakeCastReceivers(line: line, receivers: $0) }
+                ?? NoCastReceivers()
         }
 
         public override func subscribeQueueStatus() -> QueueStatusSubscription {

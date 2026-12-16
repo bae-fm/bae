@@ -60,6 +60,10 @@
             fakeTransfers = FakeTransfers(line: line, fixture: transfers)
             fakePlayback = FakePlayback(line: line)
             super.init(noHandle: AppHandle.NoHandle())
+            let settings = fakeSettings
+            fakePlayback.onCastEnabled = { enabled in
+                settings.changeConfig { $0.castEnabled = enabled }
+            }
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
@@ -205,6 +209,14 @@
 
         public func deliverPlayback(_ value: BridgePlaybackValues) {
             fakePlayback.playbackValues.deliver(value)
+        }
+
+        public func deliverQueueStatus(_ status: BridgeQueueStatus) {
+            fakePlayback.queueStatus.deliver(status)
+        }
+
+        public func deliverUpNext(_ entries: [BridgeQueueEntry]) {
+            fakePlayback.upNext.deliver(entries)
         }
 
         public func deliverTimeline(_ timeline: BridgePlaybackTimeline) {

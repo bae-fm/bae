@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import FakeCore
 
 @testable import IosServices
@@ -20,7 +21,9 @@ struct FakeLibrary {
 
     /// A library whose grid lists `albums`, each with the page its album
     /// opens, whose History answers `history`, whose person is the own member
-    /// of `people`, and a device that lists `libraries`.
+    /// of `people`, and a device that lists `libraries`, over the preferences
+    /// in `config`, the library records `recordedStorage` when given, and the
+    /// picker lists `castReceivers` when given.
     init(
         albums: [FakeAlbumPage] = [.twelveDiscs],
         history: FakeHistory = FakeHistory(plays: [], people: []),
@@ -28,7 +31,9 @@ struct FakeLibrary {
         people: BridgeMembersView? = nil,
         transfers: FakeTransfers.Fixture = .init(),
         recordedStorage: BridgeRecordedStorage = LibrarySessionSeed.fake.recordedStorage,
-        restoreCode: BridgeRestoreCodeShare? = nil
+        restoreCode: BridgeRestoreCodeShare? = nil,
+        config: BridgeConfig = .fake(),
+        castReceivers: [BridgeListedCastReceiver]? = nil
     ) {
         let line = OwedAnswers()
         handle = FakeAppHandle(
@@ -40,6 +45,8 @@ struct FakeLibrary {
             transfers: transfers,
             restoreCode: restoreCode
         )
+        handle.fakeSettings.startWith(config)
+        handle.fakePlayback.castReceivers = castReceivers
         host = FakeBridgeHost(line: line, libraries: libraries)
         let reporter = RecordingBugReporter()
         service = IosServices.AppService(
@@ -47,7 +54,7 @@ struct FakeLibrary {
             mediaControlService: MediaControlService(),
             diagnostics: configureDiagnostics(config: .disabled, bugReporter: reporter),
             bugReports: BugReports(reporter),
-            config: .fake(),
+            config: config,
             seed: LibrarySessionSeed(
                 uploadsPaused: LibrarySessionSeed.fake.uploadsPaused,
                 saving: LibrarySessionSeed.fake.saving,

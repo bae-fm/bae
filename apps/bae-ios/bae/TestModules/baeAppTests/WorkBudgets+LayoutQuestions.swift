@@ -38,6 +38,50 @@ extension WorkBudgets {
         case .pinAlbumRelease: 174
         case .askToUnpinAlbumRelease: 246
         case .unpinAlbumRelease: 82
+        case .openFullPlayer: 108
+        case .resumeFromMiniPlayer: 0
+        case .nextFromMiniPlayer: 0
+        case .pauseInFullPlayer: 26
+        case .nextInFullPlayer: 0
+        case .previousInFullPlayer: 0
+        case .seekInFullPlayer: 0
+        case .setVolume: 23
+        case .setRepeat: 26
+        case .closeFullPlayer: 147
+        case .openTrackMenu: 37
+        case .openPlayOn: 565
+        case .openQueue: 938
+        case .skipToQueueRow: 983
+        case .removeFromQueue: 31
+        case .moveQueueRow: 98
+        case .openSettingsFromMore: 948
+        case .openAbout: 412
+        case .chooseTone: 642
+        case .openLibraryPage: 786
+        case .openRenameLibrary: 544
+        case .chooseTrackRatings: 696
+        case .turnOffPauseBetweenSides: 96
+        case .turnOffRestoreOnLaunch: 96
+        case .chooseLoudness: 55
+        case .turnOnPlayOnOtherDevices: 149
+        case .turnOnPinOverWiFi: 55
+        case .choosePinsAtOnce: 1077
+        case .chooseKeepUpTo: 569
+        case .clearCache: 0
+        case .openSyncPage: 980
+        case .retrySyncNow: 0
+        case .openS3KeySheetFromSignIn: 598
+        case .openS3KeySheet: 612
+        case .replaceS3Key: 721
+        case .showRestoreCode: 79
+        case .askResetFromCloud: 75
+        case .confirmResetFromCloud: 68
+        case .finishResetFromCloud: 0
+        case .finishRemoval: 0
+        case .leaveRemovalUnfinished: 0
+        case .retryRemoval: 0
+        case .retryFailedStep: 0
+        case .showFailureDetails: 54
         }
     }
 }

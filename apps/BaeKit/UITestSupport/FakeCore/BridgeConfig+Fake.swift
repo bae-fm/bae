@@ -5,12 +5,15 @@
     extension BridgeConfig {
         /// The configuration of a freshly opened library: every setting at
         /// core's default, with both metadata catalogs asked.
-        public static func fake(libraryId: String = "library-1") -> BridgeConfig
-        {
+        public static func fake(
+            libraryId: String = "library-1",
+            castEnabled: Bool = false,
+            pauseBetweenSides: Bool = false
+        ) -> BridgeConfig {
             BridgeConfig(
                 libraryId: libraryId,
                 libraryPath: "/libraries/\(libraryId)",
-                pauseBetweenSides: false,
+                pauseBetweenSides: pauseBetweenSides,
                 loudness: .album,
                 sidePauseCountdown: .off,
                 maxConcurrentUploads: 3,
@@ -41,7 +44,7 @@
                     coverFile: true,
                     loudnessTags: true
                 ),
-                castEnabled: false,
+                castEnabled: castEnabled,
                 castTranscodeFormat: .mp3,
                 mcp: BridgeMcpConfig(enabled: false, port: 47777),
                 subsonic: BridgeSubsonicConfig(

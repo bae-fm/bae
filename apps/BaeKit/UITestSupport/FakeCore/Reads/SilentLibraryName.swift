@@ -8,7 +8,7 @@
     public final class SilentLibraryName: LibraryNameSubscription,
         @unchecked Sendable
     {
-        private let values: PullQueue<String>
+        public let values: PullQueue<String>
 
         public init(line: OwedAnswers) {
             values = PullQueue(line: line, name: "LibraryNameSubscription")

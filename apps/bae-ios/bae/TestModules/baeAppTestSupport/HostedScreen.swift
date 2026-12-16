@@ -26,9 +26,18 @@ final class HostedScreen {
     /// The fake core whose answers this screen's wait hands on, one at a
     /// time; nil where the screen reads the started bae's library.
     let fake: OwedAnswers?
+    /// The reads of an earlier screen's service that still waited when this
+    /// screen's service was made, which the settle wait leaves out.
+    let staleReads: Int
 
-    private init(_ root: some View, fake: OwedAnswers?, installed: (AnyView) -> AnyView) {
+    private init(
+        _ root: some View,
+        fake: OwedAnswers?,
+        staleReads: Int,
+        installed: (AnyView) -> AnyView
+    ) {
         self.fake = fake
+        self.staleReads = staleReads
         guard
             let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene }).first
@@ -72,6 +81,7 @@ final class HostedScreen {
         let screen = shown(
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
             fake: library.line,
+            staleReads: library.staleReads,
             installed: { AnyView(HostedApp.installed($0, over: library.host)) },
             for: test
         )
@@ -157,10 +167,11 @@ final class HostedScreen {
     private static func shown(
         _ root: some View,
         fake: OwedAnswers? = nil,
+        staleReads: Int = 0,
         installed: @escaping (AnyView) -> AnyView = { AnyView(HostedApp.installed($0)) },
         for test: XCTestCase
     ) -> HostedScreen {
-        let screen = HostedScreen(root, fake: fake, installed: installed)
+        let screen = HostedScreen(root, fake: fake, staleReads: staleReads, installed: installed)
         test.addTeardownBlock { try await screen.close() }
         return screen
     }

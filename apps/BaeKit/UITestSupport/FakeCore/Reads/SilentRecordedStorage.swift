@@ -8,7 +8,7 @@
     public final class SilentRecordedStorage: RecordedStorageSubscription,
         @unchecked Sendable
     {
-        private let values: PullQueue<BridgeRecordedStorage>
+        public let values: PullQueue<BridgeRecordedStorage>
 
         public init(line: OwedAnswers) {
             values = PullQueue(line: line, name: "RecordedStorageSubscription")

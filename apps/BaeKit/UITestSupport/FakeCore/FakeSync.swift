@@ -12,6 +12,14 @@
         public let pinningLine: FakePinningLine
         public let syncing: FakeSyncing
         private let line: OwedAnswers
+        private let unmeteredState = Recorded<Bool>(false)
+        private let unmeteredReads = CallLog<FakeUnmeteredOnly>()
+
+        /// Whether pins wait for Wi-Fi, which a read of it owes first.
+        public var unmeteredOnly: Bool {
+            get { unmeteredState.value }
+            set { unmeteredState.change { $0 = newValue } }
+        }
 
         public init(line: OwedAnswers) {
             self.line = line
@@ -51,6 +59,54 @@
         {
             syncIndicator.subscriptionMade()
             return syncIndicator
+        }
+
+        public override func subscribeUnmeteredOnly()
+            -> UnmeteredOnlySubscription
+        {
+            let read = FakeUnmeteredOnly(
+                line: line,
+                unmeteredOnly: unmeteredOnly
+            )
+            unmeteredReads.record(read)
+            return read
+        }
+
+        public override func setUnmeteredOnly(unmeteredOnly: Bool) async throws
+        {
+            try await line.call("setUnmeteredOnly", "\(unmeteredOnly)") {}
+            self.unmeteredOnly = unmeteredOnly
+            for read in unmeteredReads.all {
+                read.values.deliver(unmeteredOnly)
+            }
+        }
+
+        /// What replacing the S3 key answers.
+        public var accessKeyOutcome: BridgeAccessKeyOutcome = .saved(
+            replaced: nil
+        )
+        /// What a retry of everything answers.
+        public var retryOutcome: BridgeSyncRetryOutcome = .synced
+
+        public override func useAccessKey(
+            accessKeyId: String,
+            secretAccessKey: String,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeAccessKeyOutcome {
+            try await line.call(
+                "useAccessKey",
+                "\(accessKeyId), \(secretAccessKey)"
+            ) {
+                accessKeyOutcome
+            }
+        }
+
+        public override func retryNow() async throws -> BridgeSyncRetryOutcome {
+            try await line.call("retryNow") { retryOutcome }
+        }
+
+        public override func reconnectSync() async throws {
+            try await line.call("reconnectSync") {}
         }
 
         public override func subscribeSyncing() -> SyncingSubscription {
