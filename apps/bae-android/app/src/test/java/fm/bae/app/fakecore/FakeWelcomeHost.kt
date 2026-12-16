@@ -20,6 +20,7 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
+import java.util.concurrent.ConcurrentLinkedQueue
 
 internal sealed interface WelcomeCall {
     data class FindJoin(
@@ -45,10 +46,13 @@ internal sealed interface WelcomeCall {
         val device: String,
     ) : WelcomeCall
 
-    data class ResumeReplacement(
-        val id: String,
-        val by: BridgeReplacedBy,
+    data class SetJoinScreenShown(
+        val shown: Boolean,
     ) : WelcomeCall
+
+    data object CancelJoin : WelcomeCall
+
+    data object ListSavedCodes : WelcomeCall
 
     data class RestoreSaved(
         val id: String,
@@ -70,7 +74,7 @@ internal class FakeWelcomeHost(
     saved: List<BridgeSavedRestoreCodeInfo>,
     unfinishedRestore: BridgeException?,
 ) : FakeBridgeHost(libraries) {
-    private val recorded = mutableListOf<WelcomeCall>()
+    private val recorded = ConcurrentLinkedQueue<WelcomeCall>()
     val calls: List<WelcomeCall> get() = recorded.toList()
 
     private val savedCodes = saved.associateByTo(linkedMapOf(), BridgeSavedRestoreCodeInfo::libraryId)
@@ -93,6 +97,25 @@ internal class FakeWelcomeHost(
                 BridgeException.Diagnostic(BridgeErrorCategory.ReplacementUnfinished(BridgeReplacedBy.RESTORE), "restore stopped"),
             )
         }
+    }
+
+    override fun newJoinControl(): BridgeJoinControl =
+        object : BridgeJoinControl(NoHandle) {
+            override fun setScreenShown(shown: Boolean) {
+                recorded += WelcomeCall.SetJoinScreenShown(shown)
+            }
+
+            override fun cancel() {
+                // This fake's join has already sent its request and waits for approval.
+                recorded += WelcomeCall.CancelJoin
+            }
+        }
+
+    override fun openingPrepared(
+        libraryId: String,
+        restorePlayback: Boolean,
+    ) {
+        recorded += OpenPrepared(libraryId, restorePlayback)
     }
 
     override suspend fun unfinishedJoinFor(libraryId: String): BridgeUnfinishedJoin? {
@@ -147,13 +170,13 @@ internal class FakeWelcomeHost(
         setup: BridgeLibrarySetup,
         cancellation: BridgeCancellation,
     ): BridgeBootstrapResult {
-        recorded += WelcomeCall.ResumeReplacement(libraryId, by)
+        recorded += ResumeReplacement(libraryId, by)
         throw checkNotNull(unfinishedRestore) { "the fake has no unfinished restore" }
     }
 
     override suspend fun savedRestoreCodes(): BridgeSavedRestoreListing {
-        val entries = savedCodes.values.map { BridgeSavedRestoreEntry.Readable(FakeSavedRestoreCode(it)) }
-        return BridgeSavedRestoreListing(entries, hasEntries = entries.isNotEmpty())
+        recorded += WelcomeCall.ListSavedCodes
+        return fakeSavedCodeListing(savedCodes.values)
     }
 
     override suspend fun forgetSavedRestoreCode(libraryId: String) {
@@ -184,4 +207,12 @@ internal class FakeSavedRestoreCode(
     private val fixture: BridgeSavedRestoreCodeInfo,
 ) : BridgeSavedRestoreCode(NoHandle) {
     override fun info(): BridgeSavedRestoreCodeInfo = fixture
+}
+
+internal fun fakeSavedCodeListing(
+    readable: Collection<BridgeSavedRestoreCodeInfo>,
+    unreadable: List<BridgeSavedRestoreEntry.Unreadable> = emptyList(),
+): BridgeSavedRestoreListing {
+    val entries = readable.map { BridgeSavedRestoreEntry.Readable(FakeSavedRestoreCode(it)) } + unreadable
+    return BridgeSavedRestoreListing(entries, hasEntries = entries.isNotEmpty())
 }

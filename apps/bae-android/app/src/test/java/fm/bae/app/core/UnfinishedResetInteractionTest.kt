@@ -3,7 +3,8 @@ package fm.bae.app.core
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.fakecore.LifecycleCall
+import fm.bae.app.fakecore.OpenPrepared
+import fm.bae.app.fakecore.ResumeReplacement
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,7 +20,7 @@ import uniffi.bae_bridge_shared.BridgeStorageFailure
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = TwoLibrariesFakeApp::class, qualifiers = "w411dp-h914dp")
 class UnfinishedResetInteractionTest : LifecycleInteraction() {
-    private val resume = LifecycleCall.ResumeReplacement(SECOND_LIBRARY_ID, BridgeReplacedBy.RESET)
+    private val resume = ResumeReplacement(SECOND_LIBRARY_ID, BridgeReplacedBy.RESET)
 
     private fun reachResetUnfinished() {
         openLibrary()
@@ -29,7 +30,7 @@ class UnfinishedResetInteractionTest : LifecycleInteraction() {
         compose.openLibraries()
         compose.clickText(SECOND_LIBRARY)
         compose.requireShown("Finish reset from cloud")
-        assertEquals(listOf(resume), device.calls.filterIsInstance<LifecycleCall.ResumeReplacement>())
+        assertEquals(listOf(resume), device.calls.filterIsInstance<ResumeReplacement>())
     }
 
     @Test
@@ -39,7 +40,9 @@ class UnfinishedResetInteractionTest : LifecycleInteraction() {
 
         perform(Interaction.FINISH_RESET, { compose.clickText("Finish reset from cloud") }) {
             compose.requireShown("No albums yet")
-            assertEquals(listOf(resume, resume), device.calls.filterIsInstance<LifecycleCall.ResumeReplacement>())
+            val calls = device.calls
+            assertEquals(listOf(resume, resume), calls.filterIsInstance<ResumeReplacement>())
+            assertEquals(listOf(OpenPrepared(SECOND_LIBRARY_ID, true)), calls.filterIsInstance<OpenPrepared>())
         }
     }
 

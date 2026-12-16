@@ -8,6 +8,7 @@ import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.deviceName
 import fm.bae.app.fakecore.LifecycleCall
+import fm.bae.app.fakecore.OpenPrepared
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -67,7 +68,9 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
 
         perform(Interaction.CONFIRM_RESET, { compose.clickText("Reset") }) {
             compose.requireShown("No albums yet")
-            assertEquals(listOf(LifecycleCall.ConfirmReset(SECOND_LIBRARY_ID)), device.calls.filterIsInstance<LifecycleCall.ConfirmReset>())
+            val calls = device.calls
+            assertEquals(listOf(LifecycleCall.ConfirmReset(SECOND_LIBRARY_ID)), calls.filterIsInstance<LifecycleCall.ConfirmReset>())
+            assertEquals(listOf(OpenPrepared(SECOND_LIBRARY_ID, true)), calls.filterIsInstance<OpenPrepared>())
         }
     }
 

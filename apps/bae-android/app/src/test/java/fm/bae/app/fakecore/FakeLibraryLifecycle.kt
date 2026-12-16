@@ -9,11 +9,9 @@ import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
-import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_shared.BridgeCancellation
-import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeOpenException
@@ -26,6 +24,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.suspendCoroutine
 
 internal sealed interface LifecycleCall {
+    data object UnfinishedRemoval : LifecycleCall
+
     data object ListLibraries : LifecycleCall
 
     data class Open(
@@ -63,23 +63,19 @@ internal sealed interface LifecycleCall {
     data class ConfirmReset(
         val id: String,
     ) : LifecycleCall
-
-    data class ResumeReplacement(
-        val id: String,
-        val by: BridgeReplacedBy,
-    ) : LifecycleCall
 }
 
-/** An explicitly failed removal leaves a store to finish deleting, or device files after the store is gone. */
-internal sealed interface RemovalFailure {
-    data class DeletionStopped(
-        val error: BridgeException,
-    ) : RemovalFailure
+internal data class ResumeReplacement(
+    val id: String,
+    val by: BridgeReplacedBy,
+) : LifecycleCall,
+    WelcomeCall
 
-    data class FilesRemain(
-        val error: BridgeException,
-    ) : RemovalFailure
-}
+internal data class OpenPrepared(
+    val id: String,
+    val restorePlayback: Boolean,
+) : LifecycleCall,
+    WelcomeCall
 
 /** Bridge answers for listing, opening, recovering and removing libraries on this device. */
 internal class FakeLibraryLifecycle(
@@ -94,7 +90,7 @@ internal class FakeLibraryLifecycle(
     @Volatile
     var openFailures: Map<String, BridgeOpenException> = emptyMap()
 
-    var removalFailure: RemovalFailure? = null
+    var remainingFilesError: BridgeException? = null
     var confirmResetFailure: BridgeException? = null
     var resumeReplacementFailure: BridgeException? = null
     private var remainingFiles: BridgeUnfinishedRemoval? = null
@@ -113,9 +109,15 @@ internal class FakeLibraryLifecycle(
         openFailures[libraryId]?.let { throw it }
     }
 
+    override fun openingPrepared(
+        libraryId: String,
+        restorePlayback: Boolean,
+    ) {
+        recorded += OpenPrepared(libraryId, restorePlayback)
+    }
+
     override fun closed(libraryId: String) {
         recorded += LifecycleCall.Close(libraryId)
-        super.closed(libraryId)
     }
 
     override suspend fun libraryStanding(libraryId: String): BridgeLibraryStanding {
@@ -134,30 +136,17 @@ internal class FakeLibraryLifecycle(
 
     override suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval {
         recorded += LifecycleCall.Remove(libraryId)
-        return when (val failure = removalFailure) {
-            is RemovalFailure.DeletionStopped -> {
-                val error = BridgeException.Diagnostic(BridgeErrorCategory.DeletionUnfinished, "deletion stopped")
-                openFailures = openFailures + (libraryId to BridgeOpenException.DeletionUnfinished(error))
-                val library = registered.getValue(libraryId)
-                registered[libraryId] = library.copy(state = BridgeLibraryState.DeletionUnfinished("core.error.deletion_unfinished"))
-                throw failure.error
-            }
-
-            is RemovalFailure.FilesRemain -> {
-                registered.remove(libraryId)
-                val unfinished = BridgeUnfinishedRemoval(failure.error, filesRemain = true)
-                remainingFiles = unfinished
-                BridgeLibraryRemoval.Unfinished(unfinished)
-            }
-
-            null -> {
-                registered.remove(libraryId)
-                BridgeLibraryRemoval.Removed
-            }
-        }
+        registered.remove(libraryId)
+        val error = remainingFilesError ?: return BridgeLibraryRemoval.Removed
+        val unfinished = BridgeUnfinishedRemoval(error, filesRemain = true)
+        remainingFiles = unfinished
+        return BridgeLibraryRemoval.Unfinished(unfinished)
     }
 
-    override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? = remainingFiles
+    override suspend fun unfinishedRemoval(): BridgeUnfinishedRemoval? {
+        recorded += LifecycleCall.UnfinishedRemoval
+        return remainingFiles
+    }
 
     override suspend fun finishDeletion(
         libraryId: String,
@@ -199,7 +188,7 @@ internal class FakeLibraryLifecycle(
         setup: BridgeLibrarySetup,
         cancellation: BridgeCancellation,
     ): BridgeBootstrapResult {
-        recorded += LifecycleCall.ResumeReplacement(libraryId, by)
+        recorded += ResumeReplacement(libraryId, by)
         resumeReplacementFailure?.let { throw it }
         return recovered(libraryId)
     }

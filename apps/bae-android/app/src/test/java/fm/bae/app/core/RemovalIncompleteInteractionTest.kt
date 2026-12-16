@@ -3,7 +3,6 @@ package fm.bae.app.core
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.fakecore.LifecycleCall
-import fm.bae.app.fakecore.RemovalFailure
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,7 +21,7 @@ class RemovalIncompleteInteractionTest : LifecycleInteraction() {
         openLibrary()
         compose.reachWelcome()
         val failure = BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not delete device files")
-        device.removalFailure = RemovalFailure.FilesRemain(failure)
+        device.remainingFilesError = failure
         compose.chooseOnOtherLibrary("Remove…")
         compose.clickText("Remove")
         compose.requireShown("Retry")

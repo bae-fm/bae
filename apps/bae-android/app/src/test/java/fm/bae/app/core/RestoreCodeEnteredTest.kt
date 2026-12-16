@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = WelcomeFakeApp::class, qualifiers = "w411dp-h914dp")
 class RestoreCodeEnteredTest : WelcomeInteraction() {
     @Test
-    fun theWelcomeAsksForTheS3Key() {
+    fun theCodeFieldGroupsTheCodeAndMovesTheCaret() {
         settleLaunch()
         compose.clickText("Enter code")
         val field = compose.onNode(hasSetTextAction())
@@ -42,10 +42,17 @@ class RestoreCodeEnteredTest : WelcomeInteraction() {
         assertCaretAfterFirstGroup(field, prefix, afterPrefix.first())
         val rest = afterPrefix.drop(1).chunked(4).joinToString("-")
         assertWithinBudget(Interaction.TYPE_RESTORE_CODE, type(field, rest))
+    }
+
+    @Test
+    fun theWelcomeAsksForTheS3Key() {
+        settleLaunch()
+        compose.typeCode(RESTORE_CODE)
+        val before = device.calls.size
 
         perform(Interaction.ENTER_RESTORE_CODE, { compose.clickText("Continue") }) {
             compose.requireShown("Enter your credentials for your S3 storage.")
-            assertEquals(emptyList<WelcomeCall>(), device.calls)
+            assertEquals(listOf(WelcomeCall.ListSavedCodes), device.calls.drop(before))
         }
     }
 

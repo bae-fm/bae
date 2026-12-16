@@ -1,7 +1,7 @@
 package fm.bae.app.ui.onboarding
 
-import fm.bae.app.fakecore.FakeSavedRestoreCode
 import fm.bae.app.fakecore.NoJoinsHost
+import fm.bae.app.fakecore.fakeSavedCodeListing
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.BridgeBootstrapResult
@@ -78,10 +78,7 @@ internal class SavedCodesHost(
 
     override suspend fun savedRestoreCodes(): BridgeSavedRestoreListing {
         if (refuseReads) throw BridgeException.Diagnostic(BridgeErrorCategory.Keyring, "Block Store refused the read")
-        val entries =
-            readable.map { BridgeSavedRestoreEntry.Readable(FakeSavedRestoreCode(it)) } +
-                unreadable.map { BridgeSavedRestoreEntry.Unreadable(it, BridgeUnreadableSavedCode.FORMAT) }
-        return BridgeSavedRestoreListing(entries = entries, hasEntries = entries.isNotEmpty())
+        return fakeSavedCodeListing(readable, unreadable.map { BridgeSavedRestoreEntry.Unreadable(it, BridgeUnreadableSavedCode.FORMAT) })
     }
 
     override suspend fun forgetSavedRestoreCode(libraryId: String) {

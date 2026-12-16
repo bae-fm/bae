@@ -21,7 +21,10 @@ class SavedCodeDeletedTest : WelcomeInteraction() {
 
         perform(Interaction.DELETE_SAVED_CODE, { compose.clickText("Delete") }) {
             compose.onAllNodesWithText(SAVED_CODES_LISTED).assertCountEquals(0)
-            assertEquals(listOf(WelcomeCall.ForgetSaved(CODE_LIBRARY_ID)), device.calls)
+            assertEquals(
+                listOf(WelcomeCall.ListSavedCodes, WelcomeCall.ForgetSaved(CODE_LIBRARY_ID), WelcomeCall.ListSavedCodes),
+                device.calls,
+            )
         }
     }
 }

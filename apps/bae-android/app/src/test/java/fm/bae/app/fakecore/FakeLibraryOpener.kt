@@ -15,6 +15,8 @@ import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.SetupStatesSubscription
 import uniffi.bae_bridge_shared.BridgeBootstrapState
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 /**
  * What opens the libraries of a device over a fake core: [device] lists them, [open] gives the handle of the one the
@@ -35,12 +37,7 @@ internal class FakeLibraryOpener(
 
     override fun newCancellation() = FakeBridgeCancellation()
 
-    override fun newJoinControl(): BridgeJoinControl =
-        object : BridgeJoinControl(NoHandle) {
-            override fun setScreenShown(shown: Boolean) {}
-
-            override fun cancel() {}
-        }
+    override fun newJoinControl(): BridgeJoinControl = device.newJoinControl()
 
     override suspend fun initialLibraries(): BridgeLibraryListing = host.listLibraries()
 
@@ -57,6 +54,7 @@ internal class FakeLibraryOpener(
         libraryId: String,
         opening: BridgeLibraryOpening,
     ): OpenedApp {
+        device.opening(libraryId, restorePlayback = false)
         val removing =
             object : FakeAppHandle(line) {
                 override suspend fun removeLibrary(closing: BridgeLibraryClosing?) = device.removeOpenedLibrary(libraryId)
@@ -69,7 +67,9 @@ internal class FakeLibraryOpener(
         restorePlayback: Boolean,
     ): OpenedApp {
         check(library is FakeOpenedLibrary) { "the fake opener needs a prepared fake library" }
-        return session(library.libraryId())
+        val libraryId = library.libraryId()
+        device.openingPrepared(libraryId, restorePlayback)
+        return session(libraryId)
     }
 
     private fun session(libraryId: String): OpenedApp {
@@ -119,7 +119,7 @@ internal class FakeLibraryClosing : BridgeLibraryClosing(NoHandle) {
 
 /** A setup with no Rust object behind it, which writes its steps nowhere; a test that follows its states fakes them. */
 internal class FakeLibrarySetup(
-    line: AnswerLine? = null,
+    private val line: AnswerLine? = null,
 ) : BridgeLibrarySetup(NoHandle) {
     val states = PullChannel<BridgeBootstrapState>(line)
 
@@ -127,7 +127,14 @@ internal class FakeLibrarySetup(
         object : SetupStatesSubscription(NoHandle) {
             override suspend fun next(): BridgeBootstrapState = states.next()
 
-            override suspend fun cancel() = states.cancel()
+            override suspend fun cancel() {
+                states.cancel()
+                line?.let { answers ->
+                    suspendCoroutine { caller ->
+                        answers.owedByCall("cancelSetupStates", emptyList()) { caller.resume(Unit) }
+                    }
+                }
+            }
         }
 
     override fun feedSetupSteps(): FastValueStream = FakeFastValueStream()

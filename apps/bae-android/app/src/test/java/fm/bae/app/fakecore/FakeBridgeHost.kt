@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
@@ -15,27 +16,35 @@ internal open class FakeBridgeHost(
 ) : NoJoinsHost() {
     protected val registered = libraries.associateByTo(linkedMapOf(), BridgeLibrary::id)
 
-    /** The id of the library the device has open, which its listing marks active; null while none is open. */
     @Volatile
-    private var openLibraryId: String? = null
+    private var lastOpenedId: String? = libraries.singleOrNull { it.isActive }?.id
+
+    open fun newJoinControl(): BridgeJoinControl = unfaked("newJoinControl")
 
     open fun opening(
         libraryId: String,
         restorePlayback: Boolean,
     ) {}
 
+    open fun openingPrepared(
+        libraryId: String,
+        restorePlayback: Boolean,
+    ) {}
+
     fun opened(libraryId: String) {
-        openLibraryId = libraryId
+        lastOpenedId = libraryId
     }
 
-    open fun closed(libraryId: String) {
-        if (openLibraryId == libraryId) openLibraryId = null
-    }
+    open fun closed(libraryId: String) {}
 
     open suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval = unfaked("removeLibrary for $libraryId")
 
     override suspend fun listLibraries(): BridgeLibraryListing {
-        val listed = registered.values.map { it.copy(isActive = it.id == openLibraryId) }
+        val active = lastOpenedId
+        val listed =
+            registered.values
+                .map { it.copy(isActive = it.id == active) }
+                .sortedWith(compareByDescending<BridgeLibrary> { it.isActive }.thenBy { it.name == null }.thenBy { it.name })
         return BridgeLibraryListing(libraries = listed, hasLibraries = listed.isNotEmpty(), activeNeighbors = null)
     }
 

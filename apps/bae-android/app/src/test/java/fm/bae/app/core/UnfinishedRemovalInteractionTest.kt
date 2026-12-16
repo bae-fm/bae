@@ -6,7 +6,6 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.fakecore.LifecycleCall
-import fm.bae.app.fakecore.RemovalFailure
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOpenException
 
 /** The person opens the recovery screen for a removal that stopped partway. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -22,14 +22,8 @@ class UnfinishedRemovalInteractionTest : LifecycleInteraction() {
     private fun reachDeletionUnfinished() {
         openLibrary()
         compose.openLibraries()
-        val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "could not delete the library")
-        device.removalFailure = RemovalFailure.DeletionStopped(failure)
-        compose.chooseOnOtherLibrary("Remove…")
-        compose.clickText("Remove")
-        compose.requireShown("Could not remove $SECOND_LIBRARY")
-        assertEquals(listOf(LifecycleCall.Remove(SECOND_LIBRARY_ID)), device.calls.filterIsInstance<LifecycleCall.Remove>())
-
-        compose.clickText("OK")
+        val failure = BridgeException.Diagnostic(BridgeErrorCategory.DeletionUnfinished, "deletion stopped")
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.DeletionUnfinished(failure))
         compose.clickText(SECOND_LIBRARY)
         compose.requireShown("Finish removing this library")
         assertEquals(LifecycleCall.Open(SECOND_LIBRARY_ID, true), device.calls.last())

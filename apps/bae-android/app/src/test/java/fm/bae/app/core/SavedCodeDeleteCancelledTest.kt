@@ -21,7 +21,7 @@ class SavedCodeDeleteCancelledTest : WelcomeInteraction() {
         perform(Interaction.CANCEL_SAVED_CODE_DELETE, { compose.clickText("Cancel") }) {
             compose.requireShown(SAVED_CODES_LISTED)
             compose.requireShown(RUN_LIBRARY)
-            assertEquals(emptyList<WelcomeCall>(), device.calls)
+            assertEquals(listOf(WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 }

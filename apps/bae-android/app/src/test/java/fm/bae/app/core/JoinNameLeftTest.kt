@@ -22,7 +22,10 @@ class JoinNameLeftTest : WelcomeInteraction() {
         perform(Interaction.LEAVE_JOIN_NAME, { compose.onNodeWithContentDescription("Back").performClick() }) {
             compose.requireShown("Scan code")
             compose.requireShown("Enter code")
-            assertEquals(listOf(WelcomeCall.FindJoin(CODE_LIBRARY_ID)), device.calls)
+            assertEquals(
+                listOf(WelcomeCall.ListSavedCodes, WelcomeCall.FindJoin(CODE_LIBRARY_ID), WelcomeCall.ListSavedCodes),
+                device.calls,
+            )
         }
     }
 }

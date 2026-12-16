@@ -32,7 +32,7 @@ open class TwoLibrariesFakeApp : LifecycleFakeApp() {
 
     override val core: FakeCoreState
         get() {
-            val first = BridgeFixtures.library(RUN_LIBRARY_ID, RUN_LIBRARY)
+            val first = BridgeFixtures.library(RUN_LIBRARY_ID, RUN_LIBRARY).copy(isActive = true)
             val second =
                 if (secondHasStorage) {
                     BridgeFixtures.library(SECOND_LIBRARY_ID, SECOND_LIBRARY)

@@ -4,6 +4,7 @@ import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.deviceName
+import fm.bae.app.fakecore.OpenPrepared
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -21,7 +22,14 @@ class SavedCodeRestoredTest : WelcomeInteraction() {
 
         perform(Interaction.RESTORE_SAVED_CODE, { compose.savedCodeRow().performClick() }) {
             compose.requireShown(TWELVE_DISC_ALBUM)
-            assertEquals(listOf(WelcomeCall.RestoreSaved(CODE_LIBRARY_ID, null, deviceName(compose.activity))), device.calls)
+            assertEquals(
+                listOf(
+                    WelcomeCall.ListSavedCodes,
+                    WelcomeCall.RestoreSaved(CODE_LIBRARY_ID, null, deviceName(compose.activity)),
+                    OpenPrepared(CODE_LIBRARY_ID, true),
+                ),
+                device.calls,
+            )
         }
     }
 }

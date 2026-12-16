@@ -27,15 +27,13 @@ abstract class InteractionOnFake {
     /** The open library's fake handle: its state a test changes, and the calls the app made to it. */
     internal val handle: FakeAppHandle get() = checkNotNull(app.openedHandle) { "the app has opened no library" }
 
-    /**
-     * Has the app open its library, which takes the fake's answers one at a time, and waits until the app shows [album],
-     * by default the run fixture's.
-     */
+    /** Hands on the fake's answers one at a time until the app settles on its first screen. */
     protected fun settleLaunch() {
         compose.registerIdlingResource(FakeAnswered(app.answerLine, checkNotNull(app.coreWaits)))
         compose.waitForIdle()
     }
 
+    /** Settles the first screen and checks that the open library shows [album]. */
     protected fun openLibrary(album: String = TWELVE_DISC_ALBUM) {
         settleLaunch()
         compose.onNodeWithText(album).assertExists()

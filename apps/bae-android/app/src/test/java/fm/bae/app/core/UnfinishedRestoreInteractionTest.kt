@@ -4,6 +4,8 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.RUN_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.deviceName
+import fm.bae.app.fakecore.OpenPrepared
+import fm.bae.app.fakecore.ResumeReplacement
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -16,7 +18,7 @@ import uniffi.bae_bridge_shared.BridgeReplacedBy
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = UnfinishedRestoreFakeApp::class, qualifiers = "w411dp-h914dp")
 class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
-    private val resume = WelcomeCall.ResumeReplacement(CODE_LIBRARY_ID, BridgeReplacedBy.RESTORE)
+    private val resume = ResumeReplacement(CODE_LIBRARY_ID, BridgeReplacedBy.RESTORE)
 
     private fun reachRestoreUnfinished() {
         settleLaunch()
@@ -32,7 +34,8 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
         perform(Interaction.LEAVE_RESTORE_UNFINISHED, ::goBack) {
             compose.requireShown(LIBRARIES_LISTED)
             compose.requireShown(RUN_LIBRARY)
-            assertEquals(listOf(resume), device.calls)
+            // The welcome first shows its empty layout, then its list once the installed library arrives.
+            assertEquals(listOf(resume, WelcomeCall.ListSavedCodes, WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 
@@ -45,7 +48,11 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
         perform(Interaction.FINISH_RESTORE_WITH_CODE, { compose.clickText("Restore") }) {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
-                listOf(resume, WelcomeCall.Replace(CODE_LIBRARY_ID, RESTORE_CODE, RESTORE_CREDENTIALS, deviceName(compose.activity))),
+                listOf(
+                    resume,
+                    WelcomeCall.Replace(CODE_LIBRARY_ID, RESTORE_CODE, RESTORE_CREDENTIALS, deviceName(compose.activity)),
+                    OpenPrepared(CODE_LIBRARY_ID, true),
+                ),
                 device.calls,
             )
         }

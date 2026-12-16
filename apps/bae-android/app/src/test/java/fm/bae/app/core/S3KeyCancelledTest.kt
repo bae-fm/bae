@@ -18,12 +18,13 @@ class S3KeyCancelledTest : WelcomeInteraction() {
     fun theWelcomeGoesBackToItsCodeButtons() {
         settleLaunch()
         compose.reachS3KeyDialog()
+        val before = device.calls.size
 
         perform(Interaction.CANCEL_S3_KEY, { compose.clickText("Cancel") }) {
             compose.requireShown("Enter code")
             compose.requireShown("Scan code")
             compose.onAllNodesWithText("Enter your credentials for your S3 storage.").assertCountEquals(0)
-            assertEquals(emptyList<WelcomeCall>(), device.calls)
+            assertEquals(listOf(WelcomeCall.ListSavedCodes), device.calls.drop(before))
         }
     }
 }

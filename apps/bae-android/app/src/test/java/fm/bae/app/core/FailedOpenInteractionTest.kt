@@ -28,11 +28,13 @@ class FailedOpenInteractionTest : LifecycleInteraction() {
         compose.clickText(SECOND_LIBRARY)
         compose.requireShown("The library did not open")
         compose.onAllNodesWithText("Reset from cloud…").assertCountEquals(0)
+        val before = device.calls
+        assertEquals(LifecycleCall.Open(SECOND_LIBRARY_ID, true), before.last())
 
         perform(Interaction.SHOW_FAILED_SCREEN_DETAILS, { compose.clickText("Details") }) {
             compose.onNodeWithText("library database is damaged", substring = true).assertExists()
             compose.requireShown("OK")
-            assertEquals(LifecycleCall.Open(SECOND_LIBRARY_ID, true), device.calls.filterIsInstance<LifecycleCall.Open>().last())
+            assertEquals(before, device.calls)
         }
     }
 }

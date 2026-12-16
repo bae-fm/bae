@@ -17,14 +17,16 @@ class LibraryListingRetryInteractionTest : LifecycleInteraction() {
     fun retryListsAgainAndOpensTheLibrary() {
         settleLaunch()
         compose.requireShown("Could not list the libraries on this device")
-        assertEquals(listOf(LifecycleCall.ListLibraries), device.calls)
+        assertEquals(listOf(LifecycleCall.UnfinishedRemoval, LifecycleCall.ListLibraries), device.calls)
 
         device.listingFailure = null
         perform(Interaction.RETRY_LIBRARY_LISTING, { compose.clickText("Retry") }) {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
                 listOf(
+                    LifecycleCall.UnfinishedRemoval,
                     LifecycleCall.ListLibraries,
+                    LifecycleCall.UnfinishedRemoval,
                     LifecycleCall.ListLibraries,
                     LifecycleCall.Open(RUN_LIBRARY_ID, true),
                     LifecycleCall.ListLibraries,
