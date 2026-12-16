@@ -92,7 +92,7 @@ struct ListResizeTests {
             size: Self.size
         ) { window, host in
             try await Wait.untilLaidOut(host) {
-                FakeSettling.unsettled(
+                try FakeSettling.unsettled(
                     line: handle.line,
                     windowWork: Settled.windowWork(window)
                 ) == nil

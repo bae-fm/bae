@@ -140,7 +140,7 @@ struct HistoryPaneInteractionTests {
             display: .library(track: track)
         )
         let start = String(describing: Optional(track.trackId))
-        try await Self.open(playAnswer: .unchanged) { app, run in
+        try await Self.open(playAnswer: .fakePlaying(playing)) { _, run in
             try await run.historyMenuCall(
                 "Play",
                 of: track.display.title,
@@ -149,11 +149,7 @@ struct HistoryPaneInteractionTests {
                     "playRelease",
                     "\(track.display.releaseId), \(start), false"
                 )
-            ) {
-                app.handle.fakePlayback.playbackValues.owe(
-                    .fakePlaying(playing)
-                )
-            }
+            )
             #expect(
                 try run.element(
                     startingWith: "Now playing, \(track.display.title) by ",
@@ -222,7 +218,7 @@ struct HistoryPaneInteractionTests {
     /// Opens a window over the fake core and calls `body` with it, once the
     /// person's menu is there to open.
     private static func open(
-        playAnswer: FakePlayback.PlayAnswer? = nil,
+        playAnswer: BridgePlaybackValues? = nil,
         _ body: (FakeApp, GridWindow) async throws -> Void
     ) async throws {
         try await FakeApp.with(
@@ -257,7 +253,7 @@ extension GridWindow {
         of title: String,
         as interaction: Interaction,
         calls call: RecordedCall,
-        answer: () -> Void
+        answer: () -> Void = {}
     ) async throws {
         let app = try #require(fake)
         try await showHistory()

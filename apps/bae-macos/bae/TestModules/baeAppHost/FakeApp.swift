@@ -71,7 +71,7 @@ final class FakeApp {
         config: BridgeConfig? = nil,
         seed: LibrarySessionSeed? = nil,
         playlists: FakePlaylistState? = nil,
-        playAnswer: FakePlayback.PlayAnswer? = nil,
+        playAnswer: BridgePlaybackValues? = nil,
         prepare: (FakeApp) -> Void = { _ in },
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
