@@ -1,21 +1,10 @@
-import AppKit
-
 @testable import ShotsHarness
 
 /// Drops what the person does at the Mac while an app-hosted test bundle
 /// runs (`PersonInputDrop`): a test's window is key and the app active, so the
 /// person's typing and clicks would otherwise reach the window or the app's
 /// menu. The test bundles' principal classes start the drop as the bundle loads.
-@objc(IgnoresThePersonsInput)
-final class IgnoresThePersonsInput: NSObject {
-    /// The drop, which lasts as long as the bundle's run.
-    private let personInput: PersonInputDrop
-
-    override init() {
-        personInput = MainActor.assumeIsolated { Self.startDrop() }
-        super.init()
-    }
-
+enum IgnoresThePersonsInput {
     /// The bundle's drop of the person's input. A run whose drop fails to
     /// start stops before its first test, since the person's typing could
     /// change any test's window.
