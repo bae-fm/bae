@@ -57,11 +57,17 @@ struct ReleaseEditorSearchTests {
                 size: Self.size
             ) { window, host in
                 try await AppHostedWindow.putOnDisplay(window)
-                let searchKey = bridgeReidentifyKey(releaseId: releaseId)
-                try await search(
-                    for: "Harbor Kettle",
+                let core = try await GridHost.core()
+                try await enterSearchQuery(
+                    "Harbor Kettle",
                     in: window,
                     host: host,
+                    core: core
+                )
+                let searchKey = bridgeReidentifyKey(releaseId: releaseId)
+                try await submitSearch(
+                    in: window,
+                    core: core,
                     results: {
                         try #require(
                             importer.subscribeCandidateSearchCards(searchKey)
@@ -73,16 +79,12 @@ struct ReleaseEditorSearchTests {
         }
     }
 
-    /// Opens the editor's Search, types `artist`, presses Return and waits for
-    /// the catalog's release to list, with `counter` counting from the Return.
-    private func search(
-        for artist: String,
+    private func enterSearchQuery(
+        _ artist: String,
         in window: NSWindow,
         host: NSView,
-        results: () throws -> CandidateSearchCardsSubscription,
-        counting counter: ViewWorkCounter
+        core: BaeKitServices.AppService
     ) async throws {
-        let core = try await GridHost.core()
         // The editor draws once the release's parts have arrived.
         try await Wait.untilSettled(
             "the editor to offer Search",
@@ -117,6 +119,14 @@ struct ReleaseEditorSearchTests {
         ) {
             field.stringValue == artist
         }
+    }
+
+    private func submitSearch(
+        in window: NSWindow,
+        core: BaeKitServices.AppService,
+        results: () throws -> CandidateSearchCardsSubscription,
+        counting counter: ViewWorkCounter
+    ) async throws {
         let found = Recorded(false)
         let readFailure = Recorded<(any Error)?>(nil)
         let resultsRead = try ScreenSubscription(
