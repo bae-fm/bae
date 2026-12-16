@@ -46,11 +46,9 @@ extension WorkBudgets {
             (
                 "the library's screen under the page runs again as the push changes the search values in its environment and as the answers the fake hands on while the page opens reach it; its grid, its tiles, its list state, its Activity button and its person picture run with it",
                 [
-                    "AlbumGrid": [.body: 4],
                     "AlbumGridContainer": [.body: 4],
                     "IosActivityButton": [.body: 4],
                     "IosActivityButtonContainer": [.body: 4],
-                    "IosAlbumGrid": [.body: 4],
                     "IosAlbumTile": [.body: 4],
                     "IosLibraryScreen": [.body: 4],
                     "IosLibraryScreenContainer": [.body: 2],

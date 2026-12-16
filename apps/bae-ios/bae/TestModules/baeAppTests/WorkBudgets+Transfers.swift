@@ -133,9 +133,7 @@ extension WorkBudgets {
                 (
                     "popping the Pinning screen restores the library's grid and its art",
                     [
-                        "AlbumGrid": [.body: 2],
                         "Artwork": [.body: 2],
-                        "IosAlbumGrid": [.body: 2],
                         "IosLibraryScreen": [.body: 2],
                         "LibraryListState": [.body: 2],
                     ]
