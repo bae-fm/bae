@@ -2,54 +2,39 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
 import fm.bae.app.SECOND_LIBRARY
-import fm.bae.app.TwoLibrariesTestApp
+import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeLibraryOpening
-import uniffi.bae_bridge.initApp
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOpenException
 
-/**
- * Each interaction with the screen of a library that did not open because its database is busy: the person opens, from
- * the welcome, a library that another handle holds open.
- */
+/** The person retries a busy library from the failed open screen. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = TwoLibrariesTestApp::class, qualifiers = "w411dp-h914dp")
-class BusyOpenInteractionTest : InteractionOnCore() {
-    private val app: BaeTestApp get() = compose.activity.application as BaeTestApp
-
+@Config(sdk = [35], application = TwoLibrariesFakeApp::class, qualifiers = "w411dp-h914dp")
+class BusyOpenInteractionTest : LifecycleInteraction() {
     @Test
     fun retryOpensTheLibraryOnceNothingHoldsIt() {
         openLibrary()
-        val id = app.secondStoreDirectory().name
         compose.reachWelcome()
-        compose.waitThrough(SECOND_LIBRARY)
-        val holder = initApp(id, false, app.bridgeHost, BridgeLibraryOpening(app.bridgeHost))
-        try {
-            compose.tapLibrary()
-            compose.waitThrough("The library did not open")
-            // The library has storage, so a reset would be offered for a failure in its data.
-            compose.onAllNodesWithText("Reset from cloud…").assertCountEquals(0)
-        } finally {
-            holder.closeLibrary(null)
-            holder.close()
-        }
+        val busy = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "database is busy")
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.Failed(busy))
+        compose.clickText(SECOND_LIBRARY)
+        compose.requireShown("The library did not open")
+        compose.onAllNodesWithText("Reset from cloud…").assertCountEquals(0)
 
-        perform(
-            Interaction.RETRY_OPEN,
-            {
-                compose.onNodeWithText("Retry").performClick()
-                compose.waitThrough("No albums yet")
-                compose.awaitSync()
-            },
-        ) {
+        device.openFailures = emptyMap()
+        perform(Interaction.RETRY_OPEN, { compose.clickText("Retry") }) {
             compose.requireShown("No albums yet")
+            assertEquals(
+                List(2) { LifecycleCall.Open(SECOND_LIBRARY_ID, true) },
+                device.calls.filterIsInstance<LifecycleCall.Open>().drop(1),
+            )
         }
     }
 }

@@ -1,52 +1,49 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.TwoLibrariesTestApp
+import fm.bae.app.SECOND_LIBRARY
+import fm.bae.app.TWELVE_DISC_ALBUM
+import fm.bae.app.deviceName
+import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.ui.work.Interaction
-import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.io.File
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOpenException
+import uniffi.bae_bridge_shared.BridgeStorageFailure
 
-/**
- * Each interaction with the screen that offers Reset from cloud, which a switch to a library whose database is damaged
- * shows while the library before it stays open.
- */
+/** A switch to a damaged cloud library offers to reset it. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = TwoLibrariesTestApp::class, qualifiers = "w411dp-h914dp")
-class ResetFromCloudInteractionTest : InteractionOnCore() {
-    private val app: BaeTestApp get() = compose.activity.application as BaeTestApp
-
-    @After
-    fun allowTheSwap() = app.allowSwaps()
-
-    /** Damages the second library and switches to it, which offers its reset. Returns the library's folder. */
-    private fun reachResetOffered(): File {
+@Config(sdk = [35], application = TwoLibrariesFakeApp::class, qualifiers = "w411dp-h914dp")
+class ResetFromCloudInteractionTest : LifecycleInteraction() {
+    private fun reachResetOffered() {
         openLibrary()
-        val store = app.secondStoreDirectory()
-        damageDatabase(store)
+        val failure = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseDamaged, "library database is damaged")
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ResetFromCloud(failure))
         compose.openLibraries()
-        compose.tapLibrary()
-        compose.waitUntilShown("The library did not open")
-        compose.waitForIdle()
-        return store
+        compose.clickText(SECOND_LIBRARY)
+        compose.requireShown("The library did not open")
+        assertEquals(LifecycleCall.Open(SECOND_LIBRARY_ID, true), device.calls.last())
     }
+
+    private fun prepareCall() = LifecycleCall.PrepareReset(SECOND_LIBRARY_ID, deviceName(compose.activity))
 
     @Test
     fun resetFromCloudShowsItsWarning() {
         reachResetOffered()
-        compose.onNodeWithText("Something is wrong with this library’s data.").assertIsDisplayed()
+        compose.requireShown("Something is wrong with this library’s data.")
         compose.onAllNodesWithText("Retry").assertCountEquals(0)
 
         perform(Interaction.OPEN_RESET_WARNING, { compose.clickText("Reset from cloud…") }) {
-            compose.onNodeWithText("Reset from cloud?").assertIsDisplayed()
+            compose.requireShown("Reset from cloud?")
+            assertEquals(listOf(prepareCall()), device.calls.filterIsInstance<LifecycleCall.PrepareReset>())
+            assertEquals(emptyList<LifecycleCall.ConfirmReset>(), device.calls.filterIsInstance<LifecycleCall.ConfirmReset>())
         }
     }
 
@@ -54,10 +51,12 @@ class ResetFromCloudInteractionTest : InteractionOnCore() {
     fun cancelLeavesTheResetOffered() {
         reachResetOffered()
         compose.clickText("Reset from cloud…")
+        val before = device.calls
 
         perform(Interaction.CANCEL_RESET, { compose.clickText("Cancel") }) {
             compose.onAllNodesWithText("Reset from cloud?").assertCountEquals(0)
-            compose.onNodeWithText("Reset from cloud…").assertIsDisplayed()
+            compose.requireShown("Reset from cloud…")
+            assertEquals(before, device.calls)
         }
     }
 
@@ -66,54 +65,52 @@ class ResetFromCloudInteractionTest : InteractionOnCore() {
         reachResetOffered()
         compose.clickText("Reset from cloud…")
 
-        perform(
-            Interaction.CONFIRM_RESET,
-            {
-                compose.onNodeWithText("Reset").performClick()
-                compose.waitUntilShown("No albums yet")
-                compose.awaitSync()
-            },
-        ) {
-            compose.onNodeWithText("No albums yet").assertIsDisplayed()
+        perform(Interaction.CONFIRM_RESET, { compose.clickText("Reset") }) {
+            compose.requireShown("No albums yet")
+            assertEquals(listOf(LifecycleCall.ConfirmReset(SECOND_LIBRARY_ID)), device.calls.filterIsInstance<LifecycleCall.ConfirmReset>())
         }
     }
 
     @Test
     fun retryResetsAgainAndOpensTheLibrary() {
-        stopSwaps(reachResetOffered())
+        reachResetOffered()
+        device.confirmResetFailure =
+            BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
         compose.clickText("Reset from cloud…")
-        compose.onNodeWithText("Reset").performClick()
-        compose.waitThrough("Could not reset from cloud")
-        compose.waitForIdle()
-        app.allowSwaps()
+        compose.clickText("Reset")
+        compose.requireShown("Could not reset from cloud")
 
-        perform(
-            Interaction.RETRY_RESET,
-            {
-                compose.onNodeWithText("Retry").performClick()
-                compose.waitThrough("No albums yet")
-                compose.awaitSync()
-            },
-        ) {
-            compose.onNodeWithText("No albums yet").assertIsDisplayed()
+        device.confirmResetFailure = null
+        perform(Interaction.RETRY_RESET, { compose.clickText("Retry") }) {
+            compose.requireShown("No albums yet")
+            assertEquals(List(2) { prepareCall() }, device.calls.filterIsInstance<LifecycleCall.PrepareReset>())
+            assertEquals(
+                List(2) { LifecycleCall.ConfirmReset(SECOND_LIBRARY_ID) },
+                device.calls.filterIsInstance<LifecycleCall.ConfirmReset>(),
+            )
         }
     }
 
     @Test
     fun detailsShowsWhyTheLibraryDidNotOpen() {
         reachResetOffered()
+        val before = device.calls
 
         perform(Interaction.SHOW_OPEN_FAILURE_DETAILS, { compose.clickText("Details") }) {
+            compose.onNodeWithText("library database is damaged", substring = true).assertExists()
             compose.requireShown("OK")
+            assertEquals(before, device.calls)
         }
     }
 
     @Test
     fun backReturnsToTheOpenLibrary() {
         reachResetOffered()
+        val before = device.calls
 
         perform(Interaction.LEAVE_RESET_OFFERED, ::goBack) {
-            compose.requireShown(fm.bae.app.TWELVE_DISC_ALBUM)
+            compose.requireShown(TWELVE_DISC_ALBUM)
+            assertEquals(before, device.calls)
         }
     }
 }

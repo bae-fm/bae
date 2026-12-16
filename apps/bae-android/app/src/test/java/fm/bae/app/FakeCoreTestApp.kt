@@ -34,6 +34,8 @@ open class FakeCoreTestApp : BaeApp() {
     /** What the fake core answers: the device's libraries, and the library that opens. */
     internal open val core: FakeCoreState get() = FakeCoreState.runLibrary()
 
+    internal open fun fakeHost(state: FakeCoreState): FakeBridgeHost = FakeBridgeHost(state.libraries)
+
     /** The clock stands at [FakeCoreState.NOW_MS], the moment the fake's plays began. */
     override val nowMs: () -> Long get() = { FakeCoreState.NOW_MS }
 
@@ -44,7 +46,7 @@ open class FakeCoreTestApp : BaeApp() {
         audioFocus: AudioFocus,
     ): LibraryOpener {
         val state = core
-        return FakeLibraryOpener(FakeBridgeHost(state.libraries), answerLine) { id ->
+        return FakeLibraryOpener(fakeHost(state), answerLine) { id ->
             state.openLibrary(id, answerLine).also {
                 openedHandle =
                     it

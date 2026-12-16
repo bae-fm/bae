@@ -8,12 +8,6 @@ package fm.bae.app.ui.work
 internal object LifecycleScreenBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
-            WorkBudgets.Exception("IdleBetweenSteps", Interaction.CONFIRM_RESET, Work.COMPOSITIONS, 4, SPINNER_GIVES_WAY_TO_STEPS),
-            WorkBudgets.Exception("PersonMenu", Interaction.CONFIRM_RESET, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
-            WorkBudgets.Exception("SpinnerUnlessCounting", Interaction.CONFIRM_RESET, Work.COMPOSITIONS, 4, SPINNER_GIVES_WAY_TO_STEPS),
-            WorkBudgets.Exception("IdleBetweenSteps", Interaction.FINISH_RESET, Work.COMPOSITIONS, 2, SPINNER_GIVES_WAY_TO_STEPS),
-            WorkBudgets.Exception("PersonMenu", Interaction.FINISH_RESET, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
-            WorkBudgets.Exception("SpinnerUnlessCounting", Interaction.FINISH_RESET, Work.COMPOSITIONS, 2, SPINNER_GIVES_WAY_TO_STEPS),
             WorkBudgets.Exception("PersonMenu", Interaction.FINISH_RESTORE_WITH_CODE, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
             WorkBudgets.Exception(
                 "AndroidWelcomeLibrariesContainer",
@@ -23,17 +17,7 @@ internal object LifecycleScreenBudgets {
                 WELCOME_GAINS_LIST,
             ),
             WorkBudgets.Exception("ListedLibraries", Interaction.LEAVE_RESTORE_UNFINISHED, Work.COMPOSITIONS, 2, WELCOME_GAINS_LIST),
-            WorkBudgets.Exception("AndroidActivityButton", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 3, ACTIVITY_LOOK_CHANGES),
-            WorkBudgets.Exception("PersonMenu", Interaction.RETRY_LIBRARY_LISTING, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
-            WorkBudgets.Exception("PersonMenu", Interaction.RETRY_OPEN, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
-            WorkBudgets.Exception("PersonMenu", Interaction.RETRY_REMAINING_FILES, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
-            WorkBudgets.Exception("IdleBetweenSteps", Interaction.RETRY_RESET, Work.COMPOSITIONS, 2, SPINNER_GIVES_WAY_TO_STEPS),
-            WorkBudgets.Exception("PersonMenu", Interaction.RETRY_RESET, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
-            WorkBudgets.Exception("SpinnerUnlessCounting", Interaction.RETRY_RESET, Work.COMPOSITIONS, 2, SPINNER_GIVES_WAY_TO_STEPS),
         )
 
-    val frameExceptions: List<WorkBudgets.FrameException> =
-        listOf(
-            WorkBudgets.FrameException(Interaction.FINISH_REMOVAL, 5, SCREENS_OF_A_CALL),
-        )
+    val frameExceptions: List<WorkBudgets.FrameException> = emptyList()
 }

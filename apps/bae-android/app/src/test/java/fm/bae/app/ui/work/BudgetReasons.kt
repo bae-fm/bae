@@ -149,10 +149,6 @@ internal const val MENU_THEN_DIALOG = "the menu opens over two frames, and then 
 internal const val MENU_THEN_STORED_CHOICE =
     "the tap lays out the row, the menu opens and closes over several frames, and then the stored choice shows"
 
-/** Why the part that shows a spinner or a step's bar may run again. */
-internal const val SPINNER_GIVES_WAY_TO_STEPS =
-    "a counted step starting or ending swaps the spinner for the step's bar, and each swap runs the part that decides"
-
 /** Why Back's cancel may run again. */
 internal const val BACK_CANCELS_WHILE_ALLOWED =
     "core says the join can be cancelled and then that it can't, which turns Back's cancel on and off"
@@ -165,10 +161,6 @@ internal const val DELETE_DISABLES_ROWS =
 internal const val WELCOME_GAINS_LIST =
     "the list shows nothing until the first read answers with a library to list, and runs again to show it; the " +
         "container's name counts that list's layout too"
-
-/** Why a call may lay the window out in more frames. */
-internal const val SCREENS_OF_A_CALL =
-    "the call's screens and the lines core reports follow one another, and each lays out in its own frame"
 
 /** Why a dialog's action button may run again. */
 internal const val ACTION_OFF_WHILE_SAVED =

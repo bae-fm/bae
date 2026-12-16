@@ -12,6 +12,8 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenedLibrary
+import uniffi.bae_bridge.SetupStatesSubscription
+import uniffi.bae_bridge_shared.BridgeBootstrapState
 
 /**
  * What opens the libraries of a device over a fake core: [device] lists them, [open] gives the handle of the one the
@@ -28,7 +30,7 @@ internal class FakeLibraryOpener(
 
     override fun newClosing(): BridgeLibraryClosing = FakeLibraryClosing()
 
-    override fun newSetup(): BridgeLibrarySetup = FakeLibrarySetup()
+    override fun newSetup(): BridgeLibrarySetup = FakeLibrarySetup(line)
 
     override fun newCancellation() = FakeBridgeCancellation()
 
@@ -39,30 +41,58 @@ internal class FakeLibraryOpener(
         restorePlayback: Boolean,
         opening: BridgeLibraryOpening,
     ): OpenedApp {
-        device.openLibraryId = libraryId
-        return FakeOpenedApp(open(libraryId), line)
+        device.opening(libraryId, restorePlayback)
+        return session(libraryId)
     }
 
     override fun openToRemove(
         libraryId: String,
         opening: BridgeLibraryOpening,
-    ): OpenedApp = open(libraryId, false, opening)
+    ): OpenedApp {
+        val removing =
+            object : FakeAppHandle(line) {
+                override suspend fun removeLibrary(closing: BridgeLibraryClosing?) = device.removeOpenedLibrary(libraryId)
+            }
+        return FakeOpenedApp(OwingHandle(removing, line), removing)
+    }
 
     override fun open(
         library: OpenedLibrary,
         restorePlayback: Boolean,
-    ): OpenedApp = unfaked("opening the library of a restore, a join or a reset")
+    ): OpenedApp {
+        check(library is FakeOpenedLibrary) { "the fake opener needs a prepared fake library" }
+        return session(library.libraryId())
+    }
+
+    private fun session(libraryId: String): OpenedApp {
+        val handle = open(libraryId)
+        val owing = OwingHandle(handle, line)
+        val session =
+            object : OpenLibraryHandle by owing {
+                override fun closeLibrary(closing: BridgeLibraryClosing?) {
+                    owing.closeLibrary(closing)
+                    device.closed(libraryId)
+                }
+            }
+        device.opened(libraryId)
+        return FakeOpenedApp(handle, session)
+    }
 }
 
 private class FakeOpenedApp(
-    private val handle: OpenLibraryHandle,
-    private val line: AnswerLine,
+    override val raw: AppHandleInterface,
+    private val session: OpenLibraryHandle,
 ) : OpenedApp {
-    override val raw: AppHandleInterface get() = handle
+    override fun forSession(): OpenLibraryHandle = session
 
-    override fun forSession(): OpenLibraryHandle = OwingHandle(handle, line)
+    override fun close() = session.close()
+}
 
-    override fun close() = handle.close()
+/** A bootstrap result whose open uses the fake's handle for this library. */
+internal class FakeOpenedLibrary(
+    private val id: String,
+) : OpenedLibrary(NoHandle) {
+    override fun libraryId(): String = id
 }
 
 /** An open that writes its steps nowhere. */
@@ -80,7 +110,18 @@ internal class FakeLibraryClosing : BridgeLibraryClosing(NoHandle) {
 }
 
 /** A setup with no Rust object behind it, which writes its steps nowhere; a test that follows its states fakes them. */
-internal class FakeLibrarySetup : BridgeLibrarySetup(NoHandle) {
+internal class FakeLibrarySetup(
+    line: AnswerLine? = null,
+) : BridgeLibrarySetup(NoHandle) {
+    val states = PullChannel<BridgeBootstrapState>(line)
+
+    override fun subscribeStates(): SetupStatesSubscription =
+        object : SetupStatesSubscription(NoHandle) {
+            override suspend fun next(): BridgeBootstrapState = states.next()
+
+            override suspend fun cancel() = states.cancel()
+        }
+
     override fun feedSetupSteps(): FastValueStream = FakeFastValueStream()
 
     override fun close() {}

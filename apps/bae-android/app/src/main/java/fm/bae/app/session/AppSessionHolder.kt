@@ -55,7 +55,6 @@ import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.bridgeRecoveryLines
 import uniffi.bae_bridge_settings.BridgeStoreKeyState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
-import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
@@ -507,13 +506,13 @@ object AppSessionHolder {
         libraryId: String,
         onScreen: (AppScreen) -> Unit,
     ) {
-        val host = (context.applicationContext as BaeApp).host
+        val libraries = (context.applicationContext as BaeApp).libraries
         val failed = { failure: ScreenFailure? -> AppScreen.ResetUnfinished(libraryId, failure) }
         val result =
             resetShowing(context, libraryId, onScreen, failed) { setup ->
                 // A reset under way goes on whatever is cancelled, so nothing
                 // cancels this.
-                host.resumeReplacement(libraryId, BridgeReplacedBy.RESET, setup, BridgeCancellation())
+                libraries.host.resumeReplacement(libraryId, BridgeReplacedBy.RESET, setup, libraries.newCancellation())
             } ?: return
         openBootstrapped(context, coreWaits, result, notice = null, onScreen)
     }

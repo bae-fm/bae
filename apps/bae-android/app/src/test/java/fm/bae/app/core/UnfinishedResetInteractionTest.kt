@@ -1,72 +1,56 @@
 package fm.bae.app.core
 
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
+import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.TwoLibrariesTestApp
+import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.ui.work.Interaction
-import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOpenException
+import uniffi.bae_bridge_shared.BridgeReplacedBy
+import uniffi.bae_bridge_shared.BridgeStorageFailure
 
-/**
- * Each interaction with the screen of a reset that stopped partway: the person resets a damaged library, the reset
- * stops as it swaps the new copy in, and opening the library again tries to finish it, which stops the same way.
- */
+/** The person can finish a reset that stopped or go back to the open library. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = TwoLibrariesTestApp::class, qualifiers = "w411dp-h914dp")
-class UnfinishedResetInteractionTest : InteractionOnCore() {
-    private val app: BaeTestApp get() = compose.activity.application as BaeTestApp
-
-    @After
-    fun allowTheSwap() = app.allowSwaps()
+@Config(sdk = [35], application = TwoLibrariesFakeApp::class, qualifiers = "w411dp-h914dp")
+class UnfinishedResetInteractionTest : LifecycleInteraction() {
+    private val resume = LifecycleCall.ResumeReplacement(SECOND_LIBRARY_ID, BridgeReplacedBy.RESET)
 
     private fun reachResetUnfinished() {
         openLibrary()
-        val store = app.secondStoreDirectory()
-        damageDatabase(store)
-        stopSwaps(store)
+        val failure = BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.ReplacementUnfinished(BridgeReplacedBy.RESET, failure))
+        device.resumeReplacementFailure = failure
         compose.openLibraries()
-        compose.tapLibrary()
-        compose.waitUntilShown("Reset from cloud…")
-        compose.clickText("Reset from cloud…")
-        compose.onNodeWithText("Reset").performClick()
-        compose.waitUntilShown("Could not reset from cloud")
-        compose.waitForIdle()
-        goBack()
-        compose.openLibraries()
-        compose.tapLibrary()
-        compose.waitUntilShown("Finish reset from cloud")
-        compose.waitForIdle()
+        compose.clickText(SECOND_LIBRARY)
+        compose.requireShown("Finish reset from cloud")
+        assertEquals(listOf(resume), device.calls.filterIsInstance<LifecycleCall.ResumeReplacement>())
     }
 
     @Test
     fun finishResetOpensTheLibrary() {
         reachResetUnfinished()
-        app.allowSwaps()
+        device.resumeReplacementFailure = null
 
-        perform(
-            Interaction.FINISH_RESET,
-            {
-                compose.onNodeWithText("Finish reset from cloud").performClick()
-                compose.waitUntilShown("No albums yet")
-                compose.awaitSync()
-            },
-        ) {
-            compose.onNodeWithText("No albums yet").assertIsDisplayed()
+        perform(Interaction.FINISH_RESET, { compose.clickText("Finish reset from cloud") }) {
+            compose.requireShown("No albums yet")
+            assertEquals(listOf(resume, resume), device.calls.filterIsInstance<LifecycleCall.ResumeReplacement>())
         }
     }
 
     @Test
     fun backReturnsToTheOpenLibrary() {
         reachResetUnfinished()
+        val before = device.calls
 
         perform(Interaction.LEAVE_RESET_UNFINISHED, ::goBack) {
             compose.requireShown(TWELVE_DISC_ALBUM)
+            assertEquals(before, device.calls)
         }
     }
 }

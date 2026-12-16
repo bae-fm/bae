@@ -2,37 +2,28 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.ui.work.Interaction
-import fm.bae.app.ui.work.WorkBudgets
 import org.junit.Assert.assertEquals
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/**
- * The person chooses Remove… on the open library's row of the Libraries screen: the library closes, and the welcome
- * asks whether to remove it.
- */
+/** Removing the open library closes it and asks for confirmation on the welcome. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class OpenLibraryLeftTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = LifecycleFakeApp::class, qualifiers = "w411dp-h914dp")
+class OpenLibraryLeftTest : LifecycleInteraction() {
     @Test
     fun theWelcomeAsksToRemoveTheLibrary() {
-        compose.launched(compose.activity.application as BaeTestApp)
+        openLibrary()
         compose.openLibraries()
 
-        val counter = compose.counting { compose.chooseRemoveOnOpenLibrary() }
-
-        compose.onNode(hasText(REMOVE_ASK, substring = true)).assertIsDisplayed()
-        compose.requireShown("Cancel")
-        assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.LEAVE_OPEN_LIBRARY, counter))
+        perform(Interaction.LEAVE_OPEN_LIBRARY, { compose.chooseRemoveOnOpenLibrary() }) {
+            compose.onNode(hasText(REMOVE_ASK, substring = true)).assertIsDisplayed()
+            compose.requireShown("Cancel")
+            assertEquals(listOf(LifecycleCall.Close(RUN_LIBRARY_ID)), device.calls.filterIsInstance<LifecycleCall.Close>())
+            assertEquals(emptyList<LifecycleCall.Remove>(), device.calls.filterIsInstance<LifecycleCall.Remove>())
+        }
     }
 }

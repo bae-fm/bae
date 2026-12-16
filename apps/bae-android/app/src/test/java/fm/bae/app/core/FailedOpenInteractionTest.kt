@@ -2,57 +2,37 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
 import fm.bae.app.SECOND_LIBRARY
-import fm.bae.app.StartingLibraries
-import fm.bae.app.createRunLibrary
+import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.ui.work.Interaction
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeHost
-import uniffi.bae_bridge.BridgeLibrarySetup
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeOpenException
 
-/** [BaeTestApp] on a device with a second library, named [SECOND_LIBRARY], which has no storage. */
-class LocalSecondLibraryTestApp : BaeTestApp() {
-    override val startingLibraries: StartingLibraries
-        get() =
-            StartingLibraries.BuiltAtLaunch(createLibraries = { host ->
-                host.createLibrary(SECOND_LIBRARY, "UI Test", "UI Test Phone", BridgeLibrarySetup(host)).use { library ->
-                    val handle = library.open(false)
-                    handle.closeLibrary(null)
-                    handle.close()
-                }
-                createRunLibrary(host)
-            })
-}
-
-/**
- * Each interaction with the screen of a library that did not open: the person opens, from the welcome, a library whose
- * database is damaged and which has no storage to load it from again.
- */
+/** A damaged local library shows why it could not open. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = LocalSecondLibraryTestApp::class, qualifiers = "w411dp-h914dp")
-class FailedOpenInteractionTest : InteractionOnCore() {
-    private fun reachFailedOpen() {
-        openLibrary()
-        val store = (compose.activity.application as BaeTestApp).secondStoreDirectory()
-        compose.reachWelcome()
-        // The welcome lists each library by the name in its database, so the damage comes once it has listed them.
-        compose.waitThrough(SECOND_LIBRARY)
-        damageDatabase(store)
-        compose.tapLibrary()
-        compose.waitThrough("The library did not open")
-        compose.onAllNodesWithText("Reset from cloud…").assertCountEquals(0)
-    }
-
+@Config(sdk = [35], application = LocalSecondLibraryFakeApp::class, qualifiers = "w411dp-h914dp")
+class FailedOpenInteractionTest : LifecycleInteraction() {
     @Test
     fun detailsShowsWhy() {
-        reachFailedOpen()
+        openLibrary()
+        compose.reachWelcome()
+        val failure = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseDamaged, "library database is damaged")
+        device.openFailures = mapOf(SECOND_LIBRARY_ID to BridgeOpenException.Failed(failure))
+        compose.clickText(SECOND_LIBRARY)
+        compose.requireShown("The library did not open")
+        compose.onAllNodesWithText("Reset from cloud…").assertCountEquals(0)
 
         perform(Interaction.SHOW_FAILED_SCREEN_DETAILS, { compose.clickText("Details") }) {
+            compose.onNodeWithText("library database is damaged", substring = true).assertExists()
             compose.requireShown("OK")
+            assertEquals(LifecycleCall.Open(SECOND_LIBRARY_ID, true), device.calls.filterIsInstance<LifecycleCall.Open>().last())
         }
     }
 }

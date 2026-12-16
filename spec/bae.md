@@ -8223,6 +8223,12 @@ actions the screen shows, and the bridge calls that open or change them. A
 merge preview can fail on its first read and return the preview when the person
 retries. A recording's play and queue actions use the fake's playback state.
 
+The Android library lifecycle tests give the fake the device's listing and
+the result of opening each library. The fake reports a failed listing, a busy
+or damaged library, a recovery that stopped partway, or files left after a
+removal. The tests check the next screen and the bridge calls that list,
+open, close, recover or remove the chosen library.
+
 The Android settings tests give the fake a library's settings, profile, devices,
 invites, storage and sync status. They check the changes shown on the screen
 and the bridge calls that requested them. The fake returns a result for replacing

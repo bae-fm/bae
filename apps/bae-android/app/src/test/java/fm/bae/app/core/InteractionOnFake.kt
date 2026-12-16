@@ -31,9 +31,13 @@ abstract class InteractionOnFake {
      * Has the app open its library, which takes the fake's answers one at a time, and waits until the app shows [album],
      * by default the run fixture's.
      */
-    protected fun openLibrary(album: String = TWELVE_DISC_ALBUM) {
+    protected fun settleLaunch() {
         compose.registerIdlingResource(FakeAnswered(app.answerLine, checkNotNull(app.coreWaits)))
         compose.waitForIdle()
+    }
+
+    protected fun openLibrary(album: String = TWELVE_DISC_ALBUM) {
+        settleLaunch()
         compose.onNodeWithText(album).assertExists()
     }
 

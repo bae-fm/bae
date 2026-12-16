@@ -1,48 +1,33 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
 import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.TwoLibrariesTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.ui.work.Interaction
-import fm.bae.app.ui.work.WorkBudgets
 import org.junit.Assert.assertEquals
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The person taps another library on the Libraries screen, and it opens in place of the open one. */
+/** Tapping another library opens it in place of the one already open. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = TwoLibrariesTestApp::class, qualifiers = "w411dp-h914dp")
-class LibrarySwitchedTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = TwoLibrariesFakeApp::class, qualifiers = "w411dp-h914dp")
+class LibrarySwitchedTest : LifecycleInteraction() {
     @Test
     fun theOtherLibraryOpens() {
-        val app = compose.activity.application as BaeTestApp
-        compose.launched(app)
+        openLibrary()
         compose.openLibraries()
 
-        val counter =
-            compose.counting {
-                compose.onNodeWithText(SECOND_LIBRARY).performClick()
-                compose.waitForIdle()
-                compose.awaitSync()
-            }
-
-        compose.onAllNodesWithText(TWELVE_DISC_ALBUM).assertCountEquals(0)
-        compose.onNodeWithContentDescription("More options").assertIsDisplayed()
-        assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.SWITCH_LIBRARY, counter))
+        perform(Interaction.SWITCH_LIBRARY, { compose.clickText(SECOND_LIBRARY) }) {
+            compose.onAllNodesWithText(TWELVE_DISC_ALBUM).assertCountEquals(0)
+            compose.requireShown("No albums yet")
+            assertEquals(
+                listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, true), LifecycleCall.Close(RUN_LIBRARY_ID), LifecycleCall.ListLibraries),
+                device.calls.takeLast(3),
+            )
+        }
     }
 }
