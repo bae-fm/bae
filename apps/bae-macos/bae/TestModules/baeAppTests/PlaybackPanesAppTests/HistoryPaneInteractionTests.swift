@@ -167,7 +167,7 @@ struct HistoryPaneInteractionTests {
         try await FakeApp.with(
             albums: FakeAlbumPage.runLibrary(),
             cover: FakeAlbumPage.runCover,
-            history: FakeHistory.runLibrary()
+            history: try FakeHistory.runLibrary()
         ) { app in
             app.handle.deliverSyncStatus(.fakeSynced())
             try await GridWindow.open(.landscape, on: app) { run in
@@ -256,7 +256,7 @@ extension GridWindow {
     /// Expects a heading for each day that a play was played on, worded as
     /// the app words it.
     fileprivate func expectDayHeadings() throws {
-        let days = FakeHistory.runLibrary().plays.map(\.playedOn)
+        let days = try FakeHistory.runLibrary().plays.map(\.playedOn)
         for day in days {
             let heading = HistoryWords.day(day)
             #expect(try lists(heading), "History lists no heading \(heading)")
@@ -267,9 +267,10 @@ extension GridWindow {
     fileprivate func expectPageListing(_ title: String) throws {
         let page = try pageFrame()
         #expect(
-            try texts().contains {
-                $0.text == title && page.contains($0.frame.center)
-            },
+            try texts()
+                .contains {
+                    $0.text == title && page.contains($0.frame.center)
+                },
             "the page lists no \(title)"
         )
     }

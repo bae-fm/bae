@@ -67,7 +67,10 @@
             -> ListCountSubscription
         {
             let (history, member) = historyRead(of: list, "listCount")
-            return FakeHistoryCount(line: line, count: history.count(of: member))
+            return FakeHistoryCount(
+                line: line,
+                count: history.count(of: member)
+            )
         }
 
         /// The history a read of `list` asks, and whose plays it asks. A

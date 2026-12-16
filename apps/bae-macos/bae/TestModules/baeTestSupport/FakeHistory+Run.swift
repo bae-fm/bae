@@ -1,6 +1,7 @@
 import BaeKit
 import FakeCore
 import Foundation
+import Testing
 
 extension FakeHistory {
     /// This device's person, whose plays the first two are.
@@ -21,8 +22,8 @@ extension FakeHistory {
     /// The three plays of the run library, newest first: tracks 1 and 2 of
     /// Album 10 by this device's person on one day, and track 3 of Album 11 by
     /// the guest on the day before.
-    static func runLibrary() -> FakeHistory {
-        FakeHistory(
+    static func runLibrary() throws -> FakeHistory {
+        try FakeHistory(
             plays: [
                 play(album: 10, track: 1, by: runPerson, at: 1_790_000_000),
                 play(album: 10, track: 2, by: runPerson, at: 1_789_999_000),
@@ -42,11 +43,23 @@ extension FakeHistory {
         track: Int,
         by member: BridgeMemberRef,
         at seconds: Int64
-    ) -> BridgeHistoryPlay {
+    ) throws -> BridgeHistoryPlay {
         let date = Date(timeIntervalSince1970: TimeInterval(seconds))
         let parts = Calendar.current.dateComponents(
             [.year, .month, .day],
             from: date
+        )
+        let year = try #require(
+            parts.year,
+            "The calendar must return a year for \(date)."
+        )
+        let month = try #require(
+            parts.month,
+            "The calendar must return a month for \(date)."
+        )
+        let day = try #require(
+            parts.day,
+            "The calendar must return a day for \(date)."
         )
         return BridgeHistoryPlay(
             id: "play-\(album)-\(track)",
@@ -66,9 +79,9 @@ extension FakeHistory {
             ),
             startedAt: seconds * 1000,
             playedOn: BridgeDay(
-                year: Int32(parts.year!),
-                month: UInt8(parts.month!),
-                day: UInt8(parts.day!)
+                year: Int32(year),
+                month: UInt8(month),
+                day: UInt8(day)
             ),
             opensDay: track != 2,
             member: member
