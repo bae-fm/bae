@@ -144,9 +144,14 @@ public struct MacPersonPage: View {
                                 }
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        MacMoreMenu(label: Text("More")) {
-                            PersonMenu(onEdit: edit, onMerge: merge)
-                        }
+                        MacMoreMenu(
+                            items: PersonMenu(
+                                personId: personId,
+                                reader: reader,
+                                uiStore: uiStore
+                            )
+                        )
+                        .equatable()
                         .offset(y: -6)
                         .accessibilitySortPriority(1)
                     }
@@ -197,31 +202,6 @@ public struct MacPersonPage: View {
             }
             .frame(maxWidth: 620, alignment: .leading)
             .padding(.bottom, ThemeSpace.section)
-        }
-    }
-
-    /// Open the editor sheet on the window.
-    private func edit() {
-        let personId = personId
-        uiStore.presentSheet { close in
-            MacPersonEditor(
-                personId: personId,
-                onClose: close
-            )
-            .background(Theme.surfaceElevated)
-        }
-    }
-
-    /// Open the merge sheet on the window.
-    private func merge() {
-        guard let name = reader.head?.name else { return }
-        let personId = personId
-        uiStore.presentSheet { close in
-            MacPersonMerge(
-                personId: personId,
-                personName: name,
-                onClose: close
-            )
         }
     }
 
