@@ -4900,8 +4900,9 @@ A playlist's owner changes it from its page; no one else sees these controls.
 The page's options menu offers the owner *Edit playlist…*, which changes
 its name and who sees it, and
 *Delete playlist…*, which asks first ("bae will delete this playlist from every
-device. Its tracks stay in the library.") and then deletes it on every device. Saving
-an edit writes the name and who sees it in one write, so a failure changes
+device. Its tracks stay in the library.") and then deletes it on every device.
+On iOS, a delete that fails leaves the page open with the error and Retry.
+Saving an edit writes the name and who sees it in one write, so a failure changes
 neither and leaves the dialog open with its error. A track's menu on a playlist's page is the track menu
 (§9.7), with *Remove from playlist* added for the owner; *Play* plays the playlist
 from the entry. The
@@ -4912,7 +4913,8 @@ owner's rows, each a move of one place, except *Move up* on the first entry and
 *Move down* on the last. The row stays where the person let it go until the write returns; then the
 page draws the entries as stored, so a write that fails
 puts the row back. On iOS the row stays at the drop position between a
-successful write and the live read's delivery of the stored order.
+successful write and the live read's delivery of the stored order. On iOS,
+bae accepts another move after the current move finishes.
 
 On Android and iOS a track's menu, on an album's page and on a playlist's,
 offers *Add to playlist…* unless the can-create query says the person can make no

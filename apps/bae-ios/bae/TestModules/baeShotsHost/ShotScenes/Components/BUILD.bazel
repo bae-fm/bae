@@ -40,6 +40,7 @@ bae_ios_swift_test_library(
         "IosPinningRow.swift",
         "IosPinningScreen.swift",
         "IosPinsAtOnce.swift",
+        "IosPlaylistHeader.swift",
         "IosProgress.swift",
         "IosPullDownButton.swift",
         "IosQRScanner.swift",

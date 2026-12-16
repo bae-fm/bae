@@ -22,7 +22,6 @@ bae_ios_swift_library(
         "IosActivityButtonContainer.swift",
         "IosLibraryScreenContainer.swift",
         "IosNowPlayingBarContainer.swift",
-        "IosPlaylistHeader.swift",
         "LibrariesScreenContainer.swift",
         "LibraryBrowse.swift",
         "LibraryListState.swift",

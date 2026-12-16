@@ -23,7 +23,7 @@ public struct PlaylistPageContainer: View {
     @State
     private var entries = PlaylistEntryList()
     @State
-    private var headReader: KeyedDetailReader<BridgePlaylistHead, String>?
+    private var headRetry = DetailReadRetry()
 
     public init(playlistId: String, back: Text) {
         self.playlistId = playlistId
@@ -38,19 +38,20 @@ public struct PlaylistPageContainer: View {
             back: back,
             head: head,
             entries: entries,
-            retryHead: { headReader?.retry() }
+            retryHead: headRetry
         )
         .detailReading(
             id: playlistId,
             open: library.playlistReads.playlistHead,
-            state: Binding(get: { head.answer }, set: head.receive),
-            reader: $headReader
+            retry: headRetry,
+            receive: head.receive
         )
         .detailReading(
             id: playlistId,
             open: library.playlistReads.playlistEntries,
-            state: Binding(get: { entries.answer }, set: entries.receive),
-            reader: Binding(get: { entries.reader }, set: { entries.reader = $0 })
+            retry: entries.retry,
+            afterFirstAnswer: entries.finishAwaitingMove,
+            receive: entries.receive
         )
         .countsLayout(countsBody)
     }
@@ -66,7 +67,7 @@ private struct PlaylistScreen: View {
     let back: Text
     let head: PlaylistPageHead
     let entries: PlaylistEntryList
-    let retryHead: () -> Void
+    let retryHead: DetailReadRetry
 
     @Environment(Library.self)
     private var library
@@ -83,10 +84,7 @@ private struct PlaylistScreen: View {
             return (barSubject(navigation), menu(navigation, dismiss: dismiss))
         } content: {
             TrackMenuHost { opener in
-                GeometryReader { screen in
-                    page(opener)
-                        .environment(\.iosScreenRemainingHeight, screen.size.height)
-                }
+                page(opener)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 IosNowPlayingBarContainer().iosMiniPlayerPlacement()
@@ -120,24 +118,22 @@ private struct PlaylistScreen: View {
         case .reading:
             EmptyView()
         case .missing:
-            ScrollView {
+            unavailable {
                 IosContentUnavailable(
                     Text("This playlist is not in your library anymore.")
                 )
-                .iosFillsScreen()
             }
         case .failed(let error):
-            failure(error, retry: retryHead)
+            failure(error, retry: retryHead.send)
         case .available:
             switch entries.status {
             case .reading, .missing:
-                EmptyView()
+                PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
             case .failed(let error):
-                failure(error, retry: { entries.reader?.retry() })
+                failure(error, retry: entries.retry.send)
             case .available:
                 PlaylistEntries(
                     playlistId: playlistId,
-                    yours: head.yours,
                     entries: entries,
                     opener: opener,
                     head: head,
@@ -150,7 +146,7 @@ private struct PlaylistScreen: View {
     }
 
     private func failure(_ error: DisplayError, retry: @escaping () -> Void) -> some View {
-        ScrollView {
+        unavailable {
             DetailReadFailure(
                 title: Text("Could not load this playlist"),
                 error: error,
@@ -159,18 +155,29 @@ private struct PlaylistScreen: View {
         }
     }
 
-    private func barSubject(_ navigation: PlaylistPageHead.Navigation?) -> IosBarSubject? {
+    private func unavailable<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let content = content()
+        return VStack(spacing: 0) {
+            PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
+            ScrollView {
+                content.frame(maxWidth: .infinity)
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
+        }
+    }
+
+    private func barSubject(_ navigation: BridgePlaylistSummary?) -> IosBarSubject? {
         guard let navigation else { return nil }
         let picture: IosLibraryRowArt =
-            switch navigation.cover {
+            switch navigation.card.cover {
             case .single(nil): .none
-            case .single, .grid: .playlist(navigation.cover)
+            case .single, .grid: .playlist(navigation.card.cover)
             }
-        return IosBarSubject(name: navigation.name, picture: picture, scroll: scroll)
+        return IosBarSubject(name: navigation.card.name, picture: picture, scroll: scroll)
     }
 
     @ViewBuilder
-    private func menu(_ navigation: PlaylistPageHead.Navigation?, dismiss: DismissAction)
+    private func menu(_ navigation: BridgePlaylistSummary?, dismiss: DismissAction)
         -> some View
     {
         if let navigation {
@@ -184,7 +191,7 @@ private struct PlaylistScreen: View {
                 }
             }
             .confirmationDialog(
-                Text("Delete \(navigation.name)?"),
+                Text("Delete \(navigation.card.name)?"),
                 isPresented: $options.asksToDelete,
                 titleVisibility: .visible
             ) {
@@ -223,19 +230,19 @@ final class PlaylistPageHead {
     @ObservationIgnored
     private(set) var answer = DetailReadState<BridgePlaylistHead>.reading
 
-    var facts: Facts? {
+    var facts: BridgePlaylistSummary? {
         access(keyPath: \.facts)
-        return answer.value.map { Facts($0.summary) }
+        return answer.value?.summary
     }
 
-    var navigation: Navigation? {
+    var navigation: BridgePlaylistSummary? {
         access(keyPath: \.navigation)
-        return answer.value.map { Navigation($0.summary) }
+        return answer.value?.summary
     }
 
-    var presentation: Presentation? {
+    var presentation: BridgePlaylistSummary? {
         access(keyPath: \.presentation)
-        return answer.value.map { Presentation($0.summary) }
+        return answer.value?.summary
     }
 
     private(set) var status = PlaylistReadStatus.reading
@@ -244,78 +251,40 @@ final class PlaylistPageHead {
     func receive(_ answer: DetailReadState<BridgePlaylistHead>) {
         let previous = self.answer.value?.summary
         let next = answer.value?.summary
-        changing(\.facts, from: previous.map(Facts.init), to: next.map(Facts.init)) {
-            changing(
-                \.navigation,
-                from: previous.map(Navigation.init),
-                to: next.map(Navigation.init)
-            ) {
-                changing(
-                    \.presentation,
-                    from: previous.map(Presentation.init),
-                    to: next.map(Presentation.init)
-                ) {
+        let factsChanged =
+            previous?.card.trackCount != next?.card.trackCount
+            || previous?.totalDuration != next?.totalDuration
+            || previous?.headerSharing != next?.headerSharing
+        let navigationChanged =
+            previous?.card.name != next?.card.name
+            || previous?.card.cover != next?.card.cover || previous?.yours != next?.yours
+        let presentationChanged =
+            previous?.card.id != next?.card.id
+            || previous?.card.name != next?.card.name
+            || previous?.card.cover != next?.card.cover || previous?.owner != next?.owner
+        changing(\.facts, if: factsChanged) {
+            changing(\.navigation, if: navigationChanged) {
+                changing(\.presentation, if: presentationChanged) {
                     self.answer = answer
                 }
             }
         }
         let status = PlaylistReadStatus(answer)
         if status != self.status { self.status = status }
-        let yours = answer.value?.summary.yours ?? false
+        let yours = next?.yours ?? false
         if yours != self.yours { self.yours = yours }
     }
 
-    private func changing<Value: Equatable>(
-        _ keyPath: KeyPath<PlaylistPageHead, Value>,
-        from old: Value,
-        to new: Value,
+    private func changing(
+        _ keyPath: KeyPath<PlaylistPageHead, BridgePlaylistSummary?>,
+        if changed: Bool,
         _ update: () -> Void
     ) {
-        if old == new {
-            update()
-        }
-        else {
+        if changed {
             withMutation(keyPath: keyPath, update)
         }
-    }
-
-    /// The fields the bar and its actions read from the playlist's head.
-    struct Navigation: Equatable {
-        let name: String
-        let cover: BridgePlaylistCover
-        let yours: Bool
-
-        init(_ summary: BridgePlaylistSummary) {
-            name = summary.card.name
-            cover = summary.card.cover
-            yours = summary.yours
-        }
-    }
-
-    /// The picture and byline above the facts that change as tracks come and go.
-    struct Presentation: Equatable {
-        let id: String
-        let name: String
-        let cover: BridgePlaylistCover
-        let owner: BridgeMemberRef
-
-        init(_ summary: BridgePlaylistSummary) {
-            id = summary.card.id
-            name = summary.card.name
-            cover = summary.card.cover
-            owner = summary.owner
-        }
-    }
-
-    struct Facts: Equatable {
-        let count: BridgeCountLabel
-        let duration: BridgeDurationUnits?
-        let sharing: BridgeSharing?
-
-        init(_ summary: BridgePlaylistSummary) {
-            count = summary.card.trackCount
-            duration = summary.totalDuration
-            sharing = summary.headerSharing
+        else {
+            update()
         }
     }
 }

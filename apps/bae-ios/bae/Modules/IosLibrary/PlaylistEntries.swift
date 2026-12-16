@@ -8,14 +8,12 @@ import os.log
 
 private let logger = Logger.bae("PlaylistEntries")
 
-/// The playlist's header and entry rows. The list observes the visible order,
-/// and each row reads the entry at its position id.
+/// The playlist rows and their scrolling header.
 struct PlaylistEntries: View, Equatable {
     @CountsBody(PlaylistEntries.self)
     private var countsBody
 
     let playlistId: String
-    let yours: Bool
     let entries: PlaylistEntryList
     let opener: TrackMenuOpener
     let head: PlaylistPageHead
@@ -30,21 +28,34 @@ struct PlaylistEntries: View, Equatable {
     private var messages
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.playlistId == rhs.playlistId && lhs.yours == rhs.yours
-            && lhs.entries === rhs.entries && lhs.opener == rhs.opener && lhs.head === rhs.head
+        lhs.playlistId == rhs.playlistId && lhs.entries === rhs.entries
+            && lhs.opener == rhs.opener && lhs.head === rhs.head
             && lhs.options === rhs.options && lhs.scroll === rhs.scroll
     }
 
     var body: some View {
+        let yours = head.yours
         let onMove: ((IndexSet, Int) -> Void)? = yours ? { move(from: $0, to: $1) } : nil
+        let rows = entries.visibleRows
+        let first = rows.first?.positionId
+        let last = rows.last?.positionId
         List {
-            header.playlistListRow()
-            ForEach(entries.order, id: \.self) { positionId in
-                if let entry = entries.entry(positionId) {
-                    row(entry)
-                        .playlistListRow()
-                        .moveDisabled(!yours)
-                }
+            VStack(spacing: 0) {
+                PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
+                playlistHeader
+            }
+            .iosPageHeader(scroll)
+            .background { IosPageScrollAnchor(scroll: scroll) }
+            .playlistListRow()
+            ForEach(rows, id: \.positionId) { entry in
+                row(
+                    entry,
+                    yours: yours,
+                    canMoveUp: entry.positionId != first,
+                    canMoveDown: entry.positionId != last
+                )
+                .playlistListRow()
+                .moveDisabled(!yours)
             }
             .onMove(perform: onMove)
         }
@@ -54,111 +65,78 @@ struct PlaylistEntries: View, Equatable {
         .countsLayout(countsBody)
     }
 
-    private var header: some View {
-        // The notice and header scroll away together under the bar's title.
-        VStack(spacing: 0) {
-            deleteFailureNotice
-            IosPlaylistHeader(head: head).equatable()
-        }
-        .iosPageHeader(scroll)
-        .background { IosPageScrollAnchor(scroll: scroll) }
-    }
-
-    @ViewBuilder
-    private var deleteFailureNotice: some View {
-        if let failure = options.deleteFailure {
-            IosNotice(
-                Text(verbatim: failure.error.line),
-                tone: .danger,
-                primary: IosNoticeButton(label: Text("Retry")) {
-                    options.delete(
-                        playlistId,
-                        writes: library.playlistWrites,
-                        dismiss: failure.dismiss
+    private var playlistHeader: some View {
+        let head = head
+        let playback = playback
+        let playlistId = playlistId
+        return IosPlaylistHeader(
+            reading: {
+                head.presentation.map {
+                    IosPlaylistHeader.Subject(
+                        name: $0.card.name,
+                        cover: $0.card.cover,
+                        owner: $0.owner
                     )
-                },
-                secondary: IosNoticeButton(label: Text("Details")) {
-                    messages.show(failure.error)
                 }
-            )
-            .padding(.top, ThemeSpace.related)
-            .padding(.horizontal, ThemeSpace.edge)
-        }
+            },
+            facts: IosPlaylistFacts {
+                guard let summary = head.facts else { return nil }
+                return (
+                    FactList.joined([
+                        summary.card.trackCount.localizedLine, summary.totalDuration?.text,
+                    ]),
+                    summary.headerSharing
+                )
+            },
+            play: { playback.playPlaylist(playlistId, nil, false) }
+        )
     }
 
-    private func row(_ entry: BridgePlaylistEntryRow) -> some View {
-        TrackRow(
+    private func row(
+        _ entry: BridgePlaylistEntryRow,
+        yours: Bool,
+        canMoveUp: Bool,
+        canMoveDown: Bool
+    ) -> some View {
+        let positionId = entry.positionId
+        return TrackRow(
             listed: entry.track,
             opener: opener,
-            dragging: entries.movingEntry == entry.positionId,
             moves: yours,
             remove: yours
-                ? IosTrackRemoval(label: Text("Remove from playlist")) {
-                    remove(entry.positionId)
-                } : nil,
+                ? IosTrackRemoval(label: Text("Remove from playlist")) { remove(positionId) } : nil,
             tap: .plays {
-                playback.playPlaylist(playlistId, entry.positionId, false)
+                playback.playPlaylist(playlistId, positionId, false)
             }
         )
         .accessibilityActions {
-            if yours, entry.canMoveUp {
-                Button("Move up") { step(entry.positionId, up: true) }
+            if yours, canMoveUp {
+                Button("Move up") { step(positionId, up: true) }
             }
-            if yours, entry.canMoveDown {
-                Button("Move down") { step(entry.positionId, up: false) }
+            if yours, canMoveDown {
+                Button("Move down") { step(positionId, up: false) }
             }
         }
     }
 
-    /// A drop: write the move to the place the dropped entry now has.
     private func move(from: IndexSet, to destination: Int) {
-        guard let from = from.first, entries.order.indices.contains(from),
-            (0...entries.order.count).contains(destination)
-        else { return }
-        logger.debug("A drop moves the entry at \(from) to \(destination)")
-        var order = entries.order
-        order.move(fromOffsets: [from], toOffset: destination)
-        place(entries.order[from], in: order)
+        guard let move = entries.drop(from: from, to: destination) else { return }
+        entries.write(
+            move,
+            playlistId: playlistId,
+            writes: library.playlistWrites,
+            messages: messages
+        )
     }
 
-    /// VoiceOver's Move up or Move down: one place up or down.
     private func step(_ positionId: String, up: Bool) {
-        var order = entries.order
-        guard let from = order.firstIndex(of: positionId) else { return }
-        let to = up ? from - 1 : from + 1
-        guard order.indices.contains(to) else { return }
-        order.swapAt(from, to)
-        place(positionId, in: order)
-    }
-
-    /// Write `positionId`'s move to its place in `order`: after the entry
-    /// it now follows, or before the one it precedes when it went first.
-    private func place(_ positionId: String, in order: [String]) {
-        guard let at = order.firstIndex(of: positionId), order.count > 1,
-            order != entries.order
-        else { return }
-        let beside: BridgeBesideEntry =
-            at > 0
-            ? .after(positionId: order[at - 1])
-            : .before(positionId: order[at + 1])
-        hold(order, writing: positionId, to: .beside(place: beside))
-    }
-
-    /// Keep the drop in place until the read can show where core put it.
-    private func hold(_ order: [String], writing positionId: String, to place: BridgeEntryPlace) {
-        let writes = library.playlistWrites
-        let move = entries.beginMove(positionId, order: order)
-        Task {
-            do {
-                try await writes.moveEntry(playlistId, positionId, place)
-                entries.completeMove(move)
-            }
-            catch {
-                logger.error("move entry \(positionId) failed: \(String(reflecting: error))")
-                messages.show(error)
-                entries.finishMove(move)
-            }
-        }
+        guard let move = entries.step(positionId, up: up) else { return }
+        entries.write(
+            move,
+            playlistId: playlistId,
+            writes: library.playlistWrites,
+            messages: messages
+        )
     }
 
     private func remove(_ positionId: String) {
@@ -169,103 +147,184 @@ struct PlaylistEntries: View, Equatable {
     }
 }
 
-/// The rows delivered by the playlist query and the order shown during a move.
+struct PlaylistDeleteFailureNotice: View {
+    @CountsBody(PlaylistDeleteFailureNotice.self)
+    private var countsBody
+
+    let playlistId: String
+    let options: PlaylistOptions
+
+    @Environment(Library.self)
+    private var library
+    @Environment(SessionMessages.self)
+    private var messages
+
+    var body: some View {
+        Group {
+            if let failure = options.deleteFailure {
+                IosNotice(
+                    Text(verbatim: failure.error.line),
+                    tone: .danger,
+                    primary: IosNoticeButton(label: Text("Retry")) {
+                        options.delete(
+                            playlistId,
+                            writes: library.playlistWrites,
+                            dismiss: failure.dismiss
+                        )
+                    },
+                    secondary: IosNoticeButton(label: Text("Details")) {
+                        messages.show(failure.error)
+                    }
+                )
+                .padding(.top, ThemeSpace.related)
+                .padding(.horizontal, ThemeSpace.edge)
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+}
+
+/// The query's rows and the position the person chose while a move runs.
 @MainActor
 @Observable
 final class PlaylistEntryList {
     @ObservationIgnored
-    private(set) var answer = DetailReadState<[BridgePlaylistEntryRow]>.reading
-    @ObservationIgnored
-    private var indices: [String: Int] = [:]
-    @ObservationIgnored
-    private var pending: PendingMove?
-    @ObservationIgnored
-    weak var reader: KeyedDetailReader<[BridgePlaylistEntryRow], String>?
-
+    private var answer = DetailReadState<[BridgePlaylistEntryRow]>.reading
     private(set) var status = PlaylistReadStatus.reading
-    private(set) var order: [String] = []
-    private(set) var movingEntry: String?
+    @ObservationIgnored
+    private var pending: Move?
+    let retry = DetailReadRetry()
 
-    private var rows: [BridgePlaylistEntryRow] {
-        access(keyPath: \.rows)
-        return answer.value ?? []
+    var visibleRows: [BridgePlaylistEntryRow] {
+        access(keyPath: \.visibleRows)
+        return rows(in: answer, placing: pending)
     }
 
-    func entry(_ id: String) -> BridgePlaylistEntryRow? {
-        let rows = rows
-        return indices[id].map { rows[$0] }
+    private func rows(
+        in answer: DetailReadState<[BridgePlaylistEntryRow]>,
+        placing pending: Move?
+    ) -> [BridgePlaylistEntryRow] {
+        guard let stored = answer.value else { return [] }
+        guard let pending, let from = stored.firstIndex(where: { $0.positionId == pending.entry })
+        else { return stored }
+        var visible = stored
+        let row = visible.remove(at: from)
+        switch pending.beside {
+        case .before(let id):
+            guard let target = visible.firstIndex(where: { $0.positionId == id }) else {
+                return stored
+            }
+            visible.insert(row, at: target)
+        case .after(let id):
+            guard let target = visible.firstIndex(where: { $0.positionId == id }) else {
+                return stored
+            }
+            visible.insert(row, at: target + 1)
+        }
+        return visible
     }
 
     func receive(_ answer: DetailReadState<[BridgePlaylistEntryRow]>) {
-        withMutation(keyPath: \.rows) {
-            self.answer = answer
-            indices = Dictionary(
-                uniqueKeysWithValues: (answer.value ?? []).enumerated()
-                    .map { ($0.element.positionId, $0.offset) }
-            )
-        }
+        updateRows(answer: answer, placing: pending)
         let status = PlaylistReadStatus(answer)
         if status != self.status { self.status = status }
-        if pending?.refreshing == true {
-            pending = nil
-            movingEntry = nil
+    }
+
+    func finishAwaitingMove() {
+        // The reader stops the old subscription before it starts the
+        // post-write one. Its first answer ends the local placement.
+        if pending?.awaitingRead == true { updateRows(answer: answer, placing: nil) }
+    }
+
+    private func updateRows(
+        answer: DetailReadState<[BridgePlaylistEntryRow]>,
+        placing move: Move?
+    ) {
+        func update() {
+            self.answer = answer
+            pending = move
         }
-        showOrder()
-    }
-
-    /// Show the drop while core writes it.
-    func beginMove(_ entry: String, order: [String]) -> UUID {
-        let id = UUID()
-        pending = PendingMove(id: id, before: storedOrder, order: order)
-        movingEntry = entry
-        showOrder()
-        return id
-    }
-
-    /// If the read still shows the order before the write, ask for a fresh
-    /// answer before removing the proposed order.
-    func completeMove(_ id: UUID) {
-        guard let pending, pending.id == id else { return }
-        if status == .available, storedOrder == pending.before, let reader {
-            self.pending?.refreshing = true
-            reader.retry()
-        }
-        else {
-            finishMove(id)
-        }
-    }
-
-    func finishMove(_ id: UUID) {
-        guard pending?.id == id else { return }
-        pending = nil
-        if movingEntry != nil { movingEntry = nil }
-        showOrder()
-    }
-
-    private func showOrder() {
-        let stored = storedOrder
-        let visible: [String]
-        if let pending {
-            let moved = Set(pending.order)
-            visible =
-                pending.order.filter { indices[$0] != nil }
-                + stored.filter { !moved.contains($0) }
+        let previous = rows(in: self.answer, placing: pending)
+        let next = rows(in: answer, placing: move)
+        if previous.elementsEqual(
+            next,
+            by: { $0.positionId == $1.positionId && $0.track == $1.track }
+        ) {
+            update()
         }
         else {
-            visible = stored
+            withMutation(keyPath: \.visibleRows, update)
         }
-        if order != visible { order = visible }
     }
 
-    private var storedOrder: [String] {
-        (answer.value ?? []).map(\.positionId)
+    func drop(from offsets: IndexSet, to destination: Int) -> Move? {
+        guard let rows = answer.value, offsets.count == 1, let from = offsets.first,
+            rows.indices.contains(from), (0...rows.count).contains(destination)
+        else {
+            logger.warning(
+                "Ignored playlist drop from \(String(describing: offsets)) to \(destination) with \(self.answer.value?.count ?? 0) entries"
+            )
+            return nil
+        }
+        let to = destination > from ? destination - 1 : destination
+        return beginMove(in: rows, from: from, to: to)
     }
 
-    private struct PendingMove {
-        let id: UUID
-        let before: [String]
-        let order: [String]
-        var refreshing = false
+    func step(_ positionId: String, up: Bool) -> Move? {
+        guard let rows = answer.value,
+            let from = rows.firstIndex(where: { $0.positionId == positionId })
+        else {
+            logger.debug("Ignored move of missing playlist entry \(positionId)")
+            return nil
+        }
+        let to = up ? from - 1 : from + 1
+        guard rows.indices.contains(to) else {
+            logger.debug("Ignored move of playlist entry \(positionId) beyond the list")
+            return nil
+        }
+        return beginMove(in: rows, from: from, to: to)
+    }
+
+    private func beginMove(in rows: [BridgePlaylistEntryRow], from: Int, to: Int) -> Move? {
+        guard pending == nil else {
+            logger.debug("Ignored playlist drop while a move is pending")
+            return nil
+        }
+        guard from != to else { return nil }
+        let target = rows[to].positionId
+        let beside: BridgeBesideEntry =
+            to < from ? .before(positionId: target) : .after(positionId: target)
+        let move = Move(entry: rows[from].positionId, beside: beside)
+        updateRows(answer: answer, placing: move)
+        return move
+    }
+
+    func write(_ move: Move, playlistId: String, writes: PlaylistWrites, messages: SessionMessages)
+    {
+        Task {
+            do {
+                try await writes.moveEntry(playlistId, move.entry, .beside(place: move.beside))
+                move.awaitingRead = true
+                retry.send()
+            }
+            catch {
+                logger.error("move entry \(move.entry) failed: \(String(reflecting: error))")
+                messages.show(error)
+                updateRows(answer: answer, placing: nil)
+            }
+        }
+    }
+
+    final class Move {
+        let entry: String
+        let beside: BridgeBesideEntry
+        var awaitingRead = false
+
+        init(entry: String, beside: BridgeBesideEntry) {
+            self.entry = entry
+            self.beside = beside
+        }
     }
 }
 

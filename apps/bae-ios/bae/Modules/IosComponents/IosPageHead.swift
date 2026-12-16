@@ -27,13 +27,13 @@ struct IosPageHead<Picture: View, Byline: View, Actions: View>: View {
     }
 
     var body: some View {
-        pageHead(title: title, picture: { picture }, byline: { byline }, actions: { actions })
+        iosPageHead(title: title, picture: { picture }, byline: { byline }, actions: { actions })
             .countsLayout(countsBody)
     }
 }
 
 @MainActor
-private func pageHead<Picture: View, Byline: View, Actions: View>(
+func iosPageHead<Picture: View, Byline: View, Actions: View>(
     title: String,
     @ViewBuilder picture: () -> Picture,
     @ViewBuilder byline: () -> Byline,
@@ -60,34 +60,4 @@ private func pageHead<Picture: View, Byline: View, Actions: View>(
     .padding(.top, ThemeSpace.related)
     .padding(.horizontal, ThemeSpace.edge)
     .padding(.bottom, ThemeSpace.section)
-}
-
-/// The playlist's picture, name, owner, facts and Play button.
-@MainActor
-public func iosPlaylistHead<Facts: View>(
-    name: String,
-    cover: BridgePlaylistCover,
-    owner: BridgeMemberRef,
-    @ViewBuilder facts: () -> Facts,
-    play: @escaping () -> Void
-) -> some View {
-    pageHead(title: name) {
-        PlaylistPicture(cover, cornerRadius: ThemeRadius.cover)
-    } byline: {
-        VStack(spacing: ThemeSpace.inline) {
-            HStack(spacing: ThemeSpace.compact) {
-                Avatar(
-                    initials: owner.initials,
-                    picture: owner.avatarVersion.map { (owner.member, $0) },
-                    size: 16
-                )
-                Text(verbatim: owner.name)
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            facts()
-        }
-    } actions: {
-        IosButton(Text("Play"), large: true, action: play)
-    }
 }

@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import Combine
 import IosComponents
 import IosServices
 import SwiftUI
@@ -61,6 +62,14 @@ final class DetailReaderBox<Reader> {
     }
 }
 
+/// A page can restart a read without keeping a reference to the reader.
+@MainActor
+final class DetailReadRetry {
+    fileprivate let requests = PassthroughSubject<Void, Never>()
+
+    func send() { requests.send(()) }
+}
+
 /// Reads the item `id` names through the read `open` makes while the page
 /// shows, moving the read to each new id, and draws what the read answered
 /// with `content`, which gets Retry for a failed read.
@@ -116,22 +125,57 @@ extension View {
     ) -> some View {
         readTaskOnAppearance(id: id) {
             guard let id else { return }
-            let opened = KeyedDetailReader<Value, Id>(
-                open: open,
-                onValue: { _, value in
-                    state.wrappedValue = value.map { .read($0) } ?? .missing
-                },
-                onError: { _, error in
-                    guard let shown = DisplayError(error) else { return }
-                    state.wrappedValue = .failed(shown)
-                }
-            )
+            let opened = detailReader(open: open) { state.wrappedValue = $0 }
             reader.wrappedValue = opened
             opened.show(id)
             await Task.untilCancelled()
             opened.close()
         }
     }
+
+    func detailReading<Value: Sendable, Id: Hashable & Sendable>(
+        id: Id,
+        open: @escaping @MainActor @Sendable () -> KeyedDetailQuery<Value, Id>,
+        retry: DetailReadRetry,
+        afterFirstAnswer: @escaping @MainActor @Sendable () -> Void = {},
+        receive: @escaping @MainActor @Sendable (DetailReadState<Value>) -> Void
+    ) -> some View {
+        readTaskOnAppearance(id: id) {
+            var firstAnswer = true
+            let reader = detailReader(open: open) { answer in
+                receive(answer)
+                if firstAnswer {
+                    firstAnswer = false
+                    afterFirstAnswer()
+                }
+            }
+            let requests = retry.requests.sink {
+                firstAnswer = true
+                reader.retry()
+            }
+            defer {
+                requests.cancel()
+                reader.close()
+            }
+            reader.show(id)
+            await Task.untilCancelled()
+        }
+    }
+}
+
+@MainActor
+private func detailReader<Value: Sendable, Id: Hashable & Sendable>(
+    open: @escaping @MainActor @Sendable () -> KeyedDetailQuery<Value, Id>,
+    receive: @escaping @MainActor (DetailReadState<Value>) -> Void
+) -> KeyedDetailReader<Value, Id> {
+    KeyedDetailReader(
+        open: open,
+        onValue: { _, value in receive(value.map { .read($0) } ?? .missing) },
+        onError: { _, error in
+            guard let shown = DisplayError(error) else { return }
+            receive(.failed(shown))
+        }
+    )
 }
 
 /// A page whose read failed: `title` centred in the page, with Details,
