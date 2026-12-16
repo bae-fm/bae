@@ -13,70 +13,24 @@ import SwiftUI
 /// the first day's heading names whose plays it shows and opens the choice,
 /// which the list's count carries; with no plays, the choice sits under the
 /// line that says so.
-private struct HistoryContent: View {
+struct HistoryContent: View {
     @CountsBody(HistoryContent.self)
     private var countsBody
 
     @Environment(UiStore.self)
     private var uiStore
 
-    let store: HistoryStore
-    let shown: HistoryStore.Shown
+    @Environment(HistoryStore.self)
+    private var store
 
     @State
     private var retryRead = CancellableTaskSlot()
 
     var body: some View {
-        Group {
-            if let error = store.initialLoadError {
-                MacNotice(
-                    title: String(localized: "Could not read your library"),
-                    advice: nil,
-                    error: error,
-                    look: .centered,
-                    action: error.retryAction {
-                        retryRead.replace { await store.retry(shown.epoch) }
-                    }
-                )
-            }
-            else if let count = store.count {
-                let menu = HistoryWords.Menu(extra: count.extra)
-                if count.rows == 0 {
-                    HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
-                }
-                else {
-                    HistoryPlays(
-                        store: store,
-                        epoch: shown.epoch,
-                        positionCount: store.positionCount,
-                        tracks: .history(member: shown.person),
-                        menu: menu.inlineMenu(action: false) {
-                            uiStore.showHistory(of: $0)
-                        }
-                    )
-                }
-            }
-            else {
-                Color.clear
-            }
-        }
-        .onDisappear { retryRead.cancel() }
-        .countsLayout(countsBody)
-    }
-}
-
-/// Pairs History's read lifetime with the pane and presents the last answer.
-struct HistoryPane: View {
-    @Environment(HistoryStore.self)
-    private var store
-    @Environment(UiStore.self)
-    private var uiStore
-
-    var body: some View {
         let person = uiStore.historyPerson
         Group {
             if let shown = store.shown {
-                HistoryContent(store: store, shown: shown)
+                content(shown)
             }
             else {
                 Color.clear
@@ -86,7 +40,46 @@ struct HistoryPane: View {
         .readTask(id: person) {
             await store.show(person: person)
         }
-        .onDisappear { store.cancel() }
+        .onDisappear {
+            retryRead.cancel()
+            store.cancel()
+        }
+        .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private func content(_ shown: HistoryStore.Shown) -> some View {
+        if let error = store.initialLoadError {
+            MacNotice(
+                title: String(localized: "Could not read your library"),
+                advice: nil,
+                error: error,
+                look: .centered,
+                action: error.retryAction {
+                    retryRead.replace { await store.retry(shown.epoch) }
+                }
+            )
+        }
+        else if let count = store.count {
+            let menu = HistoryWords.Menu(extra: count.extra)
+            if count.rows == 0 {
+                HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
+            }
+            else {
+                HistoryPlays(
+                    store: store,
+                    epoch: shown.epoch,
+                    positionCount: store.positionCount,
+                    tracks: .history(member: shown.person),
+                    menu: menu.inlineMenu(action: false) {
+                        uiStore.showHistory(of: $0)
+                    }
+                )
+            }
+        }
+        else {
+            Color.clear
+        }
     }
 }
 

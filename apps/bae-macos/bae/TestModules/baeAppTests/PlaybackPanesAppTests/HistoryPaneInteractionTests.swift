@@ -143,16 +143,14 @@ struct HistoryPaneInteractionTests {
         )
         let start = String(describing: Optional(track.trackId))
         try await Self.open { app, run in
-            try await Self.menuCall(
+            try await run.historyMenuCall(
                 "Play",
                 of: track.display.title,
                 as: .playFromHistoryMenu,
                 calls: RecordedCall(
                     "playRelease",
                     "\(track.display.releaseId), \(start), false"
-                ),
-                in: run,
-                app: app
+                )
             ) {
                 app.handle.fakePlayback.playbackValues.owe(
                     .fakePlaying(playing)
@@ -206,13 +204,11 @@ struct HistoryPaneInteractionTests {
             let playback = app.handle.fakePlayback
             playback.upNext.owe([existing])
             playback.queueStatus.owe(.fake(upNextCount: 1))
-            try await menuCall(
+            try await run.historyMenuCall(
                 line,
                 of: track.display.title,
                 as: interaction,
-                calls: RecordedCall(name, "\(list), \([track.trackId])"),
-                in: run,
-                app: app
+                calls: RecordedCall(name, "\(list), \([track.trackId])")
             ) {
                 playback.upNext.owe(entries)
                 playback.queueStatus.owe(
@@ -246,37 +242,6 @@ struct HistoryPaneInteractionTests {
         }
     }
 
-    /// Performs the menu command, checks its call and hands on its effect
-    /// before the test reads the screen.
-    private static func menuCall(
-        _ line: String,
-        of title: String,
-        as interaction: Interaction,
-        calls call: RecordedCall,
-        in run: GridWindow,
-        app: FakeApp,
-        answer: () -> Void
-    ) async throws {
-        try await run.showHistory()
-        let row = try run.playRow(title)
-        let over = try await run.overBudget(
-            interaction,
-            settling: "the app to show the effect of \(line)",
-            until: { true }
-        ) {
-            try run.rightClick(at: row.center)
-            try await run.chooseInMenu(line)
-            try await Wait.until(
-                "the fake to receive \(call), recorded \(app.line.calls.all)"
-            ) {
-                app.line.calls.all.contains(call)
-            }
-            answer()
-        }
-
-        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-    }
-
     /// The call that opens History's reads for the person `member`, or for
     /// everyone.
     private static func history(_ member: String?) -> RecordedCall {
@@ -285,6 +250,31 @@ struct HistoryPaneInteractionTests {
 }
 
 extension GridWindow {
+    /// Checks a History command's call and hands on its effect before the
+    /// test reads the screen.
+    fileprivate func historyMenuCall(
+        _ line: String,
+        of title: String,
+        as interaction: Interaction,
+        calls call: RecordedCall,
+        answer: () -> Void
+    ) async throws {
+        let app = try #require(fake)
+        try await showHistory()
+        let row = try playRow(title)
+        let over = try await overBudget(interaction) {
+            try rightClick(at: row.center)
+            try await chooseInMenu(line)
+            try await Wait.until(
+                "the fake to receive \(call), recorded \(app.line.calls.all)"
+            ) {
+                app.line.calls.all.contains(call)
+            }
+            answer()
+        }
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
     /// Opens the side pane on History, as the test's setup, and returns once
     /// the pane lists the plays.
     fileprivate func showHistory() async throws {

@@ -70,30 +70,7 @@ struct ListResizeTests {
     @Test("a step of the drag reruns no body of History's plays")
     func historyPlaysBody() async throws {
         let member = FakeHistory.person("Member Name")
-        let plays = (0..<200)
-            .map { index in
-                BridgeHistoryPlay(
-                    id: "play-\(index)",
-                    track: BridgeListedTrack(
-                        trackId: "track-\(index)",
-                        display: BridgeTrackDisplay(
-                            title: "Track \(index)",
-                            artistLine: .named("Artist Name"),
-                            albumId: "album-1",
-                            releaseId: "release-1",
-                            albumTitle: "Album Title",
-                            coverImage: nil
-                        ),
-                        durationClock: BridgeDurationClock.length(ms: 180_000),
-                        durationMs: 180_000,
-                        rating: .hidden
-                    ),
-                    startedAt: 0,
-                    playedOn: BridgeDay(year: 2026, month: 10, day: 18),
-                    opensDay: index == 0,
-                    member: member
-                )
-            }
+        let plays = Self.plays(by: member)
         let handle = FakeAppHandle(
             history: FakeHistory(plays: plays, people: [member])
         )
@@ -107,7 +84,7 @@ struct ListResizeTests {
         }
         let recorder = try HostedResize.counter()
         try await HostedInApp.hosting(
-            HistoryPane()
+            HistoryContent()
                 .environment(history)
                 .environment(UiStore())
                 .motionRecorder(recorder)
@@ -131,5 +108,33 @@ struct ListResizeTests {
                 "the plays' body ran \(reruns) times for 30 steps"
             )
         }
+    }
+
+    private static func plays(by member: BridgeMemberRef) -> [BridgeHistoryPlay]
+    {
+        (0..<200)
+            .map { index in
+                BridgeHistoryPlay(
+                    id: "play-\(index)",
+                    track: BridgeListedTrack(
+                        trackId: "track-\(index)",
+                        display: BridgeTrackDisplay(
+                            title: "Track \(index)",
+                            artistLine: .named("Artist Name"),
+                            albumId: "album-1",
+                            releaseId: "release-1",
+                            albumTitle: "Album Title",
+                            coverImage: nil
+                        ),
+                        durationClock: BridgeDurationClock.length(ms: 180_000),
+                        durationMs: 180_000,
+                        rating: .hidden
+                    ),
+                    startedAt: 0,
+                    playedOn: BridgeDay(year: 2026, month: 10, day: 18),
+                    opensDay: index == 0,
+                    member: member
+                )
+            }
     }
 }
