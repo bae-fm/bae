@@ -107,7 +107,7 @@ public enum LibraryBackTarget: Hashable {
 /// The one step of Back, taken from what the Library showed when the button
 /// drew: the step names its page, so a Back that drew before the Library
 /// changed closes that page or none.
-public enum LibraryBackStep: Equatable {
+public enum LibraryBackStep: Hashable {
     /// Close the whole list a section of the person's page shows.
     case endSeeAll
     /// Close the page that fills the Library.

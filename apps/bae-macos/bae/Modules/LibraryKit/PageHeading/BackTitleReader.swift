@@ -10,11 +10,20 @@ import SwiftUI
 @MainActor
 @Observable
 final class BackTitleReader {
-    /// The title the read last delivered, or `nil` before it has delivered.
-    private(set) var title: String?
+    private struct Title {
+        let target: LibraryBackTarget
+        let text: String
+    }
+
+    private var lastTitle: Title?
+
+    func title(for target: LibraryBackTarget) -> String? {
+        guard let lastTitle, lastTitle.target == target else { return nil }
+        return lastTitle.text
+    }
 
     @ObservationIgnored
-    private var stop: (() -> Void)?
+    private var endRead: (() -> Void)?
 
     /// Read the title of `target`, ending the read of the target before.
     func show(
@@ -29,38 +38,43 @@ final class BackTitleReader {
         case .page(.person(let personId)):
             let reader = DetailReader<BridgePersonHead>(
                 open: library.personReads.head,
-                onValue: { [weak self] _, head in self?.title = head?.name },
+                onValue: { [weak self] _, head in
+                    self?.take(head?.name, for: target)
+                },
                 onError: { _, error in onError(error) }
             )
             reader.show(personId)
-            stop = { reader.close() }
+            endRead = { reader.close() }
         case .page(.work(let workId)):
             let reader = DetailReader<BridgeWorkSummary>(
                 open: library.workPageReads.head,
                 onValue: { [weak self] _, work in
-                    self?.title = work?.title
+                    self?.take(work?.title, for: target)
                 },
                 onError: { _, error in onError(error) }
             )
             reader.show(workId)
-            stop = { reader.close() }
+            endRead = { reader.close() }
         case .album(let albumId):
             let reader = DetailReader<BridgeAlbumHead>(
                 open: library.albumPageReads.albumHead,
                 onValue: { [weak self] _, head in
-                    self?.title = head?.album.title
+                    self?.take(head?.album.title, for: target)
                 },
                 onError: { _, error in onError(error) }
             )
             reader.show(albumId)
-            stop = { reader.close() }
+            endRead = { reader.close() }
         }
     }
 
-    /// End the read and forget its title.
+    private func take(_ title: String?, for target: LibraryBackTarget) {
+        lastTitle = title.map { Title(target: target, text: $0) }
+    }
+
+    /// End the read when its button goes away.
     func close() {
-        stop?()
-        stop = nil
-        title = nil
+        endRead?()
+        endRead = nil
     }
 }

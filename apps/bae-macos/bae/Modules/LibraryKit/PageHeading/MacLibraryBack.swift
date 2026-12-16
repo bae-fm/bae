@@ -6,13 +6,18 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-/// The Back of the Library's heading, which goes back to what `session` says
-/// and is named for it. It reads the title of the place it goes back to
-/// itself, so the Library's body doesn't redraw as that title changes.
-public struct MacLibraryBack: View {
+/// The Back button for one heading destination. The button reads the
+/// destination's title while the heading shows it.
+struct MacLibraryBack: View {
     @CountsBody(MacLibraryBack.self)
     private var countsBody
 
+    struct Destination: Hashable {
+        let target: LibraryBackTarget
+        let step: LibraryBackStep
+    }
+
+    let destination: Destination
     @Environment(LibraryBrowseSession.self)
     private var session
     @Environment(UiStore.self)
@@ -22,25 +27,16 @@ public struct MacLibraryBack: View {
     @State
     private var reader = BackTitleReader()
 
-    public init() {}
-
-    public var body: some View {
-        let mode = uiStore.libraryBrowserMode
-        let target = session.backTarget(in: mode)
-        let step = session.backStep(in: mode)
+    var body: some View {
+        let target = destination.target
         Group {
-            if let target, let step {
-                MacBackButton(
-                    backTitle: title(of: target),
-                    onBack: { session.goBack(step) }
-                )
-            }
+            MacBackButton(
+                backTitle: title(of: target),
+                onBack: { session.goBack(destination.step) }
+            )
         }
         .readTask(id: target) {
-            guard let target else {
-                reader.close()
-                return
-            }
+            guard !Task.isCancelled else { return }
             reader.show(target, library: library) { [uiStore] in
                 uiStore.showError($0)
             }
@@ -55,7 +51,7 @@ public struct MacLibraryBack: View {
         switch target {
         case .seeAll(let personName): personName
         case .view(let mode): mode.displayName
-        case .album, .page: reader.title
+        case .album, .page: reader.title(for: target)
         }
     }
 }

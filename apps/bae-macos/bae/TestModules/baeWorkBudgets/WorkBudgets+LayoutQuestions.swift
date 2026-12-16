@@ -294,12 +294,12 @@ extension WorkBudgets {
         .pickMergePerson: 59,
         .previewMerge: 284,
         .mergePerson: 1491,
-        .openWorkFromComposerPage: 908,
+        .openWorkFromComposerPage: 876,
         .openPartFromComposerPage: 1132,
         .openPartFromWorkPage: 423,
         .openReleaseFromWorkPage: 822,
-        .openAlbumFromRecording: 822,
+        .openAlbumFromRecording: 740,
         .showRecordingCredits: 902,
-        .backFromWorkPage: 875,
+        .backFromWorkPage: 787,
     ]
 }

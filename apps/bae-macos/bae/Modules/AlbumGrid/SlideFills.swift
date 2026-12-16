@@ -286,16 +286,13 @@ public struct SlideFillBackground: View {
     }
     @Environment(\.slideFills)
     private var fills
-    @Environment(\.self)
-    private var environment
 
     public var body: some View {
         Group {
             if let fills {
                 SlideFillAnchor(
                     fills: fills,
-                    color: fill.resolve(in: environment)
-                        .resolve(in: environment).cgColor,
+                    fill: fill,
                     radius: radius
                 )
             }
@@ -309,37 +306,41 @@ public struct SlideFillBackground: View {
 
 private struct SlideFillAnchor: NSViewRepresentable {
     let fills: SlideFills
-    let color: CGColor
+    let fill: ThemeSurface
     let radius: CGFloat
 
     func makeNSView(context: Context) -> SlideFillAnchorView {
-        SlideFillAnchorView(fills: fills, color: color, radius: radius)
+        SlideFillAnchorView(
+            fills: fills,
+            color: color(in: context.environment),
+            radius: radius
+        )
     }
 
     func updateNSView(_ view: SlideFillAnchorView, context: Context) {
+        let color = color(in: context.environment)
+        guard view.color != color || view.radius != radius else { return }
         view.color = color
         view.radius = radius
         view.needsLayout = true
     }
+
+    private func color(in environment: EnvironmentValues) -> CGColor {
+        fill.resolve(in: environment).resolve(in: environment).cgColor
+    }
 }
 
-/// The page's background, which the main window draws behind its sections
-/// and any other host draws itself.
+/// The page's background in a host that supplies no slide fills.
 public struct PageBackground: View {
 
     public init() {}
     @CountsBody(PageBackground.self)
     private var countsBody
 
-    @Environment(\.slideFills)
-    private var fills
-
     public var body: some View {
-        Group {
-            if fills == nil {
-                Rectangle().fill(Theme.background).ignoresSafeArea()
-            }
-        }
-        .countsLayout(countsBody)
+        Rectangle()
+            .fill(Theme.background)
+            .ignoresSafeArea()
+            .countsLayout(countsBody)
     }
 }

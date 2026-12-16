@@ -1,18 +1,24 @@
 import AlbumGrid
 import AppKit
+import LibraryKit
+import MacServices
 import SwiftUI
 
 /// The library's heading over its pages other than the album grid, which
 /// collapses as the page's scroll views stand (`LibraryPageScrolls`).
 public struct LibraryPageHeading: NSViewRepresentable {
-    let content: LibraryHeadingContent
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(LibraryBrowseSession.self)
+    private var session
+    let controls: AnyView
     let scrolls: LibraryPageScrolls
 
     public init(
-        content: LibraryHeadingContent,
+        controls: AnyView,
         scrolls: LibraryPageScrolls
     ) {
-        self.content = content
+        self.controls = controls
         self.scrolls = scrolls
     }
 
@@ -22,6 +28,30 @@ public struct LibraryPageHeading: NSViewRepresentable {
 
     public func updateNSView(_ view: LibraryPageHeadingNSView, context: Context)
     {
+        let mode = uiStore.libraryBrowserMode
+        let back = session.backTarget(in: mode)
+            .flatMap { target in
+                session.backStep(in: mode)
+                    .map { step in
+                        let destination = MacLibraryBack.Destination(
+                            target: target,
+                            step: step
+                        )
+                        return LibraryHeadingContent.Back(
+                            id: destination,
+                            view: AnyView(
+                                MacLibraryBack(destination: destination)
+                            )
+                        )
+                    }
+            }
+        let content: LibraryHeadingContent
+        if !uiStore.libraryPages.isEmpty, let back {
+            content = .backAlone(back)
+        }
+        else {
+            content = .full(back: back, controls: controls)
+        }
         view.heading.show(
             content,
             hosted: context.environment.hostedEnvironment

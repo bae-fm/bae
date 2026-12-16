@@ -9,6 +9,8 @@ import SwiftUI
 public struct MacBrowseSplit<ListPane: View, Detail: View>: View {
     @CountsBody(MacBrowseSplit.self)
     private var countsBody
+    @Environment(\.slideFills)
+    private var fills
 
     private static var listWidth: CGFloat { 320 }
 
@@ -33,7 +35,9 @@ public struct MacBrowseSplit<ListPane: View, Detail: View>: View {
                 .safeAreaPadding(.bottom, ThemeSpace.section)
                 .frame(width: Self.listWidth)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background { PageBackground() }
+                .background {
+                    if fills == nil { PageBackground() }
+                }
             MacLibraryPage { detail }
         }
         .countsLayout(countsBody)

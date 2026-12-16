@@ -28,6 +28,8 @@ public struct LibraryView: View {
     var configStore
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
+    @Environment(\.slideFills)
+    private var fills
     /// The scroll views of the page under the header, which the header over
     /// the pages other than the album grid follows. The album grid collapses
     /// the heading it places itself.
@@ -66,7 +68,9 @@ public struct LibraryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.libraryPageScrolls, pageScrolls)
         }
-        .background { PageBackground() }
+        .background {
+            if fills == nil { PageBackground() }
+        }
         .readTask(id: uiStore.libraryBrowserMode) {
             switch uiStore.libraryBrowserMode {
             case .albums:
@@ -150,22 +154,12 @@ extension LibraryView {
         HeadingInsetLayout(inset: { width in
             AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
         }) {
-            LibraryPageHeading(content: headingContent(), scrolls: pageScrolls)
+            LibraryPageHeading(
+                controls: AnyView(headingControls),
+                scrolls: pageScrolls
+            )
         }
         .frame(maxWidth: .infinity)
-    }
-
-    /// What the library's heading shows; its view name switches modes. Over a
-    /// page opened in place it is Back alone.
-    private func headingContent(inGrid: Bool = false) -> LibraryHeadingContent {
-        let hasBack =
-            !inGrid
-            && session.backStep(in: uiStore.libraryBrowserMode) != nil
-        return LibraryHeadingContent(
-            back: hasBack ? AnyView(MacLibraryBack()) : nil,
-            controls: uiStore.libraryPages.isEmpty
-                ? AnyView(headingControls) : nil
-        )
     }
 
     @ViewBuilder
@@ -250,7 +244,10 @@ extension LibraryView {
                         albumIdPendingDelete = albumId
                     },
                     state: session.albumGrid,
-                    heading: headingContent(inGrid: true),
+                    heading: .full(
+                        back: nil,
+                        controls: AnyView(headingControls)
+                    ),
                     expansionContent: { albumId, reader in
                         AlbumDetailView(
                             albumId: albumId,

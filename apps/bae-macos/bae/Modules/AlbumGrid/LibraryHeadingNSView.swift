@@ -7,23 +7,20 @@ import SwiftUI
 
 /// What the library's heading shows: Back, when the Library has somewhere to
 /// go back to, then the view's name and the view's controls, which a page
-/// opened in place leaves out. The heading keeps the views it was first given,
-/// so what Back and the controls show that changes, they read from observable
-/// stores.
-public struct LibraryHeadingContent {
-    /// The Back button, when there is a page to go back to.
-    let back: AnyView?
-    /// The view's controls, at the heading's end, which the heading shows
-    /// after the view's name; nil over a page opened in place, where the
-    /// heading shows Back alone.
-    let controls: AnyView?
+/// opened in place leaves out. The heading replaces Back when its destination
+/// changes. The controls read what they show from observable stores.
+public enum LibraryHeadingContent {
+    case backAlone(Back)
+    case full(back: Back?, controls: AnyView)
 
-    public init(
-        back: AnyView?,
-        controls: AnyView?
-    ) {
-        self.back = back
-        self.controls = controls
+    public struct Back {
+        let id: AnyHashable
+        let view: AnyView
+
+        public init(id: some Hashable, view: AnyView) {
+            self.id = AnyHashable(id)
+            self.view = view
+        }
     }
 }
 
@@ -68,20 +65,29 @@ public final class LibraryHeadingNSView: NSView {
     private struct Drawing {
         let shape: Shape
         let hosted: HostedEnvironment
-        let hasBack: Bool
     }
 
     /// Which parts the heading shows: none for a grid with no heading, Back
     /// alone over a page opened in place, or Back, the name and the controls.
-    private enum Shape {
-        case hidden, backAlone, full
+    private enum Shape: Equatable {
+        case hidden
+        case backAlone(AnyHashable)
+        case full(back: AnyHashable?)
 
         init(_ content: LibraryHeadingContent?) {
-            guard let content else {
-                self = .hidden
-                return
+            switch content {
+            case nil: self = .hidden
+            case .backAlone(let back): self = .backAlone(back.id)
+            case .full(let back, _): self = .full(back: back?.id)
             }
-            self = content.controls == nil ? .backAlone : .full
+        }
+
+        var hasBack: Bool {
+            switch self {
+            case .hidden: false
+            case .backAlone: true
+            case .full(let back): back != nil
+            }
         }
     }
 
@@ -119,33 +125,38 @@ public final class LibraryHeadingNSView: NSView {
         hosted: HostedEnvironment
     ) {
         let shape = Shape(content)
-        let hasBack = content?.back != nil
-        let sameHeading =
-            drawn?.shape == shape
-            && drawn?.hosted.installsTheSame(as: hosted) == true
-        guard !sameHeading || drawn?.hasBack != hasBack else { return }
-        drawn = Drawing(shape: shape, hosted: hosted, hasBack: hasBack)
-        defer { contentResized() }
-        back.rootView =
-            content?.back.map { hosted.install(on: $0) }
-            ?? AnyView(EmptyView())
-        back.isHidden = !hasBack
-        guard !sameHeading else { return }
-        guard let content else {
-            row.isHidden = true
-            for host in [titleButton, trailing] {
-                host.rootView = AnyView(EmptyView())
+        let sameEnvironment = drawn?.hosted.installsTheSame(as: hosted) == true
+        let wasFull = full
+        let wasHidden = drawn?.shape == .hidden
+        let hadBack = drawn?.shape.hasBack == true
+        guard drawn?.shape != shape || !sameEnvironment else { return }
+        drawn = Drawing(shape: shape, hosted: hosted)
+        defer {
+            if !sameEnvironment || wasFull != full
+                || wasHidden != (shape == .hidden) || hadBack != shape.hasBack
+            {
+                contentResized()
             }
-            return
         }
-        row.isHidden = false
-        guard let controls = content.controls else {
+        let backContent: LibraryHeadingContent.Back?
+        switch content {
+        case .backAlone(let back), .full(let back?, _): backContent = back
+        case nil, .full(nil, _): backContent = nil
+        }
+        back.rootView =
+            backContent.map { hosted.install(on: $0.view) }
+            ?? AnyView(EmptyView())
+        back.isHidden = !shape.hasBack
+        row.isHidden = shape == .hidden
+        guard case .full(_, let controls) = content else {
             titleButton.isHidden = true
             trailing.isHidden = true
             titleButton.rootView = AnyView(EmptyView())
             trailing.rootView = AnyView(EmptyView())
             return
         }
+        // Changing only Back leaves the view name and controls installed.
+        guard !wasFull || !sameEnvironment else { return }
         titleButton.isHidden = false
         trailing.isHidden = false
         titleButton.rootView = hosted.install(
@@ -173,7 +184,7 @@ public final class LibraryHeadingNSView: NSView {
 
     /// The heading's height at `collapse`: its paddings and its row.
     public func height(collapse: CGFloat) -> CGFloat {
-        guard shows(.backAlone) || shows(.full) else { return 0 }
+        guard let drawn, drawn.shape != .hidden else { return 0 }
         return top(collapse) + lineUp(collapse: collapse).height
             + bottom(collapse)
     }
@@ -185,7 +196,7 @@ public final class LibraryHeadingNSView: NSView {
 
     public override func layout() {
         super.layout()
-        guard shows(.backAlone) || shows(.full) else { return }
+        guard let drawn, drawn.shape != .hidden else { return }
         let scale = window?.backingScaleFactor
         let line = lineUp(collapse: collapse)
         let width = max(0, bounds.width - 2 * inset)
@@ -249,10 +260,10 @@ public final class LibraryHeadingNSView: NSView {
         var below: CGFloat = 0
         let backSide = MacBackButton.side
         let shownBack =
-            drawn?.hasBack == true
+            drawn?.shape.hasBack == true
             ? CGSize(width: backSide, height: backSide) : nil
         var mode: RowLine.Mode?
-        if shows(.full) {
+        if full {
             let titleSize = words.size(collapse: collapse, scale: scale)
             let titleBaseline = words.baseline(
                 collapse: collapse,
@@ -283,10 +294,15 @@ public final class LibraryHeadingNSView: NSView {
     /// Whether the heading shows Back alone, over a page opened in place.
     /// Such a heading keeps its compact paddings at every collapse, and lines
     /// Back up with the page's card, a section gap in from the column's edge.
-    private var backAlone: Bool { !shows(.full) }
+    private var backAlone: Bool {
+        if case .backAlone = drawn?.shape { return true }
+        return false
+    }
 
-    /// Whether the heading's parts are those of `shape`.
-    private func shows(_ shape: Shape) -> Bool { drawn?.shape == shape }
+    private var full: Bool {
+        if case .full = drawn?.shape { return true }
+        return false
+    }
 
     /// The row's inset from each side.
     private var inset: CGFloat {

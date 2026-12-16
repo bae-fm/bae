@@ -16,7 +16,7 @@ extension ShotScene {
             "mac.component.library-heading.controls",
             collapse: 1,
             store: UiStore(),
-            content: LibraryHeadingContent(
+            content: .full(
                 back: nil,
                 // The preview's slot, as wide as its words: the heading
                 // holds the sort controls as children it does not own.
@@ -41,9 +41,12 @@ extension ShotScene {
             "mac.component.library-heading.back-beside-a-list",
             collapse: 1,
             store: artistsStore(),
-            content: LibraryHeadingContent(
-                back: AnyView(
-                    MacBackButton(backTitle: "Artists", onBack: {})
+            content: .full(
+                back: .init(
+                    id: "artists",
+                    view: AnyView(
+                        MacBackButton(backTitle: "Artists", onBack: {})
+                    )
                 ),
                 controls: AnyView(EmptyView())
             )
@@ -53,11 +56,13 @@ extension ShotScene {
             "mac.component.library-heading.back-alone",
             collapse: 1,
             store: UiStore(),
-            content: LibraryHeadingContent(
-                back: AnyView(
-                    MacBackButton(backTitle: "Low Tide Hours", onBack: {})
-                ),
-                controls: nil
+            content: .backAlone(
+                .init(
+                    id: "album",
+                    view: AnyView(
+                        MacBackButton(backTitle: "Low Tide Hours", onBack: {})
+                    )
+                )
             )
         ),
     ]
@@ -65,10 +70,7 @@ extension ShotScene {
     /// The view's name with no Back and no controls.
     @MainActor
     private static var modeAlone: LibraryHeadingContent {
-        LibraryHeadingContent(
-            back: nil,
-            controls: AnyView(EmptyView())
-        )
+        .full(back: nil, controls: AnyView(EmptyView()))
     }
 
     @MainActor
