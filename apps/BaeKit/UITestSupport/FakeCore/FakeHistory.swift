@@ -1,0 +1,100 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+    import Foundation
+
+    /// The plays History lists and the people its menu offers, as a test gives
+    /// them: core's rows for everyone's plays or one person's, and the count
+    /// with the menu of whose plays.
+    public struct FakeHistory: Sendable {
+        /// Every play, newest first.
+        public let plays: [BridgeHistoryPlay]
+        /// The people the menu offers after Everyone, this device's person
+        /// first.
+        public let people: [BridgeMemberRef]
+
+        public init(plays: [BridgeHistoryPlay], people: [BridgeMemberRef]) {
+            self.plays = plays
+            self.people = people
+        }
+
+        /// The plays of `member`, or everyone's for nil.
+        func plays(of member: String?) -> [BridgeHistoryPlay] {
+            guard let member else { return plays }
+            return plays.filter { $0.member.member == member }
+        }
+
+        /// The count of the plays of `member` with History's menu, which marks
+        /// the person shown.
+        func count(of member: String?) -> BridgeListCount {
+            let rows = UInt64(plays(of: member).count)
+            let shown =
+                people.first { $0.member == member }
+                .map { BridgeHistoryShown.member(name: $0.name) } ?? .everyone
+            return BridgeListCount(
+                rows: rows,
+                items: rows,
+                extra: .history(
+                    members: people.map {
+                        BridgeHistoryMember(
+                            member: $0.member,
+                            name: $0.name,
+                            chosen: $0.member == member
+                        )
+                    },
+                    shown: shown
+                )
+            )
+        }
+    }
+
+    /// History's window: every row the filter shows, owed once, then nothing.
+    final class FakeHistoryView: ListViewSubscription, @unchecked Sendable {
+        private let line: OwedAnswers
+        private let deliveries: PullQueue<BridgeListView>
+
+        init(line: OwedAnswers, rows: [BridgeHistoryPlay]) {
+            self.line = line
+            deliveries = PullQueue(line: line, name: "ListViewSubscription")
+            deliveries.owe(BridgeListView(start: 0, rows: .history(rows: rows)))
+            super.init(noHandle: ListViewSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:rows:)")
+        }
+
+        override func next() async throws -> BridgeListView {
+            try await deliveries.next()
+        }
+
+        /// The fake owes the whole list in its first value, so a move owes
+        /// nothing.
+        override func setVisible(first: UInt64, last: UInt64) {
+            line.record("history.setVisible", "\(first), \(last)")
+        }
+
+        override func cancel() async throws { deliveries.cancel() }
+    }
+
+    /// History's count with its menu, owed once, then nothing.
+    final class FakeHistoryCount: ListCountSubscription, @unchecked Sendable {
+        private let values: PullQueue<BridgeListCount>
+
+        init(line: OwedAnswers, count: BridgeListCount) {
+            values = PullQueue(line: line, name: "ListCountSubscription")
+            values.owe(count)
+            super.init(noHandle: ListCountSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:count:)")
+        }
+
+        override func next() async throws -> BridgeListCount {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+#endif

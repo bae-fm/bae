@@ -28,6 +28,12 @@
 
         var isOwed: Bool { isWaiting && !pending.isEmpty }
 
+        func takeWaiting() -> (() -> Void)? {
+            guard let puller else { return nil }
+            self.puller = nil
+            return { puller.resume(throwing: BridgeError.Cancelled) }
+        }
+
         func takeOwed() -> () -> Void {
             let puller = self.puller
             self.puller = nil

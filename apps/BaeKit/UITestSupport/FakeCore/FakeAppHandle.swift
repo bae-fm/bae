@@ -16,21 +16,24 @@
         private let albumRows: [BridgeAlbumAppearance]?
         private let albumPages: [FakeAlbumPage]
         private let coverBytes: Data?
+        private let history: FakeHistory?
 
         /// A core whose library list answers `albumRows`, as core sends them,
         /// when the test gives them, and whose album pages answer
         /// `albumPages`. A cover or portrait read answers with the one picture
-        /// `coverBytes`, or with none.
+        /// `coverBytes`, or with none. History lists the plays of `history`.
         public init(
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
             albumPages: [FakeAlbumPage] = [],
-            coverBytes: Data? = nil
+            coverBytes: Data? = nil,
+            history: FakeHistory? = nil
         ) {
             self.line = line
             self.albumRows = albumRows
             self.albumPages = albumPages
             self.coverBytes = coverBytes
+            self.history = history
             fakeSettings = FakeSettings(line: line)
             fakeSync = FakeSync(line: line)
             fakePlayback = FakePlayback(line: line)
@@ -46,6 +49,43 @@
         public override func sync() -> BridgeSync { fakeSync }
 
         public override func playback() -> BridgePlayback { fakePlayback }
+
+        /// History's plays of the person `list` names, or everyone's.
+        public override func subscribeListView(
+            list: BridgeList,
+            first: UInt64,
+            last: UInt64
+        ) throws -> ListViewSubscription {
+            let (history, member) = historyRead(of: list, "listView")
+            return FakeHistoryView(
+                line: line,
+                rows: history.plays(of: member)
+            )
+        }
+
+        public override func subscribeListCount(list: BridgeList) throws
+            -> ListCountSubscription
+        {
+            let (history, member) = historyRead(of: list, "listCount")
+            return FakeHistoryCount(line: line, count: history.count(of: member))
+        }
+
+        /// The history a read of `list` asks, and whose plays it asks. A
+        /// test that gave none gave no list to read, so the read stops it.
+        private func historyRead(of list: BridgeList, _ read: String)
+            -> (FakeHistory, String?)
+        {
+            guard let history else {
+                preconditionFailure(
+                    "a fake core's \(read) read asked \(list), which its test gave no history"
+                )
+            }
+            switch list {
+            case .history(let member):
+                line.record("\(read).history", member ?? "everyone")
+                return (history, member)
+            }
+        }
 
         public override func albums() -> BridgeAlbums {
             guard let albumRows else {

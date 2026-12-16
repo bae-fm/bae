@@ -31,6 +31,9 @@
         /// Takes the owed answer and returns what hands it to the reader. Called
         /// under the line's lock.
         func takeOwed() -> () -> Void
+        /// Takes the reader that waits, if any, and returns what answers it
+        /// that the read was cancelled. Called under the line's lock.
+        func takeWaiting() -> (() -> Void)?
     }
 
     /// The one line of answers a fake core owes, and the log of the calls its
@@ -134,6 +137,19 @@
             }
             handed?()
             return handed != nil
+        }
+
+        /// Answers every reader that waits for a value that the read was
+        /// cancelled, as the app's stores do when a window's screens go. A test
+        /// ends with it, so that the reads of its app, which no screen of a later
+        /// test shares, count as no unanswered read in the process.
+        public func cancelEveryRead() {
+            let resumes: [() -> Void] = locking {
+                let resumes = reads.compactMap { $0.takeWaiting() }
+                recount()
+                return resumes
+            }
+            for resume in resumes { resume() }
         }
 
         /// Hands on every answer that is owed now, in turn order, and returns

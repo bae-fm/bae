@@ -70,6 +70,37 @@
             }
         }
 
+        public override func playRelease(
+            releaseId: String,
+            startTrackId: String?,
+            shuffle: Bool
+        ) async throws -> BridgePlayOutcome {
+            try await line.call(
+                "playRelease",
+                "\(releaseId), \(startTrackId ?? "none"), \(shuffle)"
+            ) {
+                .playing
+            }
+        }
+
+        public override func addPickedToQueue(
+            list: BridgeTrackList,
+            trackIds: [String]
+        ) async throws -> UInt32 {
+            try await line.call("addPickedToQueue", "\(list), \(trackIds)") {
+                UInt32(trackIds.count)
+            }
+        }
+
+        public override func addPickedNext(
+            list: BridgeTrackList,
+            trackIds: [String]
+        ) async throws -> UInt32 {
+            try await line.call("addPickedNext", "\(list), \(trackIds)") {
+                UInt32(trackIds.count)
+            }
+        }
+
         /// The window stops any preview when it appears.
         public override func previewStop() {
             line.record("previewStop")

@@ -28,11 +28,16 @@ final class FakeApp {
 
     /// The app's service over a fake core whose grid lists `albums`, each with
     /// the page its card opens, and whose covers are the picture `cover`.
-    private init(albums: [FakeAlbumPage], cover: Data?) {
+    private init(
+        albums: [FakeAlbumPage],
+        cover: Data?,
+        history: FakeHistory?
+    ) {
         let handle = FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
-            coverBytes: cover
+            coverBytes: cover,
+            history: history
         )
         self.handle = handle
         let bugReports = BugReports.recording()
@@ -55,14 +60,20 @@ final class FakeApp {
     }
 
     /// Runs `body` over the app's service on a fake core whose grid lists
-    /// `albums`, and gives the media controls back once it returns.
+    /// `albums`, whose History lists `history`, and gives the media controls
+    /// back once it returns.
     static func with<Result>(
         albums: [FakeAlbumPage],
         cover: Data? = nil,
+        history: FakeHistory? = nil,
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
-        let app = FakeApp(albums: albums, cover: cover)
-        defer { app.service.deactivateMediaControls() }
+        let app = FakeApp(albums: albums, cover: cover, history: history)
+        defer {
+            app.service.deactivateMediaControls()
+            // The app's reads end with its windows, as a closed library's do.
+            app.line.cancelEveryRead()
+        }
         return try await body(app)
     }
 

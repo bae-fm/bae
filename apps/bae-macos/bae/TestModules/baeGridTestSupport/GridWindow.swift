@@ -188,7 +188,7 @@ final class GridWindow {
             Issue.record(error, "the recording's folder was not removed")
         }
         for restore in cleanups.reversed() { restore() }
-        await Self.putBack(target)
+        await Self.putBack(target, restoring: fake == nil)
     }
 
     /// Closes the sheets and the picture viewer a test left open: the session
@@ -210,20 +210,27 @@ final class GridWindow {
 
     /// Puts back what a test touched of the app's view state that the
     /// session keeps, and waits for the views of the closed window to go
-    /// before the next window opens.
-    static func putBack(_ target: MainAppMenuTarget) async {
-        let uiStore = target.uiStore
-        let session = target.libraryBrowseSession
-        uiStore.selectAlbum(nil)
-        uiStore.setSidePanePresented(false)
-        uiStore.navigateToLibraryRoot()
-        // The albums view, with no page open over it.
-        uiStore.setLibraryBrowserMode(.albums)
-        session.albumSelection.clear()
-        if session.albumGrouping.byArtist {
-            session.setGroupAlbumsByArtist(false)
+    /// before the next window opens. A fake core's app is the test's own and
+    /// goes with it, so `restoring` is false there: putting its state back
+    /// would start reads that nothing answers.
+    static func putBack(
+        _ target: MainAppMenuTarget,
+        restoring: Bool = true
+    ) async {
+        if restoring {
+            let uiStore = target.uiStore
+            let session = target.libraryBrowseSession
+            uiStore.selectAlbum(nil)
+            uiStore.setSidePanePresented(false)
+            uiStore.navigateToLibraryRoot()
+            // The albums view, with no page open over it.
+            uiStore.setLibraryBrowserMode(.albums)
+            session.albumSelection.clear()
+            if session.albumGrouping.byArtist {
+                session.setGroupAlbumsByArtist(false)
+            }
+            session.startGridFromNothing()
         }
-        session.startGridFromNothing()
         // The views of the closed window go before the next window opens.
         do {
             try await Wait.nextIdle(
