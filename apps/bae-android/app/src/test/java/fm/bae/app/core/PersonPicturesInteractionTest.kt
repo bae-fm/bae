@@ -41,7 +41,7 @@ class PersonPicturesInteractionTest : PersonInteraction() {
 
     /** Opens the pictures screen of an artist with two kept pictures, once both show. */
     private fun openTwoPictures() {
-        peoplePages.seedPictures(personId(HARBOR_ARTIST), 2)
+        peoplePages.seedTwoPictures(personId(HARBOR_ARTIST))
         openEditor()
         compose.clickText("Browse sources…")
         compose.onAllNodes(pictureTile).assertCountEquals(2)
@@ -161,9 +161,10 @@ class PersonPicturesInteractionTest : PersonInteraction() {
     }
 
     @Test
-    fun removeTakesThePictureOut() {
+    fun removeMakesTheRemainingPictureMain() {
         openTwoPictures()
-        openSecondPicture()
+        compose.onAllNodes(pictureTile)[0].performClick()
+        compose.waitForIdle()
         perform(
             Interaction.REMOVE_PERSON_PICTURE,
             action = { compose.onNodeWithText("Remove").performClick() },
@@ -171,7 +172,8 @@ class PersonPicturesInteractionTest : PersonInteraction() {
                 compose.onNodeWithText("Kept in your library").assertDoesNotExist()
                 compose.onAllNodes(pictureTile).assertCountEquals(1)
                 compose.onNodeWithText("1").assertIsDisplayed()
-                assertEquals(PersonCall.RemovePicture(personId(HARBOR_ARTIST), "person-picture-2"), peoplePages.calls.single())
+                compose.onNodeWithText("Main").assertIsDisplayed()
+                assertEquals(PersonCall.RemovePicture(personId(HARBOR_ARTIST), "person-picture-1"), peoplePages.calls.single())
             },
         )
     }

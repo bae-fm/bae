@@ -273,55 +273,64 @@ internal class FakeInvitesSubscription(
     }
 }
 
+/** A subscription whose writes apply to the last value the fixture published. */
+private class WritableRead<T : Any>(
+    line: AnswerLine?,
+    private val name: String,
+) {
+    val pulls = PullChannel<T>(line)
+    private var latest: T? = null
+
+    @Synchronized
+    fun deliver(value: T) {
+        latest = value
+        pulls.deliver(value)
+    }
+
+    /** Apply a write and return the value it replaced. */
+    @Synchronized
+    fun change(write: (T) -> T): T {
+        val before = checkNotNull(latest) { "the fixture changed $name before delivering it" }
+        val after = write(before)
+        if (after != before) deliver(after)
+        return before
+    }
+}
+
 /** The settings: a pull waits until a test delivers or the app cancels. */
 internal class FakeConfigSubscription(
     line: AnswerLine? = null,
 ) : ConfigSubscription(SettingsNoHandle) {
-    private val values = PullChannel<BridgeConfig>(line)
-    private var latest: BridgeConfig? = null
+    private val read = WritableRead<BridgeConfig>(line, "the settings")
 
-    fun deliver(config: BridgeConfig) {
-        latest = config
-        values.deliver(config)
-    }
+    fun deliver(config: BridgeConfig) = read.deliver(config)
 
-    /** Owe the settings as they stand with [write] applied, as core's live read does once a write changes them. */
     fun change(write: (BridgeConfig) -> BridgeConfig) {
-        deliver(write(checkNotNull(latest) { "the settings were changed before they were first delivered" }))
+        read.change(write)
     }
 
-    override suspend fun next(): BridgeConfig = values.next()
+    override suspend fun next() = read.pulls.next()
 
-    override suspend fun cancel() {
-        values.cancel()
-    }
+    override suspend fun cancel() = read.pulls.cancel()
 
-    override fun close() {
-        values.cancel()
-    }
+    override fun close() = read.pulls.cancel()
 }
 
 /** The recorded storage: a pull waits until a test delivers or the app cancels. */
 internal class FakeRecordedStorageSubscription(
     line: AnswerLine? = null,
 ) : RecordedStorageSubscription(SettingsNoHandle) {
-    private val pulls = PullChannel<BridgeRecordedStorage>(line)
+    private val read = WritableRead<BridgeRecordedStorage>(line, "the recorded storage")
 
-    private var latest: BridgeRecordedStorage? = null
+    fun deliver(recordedStorage: BridgeRecordedStorage) = read.deliver(recordedStorage)
 
-    fun deliver(recordedStorage: BridgeRecordedStorage) {
-        latest = recordedStorage
-        pulls.deliver(recordedStorage)
-    }
+    fun change(write: (BridgeRecordedStorage) -> BridgeRecordedStorage) = read.change(write)
 
-    fun change(write: (BridgeRecordedStorage) -> BridgeRecordedStorage) =
-        deliver(write(checkNotNull(latest) { "the fake has no recorded storage" }))
+    override suspend fun next() = read.pulls.next()
 
-    override suspend fun next(): BridgeRecordedStorage = pulls.next()
+    override suspend fun cancel() = read.pulls.cancel()
 
-    override suspend fun cancel() = pulls.cancel()
-
-    override fun close() = pulls.cancel()
+    override fun close() = read.pulls.cancel()
 }
 
 /** Playback values a test hands the app a value at a time: each pull waits for the next. */

@@ -8,14 +8,12 @@ import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.RUN_LIBRARY
 import fm.bae.app.plainCreditText
 import uniffi.bae_bridge_people.BridgePeopleListRows
-import uniffi.bae_bridge_people.BridgePersonHead
 import uniffi.bae_bridge_people.BridgePersonMember
 import uniffi.bae_bridge_people.BridgePersonSection
 import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_people.BridgePersonWork
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
-import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
 /** The browse library with its artists' albums and composers' works. */
 internal object PeopleLibrary {
@@ -29,7 +27,10 @@ internal object PeopleLibrary {
                 val band = pages.getValue(BrowseLibrary.personId(HARBOR_ARTIST))
                 band.sections += memberSection(BridgePersonSectionKind.Members, BAND_MEMBER)
                 pages[BrowseLibrary.personId(BAND_MEMBER)] =
-                    PersonPageModel(head(BAND_MEMBER), mutableListOf(memberSection(BridgePersonSectionKind.MemberOf, HARBOR_ARTIST)))
+                    PersonPageModel(
+                        BrowseLibrary.personHead(BAND_MEMBER),
+                        mutableListOf(memberSection(BridgePersonSectionKind.MemberOf, HARBOR_ARTIST)),
+                    )
             }
             handle.people().personPages = PersonPages(line, pages)
             handle
@@ -47,18 +48,10 @@ internal object PeopleLibrary {
                     pageWorkId = id,
                 )
             }
-        return PersonPageModel(head(name), listOfNotNull(albumSection(albums), workSection(works, works.size)).toMutableList())
+        val sections = listOfNotNull(albumSection(albums)).toMutableList()
+        if (works.isNotEmpty()) sections += workSection(works)
+        return PersonPageModel(BrowseLibrary.personHead(name), sections)
     }
-
-    fun head(name: String) =
-        BridgePersonHead(
-            personId = BrowseLibrary.personId(name),
-            name = name,
-            picture = null,
-            alsoKnownAs = null,
-            linked = emptyList(),
-            unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ, BridgeLookupCatalog.DISCOGS),
-        )
 
     private fun albumSection(albums: List<BridgeAlbum>): PersonSectionModel? =
         albums.takeIf { it.isNotEmpty() }?.let {
@@ -68,17 +61,17 @@ internal object PeopleLibrary {
             )
         }
 
-    fun workSection(
-        works: List<BridgePersonWork>,
-        count: Int,
-        shown: Int = works.size,
-    ): PersonSectionModel? =
-        works.takeIf { it.isNotEmpty() }?.let {
-            PersonSectionModel(
-                BridgePersonSection(BridgePersonSectionKind.Works, count.toULong(), shown.toULong(), shown < works.size),
-                BridgePeopleListRows.PersonWorks(works),
-            )
-        }
+    fun workSection(works: List<BridgePersonWork>): PersonSectionModel {
+        val roots = works.filterNot { it.part }
+        val shownIds = roots.take(WORKS_SHOWN).map { it.pageWorkId }.toSet()
+        val shown = works.count { it.pageWorkId in shownIds }
+        return PersonSectionModel(
+            BridgePersonSection(BridgePersonSectionKind.Works, roots.size.toULong(), shown.toULong(), roots.size > WORKS_SHOWN),
+            BridgePeopleListRows.PersonWorks(works),
+        )
+    }
+
+    private const val WORKS_SHOWN = 5
 
     private fun memberSection(
         kind: BridgePersonSectionKind,

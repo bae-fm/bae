@@ -61,23 +61,18 @@ internal class FakePeople(
 
     var personPages: PersonPages? = null
 
-    private fun pages(): PersonPages = personPages ?: unfaked("the person page state")
+    private fun pages(method: String): PersonPages = personPages ?: unfaked(method)
 
     override fun subscribePersonHead(): PersonHeadSubscription =
-        FakePersonHeadSubscription(
-            FakeDetailRead<String, BridgePersonHead>(line) {
-                personHeadsRead += it
-                personPages?.head(it) ?: personHeads[it]
-            }.also { personPages?.trackHead(it) },
-        )
+        FakePersonHeadSubscription(personPages?.openHead() ?: FakeDetailRead(line, personHeads::get)) { personHeadsRead += it }
 
     override fun subscribeListView(
         list: BridgePeopleList,
         first: ULong,
         last: ULong,
-    ) = pages().openView(list)
+    ) = pages("subscribeListView").openView(list)
 
-    override fun subscribeListCount(list: BridgePeopleList) = pages().openCount(list)
+    override fun subscribeListCount(list: BridgePeopleList) = pages("subscribeListCount").openCount(list)
 
     override fun subscribePersonPictures(personId: String): PersonPicturesSubscription =
         personPages?.pictures(personId) ?: FakePersonPicturesSubscription(line)
@@ -90,30 +85,26 @@ internal class FakePeople(
     override fun subscribeMergePreview(
         firstId: String,
         secondId: String,
-    ): MergePreviewSubscription = pages().mergePreview(firstId, secondId)
+    ): MergePreviewSubscription = pages("subscribeMergePreview").mergePreview(firstId, secondId)
 
     override fun subscribePersonEditText(): PersonEditTextSubscription =
-        FakePersonEditTextSubscription(
-            FakeDetailRead(line) {
-                personPages?.editText(it)
-            },
-        )
+        FakePersonEditTextSubscription(pages("subscribePersonEditText").openEditText())
 
     override fun subscribePersonShownText(
         personId: String,
         deviceLanguage: String,
-    ): PersonShownTextSubscription = personPages?.shownText(personId) ?: FakePersonShownTextSubscription(line)
+    ): PersonShownTextSubscription = personPages?.shownText(personId, deviceLanguage) ?: FakePersonShownTextSubscription(line)
 
     override suspend fun linkPersonCatalogRecord(
         personId: String,
         catalog: BridgeLookupCatalog,
         recordId: String,
-    ) = pages().link(personId, catalog, recordId)
+    ) = pages("linkPersonCatalogRecord").link(personId, catalog, recordId)
 
     override suspend fun editPerson(
         personId: String,
         edit: BridgePersonEdit,
-    ) = pages().edit(personId, edit)
+    ) = pages("editPerson").edit(personId, edit)
 
     override fun subscribePersonSections(
         personId: String,
@@ -123,45 +114,45 @@ internal class FakePeople(
     override suspend fun subscribePersonSourceMenus(
         personId: String,
         language: String?,
-    ): PersonSourceMenusSubscription = pages().sourceMenus(personId, language)
+    ): PersonSourceMenusSubscription = pages("subscribePersonSourceMenus").sourceMenus(personId, language)
 
     override suspend fun subscribePersonSourcePictures(personId: String): PersonSourcePicturesSubscription =
-        pages().sourcePictures(personId)
+        pages("subscribePersonSourcePictures").sourcePictures(personId)
 
-    override suspend fun sourcePictureBytes(url: String): ByteArray = pages().sourcePictureBytes(url)
+    override suspend fun sourcePictureBytes(url: String): ByteArray = pages("sourcePictureBytes").sourcePictureBytes(url)
 
     override fun subscribeSourcePictureKept(
         personId: String,
         url: String,
-    ): SourcePictureKeptSubscription = pages().subscribeSourceKept(personId, url)
+    ): SourcePictureKeptSubscription = pages("subscribeSourcePictureKept").subscribeSourceKept(personId, url)
 
     override suspend fun subscribeCatalogArtistSearch(
         catalog: BridgeLookupCatalog,
         name: String,
-    ): CatalogArtistSearchSubscription = pages().catalogSearch(catalog, name)
+    ): CatalogArtistSearchSubscription = pages("subscribeCatalogArtistSearch").catalogSearch(catalog, name)
 
     override suspend fun subscribeCatalogPeople(name: String): CatalogPeopleSubscription = unfaked("subscribeCatalogPeople")
 
     override suspend fun keepPersonSourcePicture(
         personId: String,
         url: String,
-    ): String = pages().keepSource(personId, url)
+    ): String = pages("keepPersonSourcePicture").keepSource(personId, url)
 
     override suspend fun keepPersonPicture(
         personId: String,
         bytes: ByteArray,
         originUrl: String?,
-    ): String = pages().keepPicture(personId, bytes, originUrl)
+    ): String = pages("keepPersonPicture").keepPicture(personId, bytes, originUrl)
 
     override suspend fun setMainPersonPicture(
         personId: String,
         pictureId: String,
-    ) = pages().mainPicture(personId, pictureId)
+    ) = pages("setMainPersonPicture").mainPicture(personId, pictureId)
 
     override suspend fun removePersonPicture(
         personId: String,
         pictureId: String,
-    ) = pages().removePicture(personId, pictureId)
+    ) = pages("removePersonPicture").removePicture(personId, pictureId)
 
     override fun subscribeWorkHead(): WorkHeadSubscription =
         FakeWorkHeadSubscription(
@@ -188,7 +179,7 @@ internal class FakePeople(
         otherPersonId: String,
         kept: BridgeKeptName,
     ) {
-        pages().merge(personId, otherPersonId, kept)
+        pages("mergePeople").merge(personId, otherPersonId, kept)
     }
 
     private val composerPages = mutableMapOf<String, FakePeoplePages<BridgeComposerDetailRow>>()

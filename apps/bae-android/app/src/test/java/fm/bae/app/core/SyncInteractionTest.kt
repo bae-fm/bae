@@ -94,6 +94,7 @@ class SyncInteractionTest : SettingsInteraction() {
             }
 
         compose.onNodeWithText("Enter a key that can use this library’s S3 storage.").assertDoesNotExist()
+        compose.onNodeWithText("Delete the old key, ${SettingsLibrary.ACCESS_KEY}, in your S3 provider’s console.").assertExists()
         assertEquals(listOf(TEST_ACCESS_KEY to TEST_SECRET_KEY), handle.sync().accessKeyCalls)
         assertWithinBudget(Interaction.SAVE_S3_KEY, counter)
     }

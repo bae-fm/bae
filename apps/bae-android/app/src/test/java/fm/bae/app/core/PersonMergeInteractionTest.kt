@@ -17,6 +17,7 @@ import fm.bae.app.COLD_ARTIST
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.MARA_ARTIST
 import fm.bae.app.PeopleFakeApp
+import fm.bae.app.SECOND_OLDEST_ALBUM
 import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -152,7 +153,7 @@ class PersonMergeInteractionTest : PersonInteraction() {
             action = { compose.onNodeWithText("Merge").performClick() },
             shows = {
                 compose.onNodeWithText(QUESTION).assertDoesNotExist()
-                // The merged page goes by the kept name and counts the albums of both: three of one and five of the other.
+                compose.onNodeWithText(SECOND_OLDEST_ALBUM).assertIsDisplayed()
                 compose.onNode(hasText(HARBOR_ARTIST) and !hasClickAction()).assertIsDisplayed()
                 compose.onNodeWithText("8").assertIsDisplayed()
                 assertEquals(

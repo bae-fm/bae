@@ -34,7 +34,8 @@ internal class FakePlayer(
     private val lock = Any()
     private var kind = BridgePlaybackSourceKind.RELEASE
     private var tracks: List<BridgeListedTrack> = emptyList()
-    private var index = 0
+    private var index = -1
+    private var playingFromUpNext: BridgeListedTrack? = null
     private var playing = false
     private var paused = false
     private var shuffled = false
@@ -90,6 +91,7 @@ internal class FakePlayer(
         this.kind = kind
         this.tracks = tracks
         this.index = startIndex
+        playingFromUpNext = null
         this.shuffled = shuffled
         playing = tracks.isNotEmpty()
         paused = false
@@ -175,7 +177,12 @@ internal class FakePlayer(
     override fun nextTrack() {
         synchronized(lock) {
             transportCalls += "nextTrack"
-            if (index + 1 < tracks.size) index++ else playing = false
+            if (upNext.isNotEmpty()) {
+                playUpNext(0)
+            } else {
+                playingFromUpNext = null
+                if (index + 1 < tracks.size) index++ else playing = false
+            }
             publish()
         }
     }
@@ -183,7 +190,12 @@ internal class FakePlayer(
     override fun previousTrack() {
         synchronized(lock) {
             transportCalls += "previousTrack"
-            index = maxOf(0, index - 1)
+            if (playingFromUpNext != null) {
+                if (index < 0) return@synchronized
+                playingFromUpNext = null
+            } else {
+                index = maxOf(0, index - 1)
+            }
             publish()
         }
     }
@@ -191,8 +203,17 @@ internal class FakePlayer(
     override suspend fun skipToEntry(entryId: String) {
         synchronized(lock) {
             transportCalls += "skipToEntry $entryId"
-            index = tracks.indexOfFirst { entryIdOf(it) == entryId }.also { check(it >= 0) { "no queue entry $entryId" } }
-            paused = false
+            val next = upNext.indexOfFirst { it.entryId == entryId }
+            if (next >= 0) {
+                playUpNext(next)
+            } else {
+                val at = tracks.indexOfFirst { entryIdOf(it) == entryId }
+                if (at < 0) return@synchronized
+                index = at
+                playingFromUpNext = null
+                playing = true
+                paused = false
+            }
             publish()
         }
     }
@@ -200,11 +221,24 @@ internal class FakePlayer(
     override suspend fun removeEntry(entryId: String) {
         synchronized(lock) {
             transportCalls += "removeEntry $entryId"
-            val at = tracks.indexOfFirst { entryIdOf(it) == entryId }
-            check(at > index) { "no queued entry $entryId" }
-            tracks = tracks.filterIndexed { place, _ -> place != at }
+            val next = upNext.indexOfFirst { it.entryId == entryId }
+            if (next >= 0) {
+                upNext = upNext.filterIndexed { place, _ -> place != next }
+            } else {
+                val at = tracks.indexOfFirst { entryIdOf(it) == entryId }
+                if (at <= index || at < 0) return@synchronized
+                tracks = tracks.filterIndexed { place, _ -> place != at }
+            }
             publish()
         }
+    }
+
+    /** Playing an Up Next entry consumes it and the entries before it, without moving the context cursor. */
+    private fun playUpNext(at: Int) {
+        playingFromUpNext = upNext[at].track
+        upNext = upNext.drop(at + 1)
+        playing = true
+        paused = false
     }
 
     /** The queue's tracks after the playing one. */
@@ -215,7 +249,7 @@ internal class FakePlayer(
 
     /** Deliver each read whose value the change moved. */
     private fun publish() {
-        val track = tracks.getOrNull(index)?.takeIf { playing }
+        val track = (playingFromUpNext ?: tracks.getOrNull(index)).takeIf { playing }
         val state =
             if (track == null) {
                 BridgePlaybackValueState.Stopped
@@ -236,11 +270,11 @@ internal class FakePlayer(
         val tail = tail()
         val status =
             BridgeQueueStatus(
-                context = if (playing) BridgePlaybackContext(kind = kind, sourceTitle = null) else null,
+                context = if (playing && tracks.isNotEmpty()) BridgePlaybackContext(kind = kind, sourceTitle = null) else null,
                 shuffled = shuffled,
                 repeatMode = BridgeRepeatMode.OFF,
-                hasNext = tail.isNotEmpty(),
-                hasPrevious = playing && index > 0,
+                hasNext = upNext.isNotEmpty() || tail.isNotEmpty(),
+                hasPrevious = playing && (index > 0 || (index == 0 && playingFromUpNext != null)),
                 upNextCount = upNext.size.toUInt(),
                 isEmpty = tail.isEmpty() && upNext.isEmpty(),
             )

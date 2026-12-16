@@ -41,7 +41,7 @@ class S3KeyReplacement(
     private val scope: CoroutineScope,
     private val useAccessKey: suspend (String, String, BridgeCancellation) -> BridgeAccessKeyOutcome,
     private val display: (BridgeException) -> DisplayError?,
-    private val makeCancellation: () -> BridgeCancellation = { BridgeCancellation() },
+    private val makeCancellation: () -> BridgeCancellation,
 ) {
     /** What the open dialog shows. */
     sealed interface Sheet {

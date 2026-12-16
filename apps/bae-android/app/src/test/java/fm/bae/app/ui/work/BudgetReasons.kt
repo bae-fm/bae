@@ -124,17 +124,9 @@ internal const val REMOVAL_STEPS =
 /** Why the add-device dialog's body may run again. */
 internal const val SPINNER_THEN_CODE = "the body shows its spinner, and runs again once core answers with the code"
 
-/** Why what shows an invite may run again. */
-internal const val INVITE_SHOWS_CODE =
-    "the invite's code replaces the bar that says it is being shared, and what shows the invite runs again"
-
 /** Why a composable that shows a dialog while its state is set may run again. */
 internal const val SHOWS_DIALOG_WHILE_SET =
     "the composable shows its dialog while its state is set, so it runs as the state is set and again as it ends"
-
-/** Why the You card may run again. */
-internal const val YOU_CARD_SHOWS_PICTURE =
-    "the card reads the person, whose picture version changes when the picture is set, and passes it to the picture rows"
 
 /** Why a page may run again as it opens. */
 internal const val RUNS_AS_EACH_READ_ANSWERS = "the page's reads answer one at a time, and what shows each answer runs again"
@@ -186,18 +178,6 @@ internal const val ACTION_OFF_WHILE_SAVED =
 internal const val FIELD_SHOWS_TYPED =
     "the field runs again to show the typed name"
 
-/** Why an invite's row may run again. */
-internal const val INVITE_ROW_NEW_ACTION =
-    "InviteRow runs for the invite's new state and gives its row a tap action for that invite, so the row runs again"
-
-/** Why the Library page's rows may run again for a rename. */
-internal const val LIBRARY_PAGE_READS =
-    "each row reads the value it shows, so the Sync row runs for each state of the rename's sync pass and the Name " +
-        "row for the new name"
-
-/** Why a row of a change may run again. */
-internal const val ROW_SHOWS_EACH_STATE = "the row shows the change waiting and then done, refused or stopped"
-
 /** Why the restore code runs again as it is made. */
 internal const val RESTORE_CODE_IS_MADE =
     "the section shows the spinner while the code is made and then the masked code"
@@ -210,10 +190,6 @@ internal const val NAME_AND_INITIALS =
 internal const val PICTURE_ROWS_SAVE =
     "PictureRows disables its rows while the picture is saved and enables them after, and the row shows the " +
         "new picture"
-
-/** Why an avatar may run again. */
-internal const val AVATAR_NEW_PICTURE =
-    "the avatar runs again to show the person's new picture"
 
 /** Why a heading's count may run again. */
 internal const val SECTION_COUNT_ANSWERS =

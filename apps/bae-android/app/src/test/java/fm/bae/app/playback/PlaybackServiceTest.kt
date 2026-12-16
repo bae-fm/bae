@@ -14,6 +14,7 @@ import fm.bae.app.data.SessionMessages
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.fakecore.FakeDiagnostics
 import fm.bae.app.plainCreditText
 import fm.bae.app.session.OpenLibrary
@@ -179,6 +180,7 @@ class PlaybackServiceTest {
                     messages = SessionMessages(scope, NoErrorDisplays),
                     bugs = BugReports(),
                     errors = NoErrorDisplays,
+                    newCancellation = ::FakeBridgeCancellation,
                 ),
             appContext = context,
         )

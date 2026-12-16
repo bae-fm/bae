@@ -140,8 +140,12 @@ internal class FakeAlbumTrackListSubscription(
 
 internal class FakePersonHeadSubscription(
     val read: FakeDetailRead<String, BridgePersonHead>,
+    private val record: (String) -> Unit,
 ) : PersonHeadSubscription(PeopleNoHandle) {
-    override fun setId(id: String) = read.setId(id)
+    override fun setId(id: String) {
+        record(id)
+        read.setId(id)
+    }
 
     override suspend fun next(): BridgePersonHeadSnapshot = read.next().let { (id, value) -> BridgePersonHeadSnapshot(id, value) }
 

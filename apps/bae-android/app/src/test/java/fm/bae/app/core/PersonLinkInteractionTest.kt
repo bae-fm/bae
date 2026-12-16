@@ -16,6 +16,8 @@ import fm.bae.app.MATCH_NOTE
 import fm.bae.app.OTHER_MATCH
 import fm.bae.app.OTHER_SEARCH
 import fm.bae.app.PeopleFakeApp
+import fm.bae.app.WIKIPEDIA_BIO
+import fm.bae.app.data.SEARCH_DEBOUNCE_MS
 import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -39,7 +41,13 @@ class PersonLinkInteractionTest : CatalogInteraction() {
         openEditor(linked = false)
         scrollTo(link)
         compose.onNodeWithText(link).performClick()
-        compose.waitUntilShows(hasText(CATALOG_NAME))
+        finishSearch(HARBOR_ARTIST)
+    }
+
+    private fun finishSearch(name: String) {
+        compose.waitForIdle()
+        peoplePages.finishCatalogSearch(name)
+        compose.waitForIdle()
     }
 
     @Test
@@ -48,7 +56,10 @@ class PersonLinkInteractionTest : CatalogInteraction() {
         scrollTo(link)
         perform(
             Interaction.OPEN_PERSON_LINK,
-            action = { compose.onNodeWithText(link).performClick() },
+            action = {
+                compose.onNodeWithText(link).performClick()
+                finishSearch(HARBOR_ARTIST)
+            },
             shows = {
                 compose.onNodeWithText("Link MusicBrainz").assertIsDisplayed()
                 compose.onNode(hasSetTextAction() and hasText(HARBOR_ARTIST)).assertIsDisplayed()
@@ -65,7 +76,9 @@ class PersonLinkInteractionTest : CatalogInteraction() {
             Interaction.SEARCH_PERSON_LINK,
             action = {
                 compose.onNode(hasSetTextAction()).performTextReplacement(OTHER_SEARCH)
-                compose.waitUntilShows(hasText(OTHER_MATCH))
+                compose.waitForIdle()
+                compose.mainClock.advanceTimeBy(SEARCH_DEBOUNCE_MS)
+                finishSearch(OTHER_SEARCH)
             },
             shows = {
                 compose.onNodeWithText(OTHER_MATCH).assertIsDisplayed()
@@ -87,6 +100,7 @@ class PersonLinkInteractionTest : CatalogInteraction() {
             shows = {
                 compose.onNodeWithText("Save").assertIsDisplayed()
                 compose.onNodeWithText(BAND_RECORD).assertExists()
+                compose.onNodeWithText(WIKIPEDIA_BIO).assertExists()
                 assertEquals(
                     PersonCall.Link(personId(HARBOR_ARTIST), BridgeLookupCatalog.MUSIC_BRAINZ, BAND_RECORD),
                     peoplePages.calls.last(),

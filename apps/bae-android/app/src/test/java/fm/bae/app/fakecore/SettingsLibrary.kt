@@ -148,7 +148,6 @@ internal class SettingsLibraryReads(
     private var person = PreviewData.person()
     private var storage = BridgeFixtures.deviceStorage()
     private var ratings = BridgeRatingSystems(BridgeRatingSystem.STARS, BridgeRatingSystem.STARS, canChange = true)
-    private var name = RUN_LIBRARY
     private var invite: BridgeInvite? = null
 
     private val storageReads = Delivery<uniffi.bae_bridge_settings.BridgeDeviceStorage>()
@@ -164,7 +163,7 @@ internal class SettingsLibraryReads(
         membership = BridgeMembership(listOf(person.membership), selfIsAdmin = true)
         publishPerson()
         storageReads.publish(storage)
-        nameReads.publish(name)
+        nameReads.publish(RUN_LIBRARY)
         ratingReads.publish(ratings)
         inviteListReads.publish(emptyList())
         libraryChanges.publish(BridgeAdminChanges(emptyList(), any = false))
@@ -216,7 +215,6 @@ internal class SettingsLibraryReads(
 
     override suspend fun renameLibrary(name: String) =
         write(SettingsCall.LibraryName(name)) {
-            this.name = name
             nameReads.publish(name)
             val change =
                 BridgeAdminChange(SettingsLibrary.RENAME_OPERATION, BridgeAdminChangeKind.RenameLibrary(name), BridgeAdminChangeState.Done)
@@ -330,7 +328,7 @@ internal class SettingsLibraryReads(
     ): String {
         write(SettingsCall.Invite(role, access, lifetime)) {
             check(access == BridgeInviteAccess.HeldS3AccessKey)
-            invite =
+            val created =
                 BridgeInvite(
                     id = SettingsLibrary.INVITE_ID,
                     member = "fixture-invited-member",
@@ -340,7 +338,8 @@ internal class SettingsLibraryReads(
                     shown = BridgeInviteShown.Code("CVI1 TEST", BridgeInviteProgress.Waiting),
                     held = null,
                 )
-            inviteListReads.publish(listOf(checkNotNull(invite)))
+            invite = created
+            inviteListReads.publish(listOf(created))
         }
         return SettingsLibrary.INVITE_ID
     }
@@ -372,6 +371,16 @@ private class FakeRatingSystemsSubscription(
     override fun close() = pulls.cancel()
 }
 
+internal sealed interface CastDiscoveryCall {
+    data class Start(
+        val asker: BridgeBrowsingFor,
+    ) : CastDiscoveryCall
+
+    data class Stop(
+        val asker: BridgeBrowsingFor,
+    ) : CastDiscoveryCall
+}
+
 internal class SettingsPlayback(
     line: AnswerLine,
     private val settings: SettingsLibraryReads,
@@ -380,6 +389,8 @@ internal class SettingsPlayback(
     private val listsNothing = FakeCastPickerListsNothingSubscription(line)
     private val enabled = mutableListOf<Boolean>()
     private val formats = mutableListOf<BridgeCastTranscodeFormat>()
+    private val discovery = mutableListOf<CastDiscoveryCall>()
+    val discoveryCalls get() = synchronized(this) { discovery.toList() }
     val enabledCalls get() = synchronized(this) { enabled.toList() }
     val formatCalls get() = synchronized(this) { formats.toList() }
 
@@ -399,23 +410,27 @@ internal class SettingsPlayback(
             settings.config.change { it.copy(castTranscodeFormat = format) }
         }
 
-    override fun startCastDiscovery(asker: BridgeBrowsingFor) {
-        receivers.deliver(
-            BridgeFixtures.listedReceivers(
-                found =
-                    RECEIVER_NAMES.mapIndexed {
-                        index,
-                        name,
-                        ->
-                        BridgeFixtures.castReceiver("receiver-$index", name)
-                    },
-            ),
-        )
-        listsNothing.deliver(false)
-    }
+    override fun startCastDiscovery(asker: BridgeBrowsingFor) =
+        synchronized(this) {
+            discovery += CastDiscoveryCall.Start(asker)
+            receivers.deliver(
+                BridgeFixtures.listedReceivers(
+                    found =
+                        RECEIVER_NAMES.mapIndexed {
+                            index,
+                            name,
+                            ->
+                            BridgeFixtures.castReceiver("receiver-$index", name)
+                        },
+                ),
+            )
+            listsNothing.deliver(false)
+        }
 
-    override fun stopCastDiscovery(asker: BridgeBrowsingFor) {
-        receivers.deliver(emptyList())
-        listsNothing.deliver(true)
-    }
+    override fun stopCastDiscovery(asker: BridgeBrowsingFor) =
+        synchronized(this) {
+            discovery += CastDiscoveryCall.Stop(asker)
+            receivers.deliver(emptyList())
+            listsNothing.deliver(true)
+        }
 }

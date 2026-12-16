@@ -48,6 +48,7 @@ import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeDiagnosticsInterface
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
+import uniffi.bae_bridge_shared.BridgeCancellation
 
 private val logger = BaeLogger("bae.OpenLibrary")
 
@@ -71,6 +72,7 @@ class OpenLibrary(
     // Library is always a thin wrapper around appHandle; construct it here rather
     // than requiring callers to pass a separately-constructed instance.
     val library = Library(appHandle)
+    val newCancellation: () -> BridgeCancellation get() = runtime.newCancellation
     val browserPages = BrowserPageStores(library, appContext, runtime.errors, runtime.scope)
     val libraryQueries = LibraryQueryStores(library, runtime.scope)
 
@@ -457,4 +459,5 @@ data class OpenLibraryRuntime(
     val bugs: BugReports,
     /** How the session words a failure it shows. */
     val errors: ErrorDisplays,
+    val newCancellation: () -> BridgeCancellation,
 )

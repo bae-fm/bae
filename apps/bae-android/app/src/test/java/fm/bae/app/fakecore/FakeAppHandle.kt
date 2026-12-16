@@ -42,6 +42,8 @@ import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
+internal val personPictureJpeg by lazy { TestImages.jpeg(64) }
+
 /** A bridge call a test fake doesn't fake: fail naming it. */
 internal fun unfaked(method: String): Nothing = throw AssertionError("the test reached $method, which its fake doesn't fake")
 
@@ -154,7 +156,11 @@ internal open class FakeAppHandle(
     override suspend fun fetchLibraryImageBytes(
         image: BridgeImageRef,
         pixels: UInt?,
-    ): ByteArray? = if (image.imageType == BridgeLibraryImageType.PERSON_PICTURE) TestImages.jpeg(64) else null
+    ): ByteArray? =
+        when (image.imageType) {
+            BridgeLibraryImageType.PERSON_PICTURE, BridgeLibraryImageType.ARTIST -> personPictureJpeg
+            BridgeLibraryImageType.COVER -> null
+        }
 
     override fun subscribeListView(
         list: BridgeList,

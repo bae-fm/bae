@@ -155,7 +155,7 @@ class WorkPageInteractionTest : InteractionOnFake() {
         val counter =
             compose.counting {
                 compose.onNodeWithText("Play").performClick()
-                compose.waitUntilTheBarPlays(first)
+                compose.waitForIdle()
             }
 
         compose.onNode(hasContentDescription("Now playing, $first", substring = true)).assertIsDisplayed()
@@ -166,7 +166,7 @@ class WorkPageInteractionTest : InteractionOnFake() {
     /** Plays [first], then puts [second] in Up next. */
     private fun playWithOneTrackUpNext() {
         chooseOnRecording(first, "Play")
-        compose.waitUntilTheBarPlays(first)
+        compose.waitForIdle()
         chooseOnRecording(second, "Add to queue")
     }
 

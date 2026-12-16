@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -122,6 +123,7 @@ class PersonPageInteractionTest : PersonInteraction() {
                 compose.onNodeWithText("Also known as $OTHER_NAME").assertIsNotDisplayed()
                 compose
                     .onNodeWithTag(BAR_SUBJECT_TAG)
+                    .assert(hasAnyDescendant(hasText(HARBOR_ARTIST)))
                     .assertIsDisplayed()
                     .assert(!SemanticsMatcher.keyIsDefined(SemanticsProperties.InvisibleToUser))
             },

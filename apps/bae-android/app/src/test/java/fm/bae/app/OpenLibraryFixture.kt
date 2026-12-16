@@ -9,6 +9,7 @@ import fm.bae.app.data.SessionMessages
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.fakecore.FakeAppHandle
+import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.fakecore.FakeDiagnostics
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.playback.BaeCorePlayer
@@ -85,6 +86,7 @@ internal fun testSession(
                 messages = SessionMessages(scope, errors),
                 bugs = bugs,
                 errors = errors,
+                newCancellation = ::FakeBridgeCancellation,
             ),
         appContext = context,
     )

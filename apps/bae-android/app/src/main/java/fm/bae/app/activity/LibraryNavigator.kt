@@ -3,8 +3,6 @@ package fm.bae.app.activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import fm.bae.app.session.BaeApp
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.SessionActions
@@ -315,7 +313,6 @@ private fun SettingsDestinationScreen(
             SyncScreen(
                 session = session,
                 actions = actions,
-                newCancellation = (LocalContext.current.applicationContext as BaeApp).libraries::newCancellation,
                 onBack = onBack,
                 modifier = modifier.countsLayout("SettingsDestinationScreen"),
             )

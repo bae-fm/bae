@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performTextInput
 import fm.bae.app.data.SEARCH_DEBOUNCE_MS
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
-import uniffi.bae_bridge.BridgeList
 import java.time.Duration
 
 /** Chooses [item] in the menu of the views, under the heading that names the view [current]. */
@@ -56,33 +55,6 @@ internal fun InAppRule.list() = onNode(hasScrollToIndexAction())
 /** Fails unless a page is pushed over the library: its bar has a way back. */
 internal fun InAppRule.assertOnAPage() {
     onNode(hasContentDescription("Back", substring = true)).assertIsDisplayed()
-}
-
-/** Waits until the now-playing bar names a track and offers to pause it, which it does once the track plays. */
-internal fun InAppRule.waitUntilATrackPlays() {
-    waitUntilShows(hasContentDescription("Now playing, ", substring = true))
-    waitUntilShows(hasContentDescription("Pause"))
-}
-
-/** Waits until core's count of History's plays, which core sends again on each change, has a play. */
-internal fun InAppRule.awaitTheRecordedPlay() =
-    onLibrary("recording the play") { handle ->
-        handle.subscribeListCount(BridgeList.History(null)).use { count ->
-            do {
-                val plays = count.next().rows
-            } while (plays == 0uL)
-        }
-    }
-
-/**
- * Waits until core has recorded the first play of the library's history (§5.3) and a sync pass after that write has
- * ended. Playback records a play on its own clock, once half the track has played, so a test that counts an
- * interaction while a track plays does this first: otherwise the values the write and its pass send the app would
- * arrive during the count in some runs only.
- */
-internal fun InAppRule.awaitThePlaySynced() {
-    awaitTheRecordedPlay()
-    awaitSync()
 }
 
 /** Fails unless the node of [first] comes before the node of [second] in reading order: above it, or left of it. */

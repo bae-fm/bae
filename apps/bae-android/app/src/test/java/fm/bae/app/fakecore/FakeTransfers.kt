@@ -34,13 +34,13 @@ internal open class FakeTransfers(
         last: ULong,
     ): TransfersListViewSubscription =
         when (list) {
-            is BridgeTransfersList.PhoneReleases -> checkNotNull(phoneReleases).openView(list.filter)
+            is BridgeTransfersList.PhoneReleases -> (phoneReleases ?: unfaked("subscribeListView of PhoneReleases")).openView(list.filter)
             else -> downloadList(list).openView()
         }
 
     override fun subscribeListCount(list: BridgeTransfersList): TransfersListCountSubscription =
         when (list) {
-            is BridgeTransfersList.PhoneReleases -> checkNotNull(phoneReleases).openCount(list.filter)
+            is BridgeTransfersList.PhoneReleases -> (phoneReleases ?: unfaked("subscribeListCount of PhoneReleases")).openCount(list.filter)
             else -> downloadList(list).openCount()
         }
 

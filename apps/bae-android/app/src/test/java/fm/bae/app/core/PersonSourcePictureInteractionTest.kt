@@ -5,7 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
@@ -60,5 +62,7 @@ class PersonSourcePictureInteractionTest : CatalogInteraction() {
                 assertEquals(PersonCall.KeepSource(personId(HARBOR_ARTIST), PersonPages.SOURCE_PICTURE), peoplePages.calls.single())
             },
         )
+        compose.onAllNodes(hasContentDescription("Close"))[1].performClick()
+        compose.onAllNodesWithText("Kept").assertCountEquals(2)
     }
 }

@@ -9,6 +9,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.RECEIVER_NAMES
 import fm.bae.app.RestorePlaybackPref
 import fm.bae.app.SettingsFakeApp
+import fm.bae.app.fakecore.CastDiscoveryCall
 import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -16,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_playback.BridgeBrowsingFor
 import uniffi.bae_bridge_settings.BridgeLoudness
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
@@ -92,7 +94,13 @@ class SettingsPlaybackInteractionTest : SettingsInteraction() {
 
         compose.onNodeWithText("Receivers on your network").assertIsDisplayed()
         assertEquals(listOf(true), playback.enabledCalls)
+        val start = CastDiscoveryCall.Start(BridgeBrowsingFor.SETTINGS_PAGE)
+        assertEquals(listOf(start), playback.discoveryCalls)
         assertWithinBudget(Interaction.TOGGLE_PLAY_ON, counter)
+
+        compose.toggle("Play on other devices")
+        assertEquals(listOf(true, false), playback.enabledCalls)
+        assertEquals(listOf(start, CastDiscoveryCall.Stop(BridgeBrowsingFor.SETTINGS_PAGE)), playback.discoveryCalls)
     }
 
     @Test

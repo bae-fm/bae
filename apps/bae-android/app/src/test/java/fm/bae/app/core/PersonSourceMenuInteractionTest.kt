@@ -59,7 +59,7 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
             shows = {
                 compose.onNodeWithText(CATALOG_NAME).assertIsDisplayed()
                 compose.onNodeWithText("No name").assertIsDisplayed()
-                assertEquals(personId(HARBOR_ARTIST), (peoplePages.calls.single() as PersonCall.SourceMenus).id)
+                assertEquals(listOf(PersonCall.SourceMenus(personId(HARBOR_ARTIST), null)), peoplePages.calls)
             },
         )
     }
@@ -74,6 +74,7 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
                 compose.onNodeWithText(CATALOG_BIO).assertIsDisplayed()
                 // The field's own text and the text of Wikipedia's row.
                 compose.onAllNodesWithText(WIKIPEDIA_BIO).assertCountEquals(2)
+                assertEquals(listOf(PersonCall.SourceMenus(personId(HARBOR_ARTIST), null)), peoplePages.calls)
             },
         )
     }
@@ -87,6 +88,7 @@ class PersonSourceMenuInteractionTest : CatalogInteraction() {
             shows = {
                 compose.onNodeWithText(BAND_SITE, substring = true).assertIsDisplayed()
                 compose.onNodeWithText("en.wikipedia.org", substring = true).assertIsDisplayed()
+                assertEquals(listOf(PersonCall.SourceMenus(personId(HARBOR_ARTIST), null)), peoplePages.calls)
             },
         )
     }

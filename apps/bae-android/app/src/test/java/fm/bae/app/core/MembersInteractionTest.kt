@@ -12,7 +12,6 @@ import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -45,17 +44,18 @@ class MembersInteractionTest : SettingsInteraction() {
     fun thePictureRowSetsThePickedPicture() {
         compose.openPeople()
 
-        val counter = compose.counting { pickPicture() }
+        val picked = pickedPicture()
+        val counter = compose.counting { pickPicture(picked) }
 
         compose.onNodeWithText("Remove picture").assertIsDisplayed()
-        assertTrue((settings.calls.single() as SettingsCall.Avatar).bytes.orEmpty().isNotEmpty())
+        assertEquals(listOf(SettingsCall.Avatar(picked.readBytes().toList())), settings.calls)
         assertWithinBudget(Interaction.SET_PICTURE, counter)
     }
 
     @Test
     fun removePictureClearsThePicture() {
         compose.openPeople()
-        pickPicture()
+        pickPicture(pickedPicture())
 
         val counter =
             compose.counting {
@@ -68,12 +68,16 @@ class MembersInteractionTest : SettingsInteraction() {
         assertWithinBudget(Interaction.REMOVE_PICTURE, counter)
     }
 
-    /** Taps Picture and answers the photo picker it opens with a picture file, until the picture is the person's. */
-    private fun pickPicture() {
-        compose.clickText("Picture")
+    private fun pickedPicture(): File {
         val file = File(compose.activity.cacheDir, "picked.jpg")
         checkNotNull(javaClass.classLoader?.getResourceAsStream("Copper Sky.jpg")) { "the test has no artwork" }
             .use { bytes -> file.outputStream().use(bytes::copyTo) }
+        return file
+    }
+
+    /** Taps Picture and answers the photo picker it opens with a picture file, until the picture is the person's. */
+    private fun pickPicture(file: File) {
+        compose.clickText("Picture")
         compose.runOnUiThread {
             val activity = shadowOf(compose.activity)
             activity.receiveResult(

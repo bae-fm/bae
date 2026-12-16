@@ -76,9 +76,12 @@ internal class FakeSync(
         cancellation: BridgeCancellation,
     ): BridgeAccessKeyOutcome {
         val storage = accessKeyStorage ?: unfaked("useAccessKey")
-        synchronized(keys) { keys += accessKeyId to secretAccessKey }
-        storage.change { it.copy(access = BridgeMemberAccess.S3AccessKey(accessKeyId)) }
-        return BridgeAccessKeyOutcome.Saved(replaced = null)
+        return synchronized(keys) {
+            keys += accessKeyId to secretAccessKey
+            val before = storage.change { it.copy(access = BridgeMemberAccess.S3AccessKey(accessKeyId)) }
+            val replaced = (before.access as? BridgeMemberAccess.S3AccessKey)?.accessKeyId?.takeIf { it != accessKeyId }
+            BridgeAccessKeyOutcome.Saved(replaced)
+        }
     }
 
     /**

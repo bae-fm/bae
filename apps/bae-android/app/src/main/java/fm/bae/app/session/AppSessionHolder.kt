@@ -757,6 +757,7 @@ object AppSessionHolder {
                         messages = messages,
                         bugs = appContext.bugs,
                         errors = errors,
+                        newCancellation = appContext.libraries::newCancellation,
                     ),
                 appContext = appContext,
             )

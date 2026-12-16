@@ -2,6 +2,8 @@ package fm.bae.app.ui.work
 
 private const val EDITOR_RETURNS_FROM_LINK =
     "the editor runs as it returns from the link screen and again as the head answers with the linked record"
+private const val LINKED_TEXT_ARRIVES = "the editor fields show again when the linked record supplies their sources and text"
+private const val KEPT_PICTURE_COUNT = "the Kept heading shows the new picture count after the picture read answers"
 private const val PERSON_SAVED = "shows the head as the editor closes, and again once the saved head answers"
 private const val VIEWER_KNOWS_WHETHER_KEPT =
     "the viewer's button shows as the picture opens, and runs again once the read of whether the library keeps it answers"
@@ -23,6 +25,7 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("AddDeviceBody", Interaction.ADD_DEVICE_FROM_MENU, Work.COMPOSITIONS, 2, SPINNER_THEN_CODE),
             WorkBudgets.Exception("AndroidButton", Interaction.ADD_OTHER_NAME, Work.COMPOSITIONS, 2, ADDED_NAME_BUTTONS),
             WorkBudgets.Exception("AndroidTextField", Interaction.ADD_OTHER_NAME, Work.COMPOSITIONS, 2, ADDED_NAME_FIELDS),
+            WorkBudgets.Exception("SectionCount", Interaction.KEEP_SOURCE_PICTURE, Work.COMPOSITIONS, 2, KEPT_PICTURE_COUNT),
             WorkBudgets.Exception("AndroidRadio", Interaction.CHOOSE_MERGE_NAME, Work.COMPOSITIONS, 2, CHECK_MOVES),
             WorkBudgets.Exception("PersonPageContent", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_MERGE, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
@@ -64,6 +67,11 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("AndroidButton", Interaction.OPEN_SOURCE_PICTURE, Work.COMPOSITIONS, 2, VIEWER_KNOWS_WHETHER_KEPT),
             WorkBudgets.Exception("PersonPageContent", Interaction.PICK_MERGE_PERSON, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.PICK_MERGE_PERSON, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
+            WorkBudgets.Exception("AndroidSourceField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 5, LINKED_TEXT_ARRIVES),
+            WorkBudgets.Exception("BioField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, LINKED_TEXT_ARRIVES),
+            WorkBudgets.Exception("LinksField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, LINKED_TEXT_ARRIVES),
+            WorkBudgets.Exception("NameField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, LINKED_TEXT_ARRIVES),
+            WorkBudgets.Exception("SourceButton", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 5, LINKED_TEXT_ARRIVES),
             WorkBudgets.Exception("LinkedRecords", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, LINKED_RECORD_ARRIVES),
             WorkBudgets.Exception("PersonEditBody", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
             WorkBudgets.Exception("PersonEditPage", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),

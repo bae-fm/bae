@@ -17,6 +17,7 @@ import fm.bae.app.ui.PreviewData
 import uniffi.bae_bridge_albums.BridgeAlbumsList
 import uniffi.bae_bridge_albums.BridgeCreditsSection
 import uniffi.bae_bridge_albums.BridgeDetailsWork
+import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_albums.BridgeTrackCredits
 import uniffi.bae_bridge_albums.BridgeWorksHeading
 import uniffi.bae_bridge_people.BridgePersonWork
@@ -37,7 +38,15 @@ internal object WorksLibrary {
     const val RELEASE_ID = "rel-$ALBUM_ID"
     private const val OTHER_ALBUM_ID = "works-album-other"
 
-    fun trackId(number: Int) = "$ALBUM_ID-track-$number"
+    fun trackId(number: Int) = trackId(ALBUM_ID, number)
+
+    private fun trackId(
+        albumId: String,
+        number: Int,
+    ) = "$albumId-track-$number"
+
+    private fun tracks(album: BridgeAlbum) =
+        (1..6).map { number -> PreviewData.track(trackId(album.id, number), suiteTrack(album.title, number), number) }
 
     private fun work(
         id: String,
@@ -50,7 +59,8 @@ internal object WorksLibrary {
         val first = album(ALBUM_ID, SUITE_ALBUM)
         val second = album(OTHER_ALBUM_ID, OTHER_SUITE_ALBUM)
         val albums = listOf(second, first)
-        val recordings = listOf(first, second).flatMap { album -> (1..6).map { track(album, it) } }
+        val tracks = albums.associateWith(::tracks)
+        val recordings = listOf(first, second).flatMap { album -> tracks.getValue(album).map { track(album, it.id, it.title) } }
         val releaseRows = listOf(first, second).map { BridgeFixtures.workRelease(it.primaryReleaseId, it.id, it.title) }
         val suite = work(SUITE_ID, SUITE)
         val dawn = work(DAWN_ID, FIRST_PART)
@@ -64,8 +74,8 @@ internal object WorksLibrary {
                 val part = summary in parts
                 BridgePersonWork(index.toLong(), summary, part, if (part) SUITE_ID else summary.workId)
             }
-        val composer = PeopleLibrary.head(PARTS_COMPOSER)
-        val section = checkNotNull(PeopleLibrary.workSection(workRows, 1 + more.size, shown = 3))
+        val composer = BrowseLibrary.personHead(PARTS_COMPOSER)
+        val section = PeopleLibrary.workSection(workRows)
         val composerPage = PersonPageModel(composer, mutableListOf(section))
         val otherComposers = (1..19).map { "Composer %02d".format(it) } + LAST_COMPOSER
         val composerRows = (listOf(PARTS_COMPOSER) + otherComposers).map { BridgeFixtures.composerSummary(BrowseLibrary.personId(it), it) }
@@ -80,7 +90,7 @@ internal object WorksLibrary {
             FakeAppHandle(
                 line,
                 albumList = FakeAlbumList(albums, line = line),
-                albumModels = albums.associate { it.id to model(it) },
+                albumModels = tracks.entries.associate { (album, rows) -> album.id to model(album, rows) },
                 albumLists = { if (it is BridgeAlbumsList.Composers) FakeComposerList(line, composerRows) else null },
                 workHeads = (listOf(suite) + parts).associateBy { it.workId },
                 workParts = mapOf(SUITE_ID to parts),
@@ -110,16 +120,19 @@ internal object WorksLibrary {
 
     private fun track(
         album: BridgeAlbum,
-        number: Int,
+        id: String,
+        title: String,
     ): BridgeListedTrack {
-        val track = BridgeFixtures.trackSearchResult("${album.id}-track-$number", album.primaryReleaseId, album.id)
+        val track = BridgeFixtures.trackSearchResult(id, album.primaryReleaseId, album.id)
         return track.copy(
-            display = track.display.copy(title = suiteTrack(album.title, number), artistLine = album.artistLine, albumTitle = album.title),
+            display = track.display.copy(title = title, artistLine = album.artistLine, albumTitle = album.title),
         )
     }
 
-    private fun model(album: BridgeAlbum): AlbumPageModel {
-        val tracks = (1..6).map { number -> PreviewData.track("${album.id}-track-$number", suiteTrack(album.title, number), number) }
+    private fun model(
+        album: BridgeAlbum,
+        tracks: List<BridgeTrack>,
+    ): AlbumPageModel {
         val credits =
             tracks
                 .mapIndexed { index, track ->

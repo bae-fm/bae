@@ -126,7 +126,7 @@ internal object BrowseLibrary {
             ),
     )
 
-    private fun personHead(name: String): BridgePersonHead =
+    fun personHead(name: String): BridgePersonHead =
         BridgePersonHead(
             personId = personId(name),
             name = name,
