@@ -150,6 +150,7 @@ final class HostedScreen {
         try await screen.untilSettled("\(query) to show") {
             screen.find(query) != nil
         }
+        try await screen.untilSettled()
         return screen
     }
 
@@ -313,6 +314,17 @@ final class HostedScreen {
         }
         let shown = try await element(query, file: file, line: line)
         try await activate(shown)
+    }
+
+    /// Taps as `tap` does, then waits for the app to settle, so that the fake
+    /// core's answers to what the tap made reach the screen.
+    func settledTap(
+        _ query: HostedQuery,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        try await tap(query, file: file, line: line)
+        try await untilSettled(file: file, line: line)
     }
 
     /// Activates `shown`, which an earlier read found, as `tap` does: a

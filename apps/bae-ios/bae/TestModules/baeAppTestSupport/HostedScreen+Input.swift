@@ -42,6 +42,19 @@ extension HostedScreen {
         field.insertText(text)
     }
 
+    /// Sets the text of the field `query` matches to `text` and sends the
+    /// change its editing sends, with no focus: a field that takes the focus
+    /// leaves the keyboard's windows over the screens of the tests after it.
+    func replaceTextWithoutFocus(in query: HostedQuery, with text: String) async throws {
+        let element = try await element(query)
+        guard let field = element.object as? UITextField else {
+            throw NothingToDrive(description: "\(query) is no text field")
+        }
+        field.text = text
+        field.sendActions(for: .editingChanged)
+        NotificationCenter.default.post(name: UITextField.textDidChangeNotification, object: field)
+    }
+
     /// The text field or text view of the element `query` matches, with
     /// the focus.
     private func textField(_ query: HostedQuery) async throws -> any UIView & UITextInput {

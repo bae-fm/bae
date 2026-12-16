@@ -21,6 +21,7 @@
         private let history: FakeHistory?
         private let libraryId: String
         private let removed: @Sendable () -> Void
+        private let playlistState: FakePlaylistState?
 
         /// A core whose library list answers `albumRows`, as core sends them,
         /// when the test gives them, whose album pages answer `albumPages`,
@@ -40,7 +41,8 @@
             transfers: FakeTransfers.Fixture = .init(),
             restoreCode: BridgeRestoreCodeShare? = nil,
             libraryId: String = "library-1",
-            removed: @escaping @Sendable () -> Void = {}
+            removed: @escaping @Sendable () -> Void = {},
+            playlists: FakePlaylistState? = nil
         ) {
             self.line = line
             self.libraryId = libraryId
@@ -56,6 +58,7 @@
                 libraryId: libraryId,
                 restoreCode: restoreCode
             )
+            playlistState = playlists
             fakeSync = FakeSync(line: line)
             fakeTransfers = FakeTransfers(line: line, fixture: transfers)
             fakePlayback = FakePlayback(line: line)
@@ -169,7 +172,7 @@
         }
 
         public override func playlists() -> BridgePlaylists {
-            FakePlaylists(line: line)
+            FakePlaylists(line: line, state: playlistState)
         }
 
         public override func transfers() -> BridgeTransfers {

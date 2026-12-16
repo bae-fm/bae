@@ -72,7 +72,10 @@
         }
 
         /// The app made the read: the line numbers it, once.
-        public func made() { slot.line.register(slot, named: slot.name) }
+        public func made() {
+            slot.line.locked { slot.ending = .open }
+            slot.line.register(slot, named: slot.name)
+        }
 
         /// A call's answer made the read, on the thread that answers the call.
         /// The test hands on one call's answer at a time, so the line numbers
@@ -181,6 +184,9 @@
             let puller: CheckedContinuation<Value, any Error>? = slot.line
                 .locked {
                     takeLast()
+                    slot.ending = .ended
+                    slot.pending.removeAll()
+                    slot.authorized = 0
                     let puller = slot.puller
                     slot.puller = nil
                     slot.line.recount()

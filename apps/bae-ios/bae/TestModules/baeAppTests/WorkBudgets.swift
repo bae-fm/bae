@@ -153,6 +153,28 @@ enum Interaction {
     case openWorkPart
     /// A tap on a release's row on a work's page opens the release's album.
     case openWorkRelease
+    /// A tap on New playlist opens the New playlist sheet.
+    case openNewPlaylistSheet
+    /// A tap on Cancel closes the New playlist sheet.
+    case cancelNewPlaylist
+    /// A tap on a playlist's row opens its page.
+    case openPlaylist
+    /// A tap on Done in the Edit playlist sheet renames the playlist.
+    case renamePlaylist
+    /// A tap on Delete in the delete question deletes the playlist and returns to Playlists.
+    case deletePlaylist
+    /// A choice of Remove from playlist in an entry's menu takes the entry out.
+    case removePlaylistEntry
+    /// A long press and a drag move an entry to another entry's place.
+    case moveEntryByDrag
+    /// A tap on Play on a playlist's page plays the playlist.
+    case playPlaylist
+    /// A choice of Shuffle in Playlist options plays the playlist shuffled.
+    case shufflePlaylist
+    /// A tap on an entry plays the playlist from it.
+    case playFromEntry
+    /// A tap on a playlist's row in the Add to playlist sheet adds the track to it.
+    case addTrackToPlaylist
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -186,6 +208,11 @@ enum WorkBudgets: WorkBudgetTable {
             replaceS3KeyTurns,
             openWorkPartTurns,
             openWorkReleaseTurns,
+            openPlaylistTurns,
+            renamePlaylistTurns,
+            deletePlaylistTurns,
+            removePlaylistEntryTurns,
+            addTrackToPlaylistTurns,
         ] + transferTurns
 
     static let exceptions: [Exception] =
@@ -217,4 +244,6 @@ enum WorkBudgets: WorkBudgetTable {
         + setVolumeExceptions
         + openWorkPartExceptions
         + openWorkReleaseExceptions
+        + openNewPlaylistSheetExceptions + openPlaylistExceptions + deletePlaylistExceptions
+        + removePlaylistEntryExceptions + moveEntryByDragExceptions
 }
