@@ -19,6 +19,8 @@ public final class UnansweredCount: Sendable {
         /// The things asked for and not yet handed back.
         public var value: Int { count.value }
 
+        // periphery:ignore - the apps' test `Settled` reads it, which the
+        // app scan does not see.
         /// Outstanding reads, images and fixture answers outside the fakes.
         public static var unanswered: Int { total.value }
 
