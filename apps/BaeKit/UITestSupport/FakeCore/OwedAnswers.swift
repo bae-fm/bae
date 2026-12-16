@@ -308,7 +308,9 @@
             let arrival: Int
             let resume: Resume
         }
+    }
 
+    extension OwedAnswers {
         // MARK: Reads
 
         /// Numbers `slot` at the blocking call that makes its read, once. A
