@@ -5,6 +5,7 @@ bae_ios_swift_test_library(
     srcs = [
         "AlbumDetailOpensTests.swift",
         "AlbumPageTests.swift",
+        "HistoryFixture.swift",
         "HistoryScreenTests.swift",
         "IosPinFieldTests.swift",
         "LibraryScreenTests.swift",
@@ -21,6 +22,11 @@ bae_ios_swift_test_library(
         "WorkBudgets.swift",
         "WorkBudgets+LayoutQuestions.swift",
         "WorkBudgets+OpenAlbumDetail.swift",
+        "WorkBudgets+OpenEmptyHistory.swift",
+        "WorkBudgets+OpenHistory.swift",
+        "WorkBudgets+OpenPlayedAlbum.swift",
+        "WorkBudgets+ShowAPersonWithNoPlays.swift",
+        "WorkBudgets+ShowAPersonsPlays.swift",
     ],
     module_name = "baeAppTests",
     deps = [

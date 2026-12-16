@@ -23,14 +23,16 @@
         /// when the test gives them, whose album pages answer `albumPages`,
         /// and whose artists, composers and person pages answer `people`. A
         /// cover or portrait read answers with the one picture `coverBytes`, or
-        /// with none. History lists the plays of `history`.
+        /// with none. History lists the plays of `history`, and the people read
+        /// of Settings answers `members`.
         public init(
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
             albumPages: [FakeAlbumPage] = [],
             people: FakePeopleState? = nil,
             coverBytes: Data? = nil,
-            history: FakeHistory? = nil
+            history: FakeHistory? = nil,
+            members: BridgeMembersView? = nil
         ) {
             self.line = line
             self.albumRows = albumRows
@@ -38,7 +40,7 @@
             peopleState = people
             self.coverBytes = coverBytes
             self.history = history
-            fakeSettings = FakeSettings(line: line)
+            fakeSettings = FakeSettings(line: line, people: members)
             fakeSync = FakeSync(line: line)
             fakePlayback = FakePlayback(line: line)
             super.init(noHandle: AppHandle.NoHandle())

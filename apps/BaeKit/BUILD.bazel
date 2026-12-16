@@ -160,6 +160,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Albums/FakeReleaseStorageBandRead.swift",
         "UITestSupport/FakeCore/BridgeConfig+Fake.swift",
         "UITestSupport/FakeCore/BridgeLibrary+Fake.swift",
+        "UITestSupport/FakeCore/BridgeMembersView+Fake.swift",
         "UITestSupport/FakeCore/BridgeSyncStatusSnapshot+Fake.swift",
         "UITestSupport/FakeCore/CallLog.swift",
         "UITestSupport/FakeCore/FakeAlbums.swift",

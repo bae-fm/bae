@@ -4,6 +4,11 @@ extension WorkBudgets {
     static func layoutQuestions(in interaction: Interaction) -> Int {
         switch interaction {
         case .openAlbumDetail: 1004
+        case .openHistory: 427
+        case .openEmptyHistory: 251
+        case .showAPersonsPlays: 132
+        case .showAPersonWithNoPlays: 106
+        case .openPlayedAlbum: 740
         }
     }
 }

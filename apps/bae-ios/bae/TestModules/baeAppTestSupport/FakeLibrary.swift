@@ -19,13 +19,19 @@ struct FakeLibrary {
     var line: OwedAnswers { handle.line }
 
     /// A library whose grid lists `albums`, each with the page its album
-    /// opens.
-    init(albums: [FakeAlbumPage] = [.twelveDiscs]) {
+    /// opens, whose History answers `history`, whose person is the own member of `people`.
+    init(
+        albums: [FakeAlbumPage] = [.twelveDiscs],
+        history: FakeHistory = FakeHistory(plays: [], people: []),
+        people: BridgeMembersView? = nil
+    ) {
         let line = OwedAnswers()
         handle = FakeAppHandle(
             line: line,
             albumRows: albums.map(\.appearance),
-            albumPages: albums
+            albumPages: albums,
+            history: history,
+            members: people
         )
         host = FakeBridgeHost(line: line, libraries: [.fake(isActive: true)])
         let reporter = RecordingBugReporter()

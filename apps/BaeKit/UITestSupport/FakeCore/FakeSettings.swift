@@ -37,8 +37,13 @@
             subscribedNames.record(name)
         }
 
-        public init(line: OwedAnswers) {
+        private let people: BridgeMembersView?
+
+        /// Settings whose people read answers `people`, when the test gives
+        /// it.
+        public init(line: OwedAnswers, people: BridgeMembersView? = nil) {
             self.line = line
+            self.people = people
             invites = FakeInvites(line: line)
             super.init(noHandle: BridgeSettings.NoHandle())
         }
@@ -90,7 +95,7 @@
 
         public override func subscribeMembersView() -> MembersViewSubscription {
             record("membersView")
-            return SilentPeople(line: line)
+            return SilentPeople(line: line, people: people)
         }
 
         public override func subscribeInvites() -> InvitesSubscription {
