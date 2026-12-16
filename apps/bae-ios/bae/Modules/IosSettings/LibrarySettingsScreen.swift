@@ -170,9 +170,18 @@ struct LibrarySettingsScreen: View {
     ) -> some View {
         IosRow(
             title,
-            value: Text(verbatim: (items == .albums ? systems.albums : systems.tracks).title),
+            value: Text(verbatim: systems.system(for: items).title),
             press: systems.canChange ? .opens { choosingSystem = items } : nil
         )
+    }
+}
+
+extension BridgeRatingSystems {
+    fileprivate func system(for items: BridgeRatedItems) -> BridgeRatingSystem {
+        switch items {
+        case .albums: albums
+        case .tracks: tracks
+        }
     }
 }
 
@@ -185,50 +194,65 @@ private struct RatingSystemChoices: View {
 
     @Environment(SettingsCalls.self)
     private var calls
-    @Environment(SessionMessages.self)
-    private var messages
-
     @State
     private var ratingSystems = SettingsRead<BridgeRatingSystems>("rating systems")
-    @State
-    private var isChanging = false
 
     var body: some View {
         IosScreen(items == .albums ? Text("Albums") : Text("Tracks"), back: Text("Library")) {
-            ScrollView {
-                switch ratingSystems.state {
-                case .loading:
-                    IosSpinner()
-                case .failed(let error):
-                    IosNotice(
-                        Text(verbatim: error.line),
-                        subtitle: error.detail.map { Text(verbatim: $0) },
-                        tone: .danger,
-                        primary: error.offersRetry
-                            ? IosNoticeButton(label: Text("Retry"), action: ratingSystems.retry)
-                            : nil
-                    )
-                    .padding(.horizontal, ThemeSpace.edge)
-                case .loaded(let systems):
-                    SettingsChoiceSection(
-                        choices: BridgeRatingSystem.allCases,
-                        chosen: items == .albums ? systems.albums : systems.tracks,
-                        note: Text("Applies to everyone in this library"),
-                        words: { Text(verbatim: $0.title) },
-                        choose: choose
-                    )
-                    .disabled(!systems.canChange)
-                }
-            }
+            RatingSystemChoicesContent(items: items, ratingSystems: ratingSystems)
         }
         .readTaskOnAppearance(id: items) { await ratingSystems.follow(calls.ratingSystems) }
         .countsLayout(countsBody)
     }
+}
+
+private struct RatingSystemChoicesContent: View {
+    @CountsBody(RatingSystemChoicesContent.self)
+    private var countsBody
+
+    let items: BridgeRatedItems
+    let ratingSystems: SettingsRead<BridgeRatingSystems>
+
+    @Environment(SettingsCalls.self)
+    private var calls
+    @Environment(SessionMessages.self)
+    private var messages
+
+    @State
+    private var isChanging = false
+
+    var body: some View {
+        Group {
+            switch ratingSystems.state {
+            case .loading:
+                EmptyView()
+            case .failed(let error):
+                GeometryReader { screen in
+                    ScrollView {
+                        SettingsReadFailure(error: error, retry: ratingSystems.retry)
+                    }
+                    .environment(\.iosScreenRemainingHeight, screen.size.height)
+                }
+            case .loaded(let systems):
+                ScrollView {
+                    SettingsChoiceSection(
+                        choices: BridgeRatingSystem.allCases,
+                        chosen: systems.system(for: items),
+                        note: Text("Applies to everyone in this library"),
+                        words: { Text(verbatim: $0.title) },
+                        choose: choose
+                    )
+                    .disabled(!systems.canChange || isChanging)
+                }
+            }
+        }
+        .countsLayout(countsBody)
+    }
 
     private func choose(_ system: BridgeRatingSystem) {
-        guard !isChanging else { return }
         isChanging = true
         messages.perform("set the rating system") {
+            isChanging = true
             defer { isChanging = false }
             try await calls.setRatingSystem(items, system)
         }
@@ -260,6 +284,7 @@ private struct RenameLibrarySheet: View {
             action: Text("Rename"),
             current: current,
             placeholder: Text("New name"),
+            label: Text("New name"),
             onSave: { name in
                 failure = nil
                 try await sync.renameLibrary(name)

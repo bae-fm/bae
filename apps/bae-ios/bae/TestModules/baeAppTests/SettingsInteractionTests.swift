@@ -5,7 +5,6 @@ import XCTest
 
 @testable import IosComponents
 @testable import IosServices
-@testable import ShotsHarness
 @testable import baeAppTestSupport
 
 /// Settings and its pages, over a fake core that gives the library the
@@ -88,10 +87,14 @@ final class SettingsInteractionTests: XCTestCase {
     }
 
     func testTappingNameOpensTheRenameSheetForAnAdmin() async throws {
-        addTeardownBlock { @MainActor in
-            try await Wait.until { UnansweredCount.unanswered == 0 }
+        let answerLine = Recorded<OwedAnswers?>(nil)
+        addTeardownBlock {
+            guard let line = answerLine.value else { return }
+            XCTAssertEqual(line.readersWaiting, 0, "Closing the window should release its readers.")
+            XCTAssertTrue(line.isSettled, "Closing the window should end its outstanding answers.")
         }
         let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
+        answerLine.change { $0 = settings.library.line }
         let screen = settings.screen
         let name = try await screen.element(.button(starting: "Name"))
         let over = try await screen.performing(
@@ -103,24 +106,26 @@ final class SettingsInteractionTests: XCTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button("Rename"))
-        XCTAssertGreaterThan(settings.library.line.readersWaiting, 0)
+        let field = try await screen.element(.field("New name"))
+        XCTAssertEqual(field.value, SettingsFixture.libraryName)
+        XCTAssertFalse(settings.library.line.calls.all.contains { $0.name == "renameLibrary" })
     }
 
     func testChoosingStarsForTracksChecksItAndSetsTheRatingSystem() async throws {
         let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
         let screen = settings.screen
         let tracks = try await screen.element(.button(starting: "Tracks"))
-        try tracks.activate(menus: screen.menus)
-        try await screen.untilSettled("the Tracks choices to show") {
-            screen.find(.button("Heart"))?.isSelected == true
-        }
-        let stars = try XCTUnwrap(screen.find(.button("Stars")))
         let over = try await screen.performing(
             .chooseTrackRatings,
             settling: "Stars to be checked",
             until: { screen.find(.button("Stars"))?.isSelected == true }
         ) {
-            try stars.activate(menus: screen.menus)
+            try await screen.activate(tracks)
+            try await screen.untilSettled("the Tracks choices to show")
+            let heart = try XCTUnwrap(screen.find(.button("Heart")))
+            XCTAssertTrue(heart.isSelected)
+            let stars = try XCTUnwrap(screen.find(.button("Stars")))
+            try await screen.activate(stars)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(

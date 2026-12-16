@@ -7791,7 +7791,8 @@ says why.
 **Ratings** follows on the Library page. For an admin, **Albums** and
 **Tracks** show the current system and open the choices *Stars*, *Heart*
 and *None*. The section says "Applies to everyone in this library". A
-member can read each system and the note. The choices stay closed.
+member can read each system and the note. The choices stay closed. On iOS,
+the app disables the choices while it saves a new rating system.
 
 ### 9.6 Errors
 
