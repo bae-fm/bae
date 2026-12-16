@@ -104,7 +104,7 @@ extension View {
         columns: Int = 1
     ) -> some View where Row.ID: Sendable {
         modifier(
-            FitsMeasuredWindow(rows: rows) { height, rowHeight in
+            FitsWindow(rowHeight: { rows.shortest }) { height, rowHeight in
                 list.fit(height: height, rowHeight: rowHeight, columns: columns)
             }
         )
@@ -114,7 +114,7 @@ extension View {
         rowHeight: CGFloat?,
         sizeWindow: @escaping (CGFloat, CGFloat) -> Void
     ) -> some View {
-        modifier(FitsWindow(rowHeight: rowHeight, sizeWindow: sizeWindow))
+        modifier(FitsWindow(rowHeight: { rowHeight }, sizeWindow: sizeWindow))
     }
 
     /// Report this row's height into `rows`, which keeps the shortest.
@@ -144,29 +144,17 @@ public final class MeasuredRows {
     }
 }
 
-private struct FitsMeasuredWindow: ViewModifier {
-    let rows: MeasuredRows
-    let sizeWindow: (CGFloat, CGFloat) -> Void
-
-    @Environment(\.iosScreenRemainingHeight)
-    private var height
-
-    func body(content: Content) -> some View {
-        content.onChange(of: [height, rows.shortest ?? 0], initial: true) { _, measured in
-            sizeWindow(measured[0], measured[1])
-        }
-    }
-}
-
 private struct FitsWindow: ViewModifier {
-    let rowHeight: CGFloat?
+    /// Read in `body`, so that a change in an observable it reads runs this
+    /// modifier alone.
+    let rowHeight: () -> CGFloat?
     let sizeWindow: (CGFloat, CGFloat) -> Void
 
     @Environment(\.iosScreenRemainingHeight)
     private var height
 
     func body(content: Content) -> some View {
-        content.onChange(of: [height, rowHeight ?? 0], initial: true) { _, measured in
+        content.onChange(of: [height, rowHeight() ?? 0], initial: true) { _, measured in
             sizeWindow(measured[0], measured[1])
         }
     }
