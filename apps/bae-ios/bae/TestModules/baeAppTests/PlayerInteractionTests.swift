@@ -330,6 +330,14 @@ final class QueueInteractionTests: XCTestCase {
         ) {
             try await player.screen.activate(queue)
         }
+        XCTAssertEqual(
+            player.library.calls(startingWith: "subscribeUpcomingCount"),
+            [RecordedCall("subscribeUpcomingCount", "false")]
+        )
+        XCTAssertEqual(
+            player.library.calls(startingWith: "subscribeUpcomingView"),
+            [RecordedCall("subscribeUpcomingView", "false, 0, 6")]
+        )
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await player.screen.element(.text("Up next"))
         _ = try await player.screen.element(queueRow("Second Song"))

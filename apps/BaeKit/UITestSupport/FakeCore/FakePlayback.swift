@@ -184,6 +184,10 @@
             first: UInt64,
             last: UInt64
         ) -> UpcomingViewSubscription {
+            line.record(
+                "subscribeUpcomingView",
+                "\(shuffled), \(first), \(last)"
+            )
             let read = FakeUpcomingView(line: line, rows: upcoming)
             upcomingViews.record(read)
             return read
@@ -192,6 +196,7 @@
         public override func subscribeUpcomingCount(shuffled: Bool)
             -> UpcomingCountSubscription
         {
+            line.record("subscribeUpcomingCount", "\(shuffled)")
             let read = FakeUpcomingCount(
                 line: line,
                 count: UInt64(upcoming.count)
