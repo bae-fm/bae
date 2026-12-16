@@ -123,10 +123,6 @@ open class AppService: @unchecked Sendable, Observable {
     private let commonSubscriptions: CommonSubscriptions
     private let libraryProjectionStore: LibraryProjectionStore
 
-    /// The holder of core's answers that a test hands this library's reads
-    /// (`HeldAnswers`); nil in an app that no test drives.
-    public nonisolated let heldAnswers: HeldAnswers?
-
     // MARK: - Domain services
     //
     // Narrow, per-domain projections of `AppHandle` that views read via
@@ -164,7 +160,6 @@ open class AppService: @unchecked Sendable, Observable {
         searchClock: any Clock<Duration> = ContinuousClock()
     ) {
         self.appHandle = appHandle
-        heldAnswers = holding
         self.bugReports = bugReports
         membershipStore = components.membershipStore
         self.mediaControlService = mediaControlService

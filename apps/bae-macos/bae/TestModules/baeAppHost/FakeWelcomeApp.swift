@@ -91,7 +91,6 @@ struct FakeWelcomeApp {
     ) -> AppDelegate {
         let delegate = AppDelegate(
             runtime: .application,
-            heldAnswers: nil,
             bugReports: .recording(),
             restoresPlaybackOnLaunch: { true },
             makeApplicationServices: { bugReports in

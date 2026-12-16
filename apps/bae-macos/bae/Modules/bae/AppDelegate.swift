@@ -2,7 +2,6 @@ import AppKit
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
-import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -17,21 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// from here.
     @ObservationIgnored
     let bugReports: BugReports
-    /// What a test holds the answers of core's reads with (`HeldAnswers`),
-    /// which each library's service hands its reads: made in a debug build,
-    /// where the tests run, and nil in a release.
-    @ObservationIgnored
-    let heldAnswers: HeldAnswers?
     @ObservationIgnored
     let restoresPlaybackOnLaunch: @Sendable () -> Bool
-
-    static func makeHeldAnswers() -> HeldAnswers? {
-        #if DEBUG
-            HeldAnswers()
-        #else
-            nil
-        #endif
-    }
     private(set) var applicationServices: ApplicationServices?
     var appService: AppService?
     var requiredApplicationServices: ApplicationServices {
@@ -137,7 +123,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     init(
         runtime: AppRuntime,
-        heldAnswers: HeldAnswers? = AppDelegate.makeHeldAnswers(),
         bugReports: BugReports = BugReports(CoreBugReporter()),
         restoresPlaybackOnLaunch: @escaping @Sendable () -> Bool = {
             UserDefaults.standard.bool(forKey: "persistPlayback")
@@ -147,7 +132,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     ) {
         self.runtime = runtime
-        self.heldAnswers = heldAnswers
         self.restoresPlaybackOnLaunch = restoresPlaybackOnLaunch
         self.bugReports = bugReports
         modalWindows = ModalWindows(bugReporter: bugReports)
@@ -590,7 +574,7 @@ extension AppDelegate {
             config: config,
             seed: seed,
             host: requiredApplicationServices.host,
-            holding: heldAnswers
+            holding: nil
         )
         service.wireUp()
         return service

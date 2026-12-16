@@ -56,17 +56,9 @@ extension GridWindow {
         counter: ViewWorkCounter,
         _ body: @MainActor () async throws -> Result
     ) async throws -> Result {
-        if fake != nil {
-            return try await CountedInteraction.run(
-                interaction,
-                counter: counter,
-                body
-            )
-        }
-        return try await CountedInteraction.run(
+        try await CountedInteraction.run(
             interaction,
             counter: counter,
-            core: try await GridHost.core(),
             body
         )
     }

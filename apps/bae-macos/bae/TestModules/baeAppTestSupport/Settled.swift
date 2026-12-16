@@ -26,8 +26,8 @@ import BaeKitViews
             -> String?
         {
             if let work = windowWork(window) { return work }
-            if let waiting = core?.requiredHeldAnswers.waiting, waiting > 0 {
-                return "\(waiting) answers wait for their turn"
+            if let work = core?.coreWorks, work > 0 {
+                return "core has \(work) operations in flight"
             }
             if UnansweredCount.unanswered > 0 {
                 return "\(UnansweredCount.unanswered) reads wait for an answer"

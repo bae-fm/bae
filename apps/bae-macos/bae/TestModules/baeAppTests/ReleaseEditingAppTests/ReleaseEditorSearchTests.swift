@@ -24,6 +24,7 @@ struct ReleaseEditorSearchTests {
     @Test("a search lists the release the catalog answers with")
     func aSearchListsTheCatalogsRelease() async throws {
         let editor = try await AppHostedWindow.store(ReleaseEditor.self)
+        let importer = try await AppHostedWindow.store(Importer.self)
         let releaseId = try await AppHostedWindow.firstReleaseId()
         let session = ReleaseMetadataEditSession(
             releaseId: releaseId,
@@ -56,10 +57,16 @@ struct ReleaseEditorSearchTests {
                 size: Self.size
             ) { window, host in
                 try await AppHostedWindow.putOnDisplay(window)
+                let searchKey = bridgeReidentifyKey(releaseId: releaseId)
                 try await search(
                     for: "Harbor Kettle",
                     in: window,
                     host: host,
+                    results: {
+                        try #require(
+                            importer.subscribeCandidateSearchCards(searchKey)
+                        )
+                    },
                     counting: counter
                 )
             }
@@ -72,6 +79,7 @@ struct ReleaseEditorSearchTests {
         for artist: String,
         in window: NSWindow,
         host: NSView,
+        results: () throws -> CandidateSearchCardsSubscription,
         counting counter: ViewWorkCounter
     ) async throws {
         let core = try await GridHost.core()
@@ -109,27 +117,46 @@ struct ReleaseEditorSearchTests {
         ) {
             field.stringValue == artist
         }
+        let found = Recorded(false)
+        let readFailure = Recorded<(any Error)?>(nil)
+        let resultsRead = try ScreenSubscription(
+            results(),
+            holding: nil,
+            onValue: { cards in
+                if cards.groups.contains(where: {
+                    $0.titles.contains(Self.found)
+                }) {
+                    found.change { $0 = true }
+                }
+            },
+            onError: { error in readFailure.change { $0 = error } }
+        )
+        defer { resultsRead.stop() }
         try await CountedInteraction.run(
             "the editor's typed search",
-            counter: counter,
-            core: core
+            counter: counter
         ) {
             try HostedInput.keyDown(.return, in: window)
+            try await Wait.until {
+                if let error = readFailure.value { throw error }
+                return found.value
+            }
             try await Wait.untilSettled(
-                "the search to list \(Self.found)",
+                "the search results to settle",
                 window: window,
                 core: core
-            ) {
-                try AccessibilityTree.read(of: window, subject: "the search")
-                    .nodes
-                    .contains { node in
-                        [node.title, node.description, node.textWords]
-                            .contains { $0?.contains(Self.found) == true }
-                    }
-            }
+            )
         }
         let over = WorkBudgets.overBudget(.searchCatalog, counter: counter)
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        let nodes =
+            try AccessibilityTree.read(of: window, subject: "the search").nodes
+        #expect(
+            nodes.contains { node in
+                [node.title, node.description, node.textWords]
+                    .contains { $0?.contains(Self.found) == true }
+            }
+        )
     }
 
     /// The identify bar's Search, the only button of that name while no search

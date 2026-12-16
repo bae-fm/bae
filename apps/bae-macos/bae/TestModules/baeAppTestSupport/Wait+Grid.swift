@@ -1,7 +1,6 @@
 import AppKit
 import BaeKit
 import BaeKitServices
-import BaeKitStore
 import FakeCore
 import Foundation
 
@@ -105,19 +104,10 @@ extension Wait {
             before: ContinuousClock.now.advanced(by: .seconds(seconds)),
             source: (file, line)
         ) {
-            if let running = Settled.unsettled(window: window, core: core) {
-                // Each held answer takes its turn once the window and core
-                // have finished the work they can do before releasing it.
-                if Settled.windowWork(window) == nil,
-                    core?.coreWorks ?? 0 == 0,
-                    core?.undeliveredChanges ?? 0 == 0
-                {
-                    core?.requiredHeldAnswers.release()
-                }
-                return running
-            }
-            if try autoreleasepool(invoking: condition) { return nil }
-            return "the app had settled, and the condition did not hold"
+            Settled.unsettled(window: window, core: core)
+        }
+        guard try autoreleasepool(invoking: condition) else {
+            throw SettledWithoutResult(what: what())
         }
     }
 
@@ -157,7 +147,7 @@ extension Wait {
         window: NSWindow,
         before end: ContinuousClock.Instant,
         source: (file: StaticString, line: UInt),
-        reading: @MainActor () throws -> String?
+        reading: @MainActor () -> String?
     ) async throws {
         var busy = "the wait had yet to read the app"
         do {
@@ -176,7 +166,7 @@ extension Wait {
                     file: source.file,
                     line: source.line
                 )
-                guard let running = try reading() else { return }
+                guard let running = reading() else { return }
                 busy = running
             }
         }
