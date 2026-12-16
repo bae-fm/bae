@@ -115,45 +115,6 @@ final class HostedScreen {
         return screen
     }
 
-    /// A screen over the open library's services and session alerts.
-    static func fakeView(
-        _ root: some View,
-        in library: FakeLibrary,
-        for test: XCTestCase
-    ) -> HostedScreen {
-        shown(
-            library.service.installEnvironment(root.overlay { SessionAlertContainer() }),
-            fake: library.line,
-            installed: { AnyView(HostedApp.installed($0, over: library.host)) },
-            for: test
-        )
-    }
-
-    /// The open library over the fake core with `route`'s screen pushed over
-    /// its grid, once the screen shows `query`; closed when `test` ends.
-    static func fakeLibrary(
-        _ library: FakeLibrary,
-        opening route: LibraryRoute,
-        showing query: HostedQuery,
-        for test: XCTestCase
-    ) async throws -> HostedScreen {
-        let screen = shown(
-            LibraryOpenScreen(
-                service: library.service,
-                animatesFullPlayer: false,
-                opening: [route]
-            ),
-            fake: library.line,
-            installed: { AnyView(HostedApp.installed($0, over: library.host)) },
-            for: test
-        )
-        try await screen.untilSettled("\(query) to show") {
-            screen.find(query) != nil
-        }
-        try await screen.untilSettled()
-        return screen
-    }
-
     /// `root` alone, with what the app's root view installs over every
     /// screen, over a fake host that owes nothing; closed when `test` ends.
     static func viewOnFakeHost(
@@ -193,7 +154,7 @@ final class HostedScreen {
         return shown(root, for: test)
     }
 
-    private static func shown(
+    static func shown(
         _ root: some View,
         fake: OwedAnswers? = nil,
         defaults: UserDefaults? = nil,

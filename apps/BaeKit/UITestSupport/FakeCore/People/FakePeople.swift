@@ -140,7 +140,8 @@
 
         public override func subscribeWorkTracks() -> WorkTracksSubscription {
             let state = state
-            return FakeWorkTracksRead(line: line) { id in state.work(id)?.tracks }
+            return FakeWorkTracksRead(line: line) { id in state.work(id)?.tracks
+            }
         }
 
         public override func subscribeWorkSections() -> WorkSectionsSubscription
