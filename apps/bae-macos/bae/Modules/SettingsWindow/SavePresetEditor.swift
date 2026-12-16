@@ -28,7 +28,7 @@ struct SavePresetEditor: View {
     /// The name field, committed on submit or focus loss; an empty draft
     /// disables Done instead.
     @State
-    private var nameDraft = ""
+    private var nameDraft: String
     @FocusState
     private var nameFocused: Bool
     /// The name core last refused because another format has it, while the
@@ -40,6 +40,21 @@ struct SavePresetEditor: View {
     /// never marks the name the field holds now.
     @State
     private var renaming: Task<Void, Never>?
+
+    init(
+        preset: BridgeSavePreset,
+        presets: [BridgeSavePreset],
+        update: @escaping (BridgeSavePreset) -> Void,
+        rename:
+            @escaping @MainActor (BridgeSavePreset) async throws
+            -> BridgeSavePresetWrite
+    ) {
+        self.preset = preset
+        self.presets = presets
+        self.update = update
+        self.rename = rename
+        _nameDraft = State(initialValue: preset.name)
+    }
 
     var body: some View {
         MacSheet(width: 480) {
@@ -55,8 +70,8 @@ struct SavePresetEditor: View {
                     .disabled(!nameValid)
             }
         }
-        .task(id: preset.name) {
-            nameDraft = preset.name
+        .onChange(of: preset.name) { _, name in
+            nameDraft = name
         }
         .onDisappear { renaming?.cancel() }
         .countsLayout(countsBody)
