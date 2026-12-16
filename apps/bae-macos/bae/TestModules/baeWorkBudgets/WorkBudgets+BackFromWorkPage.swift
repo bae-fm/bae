@@ -14,7 +14,7 @@ extension WorkBudgets {
             (
                 "each cover shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 6],
+                    "Artwork": [.body: 6]
                 ]
             ),
             (

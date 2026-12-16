@@ -14,9 +14,9 @@ extension WorkBudgets {
             (
                 "the credits draw as the popover opens and as each of its reads answers",
                 [
-                    "MacTrackCredits": [.body: 3],
+                    "MacTrackCredits": [.body: 3]
                 ]
-            ),
+            )
         ]
     )
 }

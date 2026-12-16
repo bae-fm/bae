@@ -14,13 +14,13 @@ extension WorkBudgets {
             (
                 "each cover shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 4],
+                    "Artwork": [.body: 4]
                 ]
             ),
             (
                 "the grid draws as the album's page opens in it and as its reads answer",
                 [
-                    "MacAlbumGrid": [.body: 5],
+                    "MacAlbumGrid": [.body: 5]
                 ]
             ),
         ]
