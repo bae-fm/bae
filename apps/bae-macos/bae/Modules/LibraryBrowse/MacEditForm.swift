@@ -19,6 +19,7 @@ struct MacEditForm<Content: View>: View {
         .padding(.horizontal, ThemeSpace.section)
         .padding(.bottom, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .stoppingAlignmentQuestions()
         .countsLayout(countsBody)
     }
 }

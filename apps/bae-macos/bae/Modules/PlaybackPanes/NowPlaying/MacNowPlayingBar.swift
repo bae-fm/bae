@@ -72,9 +72,11 @@ struct MacNowPlayingBar: View {
 
             centerColumn
                 .frame(width: 460)
+                .stoppingAlignmentQuestions()
 
             trailingControls
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                .stoppingAlignmentQuestions()
         }
         .padding(.vertical, ThemeSpace.group)
         .padding(.horizontal, ThemeSpace.section)

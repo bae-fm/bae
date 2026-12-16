@@ -160,6 +160,7 @@ public struct MacSheet<Content: View, Footer: View>: View {
         .modifier(SheetName(title: header?.title))
         .background(Theme.surfaceElevated)
         .presentationBackground(.clear)
+        .stoppingAlignmentQuestions()
         .countsLayout(countsBody)
     }
 }
