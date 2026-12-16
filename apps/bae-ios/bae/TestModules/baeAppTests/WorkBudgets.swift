@@ -627,7 +627,6 @@ enum WorkBudgets: WorkBudgetTable {
             sortComposersByReleaseCountExceptions,
             sortComposersByWorkCountExceptions,
             switchLibraryExceptions,
-            turnExceptions,
             typePersonCatalogSearchExceptions,
             ungroupAlbumsExceptions,
             unheartAlbumOnIphoneExceptions,
