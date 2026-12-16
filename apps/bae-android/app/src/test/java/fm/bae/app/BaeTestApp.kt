@@ -13,11 +13,9 @@ import uniffi.bae_bridge.BridgeHost
 import java.io.File
 
 /**
- * The app as an interaction test launches it, which the test names in `@Config(application = BaeTestApp::class)`:
- * [BaeApp]'s startup over the bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh),
- * whose keys stay in memory, in Robolectric's folders for the test. The device starts with [startingLibraries]. When
- * the test ends, it closes the open library and the host, as the end of the app's process would. The cast receivers the app lists are [RECEIVERS], which the host build reports instead of
- * browsing the build host's network.
+ * The smoke tests start [BaeApp] over the host build of the bridge, with the keys in memory and the device's files
+ * in Robolectric's test folders. The device starts with [startingLibraries] and closes its library and bridge
+ * host at the end of the test. The host lists [RECEIVER_NAMES] from the test fixture.
  */
 open class BaeTestApp : BaeApp() {
     /** The host over core, which the tests of this app that run on a real core use directly. */
@@ -31,17 +29,16 @@ open class BaeTestApp : BaeApp() {
         // The host reads the receivers file when a library opens, which is after the app's startup.
         File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
         super.onCreate()
-        val starting = startingLibraries
-        if (starting is StartingLibraries.RunLibraryCopy && startupError == null) {
+        if (startingLibraries == StartingLibraries.RunLibraryCopy && startupError == null) {
             SharedLibraryStates.restore(this, bridgeHost)
         }
     }
 
     override val uiTestLaunch: UiTestLaunch? by lazy {
-        when (val starting = startingLibraries) {
-            is StartingLibraries.BuiltAtLaunch -> {
-                val fixtureFile = File(cacheDir, "library.json").apply { writeText(starting.fixture().toString()) }
-                UiTestLaunch(fixtureFile.absolutePath, starting.createLibraries)
+        when (startingLibraries) {
+            StartingLibraries.BuiltAtLaunch -> {
+                val fixtureFile = File(cacheDir, "library.json").apply { writeText(runFixture().toString()) }
+                UiTestLaunch(fixtureFile.absolutePath) { host -> createRunLibrary(host) }
             }
 
             StartingLibraries.RunLibraryCopy -> {
@@ -77,19 +74,9 @@ sealed interface StartingLibraries {
      */
     data object RunLibraryCopy : StartingLibraries
 
-    /**
-     * Libraries the launch creates, each with storage, with [createLibraries]; the app opens the one created last, on
-     * [fixture], as bae-app-base's `LibraryFixture` reads it.
-     */
-    class BuiltAtLaunch(
-        val fixture: () -> JSONObject = ::runFixture,
-        val createLibraries: suspend (BridgeHost) -> Unit = { createRunLibrary(it) },
-    ) : StartingLibraries
+    /** The launch creates the run's library with storage and opens it on the run's fixture. */
+    data object BuiltAtLaunch : StartingLibraries
 }
-
-/** Creates the run's library on [host], with storage, and returns its id. */
-internal suspend fun createRunLibrary(host: BridgeHost): String =
-    createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library", RUN_LIBRARY)
 
 /**
  * The name of the run's library. A screen lays a name out again only when its width changes, so a name that core made

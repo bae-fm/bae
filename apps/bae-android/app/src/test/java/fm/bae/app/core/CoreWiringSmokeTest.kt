@@ -77,5 +77,5 @@ class CoreWiringSmokeTest {
 
 /** [BaeTestApp] on a device with no library, whose launch has the host create the run's library, which the app then opens. */
 class CreatedAtLaunchTestApp : BaeTestApp() {
-    override val startingLibraries: StartingLibraries get() = StartingLibraries.BuiltAtLaunch()
+    override val startingLibraries: StartingLibraries get() = StartingLibraries.BuiltAtLaunch
 }
