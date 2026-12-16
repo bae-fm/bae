@@ -14,5 +14,9 @@
         public func record(_ value: Value) {
             values.change { $0.append(value) }
         }
+
+        func recordBeforeNotifying(_ value: Value) -> () -> Void {
+            values.changeBeforeNotifying { $0.append(value) }.notify
+        }
     }
 #endif

@@ -328,14 +328,19 @@ extension OwedAnswersTests {
             try await line.call("fetchLibraryImageBytes", "first-cover") {}
         }
         try await Wait.until { line.imagesOwed == 1 }
+        #expect(
+            line.calls.all == [
+                RecordedCall("fetchLibraryImageBytes", "first-cover")
+            ]
+        )
 
         line.close()
 
         await #expect(throws: CancellationError.self) {
-            try await waiting.value
+            try await line.call("fetchLibraryImageBytes", "late-cover") {}
         }
         await #expect(throws: CancellationError.self) {
-            try await line.call("fetchLibraryImageBytes", "late-cover") {}
+            try await waiting.value
         }
         #expect(
             line.calls.all == [

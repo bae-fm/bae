@@ -232,8 +232,11 @@
         {
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
-                let queued = locking {
-                    guard !isClosed else { return false }
+                let (queued, notify) = locking {
+                    let notify = calls.recordBeforeNotifying(
+                        RecordedCall(name, arguments)
+                    )
+                    guard !isClosed else { return (false, notify) }
                     arrivals += 1
                     parked.append(
                         ParkedCall(
@@ -244,20 +247,21 @@
                         )
                     )
                     recount()
-                    return true
+                    return (true, notify)
                 }
-                // A test that waits on the log finds an open call parked.
-                record(name, arguments)
-                guard queued else {
+                notify()
+                if !queued {
                     continuation.resume(throwing: CancellationError())
-                    return
                 }
             }
         }
 
         /// A blocking call reached the fake: records it. It owes nothing.
         public func record(_ name: String, _ arguments: String = "") {
-            calls.record(RecordedCall(name, arguments))
+            let notify = lock.withLock {
+                calls.recordBeforeNotifying(RecordedCall(name, arguments))
+            }
+            notify()
         }
 
         /// The name of the call that fetches an image's bytes.

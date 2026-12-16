@@ -35,14 +35,28 @@ import BaeKit
         public func change<Result>(
             _ change: (inout Value) throws -> Result
         ) rethrows -> Result {
-            let result = try lock.withLock { try change(&stored) }
-            if Thread.isMainThread {
-                tell()
-            }
-            else {
-                DispatchQueue.main.async { self.tell() }
-            }
+            let (result, notify) = try changeBeforeNotifying(change)
+            notify()
             return result
+        }
+
+        /// Makes the change now and returns its notification so a caller can
+        /// release its own lock before observers run.
+        public func changeBeforeNotifying<Result>(
+            _ change: (inout Value) throws -> Result
+        ) rethrows -> (Result, notify: () -> Void) {
+            let result = try lock.withLock { try change(&stored) }
+            return (
+                result,
+                {
+                    if Thread.isMainThread {
+                        self.tell()
+                    }
+                    else {
+                        DispatchQueue.main.async { self.tell() }
+                    }
+                }
+            )
         }
 
         /// Tell every tracked read of the value that it changed.
