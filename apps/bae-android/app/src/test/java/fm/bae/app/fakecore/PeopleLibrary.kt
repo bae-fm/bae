@@ -40,7 +40,7 @@ internal object PeopleLibrary {
         return PersonPages(line, pages)
     }
 
-    private fun page(name: String): PersonPageModel {
+    fun page(name: String): PersonPageModel {
         val albums = BrowseLibrary.albums.filter { plainCreditText(it.artistLine) == name }
         val works =
             BROWSE_WORKS.filter { it.composer == name }.sortedBy { it.title }.mapIndexed { index, work ->
@@ -59,11 +59,16 @@ internal object PeopleLibrary {
 
     private fun albumSection(albums: List<BridgeAlbum>): PersonSectionModel? =
         albums.takeIf { it.isNotEmpty() }?.let {
-            PersonSectionModel(
-                section(BridgePersonSectionKind.Albums, albums.size, shown = minOf(2, albums.size)),
-                BridgePeopleListRows.Albums(albums.sortedBy { it.title }.map { album -> BridgeAlbumAppearance(album, false, null) }),
+            albumSection(
+                BridgePersonSectionKind.Albums,
+                albums.sortedBy { it.title }.map { album -> BridgeAlbumAppearance(album, false, null) },
             )
         }
+
+    fun albumSection(
+        kind: BridgePersonSectionKind,
+        albums: List<BridgeAlbumAppearance>,
+    ) = PersonSectionModel(section(kind, albums.size, shown = minOf(2, albums.size)), BridgePeopleListRows.Albums(albums))
 
     fun workSection(works: List<BridgePersonWork>): PersonSectionModel {
         val roots = works.filterNot { it.part }
@@ -77,7 +82,7 @@ internal object PeopleLibrary {
 
     private const val WORKS_SHOWN = 5
 
-    private fun memberSection(
+    fun memberSection(
         kind: BridgePersonSectionKind,
         name: String,
     ) = PersonSectionModel(

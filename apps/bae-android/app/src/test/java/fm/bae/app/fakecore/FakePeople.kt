@@ -62,7 +62,7 @@ internal class FakePeople(
     private fun pages(method: String): PersonPages = personPages ?: unfaked(method)
 
     override fun subscribePersonHead(): PersonHeadSubscription =
-        FakePersonHeadSubscription(personPages?.openHead() ?: FakeDetailRead(line) { null }) { personHeadsRead += it }
+        FakePersonHeadSubscription(pages("subscribePersonHead").openHead()) { personHeadsRead += it }
 
     override fun subscribeListView(
         list: BridgePeopleList,

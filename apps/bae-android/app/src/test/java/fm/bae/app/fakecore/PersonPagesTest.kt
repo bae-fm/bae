@@ -1,29 +1,42 @@
 package fm.bae.app.fakecore
 
+import fm.bae.app.BAND_MEMBER
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.HARBOR_COMPOSER
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_people.BridgeKeptName
 import uniffi.bae_bridge_people.BridgeMergeSection
 import uniffi.bae_bridge_people.BridgePeopleList
+import uniffi.bae_bridge_people.BridgePeopleListRows
+import uniffi.bae_bridge_people.BridgePersonEdit
 import uniffi.bae_bridge_people.BridgePersonSectionKind
+import uniffi.bae_bridge_shared.BridgeAlbumAppearance
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class PersonPagesTest {
     private val line = AnswerLine()
-    private val pages = PeopleLibrary.pages(line, bandMembers = true)
 
     @Test
     fun aBandAndComposerMergeIntoTheSmallerIdWithBothPagesSections() =
         runTest {
             val band = BrowseLibrary.personId(HARBOR_ARTIST)
             val composer = BrowseLibrary.personId(HARBOR_COMPOSER)
+            val bandPage =
+                PeopleLibrary.page(HARBOR_ARTIST).apply {
+                    sections += PeopleLibrary.memberSection(BridgePersonSectionKind.Members, BAND_MEMBER)
+                }
+            val pages = PersonPages(line, mapOf(band to bandPage, composer to PeopleLibrary.page(HARBOR_COMPOSER)))
+            pages.describe(composer, emptyList(), "A composer bio", emptyList())
             pages.seedTwoPictures(band)
             line.release()
 
@@ -41,6 +54,13 @@ class PersonPagesTest {
             val head = pages.openHead()
             head.setId(band)
             assertEquals(preview.first.head, head.next().second)
+            val openSections = pages.sections(band)
+            val openText = pages.shownText(band, "en")
+            val openPictures = pages.pictures(band)
+            openSections.next()
+            assertEquals(null, openText.next().bio)
+            val initialPictures = openPictures.next()
+
             pages.merge(band, composer, BridgeKeptName.THIS)
 
             val merged = checkNotNull(head.next().second)
@@ -50,19 +70,28 @@ class PersonPagesTest {
             assertEquals(picture.copy(id = composer), merged.picture)
             assertEquals(
                 sections,
-                pages
-                    .sections(band)
-                    .next()
-                    .sections
-                    .map { BridgeMergeSection(it.kind, it.count) },
+                openSections.next().sections.map { BridgeMergeSection(it.kind, it.count) },
             )
             head.setId(composer)
             assertEquals(merged, head.next().second)
+            assertEquals("A composer bio", openText.next().bio?.text)
+            val edit = BridgePersonEdit(null, emptyMap(), listOf("New other name"), emptyList())
+            val staleEdit = assertThrows(BridgeException.Diagnostic::class.java) { pages.edit(band, edit) }
+            assertEquals(BridgeErrorCategory.ChangedMeanwhile, staleEdit.category)
+            val oldMain = initialPictures.pictures.first().pictureId
+            val staleRemove = assertThrows(BridgeException.Diagnostic::class.java) { pages.removePicture(band, oldMain) }
+            assertEquals(BridgeErrorCategory.ChangedMeanwhile, staleRemove.category)
+
+            pages.removePicture(composer, oldMain)
+            assertEquals(1u, openPictures.next().count)
         }
 
     @Test
     fun aListReadRecordsItsOpeningAndReportedWindows() {
-        val section = BridgePeopleList.PersonSection(BrowseLibrary.personId(HARBOR_ARTIST), BridgePersonSectionKind.Albums)
+        val person = BrowseLibrary.personId(HARBOR_ARTIST)
+        val page = PersonPageModel(BrowseLibrary.personHead(HARBOR_ARTIST), mutableListOf(albumSection("first")))
+        val pages = PersonPages(line, mapOf(person to page))
+        val section = BridgePeopleList.PersonSection(person, BridgePersonSectionKind.Albums)
 
         val view = pages.openView(section, 0uL, 1uL)
         view.setVisible(1uL, 2uL)
@@ -70,4 +99,46 @@ class PersonPagesTest {
         assertEquals(listOf(PersonPages.ListWindow(section, 0uL, 1uL)), pages.listViews)
         assertEquals(listOf(PersonPages.ListWindow(section, 1uL, 2uL)), pages.visibleWindows)
     }
+
+    @Test
+    fun mergingTwoSingleAlbumSectionsShowsBothAlbums() =
+        runTest {
+            val first = BrowseLibrary.personId(HARBOR_ARTIST)
+            val second = BrowseLibrary.personId(HARBOR_COMPOSER)
+            val pages =
+                PersonPages(
+                    line,
+                    mapOf(
+                        first to PersonPageModel(BrowseLibrary.personHead(HARBOR_ARTIST), mutableListOf(albumSection("first"))),
+                        second to PersonPageModel(BrowseLibrary.personHead(HARBOR_COMPOSER), mutableListOf(albumSection("second"))),
+                    ),
+                )
+            line.release()
+            val request = BridgePeopleList.PersonSection(first, BridgePersonSectionKind.Albums)
+            val view = pages.openView(request, 0uL, 1uL)
+            val read = pages.sections(first)
+            view.next()
+            assertEquals(
+                1uL,
+                read
+                    .next()
+                    .sections
+                    .single()
+                    .shown,
+            )
+
+            pages.merge(first, second, BridgeKeptName.THIS)
+
+            val section = read.next().sections.single()
+            assertEquals(2uL, section.shown)
+            assertEquals(false, section.showsSeeAll)
+            val albums = view.next().rows as BridgePeopleListRows.Albums
+            assertEquals(listOf("first", "second"), albums.rows.map { it.album.id })
+        }
+
+    private fun albumSection(id: String) =
+        PeopleLibrary.albumSection(
+            BridgePersonSectionKind.Albums,
+            listOf(BridgeAlbumAppearance(BridgeFixtures.album(id, id), false, null)),
+        )
 }
