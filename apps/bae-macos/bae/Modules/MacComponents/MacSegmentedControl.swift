@@ -37,10 +37,14 @@ public struct MacSegmentedControl: View {
     /// does, with the options at its start.
     var fillsWidth = false
 
-    /// Where each segment is, in the control's own space, for the radio
-    /// buttons that assistive technology reads.
+    /// The segment frames go from layout to the AppKit accessibility group.
+    @MainActor
+    private final class SegmentFrames {
+        var byIndex: [Int: CGRect] = [:]
+    }
+
     @State
-    private var frames: [Int: CGRect] = [:]
+    private var frames = SegmentFrames()
 
     /// A control whose chosen segment is the one at `selectedIndex`.
     public init(
@@ -77,6 +81,7 @@ public struct MacSegmentedControl: View {
     }
 
     public var body: some View {
+        let frames = frames
         HStack(spacing: 0) {
             ForEach(Array(segments.enumerated()), id: \.offset) {
                 index,
@@ -108,7 +113,7 @@ public struct MacSegmentedControl: View {
                 .onGeometryChange(for: CGRect.self) {
                     $0.frame(in: .named(Self.space))
                 } action: {
-                    frames[index] = $0
+                    frames.byIndex[index] = $0
                 }
             }
         }
@@ -119,7 +124,7 @@ public struct MacSegmentedControl: View {
         .overlay {
             MacRadioGroupAccessibility(
                 labels: segments.map(\.label),
-                frames: segments.indices.map { frames[$0] },
+                frameAt: { frames.byIndex[$0] },
                 isSelected: segments.map(\.isSelected),
                 isEnabled: !off,
                 select: { segments[$0].choose() }

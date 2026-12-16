@@ -9,12 +9,12 @@ import BaeKit
     /// `groupLabel` when it has one. It takes no clicks, so the control under
     /// it keeps them.
     ///
-    /// `frames` holds where each choice is, in the overlaid view's own space;
-    /// a choice not measured yet has no radio button to read.
+    /// `frameAt` reads each choice's frame in the overlaid view's own space.
+    /// A choice without a frame has no radio button to read.
     public struct MacRadioGroupAccessibility: NSViewRepresentable {
         let groupLabel: String?
         let labels: [String]
-        let frames: [CGRect?]
+        let frameAt: @MainActor (Int) -> CGRect?
         /// Whether each choice is the chosen one; none is when no choice is.
         let isSelected: [Bool]
         let isEnabled: Bool
@@ -32,7 +32,7 @@ import BaeKit
             self.init(
                 groupLabel: groupLabel,
                 labels: labels,
-                frames: frames,
+                frameAt: { frames[$0] },
                 isSelected: labels.indices.map { $0 == selectedIndex },
                 isEnabled: isEnabled,
                 select: select
@@ -43,14 +43,14 @@ import BaeKit
         public init(
             groupLabel: String? = nil,
             labels: [String],
-            frames: [CGRect?],
+            frameAt: @escaping @MainActor (Int) -> CGRect?,
             isSelected: [Bool],
             isEnabled: Bool = true,
             select: @escaping (Int) -> Void
         ) {
             self.groupLabel = groupLabel
             self.labels = labels
-            self.frames = frames
+            self.frameAt = frameAt
             self.isSelected = isSelected
             self.isEnabled = isEnabled
             self.select = select
@@ -67,7 +67,7 @@ import BaeKit
         public final class RadioGroupView: NSView {
             private var radios: [Radio] = []
             fileprivate var groupLabel: String?
-            fileprivate var frames: [CGRect?] = []
+            fileprivate var frameAt: @MainActor (Int) -> CGRect? = { _ in nil }
             fileprivate var isSelected: [Bool] = []
             fileprivate var isEnabled = true
             fileprivate var select: (Int) -> Void = { _ in }
@@ -83,7 +83,7 @@ import BaeKit
                     }
                 }
                 groupLabel = spec.groupLabel
-                frames = spec.frames
+                frameAt = spec.frameAt
                 isSelected = spec.isSelected
                 isEnabled = spec.isEnabled
                 select = spec.select
@@ -114,7 +114,7 @@ import BaeKit
             }
 
             private var measuredRadios: [Radio] {
-                radios.indices.filter { frames[$0] != nil }.map { radios[$0] }
+                radios.indices.filter { frameAt($0) != nil }.map { radios[$0] }
             }
         }
 
@@ -161,8 +161,8 @@ import BaeKit
                 let index = index
                 return MainActor.assumeIsolated {
                     guard let group, let window = group.window,
-                        group.frames.indices.contains(index),
-                        let frame = group.frames[index]
+                        group.isSelected.indices.contains(index),
+                        let frame = group.frameAt(index)
                     else { return .zero }
                     return window.convertToScreen(
                         group.convert(frame, to: nil)
