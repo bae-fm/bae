@@ -182,6 +182,20 @@ enum Interaction {
     case openArtistFromAlbum
     /// A click on the cover opens the release's pictures.
     case browseImages
+    /// A click on History in the person's menu opens the side pane on its History tab.
+    case openHistory
+    /// A person's name in the History pane's choice shows that person's plays.
+    case showHistoryOfPerson
+    /// A double click on a play's row in History opens the track's album at the track.
+    case openAlbumFromHistoryByDoubleClick
+    /// Go to album in a History play's menu opens the track's album.
+    case openAlbumFromHistoryMenu
+    /// Play in a History play's menu plays the track's release from the track.
+    case playFromHistoryMenu
+    /// Play next in a History play's menu puts the track at the front of Up next.
+    case playNextFromHistoryMenu
+    /// Add to queue in a History play's menu puts the track at the end of Up next.
+    case addToQueueFromHistoryMenu
 }
 
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a
@@ -262,6 +276,13 @@ enum WorkBudgets: WorkBudgetTable {
         shuffleAlbumTurns,
         unheartAlbumTurns,
         unheartTrackTurns,
+        openHistoryTurns,
+        showHistoryOfPersonTurns,
+        openAlbumFromHistoryByDoubleClickTurns,
+        openAlbumFromHistoryMenuTurns,
+        playFromHistoryMenuTurns,
+        playNextFromHistoryMenuTurns,
+        addToQueueFromHistoryMenuTurns,
     ]
 
     static let exceptions: [Exception] = [
@@ -334,6 +355,13 @@ enum WorkBudgets: WorkBudgetTable {
         shuffleAlbumExceptions,
         unheartAlbumExceptions,
         unheartTrackExceptions,
+        openHistoryExceptions,
+        showHistoryOfPersonExceptions,
+        openAlbumFromHistoryByDoubleClickExceptions,
+        openAlbumFromHistoryMenuExceptions,
+        playFromHistoryMenuExceptions,
+        playNextFromHistoryMenuExceptions,
+        addToQueueFromHistoryMenuExceptions,
     ]
     .flatMap { $0 }
 }

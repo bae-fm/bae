@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "PlaybackPanesAppTests",
     srcs = [
+        "HistoryPaneInteractionTests.swift",
         "ListResizeTests.swift",
         "NowPlayingStorageWaitTests.swift",
         "PlaybackProgressViewTests.swift",
@@ -33,6 +34,8 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/Fixtures",
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeGridTestSupport",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
     ],
 )
