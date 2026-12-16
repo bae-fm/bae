@@ -61,7 +61,12 @@ public struct IosButton: View {
 
     public var body: some View {
         Button(action: action) {
-            IosButtonLabel(label, icon: icon)
+            if let icon {
+                IosButtonLabel(label, icon: icon)
+            }
+            else {
+                label
+            }
         }
         .iosButtonStyle(kind, destructive: isDestructive, large: isLarge)
         .disabled(isOff)
@@ -70,27 +75,25 @@ public struct IosButton: View {
     }
 }
 
-/// An `IosButton`'s words, led by its icon when it has one, for a control
+/// An `IosButton`'s words and icon, also for a control
 /// that takes the button's look without being one, such as a share link.
 public struct IosButtonLabel: View {
     @CountsBody(IosButtonLabel.self)
     private var countsBody
 
     private let label: Text
-    private let icon: String?
+    private let icon: String
 
-    public init(_ label: Text, icon: String? = nil) {
+    public init(_ label: Text, icon: String) {
         self.label = label
         self.icon = icon
     }
 
     public var body: some View {
         HStack(spacing: ThemeSpace.compact) {
-            if let icon {
-                Image(systemName: icon)
-                    .themeIcon(.medium)
-                    .accessibilityHidden(true)
-            }
+            Image(systemName: icon)
+                .themeIcon(.medium)
+                .accessibilityHidden(true)
             label
         }
         .countsLayout(countsBody)

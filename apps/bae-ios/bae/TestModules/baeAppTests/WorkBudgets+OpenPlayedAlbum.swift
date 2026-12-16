@@ -31,7 +31,6 @@ extension WorkBudgets {
                     "DetailReadContainer": [.body: 2],
                     "IosAlbumHeader": [.body: 2],
                     "IosButton": [.body: 2],
-                    "IosButtonLabel": [.body: 2],
                     "IosMoreMenu": [.body: 2],
                     "IosPageHead": [.body: 2],
                 ]

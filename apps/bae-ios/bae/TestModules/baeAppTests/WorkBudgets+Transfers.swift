@@ -164,7 +164,6 @@ extension WorkBudgets {
                         "DownloadsScreen": [.body: 2],
                         "DownloadRows": [.body: 2],
                         "IosButton": [.body: 6],
-                        "IosButtonLabel": [.body: 6],
                         "IosPinningScreen": [.body: 2],
                         "IosPinsAtOnce": [.body: 2],
                         "IosSegmentedControl": [.body: 5],
