@@ -24,7 +24,7 @@ class InviteJoinsNewPhoneTest : WelcomeInteraction() {
 
         perform(Interaction.ENTER_INVITE, { compose.clickText("Continue") }) {
             compose.requireShown("You are invited to $INVITED_LIBRARY")
-            assertEquals(listOf(WelcomeCall.ListSavedCodes, findJoin), device.calls)
+            assertEquals(listOf(WelcomeCall.ListLibraries, WelcomeCall.ListLibraries, WelcomeCall.ListSavedCodes, findJoin), device.calls)
         }
     }
 

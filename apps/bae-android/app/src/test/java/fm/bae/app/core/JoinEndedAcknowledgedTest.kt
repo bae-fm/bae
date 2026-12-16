@@ -29,6 +29,8 @@ class JoinEndedAcknowledgedTest : WelcomeInteraction() {
             compose.requireShown("Enter code")
             assertEquals(
                 listOf(
+                    WelcomeCall.ListLibraries,
+                    WelcomeCall.ListLibraries,
                     WelcomeCall.ListSavedCodes,
                     WelcomeCall.FindJoin(CODE_LIBRARY_ID),
                     WelcomeCall.Join(INVITE_CODE, JOINER, deviceName(compose.activity)),

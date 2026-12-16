@@ -21,6 +21,11 @@ internal object WelcomeRestoreBudgets {
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
+            WorkBudgets.FrameException(
+                Interaction.ENTER_RESTORE_CODE,
+                3,
+                "the code dialog closes, the welcome lays out behind the credentials dialog, and the dialog focuses its first field",
+            ),
             WorkBudgets.FrameException(Interaction.DELETE_SAVED_CODE_ASKED, 4, MENU_THEN_DIALOG),
         )
 }

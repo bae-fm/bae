@@ -24,9 +24,12 @@ class SavedCodeRestoredTest : WelcomeInteraction() {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
                 listOf(
+                    WelcomeCall.ListLibraries,
+                    WelcomeCall.ListLibraries,
                     WelcomeCall.ListSavedCodes,
                     WelcomeCall.RestoreSaved(CODE_LIBRARY_ID, null, deviceName(compose.activity)),
                     OpenPrepared(CODE_LIBRARY_ID, true),
+                    WelcomeCall.ListLibraries,
                 ),
                 device.calls,
             )

@@ -23,7 +23,13 @@ class JoinNameLeftTest : WelcomeInteraction() {
             compose.requireShown("Scan code")
             compose.requireShown("Enter code")
             assertEquals(
-                listOf(WelcomeCall.ListSavedCodes, WelcomeCall.FindJoin(CODE_LIBRARY_ID), WelcomeCall.ListSavedCodes),
+                listOf(
+                    WelcomeCall.ListLibraries,
+                    WelcomeCall.ListLibraries,
+                    WelcomeCall.ListSavedCodes,
+                    WelcomeCall.FindJoin(CODE_LIBRARY_ID),
+                    WelcomeCall.ListSavedCodes,
+                ),
                 device.calls,
             )
         }

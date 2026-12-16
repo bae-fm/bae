@@ -25,7 +25,7 @@ class SavedCodeDeleteAskedTest : WelcomeInteraction() {
                 .onNode(
                     hasText("from this device only. It does not delete the library, or anything in the cloud.", substring = true),
                 ).assertIsDisplayed()
-            assertEquals(listOf(WelcomeCall.ListSavedCodes), device.calls)
+            assertEquals(listOf(WelcomeCall.ListLibraries, WelcomeCall.ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 }

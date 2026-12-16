@@ -24,21 +24,27 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
         settleLaunch()
         compose.requireShown("Finish restoring this library")
         compose.requireShown("Details")
-        assertEquals(listOf(resume), device.calls)
+        assertEquals(listOf(WelcomeCall.ListLibraries, resume), device.calls)
     }
 
     @Test
     fun backLeavesTheRestoreWaiting() {
         reachRestoreUnfinished()
 
-        val listingsBefore = device.libraryListings
-
         perform(Interaction.LEAVE_RESTORE_UNFINISHED, ::goBack) {
             compose.requireShown(LIBRARIES_LISTED)
             compose.requireShown(RUN_LIBRARY)
             // The welcome first shows its empty layout, then its list once the installed library arrives.
-            assertEquals(listOf(resume, WelcomeCall.ListSavedCodes, WelcomeCall.ListSavedCodes), device.calls)
-            assertEquals(listingsBefore + 1, device.libraryListings)
+            assertEquals(
+                listOf(
+                    WelcomeCall.ListLibraries,
+                    resume,
+                    WelcomeCall.ListLibraries,
+                    WelcomeCall.ListSavedCodes,
+                    WelcomeCall.ListSavedCodes,
+                ),
+                device.calls,
+            )
         }
     }
 
@@ -52,9 +58,11 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
                 listOf(
+                    WelcomeCall.ListLibraries,
                     resume,
                     WelcomeCall.Replace(CODE_LIBRARY_ID, RESTORE_CODE, RESTORE_CREDENTIALS, deviceName(compose.activity)),
                     OpenPrepared(CODE_LIBRARY_ID, true),
+                    WelcomeCall.ListLibraries,
                 ),
                 device.calls,
             )

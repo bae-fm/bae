@@ -22,7 +22,6 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
 import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicInteger
 
 internal sealed interface WelcomeCall {
     data class FindJoin(
@@ -54,6 +53,8 @@ internal sealed interface WelcomeCall {
 
     data object CancelJoin : WelcomeCall
 
+    data object ListLibraries : WelcomeCall
+
     data object ListSavedCodes : WelcomeCall
 
     data class RestoreSaved(
@@ -79,11 +80,8 @@ internal class FakeWelcomeHost(
     private val recorded = ConcurrentLinkedQueue<WelcomeCall>()
     val calls: List<WelcomeCall> get() = recorded.toList()
 
-    private val listings = AtomicInteger()
-    val libraryListings: Int get() = listings.get()
-
     override suspend fun listLibraries(): BridgeLibraryListing {
-        listings.incrementAndGet()
+        recorded += WelcomeCall.ListLibraries
         return super.listLibraries()
     }
 

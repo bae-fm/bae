@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +39,7 @@ import fm.bae.app.ui.components.Logo
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.whileAnswering
+import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeBootstrapResult
 
 internal val actionWidth = 220.dp
@@ -125,7 +126,12 @@ fun OnboardingScreen(
                 )
             }
         }
-    if (libraries != null) LaunchedEffect(libraries) { libraries.watch() }
+    if (libraries != null) {
+        DisposableEffect(scope, libraries) {
+            val watch = scope.launch { libraries.watch() }
+            onDispose { watch.cancel() }
+        }
+    }
     OnboardingSteps(
         flow,
         libraries = libraries?.let { welcomeLibrariesView(it, flow) { library -> actions?.onOpen?.invoke(library) } },

@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -20,11 +19,12 @@ import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
+import fm.bae.app.FakeAnswered
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LocalBugReports
-import fm.bae.app.NoErrorDisplays
-import fm.bae.app.fakecore.FakeBridgeCancellation
+import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.NoJoinsHost
+import fm.bae.app.fakecore.owing
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.app.ui.components.RemoveLibraryDialog
@@ -34,11 +34,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryRemoval
@@ -98,22 +101,28 @@ private class FakeLibraries(
     var standing = BridgeLibraryStanding(BridgeStandingState.UnsentChanges, lastSynced = null)
     var standingFailure: BridgeException? = null
 
+    private val listingHost =
+        object : NoJoinsHost() {
+            override suspend fun listLibraries(): BridgeLibraryListing {
+                calls += "list"
+                return listing(libraries)
+            }
+        }
+
     fun model(
         scope: CoroutineScope,
         removalAsks: ReceiveChannel<BridgeLibrary> = Channel(),
-    ) = WelcomeLibraries(
-        scope,
-        WelcomeLibrariesCore(
-            listLibraries = {
-                calls += "list"
-                listing(libraries)
-            },
-            removals = core(),
-        ),
-        errorDisplay = { DisplayError("Storage refused") },
-        onFilesRemain = {},
-        removalAsks = removalAsks,
-    )
+        answers: AnswerLine? = null,
+    ): WelcomeLibraries {
+        val host = answers?.owing(BridgeHostInterface::class.java, listingHost) ?: listingHost
+        return WelcomeLibraries(
+            scope,
+            WelcomeLibrariesCore(listLibraries = host::listLibraries, removals = core()),
+            errorDisplay = { DisplayError("Storage refused") },
+            onFilesRemain = {},
+            removalAsks = removalAsks,
+        )
+    }
 
     fun core() =
         LibraryRemovalsCore(
@@ -149,50 +158,21 @@ class WelcomeLibrariesTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val answers = AnswerLine()
+
+    @After
+    fun releaseAnswers() = answers.release()
+
     private fun showLibraries(fake: FakeLibraries) {
+        compose.registerIdlingResource(FakeAnswered(answers))
         compose.setContent {
             val scope = rememberCoroutineScope()
-            val model = remember { fake.model(scope) }
+            val model = remember { fake.model(scope, answers = answers) }
             LaunchedEffect(model) { model.watch() }
             CompositionLocalProvider(LocalBugReports provides BugReports()) {
                 TestTheme {
                     AndroidWelcomeLibrariesContainer(model, onOpen = { fake.calls += "open ${it.id}" }, onAdd = { fake.calls += "add" })
                 }
-            }
-        }
-    }
-
-    /** The whole welcome over [fake]'s libraries, as onboarding shows it. */
-    private fun showWelcome(fake: FakeLibraries) {
-        compose.setContent {
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
-            val flow =
-                remember {
-                    OnboardingFlow(
-                        scope,
-                        context,
-                        OnboardingCore(
-                            NoJoinsHost(),
-                            NoErrorDisplays::display,
-                            ::FakeBridgeCancellation,
-                            ::unfakedOpenProgress,
-                            ::fakeSetupStatus,
-                        ),
-                        null,
-                        null,
-                    ) {}
-                }
-            val model = remember { fake.model(scope) }
-            LaunchedEffect(model) { model.watch() }
-            TestTheme {
-                OnboardingSteps(
-                    flow,
-                    libraries =
-                        WelcomeLibrariesView(listed = { fake.libraries.isNotEmpty() }) { onAdd ->
-                            AndroidWelcomeLibrariesContainer(model, onOpen = {}, onAdd = onAdd)
-                        },
-                )
             }
         }
     }
@@ -284,7 +264,10 @@ class WelcomeLibrariesTest {
     @Test
     fun addLibraryIsTheListsLastRow() {
         val fake = FakeLibraries(listOf(synced, other))
+        answers.hold("listLibraries")
         showLibraries(fake)
+        compose.onNodeWithText("Home Library").assertDoesNotExist()
+        assertTrue(answers.handOnHeld("listLibraries"))
 
         compose.onNodeWithText("Add library").assertIsDisplayed()
         compose.onNodeWithText("Add library").performClick()

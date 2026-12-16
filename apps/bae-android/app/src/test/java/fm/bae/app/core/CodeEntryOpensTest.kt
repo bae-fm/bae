@@ -18,7 +18,7 @@ class CodeEntryOpensTest : WelcomeInteraction() {
 
         perform(Interaction.OPEN_CODE_ENTRY, { compose.clickText("Enter code") }) {
             compose.requireShown("Restore code or invite")
-            assertEquals(listOf(WelcomeCall.ListSavedCodes), device.calls)
+            assertEquals(listOf(WelcomeCall.ListLibraries, WelcomeCall.ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 }

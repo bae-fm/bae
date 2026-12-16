@@ -19,7 +19,7 @@ class UnreadableCodeEnteredTest : WelcomeInteraction() {
 
         perform(Interaction.ENTER_UNREADABLE_CODE, { compose.clickText("Continue") }) {
             compose.requireShown("This is not a restore code or an invite.")
-            assertEquals(listOf(WelcomeCall.ListSavedCodes), device.calls)
+            assertEquals(listOf(WelcomeCall.ListLibraries, WelcomeCall.ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 }
