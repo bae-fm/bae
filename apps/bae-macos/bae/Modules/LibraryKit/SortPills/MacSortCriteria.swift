@@ -9,24 +9,21 @@ public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
     @CountsBody(MacSortCriteria.self)
     private var countsBody
 
-    private let criteria: [Criterion]
-    private let canRemove: Bool
+    private let choices: SortCriterionChoices<Criterion>
     private let onAdd: (Criterion.Field) -> Void
     private let onReplace: (Criterion.Field, Criterion.Field) -> Void
     private let onSetDirection: (Criterion.Field, BridgeSortDirection) -> Void
     private let onRemove: (Criterion.Field) -> Void
 
     public init(
-        criteria: [Criterion],
-        canRemove: Bool,
+        choices: SortCriterionChoices<Criterion>,
         onAdd: @escaping (Criterion.Field) -> Void,
         onReplace: @escaping (Criterion.Field, Criterion.Field) -> Void,
         onSetDirection:
             @escaping (Criterion.Field, BridgeSortDirection) -> Void,
         onRemove: @escaping (Criterion.Field) -> Void
     ) {
-        self.criteria = criteria
-        self.canRemove = canRemove
+        self.choices = choices
         self.onAdd = onAdd
         self.onReplace = onReplace
         self.onSetDirection = onSetDirection
@@ -34,28 +31,24 @@ public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
     }
 
     public var body: some View {
-        let usedFields = Set(criteria.map(\.field))
         HStack(spacing: ThemeSpace.related) {
-            ForEach(criteria, id: \.field) { criterion in
-                let field = criterion.field
+            ForEach(choices.pills, id: \.criterion.field) { pill in
+                let field = pill.criterion.field
                 MacSortPill(
-                    criterion: criterion,
-                    takenFields: usedFields.subtracting([field]),
-                    canRemove: canRemove,
+                    criterion: pill.criterion,
+                    takenFields: pill.takenFields,
+                    canRemove: choices.canRemove,
                     onSetField: { onReplace(field, $0) },
                     onSetDirection: { onSetDirection(field, $0) },
                     onRemove: { onRemove(field) }
                 )
             }
-            let unused = Criterion.Field.allCases.filter {
-                !usedFields.contains($0)
-            }
-            if !unused.isEmpty {
+            if !choices.availableFields.isEmpty {
                 let label: LocalizedStringKey = "Add sort criterion"
                 MacButton(
                     kind: .plain,
                     menu: {
-                        for field in unused {
+                        for field in choices.availableFields {
                             MacMenuItem(field.displayName) {
                                 onAdd(field)
                             }

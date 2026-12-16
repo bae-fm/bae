@@ -5,6 +5,7 @@ bae_swift_library(
     srcs = [
         "LibraryHeadingControls.swift",
         "LibraryView.swift",
+        "MacSortCriteriaContainer.swift",
     ],
     module_name = "LibraryScreen",
     visibility = ["//visibility:public"],

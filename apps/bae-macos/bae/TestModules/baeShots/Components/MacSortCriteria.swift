@@ -1,4 +1,5 @@
 import BaeKit
+import MacServices
 import SwiftUI
 
 @testable import ShotStaging
@@ -10,13 +11,12 @@ extension ShotScene {
     public static let macSortCriteriaScenes: [ShotScene] = [
         component("mac.component.sort-criteria.one", height: 60) {
             MacSortCriteria(
-                criteria: [
+                choices: SortCriterionChoices(criteria: [
                     BridgeSortCriterion(
                         field: .dateAdded,
                         direction: .descending
                     )
-                ],
-                canRemove: false,
+                ]),
                 onAdd: { _ in },
                 onReplace: { _, _ in },
                 onSetDirection: { _, _ in },
@@ -25,7 +25,7 @@ extension ShotScene {
         },
         component("mac.component.sort-criteria.two", height: 60) {
             MacSortCriteria(
-                criteria: [
+                choices: SortCriterionChoices(criteria: [
                     BridgeSortCriterion(
                         field: .artist,
                         direction: .ascending
@@ -34,8 +34,7 @@ extension ShotScene {
                         field: .year,
                         direction: .descending
                     ),
-                ],
-                canRemove: true,
+                ]),
                 onAdd: { _ in },
                 onReplace: { _, _ in },
                 onSetDirection: { _, _ in },
@@ -44,7 +43,7 @@ extension ShotScene {
         },
         component("mac.component.sort-criteria.every-field", height: 60) {
             MacSortCriteria(
-                criteria: [
+                choices: SortCriterionChoices(criteria: [
                     BridgeSortCriterion(
                         field: .artist,
                         direction: .ascending
@@ -61,8 +60,7 @@ extension ShotScene {
                         field: .dateAdded,
                         direction: .descending
                     ),
-                ],
-                canRemove: true,
+                ]),
                 onAdd: { _ in },
                 onReplace: { _, _ in },
                 onSetDirection: { _, _ in },

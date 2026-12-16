@@ -57,10 +57,16 @@ struct LibrarySortInteractionTests {
         try await GridWindow.openFake(.landscape) { run in
             let albums = run.session.albums
             run.restoreSort(of: albums)
-            albums.setSortCriteria([
-                BridgeSortCriterion(field: .artist, direction: .descending),
-                BridgeSortCriterion(field: .dateAdded, direction: .descending),
-            ])
+            try GridWindow.setUpSort(
+                [
+                    BridgeSortCriterion(field: .artist, direction: .descending),
+                    BridgeSortCriterion(
+                        field: .dateAdded,
+                        direction: .descending
+                    ),
+                ],
+                of: albums
+            )
             try await run.settled("the albums to sort by artist") {
                 Set(Self.topCards(run)) == Self.singers
             }

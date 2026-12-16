@@ -113,7 +113,50 @@ extension GridWindow {
         Criterion: SortCriterionRepresentable & Codable
     >(of slot: BrowseListSlot<List, Criterion>) {
         let criteria = slot.sortCriteria
-        afterwards { slot.setSortCriteria(criteria) }
+        afterwards {
+            do {
+                try Self.setUpSort(criteria, of: slot)
+            }
+            catch {
+                Issue.record("Could not restore the sort: \(error)")
+            }
+        }
+    }
+
+    /// Sets a fixture or restores the original sort through the slot's edits.
+    static func setUpSort<
+        List: WarmList,
+        Criterion: SortCriterionRepresentable & Codable
+    >(
+        _ criteria: [Criterion],
+        of slot: BrowseListSlot<List, Criterion>
+    ) throws {
+        let before = slot.sortCriteria
+        guard before != criteria else { return }
+        let first = try #require(before.first)
+        let desired = try #require(criteria.first)
+        let reporter = BugReports.recording()
+        for criterion in before.dropFirst() {
+            slot.removeSortCriterion(criterion.field)
+        }
+        if first.field != desired.field {
+            try slot.replaceSortCriterion(
+                first.field,
+                with: desired.field,
+                reportingTo: reporter
+            )
+        }
+        for criterion in criteria.dropFirst() {
+            slot.addSortCriterion(criterion.field)
+        }
+        for (current, desired) in zip(slot.sortCriteria, criteria)
+        where current.direction != desired.direction {
+            try slot.setSortDirection(
+                desired.direction,
+                for: desired.field,
+                reportingTo: reporter
+            )
+        }
     }
 
     /// The page of the person or work named `name` shows in place of the grid,

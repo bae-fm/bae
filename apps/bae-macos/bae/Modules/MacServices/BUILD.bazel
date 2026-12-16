@@ -68,6 +68,7 @@ bae_swift_library(
         "SetAsideValue.swift",
         "SettingsNavigation.swift",
         "Signals.swift",
+        "SortCriterionChoices.swift",
         "SortCriterionRepresentable.swift",
         "SortLanguage.swift",
         "StatedValue.swift",

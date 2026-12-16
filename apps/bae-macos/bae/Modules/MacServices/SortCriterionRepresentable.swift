@@ -22,21 +22,3 @@ extension BridgeArtistSortField: SortCriterionField {}
 extension BridgeSortCriterion: SortCriterionRepresentable {}
 extension BridgeComposerSortCriterion: SortCriterionRepresentable {}
 extension BridgeArtistSortCriterion: SortCriterionRepresentable {}
-
-extension Array where Element: SortCriterionRepresentable {
-    /// Re-point the criterion sorting by `field` at `replacement`, keeping its
-    /// place and direction; a no-op when `field` is absent or `replacement` is
-    /// already used.
-    public mutating func replaceField(
-        _ field: Element.Field,
-        with replacement: Element.Field
-    ) {
-        guard let index = firstIndex(where: { $0.field == field }),
-            !contains(where: { $0.field == replacement })
-        else { return }
-        self[index] = Element(
-            field: replacement,
-            direction: self[index].direction
-        )
-    }
-}

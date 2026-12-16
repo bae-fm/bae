@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 import Testing
 
@@ -19,12 +20,16 @@ struct BrowseListSlotSortTests {
     ]
 
     private func makeSlot(
-        _ defaults: UserDefaults
+        _ defaults: UserDefaults,
+        onInvalidSavedSort: () -> Void = {
+            Issue.record("Unexpected invalid sort")
+        }
     ) -> BrowseListSlot<PaginatedList<BridgeAlbum>, BridgeSortCriterion> {
         BrowseListSlot(
             defaults: defaults,
             defaultsKey: Self.key,
-            defaultCriteria: Self.defaultCriteria,
+            defaultCriterion: Self.defaultCriteria[0],
+            onInvalidSavedSort: onInvalidSavedSort,
             makeList: { _ in
                 PaginatedList(
                     queries: .fixed([], answers: UnansweredCount()),
@@ -57,7 +62,13 @@ struct BrowseListSlotSortTests {
                 BridgeSortCriterion(field: .artist, direction: .descending),
                 BridgeSortCriterion(field: .year, direction: .ascending),
             ]
-            makeSlot(defaults).setSortCriteria(criteria)
+            let slot = makeSlot(defaults)
+            try slot.replaceSortCriterion(
+                .dateAdded,
+                with: .artist,
+                reportingTo: RecordingBugReporter()
+            )
+            slot.addSortCriterion(.year)
 
             #expect(makeSlot(defaults).sortCriteria == criteria)
         }
@@ -104,7 +115,10 @@ struct BrowseListSlotSortTests {
         try withDefaults { defaults in
             defaults.set(Data("[]".utf8), forKey: Self.key)
 
-            #expect(makeSlot(defaults).sortCriteria == Self.defaultCriteria)
+            var notices = 0
+            let slot = makeSlot(defaults) { notices += 1 }
+            #expect(slot.sortCriteria == Self.defaultCriteria)
+            #expect(notices == 1)
         }
     }
 
@@ -117,7 +131,10 @@ struct BrowseListSlotSortTests {
             ]
             defaults.set(try JSONEncoder().encode(criteria), forKey: Self.key)
 
-            #expect(makeSlot(defaults).sortCriteria == Self.defaultCriteria)
+            var notices = 0
+            let slot = makeSlot(defaults) { notices += 1 }
+            #expect(slot.sortCriteria == Self.defaultCriteria)
+            #expect(notices == 1)
         }
     }
 
@@ -125,18 +142,49 @@ struct BrowseListSlotSortTests {
     func editsKeepCriteriaValid() throws {
         try withDefaults { defaults in
             let slot = makeSlot(defaults)
-            #expect(!slot.canRemoveSortCriterion)
+            #expect(!slot.sortChoices.canRemove)
             slot.removeSortCriterion(.dateAdded)
-            slot.setSortCriteria([])
             #expect(slot.sortCriteria == Self.defaultCriteria)
 
             slot.addSortCriterion(.artist)
             slot.addSortCriterion(.artist)
-            #expect(slot.canRemoveSortCriterion)
+            #expect(slot.sortChoices.canRemove)
             #expect(slot.sortCriteria.map(\.field) == [.dateAdded, .artist])
+            let reporter = RecordingBugReporter()
+            try slot.replaceSortCriterion(
+                .dateAdded,
+                with: .artist,
+                reportingTo: reporter
+            )
+            try slot.replaceSortCriterion(
+                .dateAdded,
+                with: .dateAdded,
+                reportingTo: reporter
+            )
+            #expect(slot.sortCriteria.map(\.field) == [.dateAdded, .artist])
+            #expect(throws: BridgeError.self) {
+                try slot.replaceSortCriterion(
+                    .title,
+                    with: .year,
+                    reportingTo: reporter
+                )
+            }
+            try slot.replaceSortCriterion(
+                .artist,
+                with: .year,
+                reportingTo: reporter
+            )
+            #expect(slot.sortCriteria.map(\.field) == [.dateAdded, .year])
+            #expect(slot.sortCriteria.last?.direction == .ascending)
+            #expect(
+                slot.sortChoices.availableFields
+                    == BridgeSortField.allCases.filter {
+                        $0 != .dateAdded && $0 != .year
+                    }
+            )
             slot.removeSortCriterion(.dateAdded)
-            #expect(slot.sortCriteria.map(\.field) == [.artist])
-            #expect(!slot.canRemoveSortCriterion)
+            #expect(slot.sortCriteria.map(\.field) == [.year])
+            #expect(!slot.sortChoices.canRemove)
         }
     }
 }

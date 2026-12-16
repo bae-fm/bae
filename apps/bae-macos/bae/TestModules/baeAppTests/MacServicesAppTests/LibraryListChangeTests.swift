@@ -60,11 +60,6 @@ struct LibraryListChangeTests {
         try await resort(at: .middle, open: true, in: size)
     }
 
-    /// The list's sort as the app starts with it: newest added first.
-    private static let newestFirst = [
-        BridgeSortCriterion(field: .dateAdded, direction: .descending)
-    ]
-
     private func prepared(
         _ run: GridWindow,
         at place: GridWindow.Place,
@@ -120,9 +115,7 @@ struct LibraryListChangeTests {
             // The list keeps the sort the person picks, and the app saves it
             // in the user defaults of whoever runs the test: leave the sort
             // as it started, whatever the test did.
-            run.afterwards {
-                run.session.albums.setSortCriteria(Self.newestFirst)
-            }
+            run.restoreSort(of: run.session.albums)
             try await prepared(run, at: place, open: open)
             var found: [String] = []
             for step in ["down", "up"].prefix(open ? 1 : 2) {

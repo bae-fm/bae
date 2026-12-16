@@ -183,12 +183,11 @@ public final class LibraryBrowseSession {
         )
         composers = BrowseListSlot(
             defaultsKey: "libraryComposerSortCriteria",
-            defaultCriteria: [
-                BridgeComposerSortCriterion(
-                    field: .name,
-                    direction: .ascending
-                )
-            ],
+            defaultCriterion: BridgeComposerSortCriterion(
+                field: .name,
+                direction: .ascending
+            ),
+            onInvalidSavedSort: { Self.reportInvalidSort(in: uiStore) },
             makeList: {
                 ComposerList(
                     queries: library.composerList($0),
@@ -198,9 +197,11 @@ public final class LibraryBrowseSession {
         )
         artists = BrowseListSlot(
             defaultsKey: "libraryArtistSortCriteria",
-            defaultCriteria: [
-                BridgeArtistSortCriterion(field: .name, direction: .ascending)
-            ],
+            defaultCriterion: BridgeArtistSortCriterion(
+                field: .name,
+                direction: .ascending
+            ),
+            onInvalidSavedSort: { Self.reportInvalidSort(in: uiStore) },
             makeList: {
                 ArtistList(
                     queries: library.artistList($0),
@@ -217,15 +218,26 @@ public final class LibraryBrowseSession {
     ) -> BrowseListSlot<AlbumList, BridgeSortCriterion> {
         BrowseListSlot(
             defaultsKey: "librarySortCriteria",
-            defaultCriteria: [
-                BridgeSortCriterion(field: .dateAdded, direction: .descending)
-            ],
+            defaultCriterion: BridgeSortCriterion(
+                field: .dateAdded,
+                direction: .descending
+            ),
+            onInvalidSavedSort: { Self.reportInvalidSort(in: uiStore) },
             makeList: {
                 AlbumList(
                     queries: library.albumList($0, grouping.byArtist),
                     onError: { uiStore.showError($0) }
                 )
             }
+        )
+    }
+
+    private static func reportInvalidSort(in uiStore: UiStore) {
+        uiStore.showError(
+            String(
+                localized:
+                    "The saved sort is invalid. The library uses the default sort."
+            )
         )
     }
 

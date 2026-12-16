@@ -10,42 +10,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// A pill's field menu re-points its criterion in place. The list is where
-/// that write lands, so the rule lives on the list.
-@Suite("Re-pointing a sort pill")
+/// The field and direction a sort pill shows.
+@Suite("Sort pill labels")
 struct SortCriteriaRowTests {
-    @Test("a re-pointed criterion keeps its place and direction")
-    func rePointingKeepsPlaceAndDirection() {
-        var criteria = [
-            BridgeSortCriterion(field: .dateAdded, direction: .descending),
-            BridgeSortCriterion(field: .title, direction: .descending),
-        ]
-
-        criteria.replaceField(.title, with: .artist)
-
-        #expect(
-            criteria == [
-                BridgeSortCriterion(field: .dateAdded, direction: .descending),
-                BridgeSortCriterion(field: .artist, direction: .descending),
-            ]
-        )
-    }
-
-    @Test("a field another pill sorts by is refused")
-    func aTakenFieldIsRefused() {
-        let before = [
-            BridgeSortCriterion(field: .dateAdded, direction: .descending),
-            BridgeSortCriterion(field: .title, direction: .ascending),
-        ]
-        var criteria = before
-
-        criteria.replaceField(.title, with: .dateAdded)
-        criteria.replaceField(.title, with: .title)
-        criteria.replaceField(.year, with: .artist)
-
-        #expect(criteria == before)
-    }
-
     /// Every field's name resolves through the string catalog: read in
     /// Japanese, where every one of these words differs, none stays English.
     @Test("every sort field's name is translated")
