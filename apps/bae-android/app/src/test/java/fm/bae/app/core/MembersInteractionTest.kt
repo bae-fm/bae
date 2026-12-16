@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SettingsFakeApp
+import fm.bae.app.data.TestImages
 import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.fakecore.SettingsLibrary
 import fm.bae.app.ui.work.Interaction
@@ -17,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_settings.BridgeHistorySharing
-import java.io.File
+import java.io.ByteArrayInputStream
 
 /** Each interaction with People and devices and its dialogs, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -44,18 +45,19 @@ class MembersInteractionTest : SettingsInteraction() {
     fun thePictureRowSetsThePickedPicture() {
         compose.openPeople()
 
-        val picked = pickedPicture()
-        val counter = compose.counting { pickPicture(picked) }
+        val picked = TestImages.jpeg(64)
+        val uri = pictureUri(picked)
+        val counter = compose.counting { pickPicture(uri) }
 
         compose.onNodeWithText("Remove picture").assertIsDisplayed()
-        assertEquals(listOf(SettingsCall.Avatar(picked.readBytes().toList())), settings.calls)
+        assertEquals(listOf(SettingsCall.Avatar(picked.toList())), settings.calls)
         assertWithinBudget(Interaction.SET_PICTURE, counter)
     }
 
     @Test
     fun removePictureClearsThePicture() {
         compose.openPeople()
-        pickPicture(pickedPicture())
+        pickPicture(pictureUri(TestImages.jpeg(64)))
 
         val counter =
             compose.counting {
@@ -68,25 +70,23 @@ class MembersInteractionTest : SettingsInteraction() {
         assertWithinBudget(Interaction.REMOVE_PICTURE, counter)
     }
 
-    private fun pickedPicture(): File {
-        val file = File(compose.activity.cacheDir, "picked.jpg")
-        checkNotNull(javaClass.classLoader?.getResourceAsStream("Copper Sky.jpg")) { "the test has no artwork" }
-            .use { bytes -> file.outputStream().use(bytes::copyTo) }
-        return file
-    }
+    private fun pictureUri(bytes: ByteArray): Uri =
+        Uri.parse("content://fm.bae.app.test/profile.jpg").also { uri ->
+            shadowOf(compose.activity.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(bytes) }
+        }
 
-    /** Taps Picture and answers the photo picker it opens with a picture file, until the picture is the person's. */
-    private fun pickPicture(file: File) {
+    /** Taps Picture and gives the picker the URI of the picture the person picked. */
+    private fun pickPicture(uri: Uri) {
         compose.clickText("Picture")
         compose.runOnUiThread {
             val activity = shadowOf(compose.activity)
             activity.receiveResult(
                 activity.nextStartedActivityForResult.intent,
                 Activity.RESULT_OK,
-                Intent().setData(Uri.fromFile(file)),
+                Intent().setData(uri),
             )
         }
-        compose.waitUntilShows(hasText("Remove picture"))
+        compose.waitForIdle()
     }
 
     @Test

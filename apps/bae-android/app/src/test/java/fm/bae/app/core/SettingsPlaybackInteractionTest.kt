@@ -86,21 +86,28 @@ class SettingsPlaybackInteractionTest : SettingsInteraction() {
     fun theSwitchTurnsPlayOnOtherDevicesOnAndTheReceiversShow() {
         openPlayback()
 
-        val counter =
-            compose.counting {
-                compose.toggle("Play on other devices")
-                RECEIVER_NAMES.forEach { compose.onNodeWithText(it).assertExists() }
-            }
+        perform(Interaction.TOGGLE_PLAY_ON, { compose.toggle("Play on other devices") }) {
+            RECEIVER_NAMES.forEach { compose.onNodeWithText(it).assertExists() }
+            compose.onNodeWithText("Receivers on your network").assertIsDisplayed()
+            assertEquals(listOf(true), playback.enabledCalls)
+            assertEquals(listOf(CastDiscoveryCall.Start(BridgeBrowsingFor.SETTINGS_PAGE)), playback.discoveryCalls)
+        }
+    }
 
-        compose.onNodeWithText("Receivers on your network").assertIsDisplayed()
-        assertEquals(listOf(true), playback.enabledCalls)
-        val start = CastDiscoveryCall.Start(BridgeBrowsingFor.SETTINGS_PAGE)
-        assertEquals(listOf(start), playback.discoveryCalls)
-        assertWithinBudget(Interaction.TOGGLE_PLAY_ON, counter)
-
+    @Test
+    fun theSwitchTurnsPlayOnOtherDevicesOffAndHidesTheReceivers() {
+        openPlayback()
         compose.toggle("Play on other devices")
-        assertEquals(listOf(true, false), playback.enabledCalls)
-        assertEquals(listOf(start, CastDiscoveryCall.Stop(BridgeBrowsingFor.SETTINGS_PAGE)), playback.discoveryCalls)
+        compose.onNodeWithText("Receivers on your network").assertIsDisplayed()
+        val togglesBefore = playback.enabledCalls.size
+        val discoveryBefore = playback.discoveryCalls.size
+
+        perform(Interaction.TOGGLE_PLAY_OFF, { compose.toggle("Play on other devices") }) {
+            RECEIVER_NAMES.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+            compose.onNodeWithText("Receivers on your network").assertDoesNotExist()
+            assertEquals(listOf(false), playback.enabledCalls.drop(togglesBefore))
+            assertEquals(listOf(CastDiscoveryCall.Stop(BridgeBrowsingFor.SETTINGS_PAGE)), playback.discoveryCalls.drop(discoveryBefore))
+        }
     }
 
     @Test

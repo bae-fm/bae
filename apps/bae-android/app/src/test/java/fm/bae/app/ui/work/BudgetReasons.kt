@@ -139,9 +139,6 @@ internal const val RUNS_FOR_EACH_STATE =
 internal const val PICK_THEN_STORED =
     "the row shows the pick, then the stored system again from the write's return until the read answers, then the pick"
 
-/** Why what shows a picture may run again. */
-internal const val PICTURE_ARRIVES = "the picture's bytes arrive after the page, and its slot runs again to show them"
-
 /** Why opening a dialog from a menu takes more frames. */
 internal const val MENU_THEN_DIALOG = "the menu opens over two frames, and then the dialog shows over two"
 

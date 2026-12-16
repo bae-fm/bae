@@ -53,8 +53,11 @@ enum class Interaction(
     /** A loudness choice is selected. */
     SET_LOUDNESS,
 
-    /** The switch turns Play on other devices on or off. */
+    /** The switch turns Play on other devices on and shows the receivers. */
     TOGGLE_PLAY_ON,
+
+    /** The switch turns Play on other devices off and hides the receivers. */
+    TOGGLE_PLAY_OFF,
 
     /** The Convert to row's menu sets the format for tracks a receiver can't play. */
     SET_CAST_CONVERSION,

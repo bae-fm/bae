@@ -6,8 +6,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -76,7 +76,7 @@ internal fun InAppRule.toggle(title: String): ToggleableState {
     val before = onNodeWithText(title).fetchSemanticsNode().config[SemanticsProperties.ToggleableState]
     val after = if (before == ToggleableState.On) ToggleableState.Off else ToggleableState.On
     clickText(title)
-    waitUntilShows(hasText(title) and SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, after))
+    onNodeWithText(title).assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, after))
     return after
 }
 
