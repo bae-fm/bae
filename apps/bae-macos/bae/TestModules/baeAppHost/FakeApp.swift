@@ -71,7 +71,12 @@ final class FakeApp {
         history: FakeHistory? = nil,
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
-        let app = FakeApp(albums: albums, people: people, cover: cover, history: history)
+        let app = FakeApp(
+            albums: albums,
+            people: people,
+            cover: cover,
+            history: history
+        )
         defer {
             app.service.deactivateMediaControls()
             // The app's reads end with its windows, as a closed library's do.
