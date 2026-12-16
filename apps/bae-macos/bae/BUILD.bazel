@@ -28,6 +28,7 @@ load("//scripts:checks.bzl", "files_under")
 # gazelle:resolve swift baeAppTestSupport //apps/bae-macos/bae/TestModules/baeAppTestSupport
 # gazelle:resolve swift BoardScan //apps/BaeKit:BoardScan
 # gazelle:resolve swift FakeCore //apps/BaeKit:FakeCore
+# gazelle:resolve swift HostForeground //apps/BaeKit:HostForeground
 # gazelle:resolve swift WorkBudgetTable //apps/BaeKit:WorkBudgetTable
 # gazelle:resolve swift OrderedCollections //apps/bae-macos/bae:OrderedCollections
 # gazelle:resolve swift ShotsHarness //apps/bae-macos/bae:ShotsHarness

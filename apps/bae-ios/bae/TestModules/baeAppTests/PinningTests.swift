@@ -144,7 +144,7 @@ final class PinningTests: XCTestCase {
         async throws -> (FakeLibrary, HostedScreen)
     {
         let library = pinningLibrary(failed: failed, wait: wait)
-        let screen = HostedScreen.fakeView(
+        let screen = try await HostedScreen.fakeView(
             DownloadsScreen(back: Text("Albums")),
             in: library,
             for: self

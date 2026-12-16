@@ -116,6 +116,19 @@ parallel_swift_library(
     visibility = ["//apps/bae-ios/bae:__subpackages__"],
 )
 
+parallel_swift_library(
+    name = "HostForeground",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = ["UITestSupport/HostForeground.swift"],
+    copts = ["-swift-version", "6"],
+    module_name = "HostForeground",
+    visibility = [
+        "//apps/bae-ios/bae:__subpackages__",
+        "//apps/bae-macos/bae:__subpackages__",
+    ],
+)
+
 # The budgets of SwiftUI work, which each app's interaction tests fill with
 # their exceptions. It reads the counter, which only a debug build has.
 parallel_swift_library(

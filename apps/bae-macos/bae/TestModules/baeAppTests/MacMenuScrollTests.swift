@@ -105,7 +105,10 @@ struct MacMenuScrollTests {
         )
     }
 
-    @Test("the panel fits the screen and arrow keys scroll the highlight in")
+    @Test(
+        "the panel fits the screen and arrow keys scroll the highlight in",
+        .foreground
+    )
     func panelFitsAndHighlightScrollsIn() async throws {
         let window = NSWindow(
             contentRect: NSRect(x: 200, y: 200, width: 400, height: 300),

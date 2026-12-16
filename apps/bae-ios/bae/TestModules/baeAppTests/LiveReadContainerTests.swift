@@ -15,7 +15,7 @@ final class LiveReadContainerTests: XCTestCase {
     /// key's task has begun, stops only the old key's read.
     @MainActor
     func testANewKeyShowsTheNewKeysRead() async throws {
-        let screen = HostedScreen.viewOnFakeHost(KeyedRead(), for: self)
+        let screen = try await HostedScreen.viewOnFakeHost(KeyedRead(), for: self)
         _ = try await screen.element(.text("Read 0"))
         try await screen.tap(.button("Next key"))
         _ = try await screen.element(.text("Read 1"))
@@ -25,7 +25,7 @@ final class LiveReadContainerTests: XCTestCase {
     /// shows.
     @MainActor
     func testRetryShowsTheReadOpenedAgain() async throws {
-        let screen = HostedScreen.viewOnFakeHost(RetriedRead(), for: self)
+        let screen = try await HostedScreen.viewOnFakeHost(RetriedRead(), for: self)
         try await screen.tap(.button("Retry"))
         _ = try await screen.element(.text("Read again"))
     }

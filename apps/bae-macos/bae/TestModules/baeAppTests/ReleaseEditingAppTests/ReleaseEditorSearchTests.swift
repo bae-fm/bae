@@ -21,7 +21,7 @@ struct ReleaseEditorSearchTests {
     private static let size = NSSize(width: 1_000, height: 800)
     private static let found = "Lanterns of the Quay"
 
-    @Test("a search lists the release the catalog answers with")
+    @Test("a search lists the release the catalog answers with", .foreground)
     func aSearchListsTheCatalogsRelease() async throws {
         let editor = try await AppHostedWindow.store(ReleaseEditor.self)
         let importer = try await AppHostedWindow.store(Importer.self)

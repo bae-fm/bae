@@ -23,7 +23,7 @@ final class RecoveryInteractionTests: XCTestCase {
     func testTappingResetFromCloudAsksTheQuestionAndResetRunsTheReset() async throws {
         let host = FakeBridgeHost()
         var resets = 0
-        let screen = HostedScreen.viewOnFakeHost(
+        let screen = try await HostedScreen.viewOnFakeHost(
             ResetOfferedScreen(
                 libraryId: "library-1",
                 failure: nil,
@@ -56,7 +56,7 @@ final class RecoveryInteractionTests: XCTestCase {
 
     func testTappingFinishResetFromCloudRunsTheFinish() async throws {
         var finishes = 0
-        let screen = HostedScreen.viewOnFakeHost(
+        let screen = try await HostedScreen.viewOnFakeHost(
             ResetUnfinishedScreen(failure: nil, onFinish: { finishes += 1 }),
             for: self
         )
@@ -74,7 +74,7 @@ final class RecoveryInteractionTests: XCTestCase {
     func testTappingFinishRemovingRunsTheFinishAndCancelLeavesTheLibraryWaiting() async throws {
         var finishes = 0
         var leaves = 0
-        let screen = HostedScreen.viewOnFakeHost(
+        let screen = try await HostedScreen.viewOnFakeHost(
             DeletionUnfinishedScreen(
                 failure: nil,
                 onFinish: { finishes += 1 },
@@ -104,7 +104,7 @@ final class RecoveryInteractionTests: XCTestCase {
 
     func testTappingRetryOnTheIncompleteRemovalRunsTheRetry() async throws {
         var retries = 0
-        let screen = HostedScreen.viewOnFakeHost(
+        let screen = try await HostedScreen.viewOnFakeHost(
             RemovalIncompleteScreen(error: failure, onRetry: { retries += 1 }),
             for: self
         )
@@ -121,7 +121,7 @@ final class RecoveryInteractionTests: XCTestCase {
 
     func testTappingRetryOnTheFailedListRunsTheRetry() async throws {
         var retries = 0
-        let screen = HostedScreen.viewOnFakeHost(
+        let screen = try await HostedScreen.viewOnFakeHost(
             FailedScreen(
                 failure: ScreenFailure(step: .libraryList, error: failure),
                 onRetry: { retries += 1 }
@@ -140,7 +140,7 @@ final class RecoveryInteractionTests: XCTestCase {
     }
 
     func testTappingDetailsOnTheFailedListShowsTheCause() async throws {
-        let screen = HostedScreen.viewOnFakeHost(
+        let screen = try await HostedScreen.viewOnFakeHost(
             FailedScreen(
                 failure: ScreenFailure(step: .libraryList, error: failure),
                 onRetry: {}

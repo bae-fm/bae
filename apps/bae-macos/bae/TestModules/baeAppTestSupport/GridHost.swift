@@ -73,6 +73,14 @@ enum GridHost {
         return try await body()
     }
 
+    /// Reserve the app's own stores before requesting the foreground, so
+    /// waiting here leaves the Mac available to another test host.
+    static func inForeground<Result>(
+        _ body: () async throws -> Result
+    ) async throws -> Result {
+        try await alone { try await ForegroundTest.run(body) }
+    }
+
     /// The last `count` characters of the log the app writes for the run.
     static func appLogEnd(_ count: Int) -> String {
         do {

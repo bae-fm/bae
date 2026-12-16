@@ -1,3 +1,4 @@
+import HostForeground
 import UIKit
 import XCTest
 
@@ -39,6 +40,7 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
             if ProcessInfo.processInfo.isiOSAppOnMac {
                 do {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)
+                    try HostForeground.register()
                 }
                 catch {
                     preconditionFailure("\(error)")

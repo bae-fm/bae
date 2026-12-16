@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitViews
 import FakeCore
+import HostForeground
 import SwiftUI
 import UIKit
 import XCTest
@@ -62,7 +63,7 @@ final class HostedScreen {
     /// closed when `test` ends.
     static func library(for test: XCTestCase) async throws -> HostedScreen {
         let service = try await HostedApp.library()
-        let screen = shown(
+        let screen = try await shown(
             LibraryOpenScreen(service: service, animatesFullPlayer: false),
             for: test
         )
@@ -84,7 +85,7 @@ final class HostedScreen {
         for test: XCTestCase
     ) async throws -> HostedScreen {
         let defaults = preferencesStore(for: test)
-        let screen = shown(
+        let screen = try await shown(
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
             fake: library.line,
             defaults: defaults,
@@ -123,7 +124,7 @@ final class HostedScreen {
         showing album: String,
         for test: XCTestCase
     ) async throws -> HostedScreen {
-        let screen = shown(
+        let screen = try await shown(
             session.view,
             fake: session.line,
             installed: { $0 },
@@ -142,8 +143,8 @@ final class HostedScreen {
         _ root: some View,
         over host: FakeBridgeHost = FakeBridgeHost(),
         for test: XCTestCase
-    ) -> HostedScreen {
-        return shown(
+    ) async throws -> HostedScreen {
+        return try await shown(
             root,
             fake: host.line,
             installed: { AnyView(HostedApp.installed($0, over: host)) },
@@ -155,7 +156,7 @@ final class HostedScreen {
     static func welcome(over host: FakeBridgeHost, for test: XCTestCase) async throws
         -> HostedScreen
     {
-        let screen = viewOnFakeHost(
+        let screen = try await viewOnFakeHost(
             WelcomeScreen(
                 takeRemovalRequest: { nil },
                 onLibraryReady: { _, _ in },
@@ -174,7 +175,26 @@ final class HostedScreen {
     /// screen; closed when `test` ends.
     static func view(_ root: some View, for test: XCTestCase) async throws -> HostedScreen {
         _ = try await HostedApp.library()
-        return shown(root, for: test)
+        return try await shown(root, for: test)
+    }
+
+    /// A test can present several screens. The first reserves the foreground
+    /// until XCTest has closed the screens in reverse order.
+    private static weak var foregroundTest: XCTestCase?
+
+    private static func reserveForeground(for test: XCTestCase) async throws {
+        guard ProcessInfo.processInfo.isiOSAppOnMac, foregroundTest !== test else { return }
+        if let turn = try await HostForeground.acquire() {
+            foregroundTest = test
+            test.addTeardownBlock { @MainActor in
+                foregroundTest = nil
+                try turn.close()
+            }
+            if UIApplication.shared.applicationState != .active {
+                _ = MacAppKit.application.perform(NSSelectorFromString("activate"))
+                try await ActivationLoss.waitUntilActive()
+            }
+        }
     }
 
     static func shown(
@@ -183,7 +203,8 @@ final class HostedScreen {
         defaults: UserDefaults? = nil,
         installed: @escaping (AnyView) -> AnyView = { AnyView(HostedApp.installed($0)) },
         for test: XCTestCase
-    ) -> HostedScreen {
+    ) async throws -> HostedScreen {
+        try await reserveForeground(for: test)
         let screen = HostedScreen(root, fake: fake, defaults: defaults, installed: installed)
         test.addTeardownBlock { try await screen.close() }
         return screen

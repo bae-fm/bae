@@ -13,7 +13,10 @@ import Testing
 @testable import baeTestSupport
 
 extension ModalFocusTests {
-    @Test("A layer's panel covers the window, follows it and holds the key")
+    @Test(
+        "A layer's panel covers the window, follows it and holds the key",
+        .foreground
+    )
     func panelFollowsAndKeepsKey() async throws {
         try await withHost { window, _, presented in
             autoreleasepool { NSApp.activate(ignoringOtherApps: true) }
@@ -77,7 +80,8 @@ extension ModalFocusTests {
     }
 
     @Test(
-        "An alert over a layer is a sheet on its panel, and closing the layers withdraws them top-down"
+        "An alert over a layer is a sheet on its panel, and closing the layers withdraws them top-down",
+        .foreground
     )
     func stackWithdrawsTopDown() async throws {
         try await withHost { window, _, presented in
@@ -253,7 +257,10 @@ extension ModalFocusTests {
         }
     }
 
-    @Test("A paste through the main menu lands in a text field of a layer")
+    @Test(
+        "A paste through the main menu lands in a text field of a layer",
+        .foreground
+    )
     func pasteReachesTheLayer() async throws {
         try await withHost { _, _, presented in
             autoreleasepool { NSApp.activate(ignoringOtherApps: true) }

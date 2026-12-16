@@ -125,7 +125,7 @@ final class StorageReleasesTests: XCTestCase {
                 beforeReset: nil
             )
         )
-        let screen = HostedScreen.fakeView(
+        let screen = try await HostedScreen.fakeView(
             NavigationStack {
                 SettingsPageScreen(page: .storage, back: Text("Settings"))
             },
@@ -138,7 +138,7 @@ final class StorageReleasesTests: XCTestCase {
 
     private func openReleases() async throws -> (FakeLibrary, HostedScreen) {
         let library = releasesLibrary()
-        let screen = HostedScreen.fakeView(
+        let screen = try await HostedScreen.fakeView(
             StorageReleasesScreen(back: Text("Storage")),
             in: library,
             for: self

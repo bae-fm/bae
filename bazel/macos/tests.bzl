@@ -120,6 +120,7 @@ def bae_mac_test(
     )
     apple_test_runner(
         name = name + "_runner",
+        hosted_app = "mac" if opens_windows and not shots else "",
         runner = name + "_xcode_runner",
     )
 

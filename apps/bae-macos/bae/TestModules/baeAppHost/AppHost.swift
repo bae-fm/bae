@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import HostForeground
 import SwiftUI
 
 @testable import ShotsHarness
@@ -16,6 +17,14 @@ enum AppHost {
     /// Gives the test support what it reads of the app. A bundle's principal
     /// class calls it before the first test.
     static func register() {
+        do {
+            try HostForeground.register()
+        }
+        catch {
+            preconditionFailure(
+                "The hosted app cannot coordinate foreground access. \(error)"
+            )
+        }
         RunningApp.host = Host()
     }
 

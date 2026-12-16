@@ -7,7 +7,7 @@ import XCTest
 final class IosPinFieldTests: XCTestCase {
     @MainActor
     func testThePinFieldShowsOnlyAsciiDigits() async throws {
-        let screen = HostedScreen.viewOnFakeHost(PinEntry(), for: self)
+        let screen = try await HostedScreen.viewOnFakeHost(PinEntry(), for: self)
         let pin = HostedQuery.field("PIN")
         let before = try await screen.settledBodies(of: "IosPinField")
         try await screen.type("０٤82", into: pin)

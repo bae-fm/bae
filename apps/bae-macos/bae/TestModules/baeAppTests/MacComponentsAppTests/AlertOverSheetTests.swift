@@ -53,7 +53,8 @@ struct AlertOverSheetTests {
     }
 
     @Test(
-        "the shared error alert shows over an open sheet and is the frontmost window"
+        "the shared error alert shows over an open sheet and is the frontmost window",
+        .foreground
     )
     func theErrorAlertShowsOverTheSheet() async throws {
         try await HostedInApp.withUiStore {

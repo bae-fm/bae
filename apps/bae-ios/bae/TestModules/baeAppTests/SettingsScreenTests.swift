@@ -95,7 +95,7 @@ final class SettingsScreenTests: XCTestCase {
         let answers = host.line
         answers.hold(call: "rename")
         let messages = SessionMessages()
-        let screen = HostedScreen.viewOnFakeHost(
+        let screen = try await HostedScreen.viewOnFakeHost(
             DelayedRenameSheet(answers: answers, messages: messages),
             over: host,
             for: self

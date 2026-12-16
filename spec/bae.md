@@ -8363,6 +8363,14 @@ sends and the IDs it sends when it opens a result.
 
 ### 11.7 When the Mac and iOS apps have settled
 
+On each Mac the test runner reserves the foreground while Xcode launches
+a hosted app. The app releases the foreground when it registers with the
+runner. A Mac test that activates its window and an iPhone test that opens
+a screen on the Mac take turns in the foreground. Each takes its turn before
+it opens the window and releases it after teardown. Other tests can run
+while it uses the foreground. The runner also reserves the iPhone app for
+one launch at a time on that Mac. Several tests can share that launch.
+
 A debug build of the Mac app tells a hosted test when the app has settled after
 an interaction: no view of the test's window waits to lay out, no motion with
 an end runs, no read is unanswered, and core has answered every call and

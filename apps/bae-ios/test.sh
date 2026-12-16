@@ -232,9 +232,11 @@ if [[ "$ACTION" != build-for-testing ]]; then
         # plan, so it needs neither the generated project nor the bridge's
         # framework.
         bundle="$RESULTS/$scheme.xcresult"
+        runner=(xcodebuild)
         if [[ "$scheme" == baeAppTests && "$ON_MAC" == true ]]; then
             plan="$(xcode_ios_test_plan "$scheme" mac)"
             destination="$MAC_DESTINATION"
+            runner=(python3 bazel/apple_test_focus.py iphone xcodebuild)
         else
             plan="$(xcode_ios_test_plan "$scheme")"
             destination="id=$BUILDS_SIMULATOR"
@@ -243,7 +245,7 @@ if [[ "$ACTION" != build-for-testing ]]; then
         # holds it.
         limit=(-test-timeouts-enabled YES -default-test-execution-time-allowance 60)
         [[ "$scheme" == baeShots ]] && limit=()
-        xcodebuild -xctestrun "$plan" -destination "$destination" -resultBundlePath "$bundle" \
+        "${runner[@]}" -xctestrun "$plan" -destination "$destination" -resultBundlePath "$bundle" \
             ${limit[@]+"${limit[@]}"} \
             ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
         # A run that failed before testing leaves no bundle; its own status

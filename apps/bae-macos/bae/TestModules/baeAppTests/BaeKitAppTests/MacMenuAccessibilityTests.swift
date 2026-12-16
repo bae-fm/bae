@@ -14,7 +14,10 @@ import Testing
 @MainActor
 @Suite("bae's menu to assistive technologies")
 struct MacMenuAccessibilityTests {
-    @Test("a point on a line answers with that line, which makes it hittable")
+    @Test(
+        "a point on a line answers with that line, which makes it hittable",
+        .foreground
+    )
     func aPointOnALineIsTheLine() throws {
         let window = Self.openWindow()
         let session = try #require(
@@ -57,7 +60,7 @@ struct MacMenuAccessibilityTests {
         }
     }
 
-    @Test("each line is where the menu draws it, the first on top")
+    @Test("each line is where the menu draws it, the first on top", .foreground)
     func eachLineIsWhereTheMenuDrawsIt() throws {
         let window = Self.openWindow()
         let session = try #require(

@@ -12,8 +12,8 @@ extension HostedScreen {
         _ root: some View,
         in library: FakeLibrary,
         for test: XCTestCase
-    ) -> HostedScreen {
-        shown(
+    ) async throws -> HostedScreen {
+        try await shown(
             library.service.installEnvironment(root.overlay { SessionAlertContainer() }),
             fake: library.line,
             installed: { AnyView(HostedApp.installed($0, over: library.host)) },
@@ -29,7 +29,7 @@ extension HostedScreen {
         showing query: HostedQuery,
         for test: XCTestCase
     ) async throws -> HostedScreen {
-        let screen = shown(
+        let screen = try await shown(
             LibraryOpenScreen(
                 service: library.service,
                 animatesFullPlayer: false,

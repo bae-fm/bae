@@ -16,9 +16,13 @@ def _apple_test_runner_impl(ctx):
     runfiles = ctx.attr.runner[DefaultInfo].default_runfiles.merge(
         ctx.runfiles(files = [ctx.file._report]),
     )
+    environment = dict(getattr(runner, "execution_environment", {}))
+    if ctx.attr.hosted_app:
+        environment["BAE_HOSTED_APP"] = ctx.attr.hosted_app
+        runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._focus]))
     providers = [
         apple_provider.make_apple_test_runner_info(
-            execution_environment = getattr(runner, "execution_environment", {}),
+            execution_environment = environment,
             execution_requirements = runner.execution_requirements,
             test_environment = getattr(runner, "test_environment", {}),
             test_runner_template = template,
@@ -32,6 +36,8 @@ def _apple_test_runner_impl(ctx):
 apple_test_runner = rule(
     implementation = _apple_test_runner_impl,
     attrs = {
+        "hosted_app": attr.string(values = ["", "mac", "iphone"]),
+        "_focus": attr.label(default = Label("//bazel:apple_test_focus.py"), allow_single_file = True),
         "runner": attr.label(mandatory = True, providers = [AppleTestRunnerInfo]),
         "_report": attr.label(default = Label("//bazel:apple_test_results.py"), allow_single_file = True),
         "_template": attr.label(default = Label("//bazel:apple_test_runner.template.sh"), allow_single_file = True),
