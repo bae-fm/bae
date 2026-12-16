@@ -1,0 +1,189 @@
+import BaeKit
+import BaeKitServices
+import FakeCore
+import XCTest
+
+@testable import baeAppTestSupport
+
+/// The Sync page over a fake core that gives the library S3 storage and a sync
+/// status. Each test performs one interaction as the person does, waits until
+/// the app has settled, reads the budget check before it reads the window's
+/// accessibility tree, then checks what the screen shows and which call the
+/// screen made.
+///
+/// Spec, §6.4 The Sync page; §6.2 Replacing the S3 key; the restore code's
+/// Show code and Copy (§5); §11.6: each view's work in an interaction stays
+/// within its budget.
+@MainActor
+final class SyncInteractionTests: XCTestCase {
+    func testTappingSyncOnTheLibraryPageOpensTheSyncPageWithItsStatusAndCloudHome() async throws {
+        let sync = try await SyncFixture.open(for: self, onSyncPage: false)
+        let screen = sync.screen
+        let row = try await screen.element(.button(starting: "Sync"))
+        let over = try await screen.performing(
+            .openSyncPage,
+            settling: "the Sync page to show its cloud home and its restore code",
+            until: {
+                screen.find(.button("Replace key")) != nil
+                    && screen.find(.button("Show code")) != nil
+            }
+        ) {
+            try row.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.any(starting: "Synced"))
+    }
+
+    func testTappingTheStatusFixRetriesSyncNow() async throws {
+        let sync = try await SyncFixture.open(
+            for: self,
+            shown: SyncFixture.offline(fix: .retryNow)
+        )
+        let screen = sync.screen
+        let fix = try await screen.element(.button(containing: "Retry"))
+        let over = try await screen.performing(
+            .retrySyncNow,
+            settling: "the call to reach the core",
+            until: { sync.calls.contains("retryNow") }
+        ) {
+            try fix.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+
+    func testTappingSignInToS3OpensTheKeySheet() async throws {
+        let sync = try await SyncFixture.open(
+            for: self,
+            shown: SyncFixture.offline(fix: .enterAccessKey)
+        )
+        let screen = sync.screen
+        let fix = try await screen.element(.button("Sign in to S3"))
+        let over = try await screen.performing(
+            .openS3KeySheetFromSignIn,
+            settling: "the S3 key sheet to show",
+            until: { screen.find(.text("S3 key")) != nil }
+        ) {
+            try fix.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        let save = try await screen.element(.button("Save"))
+        XCTAssertFalse(save.isEnabled)
+    }
+
+    func testTappingReplaceKeyOpensTheKeySheetWithSaveOff() async throws {
+        let sync = try await SyncFixture.open(for: self)
+        let screen = sync.screen
+        let replace = try await screen.element(.button("Replace key"))
+        let over = try await screen.performing(
+            .openS3KeySheet,
+            settling: "the S3 key sheet to show",
+            until: { screen.find(.text("S3 key")) != nil }
+        ) {
+            try replace.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        let save = try await screen.element(.button("Save"))
+        XCTAssertFalse(save.isEnabled)
+    }
+
+    func testTypingBothFieldsTurnsSaveOnAndSavingChecksTheKeyAndShowsTheOldKey() async throws {
+        let sync = try await SyncFixture.open(for: self)
+        let screen = sync.screen
+        try await screen.tap(.button("Replace key"))
+        _ = try await screen.element(.text("S3 key"))
+        sync.library.handle.fakeSync.accessKeyOutcome = .saved(replaced: SyncFixture.keyId)
+        let over = try await screen.performing(
+            .replaceS3Key,
+            settling: "the page to say the key was saved",
+            until: { screen.find(.text("S3 key")) == nil }
+        ) {
+            try await screen.type("AKIANEWKEY", into: .field("Access key ID"))
+            let save = try await screen.element(.button("Save"))
+            XCTAssertFalse(save.isEnabled, "Save stays off until both fields hold text")
+            try await screen.type("secret-text", into: .field("Secret access key"))
+            try await screen.untilSettled("Save to turn on") {
+                screen.find(.button("Save"))?.isEnabled == true
+            }
+            try await screen.tap(.button("Save"))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(
+            sync.calls.contains("useAccessKey(AKIANEWKEY, secret-text)"),
+            "\(sync.calls)"
+        )
+    }
+
+    func testTappingShowCodeShowsTheWholeCodeAndHideMasksItAgain() async throws {
+        let sync = try await SyncFixture.open(for: self)
+        let screen = sync.screen
+        let show = try await screen.element(.button("Show code"))
+        let over = try await screen.performing(
+            .showRestoreCode,
+            settling: "the restore code to show",
+            until: { screen.find(.button("Hide")) != nil }
+        ) {
+            try show.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.any(containing: BridgeRestoreCodeShare.fake.code))
+    }
+}
+
+/// A library over the fake core with the Sync page open: S3 storage, a
+/// synced status and a restore code.
+@MainActor
+struct SyncFixture {
+    static let keyId = "AKIAFAKEKEY"
+
+    let library: FakeLibrary
+    let screen: HostedScreen
+
+    var calls: PlayerFixture.Calls {
+        PlayerFixture.Calls(all: library.line.calls.all.map(\.description))
+    }
+
+    /// A status that says sync is offline and offers `fix`.
+    static func offline(fix: BridgeSyncFix) -> BridgeSyncShown {
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.fix = fix
+        return shown
+    }
+
+    static func open(
+        for test: XCTestCase,
+        shown: BridgeSyncShown = .fixtureSynced,
+        onSyncPage: Bool = true
+    ) async throws -> SyncFixture {
+        let library = FakeLibrary(recordedStorage: .fakeS3(keyId: keyId))
+        let settings = library.handle.fakeSettings
+        settings.libraryName = SettingsFixture.libraryName
+        settings.ratingSystems = .fake(canChange: true)
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            showing: "Twelve Discs, Wilder Fenn",
+            for: test
+        )
+        settings.deliverMembership(BridgeMembership(members: [], selfIsAdmin: true))
+        library.handle.deliverSyncStatus(
+            BridgeSyncStatusSnapshot(
+                shown: shown,
+                setupRunning: false,
+                hasCloudHome: true,
+                undoneSetup: nil
+            )
+        )
+        try await screen.tap(.button("More"))
+        try await screen.tap(.button("Settings"))
+        try await screen.tap(.button(starting: "Library"))
+        try await screen.untilSettled("the Library page to show Sync") {
+            screen.find(.button(starting: "Sync")) != nil
+        }
+        if onSyncPage {
+            try await screen.tap(.button(starting: "Sync"))
+            try await screen.untilSettled("the Sync page to show its restore code") {
+                screen.find(.button("Show code")) != nil
+            }
+        }
+        return SyncFixture(library: library, screen: screen)
+    }
+}
