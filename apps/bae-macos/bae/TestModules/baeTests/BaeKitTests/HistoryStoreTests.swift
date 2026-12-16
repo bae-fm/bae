@@ -117,7 +117,6 @@ struct HistoryStoreTests {
         let everyone = store.shown?.epoch
 
         let opening = Task { await store.show(person: "ben") }
-        defer { opening.cancel() }
         await reads.waitForPersonRead()
         #expect(reads.people == [nil, "ben"])
         #expect(store.shown?.epoch == everyone)
@@ -147,7 +146,6 @@ struct HistoryStoreTests {
         let everyone = store.shown?.epoch
 
         let opening = Task { await store.show(person: "ben") }
-        defer { opening.cancel() }
         await reads.waitForPersonRead()
         #expect(reads.people == [nil, "ben"])
         opening.cancel()

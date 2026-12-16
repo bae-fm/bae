@@ -24,6 +24,8 @@ public final class HistoryStore {
         active.map { Shown(person: $0.person, epoch: $0.list.loadEpoch) }
     }
 
+    public var positionCount: Int { active?.list.positionCount ?? 0 }
+
     public var count: LibraryListCount? { active?.list.count }
     public var initialLoadError: DisplayError? { active?.list.initialLoadError }
 

@@ -2,10 +2,12 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import SwiftUI
 import Testing
 
 @testable import LibraryBrowse
+@testable import MacServices
 @testable import PlaybackPanes
 @testable import ShotsHarness
 @testable import baeAppTestSupport
@@ -67,6 +69,7 @@ struct ListResizeTests {
 
     @Test("a step of the drag reruns no body of History's plays")
     func historyPlaysBody() async throws {
+        let member = FakeHistory.person("Member Name")
         let plays = (0..<200)
             .map { index in
                 BridgeHistoryPlay(
@@ -88,34 +91,36 @@ struct ListResizeTests {
                     startedAt: 0,
                     playedOn: BridgeDay(year: 2026, month: 10, day: 18),
                     opensDay: index == 0,
-                    member: BridgeMemberRef(
-                        member: "member-0",
-                        name: "Member Name",
-                        initials: "M",
-                        avatarVersion: nil
-                    )
+                    member: member
                 )
             }
+        let handle = FakeAppHandle(
+            history: FakeHistory(plays: plays, people: [member])
+        )
         let history = HistoryStore(
-            library: Library(historyList: { _ in
-                .fixed(
-                    plays,
-                    answers: UnansweredCount(),
-                    extra: .library(.history(members: [], shown: .everyone))
-                )
-            }),
+            library: Library(handle: handle, holding: nil),
             onError: { Issue.record("History failed: \($0)") }
         )
+        defer {
+            history.cancel()
+            handle.line.close()
+        }
         let recorder = try HostedResize.counter()
         try await HostedInApp.hosting(
-            historyPane()
+            HistoryPane()
                 .environment(history)
+                .environment(UiStore())
                 .motionRecorder(recorder)
                 .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
-            try await Wait.until { history.count != nil }
-            try await SnapshotTestSupport.settle(host)
+            try await Wait.untilLaidOut(host) {
+                FakeSettling.unsettled(
+                    line: handle.line,
+                    windowWork: Settled.windowWork(window)
+                ) == nil
+                    && history.row(at: 0) != nil
+            }
             let before = try recorder.viewWork.bodies(of: "HistoryPlays")
             try await HostedResize.shorten(window, steps: 30, stride: 5)
             try await SnapshotTestSupport.settle(host)
@@ -126,6 +131,5 @@ struct ListResizeTests {
                 "the plays' body ran \(reruns) times for 30 steps"
             )
         }
-        history.cancel()
     }
 }

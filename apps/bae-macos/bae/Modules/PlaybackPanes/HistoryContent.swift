@@ -48,7 +48,7 @@ private struct HistoryContent: View {
                     HistoryPlays(
                         store: store,
                         epoch: shown.epoch,
-                        positionCount: Int(count.rows),
+                        positionCount: store.positionCount,
                         tracks: .history(member: shown.person),
                         menu: menu.inlineMenu(action: false) {
                             uiStore.showHistory(of: $0)
@@ -65,25 +65,24 @@ private struct HistoryContent: View {
     }
 }
 
-@MainActor
-func historyPane() -> some View {
-    Color.clear.modifier(HistoryPresentation())
-}
-
 /// Pairs History's read lifetime with the pane and presents the last answer.
-private struct HistoryPresentation: ViewModifier {
+struct HistoryPane: View {
     @Environment(HistoryStore.self)
     private var store
     @Environment(UiStore.self)
     private var uiStore
 
-    func body(content: Content) -> some View {
+    var body: some View {
         let person = uiStore.historyPerson
-        content.overlay {
+        Group {
             if let shown = store.shown {
                 HistoryContent(store: store, shown: shown)
             }
+            else {
+                Color.clear
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .readTask(id: person) {
             await store.show(person: person)
         }
@@ -152,13 +151,13 @@ private struct HistoryPlays: View {
 
     @State
     private var fit = ListScreenFit()
-    @Environment(\.clockNow)
-    private var clockNow
+    @Environment(\.currentMoment)
+    private var currentMoment
 
     var body: some View {
         // Read once, so every day heading words Today and Yesterday against
         // the same moment.
-        let now = CurrentMoment.resolve(clockNow)
+        let now = currentMoment
         let sizeWindow: (CGFloat, CGFloat) -> Void = { height, rowHeight in
             store.fit(height: height, rowHeight: rowHeight, for: epoch)
         }

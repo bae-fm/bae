@@ -38,12 +38,7 @@ public struct IosHistory: View {
             back: back,
             trailing: { HistoryFilter(store: store, reading: reading) }
         ) {
-            GeometryReader { screen in
-                ScrollView {
-                    HistoryContents(store: store)
-                }
-                .environment(\.iosScreenRemainingHeight, screen.size.height)
-            }
+            HistoryContents(store: store)
         }
         .readTaskOnAppearance(id: ObjectIdentifier(store)) {
             await reading.showSelection(in: store)
@@ -157,24 +152,28 @@ private struct HistoryPlays: View {
     let epoch: LoadEpoch
     let opener: TrackMenuOpener
 
-    @Environment(\.clockNow)
-    private var clockNow
+    @Environment(\.currentMoment)
+    private var currentMoment
 
     var body: some View {
-        let now = CurrentMoment.resolve(clockNow)
-        LazyVStack(spacing: 0) {
-            ForEach(0..<Int(store.count?.rows ?? 0), id: \.self) { position in
-                let rowID = RowLoadID(epoch: epoch, index: position)
-                row(store.row(at: position), now: now)
-                    .task(id: rowID) {
-                        await store.hold(rowID)
-                    }
+        let now = currentMoment
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(0..<store.positionCount, id: \.self) { position in
+                    let rowID = RowLoadID(epoch: epoch, index: position)
+                    row(store.row(at: position), now: now)
+                        .task(id: rowID) {
+                            await store.hold(rowID)
+                        }
+                }
             }
         }
         // The track's height is a lower bound even when a day heading or large
         // text makes a row taller. The window must cover at least the visible rows.
-        .fitsWindow(rowHeight: IosTrackRow.height) { height, rowHeight in
-            store.fit(height: height, rowHeight: rowHeight, for: epoch)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: { height in
+            store.fit(height: height, rowHeight: IosTrackRow.height, for: epoch)
         }
         .countsLayout(countsBody)
     }
