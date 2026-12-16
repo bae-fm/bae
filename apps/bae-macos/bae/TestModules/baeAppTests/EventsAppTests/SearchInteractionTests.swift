@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person searches the library from the title bar's field and opens each
@@ -24,7 +25,7 @@ import Testing
 struct SearchInteractionTests {
     @Test("Search in the View menu gives the search field the keyboard")
     func viewMenuSearchFocusesTheField() async throws {
-        try await open { run, line in
+        try await open { run, line, _ in
             #expect(!run.isEditingText)
 
             let over = try await run.overBudget(
@@ -37,12 +38,16 @@ struct SearchInteractionTests {
 
             #expect(searchCalls(line).isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            #expect(
+                try run.enabled(["Sync Now", "Close Library"], in: "File")
+                    == ["Sync Now": false, "Close Library": false]
+            )
         }
     }
 
     @Test("A click on the search field gives it the keyboard")
     func clickFocusesTheField() async throws {
-        try await open { run, line in
+        try await open { run, line, _ in
             #expect(!run.isEditingText)
             let field = try #require(try run.elements(of: .textField).first)
 
@@ -62,12 +67,19 @@ struct SearchInteractionTests {
     @Test("Typing shows albums and tracks in a card under the field")
     func typingShowsTheResults() async throws {
         let query = "Album 0"
-        try await open(query: query) { run, line in
-            try await type(query, as: .typeSearch, in: run, line: line)
+        try await open(query: query) { run, line, clock in
+            try await type(
+                query,
+                as: .typeSearch,
+                in: run,
+                line: line,
+                clock: clock
+            )
             #expect(try run.lists("Albums"))
             #expect(try run.lists("Tracks"))
-            _ = try await run.resultPoint(SearchFixture.farTrack)
-            _ = try await run.resultPoint(SearchFixture.farAlbum)
+            let buttons = try run.elements(of: .button)
+            #expect(result(SearchFixture.farTrack, in: buttons, on: run) != nil)
+            #expect(result(SearchFixture.farAlbum, in: buttons, on: run) != nil)
             #expect(try !run.lists("No matches"))
         }
     }
@@ -75,12 +87,13 @@ struct SearchInteractionTests {
     @Test("Typing what nothing matches shows No matches")
     func typingNothingToFindShowsNoMatches() async throws {
         let query = "zzz"
-        try await open(query: query) { run, line in
+        try await open(query: query) { run, line, clock in
             try await type(
                 query,
                 as: .typeSearchWithNoMatches,
                 in: run,
-                line: line
+                line: line,
+                clock: clock
             )
             #expect(try run.lists("No matches"))
             #expect(try !run.lists("Tracks"))
@@ -90,9 +103,14 @@ struct SearchInteractionTests {
     @Test("A picked album far down the grid opens there")
     func pickedAlbumOpensInTheGrid() async throws {
         let title = SearchFixture.farAlbum
-        try await open(query: title) { run, line in
+        try await open(query: title) { run, line, clock in
             #expect(run.recording.card(title) == nil)
-            let result = try await search(for: title, in: run, line: line)
+            let result = try await search(
+                for: title,
+                in: run,
+                line: line,
+                clock: clock
+            )
 
             let over = try await run.overBudget(
                 .openSearchAlbum,
@@ -108,7 +126,7 @@ struct SearchInteractionTests {
 
             #expect(try run.lists("\(title) Track 1"))
             expectSelectedAlbum(title, line: line)
-            expectDismissedSearch(in: run, line: line)
+            expectDismissedSearch(title, in: run, line: line)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -116,9 +134,14 @@ struct SearchInteractionTests {
     @Test("A picked album opens in the Library from Import")
     func pickedAlbumOpensFromImport() async throws {
         let picked = SearchFixture.importResult
-        try await open(query: picked) { run, line in
+        try await open(query: picked) { run, line, clock in
             try await run.showImport()
-            let result = try await search(for: picked, in: run, line: line)
+            let result = try await search(
+                for: picked,
+                in: run,
+                line: line,
+                clock: clock
+            )
 
             let over = try await run.overBudget(
                 .openSearchAlbumFromImport,
@@ -142,7 +165,7 @@ struct SearchInteractionTests {
                 "the grid stays at its top"
             )
             expectSelectedAlbum(picked, line: line)
-            expectDismissedSearch(in: run, line: line)
+            expectDismissedSearch(picked, in: run, line: line)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -150,9 +173,14 @@ struct SearchInteractionTests {
     @Test("A picked track far down the grid is scrolled into view")
     func pickedTrackIsScrolledIntoView() async throws {
         let title = SearchFixture.farTrack
-        try await open(query: title) { run, line in
+        try await open(query: title) { run, line, clock in
             #expect(try !run.gridShows(title))
-            let result = try await search(for: title, in: run, line: line)
+            let result = try await search(
+                for: title,
+                in: run,
+                line: line,
+                clock: clock
+            )
             let mark = run.recording.mark()
 
             // The grid scrolls the album into view, opens its detail, reads
@@ -166,7 +194,7 @@ struct SearchInteractionTests {
             }
 
             #expect(try run.gridShows(title))
-            expectDismissedSearch(in: run, line: line)
+            expectDismissedSearch(title, in: run, line: line)
             let track = SearchFixture.farTrackRow
             let request = BridgeAlbumDetailRequest(
                 albumId: track.display.albumId,
@@ -217,27 +245,28 @@ struct SearchInteractionTests {
             ]
         )
     }
-
 }
 
 extension SearchInteractionTests {
     fileprivate func open(
         query: String? = nil,
-        _ body: (GridWindow, OwedAnswers) async throws -> Void
+        _ body: (GridWindow, OwedAnswers, ManualClock) async throws -> Void
     ) async throws {
         let results =
             try query.map { query in
                 [query: try #require(SearchFixture.responses[query])]
             } ?? [:]
+        let clock = ManualClock()
         try await FakeApp.with(
             albums: SearchFixture.albums,
             people: SearchFixture.people,
-            searchResults: results
+            searchResults: results,
+            searchClock: clock
         ) { app in
             // The title bar places the results card after its person menu appears.
             app.handle.fakeSync.syncStatus.values.owe(.fakeSynced())
             try await GridWindow.open(.landscape, on: app) { run in
-                try await body(run, app.line)
+                try await body(run, app.line, clock)
             }
         }
     }
@@ -246,32 +275,65 @@ extension SearchInteractionTests {
         _ query: String,
         as interaction: Interaction,
         in run: GridWindow,
-        line: OwedAnswers
+        line: OwedAnswers,
+        clock: ManualClock
     ) async throws {
         try await run.focusSearchField()
-        let uiStore = run.target.uiStore
         let over = try await run.overBudget(
             interaction,
             settling: "the results of \(query) to show",
-            until: {
-                uiStore.showSearchPopover
-                    && uiStore.searchResults?.query == query
-            },
-            { try run.type(query) }
+            until: { showsResults(for: query, in: run) },
+            { try await enter(query, in: run, clock: clock) }
         )
-        expectSearch(query, line: line)
+        #expect(searchCalls(line) == callsForQuery(query))
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
+    fileprivate func enter(
+        _ query: String,
+        in run: GridWindow,
+        clock: ManualClock
+    ) async throws {
+        try run.type(query)
+        await clock.untilSleeps(begun: 1)
+        try await run.settled("the search subscription to open")
+        clock.advance(by: .milliseconds(300))
+    }
+
+    fileprivate func showsResults(for query: String, in run: GridWindow) -> Bool
+    {
+        let uiStore = run.target.uiStore
+        return uiStore.showSearchPopover
+            && uiStore.searchResults?.query == query
+    }
+
+    fileprivate func result(
+        _ title: String,
+        in buttons: [AccessibilityTree.Node],
+        on run: GridWindow
+    ) -> AccessibilityTree.Node? {
+        buttons.first { button in
+            run.names(button)
+                .contains { $0 == title || $0.hasPrefix("\(title),") }
+        }
     }
 
     fileprivate func search(
         for title: String,
         in run: GridWindow,
-        line: OwedAnswers
+        line: OwedAnswers,
+        clock: ManualClock
     ) async throws -> CGPoint {
-        try await run.search(for: title)
-        let point = try await run.resultPoint(title)
-        expectSearch(title, line: line)
-        return point
+        try await run.focusSearchField()
+        try await enter(title, in: run, clock: clock)
+        try await run.settled("the results of \(title) to show") {
+            showsResults(for: title, in: run)
+        }
+        #expect(searchCalls(line) == callsForQuery(title))
+        let buttons = try run.elements(of: .button)
+        let button = try #require(result(title, in: buttons, on: run))
+        let frame = run.frame(of: button)
+        return CGPoint(x: frame.midX, y: frame.midY)
     }
 
     fileprivate func openPage(
@@ -279,8 +341,13 @@ extension SearchInteractionTests {
         as interaction: Interaction,
         calls expected: [RecordedCall]
     ) async throws {
-        try await open(query: title) { run, line in
-            let result = try await search(for: title, in: run, line: line)
+        try await open(query: title) { run, line, clock in
+            let result = try await search(
+                for: title,
+                in: run,
+                line: line,
+                clock: clock
+            )
             let uiStore = run.target.uiStore
             let over = try await run.overBudget(
                 interaction,
@@ -291,7 +358,7 @@ extension SearchInteractionTests {
             }
 
             try run.expectPage(of: title)
-            expectDismissedSearch(in: run, line: line)
+            expectDismissedSearch(title, in: run, line: line)
             let names = Set(expected.map(\.name))
             #expect(
                 line.calls.all.filter { names.contains($0.name) } == expected
@@ -309,27 +376,30 @@ extension SearchInteractionTests {
         )
     }
 
-    fileprivate func expectSearch(_ query: String, line: OwedAnswers) {
-        #expect(
-            searchCalls(line) == [
-                .init("subscribeLibrarySearch"),
-                .init("librarySearch.setQuery", query),
-            ]
-        )
+    fileprivate func callsForQuery(_ query: String) -> [RecordedCall] {
+        [
+            .init("search"),
+            .init("subscribeLibrarySearch"),
+            .init("librarySearch.setQuery", query),
+        ]
     }
 
     fileprivate func expectDismissedSearch(
+        _ query: String,
         in run: GridWindow,
         line: OwedAnswers
     ) {
         #expect(!run.target.uiStore.showSearchPopover)
         #expect(!run.isEditingText)
-        #expect(searchCalls(line).last == .init("librarySearch.setQuery"))
+        #expect(
+            searchCalls(line)
+                == callsForQuery(query) + [.init("librarySearch.setQuery")]
+        )
     }
 
     fileprivate func searchCalls(_ line: OwedAnswers) -> [RecordedCall] {
         line.calls.all.filter {
-            $0.name == "subscribeLibrarySearch"
+            $0.name == "search" || $0.name == "subscribeLibrarySearch"
                 || $0.name == "librarySearch.setQuery"
         }
     }

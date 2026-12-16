@@ -160,7 +160,8 @@ open class AppService: @unchecked Sendable, Observable {
         diagnostics: BridgeDiagnostics,
         bugReports: BugReports,
         holding: HeldAnswers?,
-        components: AppServiceComponents
+        components: AppServiceComponents,
+        searchClock: any Clock<Duration> = ContinuousClock()
     ) {
         self.appHandle = appHandle
         heldAnswers = holding
@@ -188,7 +189,8 @@ open class AppService: @unchecked Sendable, Observable {
             holding: holding
         )
         libraryProjectionStore = LibraryProjectionStore(
-            library: components.library
+            library: components.library,
+            clock: searchClock
         )
         library = components.library
         playback = components.playback

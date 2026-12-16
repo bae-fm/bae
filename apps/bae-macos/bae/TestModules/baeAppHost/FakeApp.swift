@@ -35,12 +35,13 @@ final class FakeApp {
         history: FakeHistory?,
         recordedStorage: BridgeRecordedStorage?,
         restoreCode: BridgeRestoreCodeShare?,
-        searchResults: [String: BridgeSearchResults]?
+        searchResults: [String: BridgeSearchResults],
+        searchClock: any Clock<Duration>
     ) {
         let handle = FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
-            searchResults: searchResults ?? [:],
+            searchResults: searchResults,
             people: people,
             coverBytes: cover,
             history: history,
@@ -61,7 +62,8 @@ final class FakeApp {
             config: .fake(),
             seed: .withStorage(recordedStorage),
             host: FakeBridgeHost(line: handle.line),
-            holding: nil
+            holding: nil,
+            searchClock: searchClock
         )
         service.wireUp()
     }
@@ -77,7 +79,8 @@ final class FakeApp {
         history: FakeHistory? = nil,
         recordedStorage: BridgeRecordedStorage? = nil,
         restoreCode: BridgeRestoreCodeShare? = nil,
-        searchResults: [String: BridgeSearchResults]? = nil,
+        searchResults: [String: BridgeSearchResults] = [:],
+        searchClock: any Clock<Duration> = ContinuousClock(),
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
         let app = FakeApp(
@@ -87,7 +90,8 @@ final class FakeApp {
             history: history,
             recordedStorage: recordedStorage,
             restoreCode: restoreCode,
-            searchResults: searchResults
+            searchResults: searchResults,
+            searchClock: searchClock
         )
         defer {
             app.service.deactivateMediaControls()

@@ -33,7 +33,7 @@ extension FakeApp {
                 modalWindows: modalWindows
             )
         return MainWindowController(
-            appDelegate: AppHost.delegate,
+            appDelegate: nil,
             library: { service.mainAppMenuTarget },
             libraryIsVisible: { true },
             searchFocusRequests: searchFocusRequests,

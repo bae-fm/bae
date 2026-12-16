@@ -20,7 +20,8 @@ private let mainWindowLogger = Logger.bae("MainWindowController")
 @MainActor
 final class MainWindowController: HostingWindowController, NSMenuItemValidation
 {
-    private unowned let appDelegate: AppDelegate
+    /// The app session that handles File menu commands for its library.
+    private unowned let appDelegate: AppDelegate?
     /// The open library's services while the window shows it.
     private let library: @MainActor () -> MainAppMenuTarget?
     private let libraryIsVisible: @MainActor () -> Bool
@@ -30,7 +31,7 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
     private var limitsSubscription: AnyCancellable?
 
     init(
-        appDelegate: AppDelegate,
+        appDelegate: AppDelegate?,
         library: @escaping @MainActor () -> MainAppMenuTarget?,
         libraryIsVisible: @escaping @MainActor () -> Bool,
         searchFocusRequests: PassthroughSubject<Void, Never>,
@@ -68,6 +69,15 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         return target
     }
 
+    private func requireAppDelegate() -> AppDelegate {
+        guard let appDelegate else {
+            preconditionFailure(
+                "Session command invoked without an app session"
+            )
+        }
+        return appDelegate
+    }
+
     // MARK: - Validation
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
@@ -100,7 +110,11 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         guard let target else { return false }
         switch item.action {
         case #selector(renameLibrary(_:)):
-            return target.membershipStore.selfIsAdmin
+            return appDelegate != nil && target.membershipStore.selfIsAdmin
+        case #selector(previousLibrary(_:)), #selector(nextLibrary(_:)),
+            #selector(syncNow(_:)), #selector(revealLibraryInFinder(_:)),
+            #selector(copyLibraryId(_:)), #selector(closeLibrary(_:)):
+            return appDelegate != nil
         case #selector(focusSearch(_:)):
             return libraryIsVisible()
         case #selector(goToNowPlaying(_:)):
@@ -121,12 +135,12 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
 
     @objc
     func previousLibrary(_: Any?) {
-        appDelegate.switchLibrary(byOffset: -1)
+        requireAppDelegate().switchLibrary(byOffset: -1)
     }
 
     @objc
     func nextLibrary(_: Any?) {
-        appDelegate.switchLibrary(byOffset: 1)
+        requireAppDelegate().switchLibrary(byOffset: 1)
     }
 
     @objc
@@ -136,27 +150,27 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
 
     @objc
     func renameLibrary(_: Any?) {
-        appDelegate.presentRenameLibrary()
+        requireAppDelegate().presentRenameLibrary()
     }
 
     @objc
     func syncNow(_: Any?) {
-        appDelegate.syncNow()
+        requireAppDelegate().syncNow()
     }
 
     @objc
     func revealLibraryInFinder(_: Any?) {
-        appDelegate.revealLibraryInFinder()
+        requireAppDelegate().revealLibraryInFinder()
     }
 
     @objc
     func copyLibraryId(_: Any?) {
-        appDelegate.copyLibraryId()
+        requireAppDelegate().copyLibraryId()
     }
 
     @objc
     func closeLibrary(_: Any?) {
-        appDelegate.closeLibrary()
+        requireAppDelegate().closeLibrary()
     }
 
     // MARK: - View

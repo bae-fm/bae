@@ -2,6 +2,33 @@
     import BaeKit
     import Foundation
 
+    extension BridgeSearchResults {
+        public static func fake(
+            albums: [BridgeAlbumSearchResult] = [],
+            artists: [BridgeArtistSummary] = [],
+            tracks: [BridgeListedTrack] = [],
+            composers: [BridgeComposerSummary] = [],
+            works: [BridgeWorkSummary] = []
+        ) -> Self {
+            Self(
+                albums: albums,
+                artists: artists,
+                tracks: tracks,
+                composers: composers,
+                works: works,
+                found: !albums.isEmpty || !artists.isEmpty || !tracks.isEmpty
+                    || !composers.isEmpty || !works.isEmpty,
+                sectionCounts: .init(
+                    albums: UInt64(albums.count),
+                    artists: UInt64(artists.count),
+                    tracks: UInt64(tracks.count),
+                    composers: UInt64(composers.count),
+                    works: UInt64(works.count)
+                )
+            )
+        }
+    }
+
     final class FakeSearch: BridgeSearch, @unchecked Sendable {
         private let line: OwedAnswers
         private let results: [String: BridgeSearchResults]
@@ -31,22 +58,6 @@
         private let lock = NSLock()
         private var revision: UInt64?
 
-        private static let empty = BridgeSearchResults(
-            albums: [],
-            artists: [],
-            tracks: [],
-            composers: [],
-            works: [],
-            found: false,
-            sectionCounts: .init(
-                albums: 0,
-                artists: 0,
-                tracks: 0,
-                composers: 0,
-                works: 0
-            )
-        )
-
         init(line: OwedAnswers, results: [String: BridgeSearchResults]) {
             self.line = line
             self.results = results
@@ -71,7 +82,7 @@
                             )
                         }
                         return result
-                    } ?? Self.empty
+                    } ?? .fake()
                 let nextRevision = (revision ?? 0) + 1
                 revision = nextRevision
                 values.owe(
@@ -91,7 +102,7 @@
                 guard revision == nil else { return }
                 revision = 0
                 values.owe(
-                    .init(query: nil, results: Self.empty, requestRevision: 0)
+                    .init(query: nil, results: .fake(), requestRevision: 0)
                 )
             }
             return try await values.next()

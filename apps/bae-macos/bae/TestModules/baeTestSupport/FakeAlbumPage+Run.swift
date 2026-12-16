@@ -36,7 +36,11 @@ extension FakeAlbumPage {
         number < 10 ? "Album 0\(number)" : "Album \(number)"
     }
 
-    private static func album(number: Int, tracks count: Int) -> FakeAlbumPage {
+    static func album(
+        number: Int,
+        tracks count: Int,
+        hasCover: Bool = true
+    ) -> FakeAlbumPage {
         let title = name(number)
         let tracks = (1...count)
             .map { index in
@@ -55,7 +59,8 @@ extension FakeAlbumPage {
                     totalDuration: nil,
                     secondColumnStart: PreviewData.secondColumnStart(tracks)
                 )
-            ]
+            ],
+            hasCover: hasCover
         )
     }
 
@@ -82,14 +87,19 @@ extension FakeAlbumPage {
         return page(number: 40, groups: groups)
     }
 
-    private static func page(number: Int, groups: [BridgeTrackGroup])
-        -> FakeAlbumPage
-    {
-        let cover = BridgeImageRef(
-            id: "album-\(number)",
-            version: "1",
-            imageType: .cover
-        )
+    private static func page(
+        number: Int,
+        groups: [BridgeTrackGroup],
+        hasCover: Bool = true
+    ) -> FakeAlbumPage {
+        let cover =
+            hasCover
+            ? BridgeImageRef(
+                id: "album-\(number)",
+                version: "1",
+                imageType: .cover
+            )
+            : nil
         let album = makeBridgeAlbum(
             id: "album-\(number)",
             title: name(number),

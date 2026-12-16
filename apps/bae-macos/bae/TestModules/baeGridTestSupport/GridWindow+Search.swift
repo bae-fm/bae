@@ -35,30 +35,4 @@ extension GridWindow {
         try type(query)
     }
 
-    /// Where the result titled `title` stands, once the search results list
-    /// it in place: its row is a button named by its title, alone or before
-    /// what its subtitle says, as the open detail's row of a track is not.
-    /// The results list lays out again as results arrive, so the row has to
-    /// stand where it stood at the idle before.
-    func resultPoint(_ title: String) async throws -> CGPoint {
-        var target: CGPoint?
-        var before: CGPoint?
-        try await settled("the search results to list \(title) in place") {
-            before = target
-            target = try elements(of: .button)
-                .first { node in
-                    names(node)
-                        .contains { $0 == title || $0.hasPrefix("\(title),") }
-                }
-                .map { frame(of: $0) }
-                .map { CGPoint(x: $0.midX, y: $0.midY) }
-            return target != nil && target == before
-        }
-        return try #require(target)
-    }
-
-    /// Clicks the result titled `title` (`resultPoint`).
-    func pickResult(_ title: String) async throws {
-        try click(at: try await resultPoint(title))
-    }
 }

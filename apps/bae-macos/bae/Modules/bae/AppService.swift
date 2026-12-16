@@ -73,7 +73,8 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         config: BridgeConfig,
         seed: LibrarySessionSeed,
         host: BridgeHost,
-        holding: HeldAnswers?
+        holding: HeldAnswers?,
+        searchClock: any Clock<Duration> = ContinuousClock()
     ) {
         appHandle.tellDeviceTimeZone()
         let playbackStore = PlaybackStore()
@@ -206,7 +207,8 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
                 diagnostics: diagnostics,
                 bugReports: bugReports,
                 holding: holding,
-                components: components
+                components: components,
+                searchClock: searchClock
             )
     }
 

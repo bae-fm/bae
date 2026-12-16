@@ -8331,8 +8331,10 @@ in up to two more turns without running any view's body.
 
 The Mac library search tests open a window over the fake core. They count
 work as typing shows results or *No matches* and as choosing a result shows
-an album, reveals a track or opens an artist, composer or work page. They
-check the query text and the IDs the app sends when it opens a result.
+an album, reveals a track or opens an artist, composer or work page. Each test
+that types a query advances the search clock after the field schedules the
+query. The tests check when the app opens the search area, the query text it
+sends and the IDs it sends when it opens a result.
 
 ### 11.7 When the Mac and iOS apps have settled
 

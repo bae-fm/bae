@@ -17,19 +17,17 @@ enum SearchFixture {
         image: nil
     )
 
-    // The grid and the results show placeholders for this library's covers.
-    static let albums = FakeAlbumPage.runLibrary()
-        .map { page in
-            var album = page.album
-            var release = page.release
-            album.cover = nil
-            release.cover = nil
-            return FakeAlbumPage(
-                album: album,
-                release: release,
-                trackGroups: page.page.trackList.trackGroups
-            )
-        }
+    // The unopened albums put Album 00 below the window. Its detail is the
+    // one with enough tracks to check scrolling to a track.
+    static let albums: [FakeAlbumPage] =
+        [
+            .album(number: 39, tracks: 1, hasCover: false),
+            .album(number: 38, tracks: 8, hasCover: false),
+        ]
+        + (1...27).reversed()
+        .map {
+            FakeAlbumPage.album(number: $0, tracks: 1, hasCover: false)
+        } + [.album(number: 0, tracks: 60, hasCover: false)]
 
     static let people: FakePeopleState = {
         var state = FakePeopleState.runLibrary(albums: albums)
@@ -84,17 +82,17 @@ enum SearchFixture {
     }()
 
     static let responses: [String: BridgeSearchResults] = [
-        "Album 0": results(
+        "Album 0": .fake(
             albums: [albumResult(farAlbum)],
             tracks: [farTrackRow]
         ),
-        "zzz": results(),
-        farAlbum: results(albums: [albumResult(farAlbum)]),
-        farTrack: results(tracks: [farTrackRow]),
-        importResult: results(albums: [albumResult(importResult)]),
-        guest.name: results(albums: [albumResult(topAlbum)], artists: [guest]),
-        "Composer 01": results(composers: [people.composers[0]]),
-        "Work 01": results(works: [people.works[0].work]),
+        "zzz": .fake(),
+        farAlbum: .fake(albums: [albumResult(farAlbum)]),
+        farTrack: .fake(tracks: [farTrackRow]),
+        importResult: .fake(albums: [albumResult(importResult)]),
+        guest.name: .fake(albums: [albumResult(topAlbum)], artists: [guest]),
+        "Composer 01": .fake(composers: [people.composers[0]]),
+        "Work 01": .fake(works: [people.works[0].work]),
     ]
 
     static func album(_ title: String) -> FakeAlbumPage {
@@ -115,31 +113,6 @@ enum SearchFixture {
             year: album.year,
             artistLine: album.artistLine,
             cover: album.cover
-        )
-    }
-
-    private static func results(
-        albums: [BridgeAlbumSearchResult] = [],
-        artists: [BridgeArtistSummary] = [],
-        tracks: [BridgeListedTrack] = [],
-        composers: [BridgeComposerSummary] = [],
-        works: [BridgeWorkSummary] = []
-    ) -> BridgeSearchResults {
-        BridgeSearchResults(
-            albums: albums,
-            artists: artists,
-            tracks: tracks,
-            composers: composers,
-            works: works,
-            found: !albums.isEmpty || !artists.isEmpty || !tracks.isEmpty
-                || !composers.isEmpty || !works.isEmpty,
-            sectionCounts: .init(
-                albums: UInt64(albums.count),
-                artists: UInt64(artists.count),
-                tracks: UInt64(tracks.count),
-                composers: UInt64(composers.count),
-                works: UInt64(works.count)
-            )
         )
     }
 }
