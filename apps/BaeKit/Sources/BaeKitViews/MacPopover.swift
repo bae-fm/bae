@@ -178,8 +178,7 @@ import BaeKit
 
     /// What presents a bae popover from a view while `isPresented`: the
     /// stand-in for SwiftUI's `popover`, which macOS draws in a system
-    /// colour. The content keeps the environment it would have had in a
-    /// system popover.
+    /// colour. The panel installs the hosting window's dependencies and appearance.
     private struct MacPopover<Popover: View>: ViewModifier {
         @Binding
         var isPresented: Bool
@@ -187,8 +186,18 @@ import BaeKit
         let takesKeyboard: Bool
         let popover: () -> Popover
 
-        @Environment(\.self)
-        private var environment
+        @Environment(\.hostedEnvironment)
+        private var hostedEnvironment
+        @Environment(\.locale)
+        private var locale
+        @Environment(\.clockNow)
+        private var clockNow
+        @Environment(\.debounceClock)
+        private var debounceClock
+        #if DEBUG
+            @Environment(\.viewWorkCounter)
+            private var viewWorkCounter
+        #endif
         @State
         private var anchor = MacMenuAnchor()
         @State
@@ -216,9 +225,19 @@ import BaeKit
         }
 
         private func shown() -> AnyView {
-            AnyView(
-                popover().transformEnvironment(\.self) { $0 = environment }
-            )
+            let content = popover()
+                .environment(\.locale, locale)
+                .environment(\.clockNow, clockNow)
+                .environment(\.debounceClock, debounceClock)
+            #if DEBUG
+                return hostedEnvironment.install(
+                    on: AnyView(
+                        content.environment(\.viewWorkCounter, viewWorkCounter)
+                    )
+                )
+            #else
+                return hostedEnvironment.install(on: AnyView(content))
+            #endif
         }
 
         private func present() {

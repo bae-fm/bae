@@ -7196,8 +7196,9 @@ plays, its row says Playing in place of its kind. Each receiver's menu offers
 screen reader names each receiver's More button by the receiver, such as
 *Options for Kitchen*. Details opens a
 sheet on the phones and a popover on macOS, titled with the receiver's name and
-showing its Type, its Model, left out when it states none, and its Address; it
-shows no status, since the row already says Playing. The picker shows each
+showing its Type, its Model, left out when it states none, and its Address.
+On macOS, VoiceOver reads the title and the detail rows. The popover shows
+no status, since the row already says Playing. The picker shows each
 receiver once the same way, with no separate row for the connection under way, and
 keeps Disconnect on the row of the receiver playing, with no menu on any row.
 The picker reports that it is looking until it gets the first answers, and

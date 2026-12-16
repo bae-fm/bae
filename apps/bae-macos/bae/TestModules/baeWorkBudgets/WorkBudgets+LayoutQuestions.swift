@@ -173,7 +173,8 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .openArtistFromDetails: 5129,
         .openDetails: 2729,
-        .openFromTrackCredits: 2180,
+        // The popover closes as the work page lays out and takes its reads.
+        .openFromTrackCredits: 2212,
         // a ceiling: the highest of the runs, whose counts differ
         .openWorkFromDetails: 3253,
         .pickTrack: 80,

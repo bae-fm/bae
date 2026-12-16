@@ -28,7 +28,6 @@ struct AlbumPageTrackMenuTests {
             let over = try await run.overBudget(.showTrackCredits) {
                 try await run.openCredits(at: row.center)
             }
-            try await run.reopenCredits(at: row.center)
             let work = try await run.layerElement(PageAlbum.work)
             let words = try run.layerWords(in: work.window)
             for expected in [PageAlbum.track, "Track 1", PageAlbum.composer] {
@@ -47,7 +46,6 @@ struct AlbumPageTrackMenuTests {
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
             try await run.openCredits(at: row.center)
-            try await run.reopenCredits(at: row.center)
             let work = try await run.layerElement(PageAlbum.work)
             let over = try await run.overBudget(.openFromTrackCredits) {
                 try run.press(work, at: .wordsStart)

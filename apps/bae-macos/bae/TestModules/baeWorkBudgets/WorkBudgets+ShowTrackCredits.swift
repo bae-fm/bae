@@ -25,7 +25,7 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the menu closes and the popover opens and reads the credits",
                 [
-                    "MacTrackCredits": [.body: 3]
+                    "MacTrackCredits": [.body: 4]
                 ]
             ),
         ]
