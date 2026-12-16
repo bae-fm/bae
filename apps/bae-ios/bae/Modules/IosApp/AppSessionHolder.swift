@@ -32,10 +32,6 @@ public final class AppSessionHolder {
     let bugReports: BugReports
     @ObservationIgnored
     private let diagnostics: BridgeDiagnostics
-    /// What a ready launch makes over the host: the steps of a call and a
-    /// library's handle.
-    @ObservationIgnored
-    private let hostWiring: HostWiring?
     @ObservationIgnored
     private let mediaControlService = MediaControlService()
     /// The library whose open the keychain refused while this iPhone was
@@ -111,9 +107,9 @@ public final class AppSessionHolder {
         case .ready(let host, let problems):
             let wiring =
                 wiring ?? .live(host: host, bugReporter: bugReports)
-            hostWiring = wiring
             ready = ReadyLaunch(
                 host: host,
+                wiring: wiring,
                 setup: LibrarySetup.live(
                     host: host,
                     deviceName: Self.deviceName,
@@ -125,28 +121,22 @@ public final class AppSessionHolder {
             launchProblems = problems
             screen = .loading(.findingLibraries)
         case .failed(let failure):
-            hostWiring = nil
             ready = nil
             launchProblems = .none
             screen = .failed(failure)
         }
     }
 
-    /// The host a ready launch brought up. Only a ready launch shows a
-    /// screen that runs a library call.
-    private var host: BridgeHost {
+    /// The launch that brought up the host for library calls.
+    private var runningLaunch: ReadyLaunch {
         guard let ready else {
             preconditionFailure("only a ready launch runs library calls")
         }
-        return ready.host
+        return ready
     }
 
-    private var wiring: HostWiring {
-        guard let hostWiring else {
-            preconditionFailure("only a ready launch runs library calls")
-        }
-        return hostWiring
-    }
+    private var host: BridgeHost { runningLaunch.host }
+    private var wiring: HostWiring { runningLaunch.wiring }
 
     /// The name this iPhone joins a library under.
     static var deviceName: String { UIDevice.current.name }

@@ -17,15 +17,18 @@ public enum AppLaunch {
 @MainActor
 public struct ReadyLaunch {
     public let host: BridgeHost
+    public let wiring: HostWiring
     public let setup: LibrarySetup
     public let removals: LibraryRemovals
 
     public init(
         host: BridgeHost,
+        wiring: HostWiring,
         setup: LibrarySetup,
         removals: LibraryRemovals
     ) {
         self.host = host
+        self.wiring = wiring
         self.setup = setup
         self.removals = removals
     }

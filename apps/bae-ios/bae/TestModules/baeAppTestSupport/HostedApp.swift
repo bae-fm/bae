@@ -102,6 +102,7 @@ extension HostedApp {
         let wiring = host.wiring()
         let ready = ReadyLaunch(
             host: host,
+            wiring: wiring,
             setup: LibrarySetup.live(
                 host: host,
                 deviceName: "iPhone",
