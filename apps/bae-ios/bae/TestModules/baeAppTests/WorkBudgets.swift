@@ -67,12 +67,14 @@ enum Interaction {
 enum WorkBudgets: WorkBudgetTable {
     typealias BudgetedInteraction = Interaction
 
-    static let turnExceptions: [TurnException] = [
-        openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
-        showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns, leaveLibrariesTurns,
-        removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
-        removeLibraryTurns, switchLibraryTurns,
-    ] + transferTurns
+    static let turnExceptions: [TurnException] =
+        [
+            openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
+            showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns,
+            leaveLibrariesTurns,
+            removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
+            removeLibraryTurns, switchLibraryTurns,
+        ] + transferTurns
 
     static let exceptions: [Exception] =
         openAlbumDetailExceptions + openHistoryExceptions + openEmptyHistoryExceptions
