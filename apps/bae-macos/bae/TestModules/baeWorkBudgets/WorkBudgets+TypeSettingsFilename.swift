@@ -11,9 +11,8 @@ extension WorkBudgets {
         of: .typeSettingsFilename,
         [
             (
-                "Each saved keystroke sends a new saving snapshot, and the pane rebuilds its sections and the name preview. The add button also redraws for focus.",
+                "Focus changes the field border. Each saved keystroke updates the file name field and its preview.",
                 [
-                    "FormatsSettingsTab": [.body: 2],
                     "MacBoxRows": [.body: 6],
                     "MacButton": [.body: 3],
                     "MacFileNameField": [.body: 4],
@@ -23,7 +22,6 @@ extension WorkBudgets {
                     "MacRow": [.body: 6],
                     "MacSection": [.body: 5],
                     "MacSwitch": [.body: 6],
-                    "PresetRow": [.body: 2],
                     "SettingToggleRow": [.body: 6],
                     "SettingsFormSection": [.body: 6],
                     "SettingsPane": [.body: 2],

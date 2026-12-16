@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import Combine
 import FormFields
@@ -67,11 +68,10 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
     private var countsBody
 
     let title: LocalizedStringKey
-    let pieces: [Piece]
-    /// Why core says the pattern can't make a name.
-    let error: BridgeNamePatternError?
+    /// Read the saved pattern and its validation result in the field's body.
+    let readPattern: @MainActor () -> SaveNamePattern<Piece>
     /// What follows the preview's name: the extension of the file it names.
-    var previewSuffix = ""
+    var readPreviewSuffix: @MainActor () -> String = { "" }
     /// Store the pattern, in the order the field changes it.
     let setPieces: @MainActor ([Piece]) async throws -> Void
     let fail: @MainActor (Error) -> Void
@@ -83,11 +83,13 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
     private var focused = false
 
     var body: some View {
+        let pattern = readPattern()
+        let values = availableValues(in: pattern.pieces)
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             Text(title)
                 .themeText(.body)
             SaveNameField(
-                pieces: pieces,
+                pieces: pattern.pieces,
                 adds: adds.eraseToAnyPublisher(),
                 focused: $focused,
                 setPieces: setPieces,
@@ -98,37 +100,39 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
                 FieldChrome(
                     focused: focused,
                     style: .boxedMultiline,
-                    invalid: error != nil
+                    invalid: pattern.error != nil
                 )
             )
             // The row aligns by its title's and note's text, not the field's.
             .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
             .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
-            if let error {
+            if let error = pattern.error {
                 Text(error.message)
                     .themeText(.detail)
                     .foregroundStyle(Theme.danger)
             }
             else {
+                let name =
+                    Piece.previewName(pieces: pattern.pieces)
+                    + readPreviewSuffix()
                 Text(
-                    "Preview: \(Text(Piece.previewName(pieces: pieces) + previewSuffix).monospaced())"
+                    "Preview: \(Text(name).monospaced())"
                 )
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
             }
-            if !availableValues.isEmpty {
-                addRow
+            if !values.isEmpty {
+                addRow(values)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .countsLayout(countsBody)
     }
 
-    private var addRow: some View {
-        let values = availableValues
+    private func addRow(_ values: [Piece.Value]) -> some View {
         // VoiceOver reads the values in the order the row lays them out,
         // which it does not take from the flow layout on its own.
-        return FlowLayout(spacing: ThemeSpace.compact) {
+        FlowLayout(spacing: ThemeSpace.compact) {
             Text("Add:")
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
@@ -157,7 +161,7 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var availableValues: [Piece.Value] {
+    private func availableValues(in pieces: [Piece]) -> [Piece.Value] {
         let held = Set(
             pieces.compactMap { piece -> Piece.Value? in
                 guard case .value(let value) = piece.content else { return nil }

@@ -2,15 +2,28 @@ import BaeKit
 import BaeKitStore
 import SwiftUI
 
-/// Mirror of core's library configuration, one property for each live read
-/// the settings screens run: the preferences (`config`), how this device
-/// saves (`saving`) and the recorded storage (`recorded`). Each value stream
-/// writes only its own property, and a view that reads one of them is
-/// redrawn only when that one changes.
+/// A saved name pattern and core's reason if it cannot make a name.
+public struct SaveNamePattern<Piece: Equatable>: Equatable {
+    public let pieces: [Piece]
+    public let error: BridgeNamePatternError?
+
+    public init(pieces: [Piece], error: BridgeNamePatternError?) {
+        self.pieces = pieces
+        self.error = error
+    }
+}
+
+/// Mirrors core's live reads of preferences, saving and recorded storage.
+/// The saving read updates each observable field when its value changes.
 @Observable
 public class ConfigStore {
     public var config: Config
-    public var saving: BridgeSaving
+    public private(set) var savePresets: [BridgeSavePreset]
+    public private(set) var lastSavePreset: BridgeSavePreset
+    public private(set) var filenamePattern:
+        SaveNamePattern<BridgeSaveFilenamePiece>
+    public private(set) var folderPattern:
+        SaveNamePattern<BridgeSaveFolderPiece>
     public var recorded: BridgeRecordedStorage
 
     /// Where the library is stored, as core's recorded storage says.
@@ -27,7 +40,16 @@ public class ConfigStore {
         recorded: BridgeRecordedStorage
     ) {
         self.config = config
-        self.saving = saving
+        savePresets = saving.savePresets
+        lastSavePreset = saving.lastSavePreset
+        filenamePattern = SaveNamePattern(
+            pieces: saving.filenamePieces,
+            error: saving.filenamePatternError
+        )
+        folderPattern = SaveNamePattern(
+            pieces: saving.folderPieces,
+            error: saving.folderPatternError
+        )
         self.recorded = recorded
     }
 
@@ -36,7 +58,22 @@ public class ConfigStore {
     }
 
     public func applySavingSnapshot(_ saving: BridgeSaving) {
-        self.saving = saving
+        let filename = SaveNamePattern(
+            pieces: saving.filenamePieces,
+            error: saving.filenamePatternError
+        )
+        let folder = SaveNamePattern(
+            pieces: saving.folderPieces,
+            error: saving.folderPatternError
+        )
+        if savePresets != saving.savePresets {
+            savePresets = saving.savePresets
+        }
+        if lastSavePreset != saving.lastSavePreset {
+            lastSavePreset = saving.lastSavePreset
+        }
+        if filenamePattern != filename { filenamePattern = filename }
+        if folderPattern != folder { folderPattern = folder }
     }
 
     public func applyRecordedStorageSnapshot(_ recorded: BridgeRecordedStorage)

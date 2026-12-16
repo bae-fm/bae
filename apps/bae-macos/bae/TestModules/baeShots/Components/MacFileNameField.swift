@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import SwiftUI
 
 @testable import MacServices
@@ -14,9 +15,13 @@ extension ShotScene {
             ShotBox {
                 MacFileNameField(
                     title: "File name",
-                    pieces: PreviewData.exportFilenamePieces,
-                    error: nil,
-                    previewSuffix: ".flac",
+                    readPattern: {
+                        SaveNamePattern(
+                            pieces: PreviewData.exportFilenamePieces,
+                            error: nil
+                        )
+                    },
+                    readPreviewSuffix: { ".flac" },
                     setPieces: { _ in },
                     fail: { _ in }
                 )
@@ -26,8 +31,12 @@ extension ShotScene {
             ShotBox {
                 MacFileNameField(
                     title: "Folder name",
-                    pieces: PreviewData.exportFolderPieces,
-                    error: nil,
+                    readPattern: {
+                        SaveNamePattern(
+                            pieces: PreviewData.exportFolderPieces,
+                            error: nil
+                        )
+                    },
                     setPieces: { _ in },
                     fail: { _ in }
                 )
@@ -37,11 +46,15 @@ extension ShotScene {
             ShotBox {
                 MacFileNameField<BridgeSaveFolderPiece>(
                     title: "Folder name",
-                    pieces: [
-                        .value(value: .artist), .text(text: " / "),
-                        .value(value: .album),
-                    ],
-                    error: .forbiddenCharacter(character: "/"),
+                    readPattern: {
+                        SaveNamePattern(
+                            pieces: [
+                                .value(value: .artist), .text(text: " / "),
+                                .value(value: .album),
+                            ],
+                            error: .forbiddenCharacter(character: "/")
+                        )
+                    },
                     setPieces: { _ in },
                     fail: { _ in }
                 )

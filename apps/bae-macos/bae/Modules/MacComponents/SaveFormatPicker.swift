@@ -53,7 +53,7 @@ public final class SaveFormatPicker: NSObject {
         openFormats: @escaping @MainActor () -> Void,
         onChange: @escaping @MainActor (SaveFormatChoice) -> Void
     ) {
-        let last = configStore.saving.lastSavePreset
+        let last = configStore.lastSavePreset
         self.openFormats = openFormats
         self.onChange = onChange
         choices = SaveFormatChoice.choices(presets: [last])
