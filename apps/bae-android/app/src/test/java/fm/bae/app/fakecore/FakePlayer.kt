@@ -33,7 +33,7 @@ internal class FakePlayer(
 ) : FakePlayback(line) {
     private val lock = Any()
     private var kind = BridgePlaybackSourceKind.RELEASE
-    private var tracks: List<BridgeListedTrack> = emptyList()
+    private var context: List<BridgeQueueEntry> = emptyList()
     private var index = -1
     private var playingFromUpNext: BridgeListedTrack? = null
     private var playing = false
@@ -89,8 +89,9 @@ internal class FakePlayer(
         shuffled: Boolean,
     ) = synchronized(lock) {
         this.kind = kind
-        this.tracks = tracks
+        context = tracks.map { BridgeQueueEntry("entry-${++nextEntry}", it) }
         this.index = startIndex
+        upNext = emptyList()
         playingFromUpNext = null
         this.shuffled = shuffled
         playing = tracks.isNotEmpty()
@@ -181,7 +182,7 @@ internal class FakePlayer(
                 playUpNext(0)
             } else {
                 playingFromUpNext = null
-                if (index + 1 < tracks.size) index++ else playing = false
+                if (index + 1 < context.size) index++ else playing = false
             }
             publish()
         }
@@ -203,16 +204,18 @@ internal class FakePlayer(
     override suspend fun skipToEntry(entryId: String) {
         synchronized(lock) {
             transportCalls += "skipToEntry $entryId"
-            val next = upNext.indexOfFirst { it.entryId == entryId }
-            if (next >= 0) {
-                playUpNext(next)
-            } else {
-                val at = tracks.indexOfFirst { entryIdOf(it) == entryId }
-                if (at < 0) return@synchronized
-                index = at
-                playingFromUpNext = null
-                playing = true
-                paused = false
+            val (lane, position) = locateEntry(entryId, "skipToEntry")
+            when (lane) {
+                Lane.UpNext -> {
+                    playUpNext(position)
+                }
+
+                Lane.Context -> {
+                    index = position
+                    playingFromUpNext = null
+                    playing = true
+                    paused = false
+                }
             }
             publish()
         }
@@ -221,16 +224,47 @@ internal class FakePlayer(
     override suspend fun removeEntry(entryId: String) {
         synchronized(lock) {
             transportCalls += "removeEntry $entryId"
-            val next = upNext.indexOfFirst { it.entryId == entryId }
-            if (next >= 0) {
-                upNext = upNext.filterIndexed { place, _ -> place != next }
-            } else {
-                val at = tracks.indexOfFirst { entryIdOf(it) == entryId }
-                if (at <= index || at < 0) return@synchronized
-                tracks = tracks.filterIndexed { place, _ -> place != at }
+            val (lane, position) = locateEntry(entryId, "removeEntry")
+            when (lane) {
+                Lane.UpNext -> {
+                    upNext = upNext.filterIndexed { place, _ -> place != position }
+                }
+
+                Lane.Context -> {
+                    context = context.filterIndexed { place, _ -> place != position }
+                    if (position == index && playingFromUpNext == null) playing = false
+                    if (position <= index) index--
+                }
             }
             publish()
         }
+    }
+
+    private enum class Lane { UpNext, Context }
+
+    private data class EntryPosition(
+        val lane: Lane,
+        val position: Int,
+    )
+
+    private fun locateEntry(
+        entryId: String,
+        method: String,
+    ): EntryPosition {
+        val lane =
+            when (entryId.substringBefore('-')) {
+                "next" -> Lane.UpNext
+                "entry" -> Lane.Context
+                else -> unfaked("$method for queue entry $entryId")
+            }
+        val entries =
+            when (lane) {
+                Lane.UpNext -> upNext
+                Lane.Context -> context
+            }
+        val position = entries.indexOfFirst { it.entryId == entryId }
+        check(position >= 0) { "$method could not find queue entry $entryId" }
+        return EntryPosition(lane, position)
     }
 
     /** Playing an Up Next entry consumes it and the entries before it, without moving the context cursor. */
@@ -242,14 +276,11 @@ internal class FakePlayer(
     }
 
     /** The queue's tracks after the playing one. */
-    private fun tail(): List<BridgeQueueEntry> =
-        if (playing) tracks.drop(index + 1).map { BridgeQueueEntry(entryIdOf(it), it) } else emptyList()
-
-    private fun entryIdOf(track: BridgeListedTrack) = "entry-${track.trackId}"
+    private fun tail(): List<BridgeQueueEntry> = context.drop(index + 1)
 
     /** Deliver each read whose value the change moved. */
     private fun publish() {
-        val track = (playingFromUpNext ?: tracks.getOrNull(index)).takeIf { playing }
+        val track = (playingFromUpNext ?: context.getOrNull(index)?.track).takeIf { playing }
         val state =
             if (track == null) {
                 BridgePlaybackValueState.Stopped
@@ -270,11 +301,11 @@ internal class FakePlayer(
         val tail = tail()
         val status =
             BridgeQueueStatus(
-                context = if (playing && tracks.isNotEmpty()) BridgePlaybackContext(kind = kind, sourceTitle = null) else null,
+                context = if (context.isNotEmpty()) BridgePlaybackContext(kind = kind, sourceTitle = null) else null,
                 shuffled = shuffled,
                 repeatMode = BridgeRepeatMode.OFF,
                 hasNext = upNext.isNotEmpty() || tail.isNotEmpty(),
-                hasPrevious = playing && (index > 0 || (index == 0 && playingFromUpNext != null)),
+                hasPrevious = index > 0,
                 upNextCount = upNext.size.toUInt(),
                 isEmpty = tail.isEmpty() && upNext.isEmpty(),
             )

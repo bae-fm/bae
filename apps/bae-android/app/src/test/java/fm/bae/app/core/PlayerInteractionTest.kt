@@ -37,11 +37,6 @@ class PlayerInteractionTest : InteractionOnFake() {
 
     private val player get() = handle.playback as FakePlayer
 
-    private fun entryOf(
-        disc: Int,
-        number: Int,
-    ) = "entry-${RunLibrary.trackId(disc, number)}"
-
     @Before
     fun playTheFirstTrack() {
         openLibrary()
@@ -122,7 +117,7 @@ class PlayerInteractionTest : InteractionOnFake() {
             action = { compose.onAllNodesWithText(third).onFirst().performClick() },
             shows = { showsPlaying(third) },
         )
-        assertEquals(listOf("skipToEntry ${entryOf(1, 3)}"), player.transportCalls)
+        assertEquals(listOf("skipToEntry entry-3"), player.transportCalls)
     }
 
     @Test
@@ -137,6 +132,6 @@ class PlayerInteractionTest : InteractionOnFake() {
             },
             shows = { compose.onAllNodesWithText(second).assertCountEquals(0) },
         )
-        assertEquals(listOf("removeEntry ${entryOf(1, 2)}"), player.transportCalls)
+        assertEquals(listOf("removeEntry entry-2"), player.transportCalls)
     }
 }

@@ -152,11 +152,7 @@ class WorkPageInteractionTest : InteractionOnFake() {
     fun aRecordingsPlayItemPlaysIt() {
         longPress(first)
 
-        val counter =
-            compose.counting {
-                compose.onNodeWithText("Play").performClick()
-                compose.waitForIdle()
-            }
+        val counter = compose.counting { compose.onNodeWithText("Play").performClick() }
 
         compose.onNode(hasContentDescription("Now playing, $first", substring = true)).assertIsDisplayed()
         assertEquals(listOf(Triple(WorksLibrary.RELEASE_ID, WorksLibrary.trackId(1), false)), handle.playback.playReleaseCalls)
@@ -166,7 +162,6 @@ class WorkPageInteractionTest : InteractionOnFake() {
     /** Plays [first], then puts [second] in Up next. */
     private fun playWithOneTrackUpNext() {
         chooseOnRecording(first, "Play")
-        compose.waitForIdle()
         chooseOnRecording(second, "Add to queue")
     }
 
