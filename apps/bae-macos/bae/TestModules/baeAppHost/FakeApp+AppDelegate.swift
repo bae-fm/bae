@@ -14,7 +14,6 @@ extension FakeApp {
         let wiring = host.wiring()
         let delegate = AppDelegate(
             runtime: .application,
-            heldAnswers: nil,
             bugReports: .recording(),
             restoresPlaybackOnLaunch: { false },
             makeApplicationServices: { bugReports in

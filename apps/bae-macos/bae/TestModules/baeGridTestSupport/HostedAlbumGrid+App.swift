@@ -28,7 +28,7 @@ extension HostedAlbumGrid {
             "the fake grid's first rows",
             window: placeholder.window,
             fake: app.line,
-            within: 15
+            before: ContinuousClock.now.advanced(by: .seconds(15))
         ) {
             session.albums.shown != nil
         }
