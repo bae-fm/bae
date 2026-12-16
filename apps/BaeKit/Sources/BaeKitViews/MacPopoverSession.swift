@@ -58,6 +58,7 @@ import BaeKit
         private var eventMonitor: Any?
         private var observers: [NSObjectProtocol] = []
         private var isOpen = true
+        private var placementPending = false
         private let onClose: @MainActor () -> Void
 
         /// Opens a popover on `edge` of `anchor`: below it for `.bottom`,
@@ -94,9 +95,7 @@ import BaeKit
             panel.appearance = parent.effectiveAppearance
             panel.contentView = host
             host.contentSizeChanged = { [weak self] in
-                DispatchQueue.main.async {
-                    MainActor.assumeIsolated { self?.place() }
-                }
+                self?.schedulePlacement()
             }
             place()
             panel.show(over: parent, takesKeyboard: takesKeyboard)
@@ -120,6 +119,18 @@ import BaeKit
         }
 
         // MARK: Placing
+
+        /// AppKit may invalidate the host more than once while laying out
+        /// one change. Measure the content once after those invalidations.
+        private func schedulePlacement() {
+            guard isOpen, !placementPending else { return }
+            placementPending = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                placementPending = false
+                place()
+            }
+        }
 
         /// Sizes and places the panel from the content's size and the
         /// anchor's place.
