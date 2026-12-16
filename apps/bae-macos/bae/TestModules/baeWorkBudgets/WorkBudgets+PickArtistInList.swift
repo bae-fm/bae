@@ -22,6 +22,13 @@ extension WorkBudgets {
                 ]
             ),
             (
+                "the page's heading and site links run their bodies again as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
+                [
+                    "MacHeadingCount": [.body: 2],
+                    "MacSiteLinks": [.body: 2],
+                ]
+            ),
+            (
                 "each cover or picture shows its placeholder until its picture decodes",
                 [
                     "Artwork": [.body: 29]

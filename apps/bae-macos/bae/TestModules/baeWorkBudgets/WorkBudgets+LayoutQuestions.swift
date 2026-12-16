@@ -135,7 +135,7 @@ extension WorkBudgets {
         .playNextFromHistoryMenu: 1750,
         // Use the highest count because layout passes vary as the menu closes.
         .addToQueueFromHistoryMenu: 1750,
-        .pickArtistInList: 2954,
+        .pickArtistInList: 3006,  // a ceiling: the highest of the runs, whose counts differ
         .pickComposerInList: 1011,
         .goBackToArtistList: 184,
         .openSeeAll: 4275,
@@ -148,7 +148,7 @@ extension WorkBudgets {
         .savePerson: 1400,
         .browsePersonSources: 1590,
         .openLinkCatalogSheet: 1632,
-        .openMergeSheet: 2744,
+        .openMergeSheet: 2810,  // a ceiling: the highest of the runs, whose counts differ
         .findMergePerson: 117,
         .pickMergePerson: 59,
         .previewMerge: 284,
