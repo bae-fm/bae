@@ -17,11 +17,6 @@
         private let upcomingViews = CallLog<FakeUpcomingView>()
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
         private let casting: FakeCastPlayback
-        public enum PlayAnswer: Sendable {
-            case update(BridgePlaybackValues)
-            case unchanged
-        }
-
         private let playAnswer: PlayAnswer?
 
         init(
@@ -312,6 +307,11 @@
     }
 
     extension FakePlayback {
+        public enum PlayAnswer: Sendable {
+            case update(BridgePlaybackValues)
+            case unchanged
+        }
+
         public func owePlaybackValues(_ values: BridgePlaybackValues) {
             playbackValues.owe(values)
         }
