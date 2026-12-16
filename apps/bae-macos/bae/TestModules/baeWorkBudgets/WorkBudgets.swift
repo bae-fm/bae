@@ -337,6 +337,7 @@ enum WorkBudgets: WorkBudgetTable {
         openSeeAllTurns,
         pickArtistInListTurns,
         pickComposerInListTurns,
+        pickMergePersonTurns,
         previewMergeTurns,
     ]
 
@@ -429,6 +430,7 @@ enum WorkBudgets: WorkBudgetTable {
         openSeeAllExceptions,
         pickArtistInListExceptions,
         pickComposerInListExceptions,
+        pickMergePersonExceptions,
         previewMergeExceptions,
         savePersonExceptions,
     ]
