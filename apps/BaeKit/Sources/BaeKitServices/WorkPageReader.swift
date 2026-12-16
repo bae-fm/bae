@@ -40,7 +40,19 @@ public struct WorkPageValue: Sendable {
 public final class WorkPageReader {
     /// What the page shows, once all five reads answered the work; `nil`
     /// before, and while the work is missing.
-    public private(set) var state = LibraryProjectionState<WorkPageValue>()
+    public var state: LibraryProjectionState<WorkPageValue> {
+        access(keyPath: \.state)
+        return projection
+    }
+
+    /// The work's title and cover drive the navigation bar.
+    public var navigationWork: BridgeWorkSummary? {
+        access(keyPath: \.navigationWork)
+        return projection.value?.work
+    }
+
+    @ObservationIgnored
+    private var projection = LibraryProjectionState<WorkPageValue>()
 
     @ObservationIgnored
     private let library: Library
@@ -81,7 +93,7 @@ public final class WorkPageReader {
     /// moves each read in place.
     public func show(_ workId: String) {
         if self.workId != workId {
-            state = LibraryProjectionState()
+            publish(LibraryProjectionState())
             failure = nil
         }
         self.workId = workId
@@ -192,9 +204,26 @@ public final class WorkPageReader {
 
     /// Work out the state from the five answers and the failure.
     private func refresh() {
-        if let next = state.settled(failure: failure, answered: answeredPage())
-        {
-            state = next
+        if let next = projection.settled(
+            failure: failure,
+            answered: answeredPage()
+        ) {
+            publish(next)
+        }
+    }
+
+    private func publish(_ next: LibraryProjectionState<WorkPageValue>) {
+        let previous = projection.value?.work
+        let work = next.value?.work
+        withMutation(keyPath: \.state) {
+            if previous?.title != work?.title
+                || previous?.representativeCover != work?.representativeCover
+            {
+                withMutation(keyPath: \.navigationWork) { projection = next }
+            }
+            else {
+                projection = next
+            }
         }
     }
 }

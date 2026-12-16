@@ -44,7 +44,7 @@ public struct AlbumPageContainer: View {
     /// The page's four reads, which show the album and the chosen release in
     /// place, made as the page first draws.
     @State
-    private var reader = AlbumPageReaderBox()
+    private var reader = DetailReaderBox<AlbumPageReader>()
 
     public init(albumId: String, back: Text, focus: AlbumTrackFocus? = nil) {
         self.albumId = albumId
@@ -70,7 +70,7 @@ public struct AlbumPageContainer: View {
                 AlbumScreen(
                     albumId: albumId,
                     back: back,
-                    reader: reader.reader(for: library),
+                    reader: reader.reader { AlbumPageReader(library: library) },
                     focus: focus,
                     opener: opener,
                     onPickRelease: { chosenReleaseId = $0 }
@@ -82,27 +82,13 @@ public struct AlbumPageContainer: View {
         .readTask(id: request) { show() }
         .task {
             await Task.untilCancelled()
-            reader.reader(for: library).close()
+            reader.reader { AlbumPageReader(library: library) }.close()
         }
         .countsLayout(countsBody)
     }
 
     private func show() {
-        reader.reader(for: library).show(request)
-    }
-}
-
-/// The reader of an album page, made when the page first needs it. Making
-/// it changes no state, so the page draws no more for it.
-private final class AlbumPageReaderBox {
-    private var made: AlbumPageReader?
-
-    @MainActor
-    func reader(for library: Library) -> AlbumPageReader {
-        if let made { return made }
-        let reader = AlbumPageReader(library: library)
-        made = reader
-        return reader
+        reader.reader { AlbumPageReader(library: library) }.show(request)
     }
 }
 
@@ -160,10 +146,7 @@ private struct AlbumScreen: View {
 
     /// What the reads have answered, or why one failed.
     private var state: DetailReadState<AlbumPageValue> {
-        let read = reader.state
-        if let value = read.value { return .read(value) }
-        if let error = read.error { return .failed(error) }
-        return read.delivered ? .missing : .reading
+        DetailReadState(reader.state)
     }
 
     var body: some View {

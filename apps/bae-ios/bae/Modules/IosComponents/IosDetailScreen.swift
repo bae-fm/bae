@@ -14,13 +14,14 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
     private var countsBody
 
     private let back: Text
-    private let trailing: Trailing
-    private let page: Page
+    private let bar: IosNavBarContent<Trailing>
+    private let content: PageContent
+    private let scroll: IosPageScroll?
     private let nowPlaying: NowPlaying
 
-    private enum Page {
-        case fixed(IosBarSubject?, Content)
-        case reading(@MainActor () -> (IosBarSubject?, Content))
+    private enum PageContent {
+        case fixed(Content)
+        case reading(@MainActor () -> Content)
     }
 
     public init(
@@ -31,41 +32,44 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.back = back
-        self.trailing = trailing()
-        page = .fixed(subject, content())
+        bar = .fixed(subject, trailing())
+        self.content = .fixed(content())
+        scroll = subject?.scroll
         self.nowPlaying = nowPlaying()
     }
 
-    /// Read the subject and content together when the screen draws them.
+    /// The navigation bar reads the subject as it draws.
     public init(
         back: Text,
+        scroll: IosPageScroll,
         @ViewBuilder trailing: () -> Trailing,
-        reading page: @escaping @MainActor () -> (IosBarSubject?, Content),
+        readingSubject: @escaping @MainActor () -> IosBarSubject?,
+        @ViewBuilder content: @escaping @MainActor () -> Content,
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.back = back
-        self.trailing = trailing()
-        self.page = .reading(page)
+        let controls = trailing()
+        bar = .reading { _ in (readingSubject(), controls) }
+        self.content = .reading(content)
+        self.scroll = scroll
         self.nowPlaying = nowPlaying()
     }
 
     public var body: some View {
-        let (subject, content) =
-            switch page {
-            case .fixed(let subject, let content): (subject, content)
+        let shown =
+            switch content {
+            case .fixed(let view): view
             case .reading(let read): read()
             }
-        IosScreen(back: back, subject: subject) {
-            trailing
-        } content: {
+        IosScreen(nil, large: false, back: back, bar: bar) {
             GeometryReader { page in
                 ScrollView {
-                    content
+                    shown
                         .frame(maxWidth: .infinity, alignment: .top)
                         .environment(\.iosScreenRemainingHeight, page.size.height)
                         .background {
-                            if let subject {
-                                IosPageScrollAnchor(scroll: subject.scroll)
+                            if let scroll {
+                                IosPageScrollAnchor(scroll: scroll)
                             }
                         }
                 }

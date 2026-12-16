@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
 import IosComponents
@@ -18,7 +19,7 @@ public struct WorkPageContainer: View, Equatable {
     private var library
     /// The page's five reads, which show the work in place.
     @State
-    private var reading = WorkPageReading()
+    private var reading = DetailReaderBox<WorkPageReader>()
     @Environment(\.openLibraryRoute)
     private var open
     /// How far the page has scrolled, which only the bar's title reads.
@@ -37,60 +38,44 @@ public struct WorkPageContainer: View, Equatable {
         lhs.workId == rhs.workId && lhs.back == rhs.back
     }
 
-    /// What the reads have answered, or why one failed.
-    private func state(of reader: WorkPageReader) -> DetailReadState<WorkPageValue> {
-        let read = reader.state
-        if let value = read.value { return .read(value) }
-        if let error = read.error { return .failed(error) }
-        return read.delivered ? .missing : .reading
-    }
-
     public var body: some View {
-        let reader = reading.reader(for: library)
-        ZStack(alignment: .top) {
-            Color.clear.frame(height: 0)
-            IosDetailScreen(back: back) {
-                EmptyView()
-            } reading: {
-                let state = state(of: reader)
-                return (barSubject(state), content(state, retry: reader.retry))
-            } nowPlaying: {
-                IosNowPlayingBarContainer()
+        let reader = reading.reader { WorkPageReader(library: library) }
+        IosDetailScreen(back: back, scroll: scroll) {
+            EmptyView()
+        } readingSubject: {
+            reader.navigationWork.map { work in
+                IosBarSubject(
+                    name: work.title,
+                    picture: .cover(work.representativeCover.map(ImageContent.libraryImage)),
+                    scroll: scroll
+                )
             }
+        } content: {
+            content(reader)
+        } nowPlaying: {
+            IosNowPlayingBarContainer()
         }
-        .onAppear { reader.show(workId) }
-        .onChange(of: workId) { reader.show(workId) }
-        .onDisappear { reader.close() }
+        .readTaskOnAppearance(id: workId) { reader.show(workId) }
+        .task {
+            await Task.untilCancelled()
+            reader.close()
+        }
         .countsLayout(countsBody)
     }
-
     @ViewBuilder
-    private func content(
-        _ state: DetailReadState<WorkPageValue>,
-        retry: @escaping () -> Void
-    ) -> some View {
-        switch state {
+    private func content(_ reader: WorkPageReader) -> some View {
+        switch DetailReadState(reader.state) {
         case .reading, .missing:
             EmptyView()
         case .failed(let error):
             DetailReadFailure(
                 title: Text("Could not load this work"),
                 error: error,
-                retry: retry
+                retry: reader.retry
             )
         case .read(let detail):
             TrackMenuHost { opener in page(detail, opener: opener) }
         }
-    }
-
-    /// The work in the bar, once the page has read it.
-    private func barSubject(_ state: DetailReadState<WorkPageValue>) -> IosBarSubject? {
-        guard case .read(let detail) = state else { return nil }
-        return IosBarSubject(
-            name: detail.work.title,
-            picture: .cover(detail.work.representativeCover.map(ImageContent.libraryImage)),
-            scroll: scroll
-        )
     }
 
     private func page(_ detail: WorkPageValue, opener: TrackMenuOpener) -> some View {
@@ -133,18 +118,5 @@ public struct WorkPageContainer: View, Equatable {
                 }
             }
         }
-    }
-}
-
-/// Constructs the reader once the page receives its library.
-@MainActor
-private final class WorkPageReading {
-    private var current: WorkPageReader?
-
-    func reader(for library: Library) -> WorkPageReader {
-        if let current { return current }
-        let reader = WorkPageReader(library: library)
-        current = reader
-        return reader
     }
 }

@@ -15,6 +15,18 @@ enum DetailReadState<Value> {
 }
 
 extension DetailReadState {
+    init(_ projection: LibraryProjectionState<Value>) where Value: Sendable {
+        if let value = projection.value {
+            self = .read(value)
+        }
+        else if let error = projection.error {
+            self = .failed(error)
+        }
+        else {
+            self = projection.delivered ? .missing : .reading
+        }
+    }
+
     /// The item the read last answered, nil until it has.
     var value: Value? {
         if case .read(let value) = self {
@@ -33,6 +45,19 @@ extension DetailReadState {
         else {
             nil
         }
+    }
+}
+
+/// A page constructs its reader when it first has the library it needs.
+@MainActor
+final class DetailReaderBox<Reader> {
+    private var current: Reader?
+
+    func reader(make: () -> Reader) -> Reader {
+        if let current { return current }
+        let reader = make()
+        current = reader
+        return reader
     }
 }
 
