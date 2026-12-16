@@ -117,7 +117,7 @@
             }
             albumArea = area
             self.history = history
-            let fakeSettings = FakeSettings(
+            fakeSettings = FakeSettings(
                 line: line,
                 people: members,
                 libraryId: libraryId,
@@ -125,7 +125,6 @@
                 seed: settings,
                 ratingChanged: Self.ratingChange(in: area)
             )
-            self.fakeSettings = fakeSettings
             playlistState = playlists
             fakeSync = FakeSync(line: line)
             fakeTransfers = Self.transfers(
