@@ -129,6 +129,7 @@ extension WorkBudgets {
         .playFromHistoryMenu: 0,
         .playNextFromHistoryMenu: 28,
         .addToQueueFromHistoryMenu: 28,
+        .scrollMenuToHighlight: 21,
         // a ceiling: the highest of the runs, whose counts differ
         .pickArtistInList: 3006,
         .pickComposerInList: 1011,

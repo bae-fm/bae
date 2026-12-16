@@ -4,12 +4,22 @@ import BaeKit
     import AppKit
     import SwiftUI
 
-    /// A borderless panel that can take the keyboard when the popover asks
-    /// for it.
-    private final class MacPopoverPanel: NSPanel {
-        var takesKeyboard = true
+    /// A child panel that takes the keyboard when its presenter asks for it.
+    class MacTransientPanel: NSPanel {
+        private(set) var takesKeyboard = false
 
         override var canBecomeKey: Bool { takesKeyboard }
+
+        func show(over parent: NSWindow, takesKeyboard: Bool) {
+            self.takesKeyboard = takesKeyboard
+            parent.addChildWindow(self, ordered: .above)
+            if takesKeyboard {
+                makeKeyAndOrderFront(nil)
+            }
+            else {
+                orderFront(nil)
+            }
+        }
     }
 
     /// The panel's content, which tells the popover when its content has
@@ -38,7 +48,7 @@ import BaeKit
         private let anchor: MacMenuAnchor
         private let edge: Edge
         private let model: MacPopoverModel
-        private let panel = MacPopoverPanel(
+        private let panel = MacTransientPanel(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -73,7 +83,6 @@ import BaeKit
             host = MacPopoverHostingView(
                 rootView: AnyView(MacPopoverFace(model: model))
             )
-            panel.takesKeyboard = takesKeyboard
             panel.isReleasedWhenClosed = false
             panel.isOpaque = false
             panel.backgroundColor = .clear
@@ -87,13 +96,7 @@ import BaeKit
                 }
             }
             place()
-            parent.addChildWindow(panel, ordered: .above)
-            if takesKeyboard {
-                panel.makeKeyAndOrderFront(nil)
-            }
-            else {
-                panel.orderFront(nil)
-            }
+            panel.show(over: parent, takesKeyboard: takesKeyboard)
             listen()
         }
 

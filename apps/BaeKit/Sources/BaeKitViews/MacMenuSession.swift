@@ -30,11 +30,7 @@ import BaeKit
 
     /// A borderless panel. The root panel can take the keyboard when its
     /// parent does not have it.
-    private final class MacMenuPanel: NSPanel {
-        var takesKeyboard = false
-
-        override var canBecomeKey: Bool { takesKeyboard }
-
+    private final class MacMenuPanel: MacTransientPanel {
         /// The panel keeps the frame the menu gave it. Its clear room for
         /// the shadow makes a tall menu's panel taller than the screen's
         /// visible frame, and AppKit would move the face with it.
@@ -64,7 +60,7 @@ import BaeKit
     }
 
     /// The panel's content: a menu to VoiceOver, its lines menu items.
-    private final class MenuHostingView: NSHostingView<MacMenuPanelContent> {
+    private final class MenuHostingView: NSHostingView<AnyView> {
         var items: [MenuItemElement] = []
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -191,17 +187,9 @@ import BaeKit
             // The event monitor can read keys while the parent stays key.
             // Taking key status from it would make its views lay out again.
             // A menu opened over an inactive window takes the keyboard itself.
-            level.panel.takesKeyboard = !parent.isKeyWindow
-            parent.addChildWindow(level.panel, ordered: .above)
-            if level.panel.takesKeyboard {
-                level.panel.makeKeyAndOrderFront(nil)
-            }
-            else {
-                level.panel.orderFront(nil)
-            }
-            listen(
-                keyboardWindow: level.panel.takesKeyboard ? level.panel : parent
-            )
+            let takesKeyboard = !parent.isKeyWindow
+            level.panel.show(over: parent, takesKeyboard: takesKeyboard)
+            listen(keyboardWindow: takesKeyboard ? level.panel : parent)
             // Assistive technologies and UI tests wait for this to know a
             // menu opened, as they do for an NSMenu.
             if let content = level.panel.contentView {
@@ -218,20 +206,19 @@ import BaeKit
         ) -> OpenLevel {
             let model = MacMenuLevel(entries: entries)
             let index = levels.count
-            let host = MenuHostingView(
-                rootView: MacMenuPanelContent(
-                    level: model,
-                    kind: kind,
-                    appearance: appearance,
-                    colorScheme: colorScheme,
-                    hover: { [weak self] row, inside in
-                        self?.hovered(row, inside: inside, level: index)
-                    },
-                    pick: { [weak self] row in
-                        self?.pick(row, level: index)
-                    }
-                )
+            let content = MacMenuPanelContent(
+                level: model,
+                kind: kind,
+                appearance: appearance,
+                colorScheme: colorScheme,
+                hover: { [weak self] row, inside in
+                    self?.hovered(row, inside: inside, level: index)
+                },
+                pick: { [weak self] row in
+                    self?.pick(row, level: index)
+                }
             )
+            let host = MenuHostingView(rootView: AnyView(content))
             let room = MacMenuMetrics.shadowRoom
             let fitting = host.fittingSize
             let size = NSSize(
@@ -389,6 +376,20 @@ import BaeKit
         /// Whether this menu is the one open.
         var isOpen: Bool { Self.current === self }
 
+        #if DEBUG
+            /// Installs the test's counter in the root menu's own window.
+            func countViewWork(with counter: ViewWorkCounter) {
+                guard let host = levels.first?.host else {
+                    preconditionFailure(
+                        "Open the menu before counting its work"
+                    )
+                }
+                host.rootView = AnyView(
+                    host.rootView.environment(\.viewWorkCounter, counter)
+                )
+            }
+        #endif
+
         /// Shows `entries` in place of the menu's own lines while it is
         /// open, the highlight where it was; the menu's top stays put and
         /// its height follows.
@@ -451,23 +452,16 @@ import BaeKit
                 return result
             }
             let center = NotificationCenter.default
-            observers.append(
-                center.addObserver(
-                    forName: NSWindow.didResignKeyNotification,
-                    object: keyboardWindow,
-                    queue: .main
-                ) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.close() }
-                }
-            )
-            for name in [
-                NSWindow.didMoveNotification, NSWindow.didResizeNotification,
-                NSWindow.willCloseNotification,
+            for (name, window) in [
+                (NSWindow.didResignKeyNotification, keyboardWindow),
+                (NSWindow.didMoveNotification, parent),
+                (NSWindow.didResizeNotification, parent),
+                (NSWindow.willCloseNotification, parent),
             ] {
                 observers.append(
                     center.addObserver(
                         forName: name,
-                        object: parent,
+                        object: window,
                         queue: .main
                     ) { [weak self] _ in
                         MainActor.assumeIsolated { self?.close() }
@@ -710,8 +704,7 @@ import BaeKit
                 $0.isChoosable
             }
             reveal(level: levels.count - 1)
-            parent.addChildWindow(placed.panel, ordered: .above)
-            placed.panel.orderFront(nil)
+            placed.panel.show(over: parent, takesKeyboard: false)
         }
 
         private func flippedIfCrowded(

@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let showHistoryOfPersonTurns = TurnException(
-        interaction: .showHistoryOfPerson,
-        turns: 2,
-        reason:
-            "History receives the selected person's count and plays in separate turns"
-    )
-
     static let showHistoryOfPersonExceptions = exceptions(
         of: .showHistoryOfPerson,
         [

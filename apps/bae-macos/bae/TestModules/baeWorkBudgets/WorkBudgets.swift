@@ -196,6 +196,8 @@ enum Interaction {
     case playNextFromHistoryMenu
     /// Add to queue in a History play's menu puts the track at the end of Up next.
     case addToQueueFromHistoryMenu
+    /// Up Arrow scrolls the highlighted item of a tall menu into view.
+    case scrollMenuToHighlight
     /// A click on an artist's row in the artists list shows their page beside
     /// the list.
     case pickArtistInList
@@ -320,7 +322,6 @@ enum WorkBudgets: WorkBudgetTable {
         unheartAlbumTurns,
         unheartTrackTurns,
         openHistoryTurns,
-        showHistoryOfPersonTurns,
         openAlbumFromHistoryByDoubleClickTurns,
         openAlbumFromHistoryMenuTurns,
         playFromHistoryMenuTurns,

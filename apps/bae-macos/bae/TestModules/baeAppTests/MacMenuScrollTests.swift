@@ -5,6 +5,8 @@ import Testing
 @testable import BaeKit
 @testable import BaeKitViews
 @testable import ShotsHarness
+@testable import baeAppTestSupport
+@testable import baeWorkBudgets
 
 /// A menu taller than the screen: its panel fits the screen, and its lines
 /// scroll.
@@ -114,6 +116,55 @@ struct MacMenuScrollTests {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         defer { window.close() }
+        let lineCount = 400
+        let session = try await openMenu(over: window, lines: lineCount)
+        defer { session.close() }
+        #expect(window.isKeyWindow)
+        let content = try #require(
+            window.childWindows?.compactMap(\.contentView)
+                .first { $0.accessibilityRole() == .menu }
+        )
+        let panel = try #require(content.window)
+        let room = MacMenuMetrics.shadowRoom
+        let face = panel.frame.insetBy(dx: room, dy: room)
+        #expect(
+            NSScreen.screens.contains { $0.visibleFrame.contains(face) },
+            "the face \(face), panel \(panel.frame), room \(room), is on none of \(NSScreen.screens.map(\.visibleFrame))"
+        )
+
+        let counter = ViewWorkCounter()
+        session.countViewWork(with: counter)
+        try await Wait.untilSettled(window: panel, core: nil)
+        let initialLines = try #require(
+            content.accessibilityChildren() as? [NSAccessibilityElement]
+        )
+        let lastLine = try #require(initialLines.last)
+        #expect(lastLine.accessibilityFrame().maxY < face.minY)
+
+        try await CountedInteraction.run("scroll the menu", counter: counter) {
+            try pressUp(in: window)
+            try await Wait.untilSettled(window: panel, core: nil)
+        }
+        let lines = try #require(
+            content.accessibilityChildren() as? [NSAccessibilityElement]
+        )
+        let highlighted = try #require(
+            lines.first { $0.isAccessibilitySelected() }
+        )
+        #expect(highlighted.accessibilityLabel() == "Line \(lineCount - 1)")
+        let frame = highlighted.accessibilityFrame()
+        #expect(frame.minY >= face.minY - 0.5 && frame.maxY <= face.maxY + 0.5)
+        #expect(counter.work(of: "MacMenuFace")?.bodies == 1)
+        let over = WorkBudgets.overBudget(
+            .scrollMenuToHighlight,
+            counter: counter
+        )
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
+    private func openMenu(over window: NSWindow, lines: Int) async throws
+        -> MacMenuSession
+    {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         try await Wait.until(
@@ -128,9 +179,9 @@ struct MacMenuScrollTests {
         ) {
             window.isKeyWindow && NSApp.isActive
         }
-        let session = try #require(
+        return try #require(
             MacMenuSession.present(
-                Self.lines(400),
+                Self.lines(lines),
                 over: window,
                 placement: .at(NSPoint(x: 300, y: 450)),
                 appearance: HostedAppearance(
@@ -140,33 +191,9 @@ struct MacMenuScrollTests {
                 kind: .menu
             )
         )
-        defer { session.close() }
-        #expect(window.isKeyWindow)
-        let content = try #require(
-            NSApp.windows.compactMap(\.contentView)
-                .first { $0.accessibilityRole() == .menu }
-        )
-        let panel = try #require(content.window)
-        let room = MacMenuMetrics.shadowRoom
-        let face = panel.frame.insetBy(dx: room, dy: room)
-        #expect(
-            NSScreen.screens.contains { $0.visibleFrame.contains(face) },
-            "the face \(face), panel \(panel.frame), room \(room), is on none of \(NSScreen.screens.map(\.visibleFrame))"
-        )
-
-        for _ in 0..<200 { try pressDown(in: window) }
-        let lines = try #require(
-            content.accessibilityChildren() as? [NSAccessibilityElement]
-        )
-        let highlighted = try #require(
-            lines.first { $0.isAccessibilitySelected() }
-        )
-        #expect(highlighted.accessibilityLabel() == "Line 199")
-        let frame = highlighted.accessibilityFrame()
-        #expect(frame.minY >= face.minY - 0.5 && frame.maxY <= face.maxY + 0.5)
     }
 
-    private func pressDown(in window: NSWindow) throws {
+    private func pressUp(in window: NSWindow) throws {
         let event = try #require(
             NSEvent.keyEvent(
                 with: .keyDown,
@@ -178,7 +205,7 @@ struct MacMenuScrollTests {
                 characters: "",
                 charactersIgnoringModifiers: "",
                 isARepeat: false,
-                keyCode: 125
+                keyCode: 126
             )
         )
         NSApp.sendEvent(event)
